@@ -108,6 +108,12 @@ original media generation. AppKit metadata is scoped to the receiving
 player and paired with the corresponding Winit event before Slint decides
 whether the video, a slider, or another control handles the scroll.
 
+Crop and Delogo take over an active seek gesture's pause when that gesture
+belongs to the same media and open request. The editor owns pause restoration
+until it exits, and late wheel events cannot release the gesture's pause.
+The picture and selection use the same full player content area, with the
+editor's own margins while the docked controls and sidebars are hidden.
+
 Playback-speed scrolling reads the rate after preceding native speed writes.
 While that read and its resulting write are in flight, the worker's bounded
 intent queue preserves order. Consecutive steps already waiting can share one

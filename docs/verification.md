@@ -8483,3 +8483,25 @@ engine.
 Strict cross-Clippy passed for Apple Silicon application and test targets.
 Physical macOS input and other audio and display configurations still need
 runtime verification.
+
+### Interactive Crop and Delogo (2026-11-30)
+
+The Windows workspace gate passed, including the software-rendered player
+and Settings baselines. Headless checks verified the full editor viewport,
+wheel isolation during setup and editing, and the empty Delogo Return
+behavior. A command-queue test verified that a touchpad seek transfers its
+temporary pause to Crop for the same media and that Delogo preserves a
+preexisting pause. All 89 native tests passed with the existing libmpv.
+
+On the Windows private desktop at 300% scaling, the native video viewport
+reported a 20-point top inset with docked controls hidden. Wheel input left
+the paused clip's volume and position unchanged. The 4:3 preset produced a
+240 × 180 native crop at source position (40, 0) and restored the original
+docked margins. Delogo paused the same playing clip, ignored Return on the
+empty selection, and resumed on Escape with an advancing clock. The test
+process exited normally. The private desktop rejected full-screen capture,
+so this comparison uses viewport measurements and native playback state.
+
+The locked Linux application built and Apple Silicon application and test
+targets passed strict cross-Clippy. Linux and macOS editor interaction and
+matched IINA screenshots still need verification.

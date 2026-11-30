@@ -3,6 +3,7 @@ export global PlayerCropState {
     in-out property <bool> crop-editing: false;
     in-out property <bool> crop-delogo: false;
     in-out property <bool> crop-ready: false;
+    out property <bool> crop-can-confirm: crop-ready && crop-box-width > 0 && crop-box-height > 0;
     in-out property <string> crop-description;
     in-out property <float> crop-box-x;
     in-out property <float> crop-box-y;

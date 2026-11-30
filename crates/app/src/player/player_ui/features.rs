@@ -83,6 +83,7 @@ pub(super) struct Inputs<'a> {
     pub(super) plugin_host: Option<&'a PluginHostHandle>,
     pub(super) plugin_ui: &'a super::plugins::InstalledPluginUi,
     pub(super) filters: &'a Rc<crate::video_filter_window::Profile>,
+    pub(super) crop_editor: &'a crate::crop_editor::Editor,
     pub(super) automatic_music: &'a Rc<crate::automatic_music_mode::Controller>,
     pub(super) transition_release_generation: &'a Arc<AtomicU64>,
     pub(super) picture_in_picture: &'a platform::PictureInPictureSession,
@@ -103,6 +104,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         plugin_host,
         plugin_ui,
         filters,
+        crop_editor,
         automatic_music,
         transition_release_generation,
         picture_in_picture,
@@ -170,6 +172,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         file_drop_timer,
         player_window_focus,
         scroll_monitor,
+        scroll_seek,
     } = input::install(
         app,
         commands,
@@ -179,6 +182,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         native.map(platform::NativePresentation::host),
         plugin_ui.pointer.clone(),
     );
+    crop_editor.install(app, commands.clone(), scroll_seek);
     let thumbnail_preview = thumbnail_actions::install(app, playback, plugin_host.cloned());
     system_media.bind_timeline_samples(&thumbnail_preview.timeline_samples);
     let (transition_frame_timer, pending_navigation) = transitions::install(

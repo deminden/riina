@@ -3,6 +3,67 @@ use slint::{ComponentHandle, Model};
 use std::{cell::Cell, time::Duration};
 
 #[test]
+fn interactive_editor_uses_the_full_view_and_owns_keys_and_wheel_input() {
+    let app = player(0);
+    let layout = app.global::<riina_ui::PlayerLayoutState>();
+    layout.set_edge_to_edge_video(false);
+    layout.set_docked_controls(true);
+    app.set_show_player_title_row(true);
+    flush();
+    let docked_origin = app.get_video_origin_y();
+    let docked_height = app.get_video_height();
+    assert!(docked_origin > 0.0 && docked_height < app.get_window_height());
+
+    let crop = app.global::<riina_ui::PlayerCropState>();
+    let wheel_events = Rc::new(Cell::new(0));
+    let observed = wheel_events.clone();
+    app.global::<PlayerControlActions>()
+        .on_scroll_action_request(move |_, _| {
+            observed.set(observed.get() + 1);
+            true
+        });
+    let decisions = Rc::new(RefCell::new(Vec::new()));
+    let observed = decisions.clone();
+    crop.on_finish_custom_crop(move |confirm| observed.borrow_mut().push(confirm));
+    let wheel = || {
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(500.0, 200.0),
+            delta_x: 0.0,
+            delta_y: -60.0,
+        });
+    };
+
+    crop.set_crop_delogo(true);
+    crop.set_crop_editing(true);
+    flush();
+    assert_eq!(app.get_video_origin_y(), 0.0);
+    assert_eq!(app.get_video_height(), app.get_window_height());
+    assert_eq!(app.get_video_width(), app.get_window_width());
+    wheel();
+    key(&app, Key::Return);
+    assert!(decisions.borrow().is_empty());
+    key(&app, Key::Escape);
+    assert_eq!(decisions.take(), [false]);
+
+    crop.set_crop_ready(true);
+    key(&app, Key::Return);
+    assert!(decisions.borrow().is_empty());
+    crop.set_crop_box_width(150.0);
+    crop.set_crop_box_height(80.0);
+    key(&app, Key::Return);
+    assert_eq!(decisions.take(), [true]);
+    wheel();
+    assert_eq!(wheel_events.get(), 0);
+
+    crop.set_crop_editing(false);
+    flush();
+    assert_eq!(app.get_video_origin_y(), docked_origin);
+    assert_eq!(app.get_video_height(), docked_height);
+    wheel();
+    assert_eq!(wheel_events.get(), 1);
+}
+
+#[test]
 fn system_media_wakes_on_playback_readiness_and_preference_changes() {
     let app = player(1);
     app.set_loaded(false);

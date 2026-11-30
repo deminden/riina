@@ -529,6 +529,10 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 
 ## Recent reliability work
 
+- **Crop and Delogo:** the editor uses the full player area while controls
+  are hidden. Wheel input stays with the editor, and entering during a
+  touchpad seek transfers its temporary pause to the editor. Return applies
+  a ready selection and Escape cancels the edit.
 - **Windows last-window close:** the native player follows the automatic quit
   preference. When automatic quit is disabled, closing the last playback window
   returns to Welcome in the same process once remaining tools close. Closing

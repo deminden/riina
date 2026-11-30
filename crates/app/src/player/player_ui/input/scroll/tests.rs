@@ -47,12 +47,18 @@ impl Player {
     }
 
     fn event(&self, phase: TouchPhase, x: f64, y: f64) {
-        let event = WindowEvent::MouseWheel {
-            device_id: DeviceId::dummy(),
-            delta: MouseScrollDelta::PixelDelta(PhysicalPosition::new(x, y)),
-            phase,
-        };
-        assert!(!self.input.window_event(self.app.window(), &event));
+        assert!(!self.wheel(phase, x, y));
+    }
+
+    fn wheel(&self, phase: TouchPhase, x: f64, y: f64) -> bool {
+        self.input.window_event(
+            self.app.window(),
+            &WindowEvent::MouseWheel {
+                device_id: DeviceId::dummy(),
+                delta: MouseScrollDelta::PixelDelta(PhysicalPosition::new(x, y)),
+                phase,
+            },
+        )
     }
 
     fn video(&self, x: f32, y: f32) {
@@ -145,6 +151,72 @@ fn gesture_preserves_a_preexisting_pause() -> Result<(), slint::PlatformError> {
         seconds: 2.0,
         seek_type: SeekType::Exact,
     }]);
+    Ok(())
+}
+
+#[test]
+fn crop_takes_over_a_scroll_pause_until_editing_ends() -> Result<(), Box<dyn std::error::Error>> {
+    let player = Player::new(Phase::Playing)?;
+    player.app.set_native_video(false);
+    player
+        .app
+        .window()
+        .set_size(slint::LogicalSize::new(800.0, 450.0));
+    let editor = crate::crop_editor::Editor::default();
+    editor.install(
+        &player.app,
+        player.input.player.clone(),
+        player.input.seek.clone(),
+    );
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.timeline(0.0, 0.0);
+    player.assert_commands(&[Command::SetPaused(true)]);
+
+    let state = Playback {
+        generation: 4,
+        phase: Phase::Paused,
+        paused: true,
+        seekable: true,
+        video: Some(serde_json::from_value(serde_json::json!({
+            "w": 320, "h": 180, "dw": 320, "dh": 180, "rotate": 0
+        }))?),
+        video_filters: Some(vec![]),
+        ..Default::default()
+    };
+    *riina_core::sync::lock(&player.input.playback) = Arc::new(state.clone());
+    editor.observe(&player.app, &state);
+    let crop = player.app.global::<PlayerCropState>();
+
+    for (begin, restored_pause) in [
+        (
+            PlayerWindow::invoke_begin_custom_crop as fn(&PlayerWindow),
+            "no",
+        ),
+        (
+            PlayerWindow::invoke_begin_delogo as fn(&PlayerWindow),
+            "yes",
+        ),
+    ] {
+        begin(&player.app);
+        assert!(crop.get_crop_editing());
+        assert!(player.wheel(TouchPhase::Ended, 0.0, 15.0));
+        player.video(0.0, 15.0);
+        player.timeline(0.0, 15.0);
+        let Command::EnterCrop(session) = player.engine.commands.try_recv()? else {
+            return Err("Expected the editor to enter crop mode".into());
+        };
+        player.assert_commands(&[]);
+        assert_eq!(
+            session.exit_commands(&state, None)?,
+            [vec!["set", "pause", restored_pause]]
+        );
+        crop.invoke_finish_custom_crop(false);
+        player.assert_commands(&[Command::ExitCrop {
+            session,
+            rectangle: None,
+        }]);
+        assert!(!crop.get_crop_editing());
+    }
     Ok(())
 }
 

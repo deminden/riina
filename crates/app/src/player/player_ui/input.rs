@@ -1,6 +1,8 @@
 //! Native input, focus registration and gesture state belong to one player window.
 mod scroll;
 
+pub(crate) use scroll::ScrollSeek;
+
 use super::{embedded_input, playlist_drop, playlist_hover::PlaylistHover};
 use crate::{PlayerWindow, platform};
 use riina_core::Command;
@@ -206,6 +208,7 @@ pub(super) struct InstalledInput {
     pub(super) file_drop_timer: Rc<slint::Timer>,
     pub(super) player_window_focus: PlayerWindowFocusRegistration,
     pub(super) scroll_monitor: platform::PlayerScrollMonitor,
+    pub(super) scroll_seek: Rc<ScrollSeek>,
 }
 
 pub(super) fn install(
@@ -218,6 +221,7 @@ pub(super) fn install(
     plugin_pointer: Option<super::plugins::PointerInput>,
 ) -> InstalledInput {
     let (scroll_input, scroll_monitor) = scroll::install(app, player, latest_playback.clone());
+    let scroll_seek = scroll_input.seek.clone();
     let mut gestures = platform::player_gesture_handler(app, player, dispatch_control_mouse_action);
     let probe_fullscreen = super::fullscreen::probe_after_window_event(fullscreen);
     // Slint has one Winit callback per window. Keep native gestures and size
@@ -303,6 +307,7 @@ pub(super) fn install(
         file_drop_timer,
         player_window_focus,
         scroll_monitor,
+        scroll_seek,
     }
 }
 pub(super) fn install_mpv_input_action(app: &PlayerWindow, context: &super::PlayerContext) {

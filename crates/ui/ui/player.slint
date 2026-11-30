@@ -143,7 +143,10 @@ export component PlayerWindow inherits PlayerMenuWindow {
         PlayerMenuActions.video-menu-changed();
         root.crop-window-controls-changed();
         root.refresh-fullscreen-info();
-        if root.crop-editing { PlaylistInteraction.cancel-playlist-drag(); }
+        if root.crop-editing {
+            PlaylistInteraction.cancel-playlist-drag();
+            crop-editor.focus-editor();
+        }
     }
 
     in property <bool> snapshot-menu-shortcuts;
@@ -302,8 +305,6 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback begin-custom-crop();
     callback begin-delogo();
     callback crop-viewport-changed();
-    callback focus-crop-editor();
-    focus-crop-editor => { crop-editor.focus-editor(); }
     callback focus-player();
     focus-player => { keys.focus(); }
     in property <bool> paused: true;

@@ -85,7 +85,14 @@ export component PlayerKeyScope inherits FocusScope {
         if menu-alternates-visible != event.modifiers.alt {
             menu-alternates-visible = event.modifiers.alt;
         }
-        if PlayerCropState.crop-editing { if event.text == Key.Escape { PlayerCropState.finish-custom-crop(false); } if event.text == Key.Tab { return reject; } return accept; }
+        if PlayerCropState.crop-editing {
+            if !event.repeat && event.text == Key.Escape {
+                PlayerControlActions.held-control-key = event.text;
+                PlayerCropState.finish-custom-crop(false);
+            }
+            if event.text == Key.Tab { return reject; }
+            return accept;
+        }
         if PlayerDialogState.track-error != TrackAttachmentError.none {
             if event.text == Key.Escape || event.text == Key.Return { PlayerDialogState.dismiss-track-error(); }
             return accept;

@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { PlayerCropState } from "player-crop-state.slint";
+import { PlayerControlActions } from "player-control-actions.slint";
 component CropButton inherits Rectangle {
     in property <string> label;
     in property <bool> enabled: true;
@@ -16,7 +17,16 @@ component CropButton inherits Rectangle {
     focus := FocusScope {
         focus-on-click: false;
         enabled: root.enabled;
-        key-pressed(event) => { if event.text == Key.Return || event.text == " " { root.chosen(); return accept; } return reject; }
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == " " {
+                if !event.repeat {
+                    PlayerControlActions.held-control-key = event.text;
+                    root.chosen();
+                }
+                return accept;
+            }
+            return reject;
+        }
     }
 }
 
@@ -26,10 +36,21 @@ export component CropEditor inherits Rectangle {
     visible: PlayerCropState.crop-editing; background: transparent;
     keys := FocusScope { enabled: PlayerCropState.crop-editing; width: parent.width; height: parent.height;
         key-pressed(event) => {
-            if event.text == Key.Escape { PlayerCropState.finish-custom-crop(false); return accept; }
-            if event.text == Key.Return && PlayerCropState.crop-ready { PlayerCropState.finish-custom-crop(true); return accept; }
+            if !event.repeat && event.text == Key.Escape {
+                PlayerControlActions.held-control-key = event.text;
+                PlayerCropState.finish-custom-crop(false);
+                return accept;
+            }
+            if !event.repeat && event.text == Key.Return && PlayerCropState.crop-can-confirm {
+                PlayerControlActions.held-control-key = event.text;
+                PlayerCropState.finish-custom-crop(true);
+                return accept;
+            }
             if event.text == Key.Tab { return reject; }
             return accept;
+        }
+        TouchArea {
+            scroll-event(_) => { return accept; }
         }
         if PlayerCropState.crop-box-width > 0 && PlayerCropState.crop-box-height > 0 : Rectangle {
             x:0px; y:0px; width:parent.width; height:PlayerCropState.crop-box-y * 1px; background:Theme.crop-mask;
@@ -46,19 +67,19 @@ export component CropEditor inherits Rectangle {
             x:0px; y:(PlayerCropState.crop-box-y + PlayerCropState.crop-box-height) * 1px;
             width:parent.width; height:max(0px,parent.height - self.y); background:Theme.crop-mask;
         }
-        if PlayerCropState.crop-ready && PlayerCropState.crop-box-width > 0 && PlayerCropState.crop-box-height > 0 : Rectangle { x:PlayerCropState.crop-box-x * 1px; y:PlayerCropState.crop-box-y * 1px;
+        if PlayerCropState.crop-can-confirm : Rectangle { x:PlayerCropState.crop-box-x * 1px; y:PlayerCropState.crop-box-y * 1px;
             width:PlayerCropState.crop-box-width * 1px; height:PlayerCropState.crop-box-height * 1px;
             border-width:2px; border-color:Theme.playback-progress-accent; background:Theme.crop-selection-fill; }
         free := TouchArea { enabled: PlayerCropState.crop-ready; mouse-cursor:crosshair;
             pointer-event(event) => {
                 if event.button == PointerEventButton.left && event.kind == PointerEventKind.down { PlayerCropState.begin-crop-drag(0,self.mouse-x / 1px,self.mouse-y / 1px); }
-                if event.kind == PointerEventKind.up { PlayerCropState.end-crop-drag(); }
+                if event.kind == PointerEventKind.cancel || (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) { PlayerCropState.end-crop-drag(); }
             }
             // The preset is retained control state, independent of later edits.
             moved => { if self.pressed { PlayerCropState.move-crop-drag(self.mouse-x / 1px,self.mouse-y / 1px); } }
         }
         for edge[index] in [1,2,3,4] : TouchArea {
-            enabled: PlayerCropState.crop-ready && PlayerCropState.crop-box-width > 0 && PlayerCropState.crop-box-height > 0;
+            enabled: PlayerCropState.crop-can-confirm;
             mouse-cursor: edge <= 2 ? ew-resize : ns-resize;
             x: (edge == 1 ? PlayerCropState.crop-box-x - 2 : edge == 2 ? PlayerCropState.crop-box-x + PlayerCropState.crop-box-width - 2 : PlayerCropState.crop-box-x) * 1px;
             // Standardize the inset strip even below four points: a negative
@@ -68,7 +89,7 @@ export component CropEditor inherits Rectangle {
             height: (edge <= 2 ? max(PlayerCropState.crop-box-height - 4,4 - PlayerCropState.crop-box-height) : 4) * 1px;
             pointer-event(event) => {
                 if event.button == PointerEventButton.left && event.kind == PointerEventKind.down { PlayerCropState.begin-crop-drag(edge,(self.x+self.mouse-x) / 1px,(self.y+self.mouse-y) / 1px); }
-                if event.kind == PointerEventKind.up { PlayerCropState.end-crop-drag(); }
+                if event.kind == PointerEventKind.cancel || (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) { PlayerCropState.end-crop-drag(); }
             }
             moved => { if self.pressed { PlayerCropState.move-crop-drag((self.x+self.mouse-x) / 1px,(self.y+self.mouse-y) / 1px); } }
         }
@@ -87,7 +108,7 @@ export component CropEditor inherits Rectangle {
                 Rectangle { width:8px; background:transparent; }
                 CropButton { label:"Cancel"; width:72px; chosen => { PlayerCropState.finish-custom-crop(false); } }
                 CropButton { label:PlayerCropState.crop-delogo ? "Apply" : "Done"; width:72px;
-                    enabled:PlayerCropState.crop-ready && PlayerCropState.crop-box-width > 0 && PlayerCropState.crop-box-height > 0;
+                    enabled:PlayerCropState.crop-can-confirm;
                     chosen => { PlayerCropState.finish-custom-crop(true); } }
             }
         }

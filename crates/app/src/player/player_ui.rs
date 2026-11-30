@@ -45,6 +45,7 @@ mod window_actions;
 use feedback::clear_screenshot_preview;
 mod initial_projection;
 pub(crate) mod input;
+pub(crate) use input::ScrollSeek;
 mod observation_dispatch;
 mod observations;
 mod observer_state;
@@ -500,6 +501,7 @@ fn configure_with_engine(
             plugin_host: session.plugin_host_handle.as_ref(),
             plugin_ui: &session.plugin_ui,
             filters: &session.filters,
+            crop_editor: &crop_editor,
             automatic_music: &automatic_music,
             transition_release_generation: &transition_release_generation,
             picture_in_picture: &session.picture_in_picture,
@@ -523,7 +525,6 @@ fn configure_with_engine(
         control_actions::Inputs {
             context: &context,
             native: native.as_ref(),
-            crop_editor: &crop_editor,
             screenshot_scratch,
             feedback_video_osd,
             audio_equalizer: &session.audio_equalizer,

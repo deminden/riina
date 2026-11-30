@@ -5,9 +5,7 @@ use super::{
     controller_arrows, delays, dialogs, embedded_input, feedback, hdr_output, input,
     playlist_actions, playlist_subtitles, subtitle_controls, transport, video_controls,
 };
-use crate::{
-    PlayerWindow, crop_editor::Editor, platform, screenshot_output::Scratch, video_osd::VideoOsd,
-};
+use crate::{PlayerWindow, platform, screenshot_output::Scratch, video_osd::VideoOsd};
 use riina_core::{Command, audio_equalizer};
 use riina_ui::PlayerMenuActions;
 use slint::ComponentHandle;
@@ -20,7 +18,6 @@ use std::{
 pub(super) struct Inputs<'a> {
     pub(super) context: &'a PlayerContext,
     pub(super) native: Option<&'a platform::NativePresentation>,
-    pub(super) crop_editor: &'a Editor,
     pub(super) screenshot_scratch: Arc<Scratch>,
     pub(super) feedback_video_osd: Rc<RefCell<VideoOsd>>,
     pub(super) audio_equalizer: &'a Arc<Mutex<audio_equalizer::Settings>>,
@@ -33,7 +30,6 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     let Inputs {
         context,
         native,
-        crop_editor,
         screenshot_scratch,
         feedback_video_osd,
         audio_equalizer,
@@ -43,7 +39,6 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     } = inputs;
     let command_sender = context.commands();
     crate::window_controls::install(app, native.map(platform::NativePresentation::host));
-    crop_editor.install(app, command_sender.clone());
     video_controls::install_reflection(app, command_sender);
     feedback::install(app, command_sender, screenshot_scratch, feedback_video_osd);
     video_controls::install_deinterlace(app, command_sender);

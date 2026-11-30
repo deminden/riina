@@ -50,6 +50,12 @@ impl Session {
         }
     }
 
+    /// Adopt the temporary pause of an input gesture that began during playback.
+    pub fn resume_on_exit(mut self) -> Self {
+        self.was_paused = false;
+        self
+    }
+
     pub fn validate(&self, state: &Playback) -> Result<(), CommandError> {
         if state.generation != self.generation
             || state.video.as_ref().map(|video| (video.w, video.h))

@@ -1,5 +1,5 @@
 //! UI coordinator; queued crop edits retain their original source identity.
-use crate::PlayerWindow;
+use crate::{PlayerWindow, player_ui::ScrollSeek};
 use riina_core::{
     Command, Playback,
     crop_drag::{Drag, Edge},
@@ -11,8 +11,8 @@ use riina_core::{
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
 use std::{
+    rc::Rc,
     sync::{Arc, Mutex},
-    time::Duration,
 };
 
 #[derive(Default)]
@@ -57,8 +57,8 @@ impl Editor {
         Projection::interactive(
             video,
             (
-                f64::from(app.get_video_width()),
-                f64::from(app.get_video_height()),
+                f64::from(app.get_window_width()),
+                f64::from(app.get_window_height()),
             ),
         )
         .map_err(|error| error.to_string())
@@ -129,12 +129,7 @@ impl Editor {
                 f64::from(app.get_video_height()),
             );
             let picture = if editing {
-                content.map(|content| DisplayRect {
-                    x: origin.0 + content.x,
-                    y: origin.1 + content.y,
-                    width: content.width,
-                    height: content.height,
-                })
+                content
             } else if app
                 .global::<riina_ui::PlayerLayoutState>()
                 .get_edge_to_edge_video()
@@ -173,14 +168,6 @@ impl Editor {
                 .set_seek_osd_visible(false);
             app.global::<riina_ui::PlayerOsdState>()
                 .set_video_osd_visible(false);
-            let weak = app.as_weak();
-            slint::Timer::single_shot(Duration::from_millis(32), move || {
-                if let Some(app) = weak.upgrade()
-                    && app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-                {
-                    app.invoke_focus_crop_editor();
-                }
-            });
         }
         if let Some(rectangle) = rectangle {
             app.global::<riina_ui::PlayerCropState>()
@@ -213,6 +200,7 @@ impl Editor {
         &self,
         app: &PlayerWindow,
         sender: &CommandSender,
+        scroll_seek: &ScrollSeek,
         delogo: bool,
     ) -> Result<(), String> {
         {
@@ -227,7 +215,13 @@ impl Editor {
             } else {
                 Session::begin(state).map_err(|error| error.to_string())?
             };
+            let session = if scroll_seek.owns_pause(app, state) {
+                session.resume_on_exit()
+            } else {
+                session
+            };
             sender.send(Command::EnterCrop(session.clone()))?;
+            scroll_seek.retire();
             data.rectangle = (!delogo).then(|| session.whole_source().into());
             data.session = Some(session);
             data.delogo = delogo;
@@ -284,20 +278,26 @@ impl Editor {
         Ok(())
     }
 
-    pub fn install(&self, app: &PlayerWindow, sender: CommandSender) {
+    pub fn install(&self, app: &PlayerWindow, sender: CommandSender, scroll_seek: Rc<ScrollSeek>) {
         lock(&self.0).sender = Some(sender.clone());
-        self.install_edit_session(app, sender);
+        self.install_edit_session(app, sender, scroll_seek);
         self.install_viewport(app);
         self.install_drag(app);
     }
 
-    fn install_edit_session(&self, app: &PlayerWindow, sender: CommandSender) {
+    fn install_edit_session(
+        &self,
+        app: &PlayerWindow,
+        sender: CommandSender,
+        scroll_seek: Rc<ScrollSeek>,
+    ) {
         let editor = self.clone();
         let weak = app.as_weak();
         let begin_sender = sender.clone();
+        let begin_scroll_seek = scroll_seek.clone();
         app.on_begin_custom_crop(move || {
             if let Some(app) = weak.upgrade()
-                && let Err(error) = editor.begin(&app, &begin_sender, false)
+                && let Err(error) = editor.begin(&app, &begin_sender, &begin_scroll_seek, false)
             {
                 app.set_status(error.into());
             }
@@ -307,7 +307,7 @@ impl Editor {
         let delogo_sender = sender.clone();
         app.on_begin_delogo(move || {
             if let Some(app) = weak.upgrade()
-                && let Err(error) = editor.begin(&app, &delogo_sender, true)
+                && let Err(error) = editor.begin(&app, &delogo_sender, &scroll_seek, true)
             {
                 app.set_status(error.into());
             }

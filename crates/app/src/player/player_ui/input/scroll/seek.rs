@@ -1,6 +1,6 @@
 //! A seek gesture owns any temporary pause for its original media only.
 use crate::{PlaybackStore, PlayerWindow};
-use riina_core::{Command, Phase};
+use riina_core::{Command, Phase, Playback};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
 use std::cell::Cell;
@@ -24,7 +24,7 @@ enum Finger {
 }
 
 #[derive(Default)]
-pub(super) struct Gesture {
+pub(crate) struct Gesture {
     finger: Cell<Finger>,
     momentum: Cell<Option<Media>>,
     resume_on_focus: Cell<Option<Media>>,
@@ -45,6 +45,21 @@ pub(super) enum Input {
 }
 
 impl Gesture {
+    pub(crate) fn owns_pause(&self, app: &PlayerWindow, playback: &Playback) -> bool {
+        let current = |media: Media| {
+            media.native_generation == playback.generation
+                && media.open_request == app.get_media_request_generation()
+        };
+        matches!(self.finger.get(), Finger::Active { media, paused: true } if current(media))
+            || self.resume_on_focus.get().is_some_and(current)
+    }
+
+    pub(crate) fn retire(&self) {
+        self.finger.set(Finger::Retired);
+        self.momentum.set(None);
+        self.resume_on_focus.set(None);
+    }
+
     pub(super) fn begin(&self) {
         self.finger.set(Finger::AwaitingRoute);
     }

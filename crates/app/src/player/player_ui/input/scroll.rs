@@ -1,13 +1,15 @@
 //! Normalize native wheel phases before routing shared playback gestures.
 mod seek;
 
+pub(crate) use seek::Gesture as ScrollSeek;
+
 use crate::{PlaybackStore, PlayerWindow, platform};
 use riina_core::{
     Command,
     control_preferences::{ScrollAction, ScrollEffect, scroll_effect_for_input},
 };
 use riina_mpv::CommandSender;
-use riina_ui::{MusicModeVolumePanel, PlayerControlActions, PlayerMusicModeState};
+use riina_ui::{MusicModeVolumePanel, PlayerControlActions, PlayerCropState, PlayerMusicModeState};
 use slint::{
     ComponentHandle,
     winit_030::winit::event::{TouchPhase, WindowEvent},
@@ -139,7 +141,7 @@ pub(super) struct Input {
     playback: PlaybackStore,
     native: Cell<ScrollInputState>,
     appkit: RefCell<VecDeque<platform::NativeScrollEvent>>,
-    seek: seek::Gesture,
+    pub(super) seek: Rc<ScrollSeek>,
 }
 
 pub(super) fn install(
@@ -153,7 +155,7 @@ pub(super) fn install(
         playback,
         native: Cell::default(),
         appkit: RefCell::default(),
-        seek: seek::Gesture::default(),
+        seek: Rc::default(),
     });
     let monitor = Rc::downgrade(&input);
     let monitor = platform::PlayerScrollMonitor::install(app, move |event| {
@@ -207,6 +209,14 @@ impl Input {
             _ => {}
         }
         let suppressed = if let Some(wheel) = platform::winit_wheel_input(window, event) {
+            if app.global::<PlayerCropState>().get_crop_editing() {
+                self.appkit.borrow_mut().clear();
+                self.native.set(ScrollInputState {
+                    mouse_in_window: input.mouse_in_window,
+                    ..ScrollInputState::default()
+                });
+                return true;
+            }
             if let Some(event) = matching_appkit(&mut self.appkit.borrow_mut(), &wheel) {
                 input.record_appkit(event);
             } else {
@@ -249,7 +259,7 @@ impl Input {
         let Some(app) = self.app.upgrade() else {
             return false;
         };
-        if app.get_scroll_input_suppressed() {
+        if app.get_scroll_input_suppressed() || app.global::<PlayerCropState>().get_crop_editing() {
             return true;
         }
         let input = self.native.get();
