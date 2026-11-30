@@ -1,24 +1,12 @@
 import { Theme } from "theme.slint";
 import { TableColumnHandle } from "table-column-handle.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
-import { Button, ComboBox, ScrollView } from "std-widgets.slint";
+import { Button, ComboBox } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.slint";
 
-export struct PlaybackHistoryRow {
-    is-group: bool,
-    group-key: string,
-    collapsed: bool,
-    label: string,
-    detail: string,
-    progress: string,
-    played-at: string,
-    path: string,
-    progress-ratio: float,
-    available: bool,
-    local-file: bool,
-    selected: bool,
-}
+import { HistoryOutline, PlaybackHistoryRow } from "history-outline.slint";
+export { PlaybackHistoryRow } from "history-outline.slint";
 
 export enum PlaybackHistoryNavigation { previous, next, first, last, page-up, page-down }
 
@@ -90,14 +78,9 @@ export component PlaybackHistoryWindow inherits Window {
     init => { keys.focus(); }
 
     public function reveal-row(index: int) {
-        let top = index * 46px;
-        if top + outline.content-y < 0px {
-            outline.content-y = -top;
-        } else if top + 46px + outline.content-y > outline.visible-height {
-            outline.content-y = outline.visible-height - top - 46px;
+        if index >= 0 && index < root.rows.length {
+            outline.ensure-row-visible(index, ScrollBehavior.instant);
         }
-        outline.content-y = clamp(outline.content-y,
-            min(0px, outline.visible-height - outline.content-height), 0px);
     }
 
     keys := FocusScope {
@@ -209,107 +192,34 @@ export component PlaybackHistoryWindow inherits Window {
         }
     }
 
-    outline := ScrollView {
+    Rectangle {
+        x: outline.x; y: outline.y; width: outline.visible-width; height: outline.visible-height;
+        background: root.acrylic-backdrop-enabled
+            ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
+        if root.rows.length == 0 : Text {
+            x: 12px; y: 18px; width: parent.width - 24px; height: 30px;
+            text: root.search-text == "" ? @tr("No playback history") : @tr("No matching history");
+            color: Theme.history-secondary-text; font-size: 12px; horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+
+    outline := HistoryOutline {
         x: 16px; y: 120px; width: parent.width - 32px;
         height: parent.height - (root.status-text == "" ? 132px : 156px);
-        content-height: max(1px, root.rows.length * 46px);
-        content-width: self.visible-width;
-        horizontal-scrollbar-policy: always-off;
-        Rectangle {
-            width: parent.width; height: max(1px, root.rows.length * 46px);
-            accessible-role: list;
-            accessible-label: @tr("Playback History");
-            background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
-            for row[index] in root.rows : Rectangle {
-                x: 0; y: index * 46px; width: parent.width; height: 46px;
-                background: row.selected ? Theme.auxiliary-light-row-selection : row.is-group
-                    ? (root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.history-group-fill)
-                    : root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill
-                    : (Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface : Theme.auxiliary-light-list-alternate);
-                if row.is-group : Text {
-                    x: 10px; y: 0; width: 12px; height: parent.height;
-                    text: row.collapsed ? "▸" : "▾";
-                    color: Theme.history-group-text; font-size: 11px; vertical-alignment: center;
-                }
-                if row.is-group : Text {
-                    x: 24px; y: 0; width: parent.width - 36px; height: parent.height;
-                    text: row.label; color: Theme.history-group-text; font-size: 11px; font-weight: 600;
-                    vertical-alignment: center; overflow: elide;
-                }
-                if row.is-group : TouchArea {
-                    width: parent.width; height: parent.height;
-                    accessible-role: button;
-                    accessible-label: row.label;
-                    accessible-expanded: !row.collapsed;
-                    accessible-action-default => { keys.focus(); root.toggle-group(row.group-key); }
-                    clicked => { keys.focus(); root.toggle-group(row.group-key); }
-                }
-                if !row.is-group : Rectangle {
-                    x: 10px; y: 11px; width: 22px; height: 22px;
-                    border-radius: 4px; background: Theme.history-availability-surface(row.available);
-                    Text { width: parent.width; height: parent.height;
-                        text: row.available ? "▶" : "•"; color: Theme.history-availability-glyph; font-size: 11px;
-                        horizontal-alignment: center; vertical-alignment: center; }
-                }
-                if !row.is-group : VerticalLayout {
-                    x: 40px; y: 5px; width: root.progress-left - 50px; height: 36px; spacing: 1px;
-                    Text { text: row.label; color: Theme.history-media-title(row.available);
-                        font-size: 12px; vertical-alignment: center; overflow: elide; }
-                    if row.detail != "" : Text { text: row.detail; color: Theme.history-secondary-text; font-size: 10px;
-                        vertical-alignment: center; overflow: elide; }
-                }
-                if !row.is-group : Text {
-                    x: root.progress-left; y: 0; width: root.progress-width - 15px; height: parent.height;
-                    text: row.progress; color: Theme.history-progress-text(row.available);
-                    font-size: 11px; vertical-alignment: center; overflow: elide;
-                }
-                if !row.is-group && row.progress != "" : Rectangle {
-                    x: root.progress-left; y: parent.height - 8px;
-                    width: root.progress-width - 33px; height: 3px;
-                    border-radius: 2px; background: Theme.history-progress-track;
-                    Rectangle {
-                        x: 0; y: 0; width: parent.width * row.progress-ratio; height: parent.height;
-                        border-radius: 2px; background: Theme.history-progress-value;
-                    }
-                }
-                if !row.is-group : Rectangle {
-                    x: root.played-at-left; y: 0; width: root.played-at-width - 15px;
-                    height: parent.height; background: transparent;
-                    Text { x: 0; y: 0; width: parent.width; height: parent.height;
-                        text: row.played-at; color: Theme.auxiliary-light-secondary-text; font-size: 11px;
-                        vertical-alignment: center; overflow: elide; }
-                }
-                if !row.is-group : TouchArea {
-                    width: parent.width; height: parent.height;
-                    accessible-role: list-item;
-                    accessible-label: row.label;
-                    accessible-item-index: index;
-                    accessible-item-selectable: true;
-                    accessible-item-selected: row.selected;
-                    accessible-action-default => { keys.focus(); root.select-entry(row.path, index, false, false); }
-                    pointer-event(event) => {
-                        if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
-                            keys.focus();
-                            root.select-entry(row.path, index,
-                                event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
-                        }
-                    }
-                    double-clicked => { root.open-entry(row.path); }
-                }
-                if !row.is-group : HistoryActionMenu {
-                    x: 0; y: 0; width: parent.width; height: parent.height;
-                    can-play: row.available || root.has-playable-selection;
-                    can-reveal: row.local-file || root.has-local-selection;
-                    has-playing-destination: root.has-playing-destination;
-                    action(selected) => { root.context-action(selected, row.path); }
-                }
-            }
-            if root.rows.length == 0 : Text {
-                x: 12px; y: 18px; width: parent.width - 24px; height: 30px;
-                text: root.search-text == "" ? @tr("No playback history") : @tr("No matching history");
-                color: Theme.history-secondary-text; font-size: 12px; horizontal-alignment: center; vertical-alignment: center;
-            }
-        }
+        rows: root.rows;
+        progress-left: root.progress-left;
+        progress-width: root.progress-width;
+        played-at-left: root.played-at-left;
+        played-at-width: root.played-at-width;
+        acrylic-backdrop-enabled: root.acrylic-backdrop-enabled;
+        has-playable-selection: root.has-playable-selection;
+        has-local-selection: root.has-local-selection;
+        has-playing-destination: root.has-playing-destination;
+        focus-outline => { keys.focus(); }
+        toggle-group(key) => { root.toggle-group(key); }
+        select-entry(path, index, extend, range) => { root.select-entry(path, index, extend, range); }
+        open-entry(path) => { root.open-entry(path); }
+        context-action(action, path) => { root.context-action(action, path); }
     }
 
     keyboard-menu := HistoryActionMenu {
@@ -340,7 +250,7 @@ export component PlaybackHistoryWindow inherits Window {
             && (event.text == Key.Menu || (event.text == Key.F10 && event.modifiers.shift)) {
             if root.selected-menu-row >= 0 && !event.repeat {
                 root.reveal-row(root.selected-menu-row);
-                let row-bottom = (root.selected-menu-row + 1) * 46px + outline.content-y;
+                let row-bottom = (root.selected-menu-row + 1) * outline.row-height + outline.content-y;
                 keyboard-menu.show({ x: outline.x + 40px,
                     y: outline.y + clamp(row-bottom, 0px, outline.visible-height) });
             }
@@ -354,7 +264,7 @@ export component PlaybackHistoryWindow inherits Window {
                 : event.text == Key.Home ? PlaybackHistoryNavigation.first
                 : event.text == Key.End ? PlaybackHistoryNavigation.last
                 : event.text == Key.PageUp ? PlaybackHistoryNavigation.page-up : PlaybackHistoryNavigation.page-down;
-            root.navigate(direction, event.modifiers.shift, max(1, floor(outline.visible-height / 46px)));
+            root.navigate(direction, event.modifiers.shift, max(1, floor(outline.visible-height / outline.row-height)));
             return accept;
         }
         if event.modifiers.alt || event.modifiers.shift { return reject; }

@@ -58,6 +58,7 @@ fn connect_search(window: &PlaybackHistoryWindow, connection: &WindowConnection)
         };
         riina_core::sync::lock(&context.collapsed_groups).clear();
         context.refresh(&window);
+        window.invoke_reveal_row(window.get_selected_menu_row().max(0));
     });
 }
 

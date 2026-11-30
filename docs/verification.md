@@ -8306,3 +8306,25 @@ save dialogs and cancellation re-enabled Save. The fixture remained paused
 and the application shut down normally. Windows file creation remains open
 because the private-desktop automation timed out while entering a destination.
 Native macOS and Wayland save checks and matched IINA pixels remain open.
+
+### Large Playback History outline (2026-11-30)
+
+The Windows workspace gate and strict Apple Silicon application and
+test-target cross-Clippy passed. With 2,048 model entries and a 720 × 400
+client, the headless outline retained fewer than 40 entry controls at either
+end. End selected and revealed the oldest entry. Its shortened title expanded
+on hover and the original row still accepted the pointer. Home returned to
+the newest entry. The selection regression also preserved range selection
+after rows moved and kept row identity on a progress update.
+
+On a private Windows desktop, a missing archive entry showed no saved
+progress and Return left the current player in place. After restoring the
+file, focus refresh recovered its progress in the same History window.
+Return also opened a restored entry in the existing player before the next
+availability refresh. The test used the existing engine and closed normally.
+
+The Linux application built. In a private X11 session, focus refresh restored
+the missing file's progress in the existing History window. Return reopened a
+restored file in the same player before the next refresh. The test used the
+existing engine and closed normally. Large-archive desktop captures, native
+macOS and Wayland checks and matched IINA pixels remain open.

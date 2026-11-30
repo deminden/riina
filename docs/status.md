@@ -288,6 +288,10 @@ Implementation does not imply every state or platform is verified.
   saved window and resume settings. The row menu is reachable from the keyboard.
   History search matches filenames or decoded paths, with case and accent
   folding. Full Path searches the path component of saved stream URLs.
+  The outline renders the rows near the viewport, including in large archives.
+  Search and grouping changes bring a surviving selection into view or show
+  the start of the new outline. Hovering a shortened group, title or filename
+  reveals its full text.
   Progress shows the elapsed position with a bar for its share of the duration.
   Holding the Play or Remove shortcut activates the action once.
   History and Playlist display saved positions from mpv, including files with

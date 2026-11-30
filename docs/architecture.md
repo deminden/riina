@@ -459,7 +459,9 @@ recorded visit. Replaying the same media in another window retires the older
 visit's metadata updates. The outline uses media references as selection
 anchors across group changes and refreshes. Updates to progress and file
 availability change the existing rows in place when their identities and
-order stay the same.
+order stay the same. The ListView materializes the viewport from the shared
+outline model. Keyboard selection and menu actions use model paths and row
+indices so they can reach entries beyond the currently rendered rows.
 Each new entry keeps the resume filename chosen by mpv at the time of playback.
 Matching keys replace earlier visits and read the same saved position after a
 path-policy change. Stream keys preserve the original address. History reads

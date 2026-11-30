@@ -140,11 +140,12 @@ fn navigate(
 mod tests {
     use super::*;
     use crate::PlaybackHistoryRow;
+    use i_slint_backend_testing::testing_backend::mock_elapsed_time;
     use i_slint_backend_testing::{AccessibleRole, ElementHandle};
     use riina_ui::PlaybackHistoryAction;
     use slint::{
-        ModelRc, VecModel,
-        platform::{Key, WindowEvent},
+        LogicalPosition, LogicalSize, ModelRc, VecModel,
+        platform::{Key, PointerEventButton, WindowEvent},
     };
 
     #[test]
@@ -232,6 +233,72 @@ mod tests {
             );
             observed.borrow_mut().clear();
         }
+        window.hide()?;
+        Ok(())
+    }
+
+    #[test]
+    fn large_history_materializes_visible_rows_and_reveals_selection_and_titles()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = PlaybackHistoryWindow::new()?;
+        connect(&window, &Anchor::default());
+        let long_title = "An archive title long enough to need a tooltip ".repeat(4);
+        let archive_size = 2_048;
+        let rows = (0..archive_size)
+            .map(|index| PlaybackHistoryRow {
+                path: format!("record-{index}").into(),
+                label: if index + 1 == archive_size {
+                    long_title.as_str().into()
+                } else {
+                    format!("History record {index}").into()
+                },
+                available: true,
+                ..PlaybackHistoryRow::default()
+            })
+            .collect::<Vec<_>>();
+        window.set_rows(ModelRc::new(VecModel::from(rows)));
+        let surface = window.window();
+        surface.set_size(LogicalSize::new(720.0, 400.0));
+        window.show()?;
+        let materialized =
+            || ElementHandle::find_by_element_id(&window, "HistoryOutline::media-target").count();
+        assert!((1..40).contains(&materialized()));
+
+        let last = || {
+            ElementHandle::find_by_accessible_label(&window, long_title.as_str())
+                .find(|item| item.accessible_role() == Some(AccessibleRole::ListItem))
+        };
+        assert!(last().is_none());
+        window.invoke_navigate(Navigation::Last, false, 5);
+        let item = last().ok_or("End did not reveal the last record")?;
+        assert_eq!(item.accessible_item_selected(), Some(true));
+        assert!(item.absolute_position().y + item.size().height <= 400.0);
+        assert!((1..40).contains(&materialized()));
+
+        let origin = item.absolute_position();
+        let position = LogicalPosition::new(origin.x + 60.0, origin.y + 23.0);
+        surface.dispatch_event(WindowEvent::PointerMoved { position });
+        mock_elapsed_time(600);
+        assert!(
+            ElementHandle::find_by_element_id(&window, "PlayerTooltip::label")
+                .next()
+                .is_some()
+        );
+        window.set_selected_path("".into());
+        surface.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        surface.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+        assert_eq!(window.get_selected_path(), "record-2047");
+
+        window.invoke_navigate(Navigation::First, false, 5);
+        assert_eq!(window.get_selected_path(), "record-0");
+        assert!(last().is_none());
         window.hide()?;
         Ok(())
     }
