@@ -109,16 +109,23 @@ is in flight. Do not start duplicate builds or CI runs just to get another statu
 
 ## Build storage and native artifact reuse
 
-Monitor free space on C: during large or repeated builds. When space is running low,
-keep Cargo incremental compilation enabled. Measure the project-local
-`target\debug` directory and clean its generated build artifacts only when it grows
-above 50 GB, after confirming no active check or application is using that directory.
-Prefer cleaning the specific oversized project cache or package outputs; preserve
-logs, release evidence, and other non-generated project artifacts.
-Do not routinely erase the shared Cargo registry or Git download caches: they are
-costly to repopulate and are not the project's generated build output.
-Periodically review the project-local `target` directory and clean stale Cargo
-build artifacts when they are no longer useful and the size threshold is exceeded.
+Monitor free space before large build batches and at release wrap-up. Measure
+generated files in each Riina Cargo output directory, including `target/`,
+custom `CARGO_TARGET_DIR` locations, and WSL and cross-build caches. When a
+directory exceeds **50 GiB**, confirm that no build, check, or application is
+using it, then prune generated files until the total is at most **35 GiB**.
+Start with stale incremental files and obsolete build and test binaries. Keep
+incremental compilation enabled and preserve reusable native engines, current
+release packages, logs, test evidence, and the shared Cargo download caches.
+
+During build-storage reviews, delete superseded development and test executables
+larger than **75 MiB** per file, even below the 50 GiB directory limit. Include
+executables without a filename extension and loose smoke-test copies inside the
+build output. Confirm that each path resolves inside a Riina build-output
+directory and that no build, check, or application is using the file. Keep the
+latest build and test executables for each active configuration and any binary
+retained for release verification or test evidence.
+
 For release workflows, reuse a successful native-engine artifact from an earlier
 run when the workflow supports it, to avoid repeating multi-hour native builds.
 Verify the artifact is successful and matches the exact native source revisions,
