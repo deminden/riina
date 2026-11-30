@@ -55,6 +55,7 @@ pub(super) enum Reply {
 struct Batch {
     edit: Edit,
     generation: u64,
+    submitting: bool,
     outstanding: usize,
     successful: usize,
 }
@@ -72,7 +73,7 @@ pub(super) struct PendingEdits {
 }
 
 impl PendingEdits {
-    pub(super) fn track(&mut self, id: u64, edit: Edit, generation: u64) {
+    pub(super) fn begin(&mut self, id: u64, edit: Edit, generation: u64) {
         if matches!(edit, Edit::OpenGroup) && self.opening.is_none() {
             self.opening = Some(GroupOpen {
                 sequence: id,
@@ -80,15 +81,27 @@ impl PendingEdits {
                 count: None,
             });
         }
-        self.batches
-            .entry(id)
-            .or_insert(Batch {
+        self.batches.insert(
+            id,
+            Batch {
                 edit,
                 generation,
+                submitting: true,
                 outstanding: 0,
                 successful: 0,
-            })
-            .outstanding += 1;
+            },
+        );
+    }
+
+    pub(super) fn submitted(&mut self, id: u64) {
+        if let Some(batch) = self.batches.get_mut(&id) {
+            batch.outstanding += 1;
+        }
+    }
+
+    pub(super) fn finish_submission(&mut self, id: u64) -> Option<PlaylistFeedback> {
+        self.batches.get_mut(&id)?.submitting = false;
+        self.finish_if_ready(id)
     }
 
     pub(super) fn reply(&mut self, id: u64, reply: Reply) -> Option<PlaylistFeedback> {
@@ -113,7 +126,12 @@ impl PendingEdits {
         let batch = self.batches.get_mut(&id)?;
         batch.outstanding -= 1;
         batch.successful += usize::from(success);
-        if batch.outstanding > 0 {
+        self.finish_if_ready(id)
+    }
+
+    fn finish_if_ready(&mut self, id: u64) -> Option<PlaylistFeedback> {
+        let batch = self.batches.get(&id)?;
+        if batch.submitting || batch.outstanding > 0 {
             return None;
         }
         let batch = self.batches.remove(&id)?;
@@ -189,12 +207,18 @@ impl PendingEdits {
 mod tests {
     use super::*;
 
+    fn submit(edits: &mut PendingEdits, id: u64, edit: Edit, generation: u64, count: usize) {
+        edits.begin(id, edit, generation);
+        for _ in 0..count {
+            edits.submitted(id);
+        }
+        assert_eq!(edits.finish_submission(id), None);
+    }
+
     #[test]
     fn grouped_open_follows_the_native_lead_and_drops_superseded_edits() {
         let mut edits = PendingEdits::default();
-        for _ in 0..3 {
-            edits.track(10, Edit::OpenGroup, 1);
-        }
+        submit(&mut edits, 10, Edit::OpenGroup, 1, 3);
         assert_eq!(edits.reply(10, Reply::Entry(true)), None);
         assert_eq!(edits.reply(10, Reply::Lead(Some(21))), None);
         edits.file_ended(&EndFile {
@@ -218,13 +242,9 @@ mod tests {
         );
         assert_eq!(edits.ready_open(Some(23), 3), None);
 
-        for _ in 0..2 {
-            edits.track(14, Edit::OpenGroup, 3);
-        }
+        submit(&mut edits, 14, Edit::OpenGroup, 3, 2);
         edits.retire_open();
-        for _ in 0..2 {
-            edits.track(17, Edit::OpenGroup, 3);
-        }
+        submit(&mut edits, 17, Edit::OpenGroup, 3, 2);
         assert_eq!(edits.reply(14, Reply::Lead(Some(24))), None);
         assert_eq!(edits.reply(17, Reply::Lead(Some(26))), None);
         edits.file_started(Some(28));
@@ -235,12 +255,14 @@ mod tests {
     #[test]
     fn only_successful_entries_count_once_when_the_whole_edit_settles() {
         let mut edits = PendingEdits::default();
-        for _ in 0..3 {
-            edits.track(10, Edit::Add, 4);
-        }
-        edits.track(13, Edit::Clear, 4);
+        edits.begin(10, Edit::Add, 4);
+        edits.submitted(10);
+        submit(&mut edits, 13, Edit::Clear, 4, 1);
         assert_eq!(edits.reply(10, Reply::Entry(true)), None);
         assert_eq!(edits.reply(13, Reply::Entry(false)), None);
+        edits.submitted(10);
+        edits.submitted(10);
+        assert_eq!(edits.finish_submission(10), None);
         assert_eq!(edits.reply(10, Reply::Entry(false)), None);
         assert_eq!(
             edits.reply(10, Reply::Entry(true)),

@@ -8389,3 +8389,18 @@ existing pinned DLL. They covered live sorting, selection moves, and removal
 after a queued sort. The pinned libmpv client shares its 1,000 event slots with
 reserved command replies. Large batches still need bounded native submission
 and a long-playlist playback check.
+
+### Bounded native playlist edits (2026-11-30)
+
+The Windows workspace gate and all 88 Windows native checks passed. The Linux
+native playlist group passed all 15 checks. Both used the existing libmpv
+engines with null output.
+
+The long-playlist test submitted 1,105 entries and waited for one confirmation
+with the full count. A descending sort ran while a removal waited for the
+resulting order. The removal targeted the requested native ID. The first file
+remained the active item and stayed paused through both edits. After playback
+resumed, the plugin sort acknowledged the completed batch. A native property
+read returned the full reordered playlist, and the clock advanced in the same
+media generation. Large-list desktop rendering and native macOS checks remain
+open.

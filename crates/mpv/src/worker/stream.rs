@@ -20,6 +20,10 @@ pub(super) struct StreamLoad {
 }
 
 impl StreamLoad {
+    pub(super) fn attempt(&self) -> StreamAttempt {
+        self.attempt.clone()
+    }
+
     pub(super) fn attempt_id(&self) -> u64 {
         self.attempt.id()
     }

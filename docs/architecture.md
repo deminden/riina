@@ -262,6 +262,13 @@ how the moves shift the insertion position. Sorting keeps track of how many
 unplaced entries precede each original row with a Fenwick tree. Both planners
 produce native move commands that retain the intended row order.
 
+Large playlist plans submit up to 64 native steps at a time. The worker drains
+their replies before submitting the next group. It handles playback events and
+independent volume controls between groups. The next queued edit reads the
+confirmed native order when it needs positions. Group feedback and plugin
+acknowledgements cover the complete plan. A submission or reply failure retires
+the unsent steps so they cannot use indices from a failed edit.
+
 The main and compact timelines send percentage seeks for media with a known
 duration. Exact is the default. With `timeline_follows_seek_type` enabled in the
 profile, Keyframe uses mpv's normal percentage seek and Exact or Auto uses exact

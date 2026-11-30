@@ -80,6 +80,9 @@ impl Order {
 
 impl WorkerState {
     pub(super) fn take_ready_playlist_edit(&mut self) -> Option<Message> {
+        if self.playlist_submission.is_some() {
+            return None;
+        }
         let order = &mut self.playlist_order;
         if order.waiting_for_order() {
             return None;
@@ -95,6 +98,9 @@ impl WorkerState {
     }
 
     pub(super) fn request_playlist_order(&mut self, handle: &Handle) {
+        if self.playlist_submission.is_some() {
+            return;
+        }
         let order = &mut self.playlist_order;
         if !order.waiting_for_order() || !order.pending.is_empty() || order.read.is_some() {
             return;
@@ -190,7 +196,7 @@ fn depends_on_order(message: &Message) -> bool {
     }
 }
 
-fn changes_playlist(args: &[String]) -> bool {
+pub(super) fn changes_playlist(args: &[String]) -> bool {
     match args.first().map(String::as_str) {
         Some("loadfile" | "loadlist" | "stop") => true,
         Some("set" | "add" | "cycle" | "cycle-values" | "multiply") => args

@@ -13,6 +13,7 @@ mod playlist_shuffle;
 mod screenshot_decode;
 mod script_input;
 mod stream;
+mod submission;
 mod subtitle_reload;
 mod timeline_queue;
 mod version_probe;
@@ -34,8 +35,8 @@ use crate::{
     seek_feedback::{self, SeekFeedback},
 };
 use riina_core::{
-    CapturedFrame, Command, CommandPlan, NoticeSeverity, Phase, Playback, RememberedVolume,
-    key_bindings::{MpvInputOwner, mpv_command_prefix_len, mpv_command_suppresses_osd},
+    CapturedFrame, Command, NoticeSeverity, Phase, Playback, RememberedVolume,
+    key_bindings::{MpvInputOwner, mpv_command_prefix_len},
 };
 use std::{
     collections::{BTreeMap, HashMap},
@@ -139,7 +140,11 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 break;
             }
             let handled = catch_unwind(AssertUnwindSafe(|| {
-                if !ready && state.playlist_order.should_defer(&message) {
+                if !ready
+                    && (state.playlist_order.should_defer(&message)
+                        || (state.playlist_submission.is_some()
+                            && submission::waits_for_playlist(&message)))
+                {
                     if !state.playlist_order.defer(message) {
                         state.report_playlist_order_error(EngineError::QueueFull.to_string());
                     }
@@ -153,6 +158,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                     );
                 }
                 if state.drain_events(&mut handle, &callback_sender) {
+                    state.advance_playlist_submission(&handle);
                     state.request_playlist_order(&handle);
                     state.script_input.request_due(&handle);
                     state.repair_audio_output(&handle);
@@ -304,6 +310,7 @@ struct WorkerState {
     playlist_end_pause: playlist_end_pause::EndPause,
     load_resume: Resume,
     playlist_order: playlist_order::Order,
+    playlist_submission: Option<submission::Plan>,
     playlist_shuffle: playlist_shuffle::PlaylistShuffle,
     playlist_insertion: Option<PlaylistInsertion>,
     seek_pending: bool,
@@ -320,6 +327,12 @@ struct WorkerState {
 enum PlaylistInsertion {
     Submitted(u64),
     Confirmed(i64),
+}
+
+enum ClientSubmission {
+    Complete,
+    NativeReply(u64),
+    Playlist,
 }
 
 impl WorkerState {
@@ -648,183 +661,22 @@ impl WorkerState {
             self.load_resume.cancel();
         }
         let playlist_edit = playlist_edit.or_else(|| Edit::for_open(&command));
-        if let Err(error) = self.issue_plan(handle, &command, plan, stream, playlist_edit) {
-            if matches!(command, Command::CaptureMaterialFrame) {
+        let material_frame = matches!(command, Command::CaptureMaterialFrame);
+        let tracked_frame = matches!(
+            command,
+            Command::CaptureFrame | Command::CaptureThumbnailFrame
+        );
+        if let Err(error) = self.issue_plan(handle, command, plan, stream, playlist_edit) {
+            if material_frame {
                 diagnostic!("Could not request a Windows video material frame: {error}");
             } else {
                 record_notice(&mut self.playback, NoticeSeverity::Error, error);
                 self.mark_changed();
             }
-            if matches!(
-                command,
-                Command::CaptureFrame | Command::CaptureThumbnailFrame
-            ) {
+            if tracked_frame {
                 self.finish_frame_request();
             }
         }
-    }
-
-    fn issue_plan(
-        &mut self,
-        handle: &Handle,
-        command: &Command,
-        plan: CommandPlan,
-        mut stream: Option<stream::StreamLoad>,
-        playlist_edit: Option<Edit>,
-    ) -> Result<(), String> {
-        let playlist_batch = self.next_id + 1;
-        let changes_pause = changes_pause(command);
-        let is_auto_seek = matches!(
-            command,
-            Command::SeekWithType {
-                seek_type: riina_core::control_preferences::SeekType::Auto,
-                ..
-            }
-        );
-        // The complete intent is planned before native submission begins.
-        for mut args in plan.commands {
-            let prefix_len = mpv_command_prefix_len(&args);
-            let mut reply =
-                ReplyKind::for_command(command, args.get(prefix_len).map(String::as_str));
-            if let (Command::Volume(volume) | Command::RestoreVolume(volume), [_, _, value]) =
-                (command, args.as_mut_slice())
-            {
-                let capped = volume.min(self.volume_limit());
-                *value = capped.to_string();
-                if matches!(command, Command::Volume(_)) {
-                    reply = ReplyKind::RememberVolume(capped);
-                }
-            }
-            if let (Command::OpenMediaLink(link), [action, property, value]) =
-                (command, args.as_mut_slice())
-                && action == "set"
-                && property == "volume"
-                && let Some(volume) = link.volume
-            {
-                *value = volume.min(self.volume_limit()).to_string();
-            }
-            let rewriting_seek =
-                is_auto_seek && args.get(prefix_len).is_some_and(|arg| arg == "seek");
-            let navigation = seek_feedback::navigation(&args[prefix_len..], &self.playback);
-            if rewriting_seek && args.len() >= prefix_len + 3 {
-                args[prefix_len + 2] = self.auto_seek.flags().into();
-            } else if navigation {
-                self.auto_seek.interrupt_measurement();
-            }
-            if command.restarts_decoder() {
-                self.seek_feedback.clear();
-                self.auto_seek.interrupt_measurement();
-            }
-            let (prefixes, action) = args.split_at(prefix_len);
-            if writes_property(action, "speed") {
-                reply = ReplyKind::SpeedWrite {
-                    from_arrow: matches!(command, Command::ControllerSpeed { speed, .. } if *speed != 1.0),
-                };
-            }
-            let reporting_edit =
-                playlist_edit.filter(|edit| action.first().is_some_and(|verb| edit.tracks(verb)));
-            let replaces_file = is_replacement(action);
-            if let Some(edit) = reporting_edit {
-                let lead = replaces_file && matches!(edit, Edit::OpenGroup);
-                reply = ReplyKind::PlaylistEdit {
-                    batch: playlist_batch,
-                    lead,
-                };
-            }
-            self.issue(handle, &args, reply)?;
-            if let Command::Stop(Some(request)) = command
-                && matches!(
-                    action.first().map(String::as_str),
-                    Some("stop" | "playlist-clear")
-                )
-            {
-                self.pending_stop = Some((self.next_id, *request));
-            }
-            if action.first().is_some_and(|verb| verb == "loadfile")
-                && matches!(
-                    command,
-                    Command::InsertPlaylistTrack {
-                        make_current: true,
-                        ..
-                    }
-                )
-            {
-                self.playlist_insertion = Some(PlaylistInsertion::Submitted(self.next_id));
-            }
-            if script_input::changes_statistics(action) {
-                self.script_input.schedule();
-            }
-            if let Command::AudioDevice(device) = command {
-                // A reply can arrive before the new audio-device observation.
-                self.pending_audio_change = Some((self.next_id, device.clone()));
-            }
-            let changes_media = changes_media(action);
-            if changes_media {
-                if let Some(policy) = plan.resume_on_load.filter(|_| {
-                    replaces_file
-                        || matches!(
-                            action[0].as_str(),
-                            "playlist-play-index" | "playlist-next" | "playlist-prev"
-                        )
-                }) {
-                    self.load_resume.submit(self.next_id, policy);
-                } else {
-                    self.load_resume.cancel();
-                }
-            } else if writes_property(action, "pause") {
-                self.load_resume.cancel();
-            }
-            if changes_media || action.first().is_some_and(|verb| verb == "playlist-clear") {
-                self.playlist_edits.retire_open();
-                self.playlist_insertion = None;
-            }
-            if let Some(edit) = reporting_edit {
-                self.playlist_edits
-                    .track(playlist_batch, edit, self.playback.generation);
-            }
-            if changes_media || changes_pause {
-                self.playlist_end_pause.disarm();
-            }
-            if command.replaces_media() && replaces_file {
-                if let Some(stream) = stream.take() {
-                    self.stream = Some(stream.for_reply(self.next_id));
-                }
-                self.folder_discovery.submitted(self.next_id, command);
-                self.playback.folder_discovery_allowed = false;
-                let explicit = matches!(command, Command::OpenPlaylist(_));
-                if self.playback.explicit_playlist != explicit {
-                    self.playback.explicit_playlist = explicit;
-                    self.mark_changed();
-                }
-            }
-            if matches!(
-                action.first().map(String::as_str),
-                Some("stop" | "playlist-clear")
-            ) {
-                // Clearing the queue also retires any sibling scan still in flight.
-                self.folder_discovery = folder_discovery::FolderDiscovery::default();
-                self.playback.folder_discovery_allowed = false;
-            }
-            if matches!(command, Command::OpenShuffledPlaylist(_))
-                && action
-                    .first()
-                    .is_some_and(|name| name == "playlist-shuffle")
-            {
-                self.playback.explicit_playlist = true;
-                self.mark_changed();
-            }
-            if rewriting_seek {
-                self.auto_seek.submitted(self.next_id);
-            }
-            if navigation {
-                if mpv_command_suppresses_osd(prefixes) {
-                    self.seek_feedback.clear();
-                } else {
-                    self.seek_feedback.submitted(self.next_id);
-                }
-            }
-        }
-        Ok(())
     }
 
     fn issue(&mut self, handle: &Handle, args: &[String], kind: ReplyKind) -> Result<(), String> {
@@ -923,8 +775,13 @@ impl WorkerState {
                 .and_then(|()| self.submit_client(handle, request.operation))
         };
         match sent {
-            Ok(Some(id)) => {
+            Ok(ClientSubmission::NativeReply(id)) => {
                 self.client_requests.insert(id, request.pending);
+            }
+            Ok(ClientSubmission::Playlist) => {
+                if let Some(plan) = &mut self.playlist_submission {
+                    plan.client = Some(request.pending);
+                }
             }
             result => {
                 let _ = request
@@ -939,19 +796,26 @@ impl WorkerState {
         &mut self,
         handle: &Handle,
         operation: Operation,
-    ) -> Result<Option<u64>, EngineError> {
+    ) -> Result<ClientSubmission, EngineError> {
         if let Operation::RegisterHook(registration) = operation {
             self.hooks.register(handle, registration)?;
-            return Ok(None);
+            return Ok(ClientSubmission::Complete);
         }
         if let Operation::Intent(command) = operation {
             let before = self.next_id;
+            let was_idle = self.playlist_submission.is_none();
             self.handle_intent(handle, command);
+            if was_idle && self.playlist_submission.is_some() {
+                return Ok(ClientSubmission::Playlist);
+            }
             // The final submitted step of a typed intent acknowledges the command.
             // Every step still goes through the regular command-reply handling.
             return Ok(
-                (self.next_id != before && self.pending.contains_key(&self.next_id))
-                    .then_some(self.next_id),
+                if self.next_id != before && self.pending.contains_key(&self.next_id) {
+                    ClientSubmission::NativeReply(self.next_id)
+                } else {
+                    ClientSubmission::Complete
+                },
             );
         }
         self.next_id += 1;
@@ -965,7 +829,7 @@ impl WorkerState {
                 _ => {}
             }
         }
-        Ok(Some(self.next_id))
+        Ok(ClientSubmission::NativeReply(self.next_id))
     }
 
     fn drain_events(&mut self, handle: &mut Handle, wake: &SyncSender<Message>) -> bool {
@@ -1029,6 +893,11 @@ impl WorkerState {
             ) {
                 if event.id() != event_id::GET_PROPERTY_REPLY {
                     self.playlist_order.replied(event.userdata());
+                }
+                if event.id() == event_id::COMMAND_REPLY
+                    && let Some(plan) = &mut self.playlist_submission
+                {
+                    plan.replied(&event);
                 }
                 if let Some(pending) = self.client_requests.remove(&event.userdata())
                     && pending.deadline > Instant::now()
@@ -1160,6 +1029,7 @@ impl WorkerState {
                 self.client_requests.clear();
                 self.playlist_edits.clear();
                 self.playlist_order.recover();
+                self.retire_playlist_submission();
                 self.retire_filter_edits();
                 self.subtitle_reload = None;
                 self.pending

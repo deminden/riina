@@ -180,6 +180,8 @@ Implementation does not imply every state or platform is verified.
   confirmed native order so it acts on the intended items.
   Planning a selection move scans the playlist once. Sorting indexes the
   unplaced rows so it can plan the moves efficiently for long playlists.
+  Large playlist opens and edits send bounded groups of native commands.
+  A following edit uses the resulting playlist order after the last reply.
   An open row menu keeps its actions when other entries move or arrive and
   its selected entries still match.
   Holding an activation key sends a single action. Shift+F10 opens the focused row's

@@ -107,24 +107,38 @@ fn playlist_sort_compares_unicode_keys_without_changing_native_filenames() {
 }
 
 #[test]
-#[ignore = "requires provisioned libmpv; checks overlapping playlist sort and remove"]
-fn playlist_remove_uses_the_requested_id_after_an_already_queued_sort() {
+#[ignore = "requires provisioned libmpv; checks a playlist larger than the native event queue"]
+fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
+    use riina_core::PlaylistChange;
     use riina_core::playlist::PlaylistSort;
+    use std::num::NonZeroUsize;
 
     let root = fixture_root();
     let directory = riina_test_support::TempDir::new("native-playlist-sort-remove").unwrap();
-    let paths = (0..160)
-        .map(|index| directory.path().join(format!("clip-{index:03}.avi")))
+    let count = 1105;
+    let paths = (0..count)
+        .map(|index| directory.path().join(format!("clip-{index:04}.wav")))
         .collect::<Vec<_>>();
-    std::fs::copy(root.join("tests/fixtures/moving-square.avi"), &paths[0]).unwrap();
+    std::fs::copy(root.join("tests/fixtures/long-silence.wav"), &paths[0]).unwrap();
     let paths = paths
         .into_iter()
         .map(|path| path.into_os_string().into_string().unwrap())
         .collect::<Vec<_>>();
-    let harness = Harness::start(&root).unwrap();
+    // Keep the 1 kHz fixture's null-audio clock running during the long edit.
+    let harness =
+        Harness::with_options(&root, vec![("ao-null-outburst".into(), "128".into())]).unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenPlaylist(paths)).unwrap();
-    let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 160);
+    let added = PlaylistChange::Added(NonZeroUsize::new(count).unwrap());
+    let opened = harness.wait(|state| {
+        state.error().is_some()
+            || (state.phase == Phase::Paused
+                && state.playlist.len() == count
+                && state
+                    .playlist_feedback
+                    .is_some_and(|feedback| feedback.change == added))
+    });
+    assert_eq!(opened.error(), None);
     let removed = opened.playlist[1].id;
     let expected = opened
         .playlist
@@ -140,7 +154,9 @@ fn playlist_remove_uses_the_requested_id_after_an_already_queued_sort() {
     harness
         .send(Command::RemovePlaylistIds(vec![removed]))
         .unwrap();
-    let edited = harness.wait(|state| state.playlist.len() == expected.len());
+    let edited =
+        harness.wait(|state| state.error().is_some() || state.playlist.len() == expected.len());
+    assert_eq!(edited.error(), None);
     assert!(edited.playlist.iter().all(|entry| entry.id != removed));
     assert_eq!(
         edited
@@ -152,6 +168,40 @@ fn playlist_remove_uses_the_requested_id_after_an_already_queued_sort() {
     );
     assert_eq!(edited.active_playlist_entry, opened.active_playlist_entry);
     assert_eq!(edited.generation, opened.generation);
+    assert!(edited.paused);
+
+    harness.send(Command::SetPaused(false)).unwrap();
+    let playing = harness.wait(|state| state.phase == Phase::Playing && state.position.is_some());
+    let start = playing.position.unwrap();
+    let sender = harness.player.command_sender();
+    let deadline = || std::time::Instant::now() + std::time::Duration::from_secs(12);
+    sender
+        .run_plugin_command(
+            Command::SortPlaylist(PlaylistSort::FilenameAscending),
+            deadline(),
+        )
+        .unwrap();
+    let playlist = sender
+        .read_mpv_property("playlist", riina_mpv::MpvPropertyFormat::Node, deadline())
+        .unwrap();
+    let native_ids: Vec<_> = playlist
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].as_i64().unwrap())
+        .collect();
+    assert!(native_ids.iter().eq(expected.iter().rev()));
+    let continued = harness.wait(|state| {
+        state.playlist.first().map(|entry| entry.id) == expected.last().copied()
+            && state.position.is_some_and(|position| position > start)
+    });
+    assert_eq!(
+        continued.active_playlist_entry,
+        opened.active_playlist_entry
+    );
+    assert_eq!(continued.generation, opened.generation);
+    assert_eq!(continued.phase, Phase::Playing);
+    assert_eq!(continued.error(), None);
 }
 
 #[test]
