@@ -10105,3 +10105,50 @@ waits for the restored IDs and shuffle state together. The Windows
 workspace and software-rendered visual tests and all 95 native engine
 tests passed with the existing engine. The locked Windows and Linux builds
 and strict Linux and Apple Silicon application checks passed.
+
+### Window sizing with the video track disabled (2026-11-30)
+
+The pinned player uses 640 × 360 when playback has no video and uses the
+same display dimensions for its size commands. The Video menu permits
+aspect locking with Edge-to-Edge Video. Riina uses confirmed audio and
+video track selection after playback starts to distinguish an audio-only
+fallback from the video renderer's provisional output dimensions.
+[Pinned audio-only dimensions](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/AppData.swift#L69-L72)
+[Pinned video menu availability](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MenuController.swift#L521-L531)
+
+On the Windows private desktop at 300%, the locked player opened
+at 1920 × 1080 for a 960 × 540 filtered clip. Disabling video through
+the native track menu produced the minimum-width 855 × 481 client.
+Double Size used 1280 × 720, and selecting the video again restored
+960 × 540. The engine's output parameters still reported 960 × 540
+while only audio was selected. The unlocked player kept its size on
+track changes. A fullscreen player held 3840 × 2160 before returning
+to the audio-only frame. Each case kept the same paused file.
+
+A plain audio file opened at 1280 × 720 with the 2x preference and
+kept that size with an external subtitle selected. Attaching a video
+track used its 960 × 540 filtered dimensions on the same paused file.
+The Layout switch disabled and re-enabled the lock command in the
+Windows Video menu. Automatic Music Mode from an imported local audio
+URL, manual exit and preference changes passed on the same build.
+Each test player closed normally.
+
+The Windows native restore regression, workspace and software-rendered
+visual tests passed. All 95 native engine tests passed with the existing
+engine, and the Apple Silicon application passed strict Clippy.
+
+The locked Linux build and strict Clippy passed. In a private X11
+session, the player opened at 1600 × 900, used 640 × 360 with video
+disabled and 1280 × 720 for Double Size, then returned to 800 × 450
+with the same file still paused.
+
+On Wayland, a protocol trace showed the compositor's 960 × 540
+configure arriving after Riina had requested 800 × 450. The player
+now retries its latest size once for each matching superseded
+configure in the same short resize sequence. Twelve cycles in a
+private Sway session consistently reached 800 × 450 at the same
+paused position. The trace confirmed Riina reissued 800 × 450 after
+the late configure. A subsequent compositor resize to 960 × 540
+took effect, and Normal Size restored 800 × 450. Both players closed
+normally. Other Wayland compositors and native macOS playback remain
+unverified for this workflow.

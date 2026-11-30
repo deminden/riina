@@ -364,7 +364,8 @@ export component PlayerMenuWindow inherits Window {
                 shortcut: root.menu-shortcut(28);
                 activated => { PlayerLayoutState.always-float-on-top = !PlayerLayoutState.always-float-on-top; } }
             MenuItem { title: @tr("Lock Window Aspect Ratio"); checkable: true;
-                checked: !PlayerLayoutState.unlock-window-aspect-ratio; enabled: !root.menu-value-crop-editing;
+                checked: !PlayerLayoutState.unlock-window-aspect-ratio;
+                enabled: PlayerLayoutState.edge-to-edge-video && !root.menu-value-crop-editing;
                 activated => { PlayerLayoutState.unlock-window-aspect-ratio = !PlayerLayoutState.unlock-window-aspect-ratio; } }
             MenuItem { title: @tr("Live Text");
                 checkable: true; checked: root.menu-value-live-text-enabled;

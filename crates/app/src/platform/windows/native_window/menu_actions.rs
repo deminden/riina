@@ -290,11 +290,12 @@ fn install_video_window_actions(host: &NativeVideoHost, app: &PlayerWindow) {
             );
     });
     forward!(host, app, on_toggle_window_aspect_lock, || {
-        app.global::<riina_ui::PlayerLayoutState>()
-            .set_unlock_window_aspect_ratio(
-                !app.global::<riina_ui::PlayerLayoutState>()
-                    .get_unlock_window_aspect_ratio(),
-            );
+        let layout = app.global::<riina_ui::PlayerLayoutState>();
+        if layout.get_edge_to_edge_video()
+            && !app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+        {
+            layout.set_unlock_window_aspect_ratio(!layout.get_unlock_window_aspect_ratio());
+        }
     });
     forward!(host, app, on_toggle_live_text, || {
         app.global::<PlayerMenuActions>().invoke_toggle_live_text();

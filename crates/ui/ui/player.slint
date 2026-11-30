@@ -388,6 +388,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
     in-out property <float> video-window-width: 0;
     in-out property <float> video-window-height: 0;
     in-out property <int> video-window-rotation: 0;
+    private property <bool> media-window-size-known: video-window-width > 0 && video-window-height > 0;
+    changed media-window-size-known => { PlayerMenuActions.video-menu-changed(); }
     in-out property <int> window-size-adjusted-event: 0;
     changed always-float-on-top => { root.window-level-changed(); PlayerMenuActions.video-menu-changed(); }
     private property <bool> edge-to-edge-video: PlayerLayoutState.edge-to-edge-video;
@@ -405,7 +407,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             root.compact-frame-active = false;
             if root.media-resize-pending {
                 root.media-resize-pending = false;
-                if root.loaded && root.video-window-width > 0 && root.video-window-height > 0 {
+                if root.loaded && root.media-window-size-known {
                     root.resize-window-for-media();
                 }
             }
@@ -452,7 +454,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
     }
     changed video-width => { root.crop-viewport-changed(); }
     changed video-height => { root.crop-viewport-changed(); }
-    changed edge-to-edge-video => { root.crop-viewport-changed(); root.reshape-window-for-layout(); }
+    changed edge-to-edge-video => {
+        root.crop-viewport-changed();
+        root.reshape-window-for-layout();
+        PlayerMenuActions.video-menu-changed();
+    }
     changed unlock-window-aspect-ratio => {
         root.reshape-window-for-layout();
         PlayerMenuActions.video-menu-changed();

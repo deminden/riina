@@ -1,7 +1,7 @@
 //! Apply one playback snapshot to the window and its transient controls.
 use super::{
     catalog::update_catalog, clear_screenshot_preview, observer_state::UiObserverState,
-    video_window_geometry::VideoWindowGeometry,
+    video_window_geometry::WindowMediaGeometry,
 };
 use crate::{
     PlayerWindow, platform,
@@ -33,6 +33,7 @@ pub(super) fn update_ui(
 ) -> bool {
     let UiObserverState {
         media_geometry,
+        window_geometry,
         displayed,
         audio_equalizer,
         opened_media,
@@ -80,9 +81,15 @@ pub(super) fn update_ui(
             state.phase,
             Phase::Playing | Phase::Paused | Phase::Buffering | Phase::Ended
         );
-    let geometry = VideoWindowGeometry::observe(state);
-    let resize_for_media =
-        update_playback_phase(app, state, geometry, media_geometry, previous_generation);
+    let geometry = WindowMediaGeometry::observe(state);
+    let resize_for_media = update_playback_phase(
+        app,
+        state,
+        geometry,
+        window_geometry,
+        media_geometry,
+        previous_generation,
+    );
     super::dialogs::update_track_attachment_error(app, state, displayed.as_deref());
     if first_loaded {
         notify_media_loaded(app, state);
@@ -309,7 +316,8 @@ fn update_feedback(
 fn update_playback_phase(
     app: &PlayerWindow,
     state: &Playback,
-    geometry: Option<VideoWindowGeometry>,
+    geometry: Option<WindowMediaGeometry>,
+    projected: &mut Option<WindowMediaGeometry>,
     media_geometry: &crate::window_aspect::MediaGeometry,
     previous_generation: Option<u64>,
 ) -> bool {
@@ -319,6 +327,7 @@ fn update_playback_phase(
         // Do not leave the prior media's resize commands enabled while a
         // replacement is loading or after the current item has stopped.
         media_geometry.cancel_resize();
+        *projected = None;
         app.invoke_cancel_media_window_resize();
         app.set_video_window_width(0.0);
         app.set_video_window_height(0.0);
@@ -335,7 +344,11 @@ fn update_playback_phase(
             .set_controls_visible(true);
     }
     geometry
-        .and_then(|geometry| geometry.project(app))
+        .filter(|geometry| Some(*geometry) != *projected)
+        .and_then(|geometry| {
+            geometry.project(app);
+            geometry.resize_from(projected.replace(geometry))
+        })
         .is_some_and(|resize| media_geometry.request_video_resize(app, resize))
 }
 
@@ -414,11 +427,11 @@ fn update_transport(app: &PlayerWindow, state: &Playback) {
 fn update_video_and_artwork(
     app: &PlayerWindow,
     state: &Playback,
-    geometry: Option<VideoWindowGeometry>,
+    geometry: Option<WindowMediaGeometry>,
 ) {
     let video = app.global::<riina_ui::PlaybackVideoState>();
     video.set_video_aspect_known(state.video_aspect_override.is_some());
-    let display_aspect = geometry.map(VideoWindowGeometry::aspect).or_else(|| {
+    let display_aspect = geometry.map(WindowMediaGeometry::aspect).or_else(|| {
         state.display_video_parameters().and_then(|video| {
             riina_core::window_aspect::display_aspect_ratio(
                 video.w,

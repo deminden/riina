@@ -179,6 +179,7 @@ export component NativeVideoHost inherits Window {
     in property <bool> live-text-enabled: false;
     in property <bool> always-float-on-top: false;
     in property <bool> unlock-window-aspect-ratio: false;
+    in property <bool> window-aspect-lock-available: true;
     callback toggle-picture-in-picture();
     in property <bool> picture-in-picture-active: false;
     in property <bool> picture-in-picture-available: false;
@@ -446,7 +447,7 @@ export component NativeVideoHost inherits Window {
                 shortcut: root.menu-shortcut(28);
                 activated => { root.toggle-float-on-top(); } }
             MenuItem { title: @tr("Lock Window Aspect Ratio"); checkable: true;
-                checked: !root.unlock-window-aspect-ratio;
+                checked: !root.unlock-window-aspect-ratio; enabled: root.window-aspect-lock-available;
                 activated => { root.toggle-window-aspect-lock(); } }
             MenuItem { title: @tr("Live Text");
                 checkable: true; checked: root.live-text-enabled;

@@ -90,6 +90,9 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     host.set_always_float_on_top(layout.get_always_float_on_top());
     host.set_menu_shortcuts(app.get_menu_shortcuts());
     host.set_unlock_window_aspect_ratio(layout.get_unlock_window_aspect_ratio());
+    host.set_window_aspect_lock_available(
+        layout.get_edge_to_edge_video() && !crop.get_crop_editing(),
+    );
     host.set_live_text_available(app.get_live_text_available());
     host.set_live_text_enabled(app.get_live_text_enabled());
     host.set_record_recent_files(player_preferences.get_record_recent_files());

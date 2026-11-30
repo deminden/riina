@@ -6,6 +6,9 @@ use slint::winit_030::{
     winit::{monitor::MonitorHandle, window::Window},
 };
 
+mod configure;
+pub(crate) use configure::ResizeRequests;
+
 pub(crate) const USES_NATIVE_RESIZE_FILTER: bool = cfg!(target_os = "windows");
 
 pub(crate) fn is_restored(native: &Window) -> bool {

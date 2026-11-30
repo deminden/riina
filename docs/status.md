@@ -695,6 +695,13 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 - **Restore after maximize or minimize:** the player keeps a pending layout
   or video-size change until the desktop restores its normal frame.
   Restoring uses the current file's display dimensions.
+- **Audio-only sizing:** the main player uses the 640 × 360 fallback when
+  audio is selected and video is off. Size commands use the same fallback,
+  including with subtitles present. A locked player applies the video's
+  natural dimensions when the track returns. A late Wayland configure for a
+  superseded player size no longer displaces the latest request.
+- **Aspect lock availability:** the Video-menu command is available with
+  Edge-to-Edge Video and updates as the Layout switch changes.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

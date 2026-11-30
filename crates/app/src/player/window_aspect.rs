@@ -95,7 +95,10 @@ pub(crate) fn connect_with_target(
     source: &MediaGeometry,
 ) -> WindowEventFilter {
     let window = host.map_or_else(|| app.window(), ComponentHandle::window);
-    let target = WindowTarget(host.map(ComponentHandle::as_weak));
+    let target = WindowTarget {
+        host: host.map(ComponentHandle::as_weak),
+        resize_requests: Rc::default(),
+    };
     let previous_size = Rc::new(Cell::new(pixel_size(window.size())));
     let initial_geometry_applied = Rc::new(Cell::new(false));
     register_media_resize(
@@ -117,7 +120,10 @@ pub(crate) type WindowEventFilter =
     Box<dyn Fn(&slint::Window, &winit::event::WindowEvent) -> EventResult>;
 
 #[derive(Clone)]
-struct WindowTarget(Option<slint::Weak<NativeVideoHost>>);
+struct WindowTarget {
+    host: Option<slint::Weak<NativeVideoHost>>,
+    resize_requests: Rc<window_sizing::ResizeRequests>,
+}
 
 fn register_media_resize(
     app: &PlayerWindow,
@@ -221,7 +227,7 @@ fn register_media_resize(
                     let Some(size) = size else {
                         return;
                     };
-                    if natural && (initial || option == ResizeOption::FitScreen) {
+                    let size = if natural && (initial || option == ResizeOption::FitScreen) {
                         let geometry = if initial {
                             settings.initial_geometry
                         } else {
@@ -237,7 +243,7 @@ fn register_media_resize(
                             return;
                         };
                         initial_state.set(true);
-                        media_resize_state.set(size);
+                        size
                     } else {
                         resize_centered(
                             window,
@@ -245,8 +251,10 @@ fn register_media_resize(
                             size,
                             resize_overlay(&resize_target, &app),
                         );
-                        media_resize_state.set(size);
-                    }
+                        size
+                    };
+                    resize_target.resize_requests.record(window, current, size);
+                    media_resize_state.set(size);
                     // IINA emits windowSizeAdjusted after applying its geometry policy,
                     // including playlist changes where the frame stays the same.
                     mark_window_size_adjusted(&app);
@@ -383,6 +391,7 @@ fn register_fit_to_video(
                     return;
                 };
                 resize_centered(window, current, target, None);
+                fit_target.resize_requests.record(window, current, target);
                 fit_state.set(target);
             });
         }
@@ -444,6 +453,9 @@ fn register_resize_command(
                 } else {
                     resize_centered(window, current, size, None);
                 }
+                menu_size_target
+                    .resize_requests
+                    .record(window, current, size);
                 menu_size_state.set(size);
             });
         }
@@ -476,6 +488,7 @@ fn register_profile_window_scale(
             let context = manual_size_context(&app, window, current, maximum);
             if let Some(size) = scale.target(&context) {
                 resize_centered(window, current, size, resize_overlay(&target, &app));
+                target.resize_requests.record(window, current, size);
                 last_size.set(size);
             }
         });
@@ -551,7 +564,7 @@ fn with_target_window(
     app: &PlayerWindow,
     action: impl FnOnce(&slint::Window),
 ) {
-    if let Some(host) = &target.0 {
+    if let Some(host) = &target.host {
         if let Some(host) = host.upgrade() {
             action(host.window());
         }
@@ -561,7 +574,7 @@ fn with_target_window(
 }
 
 fn resize_overlay<'a>(target: &WindowTarget, app: &'a PlayerWindow) -> Option<&'a slint::Window> {
-    target.0.is_some().then_some(app.window())
+    target.host.is_some().then_some(app.window())
 }
 
 fn resize_filter(
@@ -570,7 +583,8 @@ fn resize_filter(
     target: WindowTarget,
     source: MediaGeometry,
 ) -> WindowEventFilter {
-    let native_sizing = window_sizing::install(app, target.0);
+    let native_sizing = window_sizing::install(app, target.host);
+    let resize_requests = target.resize_requests;
     let weak = app.as_weak();
     Box::new(move |window, event| {
         use winit::event::WindowEvent;
@@ -584,12 +598,17 @@ fn resize_filter(
             {
                 None
             }
+            WindowEvent::ScaleFactorChanged { .. } => {
+                resize_requests.clear();
+                return EventResult::Propagate;
+            }
             _ => return EventResult::Propagate,
         };
         let Some(app) = weak.upgrade() else {
             return EventResult::Propagate;
         };
-        let pending_for_restored_frame = source.resize_pending() && can_resize_window(&app, window);
+        let restored = can_resize_window(&app, window);
+        let pending_for_restored_frame = source.resize_pending() && restored;
         if pending_for_restored_frame {
             // Apply after the native event has restored the normal client.
             let music = app.global::<riina_ui::PlayerMusicModeState>();
@@ -598,9 +617,19 @@ fn resize_filter(
         let Some(requested) = requested else {
             return EventResult::Propagate;
         };
+        let plugin_frame = crate::platform::plugin_window::accepts_frame_resize(window, requested);
+        if !restored
+            || plugin_frame
+            || app
+                .global::<riina_ui::PlayerMusicModeState>()
+                .get_music_mode()
+        {
+            resize_requests.clear();
+        } else if resize_requests.restore_latest(window, requested) {
+            return EventResult::PreventDefault;
+        }
         let changed = requested != previous_size.get();
         native_sizing.observe_resize(&app, window, requested);
-        let plugin_frame = crate::platform::plugin_window::accepts_frame_resize(window, requested);
         if !pending_for_restored_frame
             && !plugin_frame
             && !window_sizing::USES_NATIVE_RESIZE_FILTER

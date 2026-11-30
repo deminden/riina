@@ -5,7 +5,7 @@ use super::{
     idle_media::{Availability, StopDisposition},
     profile_playback::ProfilePlayback,
     video_filter_compatibility::Compatibility,
-    video_window_geometry::decoded_video,
+    video_window_geometry::{WindowMediaGeometry, decoded_video},
 };
 use crate::player::playlist_edits;
 use crate::windows::open_url::ApplicationOpenUrl;
@@ -93,6 +93,7 @@ pub(super) struct UiObserverState {
     pub(super) automatic_music: Rc<crate::automatic_music_mode::Controller>,
     pub(super) audio_equalizer: Rc<super::audio_equalizer::Equalizer>,
     pub(super) media_geometry: crate::window_aspect::MediaGeometry,
+    pub(super) window_geometry: Option<WindowMediaGeometry>,
     pub(super) displayed: Option<Arc<Playback>>,
     pub(super) volume: Weak<super::volume_preference::VolumePreference>,
     pub(super) opened_media: Option<(u64, i64)>,
@@ -117,6 +118,7 @@ impl UiObserverState {
             automatic_music,
             audio_equalizer,
             media_geometry,
+            window_geometry: None,
             displayed: None,
             volume: Weak::new(),
             opened_media: None,
