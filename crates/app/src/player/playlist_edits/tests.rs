@@ -1,8 +1,9 @@
 use super::*;
 use crate::{media_open, player_ui::glue_tests::Harness, ui_dialogs};
-use riina_core::playlist::PlaylistSort;
+use riina_core::{FrameSlot, Playback, playlist::PlaylistSort};
 use riina_test_support::TempDir;
-use riina_ui::{PlayerDialogState, PlayerMenuActions, PlayerSidebarActions};
+use riina_ui::{PlayerCatalogState, PlayerDialogState, PlayerMenuActions, PlayerSidebarActions};
+use std::time::{Duration, Instant};
 
 #[test]
 fn playlist_sources_keep_folder_order_and_share_insertion_rules() {
@@ -69,22 +70,27 @@ pub(in crate::player) fn exercise_playlist_edit_order(
         paths: vec!["dropped.avi".into()],
         before_id: Some(42),
     };
-    assert!(
-        edits
-            .borrow_mut()
-            .complete(third, Ok(Edit::Add(inserted.clone())))
-            .is_empty()
+    complete(
+        app,
+        commands,
+        &edits,
+        third,
+        Ok(Edit::Add(inserted.clone())),
     );
+    menu.invoke_playlist_next();
+    let catalog = app.global::<PlayerCatalogState>();
+    catalog.set_playlist(slint::ModelRc::new(slint::VecModel::from(vec![
+        crate::CatalogRow {
+            token: "42".into(),
+            ..Default::default()
+        },
+    ])));
+    menu.invoke_playlist_action(12, "42".into());
     sidebar.invoke_sort_playlist(0);
     sidebar.invoke_toggle_playlist_shuffle();
     menu.invoke_playlist_action(1, "42".into());
     let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
-    assert!(
-        edits
-            .borrow_mut()
-            .complete(first, Ok(Edit::Add(folder.clone())))
-            .is_empty()
-    );
+    complete(app, commands, &edits, first, Ok(Edit::Add(folder.clone())));
     assert!(player.engine.commands.try_recv().is_err());
 
     let opened = Command::OpenFiles(vec!["opening.mkv".into()]);
@@ -97,6 +103,8 @@ pub(in crate::player) fn exercise_playlist_edit_order(
             folder,
             Command::AppendFiles(vec![url.into()]),
             inserted,
+            Command::PlaylistNext,
+            Command::SelectPlaylistId(42),
             sort.clone(),
             Command::TogglePlaylistShuffle,
             Command::RemovePlaylistIds(vec![42])
@@ -106,10 +114,7 @@ pub(in crate::player) fn exercise_playlist_edit_order(
     let pending = edits.borrow_mut().reserve(None)?;
     sidebar.invoke_sort_playlist(0);
     assert!(player.engine.commands.try_recv().is_err());
-    let ready = edits
-        .borrow_mut()
-        .complete(pending, Err("scan failed".into()));
-    publish(app, commands, ready);
+    complete(app, commands, &edits, pending, Err("scan failed".into()));
     assert_eq!(player.engine.commands.try_recv()?, sort);
 
     let pending = edits.borrow_mut().reserve(None)?;
@@ -123,10 +128,9 @@ pub(in crate::player) fn exercise_playlist_edit_order(
     );
     assert!(retired.load(Ordering::Relaxed));
     assert!(
-        edits
+        !edits
             .borrow_mut()
             .complete(pending, Err("late scan".into()))
-            .is_empty()
     );
 
     // Both native playlist picker responses go through the real dispatcher.
@@ -147,6 +151,81 @@ pub(in crate::player) fn exercise_playlist_edit_order(
         player.engine.commands.try_recv()?,
         Command::AppendFiles(vec![url.into()])
     );
+    assert!(player.engine.commands.try_recv().is_err());
+    Ok(())
+}
+
+pub(in crate::player) fn exercise_playlist_navigation_capture(
+    profile: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let player = Harness::start(profile.join("capture/preferences.json"), true)?;
+    let app = &player.app;
+    let commands = &player.sender;
+    let edits = queue(app).unwrap();
+    let menu = app.global::<PlayerMenuActions>();
+    let sidebar = app.global::<PlayerSidebarActions>();
+    let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
+    let pending = edits.borrow_mut().reserve(None)?;
+    menu.invoke_playlist_next();
+    menu.invoke_playlist_previous();
+    sidebar.invoke_sort_playlist(0);
+    assert!(player.engine.commands.try_recv().is_err());
+    complete(
+        app,
+        commands,
+        &edits,
+        pending,
+        Ok(Edit::Add(folder.clone())),
+    );
+    assert_eq!(
+        player.engine.commands.try_iter().collect::<Vec<_>>(),
+        [folder, Command::CaptureTransitionFrame]
+    );
+
+    let outgoing_frame = || Playback {
+        generation: 1,
+        transition_frame: FrameSlot {
+            generation: Some(1),
+            captured_at: Some(Instant::now()),
+            ..Default::default()
+        },
+        ..Playback::default()
+    };
+    player.publish(outgoing_frame())?;
+    player.expect(Command::VideoViewport(None));
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
+    assert_eq!(
+        player.engine.commands.try_iter().collect::<Vec<_>>(),
+        [
+            Command::PlaylistNext,
+            Command::PlaylistPrevious,
+            Command::SortPlaylist(PlaylistSort::FilenameAscending),
+        ]
+    );
+
+    menu.invoke_playlist_next();
+    player.expect(Command::CaptureTransitionFrame);
+    assert!(
+        app.global::<PlayerDialogState>()
+            .invoke_append_playlist_url("https://example.test/retired.mkv".into())
+    );
+    menu.invoke_playlist_action(4, "".into());
+    assert!(player.engine.commands.try_recv().is_err());
+    player.publish(outgoing_frame())?;
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
+    assert_eq!(
+        player.engine.commands.try_iter().collect::<Vec<_>>(),
+        [Command::PlaylistNext, Command::ClearPlaylist]
+    );
+
+    menu.invoke_playlist_next();
+    player.expect(Command::CaptureTransitionFrame);
+    menu.invoke_close_player();
+    player.expect(Command::Stop(Some(
+        app.get_media_request_generation().cast_unsigned(),
+    )));
+    player.publish(outgoing_frame())?;
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
     assert!(player.engine.commands.try_recv().is_err());
     Ok(())
 }

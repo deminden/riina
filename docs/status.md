@@ -248,7 +248,8 @@ Implementation does not imply every state or platform is verified.
   queue order, repeated items, and the original stream URLs.
   File and folder picks, paste, drops and URLs enter the playlist in submission
   order, even when folders take longer to enumerate. Sort, Shuffle, Play Next,
-  row moves and removals wait for earlier additions to finish preparing.
+  row moves, removals, Next and Previous Media, and playing a selected row
+  wait for earlier additions to finish preparing.
   Clear cancels unsent additions while preserving earlier changes. A single-file
   open can discover siblings around the current item. Navigating the resulting
   playlist keeps rows the user removed

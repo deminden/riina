@@ -1,6 +1,6 @@
 //! Wire controls after the playback command sender and feature guards are ready.
 use super::{
-    PendingNavigation, audio_controls, audio_equalizer, catalog,
+    audio_controls, audio_equalizer, catalog,
     context::{PlayerContext, bind},
     controller_arrows, delays, dialogs, embedded_input, feedback, hdr_output, input,
     playlist_actions, playlist_subtitles, subtitle_controls, transport, video_controls,
@@ -18,8 +18,6 @@ pub(super) struct Inputs<'a> {
     pub(super) screenshot_scratch: Arc<Scratch>,
     pub(super) feedback_video_osd: Rc<RefCell<VideoOsd>>,
     pub(super) audio_equalizer: &'a Rc<audio_equalizer::Equalizer>,
-    pub(super) pending_navigation: &'a PendingNavigation,
-    pub(super) capture_transition_first: bool,
     pub(super) subtitle_assignments: playlist_subtitles::Assignments,
 }
 
@@ -31,8 +29,6 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
         screenshot_scratch,
         feedback_video_osd,
         audio_equalizer,
-        pending_navigation,
-        capture_transition_first,
         subtitle_assignments,
     } = inputs;
     let command_sender = context.commands();
@@ -54,12 +50,6 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
         hdr_player.send(command).map_err(String::from)
     });
     transport::install_stop_and_steps(app, context, subtitle_assignments);
-    playlist_actions::install_navigation(
-        app,
-        command_sender,
-        pending_navigation,
-        capture_transition_first,
-    );
     transport::install_speed(app, context);
     video_controls::install(app, command_sender);
     bind!(
@@ -94,12 +84,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     subtitle_controls::install_encoding(app, command_sender);
     catalog::install_catalog_selection(app, context);
     delays::install_sliders(app, command_sender);
-    playlist_actions::install(
-        app,
-        command_sender,
-        pending_navigation,
-        capture_transition_first,
-    );
+    playlist_actions::install(app, command_sender);
     dialogs::install_browse(app, context, native.map(platform::NativePresentation::host));
     transport::install_seek(app, command_sender);
     input::install_timeline(app, context, seek_gestures);

@@ -9228,3 +9228,23 @@ Window and Show in File Manager with only History open. Selecting Play in New
 Window opened the folder's video paused. Both windows closed normally.
 Apple Silicon application and test targets passed strict cross-Clippy.
 Native macOS interaction remains unverified.
+
+### Manual playlist navigation during folder scans (2026-11-30)
+
+The isolated player integration test covers Next and row activation behind
+prepared additions. With transition capture enabled, it verifies that two
+adjacent navigation requests share one outgoing frame, that Sort and Clear
+reach the worker after earlier navigation, and that closing discards a pending
+request even if a frame arrives later.
+
+The Windows workspace gate, locked application build and 93 native tests passed
+with the pinned engine. A private Windows desktop added a folder through the
+native picker. Next and Previous Media moved between the original and first
+added clip while keeping the same D3D11 window paused. The player closed normally.
+
+The locked Linux build passed a native Wayland run. A test hook held the directory
+read after a GTK client offered a folder on the clipboard. Submitting Next and
+then Sort left the original clip paused while the scan was held. Releasing the
+scan opened the first new clip and sorted the playlist around it. The player
+closed normally. Apple Silicon application and test targets passed strict
+cross-Clippy. Native macOS interaction remains unverified.

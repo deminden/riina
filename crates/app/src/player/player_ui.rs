@@ -61,7 +61,7 @@ pub(crate) mod video_filter_compatibility;
 pub(crate) use context::PlayerContext;
 use context::bind;
 use engine_start::EngineStart;
-use transitions::PendingNavigation;
+pub(super) use transitions::NavigationCapture;
 mod session_preferences;
 
 pub(crate) use plugin_menus::refresh_plugin_menu_shortcuts;
@@ -483,7 +483,6 @@ fn configure_with_engine(
         guards,
         timers,
         live_text_timer,
-        pending_navigation,
         scroll_monitor,
         seek_gestures,
         subtitle_assignments,
@@ -530,8 +529,6 @@ fn configure_with_engine(
             screenshot_scratch: observation.screenshot_scratch,
             feedback_video_osd: observation.feedback_video_osd,
             audio_equalizer: &session.audio_equalizer,
-            pending_navigation: &pending_navigation,
-            capture_transition_first,
             subtitle_assignments,
         },
     );

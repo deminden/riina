@@ -16,21 +16,44 @@ use std::{
 const INCOMING_SURFACE_STABLE_FOR: Duration = Duration::from_millis(300);
 const MANUAL_TRANSITION_CAPTURE_TIMEOUT: Duration = Duration::from_millis(500);
 
-type NavigationRequests = Rc<RefCell<Option<(Vec<Command>, Instant)>>>;
+struct NavigationRequest {
+    requested_at: Instant,
+    release: Box<dyn FnOnce()>,
+}
 
-#[derive(Clone, Default)]
-pub(super) struct PendingNavigation {
-    pub(super) requests: NavigationRequests,
+#[derive(Clone)]
+pub(in crate::player) struct NavigationCapture {
+    request: Rc<RefCell<Option<NavigationRequest>>>,
     timer: Weak<slint::Timer>,
 }
 
-impl PendingNavigation {
-    pub(super) fn wake(&self) {
-        if let Some(timer) = self.timer.upgrade()
-            && !timer.running()
-        {
+impl NavigationCapture {
+    pub(in crate::player) fn start(
+        &self,
+        sender: &CommandSender,
+        release: impl FnOnce() + 'static,
+    ) {
+        let Some(timer) = self.timer.upgrade() else {
+            release();
+            return;
+        };
+        *self.request.borrow_mut() = Some(NavigationRequest {
+            requested_at: Instant::now(),
+            release: Box::new(release),
+        });
+        if let Err(error) = sender.send(Command::CaptureTransitionFrame) {
+            crate::diagnostics::warn!("Could not capture the outgoing video frame: {error}");
+            let request = self.request.borrow_mut().take();
+            if let Some(request) = request {
+                (request.release)();
+            }
+        } else if !timer.running() {
             timer.restart();
         }
+    }
+
+    pub(in crate::player) fn cancel(&self) {
+        self.request.borrow_mut().take();
     }
 }
 
@@ -53,19 +76,19 @@ pub(super) fn install(
     command_sender: &CommandSender,
     latest_playback: &crate::PlaybackStore,
     transition_release_generation: &Arc<AtomicU64>,
-) -> (Option<TransitionTimer>, PendingNavigation) {
+) -> (Option<TransitionTimer>, Option<NavigationCapture>) {
     if !capture_transition_first {
-        return (None, PendingNavigation::default());
+        return (None, None);
     }
     let playback = latest_playback.clone();
     let timer = Rc::new(slint::Timer::default());
-    let navigation = PendingNavigation {
-        requests: NavigationRequests::default(),
+    let navigation = NavigationCapture {
+        request: Rc::default(),
         timer: Rc::downgrade(&timer),
     };
     let sampler = Rc::new(RefCell::new(Sampler {
         sender: command_sender.clone(),
-        navigation: navigation.requests.clone(),
+        navigation: navigation.request.clone(),
         host: native.map(platform::NativePresentation::host),
         released_generation: transition_release_generation.clone(),
         outgoing_generation: None,
@@ -91,12 +114,12 @@ pub(super) fn install(
         },
     );
     timer.stop();
-    (Some(TransitionTimer { timer, sampler }), navigation)
+    (Some(TransitionTimer { timer, sampler }), Some(navigation))
 }
 
 struct Sampler {
     sender: CommandSender,
-    navigation: NavigationRequests,
+    navigation: Rc<RefCell<Option<NavigationRequest>>>,
     host: Option<slint::Weak<NativeVideoHost>>,
     released_generation: Arc<AtomicU64>,
     outgoing_generation: Option<u64>,
@@ -154,25 +177,21 @@ impl Sampler {
 
     fn release_navigation(&self, state: &Playback) {
         let mut pending = self.navigation.borrow_mut();
-        let ready = pending.as_ref().is_some_and(|(_, requested_at)| {
+        let ready = pending.as_ref().is_some_and(|request| {
             state.transition_frame.generation == Some(state.generation)
                 && state
                     .transition_frame
                     .captured_at
-                    .is_some_and(|at| at >= *requested_at)
-                || requested_at.elapsed() >= MANUAL_TRANSITION_CAPTURE_TIMEOUT
+                    .is_some_and(|at| at >= request.requested_at)
+                || request.requested_at.elapsed() >= MANUAL_TRANSITION_CAPTURE_TIMEOUT
         });
         if !ready {
             return;
         }
         let navigation = pending.take();
         drop(pending);
-        if let Some((commands, _)) = navigation {
-            for command in commands {
-                if let Err(error) = self.sender.send(command) {
-                    crate::diagnostics::warn!("Could not navigate the playlist: {error}");
-                }
-            }
+        if let Some(request) = navigation {
+            (request.release)();
         }
     }
 

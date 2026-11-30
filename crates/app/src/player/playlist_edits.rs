@@ -1,5 +1,5 @@
-//! Keep user playlist edits in submission order while additions are prepared.
-use super::player_ui::ObserverId;
+//! Keep playlist changes and navigation ordered across folder scans and frame captures.
+use super::player_ui::{NavigationCapture, ObserverId};
 use crate::{PlayerWindow, background, diagnostics, file_selection};
 use riina_core::Command;
 use riina_mpv::CommandSender;
@@ -24,13 +24,16 @@ pub(super) enum Insertion {
 enum Edit {
     Add(Command),
     Change(Command),
+    Navigate(Command),
+    Clear,
 }
 
 impl Edit {
     fn send(self, sender: &CommandSender) -> Result<(), String> {
         match self {
             Self::Add(command) => sender.send_playlist_edit(command),
-            Self::Change(command) => sender.send(command),
+            Self::Change(command) | Self::Navigate(command) => sender.send(command),
+            Self::Clear => sender.send_playlist_edit(Command::ClearPlaylist),
         }
         .map_err(String::from)
     }
@@ -49,11 +52,13 @@ pub(in crate::player) struct Queue {
     next: u64,
     retired: Arc<AtomicBool>,
     replacing_media: bool,
+    capture: Option<NavigationCapture>,
+    capturing: bool,
 }
 
 impl Queue {
     pub(super) fn has_pending_media(&self) -> bool {
-        self.replacing_media || !self.slots.is_empty()
+        self.replacing_media || self.capturing || !self.slots.is_empty()
     }
 
     fn reserve(&mut self, edit: Option<Prepared>) -> Result<u64, String> {
@@ -66,29 +71,23 @@ impl Queue {
         Ok(id)
     }
 
-    fn complete(&mut self, id: u64, edit: Prepared) -> Vec<Prepared> {
+    fn complete(&mut self, id: u64, edit: Prepared) -> bool {
         let Some(slot) = self.slots.iter_mut().find(|slot| slot.id == id) else {
-            return Vec::new();
+            return false;
         };
         slot.edit = Some(edit);
-        self.take_ready()
+        true
     }
 
-    fn take_ready(&mut self) -> Vec<Prepared> {
-        let mut ready = Vec::new();
-        if !self.replacing_media {
-            while let Some(edit) = self.slots.front_mut().and_then(|slot| slot.edit.take()) {
-                self.slots.pop_front();
-                ready.push(edit);
-            }
+    fn take_ready(&mut self) -> Option<Prepared> {
+        if self.replacing_media || self.capturing {
+            return None;
         }
-        ready
+        self.slots.pop_front_if(|slot| slot.edit.is_some())?.edit
     }
 
-    fn retire(&mut self) -> VecDeque<Slot> {
-        self.retired.store(true, Ordering::Relaxed);
-        self.retired = Arc::default();
-        std::mem::take(&mut self.slots)
+    fn cancel_preparation(&mut self) {
+        std::mem::take(&mut self.retired).store(true, Ordering::Relaxed);
     }
 }
 
@@ -102,10 +101,21 @@ fn queue(app: &PlayerWindow) -> Option<Rc<RefCell<Queue>>> {
     ObserverId::for_window(app)?.playlist_edits()
 }
 
+pub(super) fn install_capture(app: &PlayerWindow, capture: NavigationCapture) {
+    if let Some(queue) = queue(app) {
+        queue.borrow_mut().capture = Some(capture);
+    }
+}
+
 pub(super) fn retire_media(app: &PlayerWindow) {
     if let Some(queue) = queue(app) {
         let mut queue = queue.borrow_mut();
-        drop(queue.retire());
+        queue.cancel_preparation();
+        queue.slots.clear();
+        if let Some(capture) = &queue.capture {
+            capture.cancel();
+        }
+        queue.capturing = false;
         queue.replacing_media = false;
     }
 }
@@ -118,12 +128,8 @@ pub(super) fn hold_for_open(app: &PlayerWindow) {
 
 pub(super) fn release_after_open(app: &PlayerWindow, sender: &CommandSender) {
     if let Some(queue) = queue(app) {
-        let ready = {
-            let mut queue = queue.borrow_mut();
-            queue.replacing_media = false;
-            queue.take_ready()
-        };
-        publish(app, sender, ready);
+        queue.borrow_mut().replacing_media = false;
+        drain(app, sender, &queue);
     }
 }
 
@@ -131,16 +137,16 @@ pub(super) fn clear(app: &PlayerWindow, sender: &CommandSender) -> Result<(), St
     if let Some(queue) = queue(app) {
         // Clear cancels additions that have not yet reached mpv. Earlier edits
         // can still affect the current item that native Clear would retain.
-        let pending = queue.borrow_mut().retire();
-        let changes = pending
-            .into_iter()
-            .filter_map(|slot| slot.edit)
-            .filter(|edit| matches!(edit, Ok(Edit::Change(_))));
-        publish(app, sender, changes);
+        let mut queue = queue.borrow_mut();
+        queue.cancel_preparation();
+        queue.slots.retain(|slot| {
+            matches!(
+                slot.edit,
+                Some(Ok(Edit::Change(_) | Edit::Navigate(_) | Edit::Clear))
+            )
+        });
     }
-    sender
-        .send_playlist_edit(Command::ClearPlaylist)
-        .map_err(String::from)
+    submit(app, sender, Edit::Clear)
 }
 
 pub(super) fn submit_addition(
@@ -163,13 +169,25 @@ pub(super) fn submit_change(
     submit(app, sender, Edit::Change(command))
 }
 
+pub(super) fn navigate(
+    app: &PlayerWindow,
+    sender: &CommandSender,
+    command: Command,
+) -> Result<(), String> {
+    submit(app, sender, Edit::Navigate(command))
+}
+
 fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), String> {
-    if let Some(queue) = queue(app) {
-        let mut queue = queue.borrow_mut();
-        if queue.replacing_media || !queue.slots.is_empty() {
-            queue.reserve(Some(Ok(edit)))?;
-            return Ok(());
+    if let Some(queue) = queue(app)
+        && {
+            let queue = queue.borrow();
+            queue.has_pending_media()
+                || matches!(edit, Edit::Navigate(_)) && queue.capture.is_some()
         }
+    {
+        queue.borrow_mut().reserve(Some(Ok(edit)))?;
+        drain(app, sender, &queue);
+        return Ok(());
     }
     edit.send(sender)
 }
@@ -207,8 +225,7 @@ pub(super) fn prepare(
             .await
             .unwrap_or_else(|_| Err("Could not prepare playlist files".into()));
         if let (Some(app), Some(queue)) = (window.upgrade(), weak_queue.upgrade()) {
-            let ready = queue.borrow_mut().complete(id, result);
-            publish(&app, &commands, ready);
+            complete(&app, &commands, &queue, id, result);
         }
     }) {
         queue.borrow_mut().slots.pop_back();
@@ -221,8 +238,7 @@ pub(super) fn prepare(
             let _ = ready.send(value);
         }
     }) {
-        let ready = queue.borrow_mut().complete(id, Err(error.to_string()));
-        publish(app, sender, ready);
+        complete(app, sender, &queue, id, Err(error.to_string()));
     }
     Ok(())
 }
@@ -242,11 +258,73 @@ fn prepare_command(
     }))
 }
 
-fn publish(app: &PlayerWindow, sender: &CommandSender, ready: impl IntoIterator<Item = Prepared>) {
-    for result in ready {
-        if let Err(error) = result.and_then(|edit| edit.send(sender)) {
-            diagnostics::report(app, error);
+fn complete(
+    app: &PlayerWindow,
+    sender: &CommandSender,
+    queue: &Rc<RefCell<Queue>>,
+    id: u64,
+    result: Prepared,
+) {
+    if queue.borrow_mut().complete(id, result) {
+        drain(app, sender, queue);
+    }
+}
+
+fn drain(app: &PlayerWindow, sender: &CommandSender, queue: &Rc<RefCell<Queue>>) {
+    loop {
+        let next = queue.borrow_mut().take_ready();
+        let Some(next) = next else { return };
+        let capture = queue.borrow().capture.clone();
+        match (next, capture) {
+            (Ok(Edit::Navigate(command)), Some(capture)) => {
+                queue.borrow_mut().capturing = true;
+                let weak_queue = Rc::downgrade(queue);
+                let weak_app = app.as_weak();
+                let commands = sender.clone();
+                capture.start(sender, move || {
+                    if let (Some(app), Some(queue)) = (weak_app.upgrade(), weak_queue.upgrade()) {
+                        finish_navigation(&app, &commands, &queue, command);
+                    }
+                });
+                return;
+            }
+            (edit, _) => publish(app, sender, edit),
         }
+    }
+}
+
+fn finish_navigation(
+    app: &PlayerWindow,
+    sender: &CommandSender,
+    queue: &Rc<RefCell<Queue>>,
+    first: Command,
+) {
+    let batch = {
+        let mut queue = queue.borrow_mut();
+        queue.capturing = false;
+        // Adjacent keys can share one outgoing frame. An intervening edit
+        // needs to reach the worker before the next capture starts.
+        let mut batch = vec![first];
+        while let Some(Slot {
+            edit: Some(Ok(Edit::Navigate(command))),
+            ..
+        }) = queue
+            .slots
+            .pop_front_if(|slot| matches!(slot.edit, Some(Ok(Edit::Navigate(_)))))
+        {
+            batch.push(command);
+        }
+        batch
+    };
+    for command in batch {
+        publish(app, sender, Ok(Edit::Navigate(command)));
+    }
+    drain(app, sender, queue);
+}
+
+fn publish(app: &PlayerWindow, sender: &CommandSender, result: Prepared) {
+    if let Err(error) = result.and_then(|edit| edit.send(sender)) {
+        diagnostics::report(app, error);
     }
 }
 

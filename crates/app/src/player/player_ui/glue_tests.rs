@@ -92,7 +92,7 @@ impl Harness {
     }
 
     #[track_caller]
-    fn expect(&self, command: Command) {
+    pub(in crate::player) fn expect(&self, command: Command) {
         assert_eq!(self.engine.commands.try_recv(), Ok(command));
         self.expect_idle();
     }
@@ -102,7 +102,10 @@ impl Harness {
         assert_eq!(self.engine.commands.try_recv(), Err(TryRecvError::Empty));
     }
 
-    fn publish(&self, state: Playback) -> Result<(), Box<dyn std::error::Error>> {
+    pub(in crate::player) fn publish(
+        &self,
+        state: Playback,
+    ) -> Result<(), Box<dyn std::error::Error>> {
         self.engine.publish(state);
         // The observer posts to the real Slint event queue. Quit after it drains
         // without advancing clocks, opening a native surface, or sleeping.
@@ -467,32 +470,7 @@ fn player_glue_worker() -> Result<(), Box<dyn std::error::Error>> {
     exercise_playlist_footer_selection(&profile)?;
     drop(harness);
 
-    let capture = Harness::start(profile.join("capture/preferences.json"), true)?;
-    capture
-        .app
-        .global::<PlayerMenuActions>()
-        .invoke_playlist_next();
-    capture.expect(Command::CaptureTransitionFrame);
-    capture.publish(Playback {
-        generation: 1,
-        transition_frame: riina_core::FrameSlot {
-            generation: Some(1),
-            captured_at: Some(Instant::now()),
-            ..Default::default()
-        },
-        ..Playback::default()
-    })?;
-    capture.expect(Command::VideoViewport(None));
-    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
-    capture.expect(Command::PlaylistNext);
-    capture
-        .app
-        .global::<PlayerMenuActions>()
-        .invoke_close_player();
-    capture.expect(Command::Stop(Some(
-        capture.app.get_media_request_generation().cast_unsigned(),
-    )));
-    Ok(())
+    super::super::playlist_edits::tests::exercise_playlist_navigation_capture(&profile)
 }
 
 fn exercise_shared_recents(profile: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {

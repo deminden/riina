@@ -1,6 +1,5 @@
 //! Install playback-powered windows and retain each feature's session resources.
 use super::{
-    PendingNavigation,
     catalog::playlist,
     discovery, fullscreen,
     history_session::Tracking,
@@ -66,7 +65,6 @@ pub(super) struct Installed {
     pub(super) guards: PlaybackFeatures,
     pub(super) timers: PlaybackTimers,
     pub(super) live_text_timer: Option<Rc<slint::Timer>>,
-    pub(super) pending_navigation: PendingNavigation,
     pub(super) scroll_monitor: platform::PlayerScrollMonitor,
     pub(super) seek_gestures: Rc<input::SeekGestures>,
     pub(super) subtitle_assignments: Assignments,
@@ -186,13 +184,16 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
     crop_editor.install(app, commands.clone(), seek_gestures.clone());
     let thumbnail_preview = thumbnail_actions::install(app, playback, plugin_host.cloned());
     system_media.bind_timeline_samples(&thumbnail_preview.timeline_samples);
-    let (transition_frame_timer, pending_navigation) = transitions::install(
+    let (transition_frame_timer, navigation_capture) = transitions::install(
         capture_transition_first,
         native,
         commands,
         playback,
         transition_release_generation,
     );
+    if let Some(capture) = navigation_capture {
+        crate::player::playlist_edits::install_capture(app, capture);
+    }
     let video_materials =
         platform::video_materials::Monitor::install(app, native, commands, playback);
     system_media.bind(commands);
@@ -218,7 +219,6 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
             previous: Arc::default(),
         },
         live_text_timer,
-        pending_navigation,
         scroll_monitor,
         seek_gestures,
         subtitle_assignments,

@@ -1,10 +1,7 @@
 //! Playlist selection, context actions and drag ordering.
-use super::{
-    PendingNavigation,
-    catalog::{
-        install_playlist_selection, playlist_paste_anchor, selected_playlist_ids,
-        selected_playlist_paths, selected_playlist_rows,
-    },
+use super::catalog::{
+    install_playlist_selection, playlist_paste_anchor, selected_playlist_ids,
+    selected_playlist_paths, selected_playlist_rows,
 };
 use crate::{
     PlayerWindow,
@@ -15,35 +12,19 @@ use riina_core::Command;
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerMenuActions, PlaylistInteraction};
 use slint::{ComponentHandle, Model};
-use std::{cell::RefCell, collections::HashSet, rc::Rc, time::Instant};
+use std::{cell::RefCell, collections::HashSet, rc::Rc};
 
-pub(super) fn install(
-    app: &PlayerWindow,
-    command_sender: &CommandSender,
-    pending_navigation: &PendingNavigation,
-    capture_transition_first: bool,
-) {
-    install_actions(
-        app,
-        command_sender,
-        pending_navigation,
-        capture_transition_first,
-    );
+pub(super) fn install(app: &PlayerWindow, command_sender: &CommandSender) {
+    install_actions(app, command_sender);
+    install_navigation(app, command_sender);
     install_selection(app);
     install_ordering(app, command_sender);
     install_keyboard_editing(app, command_sender);
     crate::platform::text_edit::install_player_menu(app);
 }
 
-fn install_actions(
-    app: &PlayerWindow,
-    command_sender: &CommandSender,
-    pending_navigation: &PendingNavigation,
-    capture_transition_first: bool,
-) {
+fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
     let playlist_player = command_sender.clone();
-    let playlist_pending_navigation = pending_navigation.clone();
-    let playlist_capture_transition_first = capture_transition_first;
     let weak = app.as_weak();
     app.global::<PlayerMenuActions>()
         .on_playlist_action(move |action, token| {
@@ -66,12 +47,15 @@ fn install_actions(
                     return;
                 }
                 match token.parse::<i64>() {
-                    Ok(id) => queue_playlist_navigation(
-                        &playlist_player,
-                        &playlist_pending_navigation,
-                        Command::SelectPlaylistId(id),
-                        playlist_capture_transition_first,
-                    ),
+                    Ok(id) => {
+                        if let Err(error) = playlist_edits::navigate(
+                            &window,
+                            &playlist_player,
+                            Command::SelectPlaylistId(id),
+                        ) {
+                            crate::diagnostics::report(&window, error);
+                        }
+                    }
                     Err(error) => {
                         crate::diagnostics::report(
                             &window,
@@ -519,85 +503,29 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
         });
 }
 
-fn queue_playlist_navigation(
-    sender: &riina_mpv::CommandSender,
-    pending: &PendingNavigation,
-    command: Command,
-    capture_transition_first: bool,
-) {
-    if !capture_transition_first {
-        if let Err(error) = sender.send(command) {
-            crate::diagnostics::warn!("Could not navigate the playlist: {error}");
-        }
-        return;
-    }
-
-    let needs_capture = {
-        let mut pending = pending.requests.borrow_mut();
-        if let Some((commands, _)) = pending.as_mut() {
-            commands.push(command);
-            false
-        } else {
-            *pending = Some((vec![command], Instant::now()));
-            true
-        }
-    };
-    if needs_capture && let Err(error) = sender.send(Command::CaptureTransitionFrame) {
-        let commands = pending
-            .requests
-            .borrow_mut()
-            .take()
-            .map(|(commands, _)| commands);
-        crate::diagnostics::warn!("Could not capture the outgoing video frame: {error}");
-        if let Some(commands) = commands {
-            for command in commands {
-                if let Err(error) = sender.send(command) {
-                    crate::diagnostics::warn!("Could not navigate the playlist: {error}");
-                }
-            }
-        }
-    } else {
-        pending.wake();
-    }
-}
-
-pub(super) fn install_navigation(
-    app: &PlayerWindow,
-    player: &CommandSender,
-    pending_navigation: &PendingNavigation,
-    capture_transition_first: bool,
-) {
-    let sender = player.clone();
-    let pending = pending_navigation.clone();
-    let weak = app.as_weak();
-    app.global::<PlayerMenuActions>().on_playlist_next(move || {
-        if let Some(app) = weak.upgrade() {
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
-        }
-        queue_playlist_navigation(
-            &sender,
-            &pending,
-            Command::PlaylistNext,
-            capture_transition_first,
-        );
-    });
-    let sender = player.clone();
-    let pending = pending_navigation.clone();
-    let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_playlist_previous(move || {
+fn install_navigation(app: &PlayerWindow, player: &CommandSender) {
+    let menu = app.global::<PlayerMenuActions>();
+    for (next, command) in [
+        (true, Command::PlaylistNext),
+        (false, Command::PlaylistPrevious),
+    ] {
+        let sender = player.clone();
+        let weak = app.as_weak();
+        let navigate = move || {
             if let Some(app) = weak.upgrade() {
                 app.global::<riina_ui::PlayerControlActions>()
                     .invoke_activity();
+                if let Err(error) = playlist_edits::navigate(&app, &sender, command.clone()) {
+                    crate::diagnostics::report(&app, error);
+                }
             }
-            queue_playlist_navigation(
-                &sender,
-                &pending,
-                Command::PlaylistPrevious,
-                capture_transition_first,
-            );
-        });
+        };
+        if next {
+            menu.on_playlist_next(navigate);
+        } else {
+            menu.on_playlist_previous(navigate);
+        }
+    }
 }
 
 #[cfg(test)]
