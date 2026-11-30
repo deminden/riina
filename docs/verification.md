@@ -9898,3 +9898,39 @@ settled size for the saved and off-screen origin cases.
 The locked Windows and Linux builds, Windows workspace and visual
 checks, and all 95 native tests passed with the existing engine.
 Strict Linux and Apple Silicon application checks passed.
+
+### Stop and presentation startup (2026-11-30)
+
+The pinned player closes its current presentation when playback reaches
+idle after Stop. The separate Stop action in its Picture in Picture
+controls pauses playback. [Pinned idle handling](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2342-L2370) [Pinned preview controls](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L3190-L3209)
+
+The initial Wayland probe exposed a lost `--pip` request. Playback was
+already paused while decoded dimensions were still unavailable. Riina
+now waits for the requested file's video geometry, keeps the request
+pending across the loaded notification and gives it precedence over the
+saved fullscreen preference. A confirmed audio-only file stays open
+with a message. The unit test covers a late video update, stale
+geometry from the preceding media and the audio-only outcome.
+
+Windows also sends confirmed Stop through normal teardown while a
+Picture in Picture preview is being created. An unfinished preview
+counts as a presentation even before its active flag is published.
+The native startup task rechecks loaded playback after its window is ready.
+
+On the Windows private desktop and isolated Sway, playback Stop from
+fullscreen, Music Mode and Picture in Picture returned to Welcome
+with automatic quit disabled and ended the process with it enabled.
+The Windows preview button paused the clip and kept the preview open.
+The Wayland startup flag opened PiP with fullscreen-on-open also enabled.
+On X11 the startup flag opened the video preview and left an audio-only
+clip in the ordinary player. Stop returned both X11 sessions to Welcome.
+Windows also kept the audio-only launch in the ordinary player and
+returned to Welcome on Stop. A separate 1 kHz fixture failed audio
+output initialization, so the audio-only checks used the 48 kHz fixture.
+Each exact test process exited normally. Native macOS runtime and
+transient compositor pixels remain open.
+
+The locked Windows and Linux builds, Windows workspace and visual
+checks, and all 95 native tests passed with the existing engine.
+Strict Linux and Apple Silicon application checks passed.

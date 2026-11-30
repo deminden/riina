@@ -394,7 +394,9 @@ pub(super) fn open_initial_media(
             "launch",
             format_args!("Queued {presentation:?} for initial playback request {request}"),
         );
-        observer.borrow_mut().startup_presentation = Some((request, presentation));
+        observer
+            .borrow_mut()
+            .queue_startup_presentation(request, presentation);
     }
 }
 

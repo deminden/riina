@@ -8,7 +8,7 @@ use super::{
 };
 use crate::player::playlist_edits;
 use crate::windows::open_url::ApplicationOpenUrl;
-use crate::{seek_osd::SeekOsd, video_osd::VideoOsd};
+use crate::{seek_osd::SeekOsd, startup_arguments::Presentation, video_osd::VideoOsd};
 use riina_core::{FileFeedback, Playback};
 use slint::ComponentHandle;
 use std::{
@@ -73,6 +73,21 @@ impl Observer {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum StartupPresentation {
+    None,
+    Pending,
+    Ready(Presentation),
+    MissingVideo,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+struct PendingPresentation {
+    request: i32,
+    mode: Presentation,
+    previous_generation: Option<u64>,
+}
+
 pub(super) struct UiObserverState {
     pub(super) automatic_music: Rc<crate::automatic_music_mode::Controller>,
     pub(super) audio_equalizer: Rc<super::audio_equalizer::Equalizer>,
@@ -84,7 +99,7 @@ pub(super) struct UiObserverState {
     pub(super) seek: SeekOsd,
     pub(super) video: Rc<RefCell<VideoOsd>>,
     pub(super) timers: Option<PlaybackTimers>,
-    pub(super) startup_presentation: Option<(i32, crate::startup_arguments::Presentation)>,
+    startup_presentation: Option<PendingPresentation>,
     pub(super) open_url: Weak<ApplicationOpenUrl>,
     pub(super) touch_bar: crate::platform::player_touch_bar::Registration,
     power: Option<crate::playback_power::Registration>,
@@ -141,32 +156,60 @@ impl UiObserverState {
         &mut self,
         app: &crate::PlayerWindow,
         state: &Playback,
-    ) -> Option<crate::startup_arguments::Presentation> {
+    ) -> StartupPresentation {
         use riina_core::Phase;
-        let (request, presentation) = self.startup_presentation?;
+        let Some(PendingPresentation {
+            request,
+            mode,
+            previous_generation,
+        }) = self.startup_presentation
+        else {
+            return StartupPresentation::None;
+        };
         if request != app.get_media_request_generation() || state.phase == Phase::Failed {
             #[cfg(debug_assertions)]
             crate::diagnostics::log_args(
                 crate::diagnostics::Level::Debug,
                 "launch",
                 format_args!(
-                    "Discarded {presentation:?} from request {request} in {:?}",
+                    "Discarded {mode:?} from request {request} in {:?}",
                     state.phase
                 ),
             );
             self.startup_presentation = None;
-            return None;
+            return StartupPresentation::None;
         }
-        if state.generation != 0
-            && matches!(
-                state.phase,
-                Phase::Playing | Phase::Paused | Phase::Buffering | Phase::Seeking | Phase::Ended
-            )
+        if state.generation == 0
+            || previous_generation == Some(state.generation)
+            || !state.phase.has_loaded_file()
         {
-            self.startup_presentation = None;
-            return Some(presentation);
+            return StartupPresentation::Pending;
         }
-        None
+        if mode == Presentation::PictureInPicture && super::window_video_geometry(state).is_none() {
+            if state.phase != Phase::Ended
+                && !(state.track_list_observed
+                    && !state.tracks.is_empty()
+                    && state
+                        .tracks
+                        .iter()
+                        .all(|track| track.kind != riina_core::TrackKind::Video))
+            {
+                // mpv can publish the loaded phase before the decoded video size.
+                return StartupPresentation::Pending;
+            }
+            self.startup_presentation = None;
+            return StartupPresentation::MissingVideo;
+        }
+        self.startup_presentation = None;
+        StartupPresentation::Ready(mode)
+    }
+
+    pub(super) fn queue_startup_presentation(&mut self, request: i32, mode: Presentation) {
+        self.startup_presentation = Some(PendingPresentation {
+            request,
+            mode,
+            previous_generation: self.media_geometry.generation(),
+        });
     }
 }
 
@@ -537,7 +580,9 @@ impl ObserverRegistration {
         request: i32,
         presentation: crate::startup_arguments::Presentation,
     ) {
-        self.state.borrow_mut().startup_presentation = Some((request, presentation));
+        self.state
+            .borrow_mut()
+            .queue_startup_presentation(request, presentation);
     }
 }
 
@@ -710,18 +755,70 @@ mod tests {
         let mut observer = state(&app);
         let mut playback = Playback::default();
         app.set_media_request_generation(1);
-        observer.startup_presentation = Some((1, Presentation::Music));
+        observer.queue_startup_presentation(1, Presentation::Music);
         playback.begin_load();
-        assert_eq!(observer.startup_presentation(&app, &playback), None);
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::Pending
+        );
         playback.phase = Phase::Paused;
         assert_eq!(
             observer.startup_presentation(&app, &playback),
-            Some(Presentation::Music)
+            StartupPresentation::Ready(Presentation::Music)
         );
-        assert_eq!(observer.startup_presentation(&app, &playback), None);
-        observer.startup_presentation = Some((1, Presentation::PictureInPicture));
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::None
+        );
+        observer.queue_startup_presentation(1, Presentation::PictureInPicture);
         app.set_media_request_generation(2);
-        assert_eq!(observer.startup_presentation(&app, &playback), None);
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::None
+        );
         assert_eq!(observer.startup_presentation, None);
+    }
+
+    #[test]
+    fn startup_picture_in_picture_waits_for_video_and_handles_audio_only() {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = crate::PlayerWindow::new().unwrap();
+        let mut observer = state(&app);
+        let mut playback = Playback::default();
+        playback.begin_load();
+        playback.phase = Phase::Paused;
+        app.set_media_request_generation(1);
+        observer.queue_startup_presentation(1, Presentation::PictureInPicture);
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::Pending
+        );
+
+        playback.video =
+            Some(serde_json::from_value(serde_json::json!({"w": 320, "h": 180})).unwrap());
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::Ready(Presentation::PictureInPicture)
+        );
+        assert!(observer.startup_presentation.is_none());
+
+        app.set_media_request_generation(2);
+        observer.media_geometry.observe(playback.generation);
+        observer.queue_startup_presentation(2, Presentation::PictureInPicture);
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::Pending
+        );
+        playback.begin_load();
+        playback.phase = Phase::Paused;
+        playback.track_list_observed = true;
+        playback.tracks =
+            vec![serde_json::from_value(serde_json::json!({"id": 1, "type": "audio"})).unwrap()]
+                .into();
+        assert_eq!(
+            observer.startup_presentation(&app, &playback),
+            StartupPresentation::MissingVideo
+        );
+        assert!(observer.startup_presentation.is_none());
     }
 }

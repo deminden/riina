@@ -2,7 +2,7 @@
 use super::{
     audio_equalizer::Equalizer,
     observations::{UiUpdateResources, update_ui},
-    observer_state::{ObserverId, ObserverRegistration, UiObserverState},
+    observer_state::{ObserverId, ObserverRegistration, StartupPresentation, UiObserverState},
     playback_mailbox::{Delivery, Mailbox},
 };
 use crate::{
@@ -280,8 +280,10 @@ impl WindowDelivery {
             self.crop_editor.observe(&app, &state);
             let enter_fullscreen = lock(&self.opening_fullscreen).observe(
                 &state,
-                app.global::<riina_ui::PlayerPreferences>()
-                    .get_fullscreen_when_open(),
+                startup_presentation == StartupPresentation::None
+                    && app
+                        .global::<riina_ui::PlayerPreferences>()
+                        .get_fullscreen_when_open(),
                 app.get_fullscreen() || app.get_entering_fullscreen(),
                 app.global::<riina_ui::PlayerMusicModeState>()
                     .get_music_mode(),
@@ -312,12 +314,19 @@ impl WindowDelivery {
                 app.invoke_initial_media_loaded();
             }
             self.screenshot_output.submit(&app, captures);
-            if let Some(presentation) = startup_presentation {
-                apply_startup_presentation(&app, presentation);
-            } else if enter_fullscreen {
-                app.global::<PlayerMenuActions>()
-                    .invoke_request_fullscreen(true);
-            }
+            match startup_presentation {
+                StartupPresentation::Ready(presentation) => {
+                    apply_startup_presentation(&app, presentation);
+                }
+                StartupPresentation::MissingVideo => crate::diagnostics::report(
+                    &app,
+                    "Picture in Picture requires a loaded video".to_owned(),
+                ),
+                _ if enter_fullscreen => app
+                    .global::<PlayerMenuActions>()
+                    .invoke_request_fullscreen(true),
+                _ => {}
+            };
             let touch_bar = observer.borrow().touch_bar.clone();
             touch_bar.observe(&app, &state);
             if self.managed_visibility.is_none() {

@@ -202,6 +202,9 @@ Implementation does not imply every state or platform is verified.
   Stop closes the playback frame after mpv becomes idle. On Windows, a subsequent open
   reused the exact stopped frame while another player stayed open.
   Stop sent directly to mpv also closes the playback frame after idle.
+  Windows and Wayland checks cover Stop from fullscreen, Music Mode
+  and Picture in Picture. The application returns to Welcome or quits
+  according to the saved last-window setting.
   Direct playlist navigation keeps the same window as the next clip loads.
   Quit sent directly to mpv shuts down Riina and releases its other players.
   When automatic advance is on and Keep Window Open is off, the last file
@@ -593,7 +596,8 @@ Implementation does not imply every state or platform is verified.
   In a multi-input launch, missing paths and malformed stream addresses are
   skipped before grouping. If every input fails that check, Riina opens the
   first request so it can show the usual error. Music Mode and PiP target the
-  last player created after filtering.
+  last player created after filtering. Launching in PiP waits for the selected
+  video's decoded size and takes precedence over opening in fullscreen.
   Explicit mpv options override the saved decoder and subtitle defaults for
   the launched player. A later launch uses the saved profile again.
 - **macOS launch routing:** the port accepts Finder document groups, uses an

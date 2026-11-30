@@ -376,6 +376,9 @@ impl Application {
             };
             if application_lifecycle::apply_stop_disposition(&self.services, app, disposition)
                 && retain
+                // A preview can own a native window before it reports active.
+                && !player.pip_controller.borrow().as_ref()
+                    .is_some_and(|controller| controller.borrow().has_presentation())
                 && session.park_after_stop(app, &player.display())
             {
                 return;

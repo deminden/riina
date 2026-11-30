@@ -304,6 +304,10 @@ impl Controller {
         }
     }
 
+    pub(super) fn has_presentation(&self) -> bool {
+        self.entering.get().is_some() || self.active.borrow().is_some()
+    }
+
     pub(crate) fn shutdown(controller: Rc<RefCell<Self>>) {
         {
             let state = controller.borrow();
@@ -452,6 +456,7 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                 .await
                 .map_err(|error| error.to_string())?;
             if cancelled()
+                || !player.get_loaded()
                 || player
                     .global::<riina_ui::PlayerDialogState>()
                     .get_dialog_open()
@@ -731,6 +736,12 @@ mod tests {
 
         assert!(controller.borrow().entering.get().is_none());
         assert!(controller.borrow().active.borrow().is_none());
+        assert!(!controller.borrow().has_presentation());
+        controller
+            .borrow()
+            .entering
+            .set(Some(super::PendingEntry::Manual));
+        assert!(controller.borrow().has_presentation());
         Ok(())
     }
 
