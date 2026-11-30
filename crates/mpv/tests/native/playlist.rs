@@ -1281,9 +1281,17 @@ fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
     harness.send(Command::TogglePlaylistShuffle).unwrap();
     harness.send(Command::TogglePlaylistShuffle).unwrap();
     harness.send(Command::SubtitleDelay(0.25)).unwrap();
-    let restored = harness.wait(|state| (state.subtitle_delay - 0.25).abs() < 0.001);
-    assert!(!restored.playlist_shuffled);
-    assert_eq!(ids(&restored), ids(&original));
+    let original_ids = ids(&original);
+    // The delay and shuffle replies can arrive before libmpv publishes the restored playlist.
+    harness.wait(|state| {
+        (state.subtitle_delay - 0.25).abs() < 0.001
+            && !state.playlist_shuffled
+            && state
+                .playlist
+                .iter()
+                .map(|entry| entry.id)
+                .eq(original_ids.iter().copied())
+    });
 
     // A native shortcut uses the same queue as the sidebar and desktop control.
     harness
