@@ -14,7 +14,9 @@ test = false
 workspace = true
 
 [dependencies]
+i-slint-core = { version = "=1.19.1", default-features = false, features = ["shared-parley"] }
 slint.workspace = true
+unicode-segmentation = "=1.13.3"
 
 [build-dependencies]
 slint-build.workspace = true

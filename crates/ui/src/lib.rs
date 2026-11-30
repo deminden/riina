@@ -7,7 +7,9 @@ pub(crate) use slint_runtime::*;
 #[doc(hidden)]
 pub use slint_runtime::{ComponentHandle, Global, ModelExt};
 
+mod catalog_text;
 mod menu_tree;
+pub use catalog_text::bind_catalog_text;
 mod player_menu;
 pub use player_menu::{PlayerMenuCatalog, PlayerMenuItem};
 mod playback_menu;

@@ -1,4 +1,4 @@
-import { CatalogLabel } from "player-tooltip.slint";
+import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { CatalogPlayAction } from "catalog-play-action.slint";
 import { Theme } from "theme.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
@@ -105,8 +105,9 @@ export component MusicModePlaylist inherits Rectangle {
                     x: row-item.entry.playing ? 28px : 10px; y: 3px;
                     width: parent.width - (row-item.entry.playing ? 38px : 20px) - duration-width; height: parent.height - 6px;
                     spacing: 0px;
-                    CatalogLabel { text: row-item.entry.label; color: Theme.music-mode-playlist-title(root.dark-theme);
-                        font-size: 12px; show-tooltip: !PlaylistInteraction.playlist-drag-active; }
+                    MiddleElidedLabel { text: row-item.entry.label;
+                        text-color: Theme.music-mode-playlist-title(root.dark-theme);
+                        show-tooltip: !PlaylistInteraction.playlist-drag-active; }
                     CatalogLabel { text: row-item.entry.detail; color: Theme.music-mode-playlist-detail(root.dark-theme);
                         font-size: 10px; show-tooltip: !PlaylistInteraction.playlist-drag-active; }
                 }

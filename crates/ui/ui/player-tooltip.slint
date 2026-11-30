@@ -1,4 +1,5 @@
 import { Palette } from "std-widgets.slint";
+import { PlayerSidebarActions } from "player-sidebar-actions.slint";
 
 export component PlayerTooltip inherits Rectangle {
     in property <string> message;
@@ -20,10 +21,32 @@ export component PlayerTooltip inherits Rectangle {
 
 export component CatalogLabel inherits Text {
     in property <bool> show-tooltip: true;
+    in property <string> tooltip-text: root.text;
     vertical-alignment: center;
     overflow: elide;
 
-    if root.show-tooltip && !root.text.is-empty : Tooltip {
-        PlayerTooltip { message: root.text; }
+    if root.show-tooltip && !root.tooltip-text.is-empty : Tooltip {
+        PlayerTooltip { message: root.tooltip-text; }
+    }
+}
+
+export component MiddleElidedLabel inherits Rectangle {
+    in property <string> text;
+    in property <color> text-color;
+    in property <bool> show-tooltip: true;
+    min-width: 0px;
+    preferred-height: caption.preferred-height;
+    accessible-role: none;
+
+    caption := CatalogLabel {
+        x: 0px;
+        width: root.width;
+        height: root.height;
+        text: PlayerSidebarActions.fit-catalog-caption(root.text, root.width, self.font-size);
+        tooltip-text: root.text;
+        show-tooltip: root.show-tooltip;
+        accessible-role: none;
+        color: root.text-color;
+        font-size: 12px;
     }
 }

@@ -9695,3 +9695,31 @@ The Windows source gate, standalone visual suite and all 95 native
 tests passed with the existing engine. Locked Windows and Linux builds
 and strict Linux and Apple Silicon application checks passed. Native
 macOS Trash verification remains open.
+
+### Long track and playlist captions (2026-11-30)
+
+The pinned track selector and playlist row both truncate the middle of
+long primary captions. Riina uses the window's text measurements and fits
+whole graphemes around the ellipsis. Track language badges and playlist
+durations keep their existing space. The row name and playlist hover help
+retain the original text.
+[Pinned track selector](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SidebarTrackSelector.swift#L120-L137) [Pinned playlist row](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SidebarPlaylistPane.swift#L788-L811)
+
+The software-rendered test covers a full-width caption, four narrower
+widths and a width smaller than the ellipsis. It checks long text with a
+joined emoji and an accent made of combining characters. The track widget
+tests keep the title away from its language badge at three window widths
+in both themes.
+
+The Windows source gate, standalone visual suite and all 95 native engine
+tests passed with the existing engine. Strict Linux and Apple Silicon
+application checks and locked Windows and Linux builds passed.
+
+Windows UI Automation exposed the entire subtitle track title and the
+entire sidebar playlist title while the same clip stayed paused. The
+isolated Wayland session showed the ellipsis in the Subtitles pane,
+sidebar playlist and Music Mode playlist. AT-SPI exposed their full
+titles, and the subtitle selection stayed active. Both test players
+closed normally.
+
+Matched macOS typography and pixels remain open.

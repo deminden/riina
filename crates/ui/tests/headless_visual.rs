@@ -155,6 +155,7 @@ fn player(
     layout: Layout,
 ) -> Result<PlayerWindow, PlatformError> {
     let window = PlayerWindow::new()?;
+    riina_ui::bind_catalog_text(&window);
     riina_ui::bind_playlist_viewports(&window);
     window
         .global::<riina_ui::PlayerAppearance>()
@@ -316,6 +317,33 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
     settings_frames(&mut baselines)?;
     settings_overlay_frames(&mut baselines)?;
     baselines.finish();
+    Ok(())
+}
+
+#[test]
+fn narrow_catalog_labels_keep_both_ends_and_whole_graphemes() -> Result<(), Box<dyn Error>> {
+    slint::platform::set_platform(Box::new(OffscreenPlatform::default()))?;
+    let player = player(PlaybackState::Paused, true, (0, 0), Layout::Standard)?;
+    let catalog = player.global::<riina_ui::PlayerSidebarActions>();
+    let caption = "First 👩🏽‍🚀 chapter with wide WWW glyphs and Cafe\u{301} Finale";
+    let fit = |text: &str, width| catalog.invoke_fit_catalog_caption(text.into(), width, 12.);
+
+    assert_eq!(fit(caption, 1000.).as_str(), caption);
+    assert!(fit(caption, 1.).is_empty());
+    for width in [95., 127., 180., 240.] {
+        let shortened = fit(caption, width);
+        let (prefix, suffix) = shortened
+            .split_once('…')
+            .expect("caption should be shortened");
+        assert!(prefix.starts_with("First"));
+        assert!(suffix.ends_with("Finale"));
+        assert!(caption.starts_with(prefix) && caption.ends_with(suffix));
+        assert!(
+            !prefix.ends_with(['👩', '🏽', '\u{200d}']) && !suffix.starts_with('\u{301}'),
+            "must keep whole graphemes: {shortened}"
+        );
+        assert_eq!(fit(&shortened, width), shortened);
+    }
     Ok(())
 }
 

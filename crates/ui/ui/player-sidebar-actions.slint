@@ -6,6 +6,8 @@ import { CatalogRow } from "catalog-row.slint";
 export global PlayerSidebarActions {
     callback find-track-index([CatalogRow], string) -> int;
     find-track-index(_, _) => { return -1; }
+    pure callback fit-catalog-caption(string, length, length) -> string;
+    fit-catalog-caption(caption, _, _) => { return caption; }
     callback select-plugin-sidebar-tab(string);
     callback select-playlist-pane(int);
     callback select-settings-pane(int);

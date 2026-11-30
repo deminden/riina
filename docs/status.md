@@ -220,7 +220,9 @@ Implementation does not imply every state or platform is verified.
   labels in English, Russian and Arabic. The same languages cover playlist
   totals, selected durations and the accessible names of the footer controls.
   Hover help shows full playlist titles and artist names in the sidebar and
-  Music Mode, and full chapter titles in the Chapters pane. Toolbar and
+  Music Mode, and full chapter titles in the Chapters pane. Long playlist
+  titles and Quick Settings track names elide in the middle when space runs
+  out. Playlist and track rows retain their full accessible names. Toolbar and
   playlist footer actions, Music Mode window and display controls, and the
   Video Quick Settings speed reset show their localized accessibility labels
   on hover.

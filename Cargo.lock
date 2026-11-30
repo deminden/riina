@@ -5332,11 +5332,13 @@ version = "0.5.1"
 name = "riina-ui"
 version = "0.5.1"
 dependencies = [
+ "i-slint-core",
  "i-slint-renderer-software",
  "image",
  "riina-test-support",
  "slint",
  "slint-build",
+ "unicode-segmentation",
 ]
 
 [[package]]
