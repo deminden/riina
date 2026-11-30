@@ -8062,3 +8062,17 @@ The accessible row update was not observable while the native menu tracked
 input. The Remove action still removed only the original item while the active
 clip stayed paused. Both runs closed the exact test process. Live Music Mode and
 native macOS coverage remain open for this change.
+
+### Reopening saved folders from Playback History (2026-11-30)
+
+Playback History now distinguishes files, folders and unavailable local sources.
+A folder row can show saved progress and open through normal media discovery.
+The grouped Windows workspace gate passed, including tests for decoded folder
+references, progress, missing sources and background rechecks.
+
+In a private Windows session, a seeded folder row showed its saved progress.
+Return skipped a missing folder and opened Episode 2 followed by Episode 10
+from the existing folder in the original paused player. On X11, Play in New
+Window opened the two clips together in one additional player. A clip outside
+the folder stayed out of the playlist. Both sessions reused the existing libmpv
+and closed their exact test processes. Native macOS behavior remains open.

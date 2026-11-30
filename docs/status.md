@@ -275,7 +275,8 @@ Implementation does not imply every state or platform is verified.
   their progress. Returning focus to History refreshes their status in the
   same window. Return and double-click recheck the file at activation.
   Playback decodes saved local file URLs before handing the path to the player.
-  Playback actions recheck selected files off the interface thread and choose a
+  Saved folders use the same media discovery as File Open.
+  Playback actions recheck selected sources off the interface thread and choose a
   visible destination when the check finishes. Single-row opens honor the
   saved window and resume settings. The row menu is reachable from the keyboard.
   History search matches filenames or decoded paths, with case and accent

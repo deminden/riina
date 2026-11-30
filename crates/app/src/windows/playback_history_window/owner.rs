@@ -256,7 +256,7 @@ impl ApplicationHistory {
                 return;
             }
             if let Ok(Some(prepared)) = result {
-                if prepared.missing_local_file {
+                if prepared.missing_local_source {
                     owner.availability.recheck();
                 }
                 if prepared.paths.is_empty() {

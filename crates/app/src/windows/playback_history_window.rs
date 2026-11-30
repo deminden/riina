@@ -407,10 +407,15 @@ mod tests {
     }
 
     #[test]
-    fn history_shows_titles_and_decoded_paths_and_hides_missing_file_progress() {
+    fn history_shows_titles_and_progress_for_files_and_folders_that_exist() {
+        use super::availability::{Files, LocalSource};
+
         let tree = riina_test_support::TempDir::new("history-projection").unwrap();
         let available_path = tree.path().join("Épisode 1.mkv");
         std::fs::write(&available_path, []).unwrap();
+        let folder_path = tree.path().join("Épisode 3 archive");
+        std::fs::create_dir(&folder_path).unwrap();
+        let missing_path = tree.path().join("Épisode 2.mkv");
         let make_entry = |path: &std::path::Path| Entry {
             path: url::Url::from_file_path(path).unwrap().into(),
             title: Some("Chroniques de Montréal".into()),
@@ -421,9 +426,9 @@ mod tests {
         };
         let entries = [
             make_entry(&available_path),
-            make_entry(&tree.path().join("Épisode 2.mkv")),
+            make_entry(&missing_path),
+            make_entry(&folder_path),
         ];
-        let missing_path = tree.path().join("Épisode 2.mkv");
         let groups = HashSet::new();
         let selected = HashSet::new();
         let pending = build_rows(
@@ -437,14 +442,20 @@ mod tests {
         );
         assert_eq!(
             pending.checks,
-            [available_path.clone(), missing_path.clone()]
+            [
+                available_path.clone(),
+                missing_path.clone(),
+                folder_path.clone()
+            ]
         );
         assert!(pending.rows[1].available);
         assert!(!pending.rows[1].local_file);
-        let files =
-            super::availability::Files::from([(available_path, true), (missing_path, false)]);
+        let files = Files::from_iter([available_path, missing_path, folder_path].map(|path| {
+            let source = LocalSource::read(&path);
+            (path, source)
+        }));
         let rows = build_rows(&entries, "ÉPISODE ", 1, 1, &groups, &selected, &files).rows;
-        assert_eq!(rows.len(), 3);
+        assert_eq!(rows.len(), 4);
         assert_eq!(rows[1].label, "Chroniques de Montréal");
         assert_eq!(rows[1].detail, "Épisode 1.mkv");
         assert_eq!(rows[1].progress, "00:13");
@@ -454,6 +465,10 @@ mod tests {
         assert!(rows[2].progress.is_empty());
         assert!(!rows[2].local_file);
         assert!(!rows[2].available);
+        assert_eq!(rows[3].detail, "Épisode 3 archive");
+        assert_eq!(rows[3].progress, "00:13");
+        assert!(rows[3].available);
+        assert!(!rows[3].local_file);
     }
 
     #[test]

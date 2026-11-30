@@ -6,7 +6,24 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-pub(super) type Files = HashMap<PathBuf, bool>;
+pub(super) type Files = HashMap<PathBuf, LocalSource>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum LocalSource {
+    File,
+    Folder,
+    Unavailable,
+}
+
+impl LocalSource {
+    pub(super) fn read(path: &Path) -> Self {
+        match path.metadata() {
+            Ok(metadata) if metadata.is_file() => Self::File,
+            Ok(metadata) if metadata.is_dir() => Self::Folder,
+            _ => Self::Unavailable,
+        }
+    }
+}
 
 #[derive(Clone, Default)]
 pub(super) struct Availability(Arc<Mutex<State>>);
@@ -88,7 +105,7 @@ impl Availability {
             let Some(probe) = lock(&self.0).next(index) else {
                 return;
             };
-            let available = probe.path.is_file();
+            let available = LocalSource::read(&probe.path);
             lock(&self.0).finish(index, probe, available);
         }
     }
@@ -148,7 +165,7 @@ impl State {
         Some(probe)
     }
 
-    fn finish(&mut self, index: usize, probe: Probe, available: bool) {
+    fn finish(&mut self, index: usize, probe: Probe, available: LocalSource) {
         self.lanes[index].active = None;
         if probe.epoch == self.epoch
             && self.wanted.contains(&probe.path)
@@ -188,6 +205,7 @@ fn lane_for(path: &Path) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use LocalSource::{File, Unavailable};
 
     #[test]
     fn obsolete_file_checks_cannot_repopulate_a_closed_or_filtered_outline() {
@@ -203,18 +221,18 @@ mod tests {
         };
         let first = {
             let mut state = lock(&checks.0);
-            state.finish(0, old, true);
+            state.finish(0, old, File);
             assert!(state.results.is_empty());
             state.next(0).unwrap()
         };
         checks.clear();
         let mut state = lock(&checks.0);
         state.request(vec![local.clone()]);
-        state.finish(0, first, false);
+        state.finish(0, first, Unavailable);
         assert!(state.results.is_empty());
         let current = state.next(0).unwrap();
-        state.finish(0, current, true);
-        assert_eq!(state.results.get(&local), Some(&true));
+        state.finish(0, current, File);
+        assert_eq!(state.results.get(&local), Some(&File));
     }
 
     #[test]
@@ -223,7 +241,7 @@ mod tests {
         let mut state = State::default();
         state.request(vec![path.clone()]);
         let first = state.next(0).unwrap();
-        state.finish(0, first, false);
+        state.finish(0, first, Unavailable);
         let missing_revision = state.revision;
 
         state.recheck();
@@ -231,15 +249,15 @@ mod tests {
         let restored = state.next(0).unwrap();
         state.recheck();
         assert!(state.lanes[0].pending.is_empty());
-        assert_eq!(state.results.get(&path), Some(&false));
-        state.finish(0, restored, true);
-        assert_eq!(state.results.get(&path), Some(&true));
+        assert_eq!(state.results.get(&path), Some(&Unavailable));
+        state.finish(0, restored, File);
+        assert_eq!(state.results.get(&path), Some(&File));
         assert_ne!(state.revision, missing_revision);
 
         let ready_revision = state.revision;
         state.recheck();
         let unchanged = state.next(0).unwrap();
-        state.finish(0, unchanged, true);
+        state.finish(0, unchanged, File);
         assert_eq!(state.revision, ready_revision);
     }
 }

@@ -458,7 +458,9 @@ position on an attached display and leaves placement to the Wayland
 compositor. Window bounds are sampled while the outline is visible and written
 only when it closes or hides.
 History checks selected local references on a background worker when playback
-is requested. A newer History playback action or closing the outline retires
+is requested. The probe distinguishes files, folders and unavailable sources.
+Existing folders can show saved progress and use the normal file-opening
+workflow. A newer History playback action or closing the outline retires
 the pending check. When the files are ready, the outline finds the most
 recently focused visible player, including a minimized player or Welcome.
 A player opened from the outline uses the same launch path when History is

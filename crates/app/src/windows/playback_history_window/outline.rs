@@ -163,13 +163,14 @@ fn media_row(
         .as_ref()
         .and_then(|path| files.get(path))
         .copied();
-    let available = state != Some(false) && !media.invalid_file_url;
+    let available =
+        state != Some(availability::LocalSource::Unavailable) && !media.invalid_file_url;
     let fallback = if media.local.is_some() {
         &media.name
     } else {
         &entry.path
     };
-    let show_progress = available && (media.local.is_none() || state == Some(true));
+    let show_progress = available && (media.local.is_none() || state.is_some());
     let progress = entry
         .progress
         .filter(|_| show_progress && entry.duration.is_finite() && entry.duration > 0.0);
@@ -191,7 +192,7 @@ fn media_row(
             (seconds / entry.duration).clamp(0.0, 1.0) as f32
         }),
         available,
-        local_file: state == Some(true),
+        local_file: state == Some(availability::LocalSource::File),
         selected: selected.contains(entry.path.as_str()),
         ..PlaybackHistoryRow::default()
     }
