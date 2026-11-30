@@ -10213,3 +10213,24 @@ accessibility watcher still running at shutdown. The process exited.
 The Windows workspace gate and all 95 native engine tests passed.
 The locked Linux build and Linux and Apple Silicon strict Clippy checks
 passed. The tests reused the existing native engines.
+
+### Linux accessibility watcher shutdown (2026-11-30)
+
+The shared Linux application owns its reduced-motion watcher for the
+lifetime of the event loop. Closing the application cancels portal
+connection work, pending reads, signal waits and retry delays before
+joining the worker. Desktop activation uses the same cancellation and
+join ownership.
+
+The private X11 regression delivered a mixed desktop selection to the
+running player and then tested separate windows on a cold launch. Both
+processes exited normally without the accessibility worker warning seen
+in the preceding test. On private Wayland, a Settings portal fixture
+confirmed the exact player made the reduced-motion read. Closing the
+window exited within two seconds both after the portal supplied a result
+and while it held the read open. Neither case logged a running watcher.
+This exercised portal lifecycle with a controlled service.
+
+The Windows workspace gate, Windows activation listener reclamation
+test and all 95 native engine tests passed. The locked Linux build and
+strict Linux and Apple Silicon application checks passed.

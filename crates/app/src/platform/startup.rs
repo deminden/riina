@@ -124,6 +124,8 @@ pub(crate) fn prepare_application(manager: &PlayerManager, preferences: &Prefere
 pub(crate) struct ApplicationRegistration {
     #[cfg(target_os = "macos")]
     _events: Option<super::browser_activation::ApplicationEvents>,
+    #[cfg(target_os = "linux")]
+    _accessibility: Option<crate::background::CancellableTask>,
 }
 
 impl ApplicationRegistration {
@@ -145,6 +147,14 @@ impl ApplicationRegistration {
                 preferences,
                 menu.labels(),
             ),
+            #[cfg(target_os = "linux")]
+            _accessibility: super::unix::accessibility::observe()
+                .inspect_err(|error| {
+                    crate::diagnostics::warn!(
+                        "Could not watch Linux accessibility settings: {error}"
+                    );
+                })
+                .ok(),
         }
     }
 

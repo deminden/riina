@@ -16,6 +16,29 @@ static NEXT_TASK: AtomicU64 = AtomicU64::new(0);
 
 pub(crate) type TaskHandle<T> = thread::JoinHandle<T>;
 
+/// Wake an application-owned task before waiting for its thread to finish.
+pub(crate) struct CancellableTask(Option<(tokio::sync::oneshot::Sender<()>, TaskHandle<()>)>);
+
+impl CancellableTask {
+    pub(crate) fn spawn(
+        name: &str,
+        work: impl FnOnce(tokio::sync::oneshot::Receiver<()>) + Send + 'static,
+    ) -> io::Result<Self> {
+        let (stop, stopped) = tokio::sync::oneshot::channel();
+        let thread = spawn_named(name, move || work(stopped))?;
+        Ok(Self(Some((stop, thread))))
+    }
+}
+
+impl Drop for CancellableTask {
+    fn drop(&mut self) {
+        if let Some((stop, thread)) = self.0.take() {
+            let _ = stop.send(());
+            let _ = thread.join();
+        }
+    }
+}
+
 pub(crate) fn spawn_named<T: Send + 'static>(
     name: impl Into<String>,
     work: impl FnOnce() -> T + Send + 'static,

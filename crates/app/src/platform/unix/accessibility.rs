@@ -1,11 +1,9 @@
 //! Follow the desktop's XDG reduced-motion setting without blocking the UI loop.
 
+use crate::background::CancellableTask;
 use std::{
-    sync::{
-        Mutex, OnceLock,
-        atomic::{AtomicBool, Ordering},
-    },
-    thread::{self, JoinHandle},
+    io,
+    sync::atomic::{AtomicBool, Ordering},
     time::Duration,
 };
 
@@ -16,22 +14,30 @@ const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
 const PORTAL_INTERFACE: &str = "org.freedesktop.portal.Settings";
 
 static REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
-static WATCHER: OnceLock<Mutex<Option<JoinHandle<()>>>> = OnceLock::new();
+
+pub(in crate::platform) fn observe() -> io::Result<CancellableTask> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    CancellableTask::spawn("riina-xdg-accessibility", move |stop| {
+        runtime.block_on(async {
+            tokio::select! {
+                biased;
+                _ = stop => {}
+                _ = watch_settings() => {}
+            }
+        });
+    })
+}
 
 pub(crate) fn system_reduce_motion_enabled() -> bool {
-    let watcher = WATCHER.get_or_init(|| Mutex::new(None));
-    let mut watcher = riina_core::sync::lock(watcher);
-    if watcher.is_none() {
-        *watcher = crate::background::spawn_named("riina-xdg-accessibility", watch_settings).ok();
-    }
     REDUCED_MOTION.load(Ordering::Relaxed)
 }
 
-fn watch_settings() {
+async fn watch_settings() {
     loop {
-        if zbus::block_on(watch_portal()).is_err() {
-            thread::sleep(Duration::from_secs(3));
-        }
+        let _ = watch_portal().await;
+        tokio::time::sleep(Duration::from_secs(3)).await;
     }
 }
 
@@ -68,9 +74,7 @@ async fn watch_portal() -> Result<(), zbus::Error> {
             REDUCED_MOTION.store(value == 1, Ordering::Relaxed);
         }
     }
-    Err(zbus::Error::Failure(
-        "XDG Settings signal stream ended".into(),
-    ))
+    Ok(())
 }
 
 async fn read_reduced_motion(proxy: &zbus::Proxy<'_>) -> Result<bool, zbus::Error> {

@@ -18,13 +18,15 @@ mod transport;
 #[path = "browser_activation/windows.rs"]
 mod transport;
 
-use crate::browser_links::{Delivery, Inbox, Link, MAX_LINK_BYTES};
+use crate::{
+    background::CancellableTask,
+    browser_links::{Delivery, Inbox, Link, MAX_LINK_BYTES},
+};
 use sha2::{Digest, Sha256};
 use std::{borrow::Cow, io, path::Path, time::Duration};
 use tokio::{
     io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt},
     runtime::Builder,
-    sync::oneshot,
     time::timeout,
 };
 
@@ -112,7 +114,7 @@ fn delivery(bytes: &[u8]) -> Option<Delivery> {
 #[derive(Default)]
 pub(crate) struct Activation {
     pub(crate) inbox: Inbox,
-    worker: Option<Worker>,
+    worker: Option<CancellableTask>,
 }
 
 impl Activation {
@@ -128,10 +130,11 @@ impl Activation {
         };
         match listener {
             Ok(listener) => {
-                let (stop, shutdown) = oneshot::channel();
                 let inbox = activation.inbox.clone();
-                let handle = crate::background::spawn_named("browser-links", move || {
-                    runtime.block_on(async move {
+                activation.worker = Some(CancellableTask::spawn(
+                    "browser-links",
+                    move |shutdown| {
+                        runtime.block_on(async move {
                         tokio::select! {
                             result = listener.serve(&inbox) => {
                                 if let Err(error) = result {
@@ -141,11 +144,8 @@ impl Activation {
                             _ = shutdown => {}
                         }
                     });
-                })?;
-                activation.worker = Some(Worker {
-                    stop: Some(stop),
-                    handle: Some(handle),
-                });
+                    },
+                )?);
                 #[cfg(target_os = "linux")]
                 if let Some(Request::Documents(paths)) = request {
                     activation.inbox.push(Delivery::Documents(paths));
@@ -175,22 +175,6 @@ fn profile_id(profile: &Path) -> String {
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect()
-}
-
-struct Worker {
-    stop: Option<oneshot::Sender<()>>,
-    handle: Option<crate::background::TaskHandle<()>>,
-}
-
-impl Drop for Worker {
-    fn drop(&mut self) {
-        if let Some(stop) = self.stop.take() {
-            let _ = stop.send(());
-        }
-        if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
-        }
-    }
 }
 
 async fn accept(mut stream: impl AsyncRead + AsyncWrite + Unpin, inbox: &Inbox) -> io::Result<()> {
