@@ -207,8 +207,8 @@ fn scan_folder(
     cancelled: impl Fn() -> bool,
     mut accept: impl FnMut(String) -> bool,
 ) -> Result<bool, SelectionError> {
-    // Iterative traversal bounds call-stack use for deep libraries. Do not follow
-    // directory links into cycles or another tree; explicitly selected roots work.
+    // Walk real directories only. Links stay eligible by their own filename,
+    // matching the reference's enumeration without visiting the linked tree.
     let mut pending = vec![(root.to_path_buf(), true)];
     while let Some((folder, is_root)) = pending.pop() {
         if cancelled() {
@@ -229,7 +229,7 @@ fn scan_folder(
             let kind = entry.file_type().map_err(SelectionError::ReadEntry)?;
             if kind.is_dir() {
                 pending.push((path, false));
-            } else if !kind.is_symlink() {
+            } else {
                 let path = path
                     .into_os_string()
                     .into_string()
@@ -317,6 +317,39 @@ mod tests {
             prepare(vec![tree.path("custom.format")], true).unwrap(),
             [tree.path("custom.format")]
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn linked_media_is_discovered_by_its_visible_name_without_scanning_linked_folders() {
+        use std::os::unix::fs::symlink;
+
+        let tree = TestTree::new();
+        tree.file("target/real.avi");
+        std::fs::create_dir(tree.path("selection")).unwrap();
+        symlink(
+            tree.path("target/real.avi"),
+            tree.path("selection/clip10.mkv"),
+        )
+        .unwrap();
+        symlink(
+            tree.path("target/real.avi"),
+            tree.path("selection/clip2.mkv"),
+        )
+        .unwrap();
+        symlink(tree.path("target"), tree.path("selection/other-folder")).unwrap();
+
+        let folder = tree.path("selection");
+        assert!(super::can_add_to_playlist(&folder, || false));
+        for open in [true, false] {
+            assert_eq!(
+                prepare(vec![folder.clone()], open).unwrap(),
+                [
+                    tree.path("selection/clip2.mkv"),
+                    tree.path("selection/clip10.mkv")
+                ]
+            );
+        }
     }
 
     #[test]

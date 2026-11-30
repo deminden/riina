@@ -8020,3 +8020,25 @@ null-output suites passed on Windows (88 tests) and Linux (87 tests) using the
 existing libmpv binaries. The Windows `cargo xtask check` workspace gate passed
 with strict Clippy and the headless visual comparison. Live playlist interaction
 and native macOS verification remain open for this change.
+
+### Linked media in folder discovery (2026-11-30)
+
+The folder-selection regression reproduced a folder containing linked videos
+being rejected as empty. Folder opens and playlist additions now use the visible
+names of media links without traversing linked directories. This follows the
+pinned IINA folder workflow and its Foundation enumeration rules.
+[Foundation directory enumeration](https://developer.apple.com/documentation/foundation/filemanager/enumerator%28atpath%3A%29)
+
+Automatic sibling discovery also keeps separate filenames for links to the same
+media. It uses those names to place siblings before and after the playing item.
+The full Windows workspace gate passed. Creating Windows symbolic-link fixtures
+required a permission unavailable in the test session.
+
+On Linux, 729 application and 280 core tests passed, including both link
+regressions. The full application built and opened in an isolated X11 session
+with the existing libmpv. Opening the folder queued three links in filename
+order, with Episode 2 active. Opening Episode 10 directly added the other two
+around it while keeping it active. Playback advanced in both visible windows
+and each player exited normally. The linked directory contributed no entries.
+The Apple Silicon cross-check passed for all application targets. Native macOS
+playback remains unverified for this change.

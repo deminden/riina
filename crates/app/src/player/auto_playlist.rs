@@ -110,7 +110,7 @@ fn read_media_files(folder: &Path) -> Option<Vec<String>> {
         let Ok(kind) = entry.file_type() else {
             continue;
         };
-        if !kind.is_file() || kind.is_symlink() {
+        if !kind.is_file() && !kind.is_symlink() {
             continue;
         }
         let Some(path) = entry
@@ -170,6 +170,14 @@ fn insertion(request: &Request, state: &Playback, files: &[String]) -> Option<Co
 }
 
 fn local_identity(path: &Path) -> PathBuf {
+    // Match existing directory spellings without conflating distinct linked titles.
+    if path.is_symlink() {
+        let parent = path.parent().and_then(|parent| parent.canonicalize().ok());
+        if let Some((parent, name)) = parent.zip(path.file_name()) {
+            return parent.join(name);
+        }
+        return path.to_path_buf();
+    }
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 

@@ -224,9 +224,12 @@ fallback entry. A failed open that settles idle retires it.
 
 Single-file folder discovery belongs to the native entry returned by the open
 command. Its result carries the playback generation back to the worker, where
-existing filenames are excluded before the insertion is planned. Clipboard
-paste and desktop drops use stable destination row IDs so unrelated inserts
-or reorders do not shift the intended destination. Insertions and removals
+existing filenames are excluded before the insertion is planned. Explicit folder
+scans keep links under their visible names and skip traversal through linked
+directories. Sibling discovery preserves distinct linked paths so filename order
+and the position of the current item are based on the entries in its folder.
+Clipboard paste and desktop drops use stable destination row IDs so unrelated
+inserts or reorders do not shift the intended destination. Insertions and removals
 keep the widgets for surviving rows, preserving focus and selections.
 When an operation needs positions after a playlist change, the worker waits for
 the command replies and reads the native queue before planning that operation.

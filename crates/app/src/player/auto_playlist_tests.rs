@@ -77,6 +77,35 @@ fn discovery_orders_each_media_group_and_excludes_hidden_nested_and_existing_fil
     assert!(state.playlist[0].current);
 }
 
+#[cfg(unix)]
+#[test]
+fn linked_media_keeps_its_place_in_automatic_sibling_discovery() {
+    use std::os::unix::fs::symlink;
+
+    let targets = Folder::new();
+    let original = targets.file("original.mp4");
+    let folder = Folder::new();
+    let linked = |name| {
+        let path = folder.0.path().join(name);
+        symlink(&original, &path).unwrap();
+        path.into_os_string().into_string().unwrap()
+    };
+    let first = linked("episode 2.mp4");
+    let current = linked("episode 10.mp4");
+    let last = linked("episode 20.mp4");
+    symlink(targets.0.path(), folder.0.path().join("nested.mp4")).unwrap();
+
+    let state = state(&current);
+    let request = FolderDiscovery::default().observe(&state, APPEND).unwrap();
+    assert_eq!(
+        prepare(&request, &state).unwrap().insert,
+        Some(Command::InsertPlaylistFilesAroundCurrent {
+            before: vec![first],
+            after: vec![last],
+        })
+    );
+}
+
 #[test]
 fn discovery_is_once_per_media_and_generation_and_can_be_reenabled() {
     let folder = Folder::new();
