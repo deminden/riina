@@ -20,14 +20,17 @@ fn playlist_sources_keep_folder_order_and_share_insertion_rules() {
         .to_vec();
     assert_eq!(
         prepare_command(paths.clone(), Insertion::Append, || false),
-        Ok(Edit::Add(Command::AppendFiles(expected.clone())))
+        Ok(Edit::Add(Command::AppendFiles(expected.clone()).into()))
     );
     assert_eq!(
         prepare_command(paths.clone(), Insertion::Before(Some(42)), || false),
-        Ok(Edit::Add(Command::InsertPlaylistFilesBefore {
-            paths: expected,
-            before_id: Some(42),
-        }))
+        Ok(Edit::Add(
+            Command::InsertPlaylistFilesBefore {
+                paths: expected,
+                before_id: Some(42),
+            }
+            .into()
+        ))
     );
     assert!(prepare_command(paths, Insertion::Append, || true).is_err());
 
@@ -43,10 +46,13 @@ fn playlist_sources_keep_folder_order_and_share_insertion_rules() {
             Insertion::Before(Some(42)),
             || false
         ),
-        Ok(Edit::Add(Command::InsertPlaylistFilesBefore {
-            paths: vec!["https://example.test/%E7%89%87%20one.mkv?token=%2f+Z".into()],
-            before_id: Some(42),
-        }))
+        Ok(Edit::Add(
+            Command::InsertPlaylistFilesBefore {
+                paths: vec!["https://example.test/%E7%89%87%20one.mkv?token=%2f+Z".into()],
+                before_id: Some(42),
+            }
+            .into()
+        ))
     );
 }
 
@@ -78,7 +84,7 @@ pub(in crate::player) fn exercise_playlist_edit_order(
         commands,
         &edits,
         third,
-        Ok(Edit::Add(inserted.clone())),
+        Ok(Edit::Add(inserted.clone().into())),
     );
     menu.invoke_playlist_next();
     let catalog = app.global::<PlayerCatalogState>();
@@ -98,7 +104,13 @@ pub(in crate::player) fn exercise_playlist_edit_order(
     sidebar.invoke_toggle_playlist_shuffle();
     menu.invoke_playlist_action(1, "42".into());
     let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
-    complete(app, commands, &edits, first, Ok(Edit::Add(folder.clone())));
+    complete(
+        app,
+        commands,
+        &edits,
+        first,
+        Ok(Edit::Add(folder.clone().into())),
+    );
     assert!(player.engine.commands.try_recv().is_err());
 
     let opened = Command::OpenFiles(vec!["opening.mkv".into()]);
@@ -191,7 +203,7 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
         commands,
         &edits,
         pending,
-        Ok(Edit::Add(folder.clone())),
+        Ok(Edit::Add(folder.clone().into())),
     );
     assert_eq!(
         player.engine.commands.try_iter().collect::<Vec<_>>(),
@@ -289,6 +301,72 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     )));
     player.publish(outgoing_frame())?;
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
+    assert!(player.engine.commands.try_recv().is_err());
+    Ok(())
+}
+
+pub(in crate::player) fn exercise_scoped_playlist_edits(
+    profile: &std::path::Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let player = Harness::start(profile.join("scoped-playlist/preferences.json"), false)?;
+    let app = &player.app;
+    let sender = &player.sender;
+    let edits = queue(app).unwrap();
+    let pending = edits.borrow_mut().reserve(None)?;
+    let generation = 19;
+    let insert = Command::InsertPlaylistTrack {
+        path: "desktop.avi".into(),
+        after_id: Some(42),
+        make_current: false,
+    };
+    let commands = [insert.clone(), Command::SelectPlaylistId(43)];
+    for command in &commands {
+        submit_for_media(app, sender, generation, command.clone())?;
+    }
+    assert!(player.engine.commands.try_recv().is_err());
+    let edits_in_order = |queue: &Queue| {
+        queue
+            .slots
+            .iter()
+            .filter_map(|slot| match &slot.edit {
+                Some(Ok(Edit::Add(intent) | Edit::Navigate(intent))) => {
+                    Some((intent.generation, intent.command.clone()))
+                }
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        edits_in_order(&edits.borrow()),
+        commands.clone().map(|command| (Some(generation), command))
+    );
+    let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
+    complete(
+        app,
+        sender,
+        &edits,
+        pending,
+        Ok(Edit::Add(folder.clone().into())),
+    );
+    assert_eq!(
+        player.engine.commands.try_iter().collect::<Vec<_>>(),
+        [folder, commands[0].clone(), commands[1].clone(),]
+    );
+
+    let pending = edits.borrow_mut().reserve(None)?;
+    submit_for_media(app, sender, generation, insert)?;
+    let removal = Command::RemovePlaylistId(42);
+    submit_for_media(app, sender, generation, removal.clone())?;
+    clear(app, sender)?;
+    assert_eq!(
+        player.engine.commands.try_iter().collect::<Vec<_>>(),
+        [removal, Command::ClearPlaylist,]
+    );
+    assert!(!edits.borrow_mut().complete(pending, Err("retired".into())));
+
+    hold_for_open(app);
+    submit_for_media(app, sender, generation, Command::PlaylistNext)?;
+    release_after_open(app, sender);
     assert!(player.engine.commands.try_recv().is_err());
     Ok(())
 }

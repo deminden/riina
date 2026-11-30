@@ -466,6 +466,7 @@ fn player_glue_worker() -> Result<(), Box<dyn std::error::Error>> {
     exercise_timeline_generation(&profile)?;
     exercise_playlist_feedback(&profile)?;
     super::super::playlist_edits::tests::exercise_playlist_edit_order(&profile)?;
+    super::super::playlist_edits::tests::exercise_scoped_playlist_edits(&profile)?;
     exercise_playlist_footer_menus(&profile)?;
     exercise_playlist_footer_selection(&profile)?;
     drop(harness);

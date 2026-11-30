@@ -23,20 +23,50 @@ pub(super) enum Insertion {
 
 #[derive(Debug, PartialEq)]
 enum Edit {
-    Add(Command),
-    Change(Command),
-    Navigate(Command),
+    Add(Intent),
+    Change(Intent),
+    Navigate(Intent),
     Clear,
 }
 
 impl Edit {
     fn send(self, sender: &CommandSender) -> Result<(), String> {
         match self {
-            Self::Add(command) => sender.send_playlist_edit(command),
-            Self::Change(command) | Self::Navigate(command) => sender.send(command),
+            Self::Add(intent) => intent.send(sender, CommandSender::send_playlist_edit),
+            Self::Change(intent) | Self::Navigate(intent) => {
+                intent.send(sender, CommandSender::send)
+            }
             Self::Clear => sender.send_playlist_edit(Command::ClearPlaylist),
         }
         .map_err(String::from)
+    }
+}
+
+#[derive(Debug, PartialEq)]
+struct Intent {
+    command: Command,
+    generation: Option<u64>,
+}
+
+impl From<Command> for Intent {
+    fn from(command: Command) -> Self {
+        Self {
+            command,
+            generation: None,
+        }
+    }
+}
+
+impl Intent {
+    fn send(
+        self,
+        sender: &CommandSender,
+        unscoped: fn(&CommandSender, Command) -> Result<(), riina_mpv::EngineError>,
+    ) -> Result<(), riina_mpv::EngineError> {
+        match self.generation {
+            Some(generation) => sender.send_for_media(generation, self.command),
+            None => unscoped(sender, self.command),
+        }
     }
 }
 
@@ -155,7 +185,7 @@ pub(super) fn submit_addition(
     sender: &CommandSender,
     command: Command,
 ) -> Result<(), String> {
-    submit(app, sender, Edit::Add(command))?;
+    submit(app, sender, Edit::Add(command.into()))?;
     if let Some(observer) = ObserverId::for_window(app) {
         observer.supersede_media();
     }
@@ -167,7 +197,7 @@ pub(super) fn submit_change(
     sender: &CommandSender,
     command: Command,
 ) -> Result<(), String> {
-    submit(app, sender, Edit::Change(command))
+    submit(app, sender, Edit::Change(command.into()))
 }
 
 pub(super) fn navigate(
@@ -175,10 +205,33 @@ pub(super) fn navigate(
     sender: &CommandSender,
     command: Command,
 ) -> Result<(), String> {
-    if navigation_blocked(app, &command) {
+    submit(app, sender, Edit::Navigate(command.into()))
+}
+
+/// Queue a desktop request without letting it apply to a replacement file.
+#[cfg(any(target_os = "linux", test))]
+pub(crate) fn submit_for_media(
+    app: &PlayerWindow,
+    sender: &CommandSender,
+    generation: u64,
+    command: Command,
+) -> Result<(), String> {
+    if queue(app).is_some_and(|queue| queue.borrow().replacing_media) {
         return Ok(());
     }
-    submit(app, sender, Edit::Navigate(command))
+    let intent = Intent {
+        command,
+        generation: Some(generation),
+    };
+    let edit = match intent.command {
+        Command::InsertPlaylistTrack { .. } => Edit::Add(intent),
+        Command::PlaylistNext | Command::PlaylistPrevious | Command::SelectPlaylistId(_) => {
+            Edit::Navigate(intent)
+        }
+        Command::RemovePlaylistId(_) | Command::SetPlaylistShuffle(_) => Edit::Change(intent),
+        _ => return Err("Expected a desktop playlist command".into()),
+    };
+    submit(app, sender, edit)
 }
 
 fn navigation_blocked(app: &PlayerWindow, command: &Command) -> bool {
@@ -187,6 +240,9 @@ fn navigation_blocked(app: &PlayerWindow, command: &Command) -> bool {
 }
 
 fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), String> {
+    if matches!(&edit, Edit::Navigate(intent) if navigation_blocked(app, &intent.command)) {
+        return Ok(());
+    }
     if let Some(queue) = queue(app)
         && {
             let queue = queue.borrow();
@@ -261,10 +317,11 @@ fn prepare_command(
     if paths.is_empty() {
         return Err("No playable files were found for the playlist".into());
     }
-    Ok(Edit::Add(match insertion {
+    let command = match insertion {
         Insertion::Append => Command::AppendFiles(paths),
         Insertion::Before(before_id) => Command::InsertPlaylistFilesBefore { paths, before_id },
-    }))
+    };
+    Ok(Edit::Add(command.into()))
 }
 
 fn complete(
@@ -285,15 +342,15 @@ fn drain(app: &PlayerWindow, sender: &CommandSender, queue: &Rc<RefCell<Queue>>)
         let Some(next) = next else { return };
         let capture = queue.borrow().capture.clone();
         match (next, capture) {
-            (Ok(Edit::Navigate(command)), _) if navigation_blocked(app, &command) => {}
-            (Ok(Edit::Navigate(command)), Some(capture)) => {
+            (Ok(Edit::Navigate(intent)), _) if navigation_blocked(app, &intent.command) => {}
+            (Ok(Edit::Navigate(intent)), Some(capture)) => {
                 queue.borrow_mut().capturing = true;
                 let weak_queue = Rc::downgrade(queue);
                 let weak_app = app.as_weak();
                 let commands = sender.clone();
                 capture.start(sender, move || {
                     if let (Some(app), Some(queue)) = (weak_app.upgrade(), weak_queue.upgrade()) {
-                        finish_navigation(&app, &commands, &queue, command);
+                        finish_navigation(&app, &commands, &queue, intent);
                     }
                 });
                 return;
@@ -307,7 +364,7 @@ fn finish_navigation(
     app: &PlayerWindow,
     sender: &CommandSender,
     queue: &Rc<RefCell<Queue>>,
-    first: Command,
+    first: Intent,
 ) {
     let batch = {
         let mut queue = queue.borrow_mut();
@@ -316,19 +373,19 @@ fn finish_navigation(
         // needs to reach the worker before the next capture starts.
         let mut batch = vec![first];
         while let Some(Slot {
-            edit: Some(Ok(Edit::Navigate(command))),
+            edit: Some(Ok(Edit::Navigate(intent))),
             ..
         }) = queue
             .slots
             .pop_front_if(|slot| matches!(slot.edit, Some(Ok(Edit::Navigate(_)))))
         {
-            batch.push(command);
+            batch.push(intent);
         }
         batch
     };
-    for command in batch {
-        if !navigation_blocked(app, &command) {
-            publish(app, sender, Ok(Edit::Navigate(command)));
+    for intent in batch {
+        if !navigation_blocked(app, &intent.command) {
+            publish(app, sender, Ok(Edit::Navigate(intent)));
         }
     }
     drain(app, sender, queue);

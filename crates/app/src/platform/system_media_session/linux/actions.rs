@@ -1,6 +1,6 @@
 //! Dispatch Linux media-controller operations through the active player.
 use super::interface::Operation;
-use crate::{PlaybackStore, PlayerWindow};
+use crate::{PlaybackStore, PlayerWindow, player::playlist_edits};
 use riina_core::{Command, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerPreferences};
@@ -39,16 +39,16 @@ pub(super) fn apply(
         Operation::Seek(offset) => seek(app, latest, sender, generation, offset),
         Operation::Position(position) => seek_to(app, sender, generation, position as f64 / 1e6),
         Operation::SelectTrack(id) => {
-            submit_for_media(app, sender, generation, Command::SelectPlaylistId(id))
+            submit_playlist(app, sender, generation, Command::SelectPlaylistId(id))
         }
         Operation::RemoveTrack(id) => {
-            submit_for_media(app, sender, generation, Command::RemovePlaylistId(id))
+            submit_playlist(app, sender, generation, Command::RemovePlaylistId(id))
         }
         Operation::AddTrack {
             path,
             after_id,
             make_current,
-        } => submit_for_media(
+        } => submit_playlist(
             app,
             sender,
             generation,
@@ -61,7 +61,7 @@ pub(super) fn apply(
         Operation::Loop(mode) => submit(app, sender, Command::SetLoopMode(mode)),
         Operation::Rate(rate) => submit(app, sender, Command::Speed(rate)),
         Operation::Shuffle(value) => {
-            submit_for_media(app, sender, generation, Command::SetPlaylistShuffle(value))
+            submit_playlist(app, sender, generation, Command::SetPlaylistShuffle(value))
         }
         Operation::Volume(value) => {
             let boost = app.global::<PlayerPreferences>().get_volume_boost();
@@ -105,7 +105,7 @@ fn seek(
         )
     };
     if beyond_end {
-        submit_for_media(app, sender, generation, Command::PlaylistNext);
+        submit_playlist(app, sender, generation, Command::PlaylistNext);
     } else {
         seek_to(app, sender, generation, target.max(0.0));
     }
@@ -113,19 +113,19 @@ fn seek(
 
 fn seek_to(app: &PlayerWindow, sender: &CommandSender, generation: u64, seconds: f64) {
     app.global::<PlayerControlActions>().invoke_activity();
-    submit_for_media(
-        app,
-        sender,
+    if let Err(error) = sender.send_for_media(
         generation,
         Command::Seek {
             seconds,
             absolute: true,
         },
-    );
+    ) {
+        crate::diagnostics::report(app, error);
+    }
 }
 
-fn submit_for_media(app: &PlayerWindow, sender: &CommandSender, generation: u64, command: Command) {
-    if let Err(error) = sender.send_for_media(generation, command) {
+fn submit_playlist(app: &PlayerWindow, sender: &CommandSender, generation: u64, command: Command) {
+    if let Err(error) = playlist_edits::submit_for_media(app, sender, generation, command) {
         crate::diagnostics::report(app, error);
     }
 }

@@ -9309,3 +9309,23 @@ activated. The original clip stayed paused until the scan was released. The
 selected clip then became current and stayed paused as the enlarged playlist
 sorted around it. The player exited normally. This batch did not verify
 matched transition pixels or native macOS behavior.
+
+### Linux desktop playlist edits during folder scans (2026-11-30)
+
+MPRIS playlist edits now use the player queue. Track additions, removals,
+GoTo, shuffle changes, and seeks that advance to the next entry wait behind
+earlier folder scans. They retain the native media generation through dispatch.
+Clear retires pending additions, and a new open retires the outgoing queue.
+
+The Windows workspace gate passed, including queue order, Clear, and
+replacement-open regressions. The locked Linux application build and strict
+application Clippy passed. On isolated Wayland, a D-Bus client queued AddTrack,
+RemoveTrack, and GoTo during a held clipboard folder scan. The active clip and
+playlist stayed unchanged until the scan completed, then the requested track
+became current by its original ID. During a second scan a native track change
+made the queued removal stale. The track remained in the completed playlist.
+
+The same build passed the isolated X11 desktop-controls workflow, including
+queue notifications, duplicate IDs, insertion, removal, OpenUri, GoTo, and
+shuffle. Both players exited normally through MPRIS Quit. Both sessions reused
+the existing Linux engine.
