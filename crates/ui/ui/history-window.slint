@@ -360,9 +360,7 @@ export component PlaybackHistoryWindow inherits Window {
                                 event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
                         }
                     }
-                    double-clicked => {
-                        if row.available { root.open-entry(row.path); }
-                    }
+                    double-clicked => { root.open-entry(row.path); }
                 }
                 if !row.is-group : HistoryActionMenu {
                     x: 0; y: 0; width: parent.width; height: parent.height;

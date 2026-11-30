@@ -263,7 +263,8 @@ Implementation does not imply every state or platform is verified.
 - **Playback History:** the macOS application menu can open the shared history
   window and launch playback from it before any player window has opened.
   Visible local files are checked in the background. Unavailable files hide
-  their progress, and reopening History checks whether they have returned.
+  their progress. Returning focus to History refreshes their status in the
+  same window. Return and double-click recheck the file at activation.
   Playback decodes saved local file URLs before handing the path to the player.
   Playback actions recheck selected files off the interface thread and choose a
   visible destination when the check finishes. Single-row opens honor the

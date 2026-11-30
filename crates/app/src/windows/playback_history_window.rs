@@ -127,7 +127,7 @@ fn connect_open_entry(window: &PlaybackHistoryWindow, connection: &WindowConnect
         if window
             .get_rows()
             .iter()
-            .any(|row| row.path.as_str() == path && row.available)
+            .any(|row| !row.is_group && row.path.as_str() == path)
         {
             owner.request_open(&window, vec![path], open_request::Intent::Single);
         }
@@ -256,14 +256,13 @@ fn connect_context_actions(window: &PlaybackHistoryWindow, connection: &WindowCo
         let paths = context_selected_paths(&window, clicked_path.as_str());
         match action {
             PlaybackHistoryAction::Play | PlaybackHistoryAction::PlayInNewWindow => {
-                let playable = selected_available(&window, paths, |row| row.available);
                 let destination = if action == PlaybackHistoryAction::Play {
                     open_request::Intent::Play
                 } else {
                     open_request::Intent::PlayInNewWindow
                 };
                 if let Some(owner) = context.owner.upgrade() {
-                    owner.request_open(&window, playable, destination);
+                    owner.request_open(&window, paths, destination);
                 }
             }
             PlaybackHistoryAction::Reveal => reveal_history_files(

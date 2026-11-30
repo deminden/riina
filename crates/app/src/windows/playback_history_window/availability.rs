@@ -56,6 +56,16 @@ impl Availability {
     pub(super) fn request(&self, paths: Vec<PathBuf>) {
         let mut state = lock(&self.0);
         state.request(paths);
+        self.start_workers(&mut state);
+    }
+
+    pub(super) fn recheck(&self) {
+        let mut state = lock(&self.0);
+        state.recheck();
+        self.start_workers(&mut state);
+    }
+
+    fn start_workers(&self, state: &mut State) {
         for (index, lane) in state.lanes.iter_mut().enumerate() {
             if lane.running || lane.pending.is_empty() {
                 continue;
@@ -92,20 +102,34 @@ impl State {
         }
         self.wanted = wanted;
         self.results.retain(|path, _| self.wanted.contains(path));
-        for lane in &mut self.lanes {
-            lane.pending.clear();
-        }
+        let pending: HashSet<_> = self
+            .lanes
+            .iter_mut()
+            .flat_map(|lane| lane.pending.drain(..))
+            .collect();
         let mut queued = HashSet::new();
         for path in paths {
             let lane = &mut self.lanes[lane_for(&path)];
-            if !self.results.contains_key(&path)
-                && !lane
-                    .active
-                    .as_ref()
-                    .is_some_and(|active| active.epoch == self.epoch && active.path == path)
+            if (!self.results.contains_key(&path) || pending.contains(&path))
+                && !lane.checking(&path, self.epoch)
                 && queued.insert(path.clone())
             {
                 lane.pending.push_back(path);
+            }
+        }
+    }
+
+    fn recheck(&mut self) {
+        let pending: HashSet<_> = self
+            .lanes
+            .iter()
+            .flat_map(|lane| lane.pending.iter().cloned())
+            .collect();
+        // Keep the last known status while the workers recheck cached files.
+        for path in self.results.keys() {
+            let lane = &mut self.lanes[lane_for(path)];
+            if !pending.contains(path) && !lane.checking(path, self.epoch) {
+                lane.pending.push_back(path.clone());
             }
         }
     }
@@ -126,10 +150,20 @@ impl State {
 
     fn finish(&mut self, index: usize, probe: Probe, available: bool) {
         self.lanes[index].active = None;
-        if probe.epoch == self.epoch && self.wanted.contains(&probe.path) {
-            self.results.insert(probe.path, available);
+        if probe.epoch == self.epoch
+            && self.wanted.contains(&probe.path)
+            && self.results.insert(probe.path, available) != Some(available)
+        {
             self.revision = self.revision.wrapping_add(1);
         }
+    }
+}
+
+impl Lane {
+    fn checking(&self, path: &Path, epoch: u64) -> bool {
+        self.active
+            .as_ref()
+            .is_some_and(|active| active.epoch == epoch && active.path == path)
     }
 }
 
@@ -181,5 +215,31 @@ mod tests {
         let current = state.next(0).unwrap();
         state.finish(0, current, true);
         assert_eq!(state.results.get(&local), Some(&true));
+    }
+
+    #[test]
+    fn rechecking_keeps_the_previous_status_and_updates_restored_files_once() {
+        let path = PathBuf::from("restored.mkv");
+        let mut state = State::default();
+        state.request(vec![path.clone()]);
+        let first = state.next(0).unwrap();
+        state.finish(0, first, false);
+        let missing_revision = state.revision;
+
+        state.recheck();
+        state.recheck();
+        let restored = state.next(0).unwrap();
+        state.recheck();
+        assert!(state.lanes[0].pending.is_empty());
+        assert_eq!(state.results.get(&path), Some(&false));
+        state.finish(0, restored, true);
+        assert_eq!(state.results.get(&path), Some(&true));
+        assert_ne!(state.revision, missing_revision);
+
+        let ready_revision = state.revision;
+        state.recheck();
+        let unchanged = state.next(0).unwrap();
+        state.finish(0, unchanged, true);
+        assert_eq!(state.revision, ready_revision);
     }
 }

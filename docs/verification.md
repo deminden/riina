@@ -7949,3 +7949,23 @@ subtitle filter and a multiple-selection request. Two selected subtitles,
 including one with a Unicode filename, loaded when the queued video opened.
 Wrong Subtitle cleared both selected rows' associations on replay, and the
 player closed normally.
+
+### Playback History availability on focus (2026-11-30)
+
+IINA validates the selected History files when preparing playback actions.
+Riina rechecks visible files in its existing background workers when History
+regains focus. It retains each prior status until a worker observes a change.
+Return and double-click ask the playback request to check the file directly.
+
+The 33 focused Windows History tests, strict Windows workspace Clippy and
+locked Windows and Linux application builds passed. On a private Windows
+desktop, focus notifications refreshed saved progress in the same History
+window after a file returned. A missing file left the current player alone.
+Return opened a restored file through its decoded file URL while its row
+still showed no progress. Both the History and player windows closed normally.
+
+On isolated Linux X11, switching focus between the player and History updated
+the existing History window when files disappeared and returned. The AT-SPI
+tree exposed the saved progress only after the file returned. Return rechecked
+the file and reused the same player while the row still showed it as missing.
+The application exited normally. Native macOS interaction remains open.

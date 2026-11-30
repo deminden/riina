@@ -8,7 +8,10 @@ use crate::{
 };
 use riina_core::playback_history::Entry;
 use riina_ui::PlayerMenuActions;
-use slint::{CloseRequestResponse, ComponentHandle, Timer, winit_030::WinitWindowAccessor};
+use slint::{
+    CloseRequestResponse, ComponentHandle, Timer,
+    winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
+};
 use std::{
     cell::{Cell, OnceCell, RefCell},
     path::PathBuf,
@@ -254,7 +257,7 @@ impl ApplicationHistory {
             }
             if let Ok(Some(prepared)) = result {
                 if prepared.missing_local_file {
-                    owner.availability.clear();
+                    owner.availability.recheck();
                 }
                 if prepared.paths.is_empty() {
                     window.set_status_text("No playable history items are available".into());
@@ -368,6 +371,18 @@ impl ApplicationHistory {
                 },
             );
             self.connect_close(&window);
+            let availability = self.availability.clone();
+            let history = window.as_weak();
+            window.window().on_winit_window_event(move |_, event| {
+                if matches!(event, WindowEvent::Focused(true))
+                    && history
+                        .upgrade()
+                        .is_some_and(|window| window.window().is_visible())
+                {
+                    availability.recheck();
+                }
+                EventResult::Propagate
+            });
             *self.window.borrow_mut() = Some(window.clone_strong());
             (window, true)
         };
