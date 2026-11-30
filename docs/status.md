@@ -305,7 +305,8 @@ Implementation does not imply every state or platform is verified.
 - **Recent activity:** player windows share Open Recent with Welcome and
   plugins. Welcome lists recent documents whenever recording is enabled, and
   keeps the highlighted file when another player changes the order. A local
-  path and its file URL share one entry. The macOS
+  path and its file URL share one entry. Open Recent and the Welcome resume
+  item retain the location of files opened with relative paths. The macOS
   application menu opens and clears recent documents while no player is open.
   An opt-in AppKit bookmark backup restores an empty system list at launch.
   Linux registers local files with the desktop and preserves registrations by
@@ -336,6 +337,8 @@ Implementation does not imply every state or platform is verified.
   Closing the player saves its position when Resume Last Position is enabled.
   Reopening a history row uses the position mpv finds when it loads the file.
   New History visits retain the saved-position key used at playback.
+  A relative media path is stored as an absolute file URL and uses the same
+  saved position when Riina starts in a different folder.
   With mpv's filename-only setting, playing a same-named
   file in a different folder updates the existing row to the newer location.
   History loads the standalone archive. A row without a saved-position key

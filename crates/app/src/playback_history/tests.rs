@@ -205,6 +205,35 @@ fn visit(filename: String, generation: u64, ignore_path: bool) -> Playback {
 }
 
 #[test]
+fn relative_and_absolute_playback_share_the_reopen_path_and_saved_position() {
+    let temp = TempDir::new("riina-history-relative-path").unwrap();
+    let name = "#Café episode.mkv";
+    let absolute = std::path::absolute(name).unwrap();
+    let reference = url::Url::from_file_path(&absolute).unwrap();
+    let mut history = PlaybackHistoryState::default();
+    history.observe(1, &visit(name.into(), 1, false), true);
+
+    let entry = &history.entries()[0];
+    assert_eq!(entry.path, reference.as_str());
+    let key = entry.watch_later_key.clone().unwrap();
+    std::fs::write(temp.path().join(key.as_str()), "start=12.75\n").unwrap();
+    for filename in [name, reference.as_str(), absolute.to_str().unwrap()] {
+        assert_eq!(
+            playback_history_store::progress_from_watch_later(filename, temp.path(), false),
+            Some(12.75)
+        );
+    }
+
+    history.observe(
+        1,
+        &visit(absolute.into_os_string().into_string().unwrap(), 2, false),
+        true,
+    );
+    assert_eq!(history.entries().len(), 1);
+    assert_eq!(history.entries()[0].watch_later_key.as_ref(), Some(&key));
+}
+
+#[test]
 fn history_uses_the_native_key_to_match_moved_files_only_when_mpv_does() {
     let temp = TempDir::new("riina-history-native-key").unwrap();
     let archive = temp.path().join("history.json");

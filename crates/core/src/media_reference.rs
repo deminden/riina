@@ -1,6 +1,36 @@
 //! Validation shared by media dialogs, startup arguments, and playlist loading.
 
+use std::{borrow::Cow, io, path::Path};
 use url::Url;
+
+/// Recognize the URI schemes that mpv distinguishes from ordinary filenames.
+pub fn mpv_url_scheme(reference: &str) -> Option<&str> {
+    let (scheme, _) = reference.split_once("://")?;
+    let (first, rest) = scheme.as_bytes().split_first()?;
+    (first.is_ascii_alphabetic()
+        && rest
+            .iter()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"+.-".contains(byte)))
+    .then_some(scheme)
+}
+
+/// Anchor a relative playback path in the current working directory.
+///
+/// Preserve engine protocols, stdin, and absolute path spelling.
+///
+/// # Errors
+/// Returns an error if the relative path cannot be made absolute or encoded in UTF-8.
+pub fn absolute_playback_reference(reference: &str) -> io::Result<Cow<'_, str>> {
+    if reference == "-" || mpv_url_scheme(reference).is_some() || Path::new(reference).is_absolute()
+    {
+        return Ok(Cow::Borrowed(reference));
+    }
+    let path = std::path::absolute(reference)?;
+    path.into_os_string()
+        .into_string()
+        .map(Cow::Owned)
+        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Media path is not UTF-8"))
+}
 
 /// Compare mpv's ordinary spelling with paths returned by Windows canonicalization.
 pub(crate) fn native_path_spelling(path: &str) -> (bool, &str) {

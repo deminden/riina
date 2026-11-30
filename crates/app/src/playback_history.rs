@@ -244,7 +244,7 @@ impl PlaybackHistoryState {
 }
 
 fn history_path(filename: &str) -> String {
-    if playback_history_store::mpv_url_scheme(filename)
+    if riina_core::media_reference::mpv_url_scheme(filename)
         .is_some_and(|scheme| !scheme.eq_ignore_ascii_case("file"))
     {
         // Even equivalent network URLs can refer to separate mpv resume files.
@@ -277,8 +277,10 @@ fn playback_history_title<'a>(playback: &'a Playback, reference: &str) -> Option
 }
 
 pub(crate) fn playback_media_url(value: &str) -> Option<String> {
-    if Path::new(value).is_absolute() {
-        return url::Url::from_file_path(value)
+    let reference = riina_core::media_reference::absolute_playback_reference(value).ok()?;
+    let path = Path::new(reference.as_ref());
+    if path.is_absolute() {
+        return url::Url::from_file_path(path)
             .ok()
             .map(|url| url.to_string());
     }

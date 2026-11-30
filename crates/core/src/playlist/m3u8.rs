@@ -1,6 +1,9 @@
 //! Write playlist entries independently of the destination directory.
 
-use crate::PlaylistEntry;
+use crate::{
+    PlaylistEntry,
+    media_reference::{absolute_playback_reference, mpv_url_scheme},
+};
 use std::{borrow::Cow, io, path::Path};
 
 /// Encode the observed playlist in order, including repeated entries and URL spelling.
@@ -32,11 +35,7 @@ fn reference(filename: &str) -> io::Result<Cow<'_, str>> {
     if filename.is_empty() || filename.contains(['\r', '\n', '\0']) {
         return Err(invalid_entry());
     }
-    let engine_url = filename.split_once("://").is_some_and(|(scheme, _)| {
-        matches!(scheme.as_bytes(), [first, rest @ ..] if first.is_ascii_alphabetic()
-            && rest.iter().all(|c| c.is_ascii_alphanumeric() || b"+.-".contains(c)))
-    });
-    if engine_url || filename == "-" {
+    if mpv_url_scheme(filename).is_some() || filename == "-" {
         return if filename.trim_ascii() == filename
             && !filename.bytes().any(|b| b.is_ascii_control())
         {
@@ -46,18 +45,8 @@ fn reference(filename: &str) -> io::Result<Cow<'_, str>> {
         };
     }
 
-    let path = if Path::new(filename).is_absolute() {
-        Cow::Borrowed(filename)
-    } else {
-        // mpv interprets relative entries in a saved list relative to the
-        // list itself. The observed local name belongs to the process directory.
-        Cow::Owned(
-            std::path::absolute(filename)?
-                .into_os_string()
-                .into_string()
-                .map_err(|_| invalid_entry())?,
-        )
-    };
+    // A relative entry in the output would be interpreted from the new playlist's folder.
+    let path = absolute_playback_reference(filename)?;
     if path.trim_ascii_end() == path.as_ref() && !path.bytes().any(|b| b.is_ascii_control()) {
         return Ok(path);
     }

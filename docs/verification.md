@@ -8625,3 +8625,20 @@ in order. The second item painted a paused video frame and Riina closed normally
 
 Apple Silicon application and test targets passed strict cross-Clippy. The
 native Windows and macOS save dialog round trips remain unverified for this change.
+
+### Reopening media originally opened with a relative path (2026-11-30)
+
+The Windows workspace checks and all 91 native tests passed with the existing
+libmpv. A regression checks that relative and absolute references record one
+History row, and that both forms and the encoded file URL read the same saved
+position. The recent-document and Welcome persistence tests check for absolute
+paths. Apple Silicon application and test targets passed strict cross-Clippy.
+
+In an isolated Linux X11 profile, Riina opened `#Café episode.mkv` as a relative
+argument, paused at 2.5 seconds and saved its position on ordinary quit.
+The history archive stored the escaped absolute file URL and the key of the
+actual mpv watch-later file. Open Recent and Welcome both stored the absolute
+native path. A second process started in another folder, displayed the original
+filename and saved time in Playback History and reopened it paused at 2.5 seconds.
+Both processes exited normally. Interactive Windows and macOS reopening were
+unverified for this change.

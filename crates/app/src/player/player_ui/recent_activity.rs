@@ -4,7 +4,9 @@ use crate::{
     PlayerWindow, WelcomeWindow, platform, playback_history::PlaybackHistoryState,
     playback_history_window::ApplicationHistory,
 };
-use riina_core::{Preferences, RecentMedia, sync::lock};
+use riina_core::{
+    Preferences, RecentMedia, media_reference::absolute_playback_reference, sync::lock,
+};
 use riina_ui::{PlayerCatalogState, PlayerMenuActions, PlayerPreferences};
 use slint::ComponentHandle;
 use std::{
@@ -165,7 +167,7 @@ impl RecentActivity {
             .into_iter()
             .filter(|(path, _)| !path.is_empty())
             .map(|(path, title)| RecentMedia {
-                path,
+                path: stored_reference(path),
                 title,
                 position: 0.0,
             })
@@ -263,10 +265,11 @@ impl RecentActivity {
         self.revision.get()
     }
 
-    pub(super) fn save_resume(&self, media: RecentMedia, revision: u64) -> Result<(), String> {
+    pub(super) fn save_resume(&self, mut media: RecentMedia, revision: u64) -> Result<(), String> {
         if self.revision.get() != revision {
             return Ok(());
         }
+        media.path = stored_reference(media.path);
         let mut updated = None;
         crate::preference_store::update_automatically(
             &self.path,
@@ -321,6 +324,13 @@ impl RecentActivity {
                 self.refresh_welcome(&app, &welcome);
             }
         }
+    }
+}
+
+fn stored_reference(reference: String) -> String {
+    match absolute_playback_reference(&reference) {
+        Ok(std::borrow::Cow::Owned(path)) => path,
+        _ => reference,
     }
 }
 
@@ -387,7 +397,10 @@ mod tests {
         );
         assert_eq!(saved.recent_open_documents.len(), 2);
         assert_eq!(saved.recent_open_documents[0].title, "Updated title");
-        assert_eq!(saved.recent_open_documents[1].path, "second.mkv");
+        assert_eq!(
+            saved.recent_open_documents[1].path,
+            std::path::absolute("second.mkv").unwrap().to_str().unwrap()
+        );
 
         recent.clear_documents().unwrap();
         let cleared = crate::preference_load::read_valid(&path).unwrap().unwrap();
@@ -423,6 +436,16 @@ mod tests {
             .save_resume(media.clone(), new_revision)
             .unwrap();
         let reopened = crate::preference_load::read_valid(&path).unwrap().unwrap();
-        assert_eq!(reopened.recent_media, [media]);
+        assert_eq!(
+            reopened.recent_media,
+            [RecentMedia {
+                path: std::path::absolute(&media.path)
+                    .unwrap()
+                    .into_os_string()
+                    .into_string()
+                    .unwrap(),
+                ..media
+            }]
+        );
     }
 }
