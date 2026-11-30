@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { TableColumnHandle } from "table-column-handle.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
 import { Button, ComboBox, ScrollView } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
@@ -20,73 +21,6 @@ export struct PlaybackHistoryRow {
 }
 
 export enum PlaybackHistoryNavigation { previous, next, first, last, page-up, page-down }
-
-component HistoryColumnHandle inherits TouchArea {
-    in property <string> label;
-    in property <length> column-width;
-    in property <length> lower-width;
-    in property <length> upper-width;
-    in property <length> default-width;
-    callback resize-to(length);
-    private property <length> drag-start;
-    private property <length> width-at-press;
-
-    width: 10px;
-    mouse-cursor: ew-resize;
-    accessible-role: slider;
-    accessible-label: root.label;
-    accessible-value: root.column-width / 1px;
-    accessible-value-minimum: root.lower-width / 1px;
-    accessible-value-maximum: root.upper-width / 1px;
-    accessible-value-step: 8;
-    accessible-action-set-value(text) => {
-        if text.is-float() { root.apply-width(text.to-float() * 1px); }
-    }
-    accessible-action-increment => { root.apply-width(root.column-width + 8px); }
-    accessible-action-decrement => { root.apply-width(root.column-width - 8px); }
-
-    function apply-width(value: length) {
-        root.resize-to(clamp(value, root.lower-width, root.upper-width));
-    }
-
-    pointer-event(event) => {
-        if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
-            handle-focus.focus();
-            root.drag-start = root.x + root.mouse-x;
-            root.width-at-press = root.column-width;
-        }
-    }
-    moved => {
-        if root.pressed {
-            // The handle moves under the pointer as the adjacent column changes.
-            root.apply-width(root.width-at-press + root.drag-start - root.x - root.mouse-x);
-        }
-    }
-    double-clicked => { root.apply-width(root.default-width); }
-
-    handle-focus := FocusScope {
-        width: parent.width;
-        height: parent.height;
-        // The drag handler assigns focus after it captures the pointer.
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.modifiers.control || event.modifiers.meta || event.modifiers.alt || event.modifiers.shift {
-                return reject;
-            }
-            if event.text == Key.LeftArrow { root.apply-width(root.column-width + 8px); }
-            else if event.text == Key.RightArrow { root.apply-width(root.column-width - 8px); }
-            else if event.text == Key.Home { root.apply-width(root.default-width); }
-            else { return reject; }
-            return accept;
-        }
-    }
-    Rectangle {
-        x: (root.width - self.width) / 2; width: handle-focus.has-focus ? 2px : 1px;
-        y: 4px; height: root.height - 8px;
-        background: handle-focus.has-focus ? Theme.player-focus-accent : Theme.history-secondary-text;
-        visible: handle-focus.has-focus || root.has-hover;
-    }
-}
 
 export component PlaybackHistoryWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
@@ -254,7 +188,7 @@ export component PlaybackHistoryWindow inherits Window {
             text: @tr("Progress"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
         Text { x: root.played-at-left; y: 0; width: root.played-at-width - 15px; height: parent.height;
             text: @tr("Played At"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
-        HistoryColumnHandle {
+        TableColumnHandle {
             x: root.progress-left - self.width / 2; height: parent.height;
             label: @tr("Progress column width");
             column-width: root.progress-width;
@@ -263,7 +197,7 @@ export component PlaybackHistoryWindow inherits Window {
             default-width: 145px;
             resize-to(value) => { root.progress-column-width = value / 1px; }
         }
-        HistoryColumnHandle {
+        TableColumnHandle {
             x: root.played-at-left - self.width / 2; height: parent.height;
             label: @tr("Played At column width");
             column-width: root.played-at-width;

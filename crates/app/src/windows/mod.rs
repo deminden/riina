@@ -1,4 +1,5 @@
 pub(crate) mod about_window;
+mod auxiliary_frame;
 pub(crate) mod close_observer;
 pub(crate) mod crop_editor;
 pub(crate) mod font_picker;

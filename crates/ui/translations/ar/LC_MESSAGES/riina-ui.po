@@ -2373,6 +2373,9 @@ msgstr "الاسم"
 msgid "Watched Properties"
 msgstr "الخصائص المُراقبة"
 
+msgid "Name column width"
+msgstr "عرض عمود الاسم"
+
 msgid "{} value"
 msgstr "قيمة {}"
 

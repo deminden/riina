@@ -321,7 +321,7 @@ pub(crate) struct ApplicationServices {
     pub(crate) plugins: Rc<ApplicationPlugins>,
     pub(crate) filters: Rc<crate::video_filter_window::ApplicationFilters>,
     pub(crate) history: Rc<crate::playback_history_window::ApplicationHistory>,
-    inspector: Rc<crate::windows::media_inspector::ApplicationInspector>,
+    pub(crate) inspector: Rc<crate::windows::media_inspector::ApplicationInspector>,
     pub(crate) logs: Rc<crate::log_viewer::ApplicationLogViewer>,
     pub(crate) debug_information: Rc<crate::debug_dump::ApplicationDebugInformation>,
     window_menu: platform::window_menu::Application,

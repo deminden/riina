@@ -1,4 +1,5 @@
 //! Application-scoped Inspector for the most recently focused player.
+mod layout;
 mod presentation;
 mod properties;
 mod sample;
@@ -22,6 +23,7 @@ use std::{
 #[derive(Default)]
 pub(crate) struct ApplicationInspector {
     window: RefCell<Option<MediaInspectorWindow>>,
+    layout: RefCell<Option<layout::Layout>>,
     players: RefCell<Vec<Weak<Target>>>,
     sampler: RefCell<Sampler>,
     catalog: RefCell<Catalog>,
@@ -120,20 +122,24 @@ impl ApplicationInspector {
             .borrow()
             .as_ref()
             .map(ComponentHandle::clone_strong);
-        let window = if let Some(window) = existing {
-            window
+        let (window, creating) = if let Some(window) = existing {
+            (window, false)
         } else {
             let window = MediaInspectorWindow::new()?;
             crate::appearance_preferences::install_system_typography(&window);
-            platform::center_auxiliary_window(&window, app);
+            self.layout
+                .replace(Some(layout::Layout::load(preferences, &window)));
             self.bind(&window, preferences);
             self.window.borrow_mut().replace(window.clone_strong());
-            window
+            (window, true)
         };
         if !window.window().is_visible() {
             self.reload_watches(&window, preferences);
         }
         platform::show_window(&window)?;
+        if creating && let Some(layout) = self.layout.borrow().as_ref() {
+            layout.place(&window, app);
+        }
         window.window().with_winit_window(|window| {
             window.set_minimized(false);
             window.focus_window();
@@ -143,6 +149,9 @@ impl ApplicationInspector {
             let owner = Rc::downgrade(self);
             super::visible_refresh::run(&window, &self.timer, sample::INTERVAL, move |window| {
                 if let Some(owner) = owner.upgrade() {
+                    if let Some(layout) = owner.layout.borrow_mut().as_mut() {
+                        layout.sample(window);
+                    }
                     owner.refresh(window);
                 }
             });
@@ -150,17 +159,31 @@ impl ApplicationInspector {
         Ok(())
     }
 
+    pub(crate) fn hide(&self) {
+        if let Some(window) = self.visible_window() {
+            self.prepare_to_hide(&window);
+            let _ = window.hide();
+        }
+    }
+
+    fn prepare_to_hide(&self, window: &MediaInspectorWindow) {
+        self.timer.stop();
+        self.sampler.borrow_mut().select(None);
+        if let Some(layout) = self.layout.borrow_mut().as_mut()
+            && let Err(error) = layout.save(window)
+        {
+            crate::diagnostics::warn!("Could not save the Inspector layout: {error}");
+        }
+        window.set_watch_prompt_open(false);
+        window.set_watch_name("".into());
+    }
+
     fn bind(self: &Rc<Self>, window: &MediaInspectorWindow, preferences: &Path) {
         let owner = Rc::downgrade(self);
         let weak_window = window.as_weak();
         window.window().on_close_requested(move || {
-            if let Some(owner) = owner.upgrade() {
-                owner.timer.stop();
-                owner.sampler.borrow_mut().select(None);
-            }
-            if let Some(window) = weak_window.upgrade() {
-                window.set_watch_prompt_open(false);
-                window.set_watch_name("".into());
+            if let (Some(owner), Some(window)) = (owner.upgrade(), weak_window.upgrade()) {
+                owner.prepare_to_hide(&window);
             }
             CloseRequestResponse::HideWindow
         });

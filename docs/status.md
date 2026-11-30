@@ -414,7 +414,9 @@ Implementation does not imply every state or platform is verified.
   general media details, tracks, file metadata and playback status. Watched
   mpv properties are saved in the profile and update while the window is visible.
   Available watch values support text selection and copy. Arrow keys, Home
-  and End move the selected watch when the list has focus.
+  and End move the selected watch when the list has focus. Resizing the window
+  reveals more watch rows. The Name column can be resized, and its requested
+  width and the normal Inspector frame are saved for the next launch.
 - **Audio and Video Filters:** each editor follows the last active player and
   retains saved presets when playback closes. The macOS Audio and Video menus
   can open the editors before playback. Preset changes are shared across

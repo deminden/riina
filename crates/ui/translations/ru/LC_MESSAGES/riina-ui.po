@@ -2370,6 +2370,9 @@ msgstr "Имя"
 msgid "Watched Properties"
 msgstr "Отслеживаемые свойства"
 
+msgid "Name column width"
+msgstr "Ширина столбца имени"
+
 msgid "{} value"
 msgstr "Значение {}"
 

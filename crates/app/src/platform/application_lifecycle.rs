@@ -77,6 +77,7 @@ pub(crate) fn auxiliary_is_visible(services: &ApplicationServices) -> bool {
 
 pub(crate) fn hide_auxiliary_tools(services: &ApplicationServices) {
     services.history.hide();
+    services.inspector.hide();
     services.filters.hide();
     services.open_url.hide_for_quit();
     if HAS_IDLE_MENU {

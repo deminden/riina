@@ -8,6 +8,7 @@ export enum InspectorTab { general, tracks, file, status }
 
 component InspectorFields inherits ScrollView {
     in property <[InspectorField]> fields;
+    out property <length> fields-height: body.preferred-height;
     callback open-link(string);
     horizontal-scrollbar-policy: always-off;
     content-width: self.visible-width;
@@ -62,6 +63,7 @@ export component MediaInspectorWindow inherits Window {
     in-out property <InspectorTab> selected-tab: InspectorTab.general;
     in-out property <int> selected-track: -1;
     in-out property <int> selected-watch: -1;
+    in-out property <float> name-column-width: 180;
     in-out property <string> watch-name: "";
     in-out property <bool> watch-prompt-open: false;
     in property <[InspectorField]> general-fields;
@@ -101,13 +103,15 @@ export component MediaInspectorWindow inherits Window {
             selected => { root.track-selected(); }
         }
         InspectorFields {
-            vertical-stretch: 1;
+            min-height: root.selected-tab == InspectorTab.status ? self.fields-height : 0px;
+            vertical-stretch: root.selected-tab == InspectorTab.status ? 0 : 1;
             fields: root.selected-tab == InspectorTab.general ? root.general-fields
                 : root.selected-tab == InspectorTab.tracks ? root.track-fields
                 : root.selected-tab == InspectorTab.file ? root.file-fields : root.status-fields;
             open-link(url) => { root.open-link(url); }
         }
         if root.selected-tab == InspectorTab.status : VerticalLayout {
+            vertical-stretch: 1;
             spacing: 6px;
             Text {
                 text: @tr("Watched Properties");
@@ -115,8 +119,10 @@ export component MediaInspectorWindow inherits Window {
                 font-weight: 600;
             }
             InspectorWatchTable {
+                vertical-stretch: 1;
                 watches: root.watches;
                 selected-watch <=> root.selected-watch;
+                name-column-width <=> root.name-column-width;
                 open-link(url) => { root.open-link(url); }
             }
             HorizontalLayout {

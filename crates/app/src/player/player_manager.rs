@@ -696,7 +696,12 @@ fn finish_empty_application(state: &Rc<RefCell<ManagerState>>, quit: bool, close
             }
         }
         LastWindowAction::Quit => {
-            state.borrow_mut().quitting = true;
+            let inspector = {
+                let mut state = state.borrow_mut();
+                state.quitting = true;
+                state.services.inspector.clone()
+            };
+            inspector.hide();
             let _ = slint::quit_event_loop();
         }
     }

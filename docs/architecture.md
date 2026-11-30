@@ -1275,7 +1275,12 @@ player, media generation or active tab invalidates the request before it can
 update the view. When the watch names and order stay the same, the sampler
 updates values in place so a different readout can refresh during text
 selection. The profile's watch list uses the preference store's locked
-read and update path.
+read and update path. The watch table gives remaining Status-page height to
+its rows. It keeps the requested Name width while a narrow window reserves
+room for values. A profile layout file stores the width and last normal
+window frame on close or application quit. Playback History and Inspector
+share the column resize control and monitor-aware frame restoration. Wayland
+restores size and leaves placement to the compositor.
 
 ## Platform boundary
 

@@ -8191,3 +8191,27 @@ Ctrl+C copied `yes` after the same sibling update. End selected the last watch
 from the list, and Remove persisted just the first watch. Both sessions played
 the isolated AVI with existing libmpv builds and closed normally. Native macOS
 and matched Inspector pixels remain open.
+
+### Inspector table and window layout (2026-11-30)
+
+The Windows workspace gate passed. The headless Inspector test covered
+pointer, keyboard and accessibility resizing, a taller watch viewport,
+narrow-window clamping and profile reload. The existing Playback History
+divider test passed with the shared control. The shared frame test covered
+negative display coordinates and recovery when a display is unavailable.
+
+In a private Windows session at 300% scale, enlarging Inspector increased the
+watch viewport from 408 to 812 physical pixels. Windows UI Automation changed
+the Name column to 350 logical pixels. Narrowing the window clamped the
+displayed width and widening it recovered the requested width. A second run
+restored the same column, window size and screen position. The fixture stayed
+paused and both processes closed normally with the existing libmpv DLL.
+
+The full Linux application build and the private X11 test passed. The watch
+viewport grew from 138 to 302 pixels. Pointer resizing set the Name column
+to 350 pixels and the requested width survived a narrow window. Closing the
+last player with Inspector still open saved its layout. Relaunch restored the
+700 × 645 frame at its saved position and the same column width. Both players
+closed normally using the existing engine. Strict Apple Silicon application
+and test-target cross-Clippy passed. Native Wayland and macOS layout tests
+and matched Inspector pixels remain open.

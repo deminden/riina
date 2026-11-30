@@ -1,5 +1,7 @@
 import { Theme } from "theme.slint";
 import { ScrollView, Button } from "std-widgets.slint";
+import { ScrollReveal } from "scroll-reveal.slint";
+import { TableColumnHandle } from "table-column-handle.slint";
 
 export struct InspectorField {
     label: string,
@@ -12,7 +14,14 @@ export struct InspectorField {
 export component InspectorWatchTable inherits VerticalLayout {
     in property <[InspectorField]> watches;
     in-out property <int> selected-watch: -1;
+    in-out property <float> name-column-width: 180;
     callback open-link(string);
+    private property <length> row-height: 25px;
+    private property <length> minimum-column-width: 120px;
+    private property <length> maximum-name-width: clamp(
+        rows.visible-width - root.minimum-column-width, root.minimum-column-width, 1000px);
+    private property <length> name-width: clamp(root.name-column-width * 1px,
+        root.minimum-column-width, root.maximum-name-width);
     spacing: 0px;
 
     function select(index: int) {
@@ -22,12 +31,9 @@ export component InspectorWatchTable inherits VerticalLayout {
     }
     function reveal() {
         if root.selected-watch < 0 || root.selected-watch >= root.watches.length { return; }
-        let top = root.selected-watch * 25px;
-        rows.content-y = clamp(rows.content-y, min(0px, rows.visible-height - rows.content-height), 0px);
-        if top + rows.content-y < 0px { rows.content-y = -top; }
-        if top + 25px + rows.content-y > rows.visible-height {
-            rows.content-y = rows.visible-height - top - 25px;
-        }
+        let top = root.selected-watch * root.row-height + rows.content-y;
+        rows.content-y = ScrollReveal.offset(rows.content-y, top, root.row-height,
+            rows.visible-height, rows.content-height);
     }
     changed watches => { root.reveal(); }
     changed selected-watch => { root.reveal(); }
@@ -36,16 +42,29 @@ export component InspectorWatchTable inherits VerticalLayout {
         height: 23px;
         background: Theme.history-column-header;
         HorizontalLayout {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
             padding-left: 4px;
             spacing: 8px;
-            Text { width: 148px; text: @tr("Name"); font-weight: 600;
+            Text { width: root.name-width - 8px; text: @tr("Name"); font-weight: 600;
                 color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
             Text { text: @tr("Value"); font-weight: 600;
                 color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
         }
+        TableColumnHandle {
+            x: root.name-width - self.width / 2; height: parent.height;
+            label: @tr("Name column width");
+            column-width: root.name-width;
+            lower-width: root.minimum-column-width;
+            upper-width: root.maximum-name-width;
+            default-width: 180px;
+            grows-to-right: true;
+            resize-to(value) => { root.name-column-width = value / 1px; }
+        }
     }
     keys := FocusScope {
-        height: 110px;
+        min-height: 50px;
+        preferred-height: 110px;
+        vertical-stretch: 1;
         focus-on-click: false;
         focus-on-tab-navigation: root.watches.length > 0;
         key-pressed(event) => {
@@ -64,13 +83,14 @@ export component InspectorWatchTable inherits VerticalLayout {
             accessible-role: list;
             accessible-label: @tr("Watched Properties");
             content-width: self.visible-width;
-            content-height: root.watches.length * 25px;
+            content-height: root.watches.length * root.row-height;
             horizontal-scrollbar-policy: always-off;
+            changed visible-height => { root.reveal(); }
             VerticalLayout {
                 width: parent.width;
                 spacing: 0px;
                 for watch[index] in root.watches : Rectangle {
-                    height: 25px;
+                    height: root.row-height;
                     background: root.selected-watch == index
                         ? Theme.auxiliary-light-row-selection : Theme.auxiliary-light-list-surface;
                     accessible-role: list-item;
@@ -80,9 +100,10 @@ export component InspectorWatchTable inherits VerticalLayout {
                     accessible-action-default => { keys.focus(); root.select(index); }
                     TouchArea { clicked => { keys.focus(); root.select(index); } }
                     HorizontalLayout {
+                        x: 0px; y: 0px; width: parent.width; height: parent.height;
                         padding-left: 4px;
                         spacing: 8px;
-                        Text { width: 148px; text: watch.label; overflow: elide; vertical-alignment: center;
+                        Text { width: root.name-width - 8px; text: watch.label; overflow: elide; vertical-alignment: center;
                             color: watch.available ? Theme.auxiliary-light-content-text
                                 : Theme.auxiliary-light-secondary-text; }
                         if watch.web-link : Button {
