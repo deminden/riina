@@ -107,6 +107,9 @@ impl WorkerState {
         stream: Option<stream::StreamLoad>,
         edit: Option<Edit>,
     ) -> Result<(), String> {
+        if matches!(&command, Command::OpenShuffledPlaylist(paths) if paths.len() == 1) {
+            self.install_playlist_end_hook(handle);
+        }
         let paced = plan.commands.len() > PLAYLIST_CHUNK
             && plan.commands.iter().any(|args| {
                 playlist_order::changes_playlist(&args[mpv_command_prefix_len(args)..])
@@ -305,7 +308,7 @@ impl WorkerState {
             self.playlist_edits.submitted(plan.sequence);
         }
         if changes_media || changes_pause(command) {
-            self.playlist_end_pause.disarm();
+            self.playlist_end.disarm_pause();
         }
         if command.replaces_media() && replaces_file {
             if let Some(stream) = plan.stream.take() {
@@ -327,14 +330,7 @@ impl WorkerState {
             self.folder_discovery = folder_discovery::FolderDiscovery::default();
             self.playback.folder_discovery_allowed = false;
         }
-        if matches!(command, Command::OpenShuffledPlaylist(_))
-            && action
-                .first()
-                .is_some_and(|name| name == "playlist-shuffle")
-        {
-            self.playback.explicit_playlist = true;
-            self.mark_changed();
-        }
+        self.track_shuffled_open_step(command, action);
         if rewriting_seek {
             self.auto_seek.submitted(self.next_id);
         }

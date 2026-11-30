@@ -277,6 +277,13 @@ advancement keeps its existing gapless and Pause When Open policies.
 An unreadable entry or redirect carries the pending resume to the engine's
 fallback entry. A failed open that settles idle retires it.
 
+Command-line shuffle uses the startup queue and leaves mpv's persistent
+shuffle option off. The worker also watches a single startup entry for a
+playlist redirect. The same native end-of-file hook that applies Pause When
+Open can hold the first child while the transferred queue is shuffled and its
+first entry selected. Shuffling after transfer lets mpv restore the imported
+order and keeps the original pause policy attached to the open.
+
 Single-file folder discovery belongs to the native entry returned by the open
 command. Its result carries the playback generation back to the worker, where
 existing filenames are excluded before the insertion is planned. Explicit folder

@@ -8590,3 +8590,20 @@ Settings window. Keyboard selection saved `eng,deu,jpn` in Audio, then mouse
 selection saved `eng,cat` in Subtitles without changing Audio. The separate
 profile file confirmed both edits and the player closed normally. Apple
 Silicon application and test targets passed strict cross-Clippy.
+
+### Command-line shuffle for saved playlists (2026-11-30)
+
+The Windows workspace gate and all 90 native checks passed with the existing
+libmpv. A native regression opened an M3U8 with relative Unicode filenames and
+a repeated entry. It started paused at the first shuffled entry with mpv's
+persistent shuffle option off. Turning Shuffle off restored the manifest order
+while retaining the current entry and media generation. Reopening the same
+file normally played its first entry in manifest order.
+
+An isolated Linux X11 run launched the full application with `--mpv-shuffle`
+and a four-entry M3U8. The first shuffled entry painted a paused video frame.
+Playing through the last entry returned to the first in the same shuffled
+order. The application's shuffle shortcut restored manifest order with the
+same entry active, and the process closed normally. Apple Silicon application
+and test targets passed strict cross-Clippy. Native macOS interaction and
+recursive playlist cases remain open.

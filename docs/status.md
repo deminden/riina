@@ -30,6 +30,10 @@ Implementation does not imply every state or platform is verified.
   Pause When Open also applies when the playlist automatically advances.
   Shuffle reflects confirmed playlist changes. Adding, removing or moving
   entries clears its selection while leaving the edited order in place.
+  Command-line shuffle applies to the initial queue. Opening a saved playlist
+  with that option shuffles its expanded entries before the first one plays.
+  Turning Shuffle off restores their file order, and repeat keeps the order
+  already in the queue.
 - **Jump To:** the Playback menu opens an editable time from the latest
   engine observation at millisecond precision. The prompt selects the
   initial value, supports keyboard and accessibility actions, and keeps

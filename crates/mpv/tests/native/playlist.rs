@@ -851,6 +851,85 @@ fn shuffled_open_starts_at_the_first_shuffled_entry_and_keeps_pause() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; checks one-shot shuffle across a playlist redirect"]
+fn shuffled_playlist_file_restores_order_without_shuffling_a_later_open()
+-> Result<(), riina_mpv::EngineError> {
+    use riina_mpv::MpvPropertyFormat;
+    use riina_test_support::TempDir;
+
+    let root = fixture_root();
+    let directory = TempDir::new("shuffled-playlist-file").unwrap();
+    let names = ["B café.mkv", "A.mov", "C.mkv", "B café.mkv"];
+    for name in &names[..3] {
+        std::fs::copy(
+            root.join("tests/fixtures/catalog.mkv"),
+            directory.path().join(name),
+        )
+        .unwrap();
+    }
+    let manifest = directory.path().join("Ordre.m3u8");
+    std::fs::write(&manifest, format!("#EXTM3U\n{}\n", names.join("\n"))).unwrap();
+    let manifest = manifest.to_str().unwrap().to_owned();
+
+    let harness = Harness::start(&root)?;
+    let commands = harness.player.command_sender();
+    let (send, receive) = mpsc::channel();
+    let timeout = Duration::from_secs(5);
+    let deadline = || Instant::now() + timeout;
+    let _hook = commands.register_mpv_hook("on_load", 0, deadline(), move |next| {
+        _ = send.send(next);
+    })?;
+    harness.send(Command::SetPauseWhenOpen(true))?;
+    harness.send(Command::OpenShuffledPlaylist(vec![manifest.clone()]))?;
+    for _ in 0..2 {
+        let continuation = receive.recv_timeout(timeout).unwrap();
+        let shuffle = commands.read_mpv_property("shuffle", MpvPropertyFormat::Flag, deadline())?;
+        continuation.finish();
+        assert_eq!(shuffle, false);
+    }
+    let opened = harness.wait(|state| {
+        state.phase == Phase::Paused
+            && state.playlist_shuffled
+            && state.playlist.len() == names.len()
+    });
+    assert!(opened.explicit_playlist);
+    assert!(opened.playlist[0].current);
+    assert_eq!(opened.error(), None);
+
+    let in_manifest_order = |state: &Playback| {
+        state
+            .playlist
+            .iter()
+            .map(|entry| {
+                std::path::Path::new(&entry.filename)
+                    .file_name()
+                    .and_then(std::ffi::OsStr::to_str)
+            })
+            .eq(names.into_iter().map(Some))
+    };
+    harness.send(Command::SetPlaylistShuffle(false))?;
+    let restored = harness.wait(|state| !state.playlist_shuffled && in_manifest_order(state));
+    assert_eq!(restored.active_playlist_entry, opened.active_playlist_entry);
+    assert_eq!(restored.generation, opened.generation);
+
+    harness.send(Command::SetPauseWhenOpen(false))?;
+    harness.send(Command::OpenFiles(vec![manifest]))?;
+    for _ in 0..2 {
+        receive.recv_timeout(timeout).unwrap().finish();
+    }
+    let reopened = harness.wait(|state| {
+        state.generation > restored.generation
+            && matches!(state.file_feedback, riina_core::FileFeedback::Restarted(_))
+            && !state.paused
+            && !state.playlist_shuffled
+            && in_manifest_order(state)
+    });
+    assert!(reopened.playlist[0].current);
+    assert_eq!(reopened.error(), None);
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies shuffle across native queue edits"]
 fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
     let root = fixture_root();

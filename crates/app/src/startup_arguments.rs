@@ -217,7 +217,9 @@ impl LaunchOptions {
             "volume" => self.volume = Some(parse_volume(value)?),
             "shuffle" => {
                 self.shuffle = yes_no(value, "shuffle")?;
-                self.engine.push((name.to_owned(), value.to_owned()));
+                // The startup command owns one shuffle. mpv's global option
+                // would also shuffle subsequent opens and playlist repeats.
+                self.engine.push((name.to_owned(), "no".into()));
             }
             "stop-screensaver" | "wid" | "vo" => {
                 return Err(format!("Riina manages the mpv {name} option"));
@@ -281,6 +283,25 @@ mod tests {
         assert!(args.waits_for_player());
         assert!(!args.reads_stdin());
         assert!(!parse(&["movie.mkv"]).unwrap().waits_for_player());
+    }
+
+    #[test]
+    fn startup_shuffle_does_not_enable_mpvs_persistent_shuffle_option() {
+        for (flags, enabled) in [
+            (&["--mpv-shuffle"][..], true),
+            (&["--", "--shuffle=yes"][..], true),
+            (&["--mpv-shuffle", "--mpv-no-shuffle"][..], false),
+        ] {
+            let args = parse(flags).unwrap();
+            assert_eq!(args.launch.shuffle, enabled);
+            assert!(!args.launch.engine.is_empty());
+            assert!(
+                args.launch
+                    .engine
+                    .iter()
+                    .all(|(key, value)| key == "shuffle" && value == "no")
+            );
+        }
     }
 
     #[test]

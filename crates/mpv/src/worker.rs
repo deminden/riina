@@ -8,7 +8,7 @@ mod intent_queue;
 mod load_resume;
 mod local_probe;
 mod media_probe;
-mod playlist_end_pause;
+mod playlist_end;
 mod playlist_order;
 mod playlist_shuffle;
 mod screenshot_decode;
@@ -304,7 +304,7 @@ struct WorkerState {
     speed_scroll: speed_scroll::Scroll,
     adjusted_volume_read: Option<(u64, u64)>,
     folder_discovery: folder_discovery::FolderDiscovery,
-    playlist_end_pause: playlist_end_pause::EndPause,
+    playlist_end: playlist_end::EndHook,
     load_resume: Resume,
     playlist_order: playlist_order::Order,
     deferred_intents: VecDeque<Message>,
@@ -396,7 +396,7 @@ impl WorkerState {
         );
         self.hooks.continue_all(handle);
         self.continue_stream_auth(handle);
-        self.release_end_pause_hook(handle);
+        self.release_playlist_end_hook(handle);
         handle.stop_after_panic();
     }
 
@@ -432,7 +432,7 @@ impl WorkerState {
     fn finish_shutdown(&mut self, handle: &Handle, notify: &impl Fn(Arc<Playback>)) {
         self.hooks.continue_all(handle);
         self.continue_stream_auth(handle);
-        self.release_end_pause_hook(handle);
+        self.release_playlist_end_hook(handle);
         if self.playback.save_position_on_quit != Some(true)
             || !matches!(
                 self.playback.phase,
@@ -644,7 +644,7 @@ impl WorkerState {
             // Changing the policy must leave the current playback state alone.
             self.playback.pause_when_open = *pause;
             if *pause {
-                self.install_end_pause_hook(handle);
+                self.install_playlist_end_hook(handle);
             }
             self.mark_changed();
         }
@@ -943,8 +943,8 @@ impl WorkerState {
                 let slot = event.userdata();
                 if slot == stream::AUTH_HOOK_SLOT {
                     self.authenticate_stream(handle, id);
-                } else if slot == playlist_end_pause::HOOK_SLOT {
-                    self.pause_after_end(handle, id);
+                } else if slot == playlist_end::HOOK_SLOT {
+                    self.after_playlist_end(handle, id);
                 } else {
                     self.hooks.receive(handle, id, slot, wake);
                 }
@@ -955,7 +955,7 @@ impl WorkerState {
             } else if event.id() == event_id::QUEUE_OVERFLOW {
                 let _ = self.on_event(&event);
                 self.continue_stream_auth(handle);
-                self.release_end_pause_hook(handle);
+                self.release_playlist_end_hook(handle);
             } else {
                 let command_reply =
                     (event.id() == event_id::COMMAND_REPLY).then(|| event.userdata());
@@ -977,7 +977,7 @@ impl WorkerState {
                     if let Some(reload) = &mut self.subtitle_reload {
                         reload.replied(id, failed);
                     }
-                    self.finish_end_pause(handle, id);
+                    self.finish_playlist_end_action(handle, id);
                 }
             }
             if let Some(name) = name {
@@ -1014,6 +1014,7 @@ impl WorkerState {
                 self.subtitle_reload = None;
                 self.speed_from_arrow = false;
                 self.active_entry = event.started_entry();
+                self.playlist_shuffle.file_started(self.active_entry);
                 self.playlist_edits.file_started(self.active_entry);
                 self.stream_auth.public_address = None;
                 if let Some(load) = &self.stream
@@ -1141,6 +1142,10 @@ impl WorkerState {
         if self.active_entry != Some(end.playlist_entry_id) {
             return;
         }
+        if self.playlist_shuffle.file_ended(end) {
+            // The old shuffle applied only to the container entry.
+            self.playback.playlist_shuffled = false;
+        }
         let cancelled = stream.as_ref().filter(|load| load.cancelled());
         if end.reason == end_reason::ERROR
             && self.playback.phase == Phase::Loading
@@ -1199,6 +1204,7 @@ impl WorkerState {
 
     fn on_file_loaded(&mut self) {
         self.complete_open_stream();
+        self.playlist_shuffle.file_loaded();
         self.playback.phase = Phase::Playing;
         self.load_resume.file_loaded(self.playback.generation);
     }
