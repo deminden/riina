@@ -143,6 +143,7 @@ pub(super) fn engine_options(
     ));
     engine_options.extend(prefs.audio.engine_options()?);
     engine_options.push(("vd-lavc-threads".into(), prefs.video_threads.to_string()));
+    engine_options.extend(player_property_defaults(prefs)?);
     engine_options.extend(prefs.hdr_tone_mapping.engine_options()?);
     if !prefs.hdr_enabled {
         engine_options.extend(riina_core::hdr_preferences::disabled_output_options());
@@ -181,6 +182,47 @@ pub(super) fn resume_engine_options(
     Ok(options)
 }
 
+fn player_property_defaults(prefs: &Preferences) -> Result<EngineOptions, String> {
+    use riina_core::subtitle_controls::SubtitleLane;
+
+    let commands = [
+        Command::HardwareDecoding(prefs.hardware_decoder),
+        Command::SubtitleAssOverride {
+            lane: SubtitleLane::Primary,
+            level: prefs.subtitle_ass_override,
+        },
+        Command::SubtitleAssOverride {
+            lane: SubtitleLane::Secondary,
+            level: prefs.secondary_subtitle_ass_override,
+        },
+        Command::SubtitleFont(prefs.subtitle_font.clone()),
+        Command::SubtitleFontSize(prefs.subtitle_font_size),
+    ]
+    .into_iter()
+    .chain(crate::subtitle_preferences::commands(
+        prefs.subtitle_text_style,
+    ))
+    .chain(prefs.subtitle_position.commands())
+    .chain(prefs.subtitle_other.commands());
+
+    // Reuse the live setters' native values, before applying advanced and launch options.
+    let state = riina_core::Playback::default();
+    let mut options = Vec::new();
+    for command in commands {
+        let plan = command.plan(&state).map_err(|error| error.to_string())?;
+        for arguments in plan.commands {
+            let Ok([verb, name, value]) = <[String; 3]>::try_from(arguments) else {
+                return Err("Expected a property setter for player startup".into());
+            };
+            if verb != "set" {
+                return Err("Expected a property setter for player startup".into());
+            }
+            options.push((name, value));
+        }
+    }
+    Ok(options)
+}
+
 pub(super) fn apply_player_preferences(
     command_sender: &CommandSender,
     prefs: &Preferences,
@@ -203,44 +245,7 @@ pub(super) fn apply_player_preferences(
         .send(Command::SetPauseWhenOpen(
             launch_pause.unwrap_or(prefs.pause_when_open),
         ))
-        .map_err(std::io::Error::other)?;
-    command_sender
-        .send(Command::HardwareDecoding(prefs.hardware_decoder))
-        .map_err(std::io::Error::other)?;
-    command_sender
-        .send(Command::SubtitleAssOverride {
-            lane: riina_core::subtitle_controls::SubtitleLane::Primary,
-            level: prefs.subtitle_ass_override,
-        })
-        .map_err(std::io::Error::other)?;
-    command_sender
-        .send(Command::SubtitleAssOverride {
-            lane: riina_core::subtitle_controls::SubtitleLane::Secondary,
-            level: prefs.secondary_subtitle_ass_override,
-        })
-        .map_err(std::io::Error::other)?;
-    command_sender
-        .send(Command::SubtitleFont(prefs.subtitle_font.clone()))
-        .map_err(std::io::Error::other)?;
-    command_sender
-        .send(Command::SubtitleFontSize(prefs.subtitle_font_size))
-        .map_err(std::io::Error::other)?;
-    for command in crate::subtitle_preferences::commands(prefs.subtitle_text_style) {
-        command_sender
-            .send(command)
-            .map_err(std::io::Error::other)?;
-    }
-    for command in prefs.subtitle_position.commands() {
-        command_sender
-            .send(command)
-            .map_err(std::io::Error::other)?;
-    }
-    for command in prefs.subtitle_other.commands() {
-        command_sender
-            .send(command)
-            .map_err(std::io::Error::other)?;
-    }
-    Ok(())
+        .map_err(std::io::Error::other)
 }
 
 pub(super) fn install_toolbar_order(app: &PlayerWindow) {

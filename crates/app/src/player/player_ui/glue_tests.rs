@@ -647,6 +647,7 @@ fn exercise_startup(profile: &std::path::Path) -> Result<(), Box<dyn std::error:
         resume_last_position: false,
         pause_when_open: true,
         video_threads: 4,
+        subtitle_font_size: 48.0,
         volume_boost: true,
         hdr_enabled: false,
         audio: riina_core::audio_preferences::Settings {
@@ -656,16 +657,28 @@ fn exercise_startup(profile: &std::path::Path) -> Result<(), Box<dyn std::error:
         advanced: riina_core::advanced_preferences::Settings {
             enabled: true,
             use_mpv_osd: true,
-            user_options: vec![riina_core::advanced_preferences::MpvOption {
-                name: "vd-lavc-threads".into(),
-                value: "2".into(),
-            }],
+            user_options: vec![
+                riina_core::advanced_preferences::MpvOption {
+                    name: "vd-lavc-threads".into(),
+                    value: "2".into(),
+                },
+                riina_core::advanced_preferences::MpvOption {
+                    name: "sub-font-size".into(),
+                    value: "54".into(),
+                },
+            ],
             ..Default::default()
         },
         ..Default::default()
     };
     crate::preference_store::Writer::new(path.clone(), Preferences::default()).save(&prefs)?;
-    let harness = Harness::start(path.clone(), false)?;
+    let (startup, _) = crate::startup_arguments::StartupArguments::invocation(
+        ["--no-stdin", "--mpv-hwdec=no", "--", "--sub-font-size=66"]
+            .into_iter()
+            .map(Into::into),
+    )?;
+    let harness =
+        Harness::start_with_media(path.clone(), false, startup.players().next().unwrap())?;
     let startup = harness.startup_options.borrow();
     assert_eq!(
         startup.preferred_audio_device.as_deref(),
@@ -686,29 +699,53 @@ fn exercise_startup(profile: &std::path::Path) -> Result<(), Box<dyn std::error:
             ("resume-playback".into(), "no".into()),
         ]
     );
-    let decoder_options: Vec<_> = options
-        .iter()
-        .filter(|(option, _)| option == "vd-lavc-threads")
-        .map(|(_, value)| value.as_str())
-        .collect();
-    assert_eq!(decoder_options, ["4", "2"]);
+    let values = |name: &str| {
+        options
+            .iter()
+            .filter(|(option, _)| option == name)
+            .map(|(_, value)| value.as_str())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(values("vd-lavc-threads"), ["4", "2"]);
     assert_eq!(
-        &options[options.len() - 3..],
-        &[
-            ("osd-level".into(), "1".into()),
-            ("vd-lavc-threads".into(), "2".into()),
-            ("stop-screensaver".into(), "no".into()),
-        ]
+        values("hwdec"),
+        [prefs.hardware_decoder.native_value(), "no"]
     );
+    assert_eq!(values("sub-font-size"), ["48", "54", "66"]);
+    assert_eq!(values("osd-level"), ["1"]);
+    assert_eq!(values("stop-screensaver"), ["no"]);
     let controls = &harness.startup_commands;
-    assert_eq!(
-        &controls[..3],
-        &[
-            Command::SetVolumeBoost(true),
-            Command::SetPauseWhenOpen(true),
-            Command::HardwareDecoding(prefs.hardware_decoder),
-        ]
-    );
+    assert!(controls.starts_with(&[
+        Command::SetVolumeBoost(true),
+        Command::SetPauseWhenOpen(true)
+    ]));
+    assert!(!controls.iter().any(|command| matches!(
+        command,
+        Command::HardwareDecoding(_) | Command::SubtitleFontSize(_)
+    )));
+    let observed = Playback {
+        subtitle_font_size: Some(66.0),
+        ..Default::default()
+    };
+    harness.publish(observed.clone())?;
+    let live = harness.app.global::<riina_ui::PlaybackSubtitleState>();
+    assert_eq!(live.get_subtitle_font_size(), 66.0);
+    harness.session.save(&harness.app)?;
+    let saved_size = || -> Result<f64, Box<dyn std::error::Error>> {
+        Ok(crate::preference_load::load(&path)?
+            .preferences
+            .subtitle_font_size)
+    };
+    assert_eq!(saved_size()?, 48.0);
+
+    harness
+        .app
+        .global::<riina_ui::PlayerSidebarActions>()
+        .invoke_set_subtitle_font_size(60.0);
+    harness.expect(Command::SubtitleFontSize(60.0));
+    harness.publish(observed)?;
+    harness.session.save(&harness.app)?;
+    assert_eq!(saved_size()?, 60.0);
     Ok(())
 }
 

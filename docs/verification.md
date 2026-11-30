@@ -8104,3 +8104,21 @@ Left reached 0.15 s for audio and 0.30 s for each subtitle lane. The secondary
 adjustment preserved the primary delay, and the fixture stayed paused. Both
 players reused the existing libmpv and closed normally. Native macOS remains
 open.
+
+### Command-line decoder and subtitle overrides (2026-11-30)
+
+Riina supplies saved decoder and subtitle settings when creating the engine.
+Advanced profile options follow the defaults, followed by explicit command-line
+options. The player displays the observed subtitle size without saving it as
+a preference. A size chosen in Quick Settings remains a deliberate edit.
+The Windows workspace gate passed, including the startup option order, the
+observed-size and explicit-edit regressions, and the headless pixel comparison.
+The separate Windows run passed all 88 native playback tests.
+
+Private Windows and Linux X11 sessions opened the same paused video three
+times. The advanced font size of 54 applied over the saved size of 48. The
+second launch reported the requested size of 66, font `serif`, position of 78
+and hardware decoding set to `no`. The third returned to the advanced and
+profile settings. Each launch left the saved default and advanced font size
+intact. All six players closed normally and reused the existing libmpv builds.
+Native macOS remains open.

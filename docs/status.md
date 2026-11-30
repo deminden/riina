@@ -425,6 +425,8 @@ Implementation does not imply every state or platform is verified.
   check the installed libmpv and FFmpeg versions before the first player opens.
 - **Command line:** `riina-cli` starts playback from files, URLs or standard
   input. It can return immediately or wait for the player it started.
+  Explicit mpv options override the saved decoder and subtitle defaults for
+  the launched player. A later launch uses the saved profile again.
 - **macOS launch routing:** the port accepts Finder document groups, uses an
   AppKit panel for mixed file and folder selection, and follows the launch
   setting when reopened from the Dock. The windowless menu provides Open File

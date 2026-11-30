@@ -102,6 +102,12 @@ validates each intent against the observed `Playback` state before submitting th
 plan. Its `Handle` ties each borrowed native event to the wait that returned it.
 The worker copies payloads before advancing the event queue.
 
+The player translates saved decoder and subtitle defaults into engine options
+using the same property mappings as live Settings edits. Advanced profile
+options follow those defaults, then explicit command-line options. The player
+sets its pause and volume policies separately. Launch overrides belong to the
+new engine and leave the saved profile intact.
+
 The shared playback profile distributes committed ReplayGain options to open
 Settings forms and engines. The worker acknowledges user volume adjustments
 separately from temporary volume restoration. The profile keeps the newest

@@ -53,6 +53,7 @@ pub(super) fn apply_subtitle_text_preferences(
     player: &riina_mpv::CommandSender,
     previous_font: &str,
     previous_size: f64,
+    previous_live_size: f64,
     selected_font: &str,
     selected_size: f64,
 ) -> Result<(String, f64), String> {
@@ -71,7 +72,10 @@ pub(super) fn apply_subtitle_text_preferences(
         && let Err(error) = player.send(Command::SubtitleFont(font.clone()))
     {
         if (selected_size - previous_size).abs() > f64::EPSILON {
-            crate::preferences::restore_playback(player, Command::SubtitleFontSize(previous_size));
+            crate::preferences::restore_playback(
+                player,
+                Command::SubtitleFontSize(previous_live_size),
+            );
         }
         return Err(error.to_string());
     }
@@ -87,11 +91,12 @@ pub(super) fn restore_subtitle_text_preferences(
     player: &riina_mpv::CommandSender,
     previous_font: &str,
     previous_size: f64,
+    previous_live_size: f64,
     selected_font: &str,
     selected_size: f64,
 ) {
     if selected_size != previous_size {
-        crate::preferences::restore_playback(player, Command::SubtitleFontSize(previous_size));
+        crate::preferences::restore_playback(player, Command::SubtitleFontSize(previous_live_size));
     }
     if selected_font != previous_font {
         crate::preferences::restore_playback(

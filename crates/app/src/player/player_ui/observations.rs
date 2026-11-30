@@ -539,10 +539,6 @@ fn update_delays_and_subtitle_style(app: &PlayerWindow, state: &Playback) {
         subtitles.set_subtitle_font(font.clone().into());
     }
     subtitles.set_subtitle_font_size(state.subtitle_font_size.unwrap_or(0.0) as f32);
-    if let Some(size) = state.subtitle_font_size {
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_subtitle_font_size_preference(size as f32);
-    }
     subtitles.set_subtitle_outline_size_known(state.subtitle_outline_size.is_some());
     subtitles.set_subtitle_outline_size(state.subtitle_outline_size.unwrap_or(0.0) as f32);
     let ui_color = |color: Option<riina_core::subtitle_color::SubtitleColor>| {

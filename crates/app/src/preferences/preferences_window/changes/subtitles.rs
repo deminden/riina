@@ -23,6 +23,7 @@ pub(super) struct Draft {
     previous_font: String,
     saved_font: String,
     previous_size: f64,
+    previous_live_size: f64,
     previous_style: TextStylePreferences,
     previous_overrides: (i32, i32),
     previous_position: PositionPreferences,
@@ -49,13 +50,18 @@ impl Draft {
         model: &PreferenceModel,
         saved: &Preferences,
     ) -> Option<Self> {
+        let playback = app.global::<riina_ui::PlaybackSubtitleState>();
+        let previous_size = crate::subtitle_preferences::current_font_size(app);
+        let previous_live_size = if playback.get_subtitle_font_size_known() {
+            f64::from(playback.get_subtitle_font_size())
+        } else {
+            previous_size
+        };
         Some(Self {
-            previous_font: app
-                .global::<riina_ui::PlaybackSubtitleState>()
-                .get_subtitle_font()
-                .to_string(),
+            previous_font: playback.get_subtitle_font().to_string(),
             saved_font: saved.subtitle_font.clone(),
-            previous_size: crate::subtitle_preferences::current_font_size(app),
+            previous_size,
+            previous_live_size,
             previous_style: read_or_refresh(
                 crate::subtitle_preferences::current_style(app),
                 app,
@@ -126,6 +132,7 @@ impl Draft {
             sender,
             &self.previous_font,
             self.previous_size,
+            self.previous_live_size,
             live_font,
             size,
         )?;
@@ -135,6 +142,7 @@ impl Draft {
                 sender,
                 &self.previous_font,
                 self.previous_size,
+                self.previous_live_size,
                 &applied_font,
                 font_size,
             );
@@ -223,6 +231,7 @@ impl Applied {
             sender,
             &draft.previous_font,
             draft.previous_size,
+            draft.previous_live_size,
             &self.applied_font,
             self.font_size,
         );
