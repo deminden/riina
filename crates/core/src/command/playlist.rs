@@ -192,12 +192,7 @@ fn move_selection(
         .map(|entry| entry.id)
         .collect::<Vec<_>>();
     playlist::reorder_selection(&entries, ids, slot)
-        .map(|moves| {
-            moves
-                .into_iter()
-                .map(|(from, to)| vec!["playlist-move".into(), from.to_string(), to.to_string()])
-                .collect()
-        })
+        .map(native_moves)
         .ok_or(CommandError::Unavailable {
             what: "A selected playlist entry is no longer available",
         })
@@ -425,29 +420,16 @@ pub(super) fn reorder(
     entries: &[PlaylistEntry],
     sort: playlist::PlaylistSort,
 ) -> Result<Vec<Vec<String>>, CommandError> {
-    let desired = playlist::sorted_ids(entries, sort);
-    let mut current = entries.iter().map(|entry| entry.id).collect::<Vec<_>>();
-    let mut commands = Vec::new();
-    for (target, id) in desired.into_iter().enumerate() {
-        let from = current
-            .iter()
-            .position(|candidate| *candidate == id)
-            .ok_or(CommandError::InvalidState {
-                reason: "The playlist changed before sorting",
-            })?;
-        if from == target {
-            continue;
-        }
-        // mpv's destination is an insertion position before removal; increment
-        // downward moves to leave the item at its requested final index.
-        let destination = if target > from { target + 1 } else { target };
-        commands.push(vec![
-            "playlist-move".into(),
-            from.to_string(),
-            destination.to_string(),
-        ]);
-        let moved = current.remove(from);
-        current.insert(target, moved);
-    }
-    Ok(commands)
+    playlist::sorted_moves(entries, sort)
+        .map(native_moves)
+        .ok_or(CommandError::InvalidState {
+            reason: "The playlist changed before sorting",
+        })
+}
+
+fn native_moves(moves: Vec<(usize, usize)>) -> Vec<Vec<String>> {
+    moves
+        .into_iter()
+        .map(|(from, to)| vec!["playlist-move".into(), from.to_string(), to.to_string()])
+        .collect()
 }

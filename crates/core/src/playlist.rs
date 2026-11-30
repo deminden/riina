@@ -1,9 +1,11 @@
 //! Deterministic playlist ordering for the sidebar sorting actions.
 use icu_normalizer::ComposingNormalizerBorrowed;
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 use crate::PlaylistEntry;
 mod file_reference;
+mod sort_moves;
+pub(crate) use sort_moves::sorted_moves;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlaylistSort {
@@ -11,19 +13,6 @@ pub enum PlaylistSort {
     FilenameDescending,
     PathAscending,
     PathDescending,
-}
-
-/// Convert a drop insertion slot into the resulting row index after removing its source.
-pub fn drop_destination(source: usize, insertion_slot: usize, row_count: usize) -> Option<usize> {
-    if row_count == 0 || source >= row_count || insertion_slot > row_count {
-        return None;
-    }
-    Some(insertion_slot.saturating_sub(usize::from(insertion_slot > source)))
-}
-
-/// mpv's playlist-move destination counts the source row until the move completes.
-pub fn move_command_target(source: usize, destination: usize) -> usize {
-    destination + usize::from(destination > source)
 }
 
 /// Plan stable, ordered moves for a selection dropped at a playlist insertion slot.
@@ -36,48 +25,51 @@ pub fn reorder_selection(
         return None;
     }
 
-    let targets = selected.iter().copied().collect::<HashSet<_>>();
-    let selected_entries = entries
-        .iter()
-        .copied()
-        .filter(|id| targets.contains(id))
-        .collect::<Vec<_>>();
-    if targets.is_empty()
-        || targets.len() != selected.len()
-        || selected_entries.len() != targets.len()
-    {
+    let mut targets: HashMap<_, _> = selected.iter().map(|&id| (id, false)).collect();
+    if targets.is_empty() || targets.len() != selected.len() {
         return None;
     }
 
-    // The first unselected row at or after the insertion slot stays in place
-    // relative to the other unselected rows and anchors the entire move batch.
-    let anchor = entries[insertion_slot..]
-        .iter()
-        .find(|id| !targets.contains(id));
-    let end = anchor
-        .and_then(|anchor| entries.iter().position(|id| id == anchor))
-        .unwrap_or(entries.len());
-    if end
-        .checked_sub(selected_entries.len())
-        .is_some_and(|start| entries[start..end] == selected_entries)
+    let mut selected_positions = Vec::with_capacity(selected.len());
+    let mut anchor = entries.len();
+    for (index, id) in entries.iter().enumerate() {
+        if let Some(seen) = targets.get_mut(id) {
+            if std::mem::replace(seen, true) {
+                return None;
+            }
+            selected_positions.push(index);
+        } else if index >= insertion_slot && anchor == entries.len() {
+            anchor = index;
+        }
+    }
+    if selected_positions.len() != selected.len() {
+        return None;
+    }
+    if anchor.checked_sub(selected.len()) == selected_positions.first().copied()
+        && selected_positions
+            .last()
+            .is_some_and(|last| *last + 1 == anchor)
     {
         return Some(Vec::new());
     }
 
-    let mut current = entries.to_vec();
-    let mut moves = Vec::new();
-    for id in selected_entries {
-        let source = current.iter().position(|entry| *entry == id)?;
-        let slot = anchor
-            .and_then(|anchor| current.iter().position(|id| id == anchor))
-            .unwrap_or(current.len());
-        let destination = drop_destination(source, slot, current.len())?;
-        if source == destination {
-            continue;
+    // Move selected rows in their original order to just before the anchor.
+    // A move on the left shifts later left rows by one. A move on the right
+    // shifts the anchor by one and keeps later right rows at their original indices.
+    let mut moved_left = 0;
+    let mut slot = anchor;
+    let mut moves = Vec::with_capacity(selected_positions.len());
+    for index in selected_positions {
+        if index < anchor {
+            let source = index - moved_left;
+            if source + 1 < slot {
+                moves.push((source, slot));
+                moved_left += 1;
+            }
+        } else {
+            moves.push((index, slot));
+            slot += 1;
         }
-        moves.push((source, move_command_target(source, destination)));
-        let entry = current.remove(source);
-        current.insert(destination, entry);
     }
     Some(moves)
 }
@@ -147,9 +139,7 @@ pub fn sorted_ids(entries: &[PlaylistEntry], sort: PlaylistSort) -> Vec<i64> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        PlaylistSort, drop_destination, move_command_target, reorder_selection, sorted_ids,
-    };
+    use super::{PlaylistSort, reorder_selection, sorted_ids, sorted_moves};
     use crate::PlaylistEntry;
 
     #[test]
@@ -243,29 +233,6 @@ mod tests {
     }
 
     #[test]
-    fn drop_slots_resolve_to_final_indices_after_source_removal() {
-        assert_eq!(drop_destination(0, 3, 4), Some(2));
-        assert_eq!(drop_destination(3, 0, 4), Some(0));
-        assert_eq!(drop_destination(1, 4, 4), Some(3));
-        assert_eq!(drop_destination(2, 2, 4), Some(2));
-        assert_eq!(drop_destination(2, 3, 4), Some(2));
-    }
-
-    #[test]
-    fn drop_slots_reject_out_of_range_rows_and_slots() {
-        assert_eq!(drop_destination(0, 0, 0), None);
-        assert_eq!(drop_destination(4, 0, 4), None);
-        assert_eq!(drop_destination(0, 5, 4), None);
-    }
-
-    #[test]
-    fn move_command_target_accounts_for_the_source_row() {
-        assert_eq!(move_command_target(0, 2), 3);
-        assert_eq!(move_command_target(3, 0), 0);
-        assert_eq!(move_command_target(2, 2), 2);
-    }
-
-    #[test]
     fn multi_selection_reorder_preserves_order_and_drop_slot() {
         let entries = [10, 20, 30, 40, 50, 60];
         let moves = reorder_selection(&entries, &[20, 40], 5).unwrap();
@@ -328,6 +295,35 @@ mod tests {
     fn multi_selection_rejects_missing_or_duplicate_identity() {
         assert_eq!(reorder_selection(&[1, 2], &[3], 0), None);
         assert_eq!(reorder_selection(&[1, 2], &[1, 1, 2], 0), None);
+        assert_eq!(reorder_selection(&[1, 1], &[1, 2], 0), None);
         assert_eq!(reorder_selection(&[1, 2], &[1], 3), None);
+    }
+
+    #[test]
+    fn sorting_a_large_reversed_playlist_moves_each_next_item_to_the_front_prefix() {
+        let count = 4096;
+        let entries: Vec<_> = (0..count)
+            .rev()
+            .map(|index| PlaylistEntry {
+                id: index as i64,
+                filename: format!("{index:04}.mkv"),
+                title: None,
+                current: index == 0,
+                playing: index == 0,
+            })
+            .collect();
+        let moves = sorted_moves(&entries, PlaylistSort::FilenameAscending).unwrap();
+        assert_eq!(moves.len(), count - 1);
+        assert!(
+            moves
+                .iter()
+                .copied()
+                .eq((0..count - 1).map(|to| (count - 1, to)))
+        );
+        assert!(
+            sorted_moves(&entries, PlaylistSort::FilenameDescending)
+                .unwrap()
+                .is_empty()
+        );
     }
 }

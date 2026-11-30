@@ -257,6 +257,11 @@ the command replies and reads the native queue before planning that operation.
 Wake notifications still reach the worker while incoming commands retain their
 submission order.
 
+The core plans a selection move in one pass over the observed IDs, then tracks
+how the moves shift the insertion position. Sorting keeps track of how many
+unplaced entries precede each original row with a Fenwick tree. Both planners
+produce native move commands that retain the intended row order.
+
 The main and compact timelines send percentage seeks for media with a known
 duration. Exact is the default. With `timeline_follows_seek_type` enabled in the
 profile, Keyframe uses mpv's normal percentage seek and Exact or Auto uses exact

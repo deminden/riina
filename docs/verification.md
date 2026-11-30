@@ -8371,3 +8371,21 @@ on-screen feedback. Multiple decimal separators left the rate in place, and
 blank submission restored 1×. The slider sequence reached 1.69×, the clip
 stayed paused, and the player closed normally using its existing engine.
 Native Wayland and macOS input and matched IINA pixels remain open.
+
+### Playlist move planning (2026-11-30)
+
+An optimized Rust 1.99.0 comparison on Windows 11 x64 with a Core i5-13400F
+measured the median of seven runs over 30,000 synthetic rows. Planning a move
+of 15,000 alternating rows into a middle gap went from 146.369 ms to 0.578 ms.
+Planning an ascending sort of reversed IDs, including construction of the
+native commands, went from 253.215 ms to 6.352 ms. The planners emitted
+identical command sequences in 20,415 exhaustive small selection cases and
+the large cases. The measurements cover planning only.
+
+The Windows workspace gate passed. The Linux core passed 21 playlist-related
+checks, including sorting 4,096 reversed filenames and dropping selections
+between rows. All 15 focused Windows native playlist checks passed with the
+existing pinned DLL. They covered live sorting, selection moves, and removal
+after a queued sort. The pinned libmpv client shares its 1,000 event slots with
+reserved command replies. Large batches still need bounded native submission
+and a long-playlist playback check.
