@@ -148,7 +148,7 @@ fn remove_deleted(state: &Playback, files: &[PlaylistFileReference]) -> Vec<Vec<
 }
 
 fn queue_next(state: &Playback, ids: &[i64]) -> Result<Vec<Vec<String>>, CommandError> {
-    let current = state.playlist.iter().position(|entry| entry.current);
+    let current = state.playlist.current_index();
     let mut selected = ids.to_vec();
     if let Some(current) = current
         && let Some(position) = selected
@@ -338,8 +338,7 @@ pub(super) fn insert_files_around_current(
     }
     let current_index = state
         .playlist
-        .iter()
-        .position(|entry| entry.current)
+        .current_index()
         .ok_or(CommandError::Unavailable {
             what: "The current playlist item is no longer available",
         })?;
@@ -420,7 +419,7 @@ pub(super) fn step_preserving_pause(
     state: &Playback,
     direction: playlist::Direction,
 ) -> CommandPlan {
-    let current = state.playlist.iter().position(|entry| entry.current);
+    let current = state.playlist.current_index();
     if !direction.available(
         current,
         state.playlist.len(),

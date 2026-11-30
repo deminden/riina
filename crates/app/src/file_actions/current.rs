@@ -19,9 +19,8 @@ pub(crate) enum CurrentMedia<'a> {
 pub(crate) fn current_media(playback: &Playback) -> CurrentMedia<'_> {
     let Some(entry) = playback
         .playlist
-        .iter()
-        .find(|entry| entry.playing)
-        .or_else(|| playback.playlist.iter().find(|entry| entry.current))
+        .playing()
+        .or_else(|| playback.playlist.current())
     else {
         return CurrentMedia::None;
     };
@@ -115,10 +114,11 @@ mod tests {
         };
         let mut playback = Playback {
             phase: Phase::Paused,
-            playlist: Arc::new(vec![
+            playlist: vec![
                 entry(12, "next.mkv", true, false),
                 entry(13, "playing.mkv", false, true),
-            ]),
+            ]
+            .into(),
             ..Playback::default()
         };
         let CurrentMedia::Local {
@@ -135,7 +135,7 @@ mod tests {
         playback.phase = Phase::Loading;
         assert!(removal_target(&Arc::new(Mutex::new(Arc::new(playback.clone())))).is_err());
         playback.phase = Phase::Paused;
-        playback.playlist = Arc::new(vec![entry(14, "https://example.test/test.mkv", true, true)]);
+        playback.playlist = vec![entry(14, "https://example.test/test.mkv", true, true)].into();
         assert!(removal_target(&Arc::new(Mutex::new(Arc::new(playback)))).is_err());
     }
 }

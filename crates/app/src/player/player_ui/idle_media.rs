@@ -197,13 +197,14 @@ mod tests {
         playback.phase = Phase::Ended;
         assert!(!request.is_ready(4, &playback));
         playback.phase = Phase::Stopped;
-        std::sync::Arc::make_mut(&mut playback.playlist).push(PlaylistEntry {
+        playback.playlist = vec![PlaylistEntry {
             id: 3,
             filename: "pending.mkv".into(),
             title: None,
             playing: false,
             current: false,
-        });
+        }]
+        .into();
         assert!(!request.is_ready(4, &playback));
         playback.file_feedback = riina_core::FileFeedback::StoppedByEngine;
         assert!(playback.confirmed_stop(4));

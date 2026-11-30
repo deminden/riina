@@ -1,6 +1,6 @@
 //! Copy native observations into owned playback state before the next event.
 use crate::ffi::{self, Property, format};
-use riina_core::{Phase, Playback};
+use riina_core::{Phase, Playback, PlaylistEntry, playlist::PlaylistSnapshot};
 use std::ffi::CStr;
 #[cfg(test)]
 use std::ffi::CString;
@@ -69,8 +69,20 @@ impl std::error::Error for ObservedPropertyError {
 pub(super) unsafe fn observed_property_value(
     property: &Property,
 ) -> Result<(serde_json::Value, usize), ObservedPropertyError> {
+    // SAFETY: the caller keeps the event payload live through the copy.
+    bounded_plugin_value(unsafe { copied_property_node(property) }?)
+}
+
+pub(super) unsafe fn queried_playlist(property: &Property) -> Result<PlaylistSnapshot, String> {
+    // SAFETY: the worker keeps the native reply live through the copy.
+    decode_playlist(unsafe { copied_property_node(property) }.map_err(|error| error.to_string())?)
+}
+
+unsafe fn copied_property_node(
+    property: &Property,
+) -> Result<serde_json::Value, ObservedPropertyError> {
     if property.data.is_null() {
-        return Ok((serde_json::Value::Null, 4));
+        return Ok(serde_json::Value::Null);
     }
     if property.format != format::NODE {
         return Err(ObservedPropertyError::UnexpectedFormat(property.format));
@@ -79,8 +91,13 @@ pub(super) unsafe fn observed_property_value(
     // it before the current mpv_wait_event result is replaced.
     let node = unsafe { &*property.data.cast::<ffi::Node>() };
     // SAFETY: the worker has not waited for another event, so node-owned data is live.
-    let value = unsafe { node.copy_json() }.map_err(ObservedPropertyError::Decode)?;
-    bounded_plugin_value(value)
+    unsafe { node.copy_json() }.map_err(ObservedPropertyError::Decode)
+}
+
+fn decode_playlist(value: serde_json::Value) -> Result<PlaylistSnapshot, String> {
+    serde_json::from_value::<Vec<PlaylistEntry>>(value)
+        .map(PlaylistSnapshot::from)
+        .map_err(|error| error.to_string())
 }
 
 pub(super) unsafe fn queried_property_value(
@@ -450,9 +467,7 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         c"playlist",
         Node,
         |state, value| {
-            state.playlist = serde_json::from_value::<Vec<_>>(value)
-                .map_err(|e| e.to_string())?
-                .into();
+            state.playlist = decode_playlist(value)?;
         },
         |state| {
             state.playlist = Default::default();

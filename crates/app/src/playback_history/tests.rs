@@ -81,13 +81,14 @@ fn playback_history_records_a_loaded_media_once_per_generation() {
         duration: Some(80.0),
         ..Playback::default()
     };
-    std::sync::Arc::make_mut(&mut playback.playlist).push(PlaylistEntry {
+    playback.playlist = vec![PlaylistEntry {
         id: 1,
         filename: media.into(),
         title: None,
         current: true,
         playing: true,
-    });
+    }]
+    .into();
 
     state.observe(1, &playback, true);
     let first = state.entries().first().unwrap().clone();
@@ -118,13 +119,14 @@ fn playback_history_is_saved_when_a_media_generation_is_first_observed() {
         duration: Some(90.0),
         ..Playback::default()
     };
-    std::sync::Arc::make_mut(&mut playback.playlist).push(PlaylistEntry {
+    playback.playlist = vec![PlaylistEntry {
         id: 1,
         filename: "C:/media/movie.mkv".into(),
         title: None,
         current: true,
         playing: true,
-    });
+    }]
+    .into();
 
     state.observe(1, &playback, true);
 
@@ -263,7 +265,7 @@ fn history_uses_the_native_key_to_match_moved_files_only_when_mpv_does() {
 fn active_decoder_associates_metadata_with_its_own_latest_visit() {
     let media = "https://media.example/active.mkv";
     let mut old = visit(media.into(), 1, false);
-    let playlist = Arc::make_mut(&mut old.playlist);
+    let mut playlist = old.playlist.to_vec();
     playlist[0].current = false;
     playlist.push(PlaylistEntry {
         id: 2,
@@ -272,6 +274,7 @@ fn active_decoder_associates_metadata_with_its_own_latest_visit() {
         current: true,
         playing: false,
     });
+    old.playlist = playlist.into();
     let mut history = PlaybackHistoryState::default();
     history.observe(1, &old, true);
     assert_eq!(history.entries()[0].path, media);

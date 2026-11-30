@@ -4,8 +4,10 @@ use std::collections::HashMap;
 
 use crate::{LoopMode, PlaylistEntry};
 mod m3u8;
+mod snapshot;
 mod sort_moves;
 pub use m3u8::format_m3u8;
+pub use snapshot::PlaylistSnapshot;
 pub(crate) use sort_moves::sorted_moves;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

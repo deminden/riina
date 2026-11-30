@@ -46,8 +46,7 @@ impl PluginPlayerFileContext {
     fn from_playback(playback: &Playback) -> Self {
         let current_media = playback
             .playlist
-            .iter()
-            .find(|entry| entry.current)
+            .current()
             .map(|entry| entry.filename.clone());
         let current_directory = current_media
             .as_deref()

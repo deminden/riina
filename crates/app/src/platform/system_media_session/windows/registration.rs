@@ -200,7 +200,7 @@ struct Projection {
 
 impl Projection {
     fn read(playback: &Playback) -> Self {
-        let current = playback.playlist.iter().position(|entry| entry.current);
+        let current = playback.playlist.current_index();
         let position = ticks(playback.position);
         let duration = ticks(playback.duration).max(position);
         let audio_only = !playback

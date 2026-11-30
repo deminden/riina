@@ -54,8 +54,7 @@ impl AutoDiscovery {
         }
         let media_path = state
             .playlist
-            .iter()
-            .find(|entry| entry.current)
+            .current()
             .map(|entry| entry.filename.clone())?;
         let local_path = crate::file_actions::local_media_path(&media_path)?;
         if self.generation == Some(state.generation)
@@ -1079,8 +1078,9 @@ mod tests {
             controller.observe(&state, &preferences),
             Some((5, PathBuf::from("movie.mkv")))
         );
-        std::sync::Arc::make_mut(&mut state.playlist)[0].filename =
-            "https://example.invalid/movie.mkv".into();
+        let mut rows = state.playlist.to_vec();
+        rows[0].filename = "https://example.invalid/movie.mkv".into();
+        state.playlist = rows.into();
         state.generation = 6;
         assert_eq!(controller.observe(&state, &preferences), None);
     }

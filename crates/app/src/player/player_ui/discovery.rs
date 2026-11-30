@@ -213,7 +213,7 @@ fn current_media(state: &Playback) -> Option<&PlaylistEntry> {
     ) {
         return None;
     }
-    state.playlist.iter().find(|entry| entry.current)
+    state.playlist.current()
 }
 
 fn discover_playlist_files(

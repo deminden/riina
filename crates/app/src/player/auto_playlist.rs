@@ -54,8 +54,7 @@ impl FolderDiscovery {
         }
         let current_path = state
             .playlist
-            .iter()
-            .find(|entry| entry.current)
+            .current()
             .map(|entry| entry.filename.clone())?;
         let media_path = crate::file_actions::local_media_path(&current_path)?;
         let media_path = std::path::absolute(media_path).ok()?;

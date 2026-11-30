@@ -9508,3 +9508,34 @@ locally enabled its five-second slider. On an isolated Linux Wayland desktop,
 AT-SPI reported the same clocks and slider availability. On the local video,
 an AT-SPI slider action moved the decoder to 3.000 seconds. Both players
 closed normally. Native macOS interaction for this change remains open.
+
+### Indexed playlist observations (2026-11-30)
+
+The immutable playlist observation carries separate indexes for mpv's current
+and playing flags. Playback-clock updates share it. A regression uses 4,096
+rows with duplicate filenames, different current and playing rows, and a
+replacement snapshot that moves the cursor and clears the playing flag. It
+also checks that the original snapshot retains its values.
+
+In a lookup-only benchmark with 8,192 rows, 200,000 repetitions of three
+tail-row lookups took 1.62 seconds with linear scans and 1.13 milliseconds
+with the indexed snapshot. The measurement excludes decoder, rendering,
+playlist construction and file-loading work.
+
+The Windows workspace gate, locked application build and all 95 native engine
+tests passed. The native regression sorts and removes rows in a queue whose
+JSON exceeds 1 MiB. Its plugin property query still returns the limit error.
+The engine keeps playing the same entry while the order changes.
+
+A private Windows session opened 8,192 entries in a queue over 1 MiB. Switching to the
+penultimate row updated the existing window title and allowed a paused seek.
+The Next Media menu then selected the final row's native ID even though its
+filename matched the first row. The queue length stayed fixed and the exact
+player closed normally using the existing libmpv.
+
+The Linux locked application build and strict Clippy for Linux and Apple
+Silicon passed. On an isolated Wayland desktop, MPRIS moved its 24-entry view
+to the tail of an 8,192-row queue, opened the final duplicate by its distinct
+track ID, and sought to 1.000 seconds while the player stayed paused. Desktop
+Quit closed the exact player normally. Native macOS playback and desktop-media
+interaction stay open.

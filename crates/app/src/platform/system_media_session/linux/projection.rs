@@ -125,7 +125,7 @@ impl Snapshot {
         };
         let current = playback
             .active_playlist_entry
-            .and_then(|id| playback.playlist.iter().position(|entry| entry.id == id));
+            .and_then(|id| playback.playlist.index_of(id));
         let length = playback.duration.and_then(microseconds);
         let position = playback.position.and_then(microseconds).unwrap_or_default();
         let loop_status = playback.loop_mode();

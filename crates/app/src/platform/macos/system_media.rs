@@ -299,15 +299,11 @@ impl NowPlayingSnapshot {
             loop_mode: state.loop_mode(),
             audio_media,
             queue_count: state.playlist.len(),
-            queue_index: state.playlist.iter().position(|entry| entry.current),
+            queue_index: state.playlist.current_index(),
             chapter_count: state.chapters.len(),
             chapter_index: state.current_chapter_index(),
             artwork_enabled,
-            asset_url: state
-                .playlist
-                .iter()
-                .find(|entry| entry.current)
-                .map(|entry| entry.filename.clone()),
+            asset_url: state.playlist.current().map(|entry| entry.filename.clone()),
             artwork_path: album_art_track.and_then(|track| track.external_filename.clone()),
             embedded_artwork_track: album_art_track
                 .filter(|track| track.external_filename.is_none())

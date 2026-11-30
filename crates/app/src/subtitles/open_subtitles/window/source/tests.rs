@@ -1,6 +1,5 @@
 use super::*;
 use riina_core::{Phase, PlaylistEntry};
-use std::sync::Arc;
 
 #[test]
 fn stream_search_uses_provider_specific_titles_and_keeps_shooter_local()
@@ -14,7 +13,7 @@ fn stream_search_uses_provider_specific_titles_and_keeps_shooter_local()
         generation: 9,
         active_playlist_entry: Some(2),
         title: "Observed programme title".into(),
-        playlist: Arc::new(vec![
+        playlist: vec![
             PlaylistEntry {
                 id: 1,
                 filename: "other.mkv".into(),
@@ -29,7 +28,8 @@ fn stream_search_uses_provider_specific_titles_and_keeps_shooter_local()
                 current: false,
                 playing: true,
             },
-        ]),
+        ]
+        .into(),
         ..Playback::default()
     };
     let query = |state: &Playback, provider| {
@@ -63,7 +63,9 @@ fn stream_search_uses_provider_specific_titles_and_keeps_shooter_local()
         Err("Shooter.cn requires a local media file.")
     ));
 
-    Arc::make_mut(&mut state.playlist)[1].filename = "https://media.example/?private=1".into();
+    let mut rows = state.playlist.to_vec();
+    rows[1].filename = "https://media.example/?private=1".into();
+    state.playlist = rows.into();
     state.title = "media.example/?private=1".into();
     assert_eq!(query(&state, Provider::OpenSubtitles), "");
     assert!(is_stream_title("Who Am I?"));

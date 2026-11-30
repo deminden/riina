@@ -74,7 +74,7 @@ fn playlist_sort_compares_unicode_keys_without_changing_native_filenames() {
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenPlaylist(paths.to_vec())).unwrap();
     let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 3);
-    let entries = opened.playlist.as_ref();
+    let entries = &opened.playlist[..];
     let ids = |state: &Playback| {
         state
             .playlist
@@ -116,14 +116,14 @@ fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
     let root = fixture_root();
     let directory = riina_test_support::TempDir::new("native-playlist-sort-remove").unwrap();
     let count = 1105;
-    let paths = (0..count)
-        .map(|index| directory.path().join(format!("clip-{index:04}.wav")))
-        .collect::<Vec<_>>();
-    std::fs::copy(root.join("tests/fixtures/long-silence.wav"), &paths[0]).unwrap();
-    let paths = paths
-        .into_iter()
-        .map(|path| path.into_os_string().into_string().unwrap())
-        .collect::<Vec<_>>();
+    let first = directory.path().join("clip-0000.wav");
+    std::fs::copy(root.join("tests/fixtures/long-silence.wav"), &first).unwrap();
+    // Exceed the plugin reply limit without increasing the native command count.
+    let parameter = "a".repeat(1_024);
+    let mut paths = vec![first.into_os_string().into_string().unwrap()];
+    paths.extend(
+        (1..count).map(|index| format!("https://example.test/clip-{index:04}.wav?k={parameter}")),
+    );
     // Keep the 1 kHz fixture's null-audio clock running during the long edit.
     let harness =
         Harness::with_options(&root, vec![("ao-null-outburst".into(), "128".into())]).unwrap();
@@ -181,20 +181,21 @@ fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
             deadline(),
         )
         .unwrap();
-    let playlist = sender
+    let error = sender
         .read_mpv_property("playlist", riina_mpv::MpvPropertyFormat::Node, deadline())
-        .unwrap();
-    let native_ids: Vec<_> = playlist
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|entry| entry["id"].as_i64().unwrap())
-        .collect();
-    assert!(native_ids.iter().eq(expected.iter().rev()));
+        .unwrap_err();
+    assert!(error.to_string().contains("plugin event limit"));
     let continued = harness.wait(|state| {
         state.playlist.first().map(|entry| entry.id) == expected.last().copied()
             && state.position.is_some_and(|position| position > start)
     });
+    assert!(
+        continued
+            .playlist
+            .iter()
+            .map(|entry| &entry.id)
+            .eq(expected.iter().rev())
+    );
     assert_eq!(
         continued.active_playlist_entry,
         opened.active_playlist_entry

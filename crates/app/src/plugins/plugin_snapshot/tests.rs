@@ -140,13 +140,14 @@ fn playback_snapshots_supply_core_status_and_chapters() {
         .into(),
         ..Playback::default()
     };
-    std::sync::Arc::make_mut(&mut playback.playlist).push(PlaylistEntry {
+    playback.playlist = vec![PlaylistEntry {
         id: 1,
         filename: "https://media.example/sample.mp4".into(),
         title: None,
         current: true,
         playing: true,
-    });
+    }]
+    .into();
     std::sync::Arc::make_mut(&mut playback.chapters).push(Chapter {
         time: 0.0,
         title: Some("Opening".into()),

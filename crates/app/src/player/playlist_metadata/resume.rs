@@ -1,7 +1,7 @@
 //! A visible playlist reads saved resume positions from its own profile.
 
 use crate::{PlayerWindow, background, playback_history_store};
-use riina_core::{Playback, PlaylistEntry, sync::lock};
+use riina_core::{Playback, playlist::PlaylistSnapshot, sync::lock};
 use slint::ComponentHandle;
 use std::{
     collections::{HashMap, HashSet},
@@ -35,7 +35,7 @@ pub(crate) struct Reader {
 
 #[derive(Default)]
 struct State {
-    playlist: Option<Arc<Vec<PlaylistEntry>>>,
+    playlist: Option<PlaylistSnapshot>,
     request: Option<Arc<Request>>,
     saved: Option<(PathPolicy, Arc<Positions>)>,
     running: bool,
@@ -99,7 +99,7 @@ impl Reader {
             && state
                 .playlist
                 .as_ref()
-                .is_some_and(|list| Arc::ptr_eq(list, &playback.playlist))
+                .is_some_and(|list| list.same_snapshot(&playback.playlist))
         {
             return;
         }

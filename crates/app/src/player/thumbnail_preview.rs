@@ -322,7 +322,7 @@ pub(crate) fn playback_selection_changed(previous: &Playback, next: &Playback) -
         || (ready
             && (previous.generation != next.generation
                 || !Arc::ptr_eq(&previous.chapters, &next.chapters)
-                || !Arc::ptr_eq(&previous.playlist, &next.playlist)
+                || !previous.playlist.same_snapshot(&next.playlist)
                 || !Arc::ptr_eq(&previous.tracks, &next.tracks)))
 }
 
@@ -333,12 +333,7 @@ fn active_identity(state: &Playback, settings: &Settings) -> Option<Identity> {
     {
         return None;
     }
-    let source = state
-        .playlist
-        .iter()
-        .find(|entry| entry.current)?
-        .filename
-        .as_str();
+    let source = state.playlist.current()?.filename.as_str();
     let path = media_path(source)?;
     Some(Identity {
         generation: state.generation,

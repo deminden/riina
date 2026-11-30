@@ -87,7 +87,7 @@ impl WindowModes {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub(crate) struct PluginPlaylist {
     pub(crate) active: bool,
-    pub(crate) entries: Arc<Vec<riina_core::PlaylistEntry>>,
+    pub(crate) entries: riina_core::playlist::PlaylistSnapshot,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -3,8 +3,10 @@ use super::{
     interface::{Endpoint, Operation},
     projection::text,
 };
-use riina_core::{PlaylistEntry, media_reference::validate_network_url};
-use std::{collections::HashMap, ops::Range, path::Path, sync::Arc};
+use riina_core::{
+    PlaylistEntry, media_reference::validate_network_url, playlist::PlaylistSnapshot,
+};
+use std::{collections::HashMap, ops::Range, path::Path};
 use url::Url;
 use zbus::{ObjectPath, OwnedVariant, fdo, object_server::SignalEmitter};
 
@@ -15,16 +17,12 @@ const WINDOW_SIZE: usize = 24;
 #[derive(Clone, Debug, Default)]
 pub(super) struct Queue {
     route: u64,
-    entries: Arc<Vec<PlaylistEntry>>,
+    entries: PlaylistSnapshot,
     visible: Range<usize>,
 }
 
 impl Queue {
-    pub(super) fn read(
-        route: u64,
-        entries: Arc<Vec<PlaylistEntry>>,
-        current: Option<usize>,
-    ) -> Self {
+    pub(super) fn read(route: u64, entries: PlaylistSnapshot, current: Option<usize>) -> Self {
         let start = current
             .unwrap_or_default()
             .saturating_sub(WINDOW_SIZE / 2)
@@ -73,7 +71,7 @@ impl Queue {
 impl PartialEq for Queue {
     fn eq(&self, other: &Self) -> bool {
         self.route == other.route
-            && ((Arc::ptr_eq(&self.entries, &other.entries) && self.visible == other.visible)
+            && ((self.entries.same_snapshot(&other.entries) && self.visible == other.visible)
                 || self.entries() == other.entries())
     }
 }

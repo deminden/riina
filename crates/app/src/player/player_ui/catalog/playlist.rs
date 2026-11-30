@@ -42,7 +42,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
             )
     });
     if let Some(seconds) = observed_duration
-        && let Some(playing) = state.playlist.iter().find(|entry| entry.playing)
+        && let Some(playing) = state.playlist.playing()
         && let Some(source) = media::Source::from_filename(&playing.filename)
     {
         media::remember_duration(source, seconds);
@@ -438,7 +438,9 @@ mod metadata_tests {
             Some((CatalogSelection::Playlist, "2".into()))
         );
 
-        Arc::make_mut(&mut state.playlist).rotate_left(2);
+        let mut rows = state.playlist.to_vec();
+        rows.rotate_left(2);
+        state.playlist = rows.into();
         update(&app, &state, &MetadataSnapshot::default());
         flush();
         press(Key::Return.into());
@@ -490,7 +492,8 @@ mod metadata_tests {
         assert!(interaction.get_playlist_drag_active());
         assert_eq!(interaction.get_playlist_drag_token(), "2");
 
-        Arc::make_mut(&mut state.playlist).splice(
+        let mut rows = state.playlist.to_vec();
+        rows.splice(
             1..1,
             (2049..=6144).map(|id| riina_core::PlaylistEntry {
                 id,
@@ -500,6 +503,7 @@ mod metadata_tests {
                 playing: false,
             }),
         );
+        state.playlist = rows.into();
         update(app, state, &MetadataSnapshot::default());
         flush();
         assert!(catalog.get_playlist() == current);
@@ -518,7 +522,9 @@ mod metadata_tests {
 
         interaction.set_playlist_drag_token("3".into());
         interaction.set_playlist_drag_active(true);
-        Arc::make_mut(&mut state.playlist).retain(|entry| entry.id != 3);
+        let mut rows = state.playlist.to_vec();
+        rows.retain(|entry| entry.id != 3);
+        state.playlist = rows.into();
         update(app, state, &MetadataSnapshot::default());
         assert!(!interaction.get_playlist_drag_active());
         assert!(interaction.get_playlist_drag_token().is_empty());
@@ -596,11 +602,12 @@ mod metadata_tests {
         );
         assert!(catalog.get_playlist_duration_summary().is_empty());
 
-        let list = Arc::make_mut(&mut state.playlist);
-        for row in list {
+        let mut rows = state.playlist.to_vec();
+        for row in &mut rows {
             row.current = !row.current;
             row.playing = !row.playing;
         }
+        state.playlist = rows.into();
         state.duration = Some(9.0);
         update(&app, &state, &MetadataSnapshot::default());
         assert_eq!(
@@ -713,11 +720,15 @@ mod metadata_tests {
         toggle_series_prefix(&app, "0");
         assert!(row(0).series_expanded);
         assert!(!row(1).series_expanded);
-        Arc::make_mut(&mut state.playlist).swap(0, 2);
+        let mut rows = state.playlist.to_vec();
+        rows.swap(0, 2);
+        state.playlist = rows.into();
         update(&app, &state, &metadata);
         assert_eq!(row(2).token.as_str(), "0");
         assert!(row(2).series_expanded);
-        Arc::make_mut(&mut state.playlist)[2].title = Some("Custom display title".into());
+        let mut rows = state.playlist.to_vec();
+        rows[2].title = Some("Custom display title".into());
+        state.playlist = rows.into();
         update(&app, &state, &metadata);
         assert_eq!(row(2).label.as_str(), "Custom display title");
         assert!(row(2).series_prefix.is_empty());

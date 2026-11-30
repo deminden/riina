@@ -71,7 +71,6 @@ fn assign_selection(
 mod tests {
     use super::*;
     use riina_core::PlaylistEntry;
-    use std::sync::Arc;
 
     #[test]
     fn playlist_picker_accepts_multiple_subtitles_from_the_selected_media_folder() {
@@ -91,13 +90,14 @@ mod tests {
         let filename = "film.mkv";
         let mut state = Playback {
             generation: 20,
-            playlist: Arc::new(vec![PlaylistEntry {
+            playlist: vec![PlaylistEntry {
                 id: 4,
                 filename: filename.into(),
                 title: None,
                 current: false,
                 playing: false,
-            }]),
+            }]
+            .into(),
             ..Playback::default()
         };
         let epoch = lock(&assignments.0).epoch;

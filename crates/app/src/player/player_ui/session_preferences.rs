@@ -81,7 +81,7 @@ impl SessionState {
             .position
             .filter(|value| value.is_finite() && *value >= 0.0)
             && !matches!(state.phase, Phase::Loading | Phase::Failed)
-            && let Some(entry) = state.playlist.iter().find(|entry| entry.current)
+            && let Some(entry) = state.playlist.current()
         {
             let title = entry
                 .title

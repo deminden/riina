@@ -57,11 +57,7 @@ impl Source {
 }
 
 pub(super) fn current_entry(state: &Playback) -> Option<&PlaylistEntry> {
-    state.playlist.iter().find(|entry| {
-        state
-            .active_playlist_entry
-            .map_or(entry.current, |id| id == entry.id)
-    })
+    state.active_playlist_item()
 }
 
 pub(super) fn local_path(reference: &str) -> Option<PathBuf> {

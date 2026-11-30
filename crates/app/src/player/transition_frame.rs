@@ -190,8 +190,7 @@ fn should_display_at(playback: &Playback, playlist_auto_play_next: bool, now: In
     let has_autoplay_successor = playlist_auto_play_next
         && playback
             .playlist
-            .iter()
-            .position(|item| item.current)
+            .current_index()
             .is_some_and(|current| current + 1 < playback.playlist.len());
     // Put the retained frame over the native output before mpv starts replacing
     // its D3D swap chain. The short early hold only applies when autoplay has a
@@ -245,7 +244,7 @@ fn should_display_at(playback: &Playback, playlist_auto_play_next: bool, now: In
     let between_playlist_items = playback.generation == outgoing_generation
         && playback.phase == Phase::Playing
         && playback.position.is_none();
-    let current_playlist_index = playback.playlist.iter().position(|item| item.current);
+    let current_playlist_index = playback.playlist.current_index();
     let waiting_for_playlist_advance = playback.phase == Phase::Ended
         && playlist_auto_play_next
         && current_playlist_index.is_some_and(|index| index + 1 < playback.playlist.len());
@@ -659,7 +658,9 @@ mod tests {
         .into();
         assert!(should_display(&state, true));
         assert!(!should_display(&state, false));
-        Arc::make_mut(&mut state.playlist).pop();
+        let mut rows = state.playlist.to_vec();
+        rows.pop();
+        state.playlist = rows.into();
         assert!(!should_display(&state, true));
     }
 

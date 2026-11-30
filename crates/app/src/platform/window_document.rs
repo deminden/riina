@@ -19,8 +19,7 @@ pub(super) fn network_display_name(reference: &str) -> Option<String> {
 pub(crate) fn playback_title(_window: &slint::Window, state: &riina_core::Playback) -> String {
     let filename = state
         .playlist
-        .iter()
-        .find(|entry| entry.current || entry.playing)
+        .first_current_or_playing()
         .and_then(|entry| {
             network_display_name(&entry.filename).or_else(|| {
                 std::path::Path::new(&entry.filename)

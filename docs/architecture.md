@@ -102,6 +102,13 @@ validates each intent against the observed `Playback` state before submitting th
 plan. Its `Handle` ties each borrowed native event to the wait that returned it.
 The worker copies payloads before advancing the event queue.
 
+A playlist observation shares its row array and indexes its current and
+playing entries when the worker receives it. Clock updates reuse that
+observation. Media-scoped actions can still resolve the ID from `START_FILE`
+when it arrives before the playlist marks that entry as current or playing.
+Internal order refreshes and native playlist observations share a decoder.
+Plugin observers and queries continue to cap the JSON data they return.
+
 The window's scroll handler tracks the axis and temporary seek pause for
 one finger gesture. Seek movement, momentum and pause release carry the
 original media generation. AppKit metadata is scoped to the receiving

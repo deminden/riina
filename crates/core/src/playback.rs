@@ -1,7 +1,8 @@
 //! Observed playback state; the backend remains the only playback clock.
 use crate::{
     CapturedFrame, Chapter, EngineNotices, LoopMode, PlaylistEntry, Track, TrackKind,
-    audio_preferences, crop, music_mode, subtitle_color, video_controls,
+    audio_preferences, crop, music_mode, playlist::PlaylistSnapshot, subtitle_color,
+    video_controls,
 };
 use serde::Deserialize;
 use std::{
@@ -229,7 +230,7 @@ pub struct Playback {
     pub chapter_feedback: Option<ChapterFeedback>,
     pub filter_feedback: Option<FilterFeedback>,
     pub chapter_performer: Option<String>,
-    pub playlist: Arc<Vec<PlaylistEntry>>,
+    pub playlist: PlaylistSnapshot,
     /// Rejected explicit external track attachment for this media generation.
     pub track_attachment_failure: Option<TrackAttachmentFailure>,
     /// ID from the decoder's start event, independent of playlist observation order.
@@ -314,6 +315,14 @@ pub struct MpvEventRecord {
 }
 
 impl Playback {
+    /// Prefer the file announced by START_FILE until the playlist flags settle.
+    pub fn active_playlist_item(&self) -> Option<&PlaylistEntry> {
+        match self.active_playlist_entry {
+            Some(id) => self.playlist.entry_by_id(id),
+            None => self.playlist.current(),
+        }
+    }
+
     pub fn error(&self) -> Option<&str> {
         self.notices.current().map(|notice| notice.message.as_str())
     }
@@ -469,8 +478,7 @@ impl Playback {
     pub fn audio_status(&self) -> music_mode::AudioStatus {
         if self
             .playlist
-            .iter()
-            .find(|entry| entry.current)
+            .current()
             .and_then(|entry| crate::media_reference::mpv_url_scheme(&entry.filename))
             .is_some_and(|scheme| !scheme.eq_ignore_ascii_case("file"))
         {

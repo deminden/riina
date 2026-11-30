@@ -359,7 +359,7 @@ fn notify_current_media(
     {
         return;
     }
-    let Some(entry) = state.playlist.iter().find(|entry| entry.current) else {
+    let Some(entry) = state.playlist.current() else {
         return;
     };
     let identity = (state.generation, entry.id);

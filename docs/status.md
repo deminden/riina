@@ -240,6 +240,11 @@ Implementation does not imply every state or platform is verified.
   unplaced rows so it can plan the moves efficiently for long playlists.
   Large playlist opens and edits send bounded groups of native commands.
   A following edit uses the resulting playlist order after the last reply.
+  Playback updates reuse the playlist's current and playing row indexes.
+  The queue cursor and the file that is playing retain separate identities
+  while the decoder switches between entries.
+  Large native queue replies can confirm the order for playback and edits
+  while plugin replies retain their size limit.
   The sidebar and Music Mode build controls for the visible portion of a long
   playlist. Keyboard navigation can reach any entry, and dragging retains the
   source row while edge scrolling moves it out of view.

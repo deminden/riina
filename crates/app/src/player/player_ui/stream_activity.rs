@@ -18,10 +18,11 @@ fn activity(playback: &Playback) -> Option<Activity> {
     if !matches!(
         playback.phase,
         Phase::Loading | Phase::Buffering | Phase::Seeking
-    ) || !playback.playlist.iter().any(|entry| {
-        Some(entry.id) == playback.active_playlist_entry
-            && is_network_url_candidate(&entry.filename)
-    }) {
+    ) || !playback
+        .active_playlist_entry
+        .and_then(|id| playback.playlist.entry_by_id(id))
+        .is_some_and(|entry| is_network_url_candidate(&entry.filename))
+    {
         return None;
     }
     if playback.phase == Phase::Loading {
@@ -77,7 +78,6 @@ pub(super) fn update(app: &PlayerWindow, playback: &Playback, previous: Option<&
 mod tests {
     use super::*;
     use riina_ui::{PlayerMusicModeState, PlayerPreferences};
-    use std::sync::Arc;
 
     #[test]
     fn stream_activity_uses_native_state_and_live_display_preferences()
@@ -89,13 +89,14 @@ mod tests {
         let mut state = Playback {
             phase: Phase::Loading,
             active_playlist_entry: Some(2),
-            playlist: Arc::new(vec![riina_core::PlaylistEntry {
+            playlist: vec![riina_core::PlaylistEntry {
                 id: 2,
                 filename: "http://127.0.0.1/clip.mp4".into(),
                 title: None,
                 current: false,
                 playing: false,
-            }]),
+            }]
+            .into(),
             ..Playback::default()
         };
         update(&app, &state, None);

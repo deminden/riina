@@ -1,14 +1,16 @@
 //! Place an authoritative playlist read between dependent native edits.
 use super::{EventRef, Handle, WorkerState, intent_queue};
 use crate::{EngineError, Message, MpvPropertyFormat, client_request::Operation, ffi::event_id};
-use riina_core::{Command, NoticeSeverity, PlaylistEntry, key_bindings::mpv_action_commands};
-use std::{collections::BTreeSet, sync::Arc};
+use riina_core::{
+    Command, NoticeSeverity, key_bindings::mpv_action_commands, playlist::PlaylistSnapshot,
+};
+use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct Order {
     pending: BTreeSet<u64>,
     read: Option<u64>,
-    snapshot: Option<Arc<Vec<PlaylistEntry>>>,
+    snapshot: Option<PlaylistSnapshot>,
     dirty: bool,
 }
 
@@ -83,16 +85,9 @@ impl WorkerState {
             return false;
         }
         order.read = None;
-        let snapshot = event
-            .client_reply()
-            .map_err(|error| error.to_string())
-            .and_then(|value| {
-                serde_json::from_value::<Vec<PlaylistEntry>>(value)
-                    .map_err(|error| error.to_string())
-            });
-        match snapshot {
-            Ok(entries) => {
-                order.snapshot = Some(entries.into());
+        match event.playlist_reply() {
+            Ok(snapshot) => {
+                order.snapshot = Some(snapshot);
                 order.dirty = false;
             }
             Err(error) => self.reject_playlist_read(error),

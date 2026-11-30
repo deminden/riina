@@ -111,11 +111,7 @@ fn active(state: &Playback) -> bool {
 }
 
 fn media_folder(state: &Playback) -> Option<PathBuf> {
-    let entry = state.playlist.iter().find(|entry| {
-        state
-            .active_playlist_entry
-            .map_or(entry.current, |current| current == entry.id)
-    })?;
+    let entry = state.active_playlist_item()?;
     let path = local_media_path(&entry.filename)?;
     if path == Path::new("-") {
         return None;
@@ -145,7 +141,7 @@ mod tests {
             generation: 2,
             phase: Phase::Paused,
             active_playlist_entry: Some(15),
-            playlist: Arc::new(vec![
+            playlist: vec![
                 PlaylistEntry {
                     id: 12,
                     filename: "old/movie.mkv".into(),
@@ -160,7 +156,8 @@ mod tests {
                     current: false,
                     playing: false,
                 },
-            ]),
+            ]
+            .into(),
             ..Default::default()
         };
         *lock(&playback) = Arc::new(state.clone());
@@ -198,7 +195,9 @@ mod tests {
         dispatch(superseded_open, "external-audio.wav")?;
         let superseded_media = open(TrackFile::Subtitle)?;
         state.generation += 1;
-        Arc::make_mut(&mut state.playlist)[1].filename = "https://example.test/movie.mkv".into();
+        let mut rows = state.playlist.to_vec();
+        rows[1].filename = "https://example.test/movie.mkv".into();
+        state.playlist = rows.into();
         *lock(&playback) = Arc::new(state);
         dispatch(superseded_media, "subtitle.srt")?;
         assert_eq!(engine.commands.try_recv(), Err(TryRecvError::Empty));

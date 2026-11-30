@@ -295,7 +295,7 @@ mod tests {
         let assignments = Assignments::default();
         let mut state = Playback {
             generation: 4,
-            playlist: Arc::new(vec![
+            playlist: vec![
                 PlaylistEntry {
                     id: 1,
                     filename: "one.mkv".into(),
@@ -310,7 +310,8 @@ mod tests {
                     current: false,
                     playing: false,
                 },
-            ]),
+            ]
+            .into(),
             ..Default::default()
         };
         let playback = PlaybackStore::default();
@@ -372,13 +373,17 @@ mod tests {
             assignments.automatic_for(&state, &state.playlist[1]),
             Some(vec!["two.srt".into()])
         );
-        Arc::make_mut(&mut state.playlist).remove(0);
+        let mut rows = state.playlist.to_vec();
+        rows.remove(0);
+        state.playlist = rows.into();
         assert_eq!(
             assignments.automatic_for(&state, &state.playlist[0]),
             Some(vec!["two.srt".into()])
         );
         // Playlist replacements assign new native IDs, even for the same filename.
-        Arc::make_mut(&mut state.playlist)[0].id = 3;
+        let mut rows = state.playlist.to_vec();
+        rows[0].id = 3;
+        state.playlist = rows.into();
         assert_eq!(assignments.automatic_for(&state, &state.playlist[0]), None);
 
         menu.invoke_subtitle_action(PlaylistSubtitleAction::Clear, "2".into());

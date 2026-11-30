@@ -141,11 +141,7 @@ impl PlaybackHistoryState {
         {
             return;
         }
-        let Some(media) = playback.playlist.iter().find(|entry| {
-            playback
-                .active_playlist_entry
-                .map_or(entry.current, |id| entry.id == id)
-        }) else {
+        let Some(media) = playback.active_playlist_item() else {
             return;
         };
         let duration = playback

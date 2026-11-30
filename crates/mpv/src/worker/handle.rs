@@ -7,9 +7,11 @@ use crate::{
         Api, CommandReply, EndFile, Event, HookEvent, Property, event_id, format, property_string,
         with_node,
     },
-    properties::{apply_property, observed_property_value, queried_property_value},
+    properties::{
+        apply_property, observed_property_value, queried_playlist, queried_property_value,
+    },
 };
-use riina_core::{CapturedFrame, Playback};
+use riina_core::{CapturedFrame, Playback, playlist::PlaylistSnapshot};
 use std::{
     ffi::{CStr, CString, c_int, c_void},
     ptr::{self, NonNull},
@@ -236,6 +238,15 @@ impl EventRef<'_> {
             call: "mpv_get_property_async",
             message: error.to_string(),
         })
+    }
+
+    pub(super) fn playlist_reply(&self) -> Result<PlaylistSnapshot, String> {
+        self.api.check("mpv_get_property_async", self.event.error)?;
+        let property = self
+            .payload::<Property>(event_id::GET_PROPERTY_REPLY)
+            .ok_or("The playlist reply did not contain a property")?;
+        // SAFETY: the live property and its node are owned by this reply.
+        unsafe { queried_playlist(property) }
     }
 
     pub(super) fn id(&self) -> c_int {
