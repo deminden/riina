@@ -11,11 +11,14 @@ export component PlaylistPaneTabs inherits HorizontalLayout {
     callback chosen(int);
 
     spacing: 4px;
+    accessible-role: tab-list;
+    accessible-label: @tr("Playlist and chapters");
     function choose(index: int) {
         if index == 0 { playlist-tab.focus(); root.chosen(4); }
         else { chapters-tab.focus(); root.chosen(3); }
     }
     playlist-tab := SidebarTab {
+        accessible-role: tab;
         min-width: 76px;
         dark-theme: PlayerAppearance.dark-theme;
         accent-color: PlayerAppearance.platform-windows ? PlayerAppearance.windows-accent-color : Theme.sidebar-catalog-accent;
@@ -27,6 +30,7 @@ export component PlaylistPaneTabs inherits HorizontalLayout {
         navigate-segment(index) => { root.choose(index); }
     }
     chapters-tab := SidebarTab {
+        accessible-role: tab;
         min-width: 76px;
         dark-theme: PlayerAppearance.dark-theme;
         accent-color: PlayerAppearance.platform-windows ? PlayerAppearance.windows-accent-color : Theme.sidebar-catalog-accent;

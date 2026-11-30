@@ -250,8 +250,8 @@ fn playlist_rows_and_six_footer_actions_fit_normal_and_narrow_sidebars() {
                 );
                 assert!(row.absolute_position().x + row.size().width <= width);
             }
-            let playlist = button(&app, "Playlist");
-            let chapters = button(&app, "Chapters");
+            let playlist = element_with_role(&app, "Playlist", AccessibleRole::Tab);
+            let chapters = element_with_role(&app, "Chapters", AccessibleRole::Tab);
             assert!(playlist.size().width >= 76.0 && chapters.size().width >= 76.0);
             assert!(
                 playlist.absolute_position().x + playlist.size().width
@@ -711,7 +711,9 @@ fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
     let sidebar = app.global::<PlayerSidebarState>();
     sidebar.set_playlist_at_leading(false);
     switch(&app, 3);
-    focus(&app, &button(&app, "Chapter 0"));
+    let chapter_row =
+        |index| element_with_role(&app, &format!("Chapter {index}"), AccessibleRole::ListItem);
+    focus(&app, &chapter_row(0));
     key(&app, Key::End);
     assert!(jumps.borrow().is_empty());
     assert_eq!(sidebar.get_chapter_cursor(), 23);
@@ -727,20 +729,18 @@ fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
     music.set_music_mode(true);
     music.set_music_mode_show_playlist(true);
     flush();
-    let _ = button(&app, "Chapters");
+    let chapters_tab = || element_with_role(&app, "Chapters", AccessibleRole::Tab);
+    let _ = chapters_tab();
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
     assert_eq!(sidebar.get_chapter_cursor(), -1);
     assert_eq!(sidebar.get_chapter_focus(), 23);
     assert_eq!(sidebar.get_chapters_scroll_y(), offset);
-    assert_eq!(
-        button(&app, "Chapters").accessible_item_selected(),
-        Some(true)
-    );
+    assert_eq!(chapters_tab().accessible_item_selected(), Some(true));
     let visible_index = (-offset / 40.0).ceil() as usize + 1;
-    let near_end = button(&app, &format!("Chapter {visible_index}"));
+    let near_end = chapter_row(visible_index);
     let position = near_end.absolute_position();
-    let tabs = button(&app, "Chapters");
+    let tabs = chapters_tab();
     let rows_top = tabs.absolute_position().y + tabs.size().height + 2.0;
     let expected_y = rows_top + visible_index as f32 * 40.0 + offset;
     assert!((position.y - expected_y).abs() <= 1.0);
@@ -775,7 +775,8 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
     app.window().set_size(LogicalSize::new(300.0, 335.0));
     flush();
     assert_eq!(button(&app, "Play").absolute_position().y, control_top);
-    let tab = button(&app, "Chapters");
+    let chapters_tab = || element_with_role(&app, "Chapters", AccessibleRole::Tab);
+    let tab = chapters_tab();
     assert!(tab.absolute_position().y >= 90.0);
     assert!(!music.get_music_mode_show_playlist());
 
@@ -785,7 +786,7 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
     flush();
     assert_eq!(button(&app, "Play").absolute_position().y, control_top);
     assert_eq!(music.get_displayed_catalog_height(), 245.0);
-    assert!(button(&app, "Chapters").absolute_position().y >= 90.0);
+    assert!(chapters_tab().absolute_position().y >= 90.0);
 }
 
 #[test]

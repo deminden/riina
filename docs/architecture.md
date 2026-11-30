@@ -459,6 +459,12 @@ The chapter viewport renders its visible range and neighboring rows while
 keeping the full scroll extent. Keyboard focus survives activation and a
 same-file chapter refresh follows the start time if it can identify the entry.
 Playback markers, keyboard focus and selection update independently.
+Each visible playlist or chapter row exposes a selectable item and a separate
+accessible Play action. The row action only changes selection and focus. The
+Play action uses the same playback command as keyboard activation. Keeping the
+actions separate lets Windows expose both SelectionItem and Invoke.
+The catalog switcher exposes a tab list so assistive technology can change
+panes through the selected tab state.
 
 The Music Mode window owner supplies the panel height to the controls and
 artwork during resize. Windows settles it after the sizing loop, and

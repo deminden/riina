@@ -1,9 +1,10 @@
-use super::{flush, player};
-use i_slint_backend_testing::ElementHandle;
+use super::{element_with_role, flush, player};
 use i_slint_backend_testing::testing_backend::mock_elapsed_time;
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use riina_ui::{
-    CatalogRow, PlayerCatalogState, PlayerMusicModeState, PlayerSidebarActions, PlayerSidebarState,
-    PlayerWindow, PlaylistDropHover, PlaylistDropViewport, PlaylistInteraction,
+    CatalogRow, CatalogSelection, PlayerCatalogState, PlayerMenuActions, PlayerMusicModeState,
+    PlayerSidebarActions, PlayerSidebarState, PlayerWindow, PlaylistDropHover,
+    PlaylistDropViewport, PlaylistInteraction,
 };
 use slint::{
     ComponentHandle, LogicalPosition, Model, ModelRc, SharedString, VecModel,
@@ -28,6 +29,64 @@ fn sidebar_playlist_drag_scrolls_and_tracks_a_stationary_pointer_until_release()
 #[test]
 fn music_mode_playlist_drag_scrolls_and_tracks_a_stationary_pointer_until_release() {
     exercise_drag(true);
+}
+
+#[test]
+fn sidebar_playlist_accessibility_can_select_without_playing_and_invoke_play() {
+    exercise_accessible_playlist(false);
+}
+
+#[test]
+fn music_mode_playlist_accessibility_can_select_without_playing_and_invoke_play() {
+    exercise_accessible_playlist(true);
+}
+
+fn exercise_accessible_playlist(music_mode: bool) {
+    let (app, rows) = playlist_player(music_mode);
+    let actions = app.global::<PlayerSidebarActions>();
+    let playback = Rc::new(RefCell::new(Vec::new()));
+    let recorded = playback.clone();
+    app.global::<PlayerMenuActions>()
+        .on_select_item(move |kind, token| {
+            recorded.borrow_mut().push((kind, token));
+        });
+    let updated = rows.clone();
+    actions.on_select_playlist_row(move |index, extend, range| {
+        assert_eq!(index, 1);
+        assert!(!range);
+        let Some(mut row) = updated.row_data(index as usize) else {
+            return ModelRc::default();
+        };
+        assert_eq!(extend, row.selected);
+        row.selected = !row.selected;
+        let selection = if row.selected {
+            vec![row.token.clone()]
+        } else {
+            Vec::new()
+        };
+        updated.set_row_data(index as usize, row);
+        ModelRc::new(VecModel::from(selection))
+    });
+    let select = || {
+        element_with_role(&app, "Playlist clip 1", AccessibleRole::ListItem)
+            .invoke_accessible_default_action();
+        flush();
+    };
+    select();
+    assert!(rows.row_data(1).is_some_and(|row| row.selected));
+    select();
+    assert!(rows.row_data(1).is_some_and(|row| !row.selected));
+    assert!(playback.borrow().is_empty());
+
+    element_with_role(&app, "Play Playlist clip 1", AccessibleRole::Button)
+        .invoke_accessible_default_action();
+    flush();
+    assert_eq!(playback.take(), [(CatalogSelection::Playlist, "1".into())]);
+    assert_eq!(
+        app.global::<PlaylistInteraction>()
+            .get_focused_playlist_token(),
+        "1"
+    );
 }
 
 #[test]

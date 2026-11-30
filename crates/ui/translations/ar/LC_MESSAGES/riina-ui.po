@@ -206,6 +206,9 @@ msgstr "كلمة المرور"
 msgid "Play"
 msgstr "تشغيل"
 
+msgid "Play {0}"
+msgstr "تشغيل {0}"
+
 msgid "Play in New Window"
 msgstr "تشغيل في نافذة جديدة"
 

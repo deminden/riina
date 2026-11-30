@@ -1,4 +1,5 @@
 import { CatalogLabel } from "player-tooltip.slint";
+import { CatalogPlayAction } from "catalog-play-action.slint";
 import { CatalogRow, CatalogSelection } from "catalog-row.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
@@ -89,15 +90,23 @@ export component ChapterRows inherits FocusScope {
         border-width: root.focus-index == self.index && root.has-focus ? 1px : 0px;
         border-color: PlayerAppearance.interactive-accent-color;
         border-radius: 3px;
-        accessible-role: button;
+        accessible-role: list-item;
         accessible-label: self.chapter.label;
         accessible-description: self.chapter.detail;
         accessible-item-index: self.index;
         accessible-item-selectable: true;
         accessible-item-selected: cursor-here;
         accessible-action-default => {
-            root.activate(self.index);
+            if row.cursor-here { PlayerSidebarState.chapter-cursor = -1; }
+            else { root.select(row.index); }
             root.focus();
+        }
+        CatalogPlayAction {
+            width: parent.width;
+            height: parent.height;
+            title: row.chapter.label;
+            description: row.chapter.detail;
+            play => { root.activate(row.index); root.focus(); }
         }
         if row.chapter.selected : Image {
             x: 8px; y: 8px; width: 12px; height: 12px;

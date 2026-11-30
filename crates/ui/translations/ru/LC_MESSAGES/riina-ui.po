@@ -206,6 +206,9 @@ msgstr "Пароль"
 msgid "Play"
 msgstr "Воспроизвести"
 
+msgid "Play {0}"
+msgstr "Воспроизвести {0}"
+
 msgid "Play in New Window"
 msgstr "Воспроизвести в новом окне"
 

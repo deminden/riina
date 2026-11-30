@@ -1,5 +1,5 @@
 //! Real player widgets on Slint's headless backend; native focus is checked separately.
-use i_slint_backend_testing::ElementHandle;
+use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use riina_app::automatic_music_mode;
 use riina_ui::*;
 use slint::{
@@ -544,16 +544,18 @@ fn connect_settings_tabs(app: &PlayerWindow) {
         });
 }
 
+fn button(app: &PlayerWindow, label: &str) -> ElementHandle {
+    element_with_role(app, label, AccessibleRole::Button)
+}
+
 #[expect(
     clippy::panic,
-    reason = "A missing button must fail the widget test with its label"
+    reason = "A missing control must fail the widget test with its label and role"
 )]
-fn button(app: &PlayerWindow, label: &str) -> ElementHandle {
+fn element_with_role(app: &PlayerWindow, label: &str, role: AccessibleRole) -> ElementHandle {
     ElementHandle::find_by_accessible_label(app, label)
-        .find(|element| {
-            element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
-        })
-        .unwrap_or_else(|| panic!("Missing button: {label}"))
+        .find(|element| element.accessible_role() == Some(role))
+        .unwrap_or_else(|| panic!("Missing {role:?}: {label}"))
 }
 
 #[test]

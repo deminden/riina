@@ -1,4 +1,5 @@
 import { CatalogLabel } from "player-tooltip.slint";
+import { CatalogPlayAction } from "catalog-play-action.slint";
 import { Theme } from "theme.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
 import { CatalogRow } from "catalog-row.slint";
@@ -45,7 +46,13 @@ export component CatalogSidebarRow inherits Rectangle {
     }
     accessible-action-default => {
         row-focus.focus();
-        PlaylistInteraction.select-row(root.index, false, false);
+        PlaylistInteraction.select-row(root.index, root.entry.selected, false);
+    }
+    CatalogPlayAction {
+        width: parent.width;
+        height: parent.height;
+        title: root.entry.label;
+        play => { row-focus.focus(); row-focus.play-row(); }
     }
     if row-focus.has-focus : Rectangle { border-width: 1px; border-color: root.interactive-accent-color; border-radius: 3px; background: transparent; }
     if entry.playing : Rectangle { x: 0; width: 4px; y: 5px; height: parent.height - 10px; background: root.interactive-accent-color; border-radius: 2px; }
@@ -64,8 +71,7 @@ export component CatalogSidebarRow inherits Rectangle {
         double-clicked => {
             if !PlaylistInteraction.playlist-drag-active {
                 row-input.cancel-drag();
-                root.select-row(entry.token);
-                PlaylistInteraction.clear-selection();
+                row-focus.play-row();
             }
         }
     }

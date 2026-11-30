@@ -1,4 +1,5 @@
 import { CatalogLabel } from "player-tooltip.slint";
+import { CatalogPlayAction } from "catalog-play-action.slint";
 import { Theme } from "theme.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
 import { PlaylistBlankMenuArea, PlaylistContextMenu } from "playlist-context-menu.slint";
@@ -53,7 +54,13 @@ export component MusicModePlaylist inherits Rectangle {
                 accessible-item-selected: row-item.entry.selected;
                 accessible-action-default => {
                     music-row-focus.focus();
-                    PlaylistInteraction.select-row(slot.index, false, false);
+                    PlaylistInteraction.select-row(slot.index, row-item.entry.selected, false);
+                }
+                CatalogPlayAction {
+                    width: parent.width;
+                    height: parent.height;
+                    title: row-item.entry.label;
+                    play => { music-row-focus.focus(); music-row-focus.play-row(); }
                 }
                 background: row-item.entry.selected
                     ? Theme.music-mode-playlist-selection(root.dark-theme) :
@@ -89,7 +96,7 @@ export component MusicModePlaylist inherits Rectangle {
                     double-clicked => {
                         if !PlaylistInteraction.playlist-drag-active {
                             music-row-touch.cancel-drag();
-                            root.play-row(row-item.entry.token);
+                            music-row-focus.play-row();
                         }
                     }
                     open-menu(x, y) => { music-row-menu.open-at(x, y); }

@@ -64,7 +64,7 @@ fn exercise_chapter_rows(music_mode: bool) -> Result<(), slint::PlatformError> {
     };
     let row = |name| {
         ElementHandle::find_by_accessible_label(&app, name)
-            .find(|element| element.accessible_role() == Some(AccessibleRole::Button))
+            .find(|element| element.accessible_role() == Some(AccessibleRole::ListItem))
     };
     update(&app, None, &chapters);
     flush();
@@ -74,6 +74,26 @@ fn exercise_chapter_rows(music_mode: bool) -> Result<(), slint::PlatformError> {
         .invoke_accessible_default_action();
     flush();
     assert!(sidebar.get_chapter_rows_focused());
+    assert_eq!(sidebar.get_chapter_cursor(), 0);
+    assert_eq!(
+        row("Test chapter 0").unwrap().accessible_item_selected(),
+        Some(true)
+    );
+    assert!(actions.borrow().is_empty());
+    row("Test chapter 0")
+        .unwrap()
+        .invoke_accessible_default_action();
+    flush();
+    assert_eq!(
+        row("Test chapter 0").unwrap().accessible_item_selected(),
+        Some(false)
+    );
+    assert!(actions.borrow().is_empty());
+    ElementHandle::find_by_accessible_label(&app, "Play Test chapter 0")
+        .find(|element| element.accessible_role() == Some(AccessibleRole::Button))
+        .unwrap()
+        .invoke_accessible_default_action();
+    flush();
     assert_eq!(sidebar.get_chapter_cursor(), -1);
     assert_eq!(actions.take().len(), 1);
     press(Key::End.into());

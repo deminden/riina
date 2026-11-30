@@ -8907,3 +8907,25 @@ uncommitted draft, and a second `=` stayed in the value. Literal paste into
 Value saved when focus moved. Escape discarded an incomplete paste into Key.
 Playback stayed paused and the process exited normally. Native AppKit Edit
 menu interaction and native Windows clipboard input remain unverified.
+
+### Playlist and chapter accessibility (2026-11-30)
+
+The Windows workspace gate, standalone player and Settings pixel tests, and all
+91 native playback tests passed with the existing engine. Headless regressions
+exercise row selection and separate Play actions in the main sidebar and Music
+Mode, including a virtualized 2,048-chapter list. The locked Linux x64 application
+built, and Apple Silicon application and test targets passed strict cross-Clippy.
+
+On a private Windows desktop, UI Automation selected and deselected chapters
+without seeking in both player views. Invoking Play sought to the requested
+chapter, resumed playback and cleared selection. Both catalog tabs exposed
+the TabItem role. Play opened either playlist entry in the main sidebar.
+In Music Mode, selection left the paused playlist position unchanged, and
+Play loaded the requested item. The player closed normally.
+
+On isolated Linux X11 and native Wayland with XWayland disabled, AT-SPI
+selected and deselected chapters and playlist entries without changing
+playback in the main sidebar and Music Mode. Their Play buttons sought and
+loaded the requested media. The Wayland test opened the main sidebar from the
+controller toolbar. The verified sessions closed normally. VoiceOver remains
+unverified.

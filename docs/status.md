@@ -137,6 +137,8 @@ Implementation does not imply every state or platform is verified.
   Chapter rows show the time range and build controls for the visible rows.
   Navigation moves the selection. Activation seeks once, clears the selection
   and keeps keyboard focus on the same chapter.
+  Screen readers can select playlist and chapter rows independently of playback
+  and invoke Play directly in either the main sidebar or Music Mode.
   Resize the compact window to reveal or hide the panel. It stays open
   with at least 200 points of space below the controls and artwork, and
   keeps the dragged height at or above that threshold. Explicit panel and
