@@ -8,7 +8,8 @@ use std::time::Duration;
 use windows::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{
-        GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, MonitorFromWindow,
+        GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO,
+        MonitorFromPoint, MonitorFromWindow,
     },
     UI::WindowsAndMessaging::{
         GetWindowRect, IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE,
@@ -66,6 +67,16 @@ pub(crate) fn work_area_near_point(
 ) -> Option<riina_core::window_resize::ScreenRect> {
     // SAFETY: coordinates came from a live top-level window in this desktop session.
     let monitor = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST) };
+    work_area_for_monitor(monitor)
+}
+
+/// A point from a previous desktop arrangement cannot select a nearby display.
+pub(crate) fn work_area_containing_point(
+    x: i32,
+    y: i32,
+) -> Option<riina_core::window_resize::ScreenRect> {
+    // SAFETY: MonitorFromPoint accepts any signed screen coordinates.
+    let monitor = unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONULL) };
     work_area_for_monitor(monitor)
 }
 
@@ -274,7 +285,16 @@ fn place_child(child: &winit::window::Window, owner: Option<HWND>, sizing: Frame
     } else {
         None
     };
-    let bounds = preferred_work_area(owner_work_area, primary_work_area(child));
+    let fallback = if matches!(sizing, FrameSizing::Video) {
+        crate::platform::player_screen::saved_origin()
+            .and_then(|(x, y)| work_area_containing_point(x, y))
+    } else {
+        None
+    };
+    let bounds = preferred_work_area(
+        owner_work_area,
+        fallback.or_else(|| primary_work_area(child)),
+    );
     let Some(bounds) = bounds else { return false };
     let width = child_rect.right.saturating_sub(child_rect.left).max(0) as u32;
     let height = child_rect.bottom.saturating_sub(child_rect.top).max(0) as u32;

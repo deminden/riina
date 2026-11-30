@@ -663,6 +663,10 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 - **Settings window placement:** Settings restores its last normal size and
   reachable position from the profile. Wayland restores the size and leaves
   placement to the compositor.
+- **Startup player display:** the profile remembers the screen of the last
+  closed normal player. Fresh playback can use that display when it is
+  still connected and applies the current startup sizing there.
+  Windows native launches with an owner use that owner's display.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

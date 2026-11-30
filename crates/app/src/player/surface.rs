@@ -13,8 +13,7 @@ impl PlayerDisplay {
         if let Some(welcome) = self.welcome.as_ref().and_then(slint::Weak::upgrade)
             && welcome.window().is_visible()
         {
-            crate::platform::set_native_video_host_visible(self.host.as_ref(), true);
-            crate::platform::show_window(app)?;
+            show_initial_playback(app, self.host.as_ref())?;
             welcome.hide()?;
         }
         Ok(())
@@ -41,13 +40,35 @@ impl PlayerDisplay {
     }
 
     pub(super) fn show_playback(&self, app: &PlayerWindow) -> Result<(), slint::PlatformError> {
-        crate::platform::set_native_video_host_visible(self.host.as_ref(), true);
-        if let Err(error) = crate::platform::show_window(app) {
-            crate::platform::set_native_video_host_visible(self.host.as_ref(), false);
-            return Err(error);
-        }
-        Ok(())
+        show_frame(app, self.host.as_ref())
     }
+}
+
+pub(super) fn show_initial_playback(
+    app: &PlayerWindow,
+    host: Option<&slint::Weak<NativeVideoHost>>,
+) -> Result<(), slint::PlatformError> {
+    show_frame(app, host)?;
+    if host.is_none() {
+        crate::platform::center_player_window(
+            app,
+            app.global::<riina_ui::PlayerPreferences>()
+                .get_initial_window_position_enabled(),
+        );
+    }
+    Ok(())
+}
+
+fn show_frame(
+    app: &PlayerWindow,
+    host: Option<&slint::Weak<NativeVideoHost>>,
+) -> Result<(), slint::PlatformError> {
+    crate::platform::set_native_video_host_visible(host, true);
+    if let Err(error) = crate::platform::show_window(app) {
+        crate::platform::set_native_video_host_visible(host, false);
+        return Err(error);
+    }
+    Ok(())
 }
 
 pub(crate) fn is_parked(app: &PlayerWindow) -> bool {

@@ -36,6 +36,7 @@ enum PlayerClose {
 
 impl ManagedPlayer {
     fn hide_windows(&self) {
+        crate::platform::player_screen::remember(&self.app, self.app.window());
         self.app.set_player_manager_ready(false);
         self.app.invoke_window_will_close();
         self.app
@@ -255,9 +256,10 @@ impl PlayerManager {
         let state = Rc::downgrade(&self.state);
         let closing_player = app.as_weak();
         app.global::<PlayerMenuActions>().on_close_player(move || {
-            let was_visible = closing_player
-                .upgrade()
-                .is_some_and(|app| app.window().is_visible());
+            let was_visible = closing_player.upgrade().is_some_and(|app| {
+                crate::platform::player_screen::remember(&app, app.window());
+                app.window().is_visible()
+            });
             schedule_close(state.clone(), id, PlayerClose::Player { was_visible });
         });
         let state = Rc::downgrade(&self.state);

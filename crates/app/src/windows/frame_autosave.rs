@@ -20,7 +20,17 @@ pub(crate) fn show_welcome(
     let path = crate::platform::preferences_path()
         .ok()
         .map(|path| path.with_file_name("welcome-frame.json"));
-    show(window, Some(owner), path, Restore::Position)
+    let frame = path.map(Placement::shared).and_then(|state| state.latest());
+    crate::platform::show_window(window)?;
+    auxiliary_frame::place_then(window, frame, Some(owner), Restore::Position, |_| ());
+    Ok(())
+}
+
+pub(crate) fn welcome_observer(
+    preferences: &Path,
+) -> impl Fn(&slint::Window, &WindowEvent) + 'static {
+    let placement = Placement::shared(preferences.with_file_name("welcome-frame.json"));
+    move |window, event| placement.handle_event(window, event, Restore::Position)
 }
 
 pub(crate) fn show_settings(
@@ -28,30 +38,22 @@ pub(crate) fn show_settings(
     owner: Option<&PlayerWindow>,
     preferences: &Path,
 ) -> Result<(), slint::PlatformError> {
-    show(
-        window,
-        owner,
-        Some(preferences.with_file_name("settings-frame.json")),
-        Restore::Bounds,
-    )
-}
-
-fn show(
-    window: &(impl ComponentHandle + 'static),
-    owner: Option<&PlayerWindow>,
-    path: Option<PathBuf>,
-    restore: Restore,
-) -> Result<(), slint::PlatformError> {
     let was_visible = window.window().is_visible();
     crate::platform::show_window(window)?;
     if !was_visible {
-        let placement = path.map(Placement::shared);
-        let frame = placement.as_ref().and_then(|state| state.latest());
-        auxiliary_frame::place_then(window, frame, owner, restore, move |window| {
-            if let Some(placement) = placement {
-                placement.observe(window.window(), restore);
-            }
-        });
+        let placement = Placement::shared(preferences.with_file_name("settings-frame.json"));
+        auxiliary_frame::place_then(
+            window,
+            placement.latest(),
+            owner,
+            Restore::Bounds,
+            move |window| {
+                window.window().on_winit_window_event(move |window, event| {
+                    placement.handle_event(window, event, Restore::Bounds);
+                    EventResult::Propagate
+                });
+            },
+        );
     }
     Ok(())
 }
@@ -91,18 +93,20 @@ impl Placement {
         self.pending.get().or(self.saved.get())
     }
 
-    fn observe(self: Rc<Self>, window: &slint::Window, restore: Restore) {
-        window.on_winit_window_event(move |window, event| {
-            match event {
-                WindowEvent::Moved(_) if window.is_visible() => self.sample(window, restore),
-                WindowEvent::Resized(_) if restore == Restore::Bounds && window.is_visible() => {
-                    self.sample(window, restore);
-                }
-                WindowEvent::CloseRequested => self.save_pending(),
-                _ => {}
+    fn handle_event(
+        self: &Rc<Self>,
+        window: &slint::Window,
+        event: &WindowEvent,
+        restore: Restore,
+    ) {
+        match event {
+            WindowEvent::Moved(_) if window.is_visible() => self.sample(window, restore),
+            WindowEvent::Resized(_) if restore == Restore::Bounds && window.is_visible() => {
+                self.sample(window, restore);
             }
-            EventResult::Propagate
-        });
+            WindowEvent::CloseRequested => self.save_pending(),
+            _ => {}
+        }
     }
 
     fn sample(self: &Rc<Self>, window: &slint::Window, restore: Restore) {

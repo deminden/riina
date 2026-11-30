@@ -16,7 +16,7 @@ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 pub(super) fn center_host_in_work_area(
     window: &winit::window::Window,
-    owner_center: Option<(i32, i32)>,
+    startup_display: Option<(i32, i32)>,
 ) {
     // Startup media may enter fullscreen before the delayed placement runs.
     // Work-area clamping must never shrink a fullscreen or maximized surface.
@@ -37,9 +37,10 @@ pub(super) fn center_host_in_work_area(
     }
     // Fit oversized initial frames inside the taskbar-free area before
     // centering. A position-only center clamps an overheight window to (0, 0).
-    let work_area = owner_center
-        .and_then(|(x, y)| super::super::window_position::work_area_near_point(x, y))
-        .or_else(|| super::super::window_position::primary_work_area(window));
+    let work_area = startup_display
+        .and_then(|(x, y)| super::super::window_position::work_area_containing_point(x, y))
+        .or_else(|| super::super::window_position::primary_work_area(window))
+        .or_else(|| super::super::window_position::work_area(window));
     let Some(work_area) = work_area else {
         return;
     };

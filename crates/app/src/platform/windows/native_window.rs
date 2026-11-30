@@ -104,6 +104,7 @@ impl NativePlayer {
             owner_center,
             loaded,
         } = launch;
+        let startup_display = owner_center.or_else(crate::platform::player_screen::saved_origin);
         let action_after_launch = loaded.preferences.action_after_launch;
         let supplied_media_argument = media.requests_playback();
         let managed_ticket = media.managed.clone();
@@ -141,7 +142,7 @@ impl NativePlayer {
                 // the upper-left corner. Correct it as soon as the native frame is
                 // realized so the user never sees the temporary location while the
                 // player and playback session are still being initialized.
-                center_host_in_work_area(&window, owner_center);
+                center_host_in_work_area(&window, startup_display);
                 window.set_min_inner_size(Some(winit::dpi::LogicalSize::new(285.0, 120.0)));
                 material_watch::install(&host, &window, &startup_material_policy_timer);
                 let presentation = super::NativePresentation::new(window, host.as_weak())
@@ -165,7 +166,7 @@ impl NativePlayer {
                     &startup_overlay_hidden,
                     &startup_visibility_monitor,
                 );
-                placement.watch_initial_media(&host, &app, owner_center);
+                placement.watch_initial_media(&host, &app, startup_display);
                 music_mode::install(&host, &app, &startup_menu_lifecycle);
                 restore_recreated_chrome(&host, &app)?;
                 let welcome = (managed_ticket.is_none()
@@ -219,7 +220,7 @@ impl NativePlayer {
                 // The native host otherwise keeps Winit's default placement until
                 // playback loads. That leaves idle launches and cancelled open
                 // dialogs stranded at the OS-selected (often top-left) position.
-                placement.schedule(host.as_weak(), app.as_weak(), owner_center);
+                placement.schedule(host.as_weak(), app.as_weak(), startup_display);
                 if welcome.is_none()
                     && managed_ticket.is_none()
                     && action_after_launch.open_file_panel(supplied_media_argument)
@@ -253,7 +254,7 @@ impl NativePlayer {
             }
         })?;
         *self.startup_task.borrow_mut() = Some(startup);
-        self.install_event_filter(owner_center);
+        self.install_event_filter(startup_display);
         Ok(())
     }
 
@@ -296,6 +297,7 @@ impl NativePlayer {
         drop(self.menu_lifecycle.borrow_mut().take());
         let app = self.chrome.borrow_mut().take();
         if let Some(app) = &app {
+            crate::platform::player_screen::remember(app, self.host.window());
             app.set_player_manager_ready(false);
         }
         close(&self.session, &self.pip_controller, app.as_ref());

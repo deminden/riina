@@ -4,6 +4,7 @@ pub(super) mod recent;
 use super::{help_menu_url, recent_activity::RecentActivity, startup::SessionRecents};
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow, media_open, platform,
+    player::surface::show_initial_playback,
     ui_dialogs::{self, Purpose},
 };
 use riina_core::{Command, sync::lock};
@@ -203,9 +204,7 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
                 }
                 match result {
                     Ok(drop) => {
-                        platform::set_native_video_host_visible(host.as_ref(), true);
-                        if let Err(error) = platform::show_window(&app) {
-                            platform::set_native_video_host_visible(host.as_ref(), false);
+                        if let Err(error) = show_initial_playback(&app, host.as_ref()) {
                             welcome.set_drop_error(error.to_string().into());
                             return;
                         }
@@ -237,7 +236,9 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
         )
     };
     let (_, file_drop) = platform::batched_file_drops(|_| (), move |(), paths| open(paths));
+    let placement = crate::windows::frame_autosave::welcome_observer(context.prefs_path);
     window.window().on_winit_window_event(move |window, event| {
+        placement(window, event);
         native_drop.attach(window);
         file_drop(window, event);
         EventResult::Propagate
@@ -344,12 +345,11 @@ fn install_url_open(app: &PlayerWindow, context: &Context<'_>, pending: &Welcome
     context
         .open_url
         .connect(app, context.welcome, move |app, stream| {
-            if !app.window().is_visible() {
-                platform::set_native_video_host_visible(open_host.as_ref(), true);
-                if let Err(error) = platform::show_window(app) {
-                    app.set_status(error.to_string().into());
-                    return;
-                }
+            if !app.window().is_visible()
+                && let Err(error) = show_initial_playback(app, open_host.as_ref())
+            {
+                app.set_status(error.to_string().into());
+                return;
             }
             let generation = app.get_media_request_generation();
             submit_welcome_open(
@@ -403,8 +403,7 @@ fn install_welcome_recent(
                 .is_some_and(|welcome| welcome.window().is_visible());
             if from_welcome {
                 media_open::invalidate(&app);
-                platform::set_native_video_host_visible(recent_host.as_ref(), true);
-                if let Err(error) = platform::show_window(&app) {
+                if let Err(error) = show_initial_playback(&app, recent_host.as_ref()) {
                     app.set_status(error.to_string().into());
                     return;
                 }

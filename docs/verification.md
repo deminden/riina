@@ -9776,3 +9776,40 @@ The Windows source gate, software-rendered visual tests and all 95
 native engine tests passed with the existing engine. Locked Windows
 and Linux builds and strict Linux and Apple Silicon application
 checks passed. Native macOS placement remains open.
+
+### Remembering the main player's display (2026-11-30)
+
+The pinned main player records its frame at close. A later startup
+uses the recorded origin to choose a connected display and computes
+new bounds from the current sizing settings. Riina records the
+normal main player's origin and uses it for default placement.
+An explicit owner supplies the screen for a Windows native child.
+Wayland retains compositor placement.
+[Pinned close-time frame write](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L1429-L1444) [Pinned screen selection](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2431-L2454)
+
+The display-selection test covers a negative-coordinate second
+display, the shared display edge and a disconnected coordinate.
+Welcome's file-drop and placement callbacks share one native event
+handler so both remain active on the same window.
+
+On X11 with Openbox, moving Welcome saved its position. A subsequent
+drop on the same window took an external Xdnd file offer and opened
+the expected clip paused. Closing the main player wrote its origin.
+On Wayland with Sway, a GTK file drop on Welcome opened the expected
+clip paused. Closing playback left the player-display record absent
+because the compositor owns placement.
+
+On a private Windows desktop, closing the moved main player saved its
+actual origin. The next launch centered on the remembered display, and
+an out-of-bounds saved origin fell back to the original display center.
+The startup frame size varied across launches of the same clip.
+The Welcome position and off-screen fallback also passed after the
+event-handler change. Each Windows test process exited normally.
+The monitor-selection unit test covers multiple display bounds.
+Live switching between physical displays and native macOS placement
+remain unverified.
+
+The Windows source gate, software-rendered visual tests and all 95
+native engine tests passed with the existing engine. Locked Windows
+and Linux application builds and strict Linux and Apple Silicon
+application checks passed.

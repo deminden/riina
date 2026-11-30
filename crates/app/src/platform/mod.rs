@@ -65,6 +65,7 @@ pub(crate) mod text_edit;
 pub(crate) mod text_recognition;
 pub(crate) mod update_installer;
 pub(crate) use shared_video::SharedVideoExtras;
+pub(crate) mod player_screen;
 pub(crate) mod system_media_session;
 pub(crate) mod transition_cover;
 pub(crate) mod window_document;
@@ -648,8 +649,7 @@ pub(crate) fn center_auxiliary_window(
     let _ = (window, owner);
 }
 
-/// Center a top-level player window on Windows unless the user configured an
-/// initial position. Other platforms keep their native window-placement policy.
+/// Place a new player on the remembered display when it is still connected.
 pub(crate) fn center_player_window(
     window: &(impl slint::ComponentHandle + 'static),
     initial_position_configured: bool,
@@ -659,7 +659,9 @@ pub(crate) fn center_player_window(
         windows::window_position::center_window(window);
     }
     #[cfg(not(target_os = "windows"))]
-    let _ = (window, initial_position_configured);
+    if !initial_position_configured {
+        player_screen::prefer_saved_display(window);
+    }
 }
 
 /// Center a player opened from another player on the display that owns it.
