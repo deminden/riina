@@ -21,11 +21,14 @@ component QuickSettingsTab inherits FocusScope {
     // selected Video; size the labeled segment from the rendered label width.
     width: selected && show-label ? selected-tab-label-measure.preferred-width + 37px : 36px;
     height: 28px;
-    accessible-role: button;
+    accessible-role: tab;
     accessible-label: label;
     accessible-item-selectable: true;
     accessible-item-selected: selected;
-    accessible-action-default => { activated(); }
+    accessible-action-default => {
+        root.focus();
+        root.activated();
+    }
     Rectangle {
         border-radius: 14px;
         background: root.selected ? root.accent-color :
@@ -84,6 +87,8 @@ export component QuickSettingsTabs inherits Rectangle {
     callback chosen(int);
     width: tabs.preferred-width; height: 34px; border-radius: 17px;
     background: Theme.sidebar-tab-strip(root.dark-theme);
+    accessible-role: tab-list;
+    accessible-label: @tr("Quick Settings");
     function choose(index: int) {
         // Clamp at the ends without leaking an arrow into playback seeking.
         if index <= 0 { layout-tab.focus(); root.chosen(5); }

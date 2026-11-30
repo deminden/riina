@@ -548,6 +548,10 @@ fn button(app: &PlayerWindow, label: &str) -> ElementHandle {
     element_with_role(app, label, AccessibleRole::Button)
 }
 
+fn tab(app: &PlayerWindow, label: &str) -> ElementHandle {
+    element_with_role(app, label, AccessibleRole::Tab)
+}
+
 #[expect(
     clippy::panic,
     reason = "A missing control must fail the widget test with its label and role"
@@ -569,7 +573,13 @@ fn category_arrows_home_end_keep_focus_and_do_not_reach_playback() {
             received.set(received.get() + 1);
             false
         });
-    focus(&app, &button(&app, "Audio"));
+    tab(&app, "Video").invoke_accessible_default_action();
+    flush();
+    assert_eq!(app.global::<PlayerSidebarState>().get_sidebar(), 6);
+    assert_eq!(tab(&app, "Video").accessible_item_selected(), Some(true));
+    assert_eq!(tab(&app, "Audio").accessible_item_selected(), Some(false));
+    key(&app, Key::RightArrow);
+    assert_eq!(app.global::<PlayerSidebarState>().get_sidebar(), 1);
     for (pressed, pane, label) in [
         (Key::LeftArrow, 6, "Video"),
         (Key::LeftArrow, 5, "Layout"),
@@ -585,7 +595,7 @@ fn category_arrows_home_end_keep_focus_and_do_not_reach_playback() {
             app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
             pane
         );
-        assert_eq!(button(&app, label).accessible_item_selected(), Some(true));
+        assert_eq!(tab(&app, label).accessible_item_selected(), Some(true));
     }
     key(&app, " ");
     assert_eq!(
@@ -606,7 +616,7 @@ fn tab_leaves_the_category_group_for_the_page_in_one_step() {
             assert_eq!(pane, 1);
             count.set(count.get() + 1);
         });
-    focus(&app, &button(&app, "Audio"));
+    focus(&app, &tab(&app, "Audio"));
     key(&app, Key::Tab);
     key(&app, Key::Return);
     assert_eq!(
@@ -646,7 +656,7 @@ fn layout_theme_uses_one_keyboard_stop_and_owns_unmodified_navigation() {
             received.set(received.get() + 1);
             false
         });
-    focus(&app, &button(&app, "Layout"));
+    focus(&app, &tab(&app, "Layout"));
     key(&app, Key::Tab);
     playback_keys.set(0);
     for (pressed, expected) in [
@@ -705,7 +715,7 @@ fn layout_tab_reveals_lower_switches_in_both_narrow_sidebar_positions() {
                 .next()
                 .is_none_or(|row| row.absolute_position().y > 310.0)
         );
-        focus(&app, &button(&app, "Layout"));
+        focus(&app, &tab(&app, "Layout"));
         // The leading header places its Close button after the categories.
         for _ in 0..(13 + usize::from(leading)) {
             key(&app, Key::Tab);
@@ -750,7 +760,7 @@ fn narrow_category_buttons_remain_inside_both_sidebar_headers() {
                 let close_x = close.absolute_position().x;
                 let close_right = close_x + close.size().width;
                 for label in ["Layout", "Video", "Audio", "Subtitles"] {
-                    let tab = button(&app, label);
+                    let tab = tab(&app, label);
                     let pos = tab.absolute_position();
                     let size = tab.size();
                     assert!(size.width >= 28.0 && size.height >= 24.0);
@@ -763,7 +773,7 @@ fn narrow_category_buttons_remain_inside_both_sidebar_headers() {
                         "Category overlaps close control"
                     );
                 }
-                focus(&app, &button(&app, "Audio"));
+                focus(&app, &tab(&app, "Audio"));
                 key(&app, Key::End);
                 assert_eq!(
                     if leading {
@@ -842,7 +852,7 @@ fn menu_return_clears_a_consumed_alt_release_before_category_navigation() {
                 .push((text.to_string(), control, alt, shift, meta));
             true
         });
-    focus(&app, &button(&app, "Audio"));
+    focus(&app, &tab(&app, "Audio"));
     app.window().dispatch_event(WindowEvent::KeyPressed {
         text: Key::Alt.into(),
     });

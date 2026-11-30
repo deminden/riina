@@ -44,7 +44,7 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
         });
     flush();
 
-    focus(&app, &button(&app, "Video"));
+    focus(&app, &tab(&app, "Video"));
     key(&app, Key::Tab);
     playback_keys.set(0);
     // Engine observations can lag a keyboard repeat without stalling traversal.
@@ -106,7 +106,7 @@ fn wheel_scrolls_the_aspect_rail_over_the_custom_field_and_the_presets() {
     actions.on_set_video_aspect(|value| panic!("Wheel unexpectedly selected {value}"));
     flush();
 
-    focus(&app, &button(&app, "Video"));
+    focus(&app, &tab(&app, "Video"));
     key(&app, Key::Tab);
     key(&app, Key::Tab);
     let custom = field(&app, "Custom aspect ratio");
@@ -210,7 +210,7 @@ fn subtitle_size_menu_commits_once_and_keeps_engine_owned_values() {
     assert_eq!(outline_width.accessible_value().as_deref(), Some("0.75"));
 
     app.window().set_size(LogicalSize::new(285.0, 310.0));
-    focus(&app, &button(&app, "Subtitles"));
+    focus(&app, &tab(&app, "Subtitles"));
     key(&app, Key::Tab);
     outline_width.invoke_accessible_default_action();
     flush();

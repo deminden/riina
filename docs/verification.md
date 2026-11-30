@@ -8970,3 +8970,23 @@ Both test processes closed normally.
 The locked Linux x64 application built. Apple Silicon application and
 test targets passed strict cross-Clippy. Native AppKit interaction
 remains open.
+
+### Accessible Quick Settings tabs and subtitle position (2026-11-30)
+
+The Windows workspace gate, including the player and Settings pixel
+regression, and all 91 native playback tests passed with the existing
+engine. The Quick Settings tests cover the four categories' selected tab
+state and keyboard focus, including Russian and Arabic labels. They also
+hold engine replies while checking repeated position steps, reversals and
+the 0–100 slider bounds. Switching subtitle lanes during a drag stops
+further edits from that gesture.
+
+Windows UI Automation and Linux X11 AT-SPI selected all four categories and
+both subtitle timing tabs in a paused player. Each platform's slider range
+action edited only the active subtitle position. Returning to the primary
+lane showed its previous value. Both attached subtitle tracks, playback
+pause and the playhead stayed in place. Both players closed normally.
+
+The locked Linux x64 application built. Apple Silicon application and test
+targets passed strict cross-Clippy. Wayland interaction and native
+VoiceOver remain unverified for this change.

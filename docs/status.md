@@ -384,16 +384,18 @@ Implementation does not imply every state or platform is verified.
 - **Force dedicated GPU:** Video Settings can prefer the highest-performance
   Windows adapter for native D3D11 video after restart. The setting is off by
   default. An explicit D3D11 adapter or software renderer choice takes priority.
-- **Quick Settings focus:** Audio, Video and both subtitle selectors keep the
+- **Quick Settings focus:** Screen readers can select categories and
+  subtitle timing lanes as tabs. Audio, Video and both subtitle selectors keep the
   focused track by its engine ID when the list changes. Its former position
   supplies the nearest available row when a track disappears. Speed, delay,
   subtitle-scale and video equalizer resets return focus to their sliders.
   File and search actions can reveal their controls during a pane switch,
   and modified keys reach the player.
-  Audio and subtitle delay, speed, subtitle scale and the five video equalizer
-  sliders retain rapid steps while earlier playback updates arrive, including
-  when the step direction reverses. Speed, scale and equalizer steps immediately
-  after reset start at the reset value.
+  Audio and subtitle delay, speed, subtitle scale and position, and the five
+  video equalizer sliders retain rapid steps while earlier playback updates
+  arrive, including when the step direction reverses. Switching subtitle lanes
+  ends any position drag. Speed, scale and equalizer steps immediately after
+  reset start at the reset value.
 - **Playback speed:** The custom field accepts the system's number format and
   retains up to six decimal places. The speed indicator and menus use the
   same regional formatting. The slider rounds up to the next hundredth

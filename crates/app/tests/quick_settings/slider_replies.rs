@@ -72,6 +72,56 @@ fn subtitle_scale_steps_continue_from_reset_before_the_reply_and_rebase_on_exter
 }
 
 #[test]
+fn subtitle_position_steps_follow_the_active_lane_through_delayed_observations() {
+    let app = player(2);
+    let subtitles = app.global::<PlaybackSubtitleState>();
+    subtitles.set_subtitle_position_known(true);
+    subtitles.set_secondary_subtitle_position_known(true);
+    subtitles.set_subtitle_position(60.0);
+    subtitles.set_secondary_subtitle_position(112.0);
+    let edits = Rc::new(RefCell::new(Vec::new()));
+    let recorded = edits.clone();
+    app.global::<PlayerSidebarActions>()
+        .on_set_subtitle_position(move |secondary, value| {
+            recorded.borrow_mut().push((secondary, value))
+        });
+    flush();
+    let primary_position = field(&app, "Subtitle position");
+    focus(&app, &primary_position);
+    mock_elapsed_time(751);
+    flush();
+    edits.borrow_mut().clear();
+
+    key(&app, Key::RightArrow);
+    key(&app, Key::RightArrow);
+    subtitles.set_subtitle_position(61.0);
+    flush();
+    primary_position.invoke_accessible_increment_action();
+    primary_position.invoke_accessible_decrement_action();
+    flush();
+    assert_eq!(
+        edits.take(),
+        [(false, 61.0), (false, 62.0), (false, 63.0), (false, 62.0)]
+    );
+    subtitles.set_subtitle_position(62.0);
+    flush();
+    subtitles.set_subtitle_position(63.0);
+    flush();
+    key(&app, Key::LeftArrow);
+    assert_eq!(edits.take(), [(false, 61.0)]);
+
+    let secondary = tab(&app, "Edit secondary subtitle timing and position");
+    secondary.invoke_accessible_default_action();
+    flush();
+    assert_eq!(secondary.accessible_item_selected(), Some(true));
+    let secondary_position = field(&app, "Secondary subtitle position");
+    secondary_position.invoke_accessible_decrement_action();
+    secondary_position.invoke_accessible_decrement_action();
+    flush();
+    assert_eq!(edits.take(), [(true, 99.0), (true, 98.0)]);
+}
+
+#[test]
 fn all_video_equalizer_resets_keep_steps_with_the_correct_band() {
     let app = player(6);
     let video = app.global::<PlaybackVideoState>();

@@ -233,7 +233,7 @@ fn tab_visits_the_list_once_and_focus_alone_does_not_switch_tracks() {
     let received = browsed.clone();
     app.global::<PlayerMenuActions>()
         .on_browse_files(move |_| received.set(received.get() + 1));
-    focus(&app, &button(&app, "Audio"));
+    focus(&app, &tab(&app, "Audio"));
     key(&app, Key::Tab);
     assert!(selected.borrow().is_empty());
     key(&app, Key::DownArrow);

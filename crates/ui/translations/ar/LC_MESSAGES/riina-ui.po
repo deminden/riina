@@ -2910,6 +2910,9 @@ msgstr "تثبيت شريطي التحكم والعنوان"
 msgid "Edge-to-Edge Video"
 msgstr "عرض الفيديو حتى حواف النافذة"
 
+msgid "Subtitle timing and position"
+msgstr "توقيت الترجمة وموضعها"
+
 msgid "Edit primary subtitle timing and position"
 msgstr "ضبط توقيت الترجمة الأساسية وموضعها"
 

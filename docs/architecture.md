@@ -396,11 +396,12 @@ and Shift-Tab move between controls. Unhandled Control or Command shortcuts
 reach the player. A reset that disappears gives focus to its slider before
 dispatch.
 
-Speed, subtitle text scale and the video equalizer share the pending step
-logic. Their resets focus the slider and seed its next step at the neutral
-value before dispatch. Each control retains its own step units. The speed
-slider allows for the small projection difference between a requested tick
-and the engine's rounded rate.
+Speed, subtitle text scale and position, and the video equalizer share the
+pending step logic. Resets focus the slider and seed its next step at the
+neutral value before dispatch. Changing subtitle lanes cancels the position
+drag and starts the next step from the other lane's observed position.
+Each control retains its own step units. The speed slider allows for the small
+projection difference between a requested tick and the engine's rounded rate.
 
 The app resolves the system's numeric region separately from display language.
 It normalizes localized digits, the decimal separator and grouping before
@@ -412,6 +413,8 @@ The track lists retain the focused engine ID across model changes. When it
 vanishes, focus clamps its former position to the remaining rows. A page keeps
 the latest focus reveal requested during scroll restoration and applies it to
 the same pane after restoring its offset.
+The four Quick Settings categories and the subtitle timing lanes expose
+tab lists with one selected item and one keyboard stop each.
 The Aspect Ratio and Crop rails handle vertical-only wheel input at the rail
 level. The inner scroll view retains horizontal gestures and the text field
 retains editing and focus handling.

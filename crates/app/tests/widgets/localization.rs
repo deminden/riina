@@ -214,7 +214,7 @@ fn quick_settings_translate_controls_and_keep_playback_values()
         })
         .ok_or("Missing Russian compact interface toggle")?;
     assert!(compact.size().width > 0.);
-    super::button(&app, "Видео").invoke_accessible_default_action();
+    super::tab(&app, "Видео").invoke_accessible_default_action();
     super::flush();
     let default_aspect = super::field(&app, "Пропорции кадра: По умолчанию");
     assert!(default_aspect.size().width > 68.);
@@ -229,7 +229,7 @@ fn quick_settings_translate_controls_and_keep_playback_values()
 
     select_bundled_translation("ar")?;
     super::flush();
-    super::button(&app, "الترجمة").invoke_accessible_default_action();
+    super::tab(&app, "الترجمة").invoke_accessible_default_action();
     super::flush();
     let none = super::field(&app, "الترجمة الثانوية: <بلا مسار>");
     assert!(none.size().width > 0.);
@@ -240,7 +240,7 @@ fn quick_settings_translate_controls_and_keep_playback_values()
         Some((CatalogSelection::SecondarySubtitle, "42"))
     );
 
-    super::button(&app, "الصوت").invoke_accessible_default_action();
+    super::tab(&app, "الصوت").invoke_accessible_default_action();
     super::flush();
     assert!(super::field(&app, "ملف موازن الصوت: يدوي").size().width > 0.);
     select_bundled_translation("en")?;

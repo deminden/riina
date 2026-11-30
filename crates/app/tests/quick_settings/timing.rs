@@ -157,10 +157,11 @@ fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
     let input = field(&app, "Subtitle delay in seconds");
     focus(&app, &input);
     input.set_accessible_value("3.25");
-    let secondary = button(&app, "Edit secondary subtitle timing and position");
+    let secondary = tab(&app, "Edit secondary subtitle timing and position");
     secondary.mock_single_click(PointerEventButton::Left);
     flush();
     assert!(subtitles.get_edit_secondary_subtitle());
+    assert_eq!(secondary.accessible_item_selected(), Some(true));
     assert!(submissions.borrow().is_empty());
     assert_eq!(
         field(&app, "Secondary subtitle delay in seconds")
@@ -179,7 +180,7 @@ fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
         .on_set_delay(move |_, _| observed.set(observed.get() + 1));
     let position = slider_point(&app, "Secondary subtitle delay", 0.25);
     drag_press(&app, position);
-    button(&app, "Edit primary subtitle timing and position").invoke_accessible_default_action();
+    tab(&app, "Edit primary subtitle timing and position").invoke_accessible_default_action();
     flush();
     drag_release(&app, position);
     assert_eq!(slider_commits.get(), 0);
@@ -188,6 +189,26 @@ fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
     app.window().dispatch_event(WindowEvent::PointerExited);
     drag_release(&app, position);
     assert_eq!(slider_commits.get(), 0);
+
+    subtitles.set_subtitle_position_known(true);
+    subtitles.set_secondary_subtitle_position_known(true);
+    let position_edits = Rc::new(RefCell::new(Vec::new()));
+    let observed = position_edits.clone();
+    app.global::<PlayerSidebarActions>()
+        .on_set_subtitle_position(move |secondary, value| {
+            observed.borrow_mut().push((secondary, value))
+        });
+    flush();
+    let position = slider_point(&app, "Subtitle position", 0.5);
+    drag_press(&app, position);
+    assert_eq!(position_edits.take(), [(false, 50.0)]);
+    secondary.invoke_accessible_default_action();
+    flush();
+    let position = slider_point(&app, "Secondary subtitle position", 0.75);
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    drag_release(&app, position);
+    assert!(position_edits.borrow().is_empty());
 }
 
 #[test]

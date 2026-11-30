@@ -2904,6 +2904,9 @@ msgstr "Закрепить управление и заголовок"
 msgid "Edge-to-Edge Video"
 msgstr "Видео до краёв окна"
 
+msgid "Subtitle timing and position"
+msgstr "Синхронизация и положение субтитров"
+
 msgid "Edit primary subtitle timing and position"
 msgstr "Настроить время и положение основных субтитров"
 
