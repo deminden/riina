@@ -1,4 +1,5 @@
 //! Native commands and events are serialized on the event thread.
+mod audio_equalizer;
 mod audio_route;
 pub(crate) mod filter_edits;
 mod folder_discovery;
@@ -142,6 +143,9 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 break;
             }
             let handled = catch_unwind(AssertUnwindSafe(|| {
+                if !ready && let Message::AudioEqualizer { revision, .. } = &message {
+                    state.audio_equalizer_writes.received(*revision);
+                }
                 if !ready && state.should_defer_intent(&message) {
                     state.defer_intent(message);
                 } else {
@@ -286,6 +290,7 @@ fn configure(
 #[derive(Default)]
 struct WorkerState {
     playback: Playback,
+    audio_equalizer_writes: audio_equalizer::Writes,
     audio_route: audio_route::Watch,
     pending_audio_change: Option<(u64, String)>,
     next_id: u64,
@@ -369,6 +374,9 @@ impl WorkerState {
                 }
             }
             Message::FilterEdit(request) => self.enqueue_filter_edit(request),
+            Message::AudioEqualizer { gains, revision } => {
+                self.write_audio_equalizer(handle, gains, revision);
+            }
             Message::OpenStream(command, source, attempt) => {
                 self.open_stream(handle, command, source, attempt);
             }
@@ -876,6 +884,9 @@ impl WorkerState {
                 self.finish_filter_read(handle, result);
                 continue;
             }
+            if self.finish_audio_equalizer_read(&event) {
+                continue;
+            }
             if self.take_playlist_order_reply(&event) {
                 continue;
             }
@@ -992,6 +1003,7 @@ impl WorkerState {
         }
         self.advance_filter_edits(handle);
         self.advance_subtitle_reload(handle);
+        self.read_settled_audio_equalizer(handle);
         true
     }
 
@@ -1301,12 +1313,16 @@ impl WorkerState {
         if pending.kind == ReplyKind::FrameCapture {
             self.finish_frame_request();
         }
+        if let ReplyKind::AudioEqualizer(revision) = pending.kind {
+            self.audio_equalizer_writes.finished(revision);
+        }
         if failed {
             self.on_failed_reply(event, pending);
             return None;
         }
         match pending.kind {
             ReplyKind::Plain
+            | ReplyKind::AudioEqualizer(_)
             | ReplyKind::PlaylistEdit { .. }
             | ReplyKind::TrackAttachment(_)
             | ReplyKind::MatchedSubtitle => {}
@@ -1434,6 +1450,7 @@ impl WorkerState {
             | ReplyKind::TransitionCapture
             | ReplyKind::IncomingTransitionCapture => {}
             ReplyKind::Plain
+            | ReplyKind::AudioEqualizer(_)
             | ReplyKind::RememberVolume(_)
             | ReplyKind::RememberAdjustedVolume
             | ReplyKind::SpeedWrite { .. }
@@ -1507,6 +1524,7 @@ impl WorkerState {
             }
             ReplyKind::FrameCapture => state.captured_frame.store(frame, None, None, None),
             ReplyKind::Plain
+            | ReplyKind::AudioEqualizer(_)
             | ReplyKind::RememberVolume(_)
             | ReplyKind::RememberAdjustedVolume
             | ReplyKind::SpeedWrite { .. }

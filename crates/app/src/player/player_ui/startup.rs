@@ -1,6 +1,6 @@
 //! Build initial engine options and issue the saved player commands in startup order.
 use super::{
-    audio_controls::set_audio_equalizer_controls,
+    audio_equalizer::Equalizer,
     engine_start::EngineStart,
     hdr_output,
     history_session::{LoadedHistory, Tracking},
@@ -13,14 +13,14 @@ use crate::{
     preference_load::{LoadedPreferences, Recovery},
     window_aspect::MediaGeometry,
 };
-use riina_core::{Command, Preferences, audio_equalizer, sync::lock};
+use riina_core::{Command, Preferences, sync::lock};
 use riina_mpv::{CommandSender, Player, StartupOptions};
 use slint::ComponentHandle;
 use std::{
     cell::Cell,
     path::{Path, PathBuf},
     rc::Rc,
-    sync::{Arc, Mutex},
+    sync::Arc,
 };
 
 type EngineOptions = Vec<(String, String)>;
@@ -28,7 +28,7 @@ type EngineOptions = Vec<(String, String)>;
 pub(super) struct PreparedSettings {
     pub(super) prefs: Preferences,
     pub(super) recovery: Option<Recovery>,
-    pub(super) audio_equalizer: Arc<Mutex<audio_equalizer::Settings>>,
+    pub(super) audio_equalizer: Rc<Equalizer>,
     pub(super) history: LoadedHistory,
 }
 
@@ -57,8 +57,7 @@ pub(super) fn prepare_settings(
     {
         crate::diagnostics::report(app, format!("OpenSubtitles credential storage: {error}"));
     }
-    let audio_equalizer = Arc::new(Mutex::new(prefs.audio_equalizer.clone()));
-    set_audio_equalizer_controls(app, &lock(&audio_equalizer));
+    let audio_equalizer = Rc::new(Equalizer::new(app, prefs.audio_equalizer.clone()));
     let history = LoadedHistory::load(app, prefs_path);
     PreparedSettings {
         prefs,
@@ -226,18 +225,12 @@ fn player_property_defaults(prefs: &Preferences) -> Result<EngineOptions, String
 pub(super) fn apply_player_preferences(
     command_sender: &CommandSender,
     prefs: &Preferences,
+    audio_equalizer: &Equalizer,
     launch_pause: Option<bool>,
 ) -> std::io::Result<()> {
-    if prefs
-        .audio_equalizer
-        .gains_db
-        .iter()
-        .any(|gain| *gain != 0.0)
-    {
-        command_sender
-            .send(Command::AudioEqualizer(prefs.audio_equalizer.gains_db))
-            .map_err(std::io::Error::other)?;
-    }
+    audio_equalizer
+        .restore(command_sender)
+        .map_err(std::io::Error::other)?;
     command_sender
         .send(Command::SetVolumeBoost(prefs.volume_boost))
         .map_err(std::io::Error::other)?;
@@ -481,7 +474,7 @@ pub(super) struct PreparedSession {
     pub(super) plugin_ui: plugins::InstalledPluginUi,
     pub(super) plugin_host_handle: Option<PluginHostHandle>,
     pub(super) plugin_host: Option<PluginHost>,
-    pub(super) audio_equalizer: Arc<Mutex<audio_equalizer::Settings>>,
+    pub(super) audio_equalizer: Rc<Equalizer>,
     pub(super) recovery: Option<Recovery>,
     pub(super) prefs: Preferences,
     pub(super) prefs_path: PathBuf,
@@ -581,6 +574,7 @@ pub(super) fn prepare(
             history: history.observe(plugin_host_handle.clone()),
             saved_video_filters: filters.settings(crate::video_filter_window::Kind::Video),
             saved_audio_filters: filters.settings(crate::video_filter_window::Kind::Audio),
+            audio_equalizer: audio_equalizer.clone(),
             picture_in_picture_state_dirty: picture_in_picture.notification_flag(),
             managed_visibility: startup
                 .managed

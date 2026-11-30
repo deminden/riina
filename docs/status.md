@@ -397,6 +397,8 @@ Implementation does not imply every state or platform is verified.
   subtitle lanes ends any position drag. Speed, scale and video equalizer
   steps immediately after reset start at the reset value.
   Changing the audio equalizer curve preserves the order of other audio filters.
+  Edits across different bands or following a preset selection share one
+  working curve. Delayed engine updates leave newer gains in place.
 - **Playback speed:** The custom field accepts the system's number format and
   retains up to six decimal places. The speed indicator and menus use the
   same regional formatting. The slider rounds up to the next hundredth

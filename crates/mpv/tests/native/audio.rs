@@ -272,6 +272,24 @@ fn audio_equalizer_applies_updates_and_returns_to_flat() {
         reset.audio_filters.as_deref(),
         Some(std::slice::from_ref(neighbor))
     );
+
+    // Native observations can arrive between queued revisions, including when
+    // the final command leaves the filter chain identical to its starting state.
+    let sender = harness.player.command_sender();
+    sender.send_audio_equalizer(gains, 1).unwrap();
+    sender.send_audio_equalizer([0.; 10], 2).unwrap();
+    let settled = harness.wait(|state| state.audio_equalizer_settled == 2);
+    assert_eq!(settled.error(), None);
+    assert_eq!(settled.audio_equalizer, Some([0.; 10]));
+    assert_eq!(
+        settled.audio_filters.as_deref(),
+        Some(std::slice::from_ref(neighbor))
+    );
+    sender.send_audio_equalizer(gains, 3).unwrap();
+    sender.send_audio_equalizer([f64::NAN; 10], 4).unwrap();
+    let rejected = harness.wait(|state| state.audio_equalizer_settled == 4);
+    assert!(rejected.error().is_some());
+    assert_eq!(rejected.audio_equalizer, Some(gains));
     drop(harness);
 }
 

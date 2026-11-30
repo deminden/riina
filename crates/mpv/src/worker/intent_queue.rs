@@ -15,6 +15,9 @@ impl WorkerState {
 
     pub(super) fn defer_intent(&mut self, message: Message) {
         if self.deferred_intents.len() >= MAX_DEFERRED_INTENTS {
+            if let Message::AudioEqualizer { revision, .. } = &message {
+                self.audio_equalizer_writes.finished(*revision);
+            }
             reject(&message, EngineError::QueueFull);
             crate::record_notice(
                 &mut self.playback,

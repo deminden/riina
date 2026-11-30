@@ -34,6 +34,7 @@ pub(super) fn update_ui(
     let UiObserverState {
         media_geometry,
         displayed,
+        audio_equalizer,
         opened_media,
         seek: last_seek,
         video: last_video,
@@ -87,6 +88,7 @@ pub(super) fn update_ui(
     notify_current_media(app, state, opened_media);
     update_transport(app, state);
     update_video_and_artwork(app, state);
+    audio_equalizer.observe(app, state, displayed.as_deref());
     super::live_text::observe(app, displayed.as_deref(), state);
     *displayed = Some(state.clone());
     update_delays_and_subtitle_style(app, state);
@@ -499,12 +501,6 @@ fn update_video_and_artwork(app: &PlayerWindow, state: &Playback) {
     video.set_video_equalizer_known(slint::ModelRc::new(slint::VecModel::from(
         state.video_equalizer.map(|value| value.is_some()).to_vec(),
     )));
-    if let Some(gains) = state.audio_equalizer {
-        app.global::<riina_ui::PlaybackAudioState>()
-            .set_audio_equalizer_values(slint::ModelRc::new(slint::VecModel::from(
-                gains.map(|gain| gain as f32).to_vec(),
-            )));
-    }
     video.set_hardware_decoding_known(state.hardware_decoding.is_some());
     video.set_hardware_decoding_enabled(
         state

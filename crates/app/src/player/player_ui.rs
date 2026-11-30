@@ -1,6 +1,7 @@
 #[cfg(target_os = "macos")]
 mod application_tools;
 mod audio_controls;
+mod audio_equalizer;
 mod catalog;
 mod chapters;
 mod context;
@@ -461,7 +462,12 @@ fn configure_with_engine(
         .start(native.as_ref(), engine_options, notify)
         .inspect_err(|error| app.set_status(error.clone().into()))
         .map_err(std::io::Error::other)?;
-    startup::apply_player_preferences(&command_sender, prefs, media.launch.pause)?;
+    startup::apply_player_preferences(
+        &command_sender,
+        prefs,
+        &session.audio_equalizer,
+        media.launch.pause,
+    )?;
     if let Some(host) = &mut session.plugin_host {
         host.attach_player(command_sender.clone());
     }

@@ -215,6 +215,8 @@ pub struct Playback {
     pub video_equalizer: [Option<i64>; 5],
     /// Decoded gain curve for Riina's labeled native audio equalizer filter.
     pub audio_equalizer: Option<[f64; 10]>,
+    /// Latest player equalizer edit covered by a completed native read.
+    pub audio_equalizer_settled: u64,
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,

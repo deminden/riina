@@ -404,6 +404,12 @@ the next step from the other lane's observed position. Each control retains
 its own step units. Speed and audio gain sliders account for engine rounding.
 The audio equalizer replaces its labeled mpv filter in place as one command.
 A flat curve removes the labeled filter even if an earlier edit is pending.
+The player owns the working curve for its ten bands and profile selection.
+It updates both only after the command queue accepts the edit. Once those
+writes settle, the engine worker reads the filter chain and publishes the
+curve with the last covered revision. The player can then apply native
+rounding, recover from a rejected write or show a later external filter
+change. Earlier playback snapshots leave the working curve alone.
 
 The app resolves the system's numeric region separately from display language.
 It normalizes localized digits, the decimal separator and grouping before

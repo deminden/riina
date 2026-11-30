@@ -9008,3 +9008,20 @@ audio filter and the same paused fixture. Both players closed normally.
 
 The locked Linux x64 application built. Apple Silicon application and test
 targets passed strict cross-Clippy. Native AppKit interaction remains open.
+
+### Quick Settings equalizer curve across rapid edits (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed with
+the existing engine. The player regression feeds an older filter snapshot
+between edits to different bands, rejects an edit on a full queue, and
+changes a band immediately after selecting a preset. The worker test
+confirms the final curve after a burst ending at flat and reads the actual
+curve after a rejected request. Later external filter edits still reach
+the player.
+
+Windows UI Automation and Linux X11 AT-SPI edited 32 Hz, 16 kHz and 32 Hz
+back to back. Both gains reached the engine with the original filter
+order, then returned to flat while the neighboring filter and paused file
+remained. Both players closed normally. Linux x64 built with the lockfile,
+and the Apple Silicon application and test targets passed strict
+cross-Clippy. Native AppKit and Wayland interaction remain unverified.

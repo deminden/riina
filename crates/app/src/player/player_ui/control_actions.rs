@@ -1,19 +1,15 @@
 //! Wire controls after the playback command sender and feature guards are ready.
 use super::{
-    PendingNavigation, audio_controls, catalog,
+    PendingNavigation, audio_controls, audio_equalizer, catalog,
     context::{PlayerContext, bind},
     controller_arrows, delays, dialogs, embedded_input, feedback, hdr_output, input,
     playlist_actions, playlist_subtitles, subtitle_controls, transport, video_controls,
 };
 use crate::{PlayerWindow, platform, screenshot_output::Scratch, video_osd::VideoOsd};
-use riina_core::{Command, audio_equalizer};
+use riina_core::Command;
 use riina_ui::PlayerMenuActions;
 use slint::ComponentHandle;
-use std::{
-    cell::RefCell,
-    rc::Rc,
-    sync::{Arc, Mutex},
-};
+use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) struct Inputs<'a> {
     pub(super) context: &'a PlayerContext,
@@ -21,7 +17,7 @@ pub(super) struct Inputs<'a> {
     pub(super) native: Option<&'a platform::NativePresentation>,
     pub(super) screenshot_scratch: Arc<Scratch>,
     pub(super) feedback_video_osd: Rc<RefCell<VideoOsd>>,
-    pub(super) audio_equalizer: &'a Arc<Mutex<audio_equalizer::Settings>>,
+    pub(super) audio_equalizer: &'a Rc<audio_equalizer::Equalizer>,
     pub(super) pending_navigation: &'a PendingNavigation,
     pub(super) capture_transition_first: bool,
     pub(super) subtitle_assignments: playlist_subtitles::Assignments,
@@ -72,7 +68,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
         on_reset_subtitle_delay,
         Command::SubtitleDelay(0.0)
     );
-    audio_controls::install(app, command_sender, audio_equalizer.clone());
+    audio_equalizer::install(app, command_sender, audio_equalizer);
     subtitle_controls::install(app, command_sender);
     bind!(
         context,

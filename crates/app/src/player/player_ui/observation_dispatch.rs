@@ -1,5 +1,6 @@
 //! Keep engine notifications and window projection separate from session composition.
 use super::{
+    audio_equalizer::Equalizer,
     observations::{UiUpdateResources, update_ui},
     observer_state::{ObserverId, ObserverRegistration, UiObserverState},
     playback_mailbox::{Delivery, Mailbox},
@@ -38,6 +39,7 @@ pub(super) struct Inputs<'a> {
     pub(super) history: HistoryObservation,
     pub(super) saved_video_filters: Arc<Mutex<video_filters::Settings>>,
     pub(super) saved_audio_filters: Arc<Mutex<video_filters::Settings>>,
+    pub(super) audio_equalizer: Rc<Equalizer>,
     pub(super) picture_in_picture_state_dirty: Option<Arc<AtomicBool>>,
     pub(super) managed_visibility: Option<ManagedVisibility>,
 }
@@ -61,6 +63,7 @@ pub(super) fn prepare_observation(app: &PlayerWindow, inputs: Inputs<'_>) -> Pre
         history,
         saved_video_filters,
         saved_audio_filters,
+        audio_equalizer,
         picture_in_picture_state_dirty,
         managed_visibility,
     } = inputs;
@@ -83,7 +86,12 @@ pub(super) fn prepare_observation(app: &PlayerWindow, inputs: Inputs<'_>) -> Pre
     let observed_crop_editor = crop_editor.clone();
     let mut video_osd = VideoOsd::new(prefs.disable_osd_speed, prefs.disable_osd_pause_resume);
     video_osd.set_volume_limit(prefs.volume_limit());
-    let observer_state = UiObserverState::new(video_osd, media_geometry, automatic_music.clone());
+    let observer_state = UiObserverState::new(
+        video_osd,
+        media_geometry,
+        automatic_music.clone(),
+        audio_equalizer,
+    );
     let feedback_video_osd = observer_state.video.clone();
     let observer_state = ObserverRegistration::new(app, observer_state);
     let observer_id = observer_state.id();

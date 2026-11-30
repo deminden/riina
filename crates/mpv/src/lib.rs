@@ -74,6 +74,7 @@ enum Message {
     MediaIntent { generation: u64, command: Command },
     FinalizeIdleMedia { generation: u64, request: u32 },
     FilterEdit(worker::filter_edits::Request),
+    AudioEqualizer { gains: [f64; 10], revision: u64 },
     OpenStream(Command, StreamSource, StreamAttempt),
     Client(client_request::Request),
     RenderingReady,
@@ -87,6 +88,7 @@ enum IntentRoute {
     IdleMedia { generation: u64, request: u32 },
     PlaylistEdit,
     FilterEdit(worker::filter_edits::Target),
+    AudioEqualizer(u64),
 }
 
 struct WakeupContext {
@@ -169,6 +171,14 @@ impl CommandSender {
         self.enqueue(command, IntentRoute::PlaylistEdit)
     }
 
+    /// Track a player edit using an increasing revision local to this engine.
+    pub fn send_audio_equalizer(&self, gains: [f64; 10], revision: u64) -> Result<(), EngineError> {
+        self.enqueue(
+            Command::AudioEqualizer(gains),
+            IntentRoute::AudioEqualizer(revision),
+        )
+    }
+
     /// Discard this intent if native playback has moved to a different media.
     pub fn send_for_media(&self, generation: u64, command: Command) -> Result<(), EngineError> {
         self.enqueue(command, IntentRoute::Media(generation))
@@ -232,6 +242,14 @@ impl CommandSender {
                     IntentRoute::PlaylistEdit => Message::PlaylistEdit(command),
                     IntentRoute::FilterEdit(target) => {
                         Message::FilterEdit(worker::filter_edits::Request { command, target })
+                    }
+                    IntentRoute::AudioEqualizer(revision) => {
+                        let Command::AudioEqualizer(gains) = command else {
+                            return Err(EngineError::InvalidArgument {
+                                reason: "Expected an audio equalizer command",
+                            });
+                        };
+                        Message::AudioEqualizer { gains, revision }
                     }
                 };
                 sender.try_send(message).map_err(send_error)

@@ -18,6 +18,18 @@ pub(super) fn decode_audio_devices(
     Ok(devices)
 }
 
+pub(super) fn apply_audio_filters(
+    state: &mut Playback,
+    value: serde_json::Value,
+) -> Result<(), String> {
+    let gains = value
+        .as_array()
+        .and_then(|filters| riina_core::audio_equalizer::observed_gains(filters));
+    state.audio_filters = Some(serde_json::from_value(value).map_err(|error| error.to_string())?);
+    state.audio_equalizer = gains;
+    Ok(())
+}
+
 #[derive(Debug)]
 pub(super) enum ObservedPropertyError {
     UnexpectedFormat(std::ffi::c_int),
@@ -382,12 +394,7 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         c"af",
         Node,
         |state, value| {
-            let raw_filters: Vec<serde_json::Value> =
-                serde_json::from_value(value.clone()).map_err(|e| e.to_string())?;
-            let filters: Vec<riina_core::crop::VideoFilter> =
-                serde_json::from_value(value).map_err(|e| e.to_string())?;
-            state.audio_equalizer = riina_core::audio_equalizer::observed_gains(&raw_filters);
-            state.audio_filters = Some(filters);
+            apply_audio_filters(state, value)?;
         },
         |state| {
             state.audio_equalizer = None;

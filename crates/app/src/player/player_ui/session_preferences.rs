@@ -5,15 +5,10 @@ use super::{
     recent_activity::RecentActivity, startup, volume_preference::VolumePreference,
 };
 use crate::{PlaybackStore, PlayerWindow};
-use riina_core::{Phase, Preferences, audio_equalizer};
+use riina_core::{Phase, Preferences};
 use riina_ui::{PlayerAppearance, PlayerLayoutState, PlayerPreferences, PlayerSidebarState};
 use slint::ComponentHandle;
-use std::{
-    io,
-    path::PathBuf,
-    rc::Rc,
-    sync::{Arc, Mutex, atomic::Ordering},
-};
+use std::{io, path::PathBuf, rc::Rc, sync::atomic::Ordering};
 
 pub(super) fn connect(
     app: &PlayerWindow,
@@ -65,7 +60,7 @@ impl UiSession {
 
 pub(super) struct SessionState {
     pub(super) volume: Rc<VolumePreference>,
-    pub(super) audio_equalizer: Arc<Mutex<audio_equalizer::Settings>>,
+    pub(super) audio_equalizer: Rc<super::audio_equalizer::Equalizer>,
     pub(super) recent: startup::SessionRecents,
     pub(super) history: history_session::Tracking,
     pub(super) latest_playback: PlaybackStore,
@@ -74,11 +69,7 @@ pub(super) struct SessionState {
 impl SessionState {
     fn capture(&self, app: &PlayerWindow, preferences: Preferences) -> io::Result<Preferences> {
         let mut prefs = capture_window_state(app, preferences)?;
-        prefs.audio_equalizer = self
-            .audio_equalizer
-            .lock()
-            .map_err(|_| std::io::Error::other("audio equalizer settings lock poisoned"))?
-            .clone();
+        prefs.audio_equalizer = self.audio_equalizer.settings();
         prefs.record_playback_history = self.history.recording.load(Ordering::Acquire);
 
         Ok(prefs)

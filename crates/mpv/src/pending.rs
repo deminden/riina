@@ -18,6 +18,7 @@ pub(super) enum ReplyKind {
     PlaylistEdit { batch: u64, lead: bool },
     ChapterSelection { index: usize, start: f64 },
     FilterEdit(FilterChange),
+    AudioEqualizer(u64),
     TrackAttachment(TrackKind),
     MatchedSubtitle,
     Screenshot { path: Option<String> },
@@ -85,7 +86,9 @@ impl PendingCommand {
         self.generation == state.generation
             || matches!(
                 self.kind,
-                ReplyKind::RememberVolume(_) | ReplyKind::RememberAdjustedVolume
+                ReplyKind::RememberVolume(_)
+                    | ReplyKind::RememberAdjustedVolume
+                    | ReplyKind::AudioEqualizer(_)
             )
             || (self.kind == ReplyKind::TransitionCapture
                 && state.generation.saturating_sub(self.generation) <= 1

@@ -124,6 +124,7 @@ fn mixed_intents_and_wakes_match_bounded_fifo_model() {
                         Message::Client(_)
                         | Message::FinalizeIdleMedia { .. }
                         | Message::FilterEdit(_)
+                        | Message::AudioEqualizer { .. }
                         | Message::OpenStream(..)
                         | Message::PlaylistEdit(_)
                         | Message::RenderingReady => panic!("Unexpected request"),
@@ -192,6 +193,7 @@ fn full_queue_rejects_pause_promptly_and_preserves_accepted_order() {
             | Message::MediaIntent { .. }
             | Message::FinalizeIdleMedia { .. }
             | Message::FilterEdit(_)
+            | Message::AudioEqualizer { .. }
             | Message::PlaylistEdit(_)
             | Message::RenderingReady => {
                 panic!("Unexpected request")

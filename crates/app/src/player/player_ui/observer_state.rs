@@ -75,6 +75,7 @@ impl Observer {
 
 pub(super) struct UiObserverState {
     pub(super) automatic_music: Rc<crate::automatic_music_mode::Controller>,
+    pub(super) audio_equalizer: Rc<super::audio_equalizer::Equalizer>,
     pub(super) media_geometry: crate::window_aspect::MediaGeometry,
     pub(super) displayed: Option<Arc<Playback>>,
     pub(super) volume: Weak<super::volume_preference::VolumePreference>,
@@ -94,9 +95,11 @@ impl UiObserverState {
         video: VideoOsd,
         media_geometry: crate::window_aspect::MediaGeometry,
         automatic_music: Rc<crate::automatic_music_mode::Controller>,
+        audio_equalizer: Rc<super::audio_equalizer::Equalizer>,
     ) -> Self {
         Self {
             automatic_music,
+            audio_equalizer,
             media_geometry,
             displayed: None,
             volume: Weak::new(),
@@ -560,6 +563,7 @@ mod tests {
             VideoOsd::new(false, false),
             Default::default(),
             crate::automatic_music_mode::Controller::install(app, true),
+            Rc::default(),
         )
     }
 
