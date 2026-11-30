@@ -156,6 +156,9 @@ Implementation does not imply every state or platform is verified.
   readout. Scrolling the artwork shows that readout when the gesture changes
   volume. Touchpad volume feedback follows the gesture even when the first
   event has no movement. The compact timeline routes scrolling to seek.
+  Switching between Music Mode and the main player ends the current
+  scroll gesture. A seek releases its temporary pause for the same item
+  and late gesture events leave the new surface alone.
   Linux exposes the player menu through a compact button and F10.
   A media session can render subtitles on an audio-only canvas without
   adding a video track. The canvas stays with the player when artwork rolls up.

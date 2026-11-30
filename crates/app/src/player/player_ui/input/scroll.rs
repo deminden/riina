@@ -35,6 +35,7 @@ struct ScrollInputState {
     momentum_allowed: bool,
     mouse_in_window: bool,
     suppress_current: bool,
+    retired_surface_gesture: bool,
     appkit: bool,
 }
 
@@ -129,6 +130,16 @@ impl ScrollInputState {
     fn finger(self) -> bool {
         self.native_delta.is_some() && !self.phase_empty && !self.momentum
     }
+
+    fn discard_retired_surface_events(&mut self) {
+        if self.retired_surface_gesture {
+            if !self.momentum && (self.phase_began || self.phase_empty) {
+                self.retired_surface_gesture = false;
+            } else {
+                self.suppress_current = true;
+            }
+        }
+    }
 }
 
 fn first_axis(delta_x: f64, delta_y: f64) -> Option<bool> {
@@ -179,10 +190,40 @@ pub(super) fn install(
         .on_volume_scroll_action_request(move |x, y| {
             callback.route(x, y, Some(ScrollAction::Volume))
         });
+    let callback = Rc::downgrade(&input);
+    app.global::<PlayerControlActions>()
+        .on_cancel_scroll_gesture(move || {
+            if let Some(input) = callback.upgrade() {
+                input.retire_scroll_surface();
+            }
+        });
     (input, monitor)
 }
 
 impl Input {
+    fn retire_scroll_surface(&self) {
+        let Some(app) = self.app.upgrade() else {
+            return;
+        };
+        let last = self.native.get();
+        let retiring = last.retired_surface_gesture || last.finger_in_progress;
+        self.native.set(ScrollInputState {
+            mouse_in_window: last.mouse_in_window,
+            // A native finger gesture can continue delivering events after
+            // the compact controls replace the main surface in the same window.
+            retired_surface_gesture: retiring,
+            suppress_current: retiring || last.momentum,
+            ..ScrollInputState::default()
+        });
+        self.seek.finish(
+            &app,
+            &self.player,
+            &self.playback,
+            seek::End::SurfaceChanged,
+        );
+        finish_music_volume_scroll(&app);
+    }
+
     pub(super) fn window_event(&self, window: &slint::Window, event: &WindowEvent) -> bool {
         let Some(app) = self.app.upgrade() else {
             return false;
@@ -229,6 +270,7 @@ impl Input {
             } else {
                 input.record_winit(wheel);
             }
+            input.discard_retired_surface_events();
             self.wheel_boundary(&app, input);
             input.suppress_current || self.seek.pointer_active()
         } else {
@@ -273,7 +315,7 @@ impl Input {
             return true;
         }
         let input = self.native.get();
-        if input.phase_cancelled {
+        if input.phase_cancelled || input.suppress_current {
             return true;
         }
         let horizontal = if input.appkit {

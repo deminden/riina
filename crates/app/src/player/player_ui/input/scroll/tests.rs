@@ -155,6 +155,93 @@ fn gesture_preserves_a_preexisting_pause() -> Result<(), slint::PlatformError> {
 }
 
 #[test]
+fn a_music_mode_handoff_ends_a_finger_seek_and_ignores_its_late_wheel_events()
+-> Result<(), slint::PlatformError> {
+    use crate::player::presentation::set_music_mode;
+
+    let player = Player::new(Phase::Playing)?;
+    player.app.set_loaded(true);
+    let mode = player.app.global::<PlayerMusicModeState>();
+    player.event(TouchPhase::Started, 20.0, 0.0);
+    player.video(20.0, 0.0);
+    player.assert_commands(&[
+        Command::SetPaused(true),
+        Command::SeekWithType {
+            seconds: 2.0,
+            seek_type: SeekType::Exact,
+        },
+    ]);
+
+    set_music_mode(&player.app, true);
+    player.assert_commands(&[Command::SetPaused(false)]);
+    for phase in [TouchPhase::Moved, TouchPhase::Ended] {
+        assert!(player.wheel(phase, 0.0, 30.0));
+        player.video(0.0, 30.0);
+        player.timeline(0.0, 30.0);
+    }
+    player.assert_commands(&[]);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+
+    player.event(TouchPhase::Started, 0.0, 20.0);
+    player.video(0.0, 20.0);
+    assert!(matches!(
+        player.engine.commands.try_recv(),
+        Ok(Command::AdjustVolume { .. })
+    ));
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Trackpad
+    );
+    set_music_mode(&player.app, false);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+    assert!(player.wheel(TouchPhase::Moved, 0.0, 10.0));
+    player.video(0.0, 10.0);
+    player.assert_commands(&[]);
+    Ok(())
+}
+
+#[test]
+fn a_music_mode_handoff_cannot_resume_a_paused_or_replaced_item() -> Result<(), slint::PlatformError>
+{
+    use crate::player::presentation::set_music_mode;
+
+    let player = Player::new(Phase::Paused)?;
+    set_music_mode(&player.app, true);
+    player.event(TouchPhase::Moved, 0.0, 20.0);
+    player.timeline(0.0, 20.0);
+    player.assert_commands(&[Command::SeekWithType {
+        seconds: 2.0,
+        seek_type: SeekType::Exact,
+    }]);
+    set_music_mode(&player.app, false);
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.timeline(0.0, 0.0);
+    set_music_mode(&player.app, true);
+    player.assert_commands(&[]);
+
+    set_music_mode(&player.app, false);
+    *riina_core::sync::lock(&player.input.playback) = Arc::new(Playback {
+        generation: 4,
+        phase: Phase::Playing,
+        seekable: true,
+        ..Playback::default()
+    });
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.timeline(0.0, 0.0);
+    player.assert_commands(&[Command::SetPaused(true)]);
+    player.app.set_media_request_generation(1);
+    set_music_mode(&player.app, true);
+    player.assert_commands(&[]);
+    Ok(())
+}
+
+#[test]
 fn crop_takes_over_a_scroll_pause_until_editing_ends() -> Result<(), Box<dyn std::error::Error>> {
     let player = Player::new(Phase::Playing)?;
     player.app.set_native_video(false);

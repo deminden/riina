@@ -111,6 +111,11 @@ whether the video, a slider, or another control handles the scroll.
 The main and Music Mode playheads share that seek-pause ownership. A pointer
 drag seeks only its captured media and open request. It takes over an
 active touchpad seek's pause and holds it until release or interruption.
+Switching between the main player and Music Mode also ends the current
+scroll gesture. Its owner releases a temporary pause only for the same
+media and open request. Late finger events and momentum from the old
+surface cannot drive controls on the new one. A fresh gesture can use
+the new surface's seek or volume route.
 The A–B marker drags use the same media identity and leave playback running.
 The slider selects one target at pointer-down. The playhead wins under its
 knob, then B wins over A where both markers overlap. The grabbed marker

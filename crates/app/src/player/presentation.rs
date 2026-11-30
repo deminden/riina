@@ -1,11 +1,15 @@
 //! Publish presentation changes at the point where the player commits them.
 use crate::PlayerWindow;
-use riina_ui::{PlayerMusicModeState, PlayerOsdState, PlayerPreferences, PlayerWindowMode};
+use riina_ui::{
+    PlayerControlActions, PlayerMusicModeState, PlayerOsdState, PlayerPreferences, PlayerWindowMode,
+};
 use slint::ComponentHandle;
 
 pub(crate) fn set_music_mode(app: &PlayerWindow, active: bool) {
     let state = app.global::<PlayerMusicModeState>();
     if state.get_music_mode() != active {
+        app.global::<PlayerControlActions>()
+            .invoke_cancel_scroll_gesture();
         state.set_music_mode(active);
         if active {
             // Retire the main player's queued feedback before Music Mode can

@@ -56,6 +56,7 @@ pub(super) enum End {
     Completed,
     Interrupted,
     FocusLost,
+    SurfaceChanged,
 }
 
 #[derive(Clone, Copy)]
@@ -180,7 +181,11 @@ impl Gesture {
         playback: &PlaybackStore,
         reason: End,
     ) {
-        let finger = self.finger.replace(Finger::Retired);
+        let finger = self.finger.get();
+        // Unphased devices can deliver motion without a preceding start.
+        if !matches!((reason, finger), (End::SurfaceChanged, Finger::Idle)) {
+            self.finger.set(Finger::Retired);
+        }
         if !matches!(reason, End::Completed) {
             self.momentum.set(None);
         }

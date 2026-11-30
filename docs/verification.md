@@ -9073,3 +9073,30 @@ navigation and playback route. It opened History by keyboard, used
 AT-SPI to collapse all groups, and used native key events to disclose
 and enter one group. The other group stayed closed. Both windows closed
 normally. Native macOS interaction remains unverified.
+
+### Music Mode scroll handoff (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed
+with the existing engine. The headless regressions close a finger seek
+during a Music Mode switch and keep its later motion and stop events
+from reaching the new surface. A fresh volume gesture still works.
+The tests also cover an existing user pause, a replaced media request,
+and scrolling from a backend that sends motion without a start phase.
+Apple Silicon application and test targets passed strict cross-Clippy.
+
+On a private Windows desktop, Music Mode and the main player kept the same
+native playlist entry through paused and playing round trips. The paused
+position held and the playing clock advanced. The final run completed
+twelve additional playing round trips and closed normally. An earlier
+run did exit in AccessKit's `WM_GETOBJECT` handler while the probe read
+the changing controls. Follow-up runs passed. The intermittent crash
+needs separate investigation. [Windows accessibility message](https://learn.microsoft.com/en-us/windows/win32/winauto/wm-getobject)
+
+The locked Linux x64 application built. In native Wayland with XWayland
+disabled, the probe sent finger scroll phases through the compositor.
+The first seek paused playing video. Switching to Music Mode released
+that pause, and the old motion left the playhead and volume alone.
+A new volume gesture took effect. Returning to the main player dropped
+the remaining motion from that gesture with the same file playing.
+The paused round trip also held its position. The player closed normally.
+Physical Windows touchpads and native macOS interaction remain unverified.
