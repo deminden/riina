@@ -1305,6 +1305,9 @@ window policy. AppKit loads the bundled Dock menu on demand. Its weak targets
 use the same Open and Open URL actions as the application menu, and shutdown
 withdraws the custom actions. AppKit automatic tabbing is off because each
 player owns its own window and playback session.
+The application menu observer keeps profile-defined shortcuts when AppKit adds
+or rebuilds native menu items. Menu captions can follow the interface language
+while shortcuts keep their profile-defined characters and modifier combinations.
 The shared manager prepares windowless Finder selections off the UI
 thread using the saved grouping and window preferences. An AppKit Open panel
 can choose files and folders in one selection, as a sheet for an existing

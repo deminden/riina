@@ -1,6 +1,7 @@
 //! Merge Slint's app menu with the native macOS application menu.
 
 use super::menu_labels::MenuLabels;
+use super::menu_shortcuts;
 use block2::RcBlock;
 use objc2::{MainThreadMarker, rc::Retained, runtime::ProtocolObject, sel};
 use objc2_app_kit::{
@@ -14,15 +15,19 @@ pub(crate) struct MacApplicationMenuObserver {
     labels: Rc<MenuLabels>,
     notification_center: Retained<NSNotificationCenter>,
     observers: [Retained<ProtocolObject<dyn NSObjectProtocol>>; 2],
+    _shortcuts: Option<menu_shortcuts::Observer>,
 }
 
 impl MacApplicationMenuObserver {
     pub(crate) fn new() -> Self {
-        if let Some(main) = MainThreadMarker::new() {
+        let main = MainThreadMarker::new();
+        if let Some(main) = main {
             NSApplication::sharedApplication(main)
                 .setAutomaticCustomizeTouchBarMenuItemEnabled(true);
         }
         let notification_center = NSNotificationCenter::defaultCenter();
+        let shortcuts =
+            main.and_then(|main| menu_shortcuts::Observer::new(main, &notification_center));
         let labels = Rc::new(MenuLabels::new());
         let tracking_labels = labels.clone();
         let tracking = RcBlock::new(move |_| {
@@ -63,6 +68,7 @@ impl MacApplicationMenuObserver {
             labels,
             notification_center,
             observers,
+            _shortcuts: shortcuts,
         }
     }
 

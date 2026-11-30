@@ -12,6 +12,7 @@ mod gesture_events;
 mod icc_profile;
 pub(super) mod live_resize;
 pub(crate) mod menu_labels;
+mod menu_shortcuts;
 mod pip;
 mod pip_frame;
 pub(super) mod pip_window;

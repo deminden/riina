@@ -127,6 +127,14 @@ combine them into tabs. Quit with a dialog open and verify that a later Dock
 action cannot reopen a dialog during shutdown. The pinned Dock menu routes
 both items through the File menu actions and removes custom items on quit.
 
+For native shortcut verification, bind a punctuation key to a playback action
+and test it with two keyboard layouts and a right-to-left interface language.
+Check the displayed key equivalent and press the bound shortcut before opening
+the corresponding menu. Repeat after switching profiles, rebuilding the Plugin
+menu, and returning from the idle application menu. Pinned IINA disables
+AppKit's automatic layout remapping of menu shortcuts. Riina applies the
+equivalent rule to each native menu item as AppKit installs it.
+
 AppKit recent-document recovery is off by default. To enable it for the
 packaged app, run `defaults write org.riina.player enableRecentDocumentsWorkaround -bool true`
 while Riina is closed. On an isolated macOS profile, open two different media
