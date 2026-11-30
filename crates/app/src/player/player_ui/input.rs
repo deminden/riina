@@ -1,7 +1,6 @@
 //! Native input, focus registration and gesture state belong to one player window.
 mod scroll;
 
-use self::scroll::ScrollInputState;
 use super::{embedded_input, playlist_drop, playlist_hover::PlaylistHover};
 use crate::{PlayerWindow, platform};
 use riina_core::Command;
@@ -11,7 +10,7 @@ use slint::{
     winit_030::{EventResult, WinitWindowAccessor, winit},
 };
 use std::{
-    cell::{Cell, RefCell},
+    cell::RefCell,
     rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
     time::Duration,
@@ -106,8 +105,7 @@ fn install_window_events(
     app: &PlayerWindow,
     player: riina_mpv::CommandSender,
     playback: crate::PlaybackStore,
-    trackpad_pause_generation: Rc<Cell<Option<u64>>>,
-    scroll_input: Rc<Cell<ScrollInputState>>,
+    scroll_input: Rc<scroll::Input>,
     native_host: Option<slint::Weak<crate::NativeVideoHost>>,
     mut handle_window_event: impl FnMut(&slint::Window, &winit::event::WindowEvent) -> EventResult
     + 'static,
@@ -139,11 +137,9 @@ fn install_window_events(
             .with_winit_window(|window| window.has_focus())
             .unwrap_or(false),
     ));
-    let event_scroll_input = scroll_input;
     let event_player = player;
     let event_playback = playback;
     let event_app = app.as_weak();
-    let event_trackpad_pause_generation = trackpad_pause_generation;
     let event_focused = Rc::downgrade(&focused);
     let playlist_hover = Rc::new(PlaylistHover::new(app));
     let native_drop = playlist_drop::register_desktop(
@@ -156,6 +152,9 @@ fn install_window_events(
     let mut script_keys = embedded_input::WindowKeys::default();
     app.window().on_winit_window_event(move |window, event| {
         native_drop.attach(window);
+        if scroll_input.window_event(window, event) {
+            return EventResult::PreventDefault;
+        }
         platform::update_sidebar_window_focus(&event_app, event);
         // The native event arrives before Slint can match a menu accelerator.
         if script_keys.handle(&event_app, event) {
@@ -179,25 +178,6 @@ fn install_window_events(
             if *now_focused && let Some(app) = event_app.upgrade() {
                 app.invoke_history_player_activated();
                 app.invoke_inspector_player_activated();
-            }
-        }
-        let mut input = event_scroll_input.get();
-        input.note_window_event(window, &event_app, event);
-        event_scroll_input.set(input);
-        if matches!(event, winit::event::WindowEvent::MouseWheel { .. }) {
-            if input.suppressed() {
-                return EventResult::PreventDefault;
-            }
-            if input.gesture_ended()
-                && let Some(generation) = event_trackpad_pause_generation.replace(None)
-                && {
-                    let current = riina_core::sync::lock(&event_playback).generation;
-                    current == generation
-                }
-                && let Err(error) = event_player.set_paused(false)
-                && let Some(app) = event_app.upgrade()
-            {
-                crate::diagnostics::report(&app, error);
             }
         }
         EventResult::Propagate
@@ -237,9 +217,7 @@ pub(super) fn install(
     native_host: Option<slint::Weak<crate::NativeVideoHost>>,
     plugin_pointer: Option<super::plugins::PointerInput>,
 ) -> InstalledInput {
-    let scroll_input = Rc::new(Cell::new(ScrollInputState::default()));
-    let scroll_monitor = scroll::install_monitor(app, scroll_input.clone());
-    let trackpad_pause_generation = Rc::new(Cell::new(None));
+    let (scroll_input, scroll_monitor) = scroll::install(app, player, latest_playback.clone());
     let mut gestures = platform::player_gesture_handler(app, player, dispatch_control_mouse_action);
     let probe_fullscreen = super::fullscreen::probe_after_window_event(fullscreen);
     // Slint has one Winit callback per window. Keep native gestures and size
@@ -248,8 +226,7 @@ pub(super) fn install(
         app,
         player.clone(),
         latest_playback.clone(),
-        trackpad_pause_generation.clone(),
-        scroll_input.clone(),
+        scroll_input,
         native_host,
         move |window, event| {
             if let Some(pointer) = &plugin_pointer {
@@ -322,13 +299,6 @@ pub(super) fn install(
                 dispatch_control_mouse_action(&app, &button_player, action);
             }
         });
-    scroll::install_handlers(
-        app,
-        player,
-        latest_playback,
-        scroll_input,
-        trackpad_pause_generation,
-    );
     InstalledInput {
         file_drop_timer,
         player_window_focus,

@@ -1,15 +1,25 @@
 //! Normalize native wheel phases before routing shared playback gestures.
-use crate::{PlayerWindow, platform};
-use riina_core::{Command, Phase};
+mod seek;
+
+use crate::{PlaybackStore, PlayerWindow, platform};
+use riina_core::{
+    Command,
+    control_preferences::{ScrollAction, ScrollEffect, scroll_effect_for_input},
+};
+use riina_mpv::CommandSender;
 use riina_ui::{MusicModeVolumePanel, PlayerControlActions, PlayerMusicModeState};
 use slint::{
     ComponentHandle,
     winit_030::winit::event::{TouchPhase, WindowEvent},
 };
-use std::{cell::Cell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    collections::VecDeque,
+    rc::Rc,
+};
 
 #[derive(Clone, Copy, Default)]
-pub(super) struct ScrollInputState {
+struct ScrollInputState {
     axis: Option<bool>,
     native_delta: Option<(f64, f64)>,
     precise: Option<bool>,
@@ -17,6 +27,7 @@ pub(super) struct ScrollInputState {
     phase_empty: bool,
     phase_began: bool,
     phase_ended: bool,
+    phase_cancelled: bool,
     momentum: bool,
     momentum_allowed: bool,
     mouse_in_window: bool,
@@ -57,33 +68,6 @@ fn finish_music_volume_scroll(app: &PlayerWindow) {
 }
 
 impl ScrollInputState {
-    pub(super) fn note_window_event(
-        &mut self,
-        window: &slint::Window,
-        app: &slint::Weak<PlayerWindow>,
-        event: &WindowEvent,
-    ) {
-        match event {
-            WindowEvent::CursorEntered { .. } => self.mouse_in_window = true,
-            WindowEvent::CursorLeft { .. } | WindowEvent::Focused(false) => {
-                self.mouse_in_window = false;
-                self.momentum_allowed = false;
-                if let Some(app) = app.upgrade() {
-                    finish_music_volume_scroll(&app);
-                }
-            }
-            _ => {}
-        }
-        if let Some(wheel) = platform::winit_wheel_input(window, event) {
-            self.record_winit(wheel);
-            if self.gesture_ended()
-                && let Some(app) = app.upgrade()
-            {
-                finish_music_volume_scroll(&app);
-            }
-        }
-    }
-
     fn record_winit(&mut self, wheel: platform::WinitWheelInput) {
         let platform::WinitWheelInput {
             delta_x,
@@ -93,28 +77,52 @@ impl ScrollInputState {
         } = wheel;
         self.appkit = false;
         self.momentum = false;
+        self.suppress_current = false;
         self.native_delta = Some((delta_x, delta_y));
         self.precise = Some(precise);
         self.natural_direction = None;
         self.phase_empty = !precise;
         self.phase_began = phase == TouchPhase::Started;
         self.phase_ended = matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled);
+        self.phase_cancelled = phase == TouchPhase::Cancelled;
 
         // A wheel event chooses its own axis. A trackpad gesture keeps its
         // first nonzero axis through diagonal movement.
         if !precise || self.phase_began || (!self.phase_ended && self.axis.is_none()) {
             self.axis = first_axis(delta_x, delta_y);
-        } else if self.phase_ended {
-            self.axis = None;
         }
     }
 
-    pub(super) fn gesture_ended(self) -> bool {
-        !self.phase_empty && self.phase_ended
+    fn record_appkit(&mut self, event: platform::NativeScrollEvent) {
+        self.appkit = true;
+        // AppKit's coarse wheel semantics use direction only. Other hosts
+        // preserve fractional wheel lines because they lack its precise flag.
+        self.native_delta = Some(if event.precise {
+            (event.delta_x, event.delta_y)
+        } else {
+            let unit = |value: f64| if value == 0.0 { 0.0 } else { value.signum() };
+            (unit(event.delta_x), unit(event.delta_y))
+        });
+        self.precise = Some(event.precise);
+        self.natural_direction = Some(event.natural_direction);
+        self.phase_empty = event.phase_empty;
+        self.phase_began = event.phase_began;
+        self.phase_ended = event.phase_ended;
+        self.phase_cancelled = event.phase_cancelled;
+        self.momentum = !event.momentum_phase_empty;
+        self.suppress_current = self.momentum && !self.momentum_allowed;
+        if self.suppress_current {
+            return;
+        }
+        self.momentum_allowed =
+            !event.phase_cancelled && (event.phase_ended || self.mouse_in_window);
+        if event.phase_empty || event.phase_began || self.axis.is_none() {
+            self.axis = first_axis(event.delta_x, event.delta_y);
+        }
     }
 
-    pub(super) fn suppressed(self) -> bool {
-        self.suppress_current
+    fn finger(self) -> bool {
+        self.native_delta.is_some() && !self.phase_empty && !self.momentum
     }
 }
 
@@ -122,104 +130,127 @@ fn first_axis(delta_x: f64, delta_y: f64) -> Option<bool> {
     (delta_x != 0.0 || delta_y != 0.0).then_some(delta_x != 0.0)
 }
 
-pub(super) fn install_monitor(
+pub(super) struct Input {
+    app: slint::Weak<PlayerWindow>,
+    player: CommandSender,
+    playback: PlaybackStore,
+    native: Cell<ScrollInputState>,
+    appkit: RefCell<VecDeque<platform::NativeScrollEvent>>,
+    seek: seek::Gesture,
+}
+
+pub(super) fn install(
     app: &PlayerWindow,
-    native_input: Rc<Cell<ScrollInputState>>,
-) -> platform::PlayerScrollMonitor {
-    let window = app.as_weak();
-    platform::PlayerScrollMonitor::install(app, move |event| {
-        let mut input = native_input.get();
-        input.appkit = true;
-        // AppKit's coarse wheel semantics use direction only. Other hosts
-        // preserve fractional wheel lines because they lack its precise flag.
-        input.native_delta = Some(if event.precise {
-            (event.delta_x, event.delta_y)
-        } else {
-            let unit = |value: f64| if value == 0.0 { 0.0 } else { value.signum() };
-            (unit(event.delta_x), unit(event.delta_y))
-        });
-        input.precise = Some(event.precise);
-        input.natural_direction = Some(event.natural_direction);
-        input.phase_empty = event.phase_empty;
-        input.phase_began = event.phase_began;
-        input.phase_ended = event.phase_ended;
-        input.momentum = !event.momentum_phase_empty;
-        if input.phase_ended
-            && let Some(app) = window.upgrade()
-        {
-            finish_music_volume_scroll(&app);
+    player: &CommandSender,
+    playback: PlaybackStore,
+) -> (Rc<Input>, platform::PlayerScrollMonitor) {
+    let input = Rc::new(Input {
+        app: app.as_weak(),
+        player: player.clone(),
+        playback,
+        native: Cell::default(),
+        appkit: RefCell::default(),
+        seek: seek::Gesture::default(),
+    });
+    let monitor = Rc::downgrade(&input);
+    let monitor = platform::PlayerScrollMonitor::install(app, move |event| {
+        if let Some(input) = monitor.upgrade() {
+            let mut queue = input.appkit.borrow_mut();
+            // AppKit may deliver nested events before Winit drains its queue.
+            if queue.len() == 64 {
+                queue.pop_front();
+            }
+            queue.push_back(event);
         }
-        if !event.momentum_phase_empty && !input.momentum_allowed {
-            input.suppress_current = true;
-            native_input.set(input);
+    });
+    let callback = input.clone();
+    app.global::<PlayerControlActions>()
+        .on_scroll_action_request(move |x, y| callback.route(x, y, None));
+    let callback = input.clone();
+    app.global::<PlayerControlActions>()
+        .on_seek_scroll_action_request(move |x, y| callback.route(x, y, Some(ScrollAction::Seek)));
+    let callback = input.clone();
+    app.global::<PlayerControlActions>()
+        .on_volume_scroll_action_request(move |x, y| {
+            callback.route(x, y, Some(ScrollAction::Volume))
+        });
+    (input, monitor)
+}
+
+impl Input {
+    pub(super) fn window_event(&self, window: &slint::Window, event: &WindowEvent) -> bool {
+        let Some(app) = self.app.upgrade() else {
+            return false;
+        };
+        let mut input = self.native.get();
+        match event {
+            WindowEvent::CursorEntered { .. } => input.mouse_in_window = true,
+            WindowEvent::CursorLeft { .. } | WindowEvent::Focused(false) => {
+                input.mouse_in_window = false;
+                input.momentum_allowed = false;
+                input.axis = None;
+                finish_music_volume_scroll(&app);
+                let reason = if matches!(event, WindowEvent::Focused(false)) {
+                    seek::End::FocusLost
+                } else {
+                    seek::End::Interrupted
+                };
+                self.seek.finish(&app, &self.player, &self.playback, reason);
+            }
+            WindowEvent::Focused(true) => {
+                self.seek.focus_returned(&app, &self.player, &self.playback)
+            }
+            _ => {}
+        }
+        let suppressed = if let Some(wheel) = platform::winit_wheel_input(window, event) {
+            if let Some(event) = matching_appkit(&mut self.appkit.borrow_mut(), &wheel) {
+                input.record_appkit(event);
+            } else {
+                input.record_winit(wheel);
+            }
+            self.wheel_boundary(&app, input);
+            input.suppress_current
+        } else {
+            false
+        };
+        self.native.set(input);
+        suppressed
+    }
+
+    fn wheel_boundary(&self, app: &PlayerWindow, input: ScrollInputState) {
+        if input.suppress_current || input.momentum {
             return;
         }
-        input.suppress_current = false;
-        input.momentum_allowed = event.phase_ended || input.mouse_in_window;
-        if event.phase_empty || event.phase_began {
-            input.axis = first_axis(event.delta_x, event.delta_y);
-        } else if event.phase_ended {
-            input.axis = None;
+        if input.phase_ended && input.finger() {
+            let reason = if input.phase_cancelled {
+                seek::End::Interrupted
+            } else {
+                seek::End::Completed
+            };
+            self.seek.finish(app, &self.player, &self.playback, reason);
+            finish_music_volume_scroll(app);
+        } else if input.phase_began || input.phase_empty {
+            self.seek
+                .finish(app, &self.player, &self.playback, seek::End::Interrupted);
         }
-        native_input.set(input);
-    })
-}
+        if input.phase_began && input.finger() {
+            self.seek.begin();
+        } else if input.phase_empty {
+            self.seek.mouse_wheel();
+        }
+    }
 
-pub(super) fn install_handlers(
-    app: &PlayerWindow,
-    player: &riina_mpv::CommandSender,
-    playback: crate::PlaybackStore,
-    scroll_input: Rc<Cell<ScrollInputState>>,
-    trackpad_pause_generation: Rc<Cell<Option<u64>>>,
-) {
-    let scroll_player = player.clone();
-    let scroll_playback = playback;
-    let scroll_pause_generation = trackpad_pause_generation;
-    app.global::<PlayerControlActions>()
-        .on_scroll_action_request(scroll_action_handler(
-            app.as_weak(),
-            scroll_player.clone(),
-            scroll_playback.clone(),
-            scroll_input.clone(),
-            scroll_pause_generation.clone(),
-            None,
-        ));
-    app.global::<PlayerControlActions>()
-        .on_seek_scroll_action_request(scroll_action_handler(
-            app.as_weak(),
-            scroll_player.clone(),
-            scroll_playback.clone(),
-            scroll_input.clone(),
-            scroll_pause_generation.clone(),
-            Some(riina_core::control_preferences::ScrollAction::Seek),
-        ));
-    app.global::<PlayerControlActions>()
-        .on_volume_scroll_action_request(scroll_action_handler(
-            app.as_weak(),
-            scroll_player,
-            scroll_playback,
-            scroll_input,
-            scroll_pause_generation,
-            Some(riina_core::control_preferences::ScrollAction::Volume),
-        ));
-}
-
-fn scroll_action_handler(
-    app: slint::Weak<PlayerWindow>,
-    player: riina_mpv::CommandSender,
-    playback: crate::PlaybackStore,
-    scroll_input: Rc<Cell<ScrollInputState>>,
-    trackpad_pause_generation: Rc<Cell<Option<u64>>>,
-    override_action: Option<riina_core::control_preferences::ScrollAction>,
-) -> impl FnMut(f32, f32) -> bool + 'static {
-    move |delta_x, delta_y| {
-        let Some(app) = app.upgrade() else {
+    fn route(&self, delta_x: f32, delta_y: f32, override_action: Option<ScrollAction>) -> bool {
+        let Some(app) = self.app.upgrade() else {
             return false;
         };
         if app.get_scroll_input_suppressed() {
             return true;
         }
-        let input = scroll_input.get();
+        let input = self.native.get();
+        if input.phase_cancelled {
+            return true;
+        }
         let horizontal = if input.appkit {
             input.axis.unwrap_or(false)
         } else {
@@ -240,9 +271,6 @@ fn scroll_action_handler(
             }
         }
         let delta = if horizontal { delta_x } else { delta_y };
-        if delta == 0.0 {
-            return false;
-        }
         let Ok(settings) = crate::control_preferences::current_player(&app) else {
             return false;
         };
@@ -251,7 +279,21 @@ fn scroll_action_handler(
         } else {
             settings.vertical_scroll_action
         });
-        let effect = riina_core::control_preferences::scroll_effect_for_input(
+        // Some hosts send a zero-delta start. A slider already defines the
+        // route, while the video surface may need the first nonzero axis.
+        if input.finger()
+            && (input.axis.is_some()
+                || override_action.is_some()
+                || settings.horizontal_scroll_action == settings.vertical_scroll_action)
+        {
+            self.seek.claim(
+                &app,
+                &self.player,
+                &self.playback,
+                action == ScrollAction::Seek,
+            );
+        }
+        let effect = scroll_effect_for_input(
             &settings,
             action,
             horizontal,
@@ -260,44 +302,32 @@ fn scroll_action_handler(
             input.phase_empty,
         );
         let command = match effect {
-            riina_core::control_preferences::ScrollEffect::None => return false,
-            riina_core::control_preferences::ScrollEffect::AdjustVolume(delta) => {
-                Command::AdjustVolume {
-                    delta,
-                    boost: app
-                        .global::<riina_ui::PlayerPreferences>()
-                        .get_volume_boost(),
-                }
-            }
-            riina_core::control_preferences::ScrollEffect::Seek(seconds) => {
-                if !input.phase_empty
-                    && input.phase_began
-                    && trackpad_pause_generation.get().is_none()
-                {
-                    let generation = {
-                        let state = riina_core::sync::lock(&playback);
-                        (state.phase == Phase::Playing && !state.paused).then_some(state.generation)
-                    };
-                    if let Some(generation) = generation {
-                        match player.set_paused(true) {
-                            Ok(()) => trackpad_pause_generation.set(Some(generation)),
-                            Err(error) => crate::diagnostics::report(&app, error),
-                        }
-                    }
-                }
-                Command::SeekWithType {
-                    seconds,
-                    seek_type: settings.seek_type,
-                }
-            }
-            riina_core::control_preferences::ScrollEffect::AdjustSpeed(fraction) => {
-                Command::ScrollSpeed(fraction)
-            }
+            ScrollEffect::None => return false,
+            ScrollEffect::AdjustVolume(delta) => Command::AdjustVolume {
+                delta,
+                boost: app
+                    .global::<riina_ui::PlayerPreferences>()
+                    .get_volume_boost(),
+            },
+            ScrollEffect::Seek(seconds) => Command::SeekWithType {
+                seconds,
+                seek_type: settings.seek_type,
+            },
+            ScrollEffect::AdjustSpeed(fraction) => Command::ScrollSpeed(fraction),
         };
         app.global::<PlayerControlActions>().invoke_activity();
         let show_music_volume =
             override_action.is_none() && matches!(command, Command::AdjustVolume { .. });
-        if let Err(error) = player.send(command) {
+        if matches!(command, Command::SeekWithType { .. }) {
+            let source = if input.momentum || input.finger() && input.phase_ended {
+                seek::Input::Momentum
+            } else if input.finger() {
+                seek::Input::Finger
+            } else {
+                seek::Input::Wheel
+            };
+            self.seek.seek(&app, &self.player, source, command);
+        } else if let Err(error) = self.player.send(command) {
             crate::diagnostics::report(&app, error);
         } else if show_music_volume {
             input.show_music_volume(&app);
@@ -306,49 +336,26 @@ fn scroll_action_handler(
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn compact_trackpad_feedback_closes_on_end_without_retiring_manual_volume()
-    -> Result<(), slint::PlatformError> {
-        i_slint_backend_testing::init_no_event_loop();
-        let app = PlayerWindow::new()?;
-        app.set_loaded(true);
-        let mode = app.global::<PlayerMusicModeState>();
-        mode.set_music_mode(true);
-
-        let mut input = ScrollInputState::default();
-        input.record_winit(platform::WinitWheelInput {
-            delta_x: 0.0,
-            delta_y: 12.0,
-            precise: true,
-            phase: TouchPhase::Started,
-        });
-        input.show_music_volume(&app);
-        assert_eq!(
-            mode.get_music_mode_volume_panel(),
-            MusicModeVolumePanel::Trackpad
-        );
-        finish_music_volume_scroll(&app);
-        assert_eq!(
-            mode.get_music_mode_volume_panel(),
-            MusicModeVolumePanel::Closed
-        );
-
-        input.momentum = true;
-        input.show_music_volume(&app);
-        assert_eq!(
-            mode.get_music_mode_volume_panel(),
-            MusicModeVolumePanel::Closed
-        );
-        mode.set_music_mode_volume_panel(MusicModeVolumePanel::Manual);
-        finish_music_volume_scroll(&app);
-        assert_eq!(
-            mode.get_music_mode_volume_panel(),
-            MusicModeVolumePanel::Manual
-        );
-        Ok(())
-    }
+fn matching_appkit(
+    queue: &mut VecDeque<platform::NativeScrollEvent>,
+    wheel: &platform::WinitWheelInput,
+) -> Option<platform::NativeScrollEvent> {
+    let matches_delta = |native: f64, winit: f64| {
+        if wheel.precise {
+            (native - winit).abs() < 0.001
+        } else {
+            f64::from(native as f32) == winit
+        }
+    };
+    let index = queue.iter().position(|event| {
+        event.precise == wheel.precise
+            && event.winit_phase == wheel.phase
+            && matches_delta(event.delta_x, wheel.delta_x)
+            && matches_delta(event.delta_y, wheel.delta_y)
+    })?;
+    // Native child views can consume a wheel event without passing it to Winit.
+    queue.drain(..=index).next_back()
 }
+
+#[cfg(test)]
+mod tests;

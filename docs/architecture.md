@@ -102,6 +102,12 @@ validates each intent against the observed `Playback` state before submitting th
 plan. Its `Handle` ties each borrowed native event to the wait that returned it.
 The worker copies payloads before advancing the event queue.
 
+The window's scroll handler tracks the axis and temporary seek pause for
+one finger gesture. Seek movement, momentum and pause release carry the
+original media generation. AppKit metadata is scoped to the receiving
+player and paired with the corresponding Winit event before Slint decides
+whether the video, a slider, or another control handles the scroll.
+
 Playback-speed scrolling reads the rate after preceding native speed writes.
 While that read and its resulting write are in flight, the worker's bounded
 intent queue preserves order. Consecutive steps already waiting can share one

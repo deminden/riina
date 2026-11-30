@@ -8438,3 +8438,23 @@ The lower-limit burst reached 0.052× after reversing. One negative notch
 brought a custom rate of 8× to 4×. The original video stayed paused and the
 player closed normally. Linux wheel delivery and physical macOS trackpad
 interaction remain unverified for this change.
+
+### Touchpad seek lifecycle (2026-11-30)
+
+The Windows workspace gate passed. Input tests covered a zero-motion start,
+axis selection and retention, a final event carrying movement, cancellation,
+pointer exit, focus restoration and a file replacement during the gesture.
+The six native seek tests passed with the existing libmpv. The Apple Silicon
+application and test targets passed strict cross-Clippy.
+
+The full Linux application built and played the original video fixture in an
+isolated Wayland session with the existing libmpv. Finger-source scroll input
+paused playback and advanced the position from 0.917 to 2.958 seconds. The
+axis stop resumed playback, pointer exit released a subsequent temporary
+pause, and seeking while paused preserved that pause. Late motion and the
+axis stop left a replacement clip paused at its original position. The player
+closed normally.
+
+The Windows desktop wheel regression verified that the shared input changes
+preserved the rate limits and reversal behavior. Physical macOS trackpad
+interaction and audio-only gesture parity remain open.

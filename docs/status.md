@@ -82,6 +82,12 @@ Implementation does not imply every state or platform is verified.
   Speed, each step starts from the preceding native rate. The gesture rounds
   each step to three decimal places and limits it to 0.05–4×, including when
   a custom speed outside that range was active.
+- **Touchpad seeking:** a seek gesture over the video or timeline temporarily
+  pauses seekable media that was playing. A zero-motion start can wait for
+  the first movement to determine the axis. Ending, cancelling, or moving
+  out of the player releases the gesture's pause. When Pause When Inactive
+  applies, focus loss defers that release until focus returns. Late input
+  from the old gesture stays scoped to its original media.
 - **Audio startup and ReplayGain:** a new player uses the configured initial
   volume when enabled and the saved volume otherwise. An explicit launch
   volume takes precedence, within the active 100% or 200% limit. A deliberate

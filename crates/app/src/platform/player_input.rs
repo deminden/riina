@@ -178,7 +178,9 @@ pub(crate) struct NativeScrollEvent {
     pub(crate) phase_empty: bool,
     pub(crate) phase_began: bool,
     pub(crate) phase_ended: bool,
+    pub(crate) phase_cancelled: bool,
     pub(crate) momentum_phase_empty: bool,
+    pub(crate) winit_phase: TouchPhase,
 }
 
 pub(crate) struct WinitWheelInput {
@@ -192,32 +194,23 @@ pub(crate) fn winit_wheel_input(
     window: &slint::Window,
     event: &WindowEvent,
 ) -> Option<WinitWheelInput> {
-    // AppKit already supplies the deltas and phases through PlayerScrollMonitor.
-    #[cfg(target_os = "macos")]
-    {
-        let _ = (window, event);
-        None
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        use slint::winit_030::winit::event::MouseScrollDelta;
-        let WindowEvent::MouseWheel { delta, phase, .. } = event else {
-            return None;
-        };
-        let (delta_x, delta_y, precise) = match delta {
-            MouseScrollDelta::LineDelta(x, y) => (f64::from(*x), f64::from(*y), false),
-            MouseScrollDelta::PixelDelta(position) => {
-                let position = position.to_logical::<f64>(f64::from(window.scale_factor()));
-                (position.x, position.y, true)
-            }
-        };
-        Some(WinitWheelInput {
-            delta_x,
-            delta_y,
-            precise,
-            phase: *phase,
-        })
-    }
+    use slint::winit_030::winit::event::MouseScrollDelta;
+    let WindowEvent::MouseWheel { delta, phase, .. } = event else {
+        return None;
+    };
+    let (delta_x, delta_y, precise) = match delta {
+        MouseScrollDelta::LineDelta(x, y) => (f64::from(*x), f64::from(*y), false),
+        MouseScrollDelta::PixelDelta(position) => {
+            let position = position.to_logical::<f64>(f64::from(window.scale_factor()));
+            (position.x, position.y, true)
+        }
+    };
+    Some(WinitWheelInput {
+        delta_x,
+        delta_y,
+        precise,
+        phase: *phase,
+    })
 }
 
 // The monitor is dropped with the session; other hosts deliver wheel input directly.
@@ -233,7 +226,7 @@ impl PlayerScrollMonitor {
     ) -> Self {
         #[cfg(target_os = "macos")]
         {
-            let monitor = match super::macos::MacScrollEventMonitor::new(callback) {
+            let monitor = match super::macos::MacScrollEventMonitor::new(app, callback) {
                 Ok(monitor) => Some(monitor),
                 Err(error) => {
                     crate::diagnostics::report(

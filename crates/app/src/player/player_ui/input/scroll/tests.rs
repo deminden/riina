@@ -1,0 +1,278 @@
+use super::*;
+use riina_core::{Phase, Playback, control_preferences::SeekType};
+use riina_mpv::RecordingEngine;
+use riina_ui::PlayerPreferences;
+use slint::winit_030::winit::{
+    dpi::PhysicalPosition,
+    event::{DeviceId, MouseScrollDelta},
+};
+use std::sync::{Arc, Mutex};
+
+struct Player {
+    app: PlayerWindow,
+    input: Rc<Input>,
+    engine: RecordingEngine,
+    _monitor: platform::PlayerScrollMonitor,
+}
+
+impl Player {
+    fn new(phase: Phase) -> Result<Self, slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        crate::control_preferences::install_player(
+            &app,
+            &riina_core::control_preferences::Settings {
+                horizontal_scroll_action: ScrollAction::Seek,
+                vertical_scroll_action: ScrollAction::Volume,
+                relative_seek_amount: 2,
+                seek_type: SeekType::Exact,
+                ..Default::default()
+            },
+        );
+        let playback = Arc::new(Mutex::new(Arc::new(Playback {
+            generation: 4,
+            phase,
+            paused: phase == Phase::Paused,
+            seekable: true,
+            ..Default::default()
+        })));
+        let (sender, engine) = CommandSender::recording(16);
+        let (input, monitor) = install(&app, &sender, playback);
+        Ok(Self {
+            app,
+            input,
+            engine,
+            _monitor: monitor,
+        })
+    }
+
+    fn event(&self, phase: TouchPhase, x: f64, y: f64) {
+        let event = WindowEvent::MouseWheel {
+            device_id: DeviceId::dummy(),
+            delta: MouseScrollDelta::PixelDelta(PhysicalPosition::new(x, y)),
+            phase,
+        };
+        assert!(!self.input.window_event(self.app.window(), &event));
+    }
+
+    fn video(&self, x: f32, y: f32) {
+        self.app
+            .global::<PlayerControlActions>()
+            .invoke_scroll_action_request(x, y);
+    }
+
+    fn timeline(&self, x: f32, y: f32) {
+        self.app
+            .global::<PlayerControlActions>()
+            .invoke_seek_scroll_action_request(x, y);
+    }
+
+    fn assert_commands(&self, expected: &[Command]) {
+        assert_eq!(
+            self.engine.commands.try_iter().collect::<Vec<_>>(),
+            expected
+        );
+    }
+}
+
+#[test]
+fn zero_start_waits_for_video_axis_and_first_motion_pauses_before_seeking()
+-> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Playing)?;
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.video(0.0, 0.0);
+    player.assert_commands(&[]);
+    player.event(TouchPhase::Moved, 20.0, 2.0);
+    player.video(20.0, 2.0);
+    player.event(TouchPhase::Moved, 10.0, 50.0);
+    player.video(10.0, 50.0);
+    player.event(TouchPhase::Ended, 5.0, 20.0);
+    player.video(5.0, 20.0);
+    player.assert_commands(&[
+        Command::SetPaused(true),
+        Command::SeekWithType {
+            seconds: 2.0,
+            seek_type: SeekType::Exact,
+        },
+        Command::SeekWithType {
+            seconds: 1.0,
+            seek_type: SeekType::Exact,
+        },
+        Command::SetPaused(false),
+        Command::SeekWithType {
+            seconds: 0.5,
+            seek_type: SeekType::Exact,
+        },
+    ]);
+    player.event(TouchPhase::Ended, 0.0, 0.0);
+    player.assert_commands(&[]);
+    Ok(())
+}
+
+#[test]
+fn timeline_cancellation_and_pointer_exit_release_the_gestures_pause()
+-> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Playing)?;
+    for end in [
+        WindowEvent::MouseWheel {
+            device_id: DeviceId::dummy(),
+            delta: MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, 0.0)),
+            phase: TouchPhase::Cancelled,
+        },
+        WindowEvent::CursorLeft {
+            device_id: DeviceId::dummy(),
+        },
+    ] {
+        player.event(TouchPhase::Started, 0.0, 0.0);
+        player.timeline(0.0, 0.0);
+        player.assert_commands(&[Command::SetPaused(true)]);
+        player.input.window_event(player.app.window(), &end);
+        player.assert_commands(&[Command::SetPaused(false)]);
+        player.event(TouchPhase::Moved, 12.0, 0.0);
+        player.timeline(12.0, 0.0);
+        player.assert_commands(&[]);
+    }
+    Ok(())
+}
+
+#[test]
+fn gesture_preserves_a_preexisting_pause() -> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Paused)?;
+    player.event(TouchPhase::Started, 0.0, 20.0);
+    player.timeline(0.0, 20.0);
+    player.event(TouchPhase::Ended, 0.0, 0.0);
+    player.assert_commands(&[Command::SeekWithType {
+        seconds: 2.0,
+        seek_type: SeekType::Exact,
+    }]);
+    Ok(())
+}
+
+#[test]
+fn gesture_discards_input_and_momentum_for_replacement() -> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Playing)?;
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.timeline(0.0, 0.0);
+    player.assert_commands(&[Command::SetPaused(true)]);
+    player.app.set_media_request_generation(1);
+    player.event(TouchPhase::Moved, 0.0, 20.0);
+    player.timeline(0.0, 20.0);
+    player.event(TouchPhase::Ended, 0.0, 0.0);
+    player
+        .app
+        .global::<PlayerPreferences>()
+        .set_control_vertical_scroll_index(ScrollAction::Seek.index());
+    player.input.native.set(ScrollInputState {
+        momentum: true,
+        phase_empty: true,
+        native_delta: Some((0.0, 20.0)),
+        precise: Some(true),
+        ..Default::default()
+    });
+    player.video(0.0, 20.0);
+    player.assert_commands(&[]);
+    Ok(())
+}
+
+#[test]
+fn focus_return_releases_the_gestures_pause_when_inactive_playback_is_disabled()
+-> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Playing)?;
+    player
+        .app
+        .global::<PlayerPreferences>()
+        .set_pause_when_inactive(true);
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.timeline(0.0, 0.0);
+    player
+        .input
+        .window_event(player.app.window(), &WindowEvent::Focused(false));
+    player.event(TouchPhase::Ended, 0.0, 0.0);
+    player.assert_commands(&[Command::SetPaused(true)]);
+    player
+        .input
+        .window_event(player.app.window(), &WindowEvent::Focused(true));
+    player.assert_commands(&[Command::SetPaused(false)]);
+    Ok(())
+}
+
+#[test]
+fn appkit_metadata_follows_matching_winit_events_in_order() {
+    let event = |delta_x, winit_phase| platform::NativeScrollEvent {
+        delta_x,
+        delta_y: 0.0,
+        precise: true,
+        natural_direction: true,
+        phase_empty: false,
+        phase_began: winit_phase == TouchPhase::Started,
+        phase_ended: winit_phase == TouchPhase::Ended,
+        phase_cancelled: false,
+        momentum_phase_empty: true,
+        winit_phase,
+    };
+    let mut queue = VecDeque::from([
+        event(30.0, TouchPhase::Moved), // Consumed by a native child.
+        event(0.0, TouchPhase::Started),
+        event(6.0, TouchPhase::Moved),
+        event(0.0, TouchPhase::Ended),
+    ]);
+    for (delta_x, phase) in [
+        (0.0, TouchPhase::Started),
+        (6.0, TouchPhase::Moved),
+        (0.0, TouchPhase::Ended),
+    ] {
+        let result = matching_appkit(
+            &mut queue,
+            &platform::WinitWheelInput {
+                delta_x,
+                delta_y: 0.0,
+                precise: true,
+                phase,
+            },
+        );
+        assert_eq!(result.map(|event| event.winit_phase), Some(phase));
+    }
+    assert!(queue.is_empty());
+}
+
+#[test]
+fn compact_trackpad_feedback_closes_on_end_without_retiring_manual_volume()
+-> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    app.set_loaded(true);
+    let mode = app.global::<PlayerMusicModeState>();
+    mode.set_music_mode(true);
+
+    let mut input = ScrollInputState::default();
+    input.record_winit(platform::WinitWheelInput {
+        delta_x: 0.0,
+        delta_y: 12.0,
+        precise: true,
+        phase: TouchPhase::Started,
+    });
+    input.show_music_volume(&app);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Trackpad
+    );
+    finish_music_volume_scroll(&app);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+
+    input.momentum = true;
+    input.show_music_volume(&app);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+    mode.set_music_mode_volume_panel(MusicModeVolumePanel::Manual);
+    finish_music_volume_scroll(&app);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Manual
+    );
+    Ok(())
+}
