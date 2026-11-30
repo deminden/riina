@@ -1,0 +1,101 @@
+import { PlayerAppearance } from "player-appearance.slint";
+import { Theme } from "theme.slint";
+
+export struct TimelinePreviewViewport {
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+}
+
+export struct TimelinePreviewAnchor {
+    active: bool,
+    music-mode: bool,
+    x: length,
+    y: length,
+    width: length,
+    height: length,
+    pointer-x: length,
+    prefer-above: bool,
+    adaptive-thumbnail: bool,
+}
+
+export component TimelinePreview inherits Rectangle {
+    in property <TimelinePreviewViewport> viewport;
+    in property <bool> active;
+    in property <length> pointer-x;
+    in property <bool> prefer-above: true;
+    in property <bool> adaptive-thumbnail: true;
+    in property <string> time;
+    in property <string> chapter;
+    in property <image> thumbnail;
+    in property <bool> show-thumbnail;
+    in property <length> requested-width;
+    in property <float> aspect-ratio;
+
+    private property <length> gap: 5px;
+    private property <length> room-above: max(0px, root.absolute-position.y - viewport.y - gap);
+    private property <length> room-below: max(0px, viewport.y + viewport.height
+        - root.absolute-position.y - root.height - gap);
+    private property <length> caption-width: min(viewport.width, chapter == "" ? 64px : 180px);
+    private property <length> caption-height: chapter == "" ? 20px : 36px;
+    private property <bool> caption-above: root.choose-above(caption-height, room-above, room-below);
+    private property <bool> show-caption: active && time != "" && caption-width > 0px
+        && (caption-above ? room-above : room-below) >= caption-height;
+    private property <length> image-room-above: max(0px, room-above - (caption-above ? caption-height + gap : 0px));
+    private property <length> image-room-below: max(0px, room-below - (!caption-above ? caption-height + gap : 0px));
+    private property <float> display-ratio: aspect-ratio > 0 ? aspect-ratio : 16 / 9;
+    private property <length> desired-width: min(viewport.width, requested-width);
+    private property <length> desired-height: desired-width / display-ratio;
+    private property <bool> image-above: adaptive-thumbnail
+        ? root.choose-above(desired-height, image-room-above, image-room-below) : caption-above;
+    private property <length> image-height: min(desired-height, image-above ? image-room-above : image-room-below);
+    private property <length> image-width: min(desired-width, image-height * display-ratio);
+
+    pure function choose-above(height: length, above: length, below: length) -> bool {
+        if above >= height && below >= height { return root.prefer-above; }
+        return above >= below;
+    }
+
+    pure function aligned-x(width: length) -> length {
+        return clamp(root.absolute-position.x + pointer-x - width / 2,
+            viewport.x, viewport.x + viewport.width - width) - root.absolute-position.x;
+    }
+
+    if root.show-caption : caption := Rectangle {
+        x: root.aligned-x(root.caption-width);
+        y: root.caption-above ? -root.gap - self.height : root.height + root.gap;
+        width: root.caption-width; height: root.caption-height;
+        border-radius: 5px; border-width: 1px;
+        border-color: Theme.timeline-preview-border(PlayerAppearance.dark-theme);
+        background: Theme.timeline-preview-surface(PlayerAppearance.dark-theme);
+        if root.chapter != "" : Text {
+            x: 5px; y: 1px; width: max(0px, parent.width - 10px); height: 15px;
+            text: root.chapter; color: Theme.sidebar-action-text(PlayerAppearance.dark-theme, true);
+            font-size: 10px; horizontal-alignment: center; vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: 5px; y: parent.height - 19px; width: max(0px, parent.width - 10px); height: 15px;
+            text: root.time; color: Theme.sidebar-action-text(PlayerAppearance.dark-theme, true);
+            font-size: 10px; horizontal-alignment: center; vertical-alignment: center;
+            accessible-role: text; accessible-label: root.time; accessible-description: root.chapter;
+        }
+    }
+
+    if root.show-caption && root.show-thumbnail && root.thumbnail.width > 0
+        && root.image-width > 2px && root.image-height > 2px : picture := Rectangle {
+        x: root.aligned-x(root.image-width);
+        y: root.image-above
+            ? -root.gap - self.height - (root.caption-above ? root.caption-height + root.gap : 0px)
+            : root.height + root.gap + (!root.caption-above ? root.caption-height + root.gap : 0px);
+        width: root.image-width; height: root.image-height;
+        border-radius: 5px; border-width: 1px;
+        border-color: Theme.timeline-preview-border(PlayerAppearance.dark-theme);
+        background: Theme.timeline-preview-surface(PlayerAppearance.dark-theme);
+        Image {
+            x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
+            source: root.thumbnail; image-fit: contain;
+        }
+    }
+}

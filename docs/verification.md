@@ -8550,3 +8550,22 @@ playhead-crossing drag on both timelines in an isolated X11 session. It
 preserved the paused playhead and closed normally. Apple Silicon application
 and test targets passed strict cross-Clippy. Native macOS and Wayland marker
 interaction and the appearance of the help labels remain unverified.
+
+### Timeline preview placement (2026-11-30)
+
+The Windows workspace checks, software-rendered baselines, and all 89
+native tests passed with the existing libmpv.
+Widget checks kept the time and chapter caption above a floating timeline
+while the thumbnail moved below, kept both pieces below the top controller,
+and checked the edge clamp, time-only preview and compact Music Mode scaling.
+A separate pixel check verified that both control layouts paint preview
+pixels outside their clipped strips.
+
+An isolated Linux X11 session with the existing libmpv captured the caption
+above the floating timeline and the thumbnail below it. The Music Mode capture
+showed the thumbnail over the artwork. The original media and paused playhead
+position were preserved, and the player closed normally.
+
+The Windows private-desktop probe did not observe the hover caption.
+Windows desktop hover remains unverified. Apple Silicon application and test
+targets passed strict cross-Clippy.

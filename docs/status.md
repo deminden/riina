@@ -108,6 +108,9 @@ Implementation does not imply every state or platform is verified.
   playhead. Music Mode and desktop media controls for audio use the chapter's
   title and performer when available. The timeline shows the hovered chapter
   and time even when thumbnail images are disabled or unavailable.
+  A floating controller keeps the caption by the timeline and moves the
+  thumbnail below when it cannot fit above. Music Mode can show the image
+  above its control strip. Short windows scale the image within the client.
   The main and Music Mode timelines can follow the saved seek type through
   the optional `timeline_follows_seek_type` profile field. The default and
   the Touch Bar use exact seeking.

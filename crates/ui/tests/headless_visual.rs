@@ -10,7 +10,7 @@ use slint::{
     SharedPixelBuffer, Window,
     platform::{Platform, WindowAdapter, WindowEvent},
 };
-use std::{error::Error, path::PathBuf, rc::Rc, time::Duration};
+use std::{cell::Cell, error::Error, path::PathBuf, rc::Rc, time::Duration};
 
 struct OffscreenPlatform;
 
@@ -309,9 +309,75 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
     let mut baselines = Baselines::windows()?;
     player_frames(&mut baselines)?;
     player_overlay_frames(&mut baselines)?;
+    timeline_preview_paints_outside_control_strips()?;
     settings_frames(&mut baselines)?;
     settings_overlay_frames(&mut baselines)?;
     baselines.finish();
+    Ok(())
+}
+
+fn timeline_preview_paints_outside_control_strips() -> Result<(), Box<dyn Error>> {
+    let thumbnail_color = Rgb8Pixel::new(251, 37, 181);
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(32, 18);
+    pixels.make_mut_slice().fill(thumbnail_color);
+    let thumbnail = Image::from_rgb8(pixels);
+
+    for music in [false, true] {
+        let window = player(PlaybackState::Paused, true, (0, 0), Layout::Standard)?;
+        let size = if music {
+            window
+                .global::<riina_ui::PlayerMusicModeState>()
+                .set_music_mode(true);
+            PhysicalSize::new(300, 390)
+        } else {
+            let layout = window.global::<riina_ui::PlayerLayoutState>();
+            layout.set_control_bar_position_horizontal(0.5);
+            layout.set_control_bar_position_vertical(0.67);
+            PhysicalSize::new(800, 480)
+        };
+        let timeline = window.global::<riina_ui::PlaybackTimelineState>();
+        timeline.set_timeline_preview_label("0:25".into());
+        timeline.set_timeline_preview_chapter("Opening".into());
+        timeline.set_thumbnail_preview_width(240.0);
+        timeline.set_timeline_thumbnail_image(thumbnail.clone());
+        window.window().set_size(size);
+        slint::platform::update_timers_and_animations();
+        let hovered = Rc::new(Cell::new(false));
+        let observed = hovered.clone();
+        window
+            .global::<riina_ui::PlayerControlActions>()
+            .on_timeline_hovered(move |time| observed.set(time >= 0.0));
+        let cursor_y = (0..size.height as usize)
+            .step_by(3)
+            .find(|y| {
+                window.window().dispatch_event(WindowEvent::PointerMoved {
+                    position: LogicalPosition::new(size.width as f32 / 2.0, *y as f32),
+                });
+                slint::platform::update_timers_and_animations();
+                hovered.get()
+            })
+            .ok_or("The preview pixel test could not hover the timeline")?;
+
+        let snapshot = window.window().take_snapshot()?;
+        let (pixels, _) = snapshot.as_bytes().as_chunks::<4>();
+        let video_rows = if music {
+            0..300
+        } else {
+            cursor_y + 40..size.height as usize
+        };
+        let painted = pixels
+            .chunks_exact(size.width as usize)
+            .enumerate()
+            .filter(|(row, _)| video_rows.contains(row))
+            .flat_map(|(_, row)| row)
+            .filter(|pixel| pixel[0] > 225 && pixel[1] < 70 && pixel[2] > 155)
+            .count();
+        assert!(
+            painted > 2_000,
+            "truncated preview with Music Mode={music}: {painted} pixels"
+        );
+        window.hide()?;
+    }
     Ok(())
 }
 

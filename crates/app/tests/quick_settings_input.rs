@@ -41,6 +41,9 @@ mod playlist_drag;
 #[path = "widgets/timeline.rs"]
 mod timeline;
 
+#[path = "widgets/timeline_preview.rs"]
+mod timeline_preview;
+
 #[path = "quick_settings/slider_replies.rs"]
 mod slider_replies;
 

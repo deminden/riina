@@ -117,6 +117,13 @@ knob, then B wins over A where both markers overlap. The grabbed marker
 keeps its draft position until release, so later hit tests and intermediate
 engine replies cannot change the target or move the knob away from the pointer.
 
+The slider reports pointer position and hover state to the timeline preview.
+The time and chapter caption anchors to the timeline. The thumbnail uses
+the player's client bounds and can move to the other side of a floating
+timeline while the caption stays in place. The player renders the preview
+outside the clipped control strips so it can extend over the video or
+artwork.
+
 Crop and Delogo take over an active seek gesture's pause when that gesture
 belongs to the same media and open request. The editor owns pause restoration
 until it exits, and late wheel events cannot release the gesture's pause.

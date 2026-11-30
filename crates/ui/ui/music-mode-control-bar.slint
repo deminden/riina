@@ -8,17 +8,18 @@ import { PlayerMenuActions } from "player-menu-actions.slint";
 import { MusicModeVolumePanel, PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { Theme } from "theme.slint";
+import { TimelinePreviewAnchor } from "timeline-preview.slint";
 
 export component MusicModeControlBar inherits Rectangle {
     in property <bool> hovered;
     in property <bool> native-video;
     in property <bool> paused;
     in property <string> title;
-    in property <float> aspect-ratio;
     in property <float> volume-limit;
     in property <image> sampled-video;
     in property <length> sample-width;
     in property <length> sample-height;
+    callback preview-anchor-changed(TimelinePreviewAnchor);
     private property <bool> transport-visible: root.hovered || transport.keyboard-focused
         || volume.keyboard-focused || volume.expanded;
     private property <int> wheel-volume-revision: PlayerMusicModeState.music-mode-wheel-volume-revision;
@@ -97,7 +98,7 @@ export component MusicModeControlBar inherits Rectangle {
             music-mode: true;
             inline-inset: 6px;
             item-gap: 6px;
-            aspect-ratio: root.aspect-ratio;
+            changed preview-anchor => { root.preview-anchor-changed(self.preview-anchor); }
         }
     }
 }

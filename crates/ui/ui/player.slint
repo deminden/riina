@@ -41,6 +41,7 @@ export { PlaybackSubtitleState } from "playback-subtitle-state.slint";
 export { PlaybackVideoState } from "playback-video-state.slint";
 export { PlayerOsdState } from "player-osd-state.slint";
 export { PlaybackTimelineState } from "playback-timeline-state.slint";
+import { PlaybackTimelineState } from "playback-timeline-state.slint";
 export { PlaybackAudioState } from "playback-audio-state.slint";
 export { ApplicationMenuText } from "application-menu-text.slint";
 export { PlaybackMenuText } from "playback-menu-text.slint";
@@ -52,6 +53,7 @@ export { DelayLane } from "delay-lane.slint";
 import { PlayerMenuWindow } from "player-menu-window.slint";
 export { PlayerMenuWindow } from "player-menu-window.slint";
 import { PlayerController } from "player-controller.slint";
+import { TimelinePreview, TimelinePreviewAnchor, TimelinePreviewViewport } from "timeline-preview.slint";
 import { MusicModeCatalog } from "music-mode-catalog.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
 export { PlaylistDropHover, PlaylistEdit, PlaylistFooterMenu, PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
@@ -254,6 +256,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
         && (root.music-mode || PlayerControlsState.controls-rendered);
     callback cancel-timeline-tracking();
     cancel-timeline-tracking => {
+        root.timeline-preview-anchor.active = false;
+        PlayerControlActions.timeline-hovered(-1);
         PlayerControlActions.timeline-gesture(TimelineGesture.finished);
         PlayerControlsState.control-bar-dragging = false;
     }
@@ -456,6 +460,19 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback recent-files-visibility-changed();
     callback dismiss-font-picker();
     callback refresh-fullscreen-info();
+
+    private property <TimelinePreviewViewport> timeline-preview-viewport: {
+        x: keys.absolute-position.x,
+        y: keys.absolute-position.y,
+        width: keys.width,
+        height: keys.height,
+    };
+    private property <TimelinePreviewAnchor> timeline-preview-anchor;
+    function track-timeline-preview(anchor: TimelinePreviewAnchor) {
+        if anchor.music-mode == root.music-mode {
+            root.timeline-preview-anchor = anchor;
+        }
+    }
 
     // Keys bubble from focused controls through this scope, including sliders.
     // A sibling key scope would lose fullscreen/escape after toolbar navigation.
@@ -665,7 +682,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
                 volume-limit: root.volume-limit,
                 control-disable-volume-slider-scrolling: PlayerPreferences.control-disable-volume-slider-scrolling,
             };
-            video-display-aspect-ratio: root.video-display-aspect-ratio;
+            preview-anchor-changed(anchor) => { root.track-timeline-preview(anchor); }
             toolbar: {
                 loaded: root.loaded,
                 screenshot-available: root.screenshot-available,
@@ -689,7 +706,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             paused: root.paused;
             title: PlayerMusicModeState.music-title == ""
                 ? root.media-title : PlayerMusicModeState.music-title;
-            aspect-ratio: root.video-display-aspect-ratio;
+            preview-anchor-changed(anchor) => { root.track-timeline-preview(anchor); }
             volume-limit: root.volume-limit;
             sampled-video: PlayerRenderedVideo.video-blurred-frame;
             sample-width: root.render-width;
@@ -707,6 +724,24 @@ export component PlayerWindow inherits PlayerMenuWindow {
             close-requested => { PlayerMenuActions.close-player(); }
             back-requested => { PlayerMenuActions.toggle-music-mode(); }
             menu-requested(x, y) => { root.open-player-menu(-1, x, y); }
+        }
+        TimelinePreview {
+            x: root.timeline-preview-anchor.x - keys.absolute-position.x;
+            y: root.timeline-preview-anchor.y - keys.absolute-position.y;
+            width: root.timeline-preview-anchor.width; height: root.timeline-preview-anchor.height;
+            active: root.timeline-preview-anchor.active && root.timeline-preview-anchor.music-mode == root.music-mode
+                && root.timeline-available && (root.music-mode || PlayerControlsState.controls-visible)
+                && !PlaylistPluginPopupState.shown;
+            pointer-x: root.timeline-preview-anchor.pointer-x;
+            viewport: root.timeline-preview-viewport;
+            prefer-above: root.timeline-preview-anchor.prefer-above;
+            adaptive-thumbnail: root.timeline-preview-anchor.adaptive-thumbnail;
+            time: PlaybackTimelineState.timeline-preview-label;
+            chapter: PlaybackTimelineState.timeline-preview-chapter;
+            thumbnail: PlaybackTimelineState.timeline-thumbnail-image;
+            show-thumbnail: PlayerPreferences.thumbnail-preview-enabled;
+            requested-width: PlaybackTimelineState.thumbnail-preview-width * 1px;
+            aspect-ratio: root.video-display-aspect-ratio;
         }
         PlayerFeedbackLayer {
             width: parent.width; height: parent.height;

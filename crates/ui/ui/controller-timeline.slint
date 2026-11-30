@@ -2,9 +2,12 @@ import { ControllerTimeLabel } from "controller-time-label.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerControlActions, TimelineGesture } from "player-control-actions.slint";
 import { PlayerControlsState } from "player-controls-state.slint";
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { PlaybackTimelineState } from "playback-timeline-state.slint";
+import { PlaylistPluginPopupState } from "playlist-plugin-popup.slint";
 import { PlayerSlider } from "shared-controls.slint";
+import { TimelinePreviewAnchor } from "timeline-preview.slint";
 import { Theme } from "theme.slint";
 
 export component ControllerTimeline inherits HorizontalLayout {
@@ -12,9 +15,20 @@ export component ControllerTimeline inherits HorizontalLayout {
     in property <bool> small;
     in property <bool> show-clocks: true;
     in property <bool> preview-above: true;
+    in property <bool> adaptive-thumbnail: true;
     in property <length> inline-inset;
     in property <length> item-gap;
-    in property <float> aspect-ratio: 16 / 9;
+    out property <TimelinePreviewAnchor> preview-anchor: {
+        active: slider.preview-hovered,
+        music-mode: root.music-mode,
+        x: slider.absolute-position.x,
+        y: slider.absolute-position.y,
+        width: slider.width,
+        height: slider.height,
+        pointer-x: slider.preview-pointer-x,
+        prefer-above: root.preview-above,
+        adaptive-thumbnail: root.adaptive-thumbnail,
+    };
     private property <length> clock-width: music-mode ? 32px : small ? 34px : 46px;
     private property <length> clock-font-size: small ? 10px : 11px;
     private property <bool> control-bar-dragging: PlayerControlsState.control-bar-dragging;
@@ -52,14 +66,9 @@ export component ControllerTimeline inherits HorizontalLayout {
         loop-b-value: PlaybackTimelineState.ab-loop-b;
         show-chapter-positions: PlayerPreferences.show-chapter-pos;
         chapter-times: PlaybackTimelineState.chapter-times;
-        preview-enabled: PlaybackTimelineState.seekable && PlaybackTimelineState.duration > 0;
-        preview-image: PlaybackTimelineState.timeline-thumbnail-image;
-        preview-image-enabled: PlayerPreferences.thumbnail-preview-enabled;
-        preview-label: PlaybackTimelineState.timeline-preview-label;
-        preview-chapter: PlaybackTimelineState.timeline-preview-chapter;
-        preview-width: PlaybackTimelineState.thumbnail-preview-width;
-        preview-aspect-ratio: root.aspect-ratio > 0 ? root.aspect-ratio : 16 / 9;
-        preview-above: root.preview-above;
+        preview-enabled: PlaybackTimelineState.seekable && PlaybackTimelineState.duration > 0
+            && (root.music-mode || PlayerControlsState.controls-visible)
+            && !PlayerDialogState.dialog-open && !PlaylistPluginPopupState.shown;
         minimum: 0;
         maximum: PlaybackTimelineState.duration > 0 ? PlaybackTimelineState.duration : 1;
         value: PlaybackTimelineState.position;

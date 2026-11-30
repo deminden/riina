@@ -11,6 +11,7 @@ import { Tool } from "player-tool.slint";
 import { ControllerArrow } from "controller-arrow.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { ControllerTimeline } from "controller-timeline.slint";
+import { TimelinePreviewAnchor } from "timeline-preview.slint";
 
 struct ControllerGeometry {
     window-width: length,
@@ -66,10 +67,10 @@ export component PlayerController inherits Rectangle {
     in property <bool> native-video;
     in property <ControllerMaterial> material;
     in property <ControllerAudio> audio;
-    in property <float> video-display-aspect-ratio;
     in property <ControllerToolbar> toolbar;
     in property <bool> paused;
     callback layout-settings-changed();
+    callback preview-anchor-changed(TimelinePreviewAnchor);
 
     clip: true;
     // IINA's OSCToolbarButton uses 24-point frames and a zero-spacing
@@ -304,7 +305,8 @@ export component PlayerController inherits Rectangle {
             small: root.layout.small-video-controller;
             show-clocks: root.geometry.window-width >= 150px;
             preview-above: PlayerLayoutState.osc-position != 1;
-            aspect-ratio: root.video-display-aspect-ratio;
+            adaptive-thumbnail: PlayerLayoutState.osc-position == 0;
+            changed preview-anchor => { root.preview-anchor-changed(self.preview-anchor); }
         }
         }
     }

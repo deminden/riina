@@ -1,0 +1,142 @@
+use super::*;
+use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+
+fn install_preview(app: &PlayerWindow) {
+    let state = app.global::<PlaybackTimelineState>();
+    state.set_seekable(true);
+    state.set_duration(100.0);
+    state.set_thumbnail_preview_width(240.0);
+    state.set_timeline_preview_label("0:25".into());
+    state.set_timeline_preview_chapter("Chapter title".into());
+    let pixels = SharedPixelBuffer::<Rgba8Pixel>::new(160, 90);
+    state.set_timeline_thumbnail_image(Image::from_rgba8(pixels));
+    app.global::<PlayerPreferences>()
+        .set_thumbnail_preview_enabled(true);
+    app.set_video_display_aspect_ratio(16.0 / 9.0);
+    flush();
+}
+
+fn hover(app: &PlayerWindow, fraction: f32) -> ElementHandle {
+    flush();
+    let slider = field(app, "Playback position");
+    let origin = slider.absolute_position();
+    let size = slider.size();
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(
+            origin.x + size.width * fraction,
+            origin.y + size.height / 2.0,
+        ),
+    });
+    flush();
+    slider
+}
+
+#[expect(
+    clippy::expect_used,
+    reason = "Preview must have visible geometry in the widget test"
+)]
+fn picture(app: &PlayerWindow) -> ElementHandle {
+    ElementHandle::find_by_element_id(app, "TimelinePreview::picture")
+        .next()
+        .expect("Timeline picture should exist")
+}
+
+#[expect(
+    clippy::expect_used,
+    reason = "Caption must have visible geometry in the widget test"
+)]
+fn caption(app: &PlayerWindow) -> ElementHandle {
+    ElementHandle::find_by_element_id(app, "TimelinePreview::caption")
+        .next()
+        .expect("Timeline caption should exist")
+}
+
+fn assert_side(element: &ElementHandle, slider: &ElementHandle, above: bool) {
+    let reference_y = slider.absolute_position().y;
+    let top = element.absolute_position().y;
+    if above {
+        assert!(top + element.size().height <= reference_y - 4.0);
+    } else {
+        assert!(top >= reference_y + slider.size().height + 4.0);
+    }
+}
+
+fn assert_in_client(app: &PlayerWindow, element: &ElementHandle) {
+    let origin = element.absolute_position();
+    let size = element.size();
+    assert!(origin.x >= 0.0 && origin.x + size.width <= app.get_window_width() + 0.1);
+    assert!(origin.y >= 0.0 && origin.y + size.height <= app.get_window_height() + 0.1);
+}
+
+#[test]
+fn floating_thumbnail_can_flip_independently_of_time_and_chapter() {
+    let app = player(0);
+    app.window().set_size(LogicalSize::new(800.0, 480.0));
+    install_preview(&app);
+    let layout = app.global::<PlayerLayoutState>();
+    layout.set_control_bar_position_vertical(0.1);
+    let slider = hover(&app, 0.5);
+    assert_side(&caption(&app), &slider, true);
+    let _ = field(&app, "0:25");
+    assert_side(&picture(&app), &slider, true);
+
+    layout.set_control_bar_position_vertical(0.65);
+    let slider = hover(&app, 0.5);
+    assert_side(&caption(&app), &slider, true);
+    let thumbnail = picture(&app);
+    assert_side(&thumbnail, &slider, false);
+    assert_in_client(&app, &thumbnail);
+    assert!((thumbnail.size().width - 240.0).abs() < 0.1);
+
+    layout.set_osc_position(1);
+    let slider = hover(&app, 0.02);
+    let time = caption(&app);
+    let thumbnail = picture(&app);
+    assert_side(&time, &slider, false);
+    assert!(thumbnail.absolute_position().y >= time.absolute_position().y + time.size().height);
+    assert_in_client(&app, &thumbnail);
+    assert_eq!(thumbnail.absolute_position().x, 0.0);
+
+    app.global::<PlayerPreferences>()
+        .set_thumbnail_preview_enabled(false);
+    flush();
+    assert_side(&caption(&app), &slider, false);
+    assert!(
+        ElementHandle::find_by_element_id(&app, "TimelinePreview::picture")
+            .next()
+            .is_none()
+    );
+    app.global::<PlayerControlsState>()
+        .set_controls_visible(false);
+    flush();
+    assert!(
+        ElementHandle::find_by_accessible_label(&app, "0:25")
+            .next()
+            .is_none()
+    );
+}
+
+#[test]
+fn music_mode_preview_uses_the_whole_client_and_scales_in_a_short_strip() {
+    let app = player(0);
+    let music = app.global::<PlayerMusicModeState>();
+    music.set_music_mode(true);
+    music.set_music_mode_show_playlist(false);
+    app.window().set_size(LogicalSize::new(300.0, 390.0));
+    install_preview(&app);
+    let slider = hover(&app, 0.5);
+    let thumbnail = picture(&app);
+    assert_side(&thumbnail, &slider, true);
+    assert!(thumbnail.absolute_position().y < 300.0);
+    assert!((thumbnail.size().width - 240.0).abs() < 0.1);
+    assert_in_client(&app, &thumbnail);
+
+    music.set_music_mode_show_album_art(false);
+    app.window().set_size(LogicalSize::new(300.0, 90.0));
+    let slider = hover(&app, 0.5);
+    let thumbnail = picture(&app);
+    assert_side(&caption(&app), &slider, true);
+    assert_side(&thumbnail, &slider, true);
+    assert!(thumbnail.size().width < 240.0 && thumbnail.size().height > 2.0);
+    assert_in_client(&app, &thumbnail);
+}
