@@ -127,7 +127,8 @@ and feature set, or its configuration has been retired. Confirm that each path
 resolves inside a Riina build-output directory and that no build, check, or
 application is using the file. Keep the latest successful build and test
 executables for each active configuration and any binary retained for release
-verification or test evidence.
+verification or test evidence. When pruning, report how much space was reclaimed
+on each affected drive or filesystem.
 
 For release workflows, reuse a successful native-engine artifact from an earlier
 run when the workflow supports it, to avoid repeating multi-hour native builds.
