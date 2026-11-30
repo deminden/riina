@@ -8990,3 +8990,21 @@ pause and the playhead stayed in place. Both players closed normally.
 The locked Linux x64 application built. Apple Silicon application and test
 targets passed strict cross-Clippy. Wayland interaction and native
 VoiceOver remain unverified for this change.
+
+### Quick Settings audio equalizer steps and filter order (2026-11-30)
+
+The Windows workspace gate, including the player and Settings pixel
+regression, and all 91 native playback tests passed with the existing
+engine. The headless Quick Settings tests held back gain observations
+while stepping the same band by keyboard and accessibility actions. The
+test also checks a reversal, rebasing on an external gain and independent
+step values on another band. The native engine test verifies that revising
+the curve retains the equalizer's position in the filter chain and that
+flattening it leaves the neighboring filter intact.
+
+Windows UI Automation and Linux X11 AT-SPI changed 32 Hz and 16 kHz
+gains and then returned the curve to flat. Both retained the neighboring
+audio filter and the same paused fixture. Both players closed normally.
+
+The locked Linux x64 application built. Apple Silicon application and test
+targets passed strict cross-Clippy. Native AppKit interaction remains open.

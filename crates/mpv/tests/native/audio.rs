@@ -230,21 +230,48 @@ fn audio_equalizer_applies_updates_and_returns_to_flat() {
     let mut gains = [0.; 10];
     gains[4] = 4.5;
     harness.send(Command::AudioEqualizer(gains)).unwrap();
-    let applied = harness.wait(|state| {
-        state.error().is_some()
-            || state.audio_equalizer.is_some_and(|observed| {
-                observed
-                    .iter()
-                    .zip(gains)
-                    .all(|(actual, expected)| (actual - expected).abs() < 0.01)
-            })
-    });
+    let applied =
+        harness.wait(|state| state.error().is_some() || state.audio_equalizer == Some(gains));
     assert_eq!(applied.error(), None);
+
+    harness
+        .send(Command::AddAudioFilter(
+            "@riina-test-volume:lavfi=[volume=0.5]".into(),
+        ))
+        .unwrap();
+    let chain = harness.wait(|state| {
+        state.error().is_some()
+            || state
+                .audio_filters
+                .as_ref()
+                .is_some_and(|filters| filters.len() == 2)
+    });
+    assert_eq!(chain.error(), None);
+    let neighbor = &chain.audio_filters.as_ref().unwrap()[1];
+    assert_eq!(neighbor.label.as_deref(), Some("riina-test-volume"));
+
+    gains[4] = -3.5;
+    gains[7] = 2.25;
+    harness.send(Command::AudioEqualizer(gains)).unwrap();
+    let revised =
+        harness.wait(|state| state.error().is_some() || state.audio_equalizer == Some(gains));
+    assert_eq!(revised.error(), None);
+    let filters = revised.audio_filters.as_ref().unwrap();
+    assert_eq!(filters.len(), 2);
+    assert_eq!(
+        filters[0].label.as_deref(),
+        Some(riina_core::audio_equalizer::FILTER_LABEL)
+    );
+    assert_eq!(&filters[1], neighbor);
 
     harness.send(Command::AudioEqualizer([0.; 10])).unwrap();
     let reset =
         harness.wait(|state| state.error().is_some() || state.audio_equalizer == Some([0.; 10]));
     assert_eq!(reset.error(), None);
+    assert_eq!(
+        reset.audio_filters.as_deref(),
+        Some(std::slice::from_ref(neighbor))
+    );
     drop(harness);
 }
 

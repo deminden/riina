@@ -535,19 +535,25 @@ mod command_tests {
         assert!(added.commands[0][2].contains("@riina-audio-equalizer"));
 
         state.audio_equalizer = Some(gains);
-        let replaced = Command::AudioEqualizer([0.; 10]).plan(&state).unwrap();
+        gains[6] = -2.0;
+        let replaced = Command::AudioEqualizer(gains).plan(&state).unwrap();
+        assert_eq!(replaced.commands.len(), 1);
+        assert_eq!(replaced.commands[0][..2], ["af", "add"]);
+        assert!(replaced.commands[0][2].contains("@riina-audio-equalizer"));
+
+        let removed = Command::AudioEqualizer([0.; 10]).plan(&state).unwrap();
         assert_eq!(
-            replaced.commands,
+            removed.commands,
             vec![vec!["af", "remove", "@riina-audio-equalizer"]]
         );
 
         state.audio_equalizer = Some([0.; 10]);
-        assert!(
+        assert_eq!(
             Command::AudioEqualizer([0.; 10])
                 .plan(&state)
                 .unwrap()
-                .commands
-                .is_empty()
+                .commands,
+            removed.commands
         );
         assert!(
             Command::AudioEqualizer([f64::NAN; 10])

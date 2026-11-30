@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { PlayerTooltip } from "player-tooltip.slint";
+import { SliderStepSequence } from "slider-step-sequence.slint";
 // Slint uses RRGGBBAA. These neutral fills must not use Windows ARGB order.
 export global AuxiliaryPalette {
     out property <color> light-acrylic-fill: Theme.auxiliary-light-acrylic;
@@ -104,10 +105,6 @@ export component PlayerSlider inherits Rectangle {
     private property <bool> pointer-focused;
     private property <bool> drag-value-active: false;
     private property <bool> awaiting-native-commit: false;
-    private property <bool> awaiting-step: false;
-    private property <float> step-target;
-    private property <float> step-low;
-    private property <float> step-high;
     private property <bool> gesture-active: false;
     private property <LoopMarker> grabbed-marker: LoopMarker.none;
     private property <length> marker-grab-offset;
@@ -121,7 +118,7 @@ export component PlayerSlider inherits Rectangle {
     }
     public function take-focus() {
         if root.enabled {
-            root.awaiting-step = false;
+            steps.reset();
             root.pointer-focused = false;
             focus.focus();
         }
@@ -131,11 +128,11 @@ export component PlayerSlider inherits Rectangle {
         root.set-gesture(false);
         root.is-dragging = false;
         root.awaiting-native-commit = false;
-        root.awaiting-step = false;
+        steps.reset();
         root.drag-value-active = false;
     }
     function adjust-by(delta: float) {
-        let base = root.awaiting-step ? root.step-target
+        let base = steps.pending ? steps.target
             : root.accumulate-steps && root.awaiting-native-commit ? root.drag-value : root.value;
         root.request-step-value(clamp(base + delta, root.minimum, root.maximum));
     }
@@ -144,21 +141,14 @@ export component PlayerSlider inherits Rectangle {
         root.changed(requested);
     }
     public function expect-value(requested: float) {
-        if !root.accumulate-steps { return; }
-        if !root.awaiting-step {
-            root.step-low = root.display-value;
-            root.step-high = root.display-value;
-        }
-        root.awaiting-step = true;
-        root.reconcile-step-target(requested);
-        observation-timeout.restart();
+        if root.accumulate-steps { steps.expect(root.display-value, requested); }
     }
     public function reconcile-step-target(value: float) {
-        if root.awaiting-step {
-            root.step-target = value;
-            root.step-low = min(root.step-low, value);
-            root.step-high = max(root.step-high, value);
-        }
+        steps.reconcile(value);
+    }
+    steps := SliderStepSequence {
+        observed: root.value;
+        tolerance: root.step-observation-tolerance;
     }
     changed enabled => { if !root.enabled { root.cancel-gesture(); } }
     function move-thumb(value: float) {
@@ -174,19 +164,12 @@ export component PlayerSlider inherits Rectangle {
             awaiting-native-commit = false;
             drag-value-active = false;
         }
-        // After a reversal an earlier reply can equal the latest target.
-        // Keep the cursor until quiet or an observation outside this sequence.
-        if root.awaiting-step && (root.value < root.step-low - root.step-observation-tolerance
-            || root.value > root.step-high + root.step-observation-tolerance) {
-            root.awaiting-step = false;
-        }
     }
     observation-timeout := Timer {
         interval: 750ms;
-        running: root.awaiting-native-commit || root.awaiting-step;
+        running: root.awaiting-native-commit;
         triggered => {
             root.awaiting-native-commit = false;
-            root.awaiting-step = false;
             root.drag-value-active = false;
         }
     }
@@ -323,7 +306,7 @@ export component PlayerSlider inherits Rectangle {
         changed has-focus => {
             if !self.has-focus {
                 root.pointer-focused = false;
-                root.awaiting-step = false;
+                steps.reset();
             }
         }
         enabled: root.enabled;
@@ -348,7 +331,7 @@ export component PlayerSlider inherits Rectangle {
                 root.is-dragging = true;
                 root.set-gesture(true);
                 root.awaiting-native-commit = false;
-                root.awaiting-step = false;
+                steps.reset();
                 focus.focus();
                 root.move-thumb(root.pointer-value);
             } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up && root.gesture-active {
@@ -357,6 +340,7 @@ export component PlayerSlider inherits Rectangle {
                 root.set-gesture(false);
                 if root.commit-on-release && root.drag-value-active {
                     root.awaiting-native-commit = true;
+                    observation-timeout.restart();
                     root.committed(root.drag-value);
                 }
             }
@@ -402,10 +386,29 @@ export component VerticalEqualizerSlider inherits Rectangle {
     accessible-value-maximum: maximum;
     accessible-value-step: step;
     accessible-action-set-value(text) => {
-        if enabled && text.is-float() { changed(clamp(text.to-float(), minimum, maximum)); }
+        if enabled && text.is-float() { root.request-value(text.to-float()); }
     }
-    accessible-action-increment => { if enabled { changed(min(maximum, value + step)); } }
-    accessible-action-decrement => { if enabled { changed(max(minimum, value - step)); } }
+    accessible-action-increment => { if enabled { root.adjust-by(step); } }
+    accessible-action-decrement => { if enabled { root.adjust-by(-step); } }
+    changed enabled => { if !root.enabled { steps.reset(); } }
+    steps := SliderStepSequence {
+        observed: root.value;
+        // The engine's filter representation rounds gains to hundredths.
+        tolerance: 0.0051;
+    }
+    function adjust-by(delta: float) {
+        let base = steps.pending ? steps.target : root.value;
+        root.request-value(base + delta);
+    }
+    function request-value(requested: float) {
+        let bounded = clamp(requested, root.minimum, root.maximum);
+        steps.expect(root.value, bounded);
+        root.changed(bounded);
+    }
+    pure function gain-at(y: length) -> float {
+        let fraction = clamp((root.height - y - 4px) / max(1px, root.height - 8px), 0, 1);
+        return root.minimum + fraction * (root.maximum - root.minimum);
+    }
     property <length> center-y: root.height / 2;
     property <length> knob-y: 4px + (root.height - 8px) * (maximum - value) / max(0.001, maximum - minimum);
     Rectangle { x: root.width / 2 - 1px; y: 4px; width: 2px; height: root.height - 8px;
@@ -428,13 +431,14 @@ export component VerticalEqualizerSlider inherits Rectangle {
         focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
         x: 0; y: 0; width: root.width; height: root.height;
         enabled: root.enabled;
+        changed has-focus => { if !self.has-focus { steps.reset(); } }
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
             if event.text == Key.UpArrow || event.text == Key.RightArrow {
-                root.changed(min(root.maximum, root.value + root.step)); return accept;
+                root.adjust-by(root.step); return accept;
             }
             if event.text == Key.DownArrow || event.text == Key.LeftArrow {
-                root.changed(max(root.minimum, root.value - root.step)); return accept;
+                root.adjust-by(-root.step); return accept;
             }
             return reject;
         }
@@ -445,16 +449,15 @@ export component VerticalEqualizerSlider inherits Rectangle {
         pointer-event(event) => {
             if event.button == PointerEventButton.left
                 && (event.kind == PointerEventKind.down || event.kind == PointerEventKind.up) {
-                if event.kind == PointerEventKind.down { focus.focus(); }
-                let fraction = clamp((root.height - self.mouse-y - 4px) / max(1px, root.height - 8px), 0, 1);
-                root.changed(root.minimum + fraction * (root.maximum - root.minimum));
+                if event.kind == PointerEventKind.down {
+                    steps.reset();
+                    focus.focus();
+                }
+                root.request-value(root.gain-at(self.mouse-y));
             }
         }
         moved => {
-            if self.pressed {
-                let fraction = clamp((root.height - self.mouse-y - 4px) / max(1px, root.height - 8px), 0, 1);
-                root.changed(root.minimum + fraction * (root.maximum - root.minimum));
-            }
+            if self.pressed { root.request-value(root.gain-at(self.mouse-y)); }
         }
     }
 }

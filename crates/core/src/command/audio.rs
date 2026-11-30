@@ -1,5 +1,5 @@
 use super::{Command, CommandError, cmd, flag, set};
-use crate::{Playback, audio_equalizer, audio_preferences::ReplayGainOptions};
+use crate::{audio_equalizer, audio_preferences::ReplayGainOptions};
 
 impl Command {
     pub(super) fn audio_args(&self) -> Result<Vec<String>, CommandError> {
@@ -29,26 +29,18 @@ impl Command {
     }
 }
 
-pub(super) fn equalizer(
-    state: &Playback,
-    gains: &[f64; 10],
-) -> Result<Vec<Vec<String>>, CommandError> {
+pub(super) fn equalizer(gains: &[f64; 10]) -> Result<Vec<String>, CommandError> {
     let filter = audio_equalizer::lavfi_filter(gains).map_err(CommandError::AudioEqualizer)?;
-    let mut commands = Vec::new();
-    if state
-        .audio_equalizer
-        .is_some_and(|current| current.iter().any(|gain| *gain != 0.0))
-    {
-        commands.push(vec![
+    Ok(match filter {
+        // mpv replaces a filter with the same label in its existing position.
+        Some(filter) => vec!["af".into(), "add".into(), filter],
+        // An earlier queued edit may have installed the filter since the last observation.
+        None => vec![
             "af".into(),
             "remove".into(),
             format!("@{}", audio_equalizer::FILTER_LABEL),
-        ]);
-    }
-    if let Some(filter) = filter {
-        commands.push(vec!["af".into(), "add".into(), filter]);
-    }
-    Ok(commands)
+        ],
+    })
 }
 
 pub(super) fn replay_gain(options: ReplayGainOptions) -> Result<Vec<Vec<String>>, CommandError> {

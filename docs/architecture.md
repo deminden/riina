@@ -396,12 +396,14 @@ and Shift-Tab move between controls. Unhandled Control or Command shortcuts
 reach the player. A reset that disappears gives focus to its slider before
 dispatch.
 
-Speed, subtitle text scale and position, and the video equalizer share the
-pending step logic. Resets focus the slider and seed its next step at the
-neutral value before dispatch. Changing subtitle lanes cancels the position
-drag and starts the next step from the other lane's observed position.
-Each control retains its own step units. The speed slider allows for the small
-projection difference between a requested tick and the engine's rounded rate.
+Speed, subtitle text scale and position, and the video and audio equalizers
+share the pending step logic. Resets for speed, subtitle scale and video
+equalizer values focus the slider and seed its next step at the neutral value
+before dispatch. Changing subtitle lanes cancels the position drag and starts
+the next step from the other lane's observed position. Each control retains
+its own step units. Speed and audio gain sliders account for engine rounding.
+The audio equalizer replaces its labeled mpv filter in place as one command.
+A flat curve removes the labeled filter even if an earlier edit is pending.
 
 The app resolves the system's numeric region separately from display language.
 It normalizes localized digits, the decimal separator and grouping before

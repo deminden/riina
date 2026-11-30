@@ -113,7 +113,7 @@
 {"command":"AddAudio","mpv":[["audio-add","commentary.flac"]],"resume_on_load":false}
 {"command":"AddVideo","mpv":[["video-add","alternate.mkv"]],"resume_on_load":false}
 {"command":"AudioDelay","mpv":[["set","audio-delay","0.375"]],"resume_on_load":false}
-{"command":"AudioEqualizer","mpv":[["af","remove","@riina-audio-equalizer"],["af","add","@riina-audio-equalizer:lavfi=[equalizer=f=32:t=h:width=26.127891:g=1.50,equalizer=f=64:t=h:width=52.255781:g=1.50,equalizer=f=125:t=h:width=102.062073:g=1.50,equalizer=f=250:t=h:width=204.124145:g=1.50,equalizer=f=500:t=h:width=408.248291:g=1.50,equalizer=f=1000:t=h:width=816.496581:g=1.50,equalizer=f=2000:t=h:width=1632.993162:g=1.50,equalizer=f=4000:t=h:width=3265.986325:g=1.50,equalizer=f=8000:t=h:width=6531.972650:g=1.50,equalizer=f=16000:t=h:width=13063.945299:g=1.50]"]],"resume_on_load":false}
+{"command":"AudioEqualizer","mpv":[["af","add","@riina-audio-equalizer:lavfi=[equalizer=f=32:t=h:width=26.127891:g=1.50,equalizer=f=64:t=h:width=52.255781:g=1.50,equalizer=f=125:t=h:width=102.062073:g=1.50,equalizer=f=250:t=h:width=204.124145:g=1.50,equalizer=f=500:t=h:width=408.248291:g=1.50,equalizer=f=1000:t=h:width=816.496581:g=1.50,equalizer=f=2000:t=h:width=1632.993162:g=1.50,equalizer=f=4000:t=h:width=3265.986325:g=1.50,equalizer=f=8000:t=h:width=6531.972650:g=1.50,equalizer=f=16000:t=h:width=13063.945299:g=1.50]"]],"resume_on_load":false}
 {"command":"AdjustAudioDelay","mpv":[["add","audio-delay","-0.125"]],"resume_on_load":false}
 {"command":"SubtitleDelay","mpv":[["set","sub-delay","0.5"]],"resume_on_load":false}
 {"command":"SecondarySubtitleDelay","mpv":[["set","secondary-sub-delay","-0.25"]],"resume_on_load":false}

@@ -391,11 +391,12 @@ Implementation does not imply every state or platform is verified.
   subtitle-scale and video equalizer resets return focus to their sliders.
   File and search actions can reveal their controls during a pane switch,
   and modified keys reach the player.
-  Audio and subtitle delay, speed, subtitle scale and position, and the five
-  video equalizer sliders retain rapid steps while earlier playback updates
-  arrive, including when the step direction reverses. Switching subtitle lanes
-  ends any position drag. Speed, scale and equalizer steps immediately after
-  reset start at the reset value.
+  Audio and subtitle delay, speed, subtitle scale and position, and individual
+  video and audio equalizer sliders retain rapid steps while earlier playback
+  updates arrive, including when the step direction reverses. Switching
+  subtitle lanes ends any position drag. Speed, scale and video equalizer
+  steps immediately after reset start at the reset value.
+  Changing the audio equalizer curve preserves the order of other audio filters.
 - **Playback speed:** The custom field accepts the system's number format and
   retains up to six decimal places. The speed indicator and menus use the
   same regional formatting. The slider rounds up to the next hundredth

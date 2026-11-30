@@ -1,0 +1,44 @@
+export component SliderStepSequence inherits Rectangle {
+    in property <float> observed;
+    in property <float> tolerance: 0.00001;
+    out property <bool> pending: false;
+    out property <float> target;
+    private property <float> low;
+    private property <float> high;
+    width: 0px;
+    height: 0px;
+
+    public function reset() { root.pending = false; }
+
+    public function expect(baseline: float, requested: float) {
+        if !root.pending {
+            root.low = baseline;
+            root.high = baseline;
+        }
+        root.pending = true;
+        root.reconcile(requested);
+        settle.restart();
+    }
+
+    public function reconcile(value: float) {
+        if root.pending {
+            root.target = value;
+            root.low = min(root.low, value);
+            root.high = max(root.high, value);
+        }
+    }
+
+    changed observed => {
+        // After a reversal an earlier reply can equal the newest target.
+        if root.pending && (root.observed < root.low - root.tolerance
+            || root.observed > root.high + root.tolerance) {
+            root.reset();
+        }
+    }
+
+    settle := Timer {
+        interval: 750ms;
+        running: root.pending;
+        triggered => { root.reset(); }
+    }
+}
