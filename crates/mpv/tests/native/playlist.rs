@@ -107,6 +107,54 @@ fn playlist_sort_compares_unicode_keys_without_changing_native_filenames() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; checks overlapping playlist sort and remove"]
+fn playlist_remove_uses_the_requested_id_after_an_already_queued_sort() {
+    use riina_core::playlist::PlaylistSort;
+
+    let root = fixture_root();
+    let directory = riina_test_support::TempDir::new("native-playlist-sort-remove").unwrap();
+    let paths = (0..160)
+        .map(|index| directory.path().join(format!("clip-{index:03}.avi")))
+        .collect::<Vec<_>>();
+    std::fs::copy(root.join("tests/fixtures/moving-square.avi"), &paths[0]).unwrap();
+    let paths = paths
+        .into_iter()
+        .map(|path| path.into_os_string().into_string().unwrap())
+        .collect::<Vec<_>>();
+    let harness = Harness::start(&root).unwrap();
+    harness.send(Command::SetPauseWhenOpen(true)).unwrap();
+    harness.send(Command::OpenPlaylist(paths)).unwrap();
+    let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 160);
+    let removed = opened.playlist[1].id;
+    let expected = opened
+        .playlist
+        .iter()
+        .rev()
+        .map(|entry| entry.id)
+        .filter(|id| *id != removed)
+        .collect::<Vec<_>>();
+
+    harness
+        .send(Command::SortPlaylist(PlaylistSort::FilenameDescending))
+        .unwrap();
+    harness
+        .send(Command::RemovePlaylistIds(vec![removed]))
+        .unwrap();
+    let edited = harness.wait(|state| state.playlist.len() == expected.len());
+    assert!(edited.playlist.iter().all(|entry| entry.id != removed));
+    assert_eq!(
+        edited
+            .playlist
+            .iter()
+            .map(|entry| entry.id)
+            .collect::<Vec<_>>(),
+        expected
+    );
+    assert_eq!(edited.active_playlist_entry, opened.active_playlist_entry);
+    assert_eq!(edited.generation, opened.generation);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies media-scoped chapter actions"]
 fn chapter_actions_resume_and_only_menu_selection_confirms() {
     let root = fixture_root();

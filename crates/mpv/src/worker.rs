@@ -8,6 +8,7 @@ mod hooks;
 mod load_resume;
 mod local_probe;
 mod playlist_end_pause;
+mod playlist_order;
 mod playlist_shuffle;
 mod screenshot_decode;
 mod script_input;
@@ -120,24 +121,39 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
         }
 
         let mut deferred = None;
-        while let Some(message) = deferred
-            .take()
-            .or_else(|| state.hooks.next_message(&receiver, state.next_deadline()))
-        {
-            let (message, next) = timeline_queue::latest(message, &receiver);
-            deferred = next;
+        loop {
+            let (message, ready) = if let Some(message) = state.take_ready_playlist_edit() {
+                (message, true)
+            } else {
+                let Some(message) = deferred
+                    .take()
+                    .or_else(|| state.hooks.next_message(&receiver, state.next_deadline()))
+                else {
+                    break;
+                };
+                let (message, next) = timeline_queue::latest(message, &receiver);
+                deferred = next;
+                (message, false)
+            };
             if accept_shutdown(&message) {
                 break;
             }
             let handled = catch_unwind(AssertUnwindSafe(|| {
-                state.handle_message(
-                    message,
-                    &mut handle,
-                    &callback_sender,
-                    &notify,
-                    &mut enable_audio_subtitle_surface,
-                );
+                if !ready && state.playlist_order.should_defer(&message) {
+                    if !state.playlist_order.defer(message) {
+                        state.report_playlist_order_error(EngineError::QueueFull.to_string());
+                    }
+                } else {
+                    state.handle_message(
+                        message,
+                        &mut handle,
+                        &callback_sender,
+                        &notify,
+                        &mut enable_audio_subtitle_surface,
+                    );
+                }
                 if state.drain_events(&mut handle, &callback_sender) {
+                    state.request_playlist_order(&handle);
                     state.script_input.request_due(&handle);
                     state.repair_audio_output(&handle);
                     state.stop_cancelled_stream(&handle);
@@ -287,6 +303,7 @@ struct WorkerState {
     folder_discovery: folder_discovery::FolderDiscovery,
     playlist_end_pause: playlist_end_pause::EndPause,
     load_resume: Resume,
+    playlist_order: playlist_order::Order,
     playlist_shuffle: playlist_shuffle::PlaylistShuffle,
     playlist_insertion: Option<PlaylistInsertion>,
     seek_pending: bool,
@@ -835,6 +852,7 @@ impl WorkerState {
             .command(self.next_id, &args)
             .map_err(|error| format!("mpv {label}: {error}"))?;
         self.playlist_shuffle.submitted(self.next_id, command);
+        self.playlist_order.submitted(self.next_id, command);
         if changes_media
             || command
                 .first()
@@ -938,8 +956,14 @@ impl WorkerState {
         }
         self.next_id += 1;
         handle.request_property(self.next_id, &operation)?;
-        if matches!(&operation, Operation::Write { name, .. } if name.as_c_str() == c"pause") {
-            self.load_resume.cancel();
+        if let Operation::Write { name, .. } = &operation {
+            match name.to_bytes() {
+                b"pause" => self.load_resume.cancel(),
+                property if playlist_order::changes_position(property) => {
+                    self.playlist_order.property_submitted(self.next_id);
+                }
+                _ => {}
+            }
         }
         Ok(Some(self.next_id))
     }
@@ -972,6 +996,9 @@ impl WorkerState {
                 self.finish_filter_read(handle, result);
                 continue;
             }
+            if self.take_playlist_order_reply(&event) {
+                continue;
+            }
             if event.id() == event_id::GET_PROPERTY_REPLY
                 && self
                     .subtitle_reload
@@ -1000,6 +1027,9 @@ impl WorkerState {
                     | event_id::SET_PROPERTY_REPLY
                     | event_id::COMMAND_REPLY
             ) {
+                if event.id() != event_id::GET_PROPERTY_REPLY {
+                    self.playlist_order.replied(event.userdata());
+                }
                 if let Some(pending) = self.client_requests.remove(&event.userdata())
                     && pending.deadline > Instant::now()
                 {
@@ -1129,6 +1159,7 @@ impl WorkerState {
                 self.playback.folder_discovery_allowed = false;
                 self.client_requests.clear();
                 self.playlist_edits.clear();
+                self.playlist_order.recover();
                 self.retire_filter_edits();
                 self.subtitle_reload = None;
                 self.pending

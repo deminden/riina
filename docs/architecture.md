@@ -228,6 +228,10 @@ existing filenames are excluded before the insertion is planned. Clipboard
 paste and desktop drops use stable destination row IDs so unrelated inserts
 or reorders do not shift the intended destination. Insertions and removals
 keep the widgets for surviving rows, preserving focus and selections.
+When an operation needs positions after a playlist change, the worker waits for
+the command replies and reads the native queue before planning that operation.
+Wake notifications still reach the worker while incoming commands retain their
+submission order.
 
 The main and compact timelines send percentage seeks for media with a known
 duration. Exact is the default. With `timeline_follows_seek_type` enabled in the

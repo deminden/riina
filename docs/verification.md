@@ -8003,3 +8003,20 @@ playing item. The accessible row order changed, and pressing Return played the
 same focused video in the same player. It stayed paused and the process closed
 normally. Strict Windows workspace Clippy passed. Native macOS interaction
 remains open.
+
+### Playlist edits submitted during a reorder (2026-11-30)
+
+The null-output regression first reproduced a removal of the wrong item when a
+160-entry descending sort and an ID-based removal were submitted back to back.
+The worker now waits for the preceding native playlist commands to reply and
+reads the resulting queue before resolving row positions. Commands submitted
+behind that edit retain their order, and native wake notifications continue
+to be serviced during confirmation.
+
+The regression now verifies the complete sorted ID order, the intended removal
+and the preserved active entry and playback generation. The existing insertion,
+shuffle restoration and navigation checks passed in the same runs. The full
+null-output suites passed on Windows (88 tests) and Linux (87 tests) using the
+existing libmpv binaries. The Windows `cargo xtask check` workspace gate passed
+with strict Clippy and the headless visual comparison. Live playlist interaction
+and native macOS verification remain open for this change.
