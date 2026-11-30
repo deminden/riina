@@ -100,6 +100,10 @@ Implementation does not imply every state or platform is verified.
   selection and remains saved for a future launch. During playback, device
   removal falls back to Automatic. Core Audio and AVFoundation use the same
   endpoint after a driver change when libmpv lists both names.
+- **Preferred languages:** Audio and Subtitle Settings suggest language codes
+  from English names and alternate names. The list omits codes already saved
+  in the current field. Arrow keys and Return or a mouse click add a code in
+  preference order. Direct code entry and comma-separated paste still work.
 - **Quick Settings language:** Russian and Arabic cover the tabs, control
   captions, and accessible descriptions in Layout, Video, Audio, and Subtitles.
   Track titles, user-named equalizer profiles, and the preset values sent to

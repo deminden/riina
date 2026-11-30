@@ -8569,3 +8569,24 @@ position were preserved, and the player closed normally.
 The Windows private-desktop probe did not observe the hover caption.
 Windows desktop hover remains unverified. Apple Silicon application and test
 targets passed strict cross-Clippy.
+
+### Preferred language suggestions (2026-11-30)
+
+The completion catalog matches the 689 codes, primary names and alternate names
+in the pinned IINA v1.5.0 language dictionary. It uses independently sourced
+ISO 639 data and records the retained historical names alongside the catalog.
+Exact AppKit collation, completion timing and matched appearance remain open.
+
+The Windows workspace checks passed, including the existing software-rendered
+pixel baselines. The shared Settings widget test used real input to accept an
+Audio suggestion with the keyboard and a Subtitle suggestion with the mouse.
+It also verified duplicate-code exclusion, Escape followed by direct entry,
+independent preference updates, list placement above a field near the bottom,
+and scrolling to the last suggestion. All 89 native tests passed with the
+existing libmpv.
+
+An isolated Linux X11 session showed both suggestion lists in a 600 × 620
+Settings window. Keyboard selection saved `eng,deu,jpn` in Audio, then mouse
+selection saved `eng,cat` in Subtitles without changing Audio. The separate
+profile file confirmed both edits and the player closed normally. Apple
+Silicon application and test targets passed strict cross-Clippy.

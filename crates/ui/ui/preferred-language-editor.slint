@@ -1,0 +1,180 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+
+export struct PreferredLanguageSuggestion {
+    code: string,
+    label: string,
+}
+
+export global PreferredLanguageSuggestions {
+    pure callback matches(string, [string]) -> [PreferredLanguageSuggestion];
+}
+
+component LanguageSuggestionList inherits Rectangle {
+    in property <[PreferredLanguageSuggestion]> matches;
+    in property <int> selection;
+    callback chosen(string);
+    private property <length> row-height: 24px;
+
+    background: Theme.settings-search-popover-surface;
+    border-width: 1px;
+    border-color: Theme.settings-search-popover-border;
+    border-radius: 5px;
+    accessible-role: list;
+    accessible-label: @tr("Preferred language suggestions");
+
+    changed selection => {
+        let top = max(0, root.selection) * root.row-height;
+        let bottom = top + root.row-height;
+        list-scroll.content-y = clamp(list-scroll.content-y, -top, list-scroll.height - bottom);
+        list-scroll.content-y = clamp(list-scroll.content-y,
+            min(0px, list-scroll.height - list-scroll.content-height), 0px);
+    }
+
+    changed matches => { list-scroll.content-y = 0px; }
+
+    list-scroll := ScrollView {
+        x: 2px; y: 2px; width: parent.width - 4px; height: parent.height - 4px;
+        content-width: self.visible-width;
+        content-height: root.matches.length * root.row-height;
+        horizontal-scrollbar-policy: always-off;
+
+        for language[index] in root.matches : Rectangle {
+            width: parent.width; height: root.row-height; y: index * root.row-height;
+            background: root.selection == index ? Theme.settings-search-result-selection
+                : touch.has-hover ? Theme.settings-search-result-hover : transparent;
+            accessible-role: list-item;
+            accessible-label: language.label;
+            accessible-action-default => { root.chosen(language.code); }
+
+            Text {
+                x: 8px; width: parent.width - 16px; height: parent.height;
+                text: language.label; color: Theme.settings-primary-label;
+                font-size: 12px; vertical-alignment: center; overflow: elide;
+            }
+            touch := TouchArea { clicked => { root.chosen(language.code); } }
+        }
+    }
+}
+
+export component LanguageTokenEditor inherits Rectangle {
+    in property <[string]> tokens;
+    in property <length> viewport-top;
+    in property <length> viewport-height;
+    callback add-token(string);
+    callback remove-token(int);
+
+    private property <string> draft;
+    private property <bool> dismissed;
+    private property <int> selection: -1;
+    private property <[PreferredLanguageSuggestion]> matches:
+        input.has-focus && !dismissed && draft != "" ? PreferredLanguageSuggestions.matches(draft, tokens) : [];
+    private property <length> room-above: root.absolute-position.y - viewport-top - 2px;
+    private property <length> room-below: viewport-height - room-above - root.height - 4px;
+    private property <length> full-menu-height: min(148px, matches.length * 24px + 4px);
+    private property <bool> opens-above: room-below < full-menu-height && room-above > room-below;
+    private property <length> menu-height: min(full-menu-height, opens-above ? room-above : room-below);
+    private property <bool> suggestions-visible: matches.length > 0 && menu-height >= 28px
+        && room-above >= -2px && room-below >= -2px;
+
+    border-radius: 2px;
+    border-width: 1px;
+    border-color: Theme.settings-field-border;
+    background: Theme.settings-field-surface;
+
+    function submit(entry: string) {
+        if entry != "" {
+            root.add-token(entry);
+            root.draft = "";
+        }
+    }
+
+    changed draft => {
+        root.dismissed = false;
+        root.selection = -1;
+    }
+
+    token-strip := ScrollView {
+        x: 2px; y: 1px; width: parent.width - 4px; height: parent.height - 2px;
+        content-width: max(self.visible-width, root.tokens.length * 48px + 70px);
+        horizontal-scrollbar-policy: always-off;
+        vertical-scrollbar-policy: always-off;
+
+        changed content-width => {
+            if input.has-focus { self.content-x = min(0px, self.visible-width - self.content-width); }
+        }
+
+        HorizontalLayout {
+            width: parent.width; height: parent.height;
+            spacing: 3px;
+            for token[index] in root.tokens : Rectangle {
+                width: 45px; height: 18px;
+                border-radius: 9px; background: Theme.settings-language-token;
+                accessible-role: list-item;
+                accessible-label: token;
+                Text { x: 5px; width: 26px; height: parent.height;
+                    text: token; font-size: 10px; color: Theme.settings-language-token-text;
+                    vertical-alignment: center; overflow: elide; }
+                Rectangle { x: 30px; y: 2px; width: 13px; height: 14px;
+                    Text { width: parent.width; height: parent.height;
+                        text: "×"; font-size: 11px; color: Theme.settings-language-token-remove;
+                        horizontal-alignment: center; vertical-alignment: center; }
+                    TouchArea {
+                        accessible-role: button;
+                        accessible-label: @tr("Remove preferred language {}", token);
+                        clicked => { root.remove-token(index); }
+                    }
+                }
+            }
+            input := TextInput {
+                min-width: 64px; height: parent.height;
+                accessible-label: @tr("Add a preferred language code");
+                text <=> root.draft;
+                single-line: true;
+                font-size: 10px; color: Theme.settings-page-heading;
+
+                changed has-focus => {
+                    if self.has-focus {
+                        token-strip.content-x = min(0px, token-strip.visible-width - token-strip.content-width);
+                    } else {
+                        root.selection = -1;
+                    }
+                }
+
+                key-pressed(event) => {
+                    if !root.suggestions-visible { return reject; }
+                    if event.text == Key.DownArrow {
+                        root.selection = min(root.selection + 1, root.matches.length - 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.selection = root.selection < 0 ? root.matches.length - 1 : max(root.selection - 1, 0);
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        root.dismissed = true;
+                        root.selection = -1;
+                        return accept;
+                    }
+                    return reject;
+                }
+
+                accepted => {
+                    if root.suggestions-visible && root.selection >= 0 && root.selection < root.matches.length {
+                        root.submit(root.matches[root.selection].code);
+                    } else {
+                        root.submit(root.draft);
+                    }
+                }
+            }
+        }
+    }
+
+    if root.suggestions-visible : LanguageSuggestionList {
+        width: root.width; height: root.menu-height;
+        y: root.opens-above ? -self.height - 2px : root.height + 2px;
+        matches: root.matches;
+        selection: root.selection;
+        chosen(code) => { root.submit(code); }
+    }
+}

@@ -1,4 +1,5 @@
-import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceNumericInput, LanguageTokenEditor, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
+import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceNumericInput, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
+import { LanguageTokenEditor } from "preferred-language-editor.slint";
 import { Theme } from "theme.slint";
 import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
@@ -267,13 +268,15 @@ export component SubtitlesPreferencesPage inherits ScrollView {
         Rectangle { x: 20px; y: root.subtitle-other-y + 26px; width: parent.width - 40px; height: 168px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             Text { x: 14px; y: 12px; width: parent.width - 28px; height: 20px; text: @tr("Preferred languages"); font-size: 12px; color: Theme.settings-control-label; }
-            LanguageTokenEditor { x: 14px; y: 36px; width: parent.width - 28px; height: 26px; tokens: SubtitleSettingsState.subtitle-language-tokens;
-                add-token(entry) => { root.add-subtitle-language-token(entry); }
-                remove-token(index) => { root.remove-subtitle-language-token(index); }
-            }
             Text { x: 14px; y: 68px; width: parent.width - 28px; height: 34px; text: @tr("Comma-separated language codes, in preference order."); font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
             Text { x: 14px; y: 116px; width: 120px; height: 26px; text: @tr("Default encoding"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
             ComboBox { x: 148px; y: 116px; width: parent.width - 162px; height: 26px; accessible-label: @tr("Default encoding"); model: SubtitleSettingsState.subtitle-encoding-options; current-index <=> SubtitleSettingsState.subtitle-encoding-index; selected => { root.settings-changed(); } }
+            LanguageTokenEditor { x: 14px; y: 36px; width: parent.width - 28px; height: 26px; tokens: SubtitleSettingsState.subtitle-language-tokens;
+                viewport-top: root.absolute-position.y;
+                viewport-height: root.height;
+                add-token(entry) => { root.add-subtitle-language-token(entry); }
+                remove-token(index) => { root.remove-subtitle-language-token(index); }
+            }
         }
     }
 }

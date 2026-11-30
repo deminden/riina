@@ -1,5 +1,5 @@
 import { Theme } from "theme.slint";
-import { ComboBox, ScrollView } from "std-widgets.slint";
+import { ComboBox } from "std-widgets.slint";
 import { PlayerSlider } from "shared-controls.slint";
 
 export global MotionSettings {
@@ -239,60 +239,6 @@ export component PreferenceNumericInput inherits Rectangle {
         color: Theme.settings-number-field-text(root.enabled);
         enabled: root.enabled;
         accepted => { root.accepted(); }
-    }
-}
-
-export component LanguageTokenEditor inherits Rectangle {
-    in property <[string]> tokens;
-    in-out property <string> draft: "";
-    callback add-token(string);
-    callback remove-token(int);
-    border-radius: 2px;
-    border-width: 1px;
-    border-color: Theme.settings-field-border;
-    background: Theme.settings-field-surface;
-
-    ScrollView {
-        x: 2px; y: 1px; width: parent.width - 4px; height: parent.height - 2px;
-        horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
-        vertical-scrollbar-policy: ScrollBarPolicy.always-off;
-        HorizontalLayout {
-            width: root.tokens.length * 48px + 70px;
-            height: parent.height;
-            spacing: 3px;
-            for token[index] in root.tokens : Rectangle {
-                width: 45px; height: 18px;
-                border-radius: 9px; background: Theme.settings-language-token;
-                accessible-role: list-item;
-                accessible-label: token;
-                Text { x: 5px; y: 0px; width: 26px; height: parent.height;
-                    text: token; font-size: 10px; color: Theme.settings-language-token-text;
-                    vertical-alignment: center; overflow: elide; }
-                Rectangle { x: 30px; y: 2px; width: 13px; height: 14px;
-                    border-radius: 7px; background: transparent;
-                    Text { x: 0px; y: 0px; width: parent.width; height: parent.height;
-                        text: "×"; font-size: 11px; color: Theme.settings-language-token-remove;
-                        horizontal-alignment: center; vertical-alignment: center; }
-                    TouchArea {
-                        accessible-role: button;
-                        accessible-label: @tr("Remove preferred language {}", token);
-                        clicked => { root.remove-token(index); }
-                    }
-                }
-            }
-            TextInput {
-                width: 64px; height: parent.height;
-                accessible-label: @tr("Add a preferred language code");
-                text <=> root.draft;
-                font-size: 10px; color: Theme.settings-page-heading;
-                accepted => {
-                    if root.draft != "" {
-                        root.add-token(root.draft);
-                        root.draft = "";
-                    }
-                }
-            }
-        }
     }
 }
 

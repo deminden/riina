@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
-import { PreferenceNumericInput, LanguageTokenEditor } from "preferences-controls.slint";
+import { PreferenceNumericInput } from "preferences-controls.slint";
+import { LanguageTokenEditor } from "preferred-language-editor.slint";
 import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
 
 export global AudioSettingsState {
@@ -95,12 +96,14 @@ export component AudioPreferencesPage inherits ScrollView {
             accessible-label: @tr("Gapless playback");
             model: AudioSettingsState.audio-gapless-options; current-index <=> AudioSettingsState.audio-gapless-index; selected => { root.settings-changed(); } }
         Text { x: 14px; y: 52px; width: 150px; height: 34px; text: @tr("Preferred languages"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
+        Text { x: 176px; y: 84px; width: parent.width - 194px; height: 34px; text: @tr("Comma-separated language codes, in preference order."); font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
         LanguageTokenEditor { x: 176px; y: 56px; width: parent.width - 194px; height: 24px;
             tokens: AudioSettingsState.audio-language-tokens;
+            viewport-top: root.absolute-position.y;
+            viewport-height: root.height;
             add-token(entry) => { root.add-audio-language-token(entry); }
             remove-token(index) => { root.remove-audio-language-token(index); }
         }
-        Text { x: 176px; y: 84px; width: parent.width - 194px; height: 34px; text: @tr("Comma-separated language codes, in preference order."); font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
     }
     }
 }

@@ -17,6 +17,12 @@ The vector wordmark includes letter outlines based on Inter; its OFL 1.1 notice 
 included alongside the brand guide. The Inter font file is not bundled. See
 `assets/branding/THIRD_PARTY_NOTICES.md` for details.
 
+The preferred-language catalog contains ISO 639 codes and English language
+names from the Library of Congress's downloadable ISO 639-2 code list. The
+[download](https://www.loc.gov/standards/iso639-2/ascii_8bits.html) and
+[change record](https://www.loc.gov/standards/iso639-2/php/code_changes.php)
+are the sources for the catalog and the historical `bh` identifier.
+
 IINA v1.5.0, https://github.com/iina/iina, commit fbcff4df7183b335880396af0655f6bb89d46442:
 GPL version 3 text. Inspected headers attribute PlayerCore/MPVController to lhc (2016),
 OSCFloatingView/LayoutValue to Hechen Li/lhc (2026). Geometry/defaults/behavior are

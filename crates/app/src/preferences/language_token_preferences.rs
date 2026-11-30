@@ -1,6 +1,10 @@
 //! Ordered language tokens keep the settings editor and mpv CSV preferences in sync.
 
-use crate::{AudioSettingsState, PreferencesWindow};
+mod completion;
+#[cfg(test)]
+mod editor_tests;
+
+use crate::{AudioSettingsState, PreferencesWindow, PreferredLanguageSuggestions};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 fn parse(value: &str) -> Vec<String> {
@@ -67,6 +71,10 @@ fn apply_audio(window: &PreferencesWindow, value: String) {
 }
 
 pub(crate) fn connect(window: &PreferencesWindow) {
+    window
+        .global::<PreferredLanguageSuggestions>()
+        .on_matches(completion::suggestions);
+
     let weak = window.as_weak();
     window.on_add_subtitle_language_token(move |entry| {
         let Some(window) = weak.upgrade() else { return };
