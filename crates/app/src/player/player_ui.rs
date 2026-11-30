@@ -58,6 +58,7 @@ mod subtitle_controls;
 mod subtitle_menu;
 mod video_controls;
 pub(crate) mod video_filter_compatibility;
+mod video_window_geometry;
 pub(crate) use context::PlayerContext;
 use context::bind;
 use engine_start::EngineStart;
@@ -71,7 +72,7 @@ use crate::{
     PlayerWindow, WelcomeWindow, media_open, platform, preference_load::LoadedPreferences,
     preferences::model::PreferenceModel,
 };
-use riina_core::{Command, Phase, Playback};
+use riina_core::Command;
 use riina_mpv::Player;
 use slint::ComponentHandle;
 use std::rc::Rc;
@@ -165,37 +166,6 @@ pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
             None,
             crate::video_osd::Visibility::Required,
         );
-    }
-}
-
-fn window_video_geometry(state: &Playback) -> Option<(f32, f32, i32)> {
-    if matches!(state.phase, Phase::Loading | Phase::Stopped | Phase::Failed) {
-        return None;
-    }
-    // The native output can report the existing viewport before the decoded
-    // dimensions arrive. Wait for the source before applying natural sizing.
-    let video = state.video.as_ref()?;
-    let width = video.dw.filter(|size| *size > 0).unwrap_or(video.w);
-    let height = video.dh.filter(|size| *size > 0).unwrap_or(video.h);
-    if width == 0 || height == 0 {
-        return None;
-    }
-    Some((
-        width as f32,
-        height as f32,
-        state.video_rotation.or(video.rotate).unwrap_or(0) as i32,
-    ))
-}
-
-fn media_resize_kind(
-    previous: (f32, f32),
-    dimensions: (f32, f32),
-) -> Option<crate::window_aspect::MediaResize> {
-    use crate::window_aspect::MediaResize;
-    if previous.0 <= 0.0 || previous.1 <= 0.0 {
-        Some(MediaResize::Open)
-    } else {
-        (previous != dimensions).then_some(MediaResize::Reconfigure)
     }
 }
 
@@ -694,122 +664,5 @@ mod welcome_tests {
         .unwrap();
         assert_eq!(disabled[1].1, "no");
         assert_eq!(disabled[2].1, "no");
-    }
-}
-
-#[cfg(test)]
-mod window_video_geometry_tests {
-    use super::{media_resize_kind, window_video_geometry};
-    use crate::window_aspect::MediaResize;
-    use riina_core::{Phase, Playback, VideoParameters};
-
-    fn video(width: u32, height: u32, display: Option<(u32, u32)>) -> VideoParameters {
-        VideoParameters {
-            pixelformat: None,
-            w: width,
-            h: height,
-            dw: display.map(|(width, _)| width),
-            dh: display.map(|(_, height)| height),
-            rotate: Some(90),
-            colormatrix: None,
-            colorlevels: None,
-            primaries: None,
-            gamma: None,
-            max_luma: None,
-            min_luma: None,
-            signal_peak: None,
-        }
-    }
-
-    #[test]
-    fn natural_size_uses_display_dimensions_and_observed_rotation() {
-        let state = Playback {
-            phase: Phase::Playing,
-            video: Some(video(640, 360, Some((1280, 720)))),
-            video_rotation: Some(180),
-            ..Playback::default()
-        };
-        assert_eq!(window_video_geometry(&state), Some((1280.0, 720.0, 180)));
-    }
-
-    #[test]
-    fn natural_size_falls_back_to_source_dimensions_when_display_size_is_zero() {
-        let state = Playback {
-            phase: Phase::Playing,
-            video: Some(video(640, 360, Some((0, 0)))),
-            ..Playback::default()
-        };
-        assert_eq!(window_video_geometry(&state), Some((640.0, 360.0, 90)));
-    }
-
-    #[test]
-    fn subtitle_canvas_does_not_size_the_main_window_for_plain_audio() {
-        let state = Playback {
-            phase: Phase::Paused,
-            video_target: Some(video(960, 600, None)),
-            tracks: vec![
-                serde_json::from_value(serde_json::json!({"id": 1, "type": "audio"})).unwrap(),
-            ]
-            .into(),
-            ..Playback::default()
-        };
-        assert_eq!(window_video_geometry(&state), None);
-        let mut discovering = state;
-        discovering.tracks = Default::default();
-        assert_eq!(window_video_geometry(&discovering), None);
-    }
-
-    #[test]
-    fn a_resolution_change_with_the_same_aspect_is_still_a_reconfiguration() {
-        assert_eq!(
-            media_resize_kind((640.0, 360.0), (960.0, 540.0)),
-            Some(MediaResize::Reconfigure)
-        );
-        assert_eq!(media_resize_kind((960.0, 540.0), (960.0, 540.0)), None);
-    }
-
-    #[test]
-    fn late_geometry_resizes_once_in_the_same_media_generation() {
-        let mut state = Playback {
-            generation: 2,
-            phase: Phase::Playing,
-            video_output: Some(video(1920, 1080, None)),
-            video_target: Some(video(1920, 1080, None)),
-            tracks: vec![
-                serde_json::from_value(serde_json::json!({"id": 1, "type": "video"})).unwrap(),
-            ]
-            .into(),
-            ..Playback::default()
-        };
-        assert_eq!(window_video_geometry(&state), None);
-        state.video = Some(video(640, 480, None));
-        assert_eq!(window_video_geometry(&state), Some((640.0, 480.0, 90)));
-        assert_eq!(
-            media_resize_kind((0.0, 0.0), (640.0, 480.0)),
-            Some(MediaResize::Open)
-        );
-        assert_eq!(media_resize_kind((640.0, 480.0), (640.0, 480.0)), None);
-        state.phase = Phase::Loading;
-        assert_eq!(window_video_geometry(&state), None);
-    }
-
-    #[test]
-    fn missing_or_zero_geometry_does_not_enable_video_size_commands() {
-        assert_eq!(window_video_geometry(&Playback::default()), None);
-        let state = Playback {
-            phase: Phase::Playing,
-            video: Some(video(0, 360, None)),
-            ..Playback::default()
-        };
-        assert_eq!(window_video_geometry(&state), None);
-
-        for phase in [Phase::Loading, Phase::Stopped, Phase::Failed] {
-            let state = Playback {
-                phase,
-                video: Some(video(640, 360, None)),
-                ..Playback::default()
-            };
-            assert_eq!(window_video_geometry(&state), None);
-        }
     }
 }

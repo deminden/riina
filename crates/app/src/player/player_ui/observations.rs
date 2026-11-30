@@ -1,7 +1,7 @@
 //! Apply one playback snapshot to the window and its transient controls.
 use super::{
-    catalog::update_catalog, clear_screenshot_preview, media_resize_kind,
-    observer_state::UiObserverState, window_video_geometry,
+    catalog::update_catalog, clear_screenshot_preview, observer_state::UiObserverState,
+    video_window_geometry::VideoWindowGeometry,
 };
 use crate::{
     PlayerWindow, platform,
@@ -80,14 +80,16 @@ pub(super) fn update_ui(
             state.phase,
             Phase::Playing | Phase::Paused | Phase::Buffering | Phase::Ended
         );
-    let resize_for_media = update_playback_phase(app, state, media_geometry, previous_generation);
+    let geometry = VideoWindowGeometry::observe(state);
+    let resize_for_media =
+        update_playback_phase(app, state, geometry, media_geometry, previous_generation);
     super::dialogs::update_track_attachment_error(app, state, displayed.as_deref());
     if first_loaded {
         notify_media_loaded(app, state);
     }
     notify_current_media(app, state, opened_media);
     update_transport(app, state);
-    update_video_and_artwork(app, state);
+    update_video_and_artwork(app, state, geometry);
     audio_equalizer.observe(app, state, displayed.as_deref());
     super::live_text::observe(app, displayed.as_deref(), state);
     *displayed = Some(state.clone());
@@ -307,6 +309,7 @@ fn update_feedback(
 fn update_playback_phase(
     app: &PlayerWindow,
     state: &Playback,
+    geometry: Option<VideoWindowGeometry>,
     media_geometry: &crate::window_aspect::MediaGeometry,
     previous_generation: Option<u64>,
 ) -> bool {
@@ -331,18 +334,12 @@ fn update_playback_phase(
         app.global::<riina_ui::PlayerControlsState>()
             .set_controls_visible(true);
     }
-    window_video_geometry(state).is_some_and(|(width, height, rotation)| {
-        let resize = media_resize_kind(
-            (app.get_video_window_width(), app.get_video_window_height()),
-            (width, height),
-        );
-        app.set_video_window_width(width);
-        app.set_video_window_height(height);
-        app.set_video_window_rotation(rotation);
-        let Some(resize) = resize else { return false };
-        media_geometry.request_resize(resize);
-        true
-    })
+    geometry
+        .and_then(|geometry| geometry.project(app))
+        .is_some_and(|resize| {
+            media_geometry.request_resize(resize);
+            true
+        })
 }
 
 fn notify_current_media(
@@ -417,18 +414,24 @@ fn update_transport(app: &PlayerWindow, state: &Playback) {
     timeline.set_speed_edit_value(crate::localized_number::format_speed(state.speed).into());
 }
 
-fn update_video_and_artwork(app: &PlayerWindow, state: &Playback) {
+fn update_video_and_artwork(
+    app: &PlayerWindow,
+    state: &Playback,
+    geometry: Option<VideoWindowGeometry>,
+) {
     let video = app.global::<riina_ui::PlaybackVideoState>();
     video.set_video_aspect_known(state.video_aspect_override.is_some());
-    let display_aspect = state.display_video_parameters().and_then(|video| {
-        riina_core::window_aspect::display_aspect_ratio(
-            video.w,
-            video.h,
-            video.dw,
-            video.dh,
-            state.video_rotation.or(video.rotate),
-            state.video_aspect_override,
-        )
+    let display_aspect = geometry.map(VideoWindowGeometry::aspect).or_else(|| {
+        state.display_video_parameters().and_then(|video| {
+            riina_core::window_aspect::display_aspect_ratio(
+                video.w,
+                video.h,
+                video.dw,
+                video.dh,
+                video.rotate.or(state.video_rotation),
+                state.video_aspect_override,
+            )
+        })
     });
     app.set_video_display_aspect_ratio(display_aspect.unwrap_or(0.0) as f32);
     let is_audio = state.audio_status() == riina_core::music_mode::AudioStatus::Audio;

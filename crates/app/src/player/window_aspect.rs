@@ -55,7 +55,7 @@ impl MediaGeometry {
     }
 
     pub(crate) fn request_resize(&self, resize: MediaResize) {
-        // A second decoded size can arrive before the first window request
+        // A second display size can arrive before the first window request
         // runs. Retain the opening policy while sizing to the latest video.
         if self.0.resize.get() != Some(MediaResize::Open) {
             self.0.resize.set(Some(resize));
@@ -331,12 +331,12 @@ fn register_aspect_resize(
     let aspect_resize_allowed = Rc::new(Cell::new(true));
     app.on_window_aspect_changed({
         let weak = app.as_weak();
-        move || {
+        move |display_aspect_changed| {
             let Some(app) = weak.upgrade() else { return };
             let action_target = action_target.clone();
             let aspect_resize_state = aspect_resize_state.clone();
             let aspect_source = aspect_source.clone();
-            let decoded_resize = media_geometry.resize_pending();
+            let media_resize_pending = media_geometry.resize_pending();
             let media_geometry = media_geometry.clone();
             let aspect_request_generation = aspect_request_generation.clone();
             let aspect_resize_allowed = aspect_resize_allowed.clone();
@@ -383,7 +383,11 @@ fn register_aspect_resize(
                         aspect_source.set(Some(source));
                         return;
                     }
-                    if decoded_resize
+                    // A display aspect with measured video dimensions already
+                    // has a media resize owner. Its native configure can still
+                    // be in flight when Slint delivers the aspect change.
+                    if (display_aspect_changed && app.get_video_window_width() > 0.0)
+                        || media_resize_pending
                         || media_geometry.resize_pending()
                         || !aspect_lock_enabled(&app)
                         || !aspect_resize_allowed.get()

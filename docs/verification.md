@@ -9973,3 +9973,56 @@ by filters and native macOS behavior remain unverified.
 The locked Windows and Linux builds, Windows workspace and visual
 checks, and all 95 native tests passed with the existing engine.
 Strict Linux and Apple Silicon application checks passed.
+
+### Filtered display size and rotation during playback (2026-11-30)
+
+The pinned player's reconfiguration handler uses mpv's display dimensions.
+In the pinned engine those dimensions come from `video-out-params` after
+filters and pixel-aspect correction. Riina waits for both decoded video
+and post-filter dimensions before sizing the player. It compares oriented
+display dimensions to detect reconfigurations and keeps decoded dimensions
+as the readiness signal for opening Picture in Picture.
+[Pinned IINA reconfiguration](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2572-L2588)
+[Pinned mpv properties](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/DOCS/man/input.rst#L2732-L2753)
+
+The Windows baseline reproduced the gap. A scaling filter changed mpv's
+display size from 320 × 180 to 960 × 540 and the client stayed unchanged.
+A manual viewport resize changed `video-target-params` while the display
+size remained at 320 × 180.
+
+On the Windows private desktop, a configured 544 × 306 filter opened at
+1088 × 612 with the 2x preference. A manually resized client stayed put
+until the filter changed. A same-aspect scale produced a 960 × 540 client
+and the Normal Size menu command restored those dimensions after a manual
+resize. The 90° menu command produced a minimum-width 855 × 1520 portrait
+client.
+A further half turn kept those dimensions. The crop produced a
+900 × 450 client and clearing the filters returned it to 855 × 481.
+The unlocked client stayed at 1088 × 612. Fullscreen stayed at
+3840 × 2160 and Music Mode at 900 × 270. Both returned to the latest
+855 × 1520 windowed size. Each check kept the same file paused.
+
+An X11 trial reached the correct 540 × 960 portrait size before a delayed
+aspect callback resized it to 304 × 540. The window now leaves video-driven
+aspect changes to the same handler that applies the natural video size.
+Layout and aspect-lock changes still use the layout callback.
+
+On isolated X11 and Wayland desktops, the locked client opened at
+1088 × 612 and then settled at 960 × 540 after scaling, 540 × 960 after
+the quarter turn and 900 × 450 after cropping. The unlocked client kept
+1088 × 612 across the same changes. All checks kept the original file
+paused and all test players exited normally.
+
+The decoded-resolution regression passed on Windows, X11 and Wayland.
+The Windows unlocked playlist regression also passed.
+The Windows workspace and software-rendered visual tests and all 95 native
+engine tests passed with the existing engine. The locked Windows and Linux
+builds and strict Linux and Apple Silicon application checks passed.
+Native macOS behavior and transient compositor pixels remain unverified.
+
+A separate Windows check exposed a remaining layout gap. Relocking a
+1920 × 1080 client over the rotated video produced 855 × 1519. The pinned
+player reshapes the existing frame while keeping its area when the bounds
+allow. Riina saved the new lock setting on normal exit.
+[Pinned layout preference update](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L347-L358)
+[Pinned area-preserving sizing](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2551-L2560)

@@ -671,20 +671,22 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   closed normal player. Fresh playback can use that display when it is
   still connected and applies the current startup sizing there.
   Windows native launches with an owner use that owner's display.
-- **Natural player sizing:** the main player waits for the clip's decoded
-  dimensions before applying its startup size. This prevents a native renderer
-  that reports the temporary viewport first from setting the final frame.
+- **Natural player sizing:** the main player waits for decoded video and its
+  post-filter display dimensions before applying its startup size. Initial
+  filters affect the opening size. Renderer viewport dimensions and
+  subtitle-only canvases cannot set it.
   An unassigned display leaves video sizing and point dimensions available.
   Wayland leaves placement to the compositor.
 - **Playlist window sizing:** automatic advances follow the Interface window
   settings. Always applies the configured video size. Fit Screen centers it on
   the display. Manual-only and Never adapt the frame to the next aspect while
   keeping its area when the minimum size and display bounds allow.
-- **Resolution changes during playback:** a locked player follows new
-  decoded dimensions at natural size, including changes with the same
-  aspect. Unlocking the aspect keeps the current frame during ongoing
-  playback and automatic advances. Fullscreen and Music Mode can apply
-  the latest dimensions when the player returns to its normal frame.
+- **Resolution changes during playback:** a locked player follows the
+  post-filter dimensions at natural size after decoder, filter or rotation
+  changes, including changes with the same aspect. Unlocking the aspect keeps
+  the current frame during ongoing playback and automatic advances.
+  Fullscreen and Music Mode can apply the latest dimensions when the player
+  returns to its normal frame.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

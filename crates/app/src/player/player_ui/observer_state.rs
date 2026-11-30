@@ -5,6 +5,7 @@ use super::{
     idle_media::{Availability, StopDisposition},
     profile_playback::ProfilePlayback,
     video_filter_compatibility::Compatibility,
+    video_window_geometry::decoded_video,
 };
 use crate::player::playlist_edits;
 use crate::windows::open_url::ApplicationOpenUrl;
@@ -185,7 +186,7 @@ impl UiObserverState {
         {
             return StartupPresentation::Pending;
         }
-        if mode == Presentation::PictureInPicture && super::window_video_geometry(state).is_none() {
+        if mode == Presentation::PictureInPicture && decoded_video(state).is_none() {
             if state.phase != Phase::Ended
                 && !(state.track_list_observed
                     && !state.tracks.is_empty()
