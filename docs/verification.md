@@ -8076,3 +8076,17 @@ from the existing folder in the original paused player. On X11, Play in New
 Window opened the two clips together in one additional player. A clip outside
 the folder stayed out of the playlist. Both sessions reused the existing libmpv
 and closed their exact test processes. Native macOS behavior remains open.
+
+### Wheel input across the video preset rails (2026-11-30)
+
+Aspect Ratio and Crop handle vertical wheel input across their full scrollable
+area. The headless regression pans while the pointer is over Custom Aspect and
+then reverses with horizontal input. It checks the rail's position, the pane
+height and that no aspect change was submitted. The Windows workspace gate
+passed with 90 widget scenarios.
+
+Private Windows and Linux X11 runs scrolled over the custom aspect field and
+reversed direction. The rail moved horizontally and the pane, paused state and
+native aspect value stayed fixed. On X11, one observed preset moved 70 logical
+pixels and returned. Both players closed normally and reused the existing
+libmpv. Native macOS wheel delivery remains open for this change.

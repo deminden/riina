@@ -1,9 +1,6 @@
 use super::*;
 
-#[test]
-fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
-    let app = player(6);
-    app.window().set_size(LogicalSize::new(335.0, 700.0));
+fn install_video_presets(app: &PlayerWindow) -> PlaybackVideoState<'_> {
     let video = app.global::<PlaybackVideoState>();
     video.set_video_aspect_known(true);
     video.set_video_crop_known(true);
@@ -20,6 +17,14 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     )));
     video.set_video_crop_index(0);
     video.set_video_rotation_index(0);
+    video
+}
+
+#[test]
+fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
+    let app = player(6);
+    app.window().set_size(LogicalSize::new(335.0, 700.0));
+    let video = install_video_presets(&app);
     let actions = app.global::<PlayerSidebarActions>();
     let aspects = Rc::new(RefCell::new(Vec::new()));
     let recorded = aspects.clone();
@@ -90,6 +95,45 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     key(&app, Key::RightArrow);
     key(&app, Key::Home);
     assert_eq!(&*rotations.borrow(), &[270, 0]);
+}
+
+#[test]
+fn wheel_scrolls_the_aspect_rail_over_the_custom_field_and_the_presets() {
+    let app = player(6);
+    app.window().set_size(LogicalSize::new(335.0, 700.0));
+    install_video_presets(&app);
+    let actions = app.global::<PlayerSidebarActions>();
+    actions.on_set_video_aspect(|value| panic!("Wheel unexpectedly selected {value}"));
+    flush();
+
+    focus(&app, &button(&app, "Video"));
+    key(&app, Key::Tab);
+    key(&app, Key::Tab);
+    let custom = field(&app, "Custom aspect ratio");
+    let initial = custom.absolute_position();
+    let pointer = LogicalPosition::new(
+        initial.x + custom.size().width / 2.0,
+        initial.y + custom.size().height / 2.0,
+    );
+    let wheel = |delta_x, delta_y| {
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: pointer,
+            delta_x,
+            delta_y,
+        });
+        flush();
+        i_slint_backend_testing::testing_backend::mock_elapsed_time(500);
+        flush();
+    };
+    wheel(0.0, 65.0);
+    let shifted = custom.absolute_position();
+    assert!(shifted.x > initial.x + 20.0);
+    assert!((shifted.y - initial.y).abs() < 0.1);
+
+    wheel(-65.0, 0.0);
+    let returned = custom.absolute_position();
+    assert!((returned.x - initial.x).abs() < 1.0);
+    assert!((returned.y - initial.y).abs() < 0.1);
 }
 
 #[test]

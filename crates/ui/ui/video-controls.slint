@@ -16,12 +16,10 @@ component VideoSegment inherits Rectangle {
     in property <color> accent-foreground: Theme.sidebar-catalog-accent-text;
     in property <color> focus-accent-color: Theme.player-focus-accent;
     in property <bool> separator-visible: false;
-    in property <bool> wheel-scroll-enabled: false;
     in property <int> index;
     in property <bool> keyboard-focused;
     callback chosen();
     callback reveal();
-    callback scroll-request(float) -> bool;
     height: 24px;
     background: transparent;
     accessible-role: button;
@@ -64,13 +62,6 @@ component VideoSegment inherits Rectangle {
     touch := TouchArea {
         enabled: true;
         clicked => { if root.enabled { root.chosen(); } }
-        scroll-event(event) => {
-            if root.wheel-scroll-enabled && event.delta-y != 0px && event.delta-x == 0px
-                && root.scroll-request(event.delta-y / 1px) {
-                return accept;
-            }
-            return reject;
-        }
     }
 }
 
@@ -154,11 +145,13 @@ component ScrollArrow inherits Rectangle {
     }
 }
 
-component PresetRailScrollView inherits ScrollView {
+component PresetRailScrollView inherits TouchArea {
     in property <bool> animations-disabled: false;
+    out property <length> visible-width <=> view.visible-width;
+    out property <length> content-width <=> view.content-width;
+    in-out property <length> content-x <=> view.content-x;
     private property <bool> programmatic-scroll: false;
     callback scroll-to(length);
-    callback scroll-by(float) -> bool;
     public function reveal-horizontal(left: length, width: length) {
         root.programmatic-scroll = false;
         root.content-x = ScrollReveal.offset(root.content-x, left - root.absolute-position.x,
@@ -176,13 +169,22 @@ component PresetRailScrollView inherits ScrollView {
         root.programmatic-scroll = true;
         root.content-x = position;
     }
-    scroll-by(amount) => {
+    // The scroll view handles horizontal gestures. A vertical wheel event that
+    // falls through its children pans the rail, including over the text field.
+    scroll-event(event) => {
         let maximum-offset = max(0px, root.content-width - root.visible-width);
-        if maximum-offset <= 0px { return false; }
+        if maximum-offset <= 0px || event.delta-x != 0px || event.delta-y == 0px { return reject; }
         root.programmatic-scroll = false;
-        root.content-x = max(-maximum-offset,
-            min(0px, root.content-x + amount * 1px));
-        return true;
+        root.content-x = clamp(root.content-x + event.delta-y, -maximum-offset, 0px);
+        return accept;
+    }
+    view := ScrollView {
+        width: parent.width;
+        height: parent.height;
+        horizontal-scrollbar-policy: always-off;
+        vertical-scrollbar-policy: always-off;
+        content-height: self.visible-height;
+        @children
     }
 }
 
@@ -246,9 +248,6 @@ export component VideoControls inherits Rectangle {
                 aspect-scroll := PresetRailScrollView {
                     horizontal-stretch: 1; min-width: 0px; height: 24px;
                     animations-disabled: root.animations-disabled;
-                    horizontal-scrollbar-policy: always-off;
-                    vertical-scrollbar-policy: always-off;
-                    content-height: self.visible-height;
                     HorizontalLayout { spacing: 8px;
                         Rectangle {
                             // REF-24's native segments measure 68/45/50/56/49/45
@@ -268,14 +267,12 @@ export component VideoControls inherits Rectangle {
                                     hint: @tr("Aspect ratio {}", self.label);
                                     index: index;
                                     enabled: root.aspect-enabled;
-                                    wheel-scroll-enabled: true;
                                     dark-theme: root.dark-theme;
                                     windows-acrylic-surface: root.windows-acrylic-surface;
                                     accent-color: root.accent-color;
                                     accent-foreground: root.accent-foreground;
                                     focus-accent-color: root.focus-accent-color;
                                     selected: root.aspect-index == index;
-                                    scroll-request(amount) => { aspect-scroll.scroll-by(amount); }
                                     separator-visible: index > 0 && root.aspect-index != index &&
                                         root.aspect-index != index - 1;
                                     keyboard-focused: aspect-keys.focused-index == index;
@@ -340,9 +337,6 @@ export component VideoControls inherits Rectangle {
                 crop-scroll := PresetRailScrollView {
                     horizontal-stretch: 1; min-width: 0px; height: 24px;
                     animations-disabled: root.animations-disabled;
-                    horizontal-scrollbar-policy: always-off;
-                    vertical-scrollbar-policy: always-off;
-                    content-height: self.visible-height;
                     HorizontalLayout {
                     Rectangle {
                         // REF-24's six standard labels measure 57/45/50/56/49/45
@@ -362,13 +356,11 @@ export component VideoControls inherits Rectangle {
                                 hint: @tr("Crop {}", self.label);
                                 index: index;
                                 enabled: root.crop-enabled;
-                                wheel-scroll-enabled: true;
                                 dark-theme: root.dark-theme;
                                 windows-acrylic-surface: root.windows-acrylic-surface;
                                 accent-color: root.accent-color;
                                 accent-foreground: root.accent-foreground;
                                 selected: root.crop-index == index;
-                                scroll-request(amount) => { crop-scroll.scroll-by(amount); }
                                 separator-visible: index > 0 && root.crop-index != index &&
                                     root.crop-index != index - 1;
                                 keyboard-focused: crop-keys.focused-index == index;

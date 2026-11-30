@@ -305,7 +305,9 @@ Implementation does not imply every state or platform is verified.
   Arrow keys, Home and End choose a theme. Tab navigation scrolls narrow
   Layout panes to reveal the focused switch or controller choice.
 - In **Quick Settings Video**, each preset rail has one Tab stop and reveals
-  the focused choice. Custom aspect entry supports cancellation. The
+  the focused choice. Custom aspect entry supports cancellation. When the
+  Aspect Ratio and Crop choices overflow, a vertical wheel gesture pans the
+  rail anywhere in its scrolling area, including over Custom Aspect. The
   **Subtitles** page displays the engine's current font size and border
   width, including values outside the preset lists.
 - **Quick Settings focus:** Audio, Video and both subtitle selectors keep the

@@ -304,6 +304,9 @@ The track lists retain the focused engine ID across model changes. When it
 vanishes, focus clamps its former position to the remaining rows. A page keeps
 the latest focus reveal requested during scroll restoration and applies it to
 the same pane after restoring its offset.
+The Aspect Ratio and Crop rails handle vertical-only wheel input at the rail
+level. The inner scroll view retains horizontal gestures and the text field
+retains editing and focus handling.
 
 Slint has one Winit event callback per window. The player combines file drops,
 focus, wheel input, trackpad gestures and shared-renderer resize events in that
