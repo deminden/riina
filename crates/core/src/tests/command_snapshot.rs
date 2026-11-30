@@ -118,6 +118,7 @@ command_samples! {
     VideoEqualizer { option: video_controls::Equalizer::Brightness, value: 12 };
     PlaylistNext;
     PlaylistPrevious;
+    StepPlaylistPreservingPause[playlist::Direction::Next];
     TogglePlaylistShuffle;
     SetPlaylistShuffle[true];
     SortPlaylist[playlist::PlaylistSort::FilenameAscending];

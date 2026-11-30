@@ -9329,3 +9329,23 @@ The same build passed the isolated X11 desktop-controls workflow, including
 queue notifications, duplicate IDs, insertion, removal, OpenUri, GoTo, and
 shuffle. Both players exited normally through MPRIS Quit. Both sessions reused
 the existing Linux engine.
+
+### Linux desktop Next and Previous playback state (2026-11-30)
+
+Standard desktop Next and Previous requests preserve pause across the file
+change. They use the same playlist availability as the reported MPRIS
+capabilities and honor native playlist repeat at the ends. A seek past EOF
+uses that same forward step. The in-app transport retains IINA's playback
+preference and first-entry rewind. The active input profile can still remap
+the desktop buttons. [MPRIS Player interface](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html)
+
+The Windows workspace gate and all 20 pinned-engine playlist tests passed.
+The new engine test exercised paused playback with Pause When Open off,
+playing playback with it on, a boundary no-op, and backward repeat. The
+workspace test also verified that a custom Previous action still dispatches.
+
+The locked Linux build and strict application Clippy passed. D-Bus clients on
+isolated X11 and Wayland verified paused Next and Previous, playing Previous,
+backward repeat, and a seek past EOF with no next track. X11 ran with Pause
+When Open off, and Wayland ran with it on. Both used the same application
+build and existing Linux engine. Both exited normally through MPRIS Quit.

@@ -208,6 +208,7 @@ pub enum Command {
     AdjustChapter(i32),
     SelectPlaylistEntry(usize),
     SelectPlaylistId(i64),
+    StepPlaylistPreservingPause(crate::playlist::Direction),
     RemovePlaylistId(i64),
     RemovePlaylistIds(Vec<i64>),
     RemoveDeletedPlaylistEntries(Vec<crate::PlaylistFileReference>),

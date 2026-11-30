@@ -141,6 +141,7 @@ impl Command {
             | Self::SetHdrEnabledWithIcc { .. }
             | Self::VideoThreads(_)
             | Self::SelectPlaylistId(_)
+            | Self::StepPlaylistPreservingPause(_)
             | Self::ActivateChapter { .. }
             | Self::RemovePlaylistId(_)
             | Self::RemovePlaylistIds(_)

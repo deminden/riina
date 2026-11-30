@@ -1,7 +1,7 @@
 //! Dispatch Linux media-controller operations through the active player.
 use super::interface::Operation;
 use crate::{PlaybackStore, PlayerWindow, player::playlist_edits};
-use riina_core::{Command, sync::lock};
+use riina_core::{Command, playlist::Direction, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
@@ -34,8 +34,8 @@ pub(super) fn apply(
         Operation::Pause => controls.invoke_set_paused(true),
         Operation::PlayPause => menu.invoke_toggle_pause(),
         Operation::Stop => menu.invoke_stop(),
-        Operation::Next => menu.invoke_playlist_next(),
-        Operation::Previous => menu.invoke_playlist_previous(),
+        Operation::Next => step(app, sender, generation, Direction::Next),
+        Operation::Previous => step(app, sender, generation, Direction::Previous),
         Operation::Seek(offset) => seek(app, latest, sender, generation, offset),
         Operation::Position(position) => seek_to(app, sender, generation, position as f64 / 1e6),
         Operation::SelectTrack(id) => {
@@ -80,9 +80,24 @@ fn transport_key(operation: &Operation) -> Option<&'static str> {
         Operation::Pause => Some("PAUSEONLY"),
         Operation::PlayPause => Some("PLAYPAUSE"),
         Operation::Stop => Some("STOP"),
-        Operation::Next => Some("NEXT"),
-        Operation::Previous => Some("PREV"),
         _ => None,
+    }
+}
+
+fn step(app: &PlayerWindow, sender: &CommandSender, generation: u64, direction: Direction) {
+    let controls = app.global::<PlayerControlActions>();
+    let key = match direction {
+        Direction::Next => "NEXT",
+        Direction::Previous => "PREV",
+    };
+    if !controls.invoke_dispatch_remapped_media_step(key.into()) {
+        controls.invoke_activity();
+        submit_playlist(
+            app,
+            sender,
+            generation,
+            Command::StepPlaylistPreservingPause(direction),
+        );
     }
 }
 
@@ -105,7 +120,12 @@ fn seek(
         )
     };
     if beyond_end {
-        submit_playlist(app, sender, generation, Command::PlaylistNext);
+        submit_playlist(
+            app,
+            sender,
+            generation,
+            Command::StepPlaylistPreservingPause(Direction::Next),
+        );
     } else {
         seek_to(app, sender, generation, target.max(0.0));
     }

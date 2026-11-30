@@ -365,7 +365,12 @@ pub(in crate::player) fn exercise_scoped_playlist_edits(
     assert!(!edits.borrow_mut().complete(pending, Err("retired".into())));
 
     hold_for_open(app);
-    submit_for_media(app, sender, generation, Command::PlaylistNext)?;
+    submit_for_media(
+        app,
+        sender,
+        generation,
+        Command::StepPlaylistPreservingPause(riina_core::playlist::Direction::Next),
+    )?;
     release_after_open(app, sender);
     assert!(player.engine.commands.try_recv().is_err());
     Ok(())

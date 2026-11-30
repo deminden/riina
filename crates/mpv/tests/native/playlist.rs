@@ -693,6 +693,63 @@ fn manual_playlist_steps_follow_first_and_last_entry_rules() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; verifies desktop skip pause and boundaries"]
+fn desktop_playlist_steps_preserve_pause_and_follow_repeat() {
+    use riina_core::{FileFeedback, LoopMode, playlist::Direction};
+
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let paths = ["catalog.mkv", "moving-square.avi"].map(|name| {
+        root.join("tests/fixtures")
+            .join(name)
+            .to_string_lossy()
+            .into_owned()
+    });
+    let send = |command| harness.send(command).unwrap();
+    let step = |direction| send(Command::StepPlaylistPreservingPause(direction));
+    send(Command::SetPauseWhenOpen(true));
+    send(Command::OpenPlaylist(paths.into()));
+    let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 2);
+    let first = opened.playlist[0].id;
+    let last = opened.playlist[1].id;
+
+    send(Command::SetPauseWhenOpen(false));
+    step(Direction::Next);
+    harness.wait(|state| {
+        state.paused
+            && state.active_playlist_entry == Some(last)
+            && matches!(state.file_feedback, FileFeedback::Restarted(_))
+    });
+
+    send(Command::SetPauseWhenOpen(true));
+    send(Command::SetPaused(false));
+    harness.wait(|state| state.phase == Phase::Playing);
+    step(Direction::Previous);
+    let back = harness.wait(|state| {
+        !state.paused
+            && state.active_playlist_entry == Some(first)
+            && state.position.is_some_and(|time| time > 0.15)
+    });
+
+    step(Direction::Previous);
+    send(Command::SubtitleDelay(0.25));
+    let at_boundary = harness.wait(|state| (state.subtitle_delay - 0.25).abs() < 0.001);
+    assert!(!at_boundary.paused);
+    assert_eq!(at_boundary.generation, back.generation);
+
+    send(Command::SetPaused(true));
+    send(Command::SetLoopMode(LoopMode::Playlist));
+    harness.wait(|state| state.paused && state.loop_mode() == LoopMode::Playlist);
+    step(Direction::Previous);
+    let wrapped = harness.wait(|state| {
+        state.paused
+            && state.active_playlist_entry == Some(last)
+            && matches!(state.file_feedback, FileFeedback::Restarted(_))
+    });
+    assert!(wrapped.generation > at_boundary.generation);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies playlist continuation and a failed final open"]
 fn failed_playlist_opens_skip_to_playable_media_and_finalize_only_when_idle() {
     let root = fixture_root();

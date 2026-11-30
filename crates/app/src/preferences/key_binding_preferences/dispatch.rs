@@ -64,6 +64,27 @@ pub(super) fn install_dispatch(
     mappings: Rc<Bindings>,
     observed_playback: crate::PlaybackStore,
 ) {
+    let remapped_player = app.as_weak();
+    let remapped_actions = mappings.clone();
+    let remapped_playback = observed_playback.clone();
+    app.global::<riina_ui::PlayerControlActions>()
+        .on_dispatch_remapped_media_step(move |key| {
+            let key = key.as_str();
+            let (Some(app), Some(mapping)) = (remapped_player.upgrade(), remapped_actions.get(key))
+            else {
+                return false;
+            };
+            let action = runtime_action(mapping);
+            if matches!(
+                (key, action.as_ref()),
+                ("NEXT", Some(RuntimeAction::PlaylistNext))
+                    | ("PREV", Some(RuntimeAction::PlaylistPrevious))
+            ) {
+                return false;
+            }
+            dispatch_action(&app, mapping, action, &remapped_playback);
+            true
+        });
     let player = app.as_weak();
     app.global::<riina_ui::PlayerControlActions>()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, repeat| {

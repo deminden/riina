@@ -913,6 +913,33 @@ fn custom_application_bindings_dispatch_through_player_actions_and_ignore_held_d
 }
 
 #[test]
+fn desktop_playlist_steps_intercept_only_custom_profile_actions() -> Result<(), slint::PlatformError>
+{
+    use std::{cell::RefCell, rc::Rc};
+
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let recorded = calls.clone();
+    let controls = app.global::<riina_ui::PlayerControlActions>();
+    controls.on_execute_mpv_input_action(move |action| recorded.borrow_mut().push(action));
+    let mappings =
+        riina_core::key_bindings::parse("NEXT playlist-next\nPREV seek 1 exact\n").unwrap();
+    install_dispatch(
+        &app,
+        Rc::new(Bindings::new(mappings)),
+        crate::PlaybackStore::default(),
+    );
+    assert!(!controls.invoke_dispatch_remapped_media_step("NEXT".into()));
+    assert!(controls.invoke_dispatch_remapped_media_step("PREV".into()));
+    assert_eq!(
+        calls.borrow().as_slice(),
+        &[slint::SharedString::from("seek 1 exact")]
+    );
+    Ok(())
+}
+
+#[test]
 fn duplicate_keys_keep_their_first_menu_position_and_last_action() {
     let mappings = [
         ("SPACE", "stop"),

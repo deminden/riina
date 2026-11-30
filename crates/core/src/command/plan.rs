@@ -124,6 +124,9 @@ impl Command {
             Self::SelectChapter(index) | Self::ActivateChapter { index, .. } => {
                 seek::select_chapter(state, *index, self)?
             }
+            Self::StepPlaylistPreservingPause(direction) => {
+                return Ok(playlist::step_preserving_pause(state, *direction));
+            }
             Self::SeekTimeline { .. } if !state.timeline_seekable() => Vec::new(),
             Self::SelectPlaylistEntry(_)
             | Self::PlaylistNext

@@ -2,7 +2,7 @@
 use icu_normalizer::ComposingNormalizerBorrowed;
 use std::collections::HashMap;
 
-use crate::PlaylistEntry;
+use crate::{LoopMode, PlaylistEntry};
 mod m3u8;
 mod sort_moves;
 pub use m3u8::format_m3u8;
@@ -14,6 +14,28 @@ pub enum PlaylistSort {
     FilenameDescending,
     PathAscending,
     PathDescending,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Direction {
+    Next,
+    Previous,
+}
+
+impl Direction {
+    pub fn available(self, index: Option<usize>, count: usize, repeat: Option<&str>) -> bool {
+        // mpv's count includes the current pass, so one remaining pass cannot wrap.
+        let wraps = repeat != Some("1") && LoopMode::observed(None, repeat) == LoopMode::Playlist;
+        index.is_some_and(|index| {
+            index < count
+                && count > 1
+                && (wraps
+                    || match self {
+                        Self::Next => index < count - 1,
+                        Self::Previous => index > 0,
+                    })
+        })
+    }
 }
 
 /// Plan stable, ordered moves for a selection dropped at a playlist insertion slot.

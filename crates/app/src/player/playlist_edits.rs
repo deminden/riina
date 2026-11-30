@@ -225,7 +225,7 @@ pub(crate) fn submit_for_media(
     };
     let edit = match intent.command {
         Command::InsertPlaylistTrack { .. } => Edit::Add(intent),
-        Command::PlaylistNext | Command::PlaylistPrevious | Command::SelectPlaylistId(_) => {
+        Command::StepPlaylistPreservingPause(_) | Command::SelectPlaylistId(_) => {
             Edit::Navigate(intent)
         }
         Command::RemovePlaylistId(_) | Command::SetPlaylistShuffle(_) => Edit::Change(intent),
@@ -235,8 +235,10 @@ pub(crate) fn submit_for_media(
 }
 
 fn navigation_blocked(app: &PlayerWindow, command: &Command) -> bool {
-    matches!(command, Command::PlaylistNext | Command::PlaylistPrevious)
-        && app.global::<PlayerCropState>().get_crop_editing()
+    matches!(
+        command,
+        Command::PlaylistNext | Command::PlaylistPrevious | Command::StepPlaylistPreservingPause(_)
+    ) && app.global::<PlayerCropState>().get_crop_editing()
 }
 
 fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), String> {

@@ -1,6 +1,6 @@
 //! Convert playback observations to MPRIS without consulting the decoder from D-Bus.
 use super::track_list::{NO_TRACK, Queue, track_path};
-use riina_core::{LoopMode, Phase, Playback};
+use riina_core::{LoopMode, Phase, Playback, playlist::Direction};
 use std::collections::HashMap;
 use zbus::{ObjectPath, OwnedVariant, Str, Variant};
 
@@ -122,7 +122,8 @@ impl Snapshot {
         let length = playback.duration.and_then(microseconds);
         let position = playback.position.and_then(microseconds).unwrap_or_default();
         let loop_status = playback.loop_mode();
-        let wraps = loop_status == LoopMode::Playlist && playback.playlist.len() > 1;
+        let count = playback.playlist.len();
+        let repeat = playback.loop_playlist.as_deref();
         let metadata = if playback.audio_status() == riina_core::music_mode::AudioStatus::Audio {
             playback.music_metadata()
         } else {
@@ -155,8 +156,8 @@ impl Snapshot {
             },
             loop_status,
             shuffled: playback.playlist_shuffled,
-            next: current.is_some_and(|i| i + 1 < playback.playlist.len() || wraps),
-            previous: current.is_some_and(|i| i > 0 || wraps),
+            next: Direction::Next.available(current, count, repeat),
+            previous: Direction::Previous.available(current, count, repeat),
             seekable: active && playback.seekable,
             fullscreen,
         }

@@ -416,6 +416,34 @@ impl Command {
     }
 }
 
+pub(super) fn step_preserving_pause(
+    state: &Playback,
+    direction: playlist::Direction,
+) -> CommandPlan {
+    let current = state.playlist.iter().position(|entry| entry.current);
+    if !direction.available(
+        current,
+        state.playlist.len(),
+        state.loop_playlist.as_deref(),
+    ) {
+        return CommandPlan {
+            commands: Vec::new(),
+            resume_on_load: None,
+        };
+    }
+    let verb = match direction {
+        playlist::Direction::Next => "playlist-next",
+        playlist::Direction::Previous => "playlist-prev",
+    };
+    // Keep the initial output barrier for a playing source. A paused source
+    // has no temporary pause to release when the new file becomes ready.
+    let resume = !state.paused && state.phase != crate::Phase::Ended;
+    CommandPlan {
+        commands: vec![set("pause", "yes"), cmd([verb, "weak"])],
+        resume_on_load: resume.then_some(LoadResume::Play),
+    }
+}
+
 pub(super) fn reorder(
     entries: &[PlaylistEntry],
     sort: playlist::PlaylistSort,

@@ -68,6 +68,9 @@ Opening a local file or an HTTP(S) media URL through MPRIS adds it to that
 playlist and starts the new entry. Desktop playlist edits share the player's
 queue, so earlier folder scans finish first. Deferred requests still belong to
 the media that was current when the desktop client made the request.
+The standard Next and Previous actions preserve pause through the new track
+and use playlist repeat at the boundaries. A custom media-key action in the
+active profile still takes precedence.
 [MPRIS player interface](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html),
 [MPRIS TrackList interface](https://specifications.freedesktop.org/mpris/latest/Track_List_Interface.html)
 

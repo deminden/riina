@@ -20,6 +20,7 @@ export global PlayerControlActions {
     callback reset-controller-arrow();
     callback activate-saved-filter-shortcut(string, bool, bool, bool, bool) -> bool;
     callback dispatch-key-binding(string, bool, bool, bool, bool, bool) -> bool;
+    callback dispatch-remapped-media-step(string) -> bool;
     callback begin-plugin-key(string, bool, bool, bool, bool, bool, bool) -> bool;
     callback finish-plugin-key() -> bool;
     callback plugin-pointer(PlayerPluginPointerPhase, string, float, float, int) -> bool;

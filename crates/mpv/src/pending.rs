@@ -66,7 +66,9 @@ impl ReplyKind {
                 Self::RememberAdjustedVolume
             }
             Command::AdjustChapter(_) => Self::QuietNavigation,
-            Command::PlaylistNext | Command::PlaylistPrevious
+            Command::PlaylistNext
+            | Command::PlaylistPrevious
+            | Command::StepPlaylistPreservingPause(_)
                 if matches!(native_command, Some("playlist-next" | "playlist-prev")) =>
             {
                 Self::QuietNavigation

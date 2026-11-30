@@ -144,6 +144,7 @@ fn depends_on_order(message: &Message) -> bool {
             command,
             Command::PlaylistNext
                 | Command::PlaylistPrevious
+                | Command::StepPlaylistPreservingPause(_)
                 | Command::TogglePlaylistShuffle
                 | Command::SetPlaylistShuffle(_)
                 | Command::SortPlaylist(_)
