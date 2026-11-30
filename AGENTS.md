@@ -121,10 +121,13 @@ release packages, logs, test evidence, and the shared Cargo download caches.
 During build-storage reviews, delete superseded development and test executables
 larger than **75 MiB** per file, even below the 50 GiB directory limit. Include
 executables without a filename extension and loose smoke-test copies inside the
-build output. Confirm that each path resolves inside a Riina build-output
-directory and that no build, check, or application is using the file. Keep the
-latest build and test executables for each active configuration and any binary
-retained for release verification or test evidence.
+build output. Treat an executable as superseded only when it has a successful
+replacement for the same executable or test suite, platform target, profile,
+and feature set, or its configuration has been retired. Confirm that each path
+resolves inside a Riina build-output directory and that no build, check, or
+application is using the file. Keep the latest successful build and test
+executables for each active configuration and any binary retained for release
+verification or test evidence.
 
 For release workflows, reuse a successful native-engine artifact from an earlier
 run when the workflow supports it, to avoid repeating multi-hour native builds.
