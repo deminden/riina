@@ -193,7 +193,7 @@ export component PlaybackHistoryWindow inherits Window {
     }
 
     Rectangle {
-        x: outline.x; y: outline.y; width: outline.visible-width; height: outline.visible-height;
+        x: selection-menu.x; y: selection-menu.y; width: outline.visible-width; height: outline.visible-height;
         background: root.acrylic-backdrop-enabled
             ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
         if root.rows.length == 0 : Text {
@@ -203,31 +203,32 @@ export component PlaybackHistoryWindow inherits Window {
         }
     }
 
-    outline := HistoryOutline {
-        x: 16px; y: 120px; width: parent.width - 32px;
+    selection-menu := HistoryActionMenu {
+        x: 16px; y: 120px; width: outline.visible-width;
         height: parent.height - (root.status-text == "" ? 132px : 156px);
-        rows: root.rows;
-        progress-left: root.progress-left;
-        progress-width: root.progress-width;
-        played-at-left: root.played-at-left;
-        played-at-width: root.played-at-width;
-        acrylic-backdrop-enabled: root.acrylic-backdrop-enabled;
-        has-playable-selection: root.has-playable-selection;
-        has-local-selection: root.has-local-selection;
-        has-playing-destination: root.has-playing-destination;
-        focus-outline => { keys.focus(); }
-        toggle-group(key) => { root.toggle-group(key); }
-        select-entry(path, index, extend, range) => { root.select-entry(path, index, extend, range); }
-        open-entry(path) => { root.open-entry(path); }
-        context-action(action, path) => { root.context-action(action, path); }
-    }
-
-    keyboard-menu := HistoryActionMenu {
-        x: 0; y: 0; width: 0; height: 0;
         can-play: root.has-playable-selection;
         can-reveal: root.has-local-selection;
+        can-remove: root.selected-menu-row >= 0;
         has-playing-destination: root.has-playing-destination;
         action(selected) => { root.context-action(selected, ""); }
+
+        outline := HistoryOutline {
+            x: 0; y: 0; width: root.width - 32px; height: parent.height;
+            rows: root.rows;
+            progress-left: root.progress-left;
+            progress-width: root.progress-width;
+            played-at-left: root.played-at-left;
+            played-at-width: root.played-at-width;
+            acrylic-backdrop-enabled: root.acrylic-backdrop-enabled;
+            has-playable-selection: root.has-playable-selection;
+            has-local-selection: root.has-local-selection;
+            has-playing-destination: root.has-playing-destination;
+            focus-outline => { keys.focus(); }
+            toggle-group(key) => { root.toggle-group(key); }
+            select-entry(path, index, extend, range) => { root.select-entry(path, index, extend, range); }
+            open-entry(path) => { root.open-entry(path); }
+            context-action(action, path) => { root.context-action(action, path); }
+        }
     }
 
     if root.status-text != "" : Text {
@@ -251,8 +252,7 @@ export component PlaybackHistoryWindow inherits Window {
             if root.selected-menu-row >= 0 && !event.repeat {
                 root.reveal-row(root.selected-menu-row);
                 let row-bottom = (root.selected-menu-row + 1) * outline.row-height + outline.content-y;
-                keyboard-menu.show({ x: outline.x + 40px,
-                    y: outline.y + clamp(row-bottom, 0px, outline.visible-height) });
+                selection-menu.show({ x: 40px, y: clamp(row-bottom, 0px, outline.visible-height) });
             }
             return accept;
         }

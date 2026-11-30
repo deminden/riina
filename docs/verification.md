@@ -8642,3 +8642,29 @@ native path. A second process started in another folder, displayed the original
 filename and saved time in Playback History and reopened it paused at 2.5 seconds.
 Both processes exited normally. Interactive Windows and macOS reopening were
 unverified for this change.
+
+### Playback History outline menu (2026-11-30)
+
+The pinned IINA controller attaches its context menu to the outline and
+includes the media row under the pointer with the existing selection.
+Group headers and blank space contribute no media row.
+
+The Windows workspace checks and all 91 native tests passed with the
+existing libmpv. The headless widget test opened the menu on a media row,
+a group header and blank space. It checked that Remove is disabled without
+a selection, that left-click still toggles a group, and that the keyboard
+menu uses the current selection. Apple Silicon application and test targets
+passed strict cross-Clippy.
+
+On an isolated Windows desktop, the native menu opened on blank outline
+space with Remove disabled. Right-clicking a group header with one media row
+selected enabled Play and Remove. Choosing Play opened the selected file
+paused in the same player. Both the History window and player closed normally.
+
+An isolated Linux X11 session selected two History rows. Opening the group
+header menu and choosing Remove asked about two items. Opening the menu on a
+third media row asked about three. Cancelling both prompts preserved the
+archive. Choosing Play from blank outline space loaded the original two
+selected clips in outline order. The player closed normally.
+
+The native macOS menu interaction remains unverified.

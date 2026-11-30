@@ -108,6 +108,7 @@ export component HistoryOutline inherits ListView {
             x: 0; y: 0; width: parent.width; height: parent.height;
             can-play: row.available || root.has-playable-selection;
             can-reveal: row.local-file || root.has-local-selection;
+            can-remove: true;
             has-playing-destination: root.has-playing-destination;
             action(selected) => { root.context-action(selected, row.path); }
         }

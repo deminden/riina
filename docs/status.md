@@ -321,7 +321,10 @@ Implementation does not imply every state or platform is verified.
   Saved folders use the same media discovery as File Open.
   Playback actions recheck selected sources off the interface thread and choose a
   visible destination when the check finishes. Single-row opens honor the
-  saved window and resume settings. The row menu is reachable from the keyboard.
+  saved window and resume settings. The context menu is reachable from the
+  keyboard and from the entire outline. Right-clicking a media row adds it
+  to the menu's targets. Right-clicking a group or empty space uses the current
+  selection, with actions disabled when no rows qualify.
   History search matches filenames or decoded paths, with case and accent
   folding. Full Path searches the path component of saved stream URLs.
   The outline renders the rows near the viewport, including in large archives.

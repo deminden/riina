@@ -32,6 +32,9 @@ mod settings_navigation;
 #[path = "widgets/localization.rs"]
 mod localization;
 
+#[path = "widgets/history_context.rs"]
+mod history_context;
+
 #[path = "widgets/plugin_menus.rs"]
 mod plugin_menus;
 
