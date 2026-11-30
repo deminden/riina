@@ -9025,3 +9025,21 @@ order, then returned to flat while the neighboring filter and paused file
 remained. Both players closed normally. Linux x64 built with the lockfile,
 and the Apple Silicon application and test targets passed strict
 cross-Clippy. Native AppKit and Wayland interaction remain unverified.
+
+### Ordered repeat actions (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed with
+the existing engine. The repeat regression submits two cycle actions
+before waiting for either observation. It also orders raw shortcut
+commands and plugin property writes against menu-style toggles, covering
+finite file repeat, forced playlist repeat and independent file repeat
+over a saved playlist count.
+
+Windows UI Automation and Linux X11 AT-SPI advanced twice from Off with
+back-to-back playlist button activations, and twice again from File to
+Off. The Windows File Loop menu preserved a playlist count of two. The
+Linux check read a finite file count alongside forced playlist repeat and
+verified the paused playhead stayed at the same position. Both players
+closed normally. The locked Linux x64 application built and Apple Silicon
+application and test targets passed strict cross-Clippy. Native macOS
+and Wayland interaction remain unverified.

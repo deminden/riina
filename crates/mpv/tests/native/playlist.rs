@@ -751,6 +751,59 @@ fn file_repeat_wraps_and_preserves_playlist_repeat() {
     let off = harness.wait(|state| state.loop_mode() == LoopMode::Off);
     assert!(off.paused);
     assert_eq!(off.error(), None);
+
+    // Queue both clicks before waiting for either property observation.
+    harness.send(Command::CycleLoop).unwrap();
+    harness.send(Command::CycleLoop).unwrap();
+    let cycled = harness.wait(|state| {
+        state.loop_file.as_deref() == Some("no") && state.loop_playlist.as_deref() == Some("inf")
+    });
+    assert!(cycled.paused);
+    assert_eq!(cycled.generation, off.generation);
+
+    harness
+        .send(Command::MpvInputAction("set loop-playlist force".into()))
+        .unwrap();
+    harness
+        .send(Command::ToggleLoopMode(LoopMode::File))
+        .unwrap();
+    let forced = harness.wait(|state| {
+        state.loop_file.as_deref() == Some("inf") && state.loop_playlist.as_deref() == Some("force")
+    });
+    assert_eq!(forced.loop_mode(), LoopMode::File);
+
+    harness.send(Command::CycleLoop).unwrap();
+    harness
+        .send(Command::ToggleLoopMode(LoopMode::Playlist))
+        .unwrap();
+    let sender = harness.player.command_sender();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    assert_eq!(
+        sender
+            .read_mpv_property(
+                "loop-playlist",
+                riina_mpv::MpvPropertyFormat::Text,
+                deadline
+            )
+            .unwrap(),
+        "no"
+    );
+    sender
+        .write_mpv_property("options/loop-file", "2".into(), deadline)
+        .unwrap();
+    sender
+        .run_plugin_command(Command::ToggleLoopMode(LoopMode::File), deadline)
+        .unwrap();
+    assert_eq!(
+        sender
+            .read_mpv_property("loop-file", riina_mpv::MpvPropertyFormat::Text, deadline)
+            .unwrap(),
+        "no"
+    );
+    let finished = harness.wait(|state| state.loop_mode() == LoopMode::Off);
+    assert_eq!(finished.generation, off.generation);
+    assert!(finished.paused);
+    assert_eq!(finished.error(), None);
 }
 
 #[test]

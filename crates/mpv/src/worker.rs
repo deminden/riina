@@ -8,6 +8,7 @@ mod hooks;
 mod intent_queue;
 mod load_resume;
 mod local_probe;
+mod loop_mode;
 mod media_probe;
 mod playlist_end;
 mod playlist_order;
@@ -307,6 +308,7 @@ struct WorkerState {
     volume_boost: bool,
     speed_from_arrow: bool,
     speed_scroll: speed_scroll::Scroll,
+    loop_edits: loop_mode::Edits,
     adjusted_volume_read: Option<(u64, u64)>,
     folder_discovery: folder_discovery::FolderDiscovery,
     playlist_end: playlist_end::EndHook,
@@ -557,6 +559,13 @@ impl WorkerState {
     }
 
     fn handle_intent(&mut self, handle: &Handle, command: Command) {
+        if loop_mode::reads_mode(&command) {
+            if let Err(error) = self.read_loop_mode(handle, command) {
+                record_notice(&mut self.playback, NoticeSeverity::Error, error.to_string());
+                self.mark_changed();
+            }
+            return;
+        }
         if let Command::ScrollSpeed(fraction) = command {
             if let Err(error) = self.read_scroll_speed(handle, fraction) {
                 record_notice(&mut self.playback, NoticeSeverity::Error, error.to_string());
@@ -719,6 +728,9 @@ impl WorkerState {
         if matches!(kind, ReplyKind::SpeedWrite { .. }) {
             self.speed_scroll.submitted(self.next_id);
         }
+        if loop_mode::writes_loop(command) {
+            self.loop_edits.submitted(self.next_id);
+        }
         self.playlist_shuffle.submitted(self.next_id, command);
         self.playlist_order.submitted(self.next_id, command);
         if changes_media
@@ -818,6 +830,11 @@ impl WorkerState {
             return Ok(ClientSubmission::Complete);
         }
         if let Operation::Intent(command) = operation {
+            if loop_mode::reads_mode(&command) {
+                return self
+                    .read_loop_mode(handle, command)
+                    .map(ClientSubmission::NativeReply);
+            }
             if let Command::ScrollSpeed(fraction) = command {
                 return self
                     .read_scroll_speed(handle, fraction)
@@ -842,6 +859,9 @@ impl WorkerState {
         self.next_id += 1;
         handle.request_property(self.next_id, &operation)?;
         if let Operation::Write { name, .. } = &operation {
+            if name.to_str().is_ok_and(loop_mode::is_loop_property) {
+                self.loop_edits.submitted(self.next_id);
+            }
             match name.to_bytes() {
                 b"pause" => self.load_resume.cancel(),
                 name if speed_scroll::is_speed_property(name) => {
@@ -887,6 +907,10 @@ impl WorkerState {
             if self.finish_audio_equalizer_read(&event) {
                 continue;
             }
+            if let Some(result) = self.take_loop_mode_read(&event) {
+                self.finish_loop_mode_read(handle, result);
+                continue;
+            }
             if self.take_playlist_order_reply(&event) {
                 continue;
             }
@@ -917,29 +941,8 @@ impl WorkerState {
                 }
                 continue;
             }
-            if matches!(
-                event.id(),
-                event_id::GET_PROPERTY_REPLY
-                    | event_id::SET_PROPERTY_REPLY
-                    | event_id::COMMAND_REPLY
-            ) {
-                if event.id() != event_id::GET_PROPERTY_REPLY {
-                    self.playlist_order.replied(event.userdata());
-                    self.speed_scroll.replied(event.userdata());
-                }
-                if event.id() == event_id::COMMAND_REPLY
-                    && let Some(plan) = &mut self.playlist_submission
-                {
-                    plan.replied(&event);
-                }
-                if let Some(pending) = self.client_requests.remove(&event.userdata())
-                    && pending.deadline > Instant::now()
-                {
-                    let _ = pending.reply.send(event.client_reply());
-                }
-                if event.id() != event_id::COMMAND_REPLY {
-                    continue;
-                }
+            if self.deliver_native_reply(&event) {
+                continue;
             }
             // Native events update playback, retained plugin history, or both.
             self.mark_changed();
@@ -1005,6 +1008,30 @@ impl WorkerState {
         self.advance_subtitle_reload(handle);
         self.read_settled_audio_equalizer(handle);
         true
+    }
+
+    // Commands still need their normal playback feedback after the client reply.
+    fn deliver_native_reply(&mut self, event: &EventRef<'_>) -> bool {
+        match event.id() {
+            event_id::COMMAND_REPLY | event_id::SET_PROPERTY_REPLY => {
+                self.playlist_order.replied(event.userdata());
+                self.speed_scroll.replied(event.userdata());
+                self.loop_edits.replied(event.userdata());
+            }
+            event_id::GET_PROPERTY_REPLY => {}
+            _ => return false,
+        }
+        if event.id() == event_id::COMMAND_REPLY
+            && let Some(plan) = &mut self.playlist_submission
+        {
+            plan.replied(event);
+        }
+        if let Some(pending) = self.client_requests.remove(&event.userdata())
+            && pending.deadline > Instant::now()
+        {
+            let _ = pending.reply.send(event.client_reply());
+        }
+        event.id() != event_id::COMMAND_REPLY
     }
 
     fn on_event(&mut self, event: &EventRef<'_>) -> Option<u64> {
@@ -1073,6 +1100,7 @@ impl WorkerState {
                 self.pending_audio_change = None;
                 self.speed_from_arrow = false;
                 self.speed_scroll = speed_scroll::Scroll::default();
+                self.loop_edits = loop_mode::Edits::default();
                 self.load_resume.cancel();
                 self.playlist_shuffle = playlist_shuffle::PlaylistShuffle::default();
                 self.playback.playlist_shuffled = false;

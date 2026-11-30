@@ -10,6 +10,7 @@ impl WorkerState {
             && (!self.deferred_intents.is_empty()
                 || self.playlist_order.needs_snapshot(message)
                 || self.speed_scroll.blocks(message)
+                || self.loop_edits.blocks(message)
                 || self.playlist_submission.is_some() && submission::waits_for_playlist(message))
     }
 
@@ -35,6 +36,7 @@ impl WorkerState {
         if self.playlist_submission.is_some()
             || self.playlist_order.needs_snapshot(next)
             || self.speed_scroll.blocks(next)
+            || self.loop_edits.blocks(next)
         {
             return None;
         }

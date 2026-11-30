@@ -335,7 +335,7 @@ impl EventRef<'_> {
         self.command_result()?.get("playlist_entry_id")?.as_i64()
     }
 
-    fn command_result(&self) -> Option<serde_json::Value> {
+    pub(super) fn command_result(&self) -> Option<serde_json::Value> {
         let reply = self.payload::<CommandReply>(event_id::COMMAND_REPLY)?;
         // SAFETY: the event keeps the result node live through this copy.
         unsafe { reply.result.copy_json() }.ok()

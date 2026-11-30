@@ -136,6 +136,14 @@ intent queue preserves order. Consecutive steps already waiting can share one
 native write. The worker still applies each step's rounding and bounds.
 See the [pinned libmpv client API](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/include/mpv/client.h#L122-L124).
 
+The playlist repeat button and the File Loop and Playlist Loop menus read
+both native repeat options together before deciding their next mode. The
+worker waits for preceding writes to those options, including raw shortcut
+commands and plugin property writes. A pair of quick activations therefore
+advances twice even if the interface still shows the earlier mode. The
+file-repeat shortcut continues to cycle its own option and preserves the
+saved playlist setting.
+
 For command-line launches with multiple media inputs, startup checks that local
 paths exist and stream addresses have valid syntax before assigning player
 windows. Stream connections and directory enumeration happen during playback
