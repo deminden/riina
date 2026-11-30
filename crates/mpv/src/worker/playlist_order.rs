@@ -1,37 +1,20 @@
 //! Place an authoritative playlist read between dependent native edits.
-use super::{EventRef, Handle, WorkerState};
+use super::{EventRef, Handle, WorkerState, intent_queue};
 use crate::{EngineError, Message, MpvPropertyFormat, client_request::Operation, ffi::event_id};
 use riina_core::{Command, NoticeSeverity, PlaylistEntry, key_bindings::mpv_action_commands};
-use std::{
-    collections::{BTreeSet, VecDeque},
-    sync::Arc,
-};
-
-const MAX_WAITING_EDITS: usize = 64;
+use std::{collections::BTreeSet, sync::Arc};
 
 #[derive(Default)]
 pub(super) struct Order {
     pending: BTreeSet<u64>,
-    waiting: VecDeque<Message>,
     read: Option<u64>,
     snapshot: Option<Arc<Vec<PlaylistEntry>>>,
     dirty: bool,
 }
 
 impl Order {
-    pub(super) fn should_defer(&self, message: &Message) -> bool {
-        !matches!(message, Message::Wake)
-            && (!self.waiting.is_empty() || (self.dirty && depends_on_order(message)))
-    }
-
-    pub(super) fn defer(&mut self, message: Message) -> bool {
-        if self.waiting.len() == MAX_WAITING_EDITS {
-            reject(message, EngineError::QueueFull);
-            false
-        } else {
-            self.waiting.push_back(message);
-            true
-        }
+    pub(super) fn needs_snapshot(&self, message: &Message) -> bool {
+        self.dirty && depends_on_order(message)
     }
 
     pub(super) fn submitted(&mut self, id: u64, args: &[String]) {
@@ -57,44 +40,16 @@ impl Order {
         self.snapshot = None;
         self.dirty = true;
     }
-
-    fn waiting_for_order(&self) -> bool {
-        self.dirty && self.waiting.front().is_some_and(depends_on_order)
-    }
-
-    fn reject_waiting_edits(&mut self) {
-        for message in std::mem::take(&mut self.waiting) {
-            if depends_on_order(&message) {
-                reject(
-                    message,
-                    EngineError::InvalidArgument {
-                        reason: "The native playlist order could not be confirmed",
-                    },
-                );
-            } else {
-                self.waiting.push_back(message);
-            }
-        }
-    }
 }
 
 impl WorkerState {
-    pub(super) fn take_ready_playlist_edit(&mut self) -> Option<Message> {
-        if self.playlist_submission.is_some() {
-            return None;
-        }
-        let order = &mut self.playlist_order;
-        if order.waiting_for_order() {
-            return None;
-        }
-        let message = order.waiting.pop_front()?;
-        if let Some(snapshot) = order.snapshot.take()
+    pub(super) fn apply_playlist_order(&mut self) {
+        if let Some(snapshot) = self.playlist_order.snapshot.take()
             && self.playback.playlist != snapshot
         {
             self.playback.playlist = snapshot;
             self.mark_changed();
         }
-        Some(message)
     }
 
     pub(super) fn request_playlist_order(&mut self, handle: &Handle) {
@@ -102,7 +57,13 @@ impl WorkerState {
             return;
         }
         let order = &mut self.playlist_order;
-        if !order.waiting_for_order() || !order.pending.is_empty() || order.read.is_some() {
+        if !self
+            .deferred_intents
+            .front()
+            .is_some_and(|next| order.needs_snapshot(next))
+            || !order.pending.is_empty()
+            || order.read.is_some()
+        {
             return;
         }
         self.next_id += 1;
@@ -140,7 +101,18 @@ impl WorkerState {
     }
 
     fn reject_playlist_read(&mut self, error: String) {
-        self.playlist_order.reject_waiting_edits();
+        self.deferred_intents.retain(|message| {
+            if !depends_on_order(message) {
+                return true;
+            }
+            intent_queue::reject(
+                message,
+                EngineError::InvalidArgument {
+                    reason: "The native playlist order could not be confirmed",
+                },
+            );
+            false
+        });
         self.report_playlist_order_error(format!("Could not confirm playlist order: {error}"));
     }
 
@@ -209,10 +181,4 @@ pub(super) fn changes_playlist(args: &[String]) -> bool {
 
 pub(super) fn changes_position(name: &[u8]) -> bool {
     matches!(name, b"playlist-pos" | b"playlist-pos-1")
-}
-
-fn reject(message: Message, error: EngineError) {
-    if let Message::Client(request) = message {
-        let _ = request.pending.reply.send(Err(error));
-    }
 }

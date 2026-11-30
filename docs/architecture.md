@@ -102,6 +102,12 @@ validates each intent against the observed `Playback` state before submitting th
 plan. Its `Handle` ties each borrowed native event to the wait that returned it.
 The worker copies payloads before advancing the event queue.
 
+Playback-speed scrolling reads the rate after preceding native speed writes.
+While that read and its resulting write are in flight, the worker's bounded
+intent queue preserves order. Consecutive steps already waiting can share one
+native write. The worker still applies each step's rounding and bounds.
+See the [pinned libmpv client API](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/include/mpv/client.h#L122-L124).
+
 For command-line launches with multiple media inputs, startup checks that local
 paths exist and stream addresses have valid syntax before assigning player
 windows. Stream connections and directory enumeration happen during playback

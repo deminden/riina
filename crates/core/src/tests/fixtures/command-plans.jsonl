@@ -27,6 +27,7 @@
 {"command":"Speed","mpv":[["set","speed","1.5"]],"resume_on_load":false}
 {"command":"ControllerSpeed","mpv":[["set","speed","2"],["set","pause","no"]],"resume_on_load":false}
 {"command":"MultiplySpeed","mpv":[["multiply","speed","1.25"]],"resume_on_load":false}
+{"command":"ScrollSpeed","error":"This intent is handled by the mpv worker"}
 {"command":"FrameStep","mpv":[["frame-step"]],"resume_on_load":false}
 {"command":"FrameBackStep","mpv":[["frame-back-step"]],"resume_on_load":false}
 {"command":"CaptureFrame","mpv":[["screenshot-raw","video","rgba"]],"resume_on_load":false}

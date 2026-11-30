@@ -7,7 +7,7 @@ impl Command {
     pub fn mpv_args(&self) -> Result<Vec<String>, CommandError> {
         Ok(match self {
             Self::PluginMpv(command) => command.arguments(),
-            Self::ObserveMpvProperty(_) | Self::MpvScriptKeys { .. } => {
+            Self::ObserveMpvProperty(_) | Self::MpvScriptKeys { .. } | Self::ScrollSpeed(_) => {
                 return invalid_state("This intent is handled by the mpv worker");
             }
             Self::Load(_)

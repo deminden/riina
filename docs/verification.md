@@ -8424,3 +8424,17 @@ The Windows desktop check repeated the same 2,048-entry workflow at 300%
 display scaling. End revealed the last entry in both views, and Home returned
 to the first. The original clip stayed paused, and the test player closed
 normally. Native Wayland and macOS playlist behavior remain unverified.
+
+### Playback-speed wheel steps (2026-11-30)
+
+The Windows workspace gate and all 89 tests in the native suite passed using
+the existing libmpv. The native speed regression queued bursts alongside
+ordinary speed commands and verified that an acknowledged client request
+returns after its native write.
+
+On a private Windows desktop, four wheel notches raised the rate from 1.237×
+to 1.339×. Reversing direction after hitting the upper limit reached 3.920×.
+The lower-limit burst reached 0.052× after reversing. One negative notch
+brought a custom rate of 8× to 4×. The original video stayed paused and the
+player closed normally. Linux wheel delivery and physical macOS trackpad
+interaction remain unverified for this change.

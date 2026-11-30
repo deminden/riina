@@ -2,7 +2,7 @@
 use super::{
     Command, Edit, EngineError, EventRef, Handle, Message, Pending, PlaylistInsertion, ReplyKind,
     WorkerState, changes_media, changes_pause, folder_discovery, is_replacement, playlist_order,
-    script_input, seek_feedback, stream, writes_property,
+    script_input, seek_feedback, speed_scroll, stream, writes_property,
 };
 use crate::stream::{StreamAttempt, StreamStatus};
 use riina_core::{
@@ -233,7 +233,7 @@ impl WorkerState {
             self.auto_seek.interrupt_measurement();
         }
         let (prefixes, action) = args.split_at(prefix_len);
-        if writes_property(action, "speed") {
+        if speed_scroll::writes_speed(action) {
             reply = ReplyKind::SpeedWrite {
                 from_arrow: matches!(command, Command::ControllerSpeed { speed, .. } if *speed != 1.0),
             };

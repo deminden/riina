@@ -4,6 +4,7 @@ pub(crate) mod filter_edits;
 mod folder_discovery;
 mod handle;
 mod hooks;
+mod intent_queue;
 mod load_resume;
 mod local_probe;
 mod media_probe;
@@ -12,6 +13,7 @@ mod playlist_order;
 mod playlist_shuffle;
 mod screenshot_decode;
 mod script_input;
+mod speed_scroll;
 mod stream;
 mod submission;
 mod subtitle_reload;
@@ -39,7 +41,7 @@ use riina_core::{
     key_bindings::{MpvInputOwner, mpv_command_prefix_len},
 };
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, VecDeque},
     ffi::{CString, c_int},
     panic::{AssertUnwindSafe, catch_unwind},
     sync::{
@@ -123,7 +125,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
 
         let mut deferred = None;
         loop {
-            let (message, ready) = if let Some(message) = state.take_ready_playlist_edit() {
+            let (message, ready) = if let Some(message) = state.take_ready_intent() {
                 (message, true)
             } else {
                 let Some(message) = deferred
@@ -140,14 +142,8 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 break;
             }
             let handled = catch_unwind(AssertUnwindSafe(|| {
-                if !ready
-                    && (state.playlist_order.should_defer(&message)
-                        || (state.playlist_submission.is_some()
-                            && submission::waits_for_playlist(&message)))
-                {
-                    if !state.playlist_order.defer(message) {
-                        state.report_playlist_order_error(EngineError::QueueFull.to_string());
-                    }
+                if !ready && state.should_defer_intent(&message) {
+                    state.defer_intent(message);
                 } else {
                     state.handle_message(
                         message,
@@ -305,11 +301,13 @@ struct WorkerState {
     script_input: script_input::Watch,
     volume_boost: bool,
     speed_from_arrow: bool,
+    speed_scroll: speed_scroll::Scroll,
     adjusted_volume_read: Option<(u64, u64)>,
     folder_discovery: folder_discovery::FolderDiscovery,
     playlist_end_pause: playlist_end_pause::EndPause,
     load_resume: Resume,
     playlist_order: playlist_order::Order,
+    deferred_intents: VecDeque<Message>,
     playlist_submission: Option<submission::Plan>,
     playlist_shuffle: playlist_shuffle::PlaylistShuffle,
     playlist_insertion: Option<PlaylistInsertion>,
@@ -551,6 +549,13 @@ impl WorkerState {
     }
 
     fn handle_intent(&mut self, handle: &Handle, command: Command) {
+        if let Command::ScrollSpeed(fraction) = command {
+            if let Err(error) = self.read_scroll_speed(handle, fraction) {
+                record_notice(&mut self.playback, NoticeSeverity::Error, error.to_string());
+                self.mark_changed();
+            }
+            return;
+        }
         if matches!(command, Command::SubtitleEncoding(_)) {
             if let Err(error) = self.change_subtitle_encoding(handle, &command) {
                 self.report_subtitle_reload_error(error);
@@ -703,6 +708,9 @@ impl WorkerState {
         handle
             .command(self.next_id, &args)
             .map_err(|error| format!("mpv {label}: {error}"))?;
+        if matches!(kind, ReplyKind::SpeedWrite { .. }) {
+            self.speed_scroll.submitted(self.next_id);
+        }
         self.playlist_shuffle.submitted(self.next_id, command);
         self.playlist_order.submitted(self.next_id, command);
         if changes_media
@@ -802,6 +810,11 @@ impl WorkerState {
             return Ok(ClientSubmission::Complete);
         }
         if let Operation::Intent(command) = operation {
+            if let Command::ScrollSpeed(fraction) = command {
+                return self
+                    .read_scroll_speed(handle, fraction)
+                    .map(ClientSubmission::NativeReply);
+            }
             let before = self.next_id;
             let was_idle = self.playlist_submission.is_none();
             self.handle_intent(handle, command);
@@ -823,6 +836,9 @@ impl WorkerState {
         if let Operation::Write { name, .. } = &operation {
             match name.to_bytes() {
                 b"pause" => self.load_resume.cancel(),
+                name if speed_scroll::is_speed_property(name) => {
+                    self.speed_scroll.submitted(self.next_id);
+                }
                 property if playlist_order::changes_position(property) => {
                     self.playlist_order.property_submitted(self.next_id);
                 }
@@ -863,6 +879,11 @@ impl WorkerState {
             if self.take_playlist_order_reply(&event) {
                 continue;
             }
+            if let Some((fraction, result)) = self.speed_scroll.take_read(&event) {
+                let client = self.client_requests.remove(&event.userdata());
+                self.finish_scroll_speed(handle, fraction, result, client);
+                continue;
+            }
             if event.id() == event_id::GET_PROPERTY_REPLY
                 && self
                     .subtitle_reload
@@ -893,6 +914,7 @@ impl WorkerState {
             ) {
                 if event.id() != event_id::GET_PROPERTY_REPLY {
                     self.playlist_order.replied(event.userdata());
+                    self.speed_scroll.replied(event.userdata());
                 }
                 if event.id() == event_id::COMMAND_REPLY
                     && let Some(plan) = &mut self.playlist_submission
@@ -1037,6 +1059,7 @@ impl WorkerState {
                 self.adjusted_volume_read = None;
                 self.pending_audio_change = None;
                 self.speed_from_arrow = false;
+                self.speed_scroll = speed_scroll::Scroll::default();
                 self.load_resume.cancel();
                 self.playlist_shuffle = playlist_shuffle::PlaylistShuffle::default();
                 self.playback.playlist_shuffled = false;

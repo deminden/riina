@@ -910,6 +910,18 @@ fn exercise_dialogs_and_relative_controls(harness: &Harness) {
 
     app.global::<PlayerMenuActions>().invoke_speed(1.5);
     harness.expect(Command::MultiplySpeed(1.5));
+    let controls = app.global::<riina_ui::PlayerPreferences>();
+    controls.set_control_vertical_scroll_index(
+        riina_core::control_preferences::ScrollAction::PlaybackSpeed.index(),
+    );
+    controls.set_control_speed_sensitivity(4);
+    for (wheel, change) in [(60.0, 0.02), (-60.0, -0.02), (5.0, 0.05)] {
+        assert!(
+            app.global::<riina_ui::PlayerControlActions>()
+                .invoke_scroll_action_request(0.0, wheel)
+        );
+        harness.expect(Command::ScrollSpeed(change));
+    }
     app.global::<PlayerMenuActions>().invoke_adjust_volume(-3.0);
     harness.expect(Command::AdjustVolume {
         delta: -3.0,

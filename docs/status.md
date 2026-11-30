@@ -78,6 +78,10 @@ Implementation does not imply every state or platform is verified.
   selected action. The Music Mode arrows navigate the playlist.
   Play/Pause restores an arrow-selected speed to 1×. Speed edits made directly
   in Quick Settings remain active through Play/Pause.
+- **Playback-speed scrolling:** when a scroll axis is assigned to Playback
+  Speed, each step starts from the preceding native rate. The gesture rounds
+  each step to three decimal places and limits it to 0.05–4×, including when
+  a custom speed outside that range was active.
 - **Audio startup and ReplayGain:** a new player uses the configured initial
   volume when enabled and the saved volume otherwise. An explicit launch
   volume takes precedence, within the active 100% or 200% limit. A deliberate

@@ -1,6 +1,71 @@
 use super::*;
 
 #[test]
+#[ignore = "requires provisioned libmpv; rounds and clamps real playback-speed scroll steps"]
+fn scroll_speed_steps_use_the_rate_after_earlier_native_writes()
+-> Result<(), Box<dyn std::error::Error>> {
+    let root = fixture_root();
+    let harness = Harness::start(&root)?;
+    harness.send(Command::SetPauseWhenOpen(true))?;
+    harness.send(Command::Load(
+        root.join("tests/fixtures/catalog.mkv")
+            .to_string_lossy()
+            .into_owned(),
+    ))?;
+    harness.wait(|state| state.phase == Phase::Paused);
+
+    // Queue each burst without waiting for a property event between steps.
+    for (steps, expected) in [
+        (
+            vec![
+                Command::Speed(1.237),
+                Command::ScrollSpeed(0.02),
+                Command::ScrollSpeed(0.02),
+                Command::ScrollSpeed(0.02),
+                Command::ScrollSpeed(0.02),
+            ],
+            1.339,
+        ),
+        (
+            vec![
+                Command::Speed(3.999),
+                Command::ScrollSpeed(0.02),
+                Command::ScrollSpeed(0.02),
+                Command::ScrollSpeed(-0.01),
+            ],
+            3.96,
+        ),
+        (
+            vec![
+                Command::Speed(0.5),
+                Command::ScrollSpeed(-4.0),
+                Command::ScrollSpeed(0.02),
+                Command::MultiplySpeed(2.0),
+                Command::ScrollSpeed(0.15),
+            ],
+            0.117,
+        ),
+        (vec![Command::Speed(8.0), Command::ScrollSpeed(-0.1)], 4.0),
+    ] {
+        for step in steps {
+            harness.send(step)?;
+        }
+        let observed = harness.wait(|state| (state.speed - expected).abs() < 1e-6);
+        assert!(observed.paused);
+        assert_eq!(observed.error(), None);
+    }
+
+    let commands = harness.player.command_sender();
+    let deadline = || Instant::now() + Duration::from_secs(5);
+    commands.write_mpv_property("speed", serde_json::json!(1.234), deadline())?;
+    commands.run_plugin_command(Command::ScrollSpeed(-0.01), deadline())?;
+    let observed =
+        commands.read_mpv_property("speed", riina_mpv::MpvPropertyFormat::Number, deadline())?;
+    assert_eq!(observed.as_f64(), Some(1.222));
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies paused-frame pixels for Live Text"]
 fn live_text_capture_returns_a_tightly_packed_frame_only_while_paused() {
     let root = fixture_root();

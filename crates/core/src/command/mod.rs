@@ -100,6 +100,8 @@ pub enum Command {
         resume: bool,
     },
     MultiplySpeed(f64),
+    /// Apply a relative scroll step to the current native rate.
+    ScrollSpeed(f64),
     FrameStep,
     FrameBackStep,
     CaptureFrame,

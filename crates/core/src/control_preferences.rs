@@ -82,7 +82,7 @@ pub enum ScrollEffect {
     None,
     AdjustVolume(f64),
     Seek(f64),
-    MultiplySpeed(f64),
+    AdjustSpeed(f64),
 }
 
 /// Convert a platform scroll delta to an IINA-style adjustment. `delta` is in
@@ -153,8 +153,8 @@ pub fn scroll_effect_for_input(
             };
             ScrollEffect::Seek(delta * amount)
         }
-        ScrollAction::PlaybackSpeed => ScrollEffect::MultiplySpeed(
-            1.0 + delta * sensitivity([0.001, 0.002, 0.005, 0.01], settings.speed_sensitivity),
+        ScrollAction::PlaybackSpeed => ScrollEffect::AdjustSpeed(
+            delta * sensitivity([0.001, 0.002, 0.005, 0.01], settings.speed_sensitivity),
         ),
     }
 }
@@ -412,7 +412,7 @@ mod tests {
         };
         assert_eq!(
             scroll_effect(&speed, false, 60.0, false),
-            ScrollEffect::MultiplySpeed(1.02)
+            ScrollEffect::AdjustSpeed(0.02)
         );
     }
 

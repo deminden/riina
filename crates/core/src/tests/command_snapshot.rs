@@ -53,6 +53,7 @@ command_samples! {
     Speed[1.5];
     ControllerSpeed { speed: 2.0, resume: true };
     MultiplySpeed[1.25];
+    ScrollSpeed[0.02];
     FrameStep;
     FrameBackStep;
     CaptureFrame;
