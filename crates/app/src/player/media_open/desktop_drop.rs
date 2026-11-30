@@ -1,6 +1,6 @@
 //! Classify a drop before changing the receiving player's playback request.
 use super::{ObserverId, open_prepared_command};
-use crate::{PlayerWindow, background, diagnostics, file_selection, platform};
+use crate::{PlayerWindow, background, diagnostics, file_selection};
 use riina_core::{Command, media_reference::is_network_url_candidate};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
@@ -91,7 +91,8 @@ fn prepare_drop(paths: Vec<OsString>, cancelled: impl Fn() -> bool) -> Result<Dr
         .map(OsString::into_string)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|_| "A media path contains invalid Unicode")?;
-    let playable = file_selection::prepare_cancellable(paths.clone(), true, &cancelled)?;
+    let paths = file_selection::resolve_selection(paths, &cancelled)?;
+    let playable = file_selection::prepare_resolved(paths.clone(), true, &cancelled)?;
     if !playable.is_empty() {
         return Ok(Drop::Play(playable));
     }
@@ -99,10 +100,6 @@ fn prepare_drop(paths: Vec<OsString>, cancelled: impl Fn() -> bool) -> Result<Dr
         .into_iter()
         .take_while(|_| !cancelled())
         .filter(|path| !is_network_url_candidate(path))
-        .map(file_selection::decode_local_url)
-        .collect::<Result<Vec<_>, _>>()?
-        .into_iter()
-        .map(|path| platform::resolve_alias_path(&path))
         .filter(|path| riina_core::file_selection::is_supported_subtitle(path))
         .collect::<Vec<_>>();
     if cancelled() {
@@ -159,7 +156,14 @@ mod tests {
             );
         }
         assert_eq!(
-            prepare_drop(vec!["captions.srt".into(), "second.ass".into()], || false),
+            prepare_drop(
+                vec![
+                    "captions.srt".into(),
+                    "file:///bad%00.mkv".into(),
+                    "second.ass".into(),
+                ],
+                || false,
+            ),
             Ok(Drop::Subtitles(vec![
                 "captions.srt".into(),
                 "second.ass".into()

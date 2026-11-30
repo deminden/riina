@@ -10186,3 +10186,30 @@ Picture. Closing Picture in Picture preserved the item, playhead and
 pause state. The player closed normally. Windows workspace checks and
 all 95 tests against the existing Windows engine passed. The locked
 Linux build and Linux and Apple Silicon strict Clippy checks passed.
+
+### Mixed selections with unresolvable references (2026-11-30)
+
+Riina resolves each selected reference before preparing the playlist or
+allocating player windows. A malformed file URL or broken internet shortcut
+leaves the usable references available. A selection with no resolvable
+references returns its first resolution error. The drop path resolves the
+selection once, so a valid subtitle can still attach when another reference
+fails. The plugin file preparation path retains its existing reviewed
+source rules.
+
+On a private Windows desktop, a native folder shortcut, two file shortcuts
+and a broken internet shortcut initially failed as one startup batch. The
+updated player opened Episode 2 and Episode 10 from the folder, then the
+third file, with the duplicate episode and broken shortcut omitted.
+The first episode was current and paused. The player closed normally.
+
+On a private X11 desktop, sending two playable files and a broken internet
+shortcut through desktop activation replaced the existing player's playlist
+with the two valid files. A separate cold launch with grouping disabled
+opened those files in two windows owned by one process. Closing both
+windows ended that process normally. The isolated session logged a Linux
+accessibility watcher still running at shutdown. The process exited.
+
+The Windows workspace gate and all 95 native engine tests passed.
+The locked Linux build and Linux and Apple Silicon strict Clippy checks
+passed. The tests reused the existing native engines.

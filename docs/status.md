@@ -195,7 +195,9 @@ Implementation does not imply every state or platform is verified.
   File selection, startup, drops, Open Recent and playlist additions resolve
   internet shortcuts to their stream URLs. UTF-8 and UTF-16 shortcut files
   preserve existing query escapes. Two shortcuts for the same address share
-  the player's duplicate detection.
+  the player's duplicate detection. An unresolvable file URL or internet
+  shortcut leaves the usable references in the selection. If every selected
+  reference fails to resolve, preparation returns the first resolution error.
   A File or desktop selection with no playable media shows **Nothing to open.**
   An empty desktop selection preserves Welcome or the current media. A
   windowless launch stays open until its alert is dismissed.

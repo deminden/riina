@@ -26,11 +26,10 @@ pub(super) fn prepare_new_players(
     }
 
     let mut players: Vec<PlayerSelection> = Vec::new();
-    for reference in references {
+    for reference in file_selection::resolve_selection(references, &cancelled)? {
         if cancelled() {
             return Err("Media selection was cancelled".into());
         }
-        let reference = file_selection::resolve_reference(reference)?;
         if !preferences.allow_duplicate_players
             && players.iter().any(|player| {
                 player
@@ -92,7 +91,9 @@ mod tests {
         std::fs::write(&clip2, []).unwrap();
         std::fs::write(&playlist, "clip.avi\n").unwrap();
 
-        let requests = vec![playlist.clone(), folder.clone(), folder.clone()];
+        let broken = path("broken internet shortcut.url");
+        std::fs::write(&broken, "[InternetShortcut]\r\n").unwrap();
+        let requests = vec![playlist.clone(), folder.clone(), broken, folder.clone()];
         let mut prefs = Preferences::default();
         let separate = prepare_new_players(requests.clone(), &prefs, || false).unwrap();
         assert_eq!(separate.len(), 2);

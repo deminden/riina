@@ -13,7 +13,8 @@ pub(crate) fn prepare_cancellable(
     open_media: bool,
     cancelled: impl Fn() -> bool,
 ) -> Result<Vec<String>, String> {
-    prepare_with(paths, open_media, cancelled, resolve_reference)
+    let paths = resolve_selection(paths, &cancelled)?;
+    prepare_resolved(paths, open_media, cancelled)
 }
 
 pub(crate) fn prepare_plugin_sources(
@@ -21,25 +22,45 @@ pub(crate) fn prepare_plugin_sources(
     cancelled: impl Fn() -> bool,
 ) -> Result<Vec<String>, String> {
     // The plugin's reviewed file remains the playback reference.
-    prepare_with(paths, true, cancelled, |path| Ok(resolve_alias(path)))
+    let paths = resolve_selection_with(paths, &cancelled, |path| Ok(resolve_alias(path)))?;
+    prepare_resolved(paths, true, cancelled)
 }
 
-fn prepare_with(
+pub(crate) fn resolve_selection(
     paths: Vec<String>,
-    open_media: bool,
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<String>, String> {
+    resolve_selection_with(paths, cancelled, resolve_reference)
+}
+
+fn resolve_selection_with(
+    paths: Vec<String>,
     cancelled: impl Fn() -> bool,
     resolve: impl Fn(String) -> Result<String, String>,
 ) -> Result<Vec<String>, String> {
-    let paths = paths
-        .into_iter()
-        .map(|path| {
-            if cancelled() {
-                return Err("Media selection was cancelled".to_owned());
+    let mut resolved = Vec::with_capacity(paths.len());
+    let mut first_error = None;
+    for path in paths {
+        if cancelled() {
+            return Err("Media selection was cancelled".into());
+        }
+        match resolve(path) {
+            Ok(path) => resolved.push(path),
+            Err(error) => {
+                first_error.get_or_insert(error);
             }
-            resolve(path)
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-    prepare_resolved(paths, open_media, cancelled)
+        }
+    }
+    if cancelled() {
+        return Err("Media selection was cancelled".into());
+    }
+    // Keep an actionable error when none of the selected references resolve.
+    if resolved.is_empty()
+        && let Some(error) = first_error
+    {
+        return Err(error);
+    }
+    Ok(resolved)
 }
 
 pub(crate) fn resolve_reference(path: String) -> Result<String, String> {
@@ -58,7 +79,7 @@ pub(crate) fn local_url_path(reference: &str) -> Option<String> {
     Path::new(&path).is_absolute().then_some(path)
 }
 
-pub(crate) fn decode_local_url(path: String) -> Result<String, String> {
+fn decode_local_url(path: String) -> Result<String, String> {
     if is_file_url_candidate(&path) {
         local_url_path(&path).ok_or_else(|| "Enter a valid absolute file URL".into())
     } else {
@@ -123,7 +144,8 @@ mod tests {
                 .map_err(|()| "Could not make the fixture's local file URL")
         };
         let native = |path: &Path| path.to_string_lossy().into_owned();
-        let mixed = [uri(&folder)?, native(&late)].into();
+        let invalid = "file:///x%00.mkv";
+        let mixed = [uri(&folder)?, invalid.into(), native(&late)].into();
         assert_eq!(
             super::prepare(mixed, true)?,
             [native(&early), native(&late)]
@@ -135,6 +157,10 @@ mod tests {
                 "{invalid}"
             );
         }
+        assert_eq!(
+            super::prepare(vec![invalid.into(), "https://[".into()], true),
+            Err("Enter a valid absolute file URL".into())
+        );
         Ok(())
     }
 
