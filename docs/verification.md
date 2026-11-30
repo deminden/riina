@@ -9153,3 +9153,17 @@ reported text from the priority track. After an explicit selection, adding
 an unrelated track with two priority keyword occurrences kept the selected
 track and its decoded text. The same video stayed paused and the player
 closed normally. Native macOS runtime remains unverified.
+
+The follow-up checks the live primary selection setting after the ranked
+subtitle attaches. The native regression queues explicit None and an
+automatic batch consecutively. The match attaches while None stays active.
+When the highest-ranked file belongs to the secondary lane, discovery keeps
+it there and selects the next eligible match in the automatic primary lane.
+The workspace gate and all 92 native tests passed with the existing libmpv.
+Apple Silicon application and test targets passed strict cross-Clippy.
+
+Two isolated Wayland runs used the locked Linux build. Automatic mode chose
+the priority match and kept a subsequent manual selection when another track
+was added. A launch with primary None still attached both files. Choosing
+the preferred file in the secondary lane produced its decoded text while
+primary None and pause were preserved. Both players closed normally.

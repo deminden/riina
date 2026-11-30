@@ -52,6 +52,7 @@ pub struct AutoLoadPreferences {
 pub enum MatchSelection {
     Preserve,
     First,
+    /// Offer the first eligible match after attachment if the native lane is automatic.
     FirstIfUnselected,
 }
 

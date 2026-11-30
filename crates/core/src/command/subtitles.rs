@@ -167,15 +167,10 @@ pub(super) fn load(state: &Playback, intent: &Command) -> Result<Vec<Vec<String>
             ) =>
         {
             let mut commands = add_without_selection(state, paths)?;
-            let select_first = match selection {
-                MatchSelection::First => true,
-                MatchSelection::Preserve => false,
-                MatchSelection::FirstIfUnselected => !state
-                    .tracks
-                    .iter()
-                    .any(|track| track.kind == TrackKind::Sub && track.is_primary_selected()),
-            };
-            if let Some(path) = paths.first().filter(|_| select_first) {
+            if let Some(path) = paths
+                .first()
+                .filter(|_| *selection == MatchSelection::First)
+            {
                 if let Some(track) = external_track(state, path) {
                     commands.push(set("sid", track.id.to_string()));
                 } else {

@@ -1006,7 +1006,7 @@ fn matched_subtitles_only_load_into_the_active_generation() {
         phase: Phase::Paused,
         ..Playback::default()
     };
-    assert_eq!(command.plan(&playback).unwrap().commands[0][2], "select");
+    assert_eq!(command.plan(&playback).unwrap().commands[0][2], "auto");
     playback.phase = Phase::Stopped;
     assert!(command.plan(&playback).unwrap().commands.is_empty());
     playback.phase = Phase::Playing;

@@ -9,6 +9,7 @@ mod intent_queue;
 mod load_resume;
 mod local_probe;
 mod loop_mode;
+mod matched_subtitle;
 mod media_probe;
 mod playlist_end;
 mod playlist_order;
@@ -302,6 +303,7 @@ struct WorkerState {
     playlist_edits: PendingEdits,
     filter_edits: filter_edits::Queue,
     subtitle_reload: Option<subtitle_reload::Reload>,
+    matched_subtitle: Option<matched_subtitle::Selection>,
     client_requests: HashMap<u64, Pending>,
     hooks: hooks::Hooks,
     script_input: script_input::Watch,
@@ -648,6 +650,7 @@ impl WorkerState {
         if self.retain_subtitle_cycles(&mut plan.commands) {
             return;
         }
+        self.prepare_matched_subtitle(&command);
         if matches!(command, Command::TogglePause)
             && self.media_generation_is_current(self.playback.generation)
             && self.expects_arrow_speed()
@@ -725,6 +728,13 @@ impl WorkerState {
         handle
             .command(self.next_id, &args)
             .map_err(|error| format!("mpv {label}: {error}"))?;
+        if matched_subtitle::changes_selection(command) {
+            self.matched_subtitle = None;
+        } else if kind == ReplyKind::MatchedSubtitle
+            && let Some(selection) = &mut self.matched_subtitle
+        {
+            selection.attached(command, self.next_id);
+        }
         if matches!(kind, ReplyKind::SpeedWrite { .. }) {
             self.speed_scroll.submitted(self.next_id);
         }
@@ -862,6 +872,12 @@ impl WorkerState {
             if name.to_str().is_ok_and(loop_mode::is_loop_property) {
                 self.loop_edits.submitted(self.next_id);
             }
+            if name
+                .to_str()
+                .is_ok_and(matched_subtitle::selection_property)
+            {
+                self.matched_subtitle = None;
+            }
             match name.to_bytes() {
                 b"pause" => self.load_resume.cancel(),
                 name if speed_scroll::is_speed_property(name) => {
@@ -905,6 +921,9 @@ impl WorkerState {
                 continue;
             }
             if self.finish_audio_equalizer_read(&event) {
+                continue;
+            }
+            if self.finish_matched_subtitle_read(&event) {
                 continue;
             }
             if let Some(result) = self.take_loop_mode_read(&event) {
@@ -987,6 +1006,9 @@ impl WorkerState {
                     self.read_adjusted_volume(handle, revision);
                 }
                 if let Some(id) = command_reply {
+                    if failed {
+                        self.reject_matched_subtitle(id);
+                    }
                     self.filter_edits.edit_replied(id);
                     if let Some(reload) = &mut self.subtitle_reload {
                         reload.replied(id, failed);
@@ -1006,6 +1028,7 @@ impl WorkerState {
         }
         self.advance_filter_edits(handle);
         self.advance_subtitle_reload(handle);
+        self.advance_matched_subtitle(handle);
         self.read_settled_audio_equalizer(handle);
         true
     }

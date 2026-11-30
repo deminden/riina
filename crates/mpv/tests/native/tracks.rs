@@ -75,6 +75,8 @@ fn matched_subtitle_order_preserves_an_explicit_track_selection() {
     let preferred = subtitle("Film.priority.srt");
     let other = subtitle("Film.standard.srt");
     let fresh = subtitle("Film.priority.additional.srt");
+    let disabled = subtitle("Film.keep-none.srt");
+    let after_secondary = subtitle("Film.after-secondary.srt");
     let track_id = |state: &Playback, path: &str| {
         state.tracks.iter().find_map(|track| {
             track
@@ -113,6 +115,56 @@ fn matched_subtitle_order_preserves_an_explicit_track_selection() {
     load(vec![fresh.clone()]);
     let loaded = harness.wait(|state| track_id(state, &fresh).is_some());
     assert_eq!(selected_track(&loaded, TrackKind::Sub), manual);
+    assert_eq!(loaded.generation, media.generation);
+    assert!(loaded.paused);
+
+    harness
+        .send(Command::SelectTrack {
+            kind: TrackKind::Sub,
+            id: None,
+        })
+        .unwrap();
+    // Deliver the next automatic batch without waiting for the native None reply.
+    load(vec![disabled.clone()]);
+    let loaded = harness.wait(|state| {
+        track_id(state, &disabled).is_some() && selected_track(state, TrackKind::Sub).is_none()
+    });
+    let sender = harness.player.command_sender();
+    let deadline = || std::time::Instant::now() + std::time::Duration::from_secs(3);
+    let current_mode = || {
+        sender
+            .read_mpv_property(
+                "options/sid",
+                riina_mpv::MpvPropertyFormat::Text,
+                deadline(),
+            )
+            .unwrap()
+    };
+    assert_eq!(current_mode(), "no");
+
+    let secondary = track_id(&loaded, &disabled);
+    let secondary_selected = |state: &Playback| {
+        state.tracks.iter().any(|track| {
+            Some(track.id) == secondary
+                && track.kind == TrackKind::Sub
+                && track.selected
+                && track.main_selection == Some(1)
+        })
+    };
+    harness
+        .send(Command::SelectSecondarySubtitle(secondary))
+        .unwrap();
+    harness.wait(secondary_selected);
+    sender
+        .write_mpv_property("sid", "auto".into(), deadline())
+        .unwrap();
+    assert_eq!(current_mode(), "auto");
+    load(vec![disabled, after_secondary.clone()]);
+    let loaded = harness.wait(|state| {
+        track_id(state, &after_secondary)
+            .is_some_and(|id| selected_track(state, TrackKind::Sub) == Some(id))
+    });
+    assert!(secondary_selected(&loaded));
     assert_eq!(loaded.generation, media.generation);
     assert!(loaded.paused);
 }
