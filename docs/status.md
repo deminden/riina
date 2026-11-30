@@ -239,7 +239,9 @@ Implementation does not imply every state or platform is verified.
   Riina opened them relative to its working directory. The UTF-8 export keeps
   queue order, repeated items, and the original stream URLs.
   File and folder picks, paste, drops and URLs enter the playlist in submission
-  order, even when folders take longer to enumerate. A single-file
+  order, even when folders take longer to enumerate. Sort, Shuffle, Play Next,
+  row moves and removals wait for earlier additions to finish preparing.
+  Clear cancels unsent additions while preserving earlier changes. A single-file
   open can discover siblings around the current item. Navigating the resulting
   playlist keeps rows the user removed
   out of the queue. The sidebar and Music Mode accept focused edit shortcuts.

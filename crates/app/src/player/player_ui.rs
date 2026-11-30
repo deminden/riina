@@ -265,7 +265,7 @@ impl UiSession {
                 playback,
             )?;
         } else if append {
-            super::playlist_edits::submit(
+            super::playlist_edits::submit_addition(
                 app,
                 &player.command_sender(),
                 Command::OpenMediaLink(playback),

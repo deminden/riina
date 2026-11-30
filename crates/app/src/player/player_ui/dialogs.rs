@@ -164,7 +164,7 @@ pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandS
             let result = crate::player::media_open::validate_url(input.as_str())
                 .map_err(|error| error.to_string())
                 .and_then(|url| {
-                    crate::player::playlist_edits::submit(
+                    crate::player::playlist_edits::submit_addition(
                         &app,
                         &commands,
                         Command::AppendFiles(vec![url.to_owned()]),

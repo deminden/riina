@@ -8929,3 +8929,23 @@ playback in the main sidebar and Music Mode. Their Play buttons sought and
 loaded the requested media. The Wayland test opened the main sidebar from the
 controller toolbar. The verified sessions closed normally. VoiceOver remains
 unverified.
+
+### Playlist edit order during folder scans (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed with the
+existing engine. The headless player regression holds a folder scan open
+while sending the real Sort, Shuffle and Remove callbacks. It checks that
+they reach mpv after the queued URL and drop additions. A failed scan releases
+the next edit. Clear discards pending additions and still submits an earlier
+row removal before the native Clear command.
+
+On a private Windows desktop, the native folder picker added two videos.
+Filename Descending sorted them together with the existing queue and kept
+the same paused video. On native Wayland with XWayland disabled, a separate
+GTK client supplied a folder over the clipboard. Paste followed by Sort put
+all five entries in order and retained the paused file and position. Both
+players exited normally. The headless test controls the scan's completion
+order, while the desktop checks exercise the actual picker and clipboard.
+
+The locked Linux x64 application built and Apple Silicon application and test
+targets passed strict cross-Clippy. Native AppKit interaction remains open.

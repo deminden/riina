@@ -303,6 +303,11 @@ and the position of the current item are based on the entries in its folder.
 Clipboard paste and desktop drops use stable destination row IDs so unrelated
 inserts or reorders do not shift the intended destination. Insertions and removals
 keep the widgets for surviving rows, preserving focus and selections.
+The player's edit queue also holds user sorting, shuffling, moves and removals
+behind additions whose paths are still being prepared. A failed preparation
+releases the following edits. Clear cancels unsent additions and delivers earlier
+changes before clearing the native queue, so an earlier removal can still affect
+which file stays open.
 When an operation needs positions after a playlist change, the worker waits for
 the command replies and reads the native queue before planning that operation.
 Wake notifications still reach the worker while incoming commands retain their

@@ -9,6 +9,7 @@ use super::{
 use crate::{
     PlayerWindow,
     file_actions::{self, PlaylistFile},
+    player::playlist_edits,
 };
 use riina_core::Command;
 use riina_mpv::CommandSender;
@@ -28,7 +29,8 @@ pub(super) fn install(
         pending_navigation,
         capture_transition_first,
     );
-    install_selection(app, command_sender);
+    install_selection(app);
+    install_ordering(app, command_sender);
     install_keyboard_editing(app, command_sender);
     crate::platform::text_edit::install_player_menu(app);
 }
@@ -103,9 +105,11 @@ fn install_actions(
                 .invoke_activity();
             let result = command.and_then(|command| {
                 if matches!(command, Command::ClearPlaylist) {
-                    crate::player::playlist_edits::clear(&window, &playlist_player)
-                } else {
+                    playlist_edits::clear(&window, &playlist_player)
+                } else if matches!(command, Command::CycleLoop) {
                     playlist_player.send(command).map_err(String::from)
+                } else {
+                    playlist_edits::submit_change(&window, &playlist_player, command)
                 }
             });
             if let Err(error) = result {
@@ -139,9 +143,11 @@ fn handle_playlist_external_action(
                     .and_then(|()| {
                         if action == 7 {
                             selected_playlist_ids(window, token).and_then(|ids| {
-                                playlist_player
-                                    .send(Command::RemovePlaylistIds(ids))
-                                    .map_err(String::from)
+                                playlist_edits::submit_change(
+                                    window,
+                                    playlist_player,
+                                    Command::RemovePlaylistIds(ids),
+                                )
                             })
                         } else {
                             Ok(())
@@ -349,7 +355,7 @@ fn open_selected_browser_urls<'a>(
     }
 }
 
-fn install_selection(app: &PlayerWindow, command_sender: &CommandSender) {
+fn install_selection(app: &PlayerWindow) {
     let playlist_selection_anchor = Rc::new(RefCell::new(None::<String>));
     let selection_anchor = playlist_selection_anchor.clone();
     let weak = app.as_weak();
@@ -426,7 +432,9 @@ fn install_selection(app: &PlayerWindow, command_sender: &CommandSender) {
                 selected.into_iter().map(Into::into).collect::<Vec<_>>(),
             ))
         });
+}
 
+fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
     let reorder_player = command_sender.clone();
     let weak = app.as_weak();
     app.global::<riina_ui::PlayerSidebarActions>()
@@ -454,9 +462,11 @@ fn install_selection(app: &PlayerWindow, command_sender: &CommandSender) {
                     .map(|token| token.parse::<i64>())
                     .collect::<Result<Vec<_>, _>>()
                     .map_err(|error| error.to_string())?;
-                reorder_player
-                    .send(Command::MovePlaylistIdsBefore { ids, before_id })
-                    .map_err(String::from)
+                playlist_edits::submit_change(
+                    &app,
+                    &reorder_player,
+                    Command::MovePlaylistIdsBefore { ids, before_id },
+                )
             })();
             if let Err(error) = result {
                 crate::diagnostics::report(&app, error);
@@ -469,7 +479,11 @@ fn install_selection(app: &PlayerWindow, command_sender: &CommandSender) {
             if let Some(app) = weak.upgrade() {
                 app.global::<riina_ui::PlayerControlActions>()
                     .invoke_activity();
-                if let Err(error) = shuffle_player.send(Command::TogglePlaylistShuffle) {
+                if let Err(error) = playlist_edits::submit_change(
+                    &app,
+                    &shuffle_player,
+                    Command::TogglePlaylistShuffle,
+                ) {
                     crate::diagnostics::report(&app, error);
                 }
             }
@@ -491,9 +505,11 @@ fn install_selection(app: &PlayerWindow, command_sender: &CommandSender) {
                 let result = sort.map_or_else(
                     || Err("Unknown playlist sort order".to_owned()),
                     |sort| {
-                        sort_player
-                            .send(Command::SortPlaylist(sort))
-                            .map_err(String::from)
+                        playlist_edits::submit_change(
+                            &app,
+                            &sort_player,
+                            Command::SortPlaylist(sort),
+                        )
                     },
                 );
                 if let Err(error) = result {
