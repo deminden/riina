@@ -9934,3 +9934,42 @@ transient compositor pixels remain open.
 The locked Windows and Linux builds, Windows workspace and visual
 checks, and all 95 native tests passed with the existing engine.
 Strict Linux and Apple Silicon application checks passed.
+
+### Decoded resolution changes during playback (2026-11-30)
+
+The pinned player handles changed display dimensions within one file.
+It uses the natural size for reconfiguration, while the preferred
+size multiplier and timing apply to openings. Unlocking the aspect
+keeps the existing frame during ongoing playback. A new size received
+in fullscreen becomes the windowed size on return.
+[Pinned decoder observations](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2572-L2589) [Pinned frame policy](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2481-L2580)
+
+The initial Windows test reproduced a 1280 x 720 window remaining
+unchanged when the same file changed from 640 x 360 to 960 x 540.
+Riina now marks decoded dimension changes separately from openings.
+They use the current screen limits and minimum size. The request keeps
+its media generation through a deferred native update. A coalesced
+opening keeps the opening policy, while a later generation retires
+the previous window request.
+
+On the Windows private desktop the 2x opening policy produced a
+1280 x 720 client. The paused file then resized to 960 x 540 at the
+same aspect and to the 855 x 1283 minimum-width portrait size.
+An unlocked player kept 1280 x 720 across both changes. It also kept
+its moved frame during an automatic advance into a portrait clip.
+Fullscreen stayed 3840 x 2160 and Music Mode stayed 900 x 270.
+Returning from either applied the 855 x 1283 windowed size. Each
+resize check confirmed the original paused file and normal shutdown.
+The Windows opening, playlist timing and native manual picker
+regressions passed on the same build.
+
+On Linux, X11 and Wayland both resized the locked client to 960 x 540
+and then 640 x 960. Both kept the unlocked client at 1280 x 720.
+The tests sought within one transport stream, verified the decoder's
+dimensions and kept the same file paused. Every test player exited
+normally. Transient compositor pixels, resolution changes caused solely
+by filters and native macOS behavior remain unverified.
+
+The locked Windows and Linux builds, Windows workspace and visual
+checks, and all 95 native tests passed with the existing engine.
+Strict Linux and Apple Silicon application checks passed.

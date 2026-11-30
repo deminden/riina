@@ -187,13 +187,16 @@ fn window_video_geometry(state: &Playback) -> Option<(f32, f32, i32)> {
     ))
 }
 
-fn media_geometry_requires_resize(
-    previous_generation: Option<u64>,
-    geometry_was_missing: bool,
-    state: &Playback,
-) -> bool {
-    window_video_geometry(state).is_some()
-        && (previous_generation != Some(state.generation) || geometry_was_missing)
+fn media_resize_kind(
+    previous: (f32, f32),
+    dimensions: (f32, f32),
+) -> Option<crate::window_aspect::MediaResize> {
+    use crate::window_aspect::MediaResize;
+    if previous.0 <= 0.0 || previous.1 <= 0.0 {
+        Some(MediaResize::Open)
+    } else {
+        (previous != dimensions).then_some(MediaResize::Reconfigure)
+    }
 }
 
 enum SessionResource<T> {
@@ -696,7 +699,8 @@ mod welcome_tests {
 
 #[cfg(test)]
 mod window_video_geometry_tests {
-    use super::{media_geometry_requires_resize, window_video_geometry};
+    use super::{media_resize_kind, window_video_geometry};
+    use crate::window_aspect::MediaResize;
     use riina_core::{Phase, Playback, VideoParameters};
 
     fn video(width: u32, height: u32, display: Option<(u32, u32)>) -> VideoParameters {
@@ -756,15 +760,12 @@ mod window_video_geometry_tests {
     }
 
     #[test]
-    fn coalesced_file_change_resizes_even_without_a_loading_snapshot() {
-        let state = Playback {
-            generation: 2,
-            phase: Phase::Playing,
-            video: Some(video(640, 480, None)),
-            ..Playback::default()
-        };
-        assert!(media_geometry_requires_resize(Some(1), false, &state));
-        assert!(!media_geometry_requires_resize(Some(2), false, &state));
+    fn a_resolution_change_with_the_same_aspect_is_still_a_reconfiguration() {
+        assert_eq!(
+            media_resize_kind((640.0, 360.0), (960.0, 540.0)),
+            Some(MediaResize::Reconfigure)
+        );
+        assert_eq!(media_resize_kind((960.0, 540.0), (960.0, 540.0)), None);
     }
 
     #[test]
@@ -781,13 +782,15 @@ mod window_video_geometry_tests {
             ..Playback::default()
         };
         assert_eq!(window_video_geometry(&state), None);
-        assert!(!media_geometry_requires_resize(Some(1), true, &state));
         state.video = Some(video(640, 480, None));
         assert_eq!(window_video_geometry(&state), Some((640.0, 480.0, 90)));
-        assert!(media_geometry_requires_resize(Some(2), true, &state));
-        assert!(!media_geometry_requires_resize(Some(2), false, &state));
+        assert_eq!(
+            media_resize_kind((0.0, 0.0), (640.0, 480.0)),
+            Some(MediaResize::Open)
+        );
+        assert_eq!(media_resize_kind((640.0, 480.0), (640.0, 480.0)), None);
         state.phase = Phase::Loading;
-        assert!(!media_geometry_requires_resize(Some(1), true, &state));
+        assert_eq!(window_video_geometry(&state), None);
     }
 
     #[test]

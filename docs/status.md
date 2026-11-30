@@ -680,6 +680,11 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   settings. Always applies the configured video size. Fit Screen centers it on
   the display. Manual-only and Never adapt the frame to the next aspect while
   keeping its area when the minimum size and display bounds allow.
+- **Resolution changes during playback:** a locked player follows new
+  decoded dimensions at natural size, including changes with the same
+  aspect. Unlocking the aspect keeps the current frame during ongoing
+  playback and automatic advances. Fullscreen and Music Mode can apply
+  the latest dimensions when the player returns to its normal frame.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

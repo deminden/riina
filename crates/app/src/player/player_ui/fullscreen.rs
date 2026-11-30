@@ -252,6 +252,9 @@ impl Controller {
     fn abandon(&self, app: &PlayerWindow) {
         self.clear_pending(app);
         self.desired.set(None);
+        if !app.get_fullscreen() {
+            reapply_windowed_media_size(app);
+        }
         app.set_status("The desktop did not complete the fullscreen change".into());
     }
 }
@@ -263,6 +266,9 @@ fn publish(app: &PlayerWindow, fullscreen: bool) {
         crop.invoke_finish_custom_crop(false);
     }
     app.set_fullscreen(fullscreen);
+    if !fullscreen {
+        reapply_windowed_media_size(app);
+    }
     app.window().request_redraw();
     app.invoke_window_mode_confirmed(riina_ui::PlayerWindowMode::Fullscreen, fullscreen);
     let preferences = app.global::<PlayerPreferences>();
@@ -284,6 +290,11 @@ fn publish(app: &PlayerWindow, fullscreen: bool) {
         app.global::<PlayerMenuActions>()
             .invoke_toggle_picture_in_picture();
     }
+}
+
+fn reapply_windowed_media_size(app: &PlayerWindow) {
+    let music = app.global::<PlayerMusicModeState>();
+    app.invoke_request_media_window_resize(!music.get_music_mode_is_audio());
 }
 
 pub(super) fn probe_after_window_event(

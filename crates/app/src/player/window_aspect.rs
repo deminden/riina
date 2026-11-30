@@ -22,16 +22,52 @@ use slint::{
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 /// Media identity for window sizing, shared by the playback observer and window owner.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum MediaResize {
+    Open,
+    Reconfigure,
+}
+
+#[derive(Default)]
+struct PendingMediaGeometry {
+    generation: Cell<Option<u64>>,
+    resize: Cell<Option<MediaResize>>,
+}
+
 #[derive(Clone, Default)]
-pub(crate) struct MediaGeometry(Rc<Cell<Option<u64>>>);
+pub(crate) struct MediaGeometry(Rc<PendingMediaGeometry>);
 
 impl MediaGeometry {
     pub(crate) fn generation(&self) -> Option<u64> {
-        self.0.get()
+        self.0.generation.get()
     }
 
     pub(crate) fn observe(&self, generation: u64) -> Option<u64> {
-        self.0.replace(Some(generation))
+        let previous = self.0.generation.replace(Some(generation));
+        if previous != Some(generation) {
+            self.cancel_resize();
+        }
+        previous
+    }
+
+    pub(crate) fn cancel_resize(&self) {
+        self.0.resize.set(None);
+    }
+
+    pub(crate) fn request_resize(&self, resize: MediaResize) {
+        // A second decoded size can arrive before the first window request
+        // runs. Retain the opening policy while sizing to the latest video.
+        if self.0.resize.get() != Some(MediaResize::Open) {
+            self.0.resize.set(Some(resize));
+        }
+    }
+
+    fn resize_pending(&self) -> bool {
+        self.0.resize.get().is_some()
+    }
+
+    fn take_resize(&self) -> Option<MediaResize> {
+        self.0.resize.take()
     }
 }
 
@@ -50,6 +86,7 @@ pub(crate) fn connect_with_target(
         target.clone(),
         previous_size.clone(),
         initial_geometry_applied.clone(),
+        source.clone(),
     );
     register_window_level(app, &target);
     register_aspect_resize(
@@ -76,6 +113,7 @@ fn register_media_resize(
     resize_target: WindowTarget,
     media_resize_state: Rc<Cell<PixelSize>>,
     initial_state: Rc<Cell<bool>>,
+    source: MediaGeometry,
 ) {
     let resize_generation = Rc::new(Cell::new(app.get_media_request_generation()));
     let media_pending = Rc::new(Cell::new(false));
@@ -87,7 +125,23 @@ fn register_media_resize(
             let initial_state = initial_state.clone();
             let resize_target = resize_target.clone();
             let media_resize_state = media_resize_state.clone();
+            let source = source.clone();
             defer_window_update(&app, &media_pending, move |app| {
+                if app.get_fullscreen() || app.get_entering_fullscreen() {
+                    return;
+                }
+                let music = app.global::<riina_ui::PlayerMusicModeState>();
+                if music.get_music_mode() {
+                    if music.get_music_mode_is_audio() {
+                        source.cancel_resize();
+                    } else {
+                        app.invoke_request_media_window_resize(true);
+                    }
+                    return;
+                }
+                let Some(resize) = source.take_resize() else {
+                    return;
+                };
                 let settings = match crate::window_resize_preferences::from_player(&app) {
                     Ok(settings) => settings,
                     Err(error) => {
@@ -96,17 +150,26 @@ fn register_media_resize(
                     }
                 };
                 let generation = app.get_media_request_generation();
-                let manually_opened = generation != resize_generation.get();
-                resize_generation.set(generation);
+                let manually_opened = resize == MediaResize::Open
+                    && generation != resize_generation.replace(generation);
                 let initial = !initial_state.get();
-                if app
-                    .global::<riina_ui::PlayerMusicModeState>()
-                    .get_music_mode()
+                if !initial
+                    && !manually_opened
+                    && app
+                        .global::<riina_ui::PlayerLayoutState>()
+                        .get_unlock_window_aspect_ratio()
                 {
                     mark_window_size_adjusted(&app);
                     return;
                 }
-                let natural = initial || settings.timing.applies_to(manually_opened);
+                let reconfigured = resize == MediaResize::Reconfigure && !initial;
+                let natural =
+                    initial || reconfigured || settings.timing.applies_to(manually_opened);
+                let option = if reconfigured {
+                    ResizeOption::VideoSize10
+                } else {
+                    settings.option
+                };
                 let weak_target = resize_target.clone();
                 with_target_window(&weak_target, &app, |window| {
                     let Some((maximum, true)) = window_limits(&app, window) else {
@@ -124,7 +187,7 @@ fn register_media_resize(
                             height,
                             rotation,
                             f64::from(scale),
-                            settings,
+                            riina_core::window_resize::Settings { option, ..settings },
                             maximum,
                             minimum,
                         )
@@ -144,7 +207,7 @@ fn register_media_resize(
                     let Some(size) = size else {
                         return;
                     };
-                    if initial || natural && settings.option == ResizeOption::FitScreen {
+                    if initial || natural && option == ResizeOption::FitScreen {
                         let geometry = if initial {
                             settings.initial_geometry
                         } else {
@@ -273,6 +336,7 @@ fn register_aspect_resize(
             let action_target = action_target.clone();
             let aspect_resize_state = aspect_resize_state.clone();
             let aspect_source = aspect_source.clone();
+            let decoded_resize = media_geometry.resize_pending();
             let media_geometry = media_geometry.clone();
             let aspect_request_generation = aspect_request_generation.clone();
             let aspect_resize_allowed = aspect_resize_allowed.clone();
@@ -319,7 +383,11 @@ fn register_aspect_resize(
                         aspect_source.set(Some(source));
                         return;
                     }
-                    if !aspect_lock_enabled(&app) || !aspect_resize_allowed.get() {
+                    if decoded_resize
+                        || media_geometry.resize_pending()
+                        || !aspect_lock_enabled(&app)
+                        || !aspect_resize_allowed.get()
+                    {
                         return;
                     }
                     let Some((maximum, can_resize)) = window_limits(&app, window) else {
@@ -780,7 +848,7 @@ pub(crate) fn resize_centered(
 
 #[cfg(test)]
 mod tests {
-    use super::{MediaGeometry, media_resize_applies};
+    use super::{MediaGeometry, MediaResize, media_resize_applies};
 
     #[test]
     fn window_geometry_owners_share_the_full_native_generation() {
@@ -789,8 +857,15 @@ mod tests {
         let generation = (1_u64 << 53) + 1;
         assert_eq!(frames.observe(generation), None);
         assert_eq!(source.generation(), Some(generation));
+        frames.request_resize(MediaResize::Open);
+        source.request_resize(MediaResize::Reconfigure);
+        assert_eq!(frames.take_resize(), Some(MediaResize::Open));
+        source.request_resize(MediaResize::Reconfigure);
+        assert_eq!(frames.take_resize(), Some(MediaResize::Reconfigure));
+        source.request_resize(MediaResize::Reconfigure);
         assert_eq!(frames.observe(generation + 1), Some(generation));
         assert_eq!(source.generation(), Some(generation + 1));
+        assert_eq!(source.take_resize(), None);
     }
     use riina_core::window_resize::ResizeTiming;
 

@@ -1,6 +1,6 @@
 //! Apply one playback snapshot to the window and its transient controls.
 use super::{
-    catalog::update_catalog, clear_screenshot_preview, media_geometry_requires_resize,
+    catalog::update_catalog, clear_screenshot_preview, media_resize_kind,
     observer_state::UiObserverState, window_video_geometry,
 };
 use crate::{
@@ -80,7 +80,7 @@ pub(super) fn update_ui(
             state.phase,
             Phase::Playing | Phase::Paused | Phase::Buffering | Phase::Ended
         );
-    let resize_for_media = update_playback_phase(app, state, previous_generation);
+    let resize_for_media = update_playback_phase(app, state, media_geometry, previous_generation);
     super::dialogs::update_track_attachment_error(app, state, displayed.as_deref());
     if first_loaded {
         notify_media_loaded(app, state);
@@ -307,6 +307,7 @@ fn update_feedback(
 fn update_playback_phase(
     app: &PlayerWindow,
     state: &Playback,
+    media_geometry: &crate::window_aspect::MediaGeometry,
     previous_generation: Option<u64>,
 ) -> bool {
     if previous_generation != Some(state.generation)
@@ -314,6 +315,7 @@ fn update_playback_phase(
     {
         // Do not leave the prior media's resize commands enabled while a
         // replacement is loading or after the current item has stopped.
+        media_geometry.cancel_resize();
         app.invoke_cancel_media_window_resize();
         app.set_video_window_width(0.0);
         app.set_video_window_height(0.0);
@@ -329,20 +331,18 @@ fn update_playback_phase(
         app.global::<riina_ui::PlayerControlsState>()
             .set_controls_visible(true);
     }
-    let mut resize_for_media = false;
-    if let Some((width, height, rotation)) = window_video_geometry(state) {
-        let geometry_was_missing =
-            app.get_video_window_width() <= 0.0 || app.get_video_window_height() <= 0.0;
+    window_video_geometry(state).is_some_and(|(width, height, rotation)| {
+        let resize = media_resize_kind(
+            (app.get_video_window_width(), app.get_video_window_height()),
+            (width, height),
+        );
         app.set_video_window_width(width);
         app.set_video_window_height(height);
         app.set_video_window_rotation(rotation);
-        if media_geometry_requires_resize(previous_generation, geometry_was_missing, state) {
-            // mpv can publish the loaded phase before its first usable video
-            // dimensions. Retry initial sizing when those dimensions arrive.
-            resize_for_media = true;
-        }
-    }
-    resize_for_media
+        let Some(resize) = resize else { return false };
+        media_geometry.request_resize(resize);
+        true
+    })
 }
 
 fn notify_current_media(
