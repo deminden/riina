@@ -10,8 +10,8 @@ use crate::{
 use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{
-        ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeOption, ResizeTiming,
-        manual_size_target,
+        InitialGeometry, ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeOption,
+        ResizeTiming, ScreenRect, initial_content_size, initial_placement, manual_size_target,
     },
 };
 use riina_ui::PlayerMenuActions;
@@ -145,41 +145,22 @@ fn register_media_resize(
                         return;
                     };
                     if initial || natural && settings.option == ResizeOption::FitScreen {
-                        // The size limit reserves room for desktop chrome, but it is
-                        // not the monitor's origin-relative work area. Using that
-                        // reduced height as the placement bounds pins tall videos
-                        // against the top edge instead of centering them on-screen.
-                        let Some((screen_origin, screen_size)) = screen_bounds(window, None) else {
-                            return;
-                        };
                         let geometry = if initial {
                             settings.initial_geometry
                         } else {
                             Default::default()
                         };
-                        let Some(placement) = riina_core::window_resize::initial_placement(
+                        let Some(size) = place_initial_media(
+                            window,
+                            resize_overlay(&resize_target, &app),
                             size,
-                            f64::from(size.width) / f64::from(size.height),
-                            f64::from(scale),
-                            riina_core::window_resize::ScreenRect {
-                                x: screen_origin.x,
-                                y: screen_origin.y,
-                                size: screen_size,
-                            },
                             minimum,
                             geometry,
                         ) else {
                             return;
                         };
-                        place_initial_media(
-                            window,
-                            &resize_target,
-                            &app,
-                            placement,
-                            geometry.position.is_none(),
-                        );
                         initial_state.set(true);
-                        media_resize_state.set(placement.size);
+                        media_resize_state.set(size);
                     } else {
                         resize_centered(
                             window,
@@ -200,17 +181,42 @@ fn register_media_resize(
 
 fn place_initial_media(
     window: &slint::Window,
-    target: &WindowTarget,
-    app: &PlayerWindow,
-    placement: riina_core::window_resize::Placement,
-    center: bool,
-) {
+    overlay: Option<&slint::Window>,
+    base: PixelSize,
+    minimum: PixelSize,
+    geometry: InitialGeometry,
+) -> Option<PixelSize> {
+    let aspect = f64::from(base.width) / f64::from(base.height);
+    let scale = f64::from(window.scale_factor());
+    // The full work area controls position. The smaller content limit used
+    // for the video target would shift the center toward the top edge.
+    let placement = screen_bounds(window, None).and_then(|(origin, size)| {
+        initial_placement(
+            base,
+            aspect,
+            scale,
+            ScreenRect {
+                x: origin.x,
+                y: origin.y,
+                size,
+            },
+            minimum,
+            geometry,
+        )
+    });
+    let Some(placement) = placement else {
+        let size = initial_content_size(base, aspect, scale, None, minimum, geometry.size)?;
+        window.set_size(PhysicalSize::new(size.width, size.height));
+        window.request_redraw();
+        return Some(size);
+    };
+    let center = geometry.position.is_none();
     let positioned = center
         && window_sizing::resize_native_content(
             window,
             placement.size,
             ResizeAnchor::ScreenCenter,
-            resize_overlay(target, app),
+            overlay,
         )
         .is_some_and(|result| result.is_ok());
     if !positioned {
@@ -218,15 +224,18 @@ fn place_initial_media(
             placement.size.width,
             placement.size.height,
         ));
-        let position = PhysicalPosition::new(placement.x, placement.y);
-        let position = if center {
-            center_outer_frame(window, placement.size).unwrap_or(position)
-        } else {
-            position
-        };
-        window.set_position(position);
+        if window.with_winit_window(|native| native.outer_position().is_ok()) == Some(true) {
+            let position = PhysicalPosition::new(placement.x, placement.y);
+            let position = if center {
+                center_outer_frame(window, placement.size).unwrap_or(position)
+            } else {
+                position
+            };
+            window.set_position(position);
+        }
     }
     window.request_redraw();
+    Some(placement.size)
 }
 
 fn register_window_level(app: &PlayerWindow, target: &WindowTarget) {
@@ -662,7 +671,7 @@ fn screen_bounds(
     }
     window
         .with_winit_window(|native| {
-            native.current_monitor().map(|monitor| {
+            window_sizing::sizing_monitor(native).map(|monitor| {
                 let origin = monitor.position();
                 let screen_size = monitor.size();
                 let size = usable_size.unwrap_or(PixelSize {

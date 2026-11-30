@@ -263,58 +263,14 @@ pub fn initial_placement(
     minimum: PixelSize,
     geometry: InitialGeometry,
 ) -> Option<Placement> {
-    if !base_size.valid()
-        || !screen.size.valid()
-        || !minimum.valid()
-        || !crate::window_aspect::valid_aspect(aspect)
-        || !display_scale.is_finite()
-        || display_scale <= 0.0
-    {
-        return None;
-    }
-
-    let mut size = base_size;
-    if let Some(initial) = geometry.size {
-        if initial.value == 0
-            || (initial.unit == GeometryUnit::ScreenPercent && initial.value > 100)
-        {
-            return None;
-        }
-        let screen_span = match initial.axis {
-            SizeAxis::Width => screen.size.width,
-            SizeAxis::Height => screen.size.height,
-        };
-        let requested = match initial.unit {
-            GeometryUnit::Points => (f64::from(initial.value) * display_scale).round(),
-            GeometryUnit::ScreenPercent => {
-                f64::from(screen_span) * f64::from(initial.value) / 100.0
-            }
-        };
-        let requested = pixels(requested);
-        size = match initial.axis {
-            SizeAxis::Width => PixelSize {
-                width: requested,
-                height: pixels(f64::from(requested) / aspect),
-            },
-            SizeAxis::Height => PixelSize {
-                width: pixels(f64::from(requested) * aspect),
-                height: requested,
-            },
-        };
-    }
-
-    size = size_at_aspect(
-        f64::from(size.width).min(f64::from(screen.size.width)),
+    let size = initial_content_size(
+        base_size,
         aspect,
+        display_scale,
         Some(screen.size),
-    );
-    let min_scale = (f64::from(minimum.width) / f64::from(size.width))
-        .max(f64::from(minimum.height) / f64::from(size.height));
-    if min_scale > 1.0 {
-        size = size_at_aspect(f64::from(size.width) * min_scale, aspect, Some(screen.size));
-    }
-
-    size = crate::window_aspect::bounded_size(size, aspect, minimum, Some(screen.size))?;
+        minimum,
+        geometry.size,
+    )?;
     let (x, y) = if let Some(position) = geometry.position {
         if position.horizontal_offset == 0
             || position.vertical_offset == 0
@@ -390,6 +346,60 @@ pub fn initial_placement(
             .saturating_add(i32::try_from(y).unwrap_or(i32::MAX)),
         size,
     })
+}
+
+/// Resolve the initial client size even when the desktop has yet to assign an output.
+pub fn initial_content_size(
+    base_size: PixelSize,
+    aspect: f64,
+    display_scale: f64,
+    screen: Option<PixelSize>,
+    minimum: PixelSize,
+    initial: Option<InitialSize>,
+) -> Option<PixelSize> {
+    if !base_size.valid()
+        || screen.is_some_and(|screen| !screen.valid())
+        || !minimum.valid()
+        || !crate::window_aspect::valid_aspect(aspect)
+        || !display_scale.is_finite()
+        || display_scale <= 0.0
+    {
+        return None;
+    }
+
+    let mut width = f64::from(base_size.width);
+    if let Some(initial) = initial {
+        if initial.value == 0
+            || (initial.unit == GeometryUnit::ScreenPercent && initial.value > 100)
+        {
+            return None;
+        }
+        let requested = match (initial.unit, screen) {
+            (GeometryUnit::Points, _) => f64::from(initial.value) * display_scale,
+            (GeometryUnit::ScreenPercent, Some(screen)) => {
+                let span = match initial.axis {
+                    SizeAxis::Width => screen.width,
+                    SizeAxis::Height => screen.height,
+                };
+                f64::from(span) * f64::from(initial.value) / 100.0
+            }
+            // Until the desktop reports its output, the video size is usable.
+            (GeometryUnit::ScreenPercent, None) => return Some(base_size),
+        };
+        let requested = f64::from(pixels(requested));
+        width = match initial.axis {
+            SizeAxis::Width => requested,
+            SizeAxis::Height => f64::from(pixels(requested * aspect)),
+        };
+    }
+
+    let mut size = size_at_aspect(width, aspect, screen);
+    let min_scale = (f64::from(minimum.width) / f64::from(size.width))
+        .max(f64::from(minimum.height) / f64::from(size.height));
+    if min_scale > 1.0 {
+        size = size_at_aspect(f64::from(size.width) * min_scale, aspect, screen);
+    }
+    crate::window_aspect::bounded_size(size, aspect, minimum, screen)
 }
 
 /// Keep a resized window inside its monitor while preserving its intended position.
@@ -762,6 +772,54 @@ mod tests {
                 "When media is opened manually",
                 "Do not resize"
             ]
+        );
+    }
+
+    #[test]
+    fn initial_size_resolves_video_and_points_without_an_assigned_output() {
+        let video = PixelSize {
+            width: 640,
+            height: 360,
+        };
+        let minimum = PixelSize {
+            width: 570,
+            height: 240,
+        };
+        let points = InitialSize {
+            axis: SizeAxis::Height,
+            value: 250,
+            unit: GeometryUnit::Points,
+        };
+        let percent = InitialSize {
+            axis: SizeAxis::Width,
+            value: 50,
+            unit: GeometryUnit::ScreenPercent,
+        };
+        let size = |screen, geometry| {
+            initial_content_size(video, 16.0 / 9.0, 2.0, screen, minimum, geometry)
+        };
+
+        assert_eq!(size(None, None), Some(video));
+        assert_eq!(
+            size(None, Some(points)),
+            Some(PixelSize {
+                width: 889,
+                height: 500,
+            })
+        );
+        assert_eq!(size(None, Some(percent)), Some(video));
+        assert_eq!(
+            size(
+                Some(PixelSize {
+                    width: 1920,
+                    height: 1080,
+                }),
+                Some(percent),
+            ),
+            Some(PixelSize {
+                width: 960,
+                height: 540,
+            })
         );
     }
 

@@ -1,7 +1,10 @@
 //! Platform placement and resize operations shared by window-aspect policy.
 use crate::{NativeVideoHost, PlayerWindow};
 use riina_core::window_aspect::PixelSize;
-use slint::winit_030::WinitWindowAccessor;
+use slint::winit_030::{
+    WinitWindowAccessor,
+    winit::{monitor::MonitorHandle, window::Window},
+};
 
 pub(crate) const USES_NATIVE_RESIZE_FILTER: bool = cfg!(target_os = "windows");
 
@@ -117,7 +120,7 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>> {
     window.with_winit_window(|native| {
-        native.current_monitor().map(|monitor| {
+        sizing_monitor(native).map(|monitor| {
             let size = monitor.size();
             // winit reports the full display; reserve room for desktop chrome and a small margin.
             PixelSize {
@@ -125,6 +128,16 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
                 height: size.height.saturating_mul(90) / 100,
             }
         })
+    })
+}
+
+pub(crate) fn sizing_monitor(window: &Window) -> Option<MonitorHandle> {
+    window.current_monitor().or_else(|| {
+        // Wayland can advertise the output before associating the toplevel
+        // with it. A sole output is unambiguous during that interval.
+        let mut monitors = window.available_monitors();
+        let first = monitors.next()?;
+        monitors.next().is_none().then_some(first)
     })
 }
 

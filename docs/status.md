@@ -670,6 +670,8 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 - **Natural player sizing:** the main player waits for the clip's decoded
   dimensions before applying its startup size. This prevents a native renderer
   that reports the temporary viewport first from setting the final frame.
+  An unassigned display leaves video sizing and point dimensions available.
+  Wayland leaves placement to the compositor.
 - **Playlist window sizing:** automatic advances follow the Interface window
   settings. Always applies the configured video size. Fit Screen centers it on
   the display. Manual-only and Never adapt the frame to the next aspect while

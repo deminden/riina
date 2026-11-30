@@ -9870,3 +9870,31 @@ and native macOS runtime remain unverified.
 The Windows source gate, software-rendered visual tests and all 95 native
 tests passed with the existing engine. The locked Linux build and strict
 Linux and Apple Silicon application checks passed.
+
+### Startup sizing before output assignment (2026-11-30)
+
+Ten launches of the prior Linux build in a private Sway session reached
+320 x 180. During the first cold launch, the compositor initially showed
+960 x 600. The Wayland protocol log showed a later 320 x 180 geometry
+request and acknowledgement. The shared GL renderer needs an initial
+surface before it opens the clip, so this cold-start frame can still appear.
+
+Riina now handles a missing output independently from the requested size.
+An already advertised sole display supplies percentage bounds before the
+compositor assigns it to the surface. If no display can be identified,
+natural or point sizing still applies. A percentage uses the natural
+size in that case. Wayland keeps placement under compositor control.
+The sizing test covers decoded dimensions, a point override and a
+percentage with and without available output geometry.
+
+The rebuilt Linux app passed 12 fresh-profile launches under Sway.
+Natural sizing reached 320 x 180 and a 252-point height reached
+448 x 252. A 50% width reached 640 x 360 on the 1280-wide output and
+960 x 540 on the 1920-wide second output. Each launch opened the
+expected paused clip and closed normally. The X11 playlist size
+checks passed again. The Windows private desktop retained its
+settled size for the saved and off-screen origin cases.
+
+The locked Windows and Linux builds, Windows workspace and visual
+checks, and all 95 native tests passed with the existing engine.
+Strict Linux and Apple Silicon application checks passed.
