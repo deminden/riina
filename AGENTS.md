@@ -118,17 +118,18 @@ Start with stale incremental files and obsolete build and test binaries. Keep
 incremental compilation enabled and preserve reusable native engines, current
 release packages, logs, test evidence, and the shared Cargo download caches.
 
-During build-storage reviews, delete superseded development and test executables
-larger than **50 MiB** per file, even below the 50 GiB directory limit. Include
-executables without a filename extension and loose smoke-test copies inside the
-build output. Treat an executable as superseded only when it has a successful
-replacement for the same executable or test suite, platform target, profile,
-and feature set, or its configuration has been retired. Confirm that each path
-resolves inside a Riina build-output directory and that no build, check, or
-application is using the file. Keep the latest successful build and test
-executables for each active configuration and any binary retained for release
-verification or test evidence. When pruning, report how much space was reclaimed
-on each affected drive or filesystem.
+After large build batches and at release wrap-up, delete superseded development
+and test binaries larger than **50 MiB** per file, even below the 50 GiB
+directory limit. Include executables without a filename extension and shared
+libraries built by the project. Treat a binary as superseded only when it has
+a successful replacement for the same component or test suite, platform
+target, profile, and feature set, or its configuration has been retired.
+Apply the same size limit to disposable binary copies in dedicated Riina test
+directories once their checks finish. Before deleting, verify that each path
+resolves inside the intended Riina output or test directory and that no build,
+check, or application is using the file. Keep the latest successful binaries
+for each active configuration and any retained for release verification or
+test evidence. Report the space reclaimed on each affected drive or filesystem.
 
 For release workflows, reuse a successful native-engine artifact from an earlier
 run when the workflow supports it, to avoid repeating multi-hour native builds.
