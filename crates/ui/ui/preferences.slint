@@ -366,6 +366,7 @@ export component PreferencesWindow inherits Window {
     callback advanced-option-added();
     callback advanced-option-removed(int);
     callback advanced-option-edited(int, string, string);
+    callback advanced-option-moved(int, int);
     callback plugin-request-github-install();
     callback plugin-github-install-requested(string);
     callback plugin-update-staged(int);
@@ -651,6 +652,7 @@ export component PreferencesWindow inherits Window {
         settings-changed => { root.settings-changed(); }
         advanced-option-added => { root.advanced-option-added(); }
         advanced-option-removed(value1) => { root.advanced-option-removed(value1); }
+        advanced-option-moved(index, slot) => { root.advanced-option-moved(index, slot); }
     }
 
     if root.selected-pane == 9 : PluginsPreferencesPage {

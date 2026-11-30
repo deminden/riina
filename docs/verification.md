@@ -8866,3 +8866,24 @@ Double-click followed both preference values. Return reused the first player,
 and Ctrl+Return opened a separate one with the preference off. The process
 exited normally after closing the windows. Native macOS interaction remains
 unverified.
+
+### Additional mpv option order (2026-11-30)
+
+The Windows workspace gate, standalone player and Settings pixel tests, and
+all 91 native playback tests passed. A headless regression with 64 options
+checks viewport clipping, wheel access to the last row, Escape cancellation,
+keyboard reordering, and one save per completed move. The locked Linux x64
+application built. Apple Silicon application and test targets passed strict
+cross-Clippy.
+
+On a private Windows desktop at 300% scaling, dragging the first row below
+the second saved two `osd-duration` options in the new order. The paused
+engine kept its original 470 ms setting. A fresh application launched with
+the same profile used 150 ms in libmpv. Both processes exited normally
+with the existing engine.
+
+On native Wayland with XWayland disabled, dragging the first option saved
+the reversed duplicate order. Alt+Up restored the original order while the
+same paused engine retained 470 ms. Settings and the player closed normally.
+X11 interaction, native macOS interaction and matched IINA editor pixels
+remain unverified for this change.

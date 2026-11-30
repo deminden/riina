@@ -465,6 +465,10 @@ Implementation does not imply every state or platform is verified.
   scaling and center snapping. Click the right clock to switch between
   duration and remaining time, and right-click either clock for precision.
   Players using the same profile update together, including while paused.
+- **Additional mpv options:** Advanced Settings keeps long option lists inside
+  a scrolling editor. Drag a row by its handle, or use Alt+Up and Alt+Down
+  with a row selected. Riina saves the resulting order and applies it when
+  the next playback engine starts.
 - **Log Viewer:** Window and Advanced Settings open the shared viewer for
   application and mpv logs. Filter by multiple subsystems, severity and message,
   copy selected rows or export the full or filtered view. The Save All control

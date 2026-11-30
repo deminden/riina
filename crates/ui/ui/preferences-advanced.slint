@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { AdvancedMpvOptionRow, PreferenceSwitch, PreferenceActionButton } from "preferences-controls.slint";
+import { AdvancedMpvOptionsEditor } from "preferences-mpv-options.slint";
 import { ComboBox, ScrollView } from "std-widgets.slint";
 
 export global AdvancedSettingsState {
@@ -28,6 +29,7 @@ export component AdvancedPreferencesPage inherits ScrollView {
     callback settings-changed();
     callback advanced-option-added();
     callback advanced-option-removed(int);
+    callback advanced-option-moved(int, int);
 
     content-height: AdvancedSettingsState.content-height; content-width: self.visible-width;
     content-y <=> root.scroll-position;
@@ -133,31 +135,16 @@ export component AdvancedPreferencesPage inherits ScrollView {
         Text { x: 28px; y: AdvancedSettingsState.options-y + 22px; width: parent.width - 48px; height: 30px;
             text: @tr("Paste an option in key=value format to fill both fields automatically. Changes take effect after restarting Riina.");
             font-size: 10px; color: Theme.settings-card-description; wrap: word-wrap; }
-        Rectangle { x: 20px; y: AdvancedSettingsState.options-y + 55px; width: parent.width - 40px; height: 150px;
-            border-width: 1px; border-color: Theme.settings-card-border; border-radius: 8px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-            Text { x: 8px; y: 3px; width: 164px; height: 20px; text: @tr("Key"); font-size: 10px; font-weight: 600; color: Theme.settings-section-heading; vertical-alignment: center; }
-            Text { x: 179px; y: 3px; width: parent.width - 224px; height: 20px; text: @tr("Value"); font-size: 10px; font-weight: 600; color: Theme.settings-section-heading; vertical-alignment: center; }
-            for option[index] in AdvancedSettingsState.advanced-mpv-options: Rectangle {
-                x: 6px; y: 24px + index * 22px; width: parent.width - 12px; height: 20px;
-                background: AdvancedSettingsState.advanced-mpv-option-selection == index ? Theme.settings-mpv-option-selection : transparent;
-                TextInput { x: 2px; y: 0px; width: 164px; height: parent.height;
-                    text: option.name; font-size: 10px; color: Theme.settings-card-title; enabled: AdvancedSettingsState.advanced-enabled;
-                    accepted => { AdvancedSettingsState.advanced-mpv-option-selection = index; root.advanced-option-edited(index, self.text, option.value); root.settings-changed(); }
-                }
-                TextInput { x: 173px; y: 0px; width: parent.width - 220px; height: parent.height;
-                    text: option.value; font-size: 10px; color: Theme.settings-card-title; enabled: AdvancedSettingsState.advanced-enabled;
-                    accepted => { AdvancedSettingsState.advanced-mpv-option-selection = index; root.advanced-option-edited(index, option.name, self.text); root.settings-changed(); }
-                }
-            }
-            PreferenceActionButton { x: 8px; y: parent.height - 29px; width: 26px; label: "+";
-                accessible-label: @tr("Add mpv option");
-                enabled: AdvancedSettingsState.advanced-enabled; activated => { root.advanced-option-added(); }
-            }
-            PreferenceActionButton { x: 40px; y: parent.height - 29px; width: 26px; label: "−";
-                accessible-label: @tr("Remove selected mpv option");
-                enabled: AdvancedSettingsState.advanced-enabled && AdvancedSettingsState.advanced-mpv-option-selection >= 0;
-                activated => { root.advanced-option-removed(AdvancedSettingsState.advanced-mpv-option-selection); }
-            }
+        AdvancedMpvOptionsEditor {
+            x: 20px; y: AdvancedSettingsState.options-y + 55px; width: parent.width - 40px; height: 150px;
+            mica-backdrop-enabled: root.mica-backdrop-enabled;
+            enabled: AdvancedSettingsState.advanced-enabled;
+            options: AdvancedSettingsState.advanced-mpv-options;
+            selected <=> AdvancedSettingsState.advanced-mpv-option-selection;
+            edited(index, name, value) => { root.advanced-option-edited(index, name, value); root.settings-changed(); }
+            added => { root.advanced-option-added(); }
+            removed(index) => { root.advanced-option-removed(index); }
+            moved(index, slot) => { root.advanced-option-moved(index, slot); }
         }
     }
 }

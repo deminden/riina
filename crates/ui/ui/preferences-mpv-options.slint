@@ -1,0 +1,162 @@
+import { ListView } from "std-widgets.slint";
+import { AdvancedMpvOptionRow, PreferenceActionButton } from "preferences-controls.slint";
+import { Theme } from "theme.slint";
+
+export component AdvancedMpvOptionsEditor inherits Rectangle {
+    in property <[AdvancedMpvOptionRow]> options;
+    in property <bool> enabled;
+    in property <bool> mica-backdrop-enabled;
+    in-out property <int> selected: -1;
+    callback added();
+    callback removed(int);
+    callback edited(int, string, string);
+    callback moved(int, int);
+
+    private property <length> row-height: 22px;
+    private property <int> source: -1;
+    private property <bool> dragging;
+    private property <length> pointer-x: drag-strip.x + drag-strip.mouse-x - rows.x;
+    private property <length> pointer-y: drag-strip.mouse-y;
+    private property <int> pointed-row: floor((root.pointer-y - rows.content-y) / root.row-height);
+    private property <bool> inside: root.pointer-x >= 0px && root.pointer-x < rows.visible-width
+        && root.pointer-y >= 0px && root.pointer-y < rows.visible-height;
+    private property <int> drop-slot: clamp(
+        round((root.pointer-y - rows.content-y) / root.row-height), 0, root.options.length);
+    private property <length> edge-band: min(18px, rows.visible-height / 3);
+    private property <length> next-offset: clamp(rows.content-y + (root.pointer-y < root.edge-band ? 6px
+        : root.pointer-y >= rows.visible-height - root.edge-band ? -6px : 0px),
+        min(0px, rows.visible-height - rows.content-height), 0px);
+
+    border-width: 1px;
+    border-color: Theme.settings-card-border;
+    border-radius: 8px;
+    background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+
+    function cancel-drag() {
+        root.source = -1;
+        root.dragging = false;
+    }
+
+    function move-row(index: int, slot: int) {
+        if index >= 0 && index < root.options.length && slot >= 0 && slot <= root.options.length
+            && slot != index && slot != index + 1 {
+            root.moved(index, slot);
+        }
+    }
+
+    changed options => { root.cancel-drag(); }
+    changed enabled => { root.cancel-drag(); }
+    changed selected => {
+        if root.selected >= 0 && root.selected < root.options.length {
+            rows.ensure-row-visible(root.selected, ScrollBehavior.instant);
+        }
+    }
+
+    Text { x: 8px; y: 3px; width: 164px; height: 20px; text: @tr("Key");
+        font-size: 10px; font-weight: 600; color: Theme.settings-section-heading; vertical-alignment: center; }
+    Text { x: 179px; y: 3px; width: parent.width - 224px; height: 20px; text: @tr("Value");
+        font-size: 10px; font-weight: 600; color: Theme.settings-section-heading; vertical-alignment: center; }
+
+    keys := FocusScope {
+        width: root.width;
+        height: root.height;
+        key-pressed(event) => {
+            if event.text == Key.Escape && root.source >= 0 {
+                root.cancel-drag();
+                return accept;
+            }
+            if root.enabled && root.selected >= 0 && event.modifiers.alt
+                && !event.modifiers.shift && !event.modifiers.control && !event.modifiers.meta
+                && (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+                if !event.repeat {
+                    keys.focus();
+                    root.move-row(root.selected, root.selected + (event.text == Key.UpArrow ? -1 : 2));
+                }
+                return accept;
+            }
+            return reject;
+        }
+
+        rows := ListView {
+            x: 6px; y: 24px; width: parent.width - 12px; height: parent.height - 56px;
+            horizontal-scrollbar-policy: always-off;
+            accessible-label: @tr("Additional mpv options");
+            accessible-item-count: root.options.length;
+
+            for option[index] in root.options : Rectangle {
+                width: rows.visible-width; height: root.row-height;
+                Rectangle { width: parent.width; height: 20px;
+                    background: root.selected == index ? Theme.settings-mpv-option-selection : transparent; }
+                TextInput { x: 2px; y: 0px; width: 164px; height: 20px;
+                    text: option.name; font-size: 10px; color: Theme.settings-card-title; enabled: root.enabled;
+                    accessible-label: @tr("Key");
+                    changed has-focus => { if self.has-focus { root.selected = index; } }
+                    accepted => { root.edited(index, self.text, option.value); }
+                }
+                TextInput { x: 173px; y: 0px; width: parent.width - 201px; height: 20px;
+                    text: option.value; font-size: 10px; color: Theme.settings-card-title; enabled: root.enabled;
+                    accessible-label: @tr("Value");
+                    changed has-focus => { if self.has-focus { root.selected = index; } }
+                    accepted => { root.edited(index, option.name, self.text); }
+                }
+                if root.enabled : Text {
+                    x: parent.width - 24px; y: 0px; width: 20px; height: 20px;
+                    text: "≡"; color: Theme.settings-card-description;
+                    horizontal-alignment: center; vertical-alignment: center;
+                }
+            }
+        }
+
+        Rectangle {
+            x: rows.x; width: rows.visible-width; height: 2px;
+            y: rows.y + clamp(root.drop-slot * root.row-height + rows.content-y, 0px, rows.visible-height - self.height);
+            visible: root.dragging && root.inside && root.drop-slot != root.source && root.drop-slot != root.source + 1;
+            background: Theme.player-focus-accent;
+        }
+
+        // The fixed strip retains pointer capture while the row list recycles its delegates.
+        drag-strip := TouchArea {
+            x: rows.x + rows.visible-width - self.width; y: rows.y; width: 24px; height: rows.visible-height;
+            enabled: root.enabled;
+            pointer-event(event) => {
+                if event.kind == PointerEventKind.cancel {
+                    root.cancel-drag();
+                } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
+                    root.cancel-drag();
+                    if root.pointed-row >= 0 && root.pointed-row < root.options.length {
+                        root.source = root.pointed-row;
+                        root.selected = root.source;
+                        keys.focus();
+                    }
+                } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                    let source = root.source;
+                    let slot = root.dragging && root.inside ? root.drop-slot : -1;
+                    root.cancel-drag();
+                    root.move-row(source, slot);
+                }
+            }
+            moved => {
+                if self.pressed && root.source >= 0
+                    && abs(self.mouse-x - self.pressed-x) + abs(self.mouse-y - self.pressed-y) >= 5px {
+                    root.dragging = true;
+                }
+            }
+            scroll-event(_) => { return reject; }
+        }
+
+        Timer {
+            interval: 32ms;
+            running: root.dragging && root.inside && rows.content-y != root.next-offset;
+            triggered => { rows.content-y = root.next-offset; }
+        }
+    }
+
+    PreferenceActionButton { x: 8px; y: parent.height - 29px; width: 26px; label: "+";
+        accessible-label: @tr("Add mpv option");
+        enabled: root.enabled; activated => { root.added(); }
+    }
+    PreferenceActionButton { x: 40px; y: parent.height - 29px; width: 26px; label: "−";
+        accessible-label: @tr("Remove selected mpv option");
+        enabled: root.enabled && root.selected >= 0; activated => { root.removed(root.selected); }
+    }
+}

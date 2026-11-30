@@ -112,6 +112,34 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         }
         refresh_options(&window, &shared);
     });
+    let weak = window.as_weak();
+    window.on_advanced_option_moved(move |index, slot| {
+        let (Some(window), Ok(index), Ok(slot)) = (
+            weak.upgrade(),
+            usize::try_from(index),
+            usize::try_from(slot),
+        ) else {
+            return;
+        };
+        let state = window.global::<crate::AdvancedSettingsState>();
+        if !state.get_advanced_enabled() {
+            return;
+        }
+        let destination = {
+            let mut options = options.borrow_mut();
+            if index >= options.len() || slot > options.len() || slot == index || slot == index + 1
+            {
+                return;
+            }
+            let destination = slot - usize::from(index < slot);
+            let option = options.remove(index);
+            options.insert(destination, option);
+            destination
+        };
+        refresh_options(&window, &options);
+        state.set_advanced_mpv_option_selection(destination as i32);
+        window.invoke_settings_changed();
+    });
 }
 
 fn split_pasted_option(name: &str, value: &str) -> (String, String) {
@@ -287,6 +315,9 @@ fn mpv_message_level(level: LogLevel) -> &'static str {
         LogLevel::Error => "all=error",
     }
 }
+
+#[cfg(test)]
+mod editor_tests;
 
 #[cfg(test)]
 mod tests {

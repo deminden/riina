@@ -149,6 +149,12 @@ options follow those defaults, then explicit command-line options. The player
 sets its pause and volume policies separately. Launch overrides belong to the
 new engine and leave the saved profile intact.
 
+The Advanced Settings option list renders only the rows near its viewport.
+Its drag handle stays fixed while the rows scroll. A drop sends a source row
+and an insertion position to the Settings model, which saves the ordered
+list in one edit. Duplicate keys retain their positions and reach libmpv in
+that order on the next engine startup.
+
 The Windows native renderer can request the highest-performance hardware
 adapter reported by DXGI when a player engine is created. It passes the adapter
 name to libmpv's D3D11 video output. An explicit adapter or a request for the
