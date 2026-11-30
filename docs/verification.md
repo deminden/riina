@@ -9121,7 +9121,14 @@ The locked Linux x64 build passed an isolated native Wayland round trip
 after sizing the main window with Riina's Double Size shortcut. The
 accessible Return to player button restored the 640 × 360 client both
 paused and playing. The playing probe also checked interrupted finger
-seek and volume gestures. The player closed normally. A separate probe
-that sized the window through Sway showed 960 × 540 before the handoff
-and returned to 320 × 180. Compositor-initiated size restoration remains
-open.
+seek and volume gestures. The player closed normally.
+
+A follow-up on the same Linux binary drove Sway's floating-window resize
+with a native pointer drag. The compositor frame and client surface both
+settled at 852 × 504 before entering Music Mode. Returning through the
+accessible button restored those dimensions while paused and playing,
+kept the same playlist entry, and preserved the paused position. The
+player closed normally. An earlier command-driven probe had compared the
+reported compositor frame with the restored client. The protocol trace
+showed that Sway replaced the commanded 960 × 540 configure with a
+960 × 600 configure before the client drew the requested size.
