@@ -167,8 +167,9 @@ Implementation does not imply every state or platform is verified.
   subtitle files. Assignments apply when that video next loads. See the
   [Windows and X11 picker checks](verification.md#playlist-subtitle-picker-2026-11-30).
   Both playlist surfaces report which rows are selected. Remove acts on that
-  selection even when the last clicked row was deselected. Holding an
-  activation key sends a single action. Shift+F10 opens the focused row's
+  selection even when the last clicked row was deselected. Reordering keeps
+  keyboard focus on the same surviving item in the sidebar and Music Mode.
+  Holding an activation key sends a single action. Shift+F10 opens the focused row's
   menu, and plain F10 opens the application menu where it has that shortcut.
   Streams with a known duration keep that duration in their playlist rows
   after playback advances. Playlist totals include those rows when every

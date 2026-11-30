@@ -7986,3 +7986,20 @@ against the existing Linux libmpv.
 It checks descending filename order and ascending path order for composed and
 decomposed spellings. The engine retained both original filenames, the current
 entry ID, the playback generation and the paused state.
+
+### Playlist keyboard focus after reorder (2026-11-30)
+
+The player restores keyboard focus by playlist entry ID when an order change
+rebuilds the rows. The new row consumes the request. A hidden playlist, an open
+dialog or a removed entry prevents restoration.
+
+The headless regression first reproduced a lost Return action after a reorder.
+With the fix, Return activated the same entry after it moved in the sidebar and
+Music Mode. The six playlist projection tests and 13 playlist widget tests
+passed, including insertion, selection, scrolling and context-menu checks.
+
+On a private Windows desktop, mpv moved a focused queued video above the
+playing item. The accessible row order changed, and pressing Return played the
+same focused video in the same player. It stayed paused and the process closed
+normally. Strict Windows workspace Clippy passed. Native macOS interaction
+remains open.

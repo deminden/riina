@@ -22,6 +22,14 @@ export component PlaylistRowKeys inherits FocusScope {
     focus-on-tab-navigation: root.index == clamp(root.requested-index, 0,
         max(0, PlayerCatalogState.playlist.length - 1));
 
+    // Only a newly built row may consume focus from a replaced model.
+    init => {
+        if root.music-mode == PlayerMusicModeState.music-mode && root.token != ""
+            && PlaylistInteraction.rebuild-focus-target == root.token {
+            PlaylistInteraction.rebuild-focus-target = "";
+            root.focus();
+        }
+    }
     changed requested-index => {
         if root.requested-index == root.index && !root.has-focus { root.focus(); }
     }

@@ -5,7 +5,10 @@ use crate::{
     playlist_metadata::{durations, resume, series},
 };
 use riina_core::{Phase, Playback, sync::lock, time_label};
-use riina_ui::{PlayerMenuActions, PlaylistDurationLabels, PlaylistInteraction};
+use riina_ui::{
+    PlayerDialogState, PlayerMenuActions, PlayerSidebarState, PlaylistDurationLabels,
+    PlaylistInteraction,
+};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::{
     collections::{HashMap, HashSet},
@@ -121,6 +124,19 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
             }
         }
     } else if !update_playlist_structure(&current, &rows) {
+        let focused = interaction.get_focused_playlist_token();
+        let restore_focus = !focused.is_empty()
+            && app
+                .global::<PlayerSidebarState>()
+                .get_visible_catalog_pane()
+                == 4
+            && !app.global::<PlayerDialogState>().get_dialog_open()
+            && rows.iter().any(|row| row.token == focused);
+        interaction.set_rebuild_focus_target(if restore_focus {
+            focused
+        } else {
+            SharedString::default()
+        });
         catalog.set_playlist(slint::ModelRc::new(slint::VecModel::from(rows)));
     }
     if retained.len() != selection.row_count() {
@@ -323,6 +339,92 @@ fn toggle_series_prefix(app: &PlayerWindow, token: &str) {
 #[cfg(test)]
 mod metadata_tests {
     use super::*;
+
+    #[test]
+    fn playlist_keyboard_activation_follows_the_focused_entry_after_a_reorder()
+    -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        for music_mode in [false, true] {
+            exercise_reorder_focus(music_mode)?;
+        }
+        Ok(())
+    }
+
+    fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> {
+        use i_slint_backend_testing::ElementHandle;
+        use riina_ui::{CatalogSelection, PlayerMusicModeState};
+        use slint::platform::{Key, WindowEvent};
+        use std::cell::RefCell;
+
+        let app = PlayerWindow::new()?;
+        app.set_loaded(true);
+        app.global::<riina_ui::PlayerPreferences>()
+            .set_disable_animations(true);
+        let sidebar = app.global::<PlayerSidebarState>();
+        sidebar.set_playlist_at_leading(false);
+        sidebar.set_sidebar(4);
+        let music = app.global::<PlayerMusicModeState>();
+        music.set_music_mode(music_mode);
+        music.set_music_mode_show_playlist(music_mode);
+        music.set_music_mode_show_album_art(false);
+        app.window().set_size(slint::PhysicalSize::new(760, 510));
+        app.show()?;
+        let mut state = Playback {
+            phase: Phase::Paused,
+            playlist: [(1, "One"), (2, "Two"), (3, "Three")]
+                .into_iter()
+                .map(|(id, title)| riina_core::PlaylistEntry {
+                    id,
+                    filename: format!("{title}.mkv"),
+                    title: Some(title.into()),
+                    current: id == 1,
+                    playing: id == 1,
+                })
+                .collect::<Vec<_>>()
+                .into(),
+            ..Playback::default()
+        };
+        let selected = Rc::new(RefCell::new(None));
+        let observed = selected.clone();
+        app.global::<PlayerMenuActions>()
+            .on_select_item(move |kind, token| {
+                *observed.borrow_mut() = Some((kind, token));
+            });
+        let flush = slint::platform::update_timers_and_animations;
+        let press_return = || {
+            let text: SharedString = Key::Return.into();
+            app.window()
+                .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            app.window()
+                .dispatch_event(WindowEvent::KeyReleased { text });
+            flush();
+        };
+        update(&app, &state, &MetadataSnapshot::default());
+        flush();
+        let label = if music_mode { "Two" } else { "Two, Two.mkv" };
+        ElementHandle::find_by_accessible_label(&app, label)
+            .next()
+            .unwrap()
+            .invoke_accessible_default_action();
+        flush();
+        let interaction = app.global::<PlaylistInteraction>();
+        assert_eq!(interaction.get_focused_playlist_token(), "2");
+        press_return();
+        assert_eq!(
+            selected.take(),
+            Some((CatalogSelection::Playlist, "2".into()))
+        );
+
+        Arc::make_mut(&mut state.playlist).rotate_left(1);
+        update(&app, &state, &MetadataSnapshot::default());
+        flush();
+        press_return();
+        assert_eq!(
+            selected.take(),
+            Some((CatalogSelection::Playlist, "2".into()))
+        );
+        Ok(())
+    }
 
     #[test]
     fn playlist_duration_summary_requires_every_item_and_tracks_the_selection()

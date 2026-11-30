@@ -55,7 +55,10 @@ export global PlayerSidebarState {
     changed sidebar => { PlaylistInteraction.cancel-playlist-drag(); }
     changed leading-sidebar => { PlaylistInteraction.cancel-playlist-drag(); }
     changed remembered-playlist-pane => { PlaylistInteraction.cancel-playlist-drag(); }
-    changed visible-catalog-pane => { PlayerMenuActions.video-menu-changed(); }
+    changed visible-catalog-pane => {
+        if root.visible-catalog-pane != 4 { PlaylistInteraction.rebuild-focus-target = ""; }
+        PlayerMenuActions.video-menu-changed();
+    }
 
     pure function drop-slot-in(view: PlaylistDropViewport, x: length, y: length) -> int {
         let local-x = x - view.x;
