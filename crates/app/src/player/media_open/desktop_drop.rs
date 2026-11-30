@@ -4,7 +4,11 @@ use crate::{PlayerWindow, background, diagnostics, file_selection, platform};
 use riina_core::{Command, media_reference::is_network_url_candidate};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
-use std::{ffi::OsString, path::Path, sync::atomic::Ordering};
+use std::{
+    ffi::{OsStr, OsString},
+    path::Path,
+    sync::atomic::Ordering,
+};
 
 pub(crate) fn dropped(
     app: &PlayerWindow,
@@ -95,6 +99,9 @@ fn prepare_drop(paths: Vec<OsString>, cancelled: impl Fn() -> bool) -> Result<Dr
         .into_iter()
         .take_while(|_| !cancelled())
         .filter(|path| !is_network_url_candidate(path))
+        .map(file_selection::decode_local_url)
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
         .map(|path| platform::resolve_alias_path(&path))
         .filter(|path| riina_core::file_selection::is_supported_subtitle(path))
         .collect::<Vec<_>>();
@@ -112,6 +119,8 @@ fn dropped_lut(paths: &[OsString]) -> Option<Result<String, String>> {
     if path.to_str().is_some_and(is_network_url_candidate) {
         return None;
     }
+    let decoded = path.to_str().and_then(file_selection::local_url_path);
+    let path = decoded.as_deref().map(OsStr::new).unwrap_or(path);
     let extension = Path::new(path).extension()?;
     if !["3dl", "cube", "dat", "m3d"]
         .iter()
@@ -204,5 +213,32 @@ mod tests {
         for path in ["look.3dl", "look.dat", "look.m3d"] {
             assert!(dropped_lut(&[path.into()]).is_some_and(|filter| filter.is_ok()));
         }
+    }
+
+    #[test]
+    fn file_urls_drop_subtitles_and_luts_as_local_paths() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let temp = riina_test_support::TempDir::new("drop-file-urls")?;
+        let subtitle = temp.path().join("Captions #2.srt");
+        let lut = temp.path().join("Look #2.cube");
+        let local_url = |path: &Path| {
+            url::Url::from_file_path(path)
+                .map(|url| {
+                    OsString::from(url.to_string().replacen("file://", "file://localhost", 1))
+                })
+                .map_err(|()| "Could not make the fixture's file URL")
+        };
+        let expected = Drop::Subtitles(vec![subtitle.to_string_lossy().into_owned()]);
+        assert_eq!(
+            prepare_drop(vec![local_url(&subtitle)?], || false)?,
+            expected
+        );
+        assert_eq!(
+            dropped_lut(&[local_url(&lut)?]).transpose()?,
+            Some(riina_core::video_filters::quick_lut_filter(
+                &lut.to_string_lossy()
+            )?)
+        );
+        Ok(())
     }
 }

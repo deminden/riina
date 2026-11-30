@@ -25,11 +25,8 @@ pub(crate) fn local_media_path(reference: &str) -> Option<PathBuf> {
     if reference.is_empty() || reference.contains('\0') {
         return None;
     }
-    if reference
-        .split_once(':')
-        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))
-    {
-        return riina_core::playlist::clipboard_reference(reference).map(PathBuf::from);
+    if riina_core::media_reference::is_file_url_candidate(reference) {
+        return crate::file_selection::local_url_path(reference).map(PathBuf::from);
     }
     (!reference.contains("://")).then(|| PathBuf::from(reference))
 }

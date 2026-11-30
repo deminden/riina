@@ -1,6 +1,9 @@
 //! Resolve selected references before shared media discovery.
 mod internet_shortcut;
 
+use riina_core::media_reference::{file_url_path, is_file_url_candidate};
+use std::path::Path;
+
 pub fn prepare(paths: Vec<String>, open_media: bool) -> Result<Vec<String>, String> {
     prepare_cancellable(paths, open_media, || false)
 }
@@ -45,7 +48,22 @@ pub(crate) fn resolve_reference(path: String) -> Result<String, String> {
             .map(|address| address.url.into_owned())
             .map_err(|error| error.to_string());
     }
-    internet_shortcut::resolve(resolve_alias(path))
+    internet_shortcut::resolve(resolve_alias(decode_local_url(path)?))
+}
+
+pub(crate) fn local_url_path(reference: &str) -> Option<String> {
+    let path = file_url_path(reference)?;
+    #[cfg(windows)]
+    let path = path.replace('/', "\\");
+    Path::new(&path).is_absolute().then_some(path)
+}
+
+pub(crate) fn decode_local_url(path: String) -> Result<String, String> {
+    if is_file_url_candidate(&path) {
+        local_url_path(&path).ok_or_else(|| "Enter a valid absolute file URL".into())
+    } else {
+        Ok(path)
+    }
 }
 
 pub(crate) fn is_shortcut_reference(path: &str) -> bool {
@@ -87,6 +105,39 @@ pub(crate) fn prepare_resolved(
 
 #[cfg(test)]
 mod tests {
+    use std::path::Path;
+
+    #[test]
+    fn a_local_url_uses_the_same_folder_scan_and_identity_as_a_native_path()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let temp = riina_test_support::TempDir::new("open-local-url")?;
+        let folder = temp.path().join("Cours #2%20");
+        std::fs::create_dir(&folder)?;
+        let early = folder.join("Clip 2.mkv");
+        let late = folder.join("Clip 10.mkv");
+        std::fs::write(&early, [])?;
+        std::fs::write(&late, [])?;
+        let uri = |path: &Path| {
+            url::Url::from_file_path(path)
+                .map(|url| url.to_string().replacen("file://", "file://localhost", 1))
+                .map_err(|()| "Could not make the fixture's local file URL")
+        };
+        let native = |path: &Path| path.to_string_lossy().into_owned();
+        let mixed = [uri(&folder)?, native(&late)].into();
+        assert_eq!(
+            super::prepare(mixed, true)?,
+            [native(&early), native(&late)]
+        );
+        assert_eq!(super::prepare(vec![uri(&early)?], true)?, [native(&early)]);
+        for invalid in ["file://", "file:relative.mkv", "file:///x%00.mkv"] {
+            assert!(
+                super::resolve_reference(invalid.into()).is_err(),
+                "{invalid}"
+            );
+        }
+        Ok(())
+    }
+
     #[test]
     fn native_filename_order_is_used_for_shared_selection() {
         assert_eq!(

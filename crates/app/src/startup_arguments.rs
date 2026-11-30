@@ -189,10 +189,15 @@ impl StartupArguments {
 }
 
 fn available_media(media: &OsStr) -> bool {
-    if let Some(address) = media.to_str()
-        && riina_core::media_reference::is_network_url_candidate(address)
-    {
-        return riina_core::stream_address::explicit_stream_url(address).is_some();
+    if let Some(address) = media.to_str() {
+        use riina_core::media_reference::{is_file_url_candidate, is_network_url_candidate};
+
+        if is_file_url_candidate(address) {
+            return crate::file_selection::local_url_path(address).is_some();
+        }
+        if is_network_url_candidate(address) {
+            return riina_core::stream_address::explicit_stream_url(address).is_some();
+        }
     }
     // A permission or device error still belongs to the normal playback failure path.
     Path::new(media).try_exists().unwrap_or(true)
@@ -447,6 +452,41 @@ mod tests {
         let unavailable = parse_args(vec!["-w".into(), first_missing.clone(), invalid_url]);
         assert_eq!(unavailable.len(), 1);
         assert_eq!(unavailable[0].files, [first_missing]);
+    }
+
+    #[test]
+    fn local_file_urls_survive_grouping_with_native_filenames()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let directory = TempDir::new("startup-file-urls")?;
+        let folder = directory.path().join("Série #4");
+        std::fs::create_dir(&folder)?;
+        let folder_url = url::Url::from_directory_path(&folder)
+            .map_err(|()| "Could not make the fixture's folder URL")?
+            .to_string()
+            .replacen("file://", "FILE://localhost", 1);
+        let folder_url = OsString::from(folder_url);
+        let native = media_file(&directory, "second.mkv");
+        for separate in [false, true] {
+            let mut args = vec![
+                folder_url.clone(),
+                "file:///bad%00.mkv".into(),
+                native.clone(),
+            ];
+            if separate {
+                args.push("-w".into());
+            }
+            let groups = StartupArguments::parse(args.into_iter(), || false)?
+                .players()
+                .map(|media| media.files)
+                .collect::<Vec<_>>();
+            let expected = if separate {
+                vec![vec![folder_url.clone()], vec![native.clone()]]
+            } else {
+                vec![vec![folder_url.clone(), native.clone()]]
+            };
+            assert_eq!(groups, expected);
+        }
+        Ok(())
     }
 
     #[test]

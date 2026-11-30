@@ -1,4 +1,4 @@
-//! Clipboard file URLs retain their authority; a network share is never a relative local path.
+//! Decode local file URLs while preserving native Windows share authorities.
 
 #[derive(Clone, Copy)]
 enum PathConvention {
@@ -6,7 +6,8 @@ enum PathConvention {
     Posix,
 }
 
-pub(super) fn clipboard_path(reference: &str) -> Option<String> {
+/// Decode a file URL without normalizing its path components or decoding twice.
+pub fn file_url_path(reference: &str) -> Option<String> {
     path(
         reference,
         if cfg!(windows) {
@@ -61,6 +62,9 @@ fn decode(path: &str) -> Option<String> {
     while index < bytes.len() {
         if bytes[index] == b'%' {
             let hex = std::str::from_utf8(bytes.get(index + 1..index + 3)?).ok()?;
+            if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+                return None;
+            }
             decoded.push(u8::from_str_radix(hex, 16).ok()?);
             index += 3;
         } else {
@@ -89,6 +93,10 @@ mod tests {
             path("file:/home/media/a%23b.mkv", Posix).as_deref(),
             Some("/home/media/a#b.mkv")
         );
+        assert_eq!(
+            path("file:///home/linked/../a%2520b.mkv", Posix).as_deref(),
+            Some("/home/linked/../a%20b.mkv")
+        );
     }
 
     #[test]
@@ -108,6 +116,7 @@ mod tests {
             "file://user@server/share/a",
             "file:///clip%00.mkv",
             "file:///clip%ZZ.mkv",
+            "file:///clip%+1.mkv",
             "file:///clip%FF.mkv",
             "file:///clip.mkv#fragment",
         ] {

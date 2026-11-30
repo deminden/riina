@@ -3,7 +3,6 @@ use icu_normalizer::ComposingNormalizerBorrowed;
 use std::collections::HashMap;
 
 use crate::PlaylistEntry;
-mod file_reference;
 mod m3u8;
 mod sort_moves;
 pub use m3u8::format_m3u8;
@@ -90,11 +89,8 @@ pub fn clipboard_reference(reference: &str) -> Option<String> {
     if reference.is_empty() || reference.contains('\0') {
         return None;
     }
-    if reference
-        .split_once(':')
-        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))
-    {
-        file_reference::clipboard_path(reference)
+    if crate::media_reference::is_file_url_candidate(reference) {
+        crate::media_reference::file_url_path(reference)
     } else if crate::media_reference::is_network_url_candidate(reference) {
         crate::stream_address::stream_address(reference)
             .ok()

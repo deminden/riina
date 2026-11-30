@@ -8719,3 +8719,25 @@ applied Mirror to the replacement. The player closed normally.
 The desktop checks used the decoder option and the resulting filter
 chain. Physical hardware decoding and native macOS interaction remain
 unverified.
+
+### Opening local file URLs from the command line (2026-11-30)
+
+The pinned IINA command line accepts URL arguments alongside local filenames
+and then passes their decoded local paths to its file or folder opening
+workflow. Riina now uses the same file URL decoder for explicit opens and
+playlist clipboard input.
+
+The Windows workspace checks and all 91 native tests passed with the existing
+libmpv. The application regressions cover grouped and separate launch
+requests, folder expansion, duplicate path identity, and subtitle and LUT
+references. The decoder cases retain encoded filename characters, preserve
+path components and reject malformed percent escapes. Apple Silicon
+application and test targets passed strict cross-Clippy.
+
+Isolated Windows and Linux X11 sessions launched with a folder URL using
+`localhost`, a native media path, a duplicate file URL and a malformed URL.
+The folder name contained Unicode, a hash and a literal percent escape.
+Each player loaded Episode 2, Episode 10 and Third in that order, starting
+paused. A separate Linux launch opened an M3U8 through a `file:/` URL and
+played its two entries in playlist order. All test players closed normally.
+Native macOS playback remains unverified for this batch.

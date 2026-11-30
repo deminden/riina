@@ -1,7 +1,16 @@
 //! Validation shared by media dialogs, startup arguments, and playlist loading.
+mod file_url;
+
+pub use file_url::file_url_path;
 
 use std::{borrow::Cow, io, path::Path};
 use url::Url;
+
+pub fn is_file_url_candidate(reference: &str) -> bool {
+    reference
+        .split_once(':')
+        .is_some_and(|(scheme, _)| scheme.eq_ignore_ascii_case("file"))
+}
 
 /// Recognize the URI schemes that mpv distinguishes from ordinary filenames.
 pub fn mpv_url_scheme(reference: &str) -> Option<&str> {
