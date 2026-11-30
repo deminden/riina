@@ -71,6 +71,11 @@ impl PlayerManager {
         if self.is_quitting() {
             return;
         }
+        if let Some((app, _display)) = self.services().history.browser_destination() {
+            app.global::<riina_ui::PlayerMenuActions>()
+                .invoke_open_url_dialog();
+            return;
+        }
         let result = (|| -> Result<(), Box<dyn std::error::Error>> {
             let loaded = preference_load::load(&crate::platform::preferences_path()?)?;
             self.services()

@@ -3,7 +3,7 @@
 mod macos;
 #[cfg(target_os = "macos")]
 pub(crate) use macos::{
-    ApplicationEvents, refresh_idle_menu, refresh_idle_plugins, show_idle_menu,
+    ApplicationEvents, clear_dock_menu, refresh_idle_menu, refresh_idle_plugins, show_idle_menu,
 };
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn refresh_idle_menu() {}

@@ -1301,7 +1301,11 @@ opening them. Explicit playback requests bypass the deferred default launch
 action. The startup registration also owns the AppKit Services provider. Its
 plain-text media selection enters the shared document route with the active
 player as its destination. Finder and File menu selections keep their normal
-window policy. The shared manager prepares windowless Finder selections off the UI
+window policy. AppKit loads the bundled Dock menu on demand. Its weak targets
+use the same Open and Open URL actions as the application menu, and shutdown
+withdraws the custom actions. AppKit automatic tabbing is off because each
+player owns its own window and playback session.
+The shared manager prepares windowless Finder selections off the UI
 thread using the saved grouping and window preferences. An AppKit Open panel
 can choose files and folders in one selection, as a sheet for an existing
 player or as an application panel while idle. Playback History shares its

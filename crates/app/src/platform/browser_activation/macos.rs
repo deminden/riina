@@ -1,4 +1,5 @@
 //! Receive native launch requests while Winit retains the application delegate.
+mod dock_menu;
 mod idle_menu;
 mod playback_menus;
 mod plugin_menu;
@@ -20,6 +21,7 @@ use objc2::{
 use objc2_app_kit::{
     NSApplication, NSApplicationDidFinishLaunchingNotification,
     NSApplicationWillFinishLaunchingNotification, NSMenu, NSMenuDelegate, NSMenuItem, NSPasteboard,
+    NSWindow,
 };
 use objc2_foundation::{
     NSAppleEventDescriptor, NSAppleEventManager, NSNotificationCenter, NSObjectProtocol, NSString,
@@ -31,6 +33,7 @@ use std::{
     time::Duration,
 };
 
+pub(crate) use dock_menu::clear as clear_dock_menu;
 pub(crate) use idle_menu::show_idle_menu;
 pub(crate) fn refresh_idle_menu() {
     idle_menu::refresh();
@@ -416,6 +419,8 @@ impl ApplicationEvents {
         menu_labels: Rc<MenuLabels>,
     ) -> Option<Self> {
         let main = MainThreadMarker::new()?;
+        // Each Riina player owns an independent native window and session.
+        NSWindow::setAllowsAutomaticWindowTabbing(false, main);
         let launch = Rc::new(Launch {
             manager,
             browser,
@@ -429,6 +434,7 @@ impl ApplicationEvents {
         let allocated = LaunchTarget::alloc(main).set_ivars(launch.clone());
         // SAFETY: the target's superclass is NSObject and supplies this initializer.
         let target: Retained<LaunchTarget> = unsafe { objc2::msg_send![super(allocated), init] };
+        dock_menu::install(&target);
         let manager = NSAppleEventManager::sharedAppleEventManager();
         register(&manager, &target);
         let center = NSNotificationCenter::defaultCenter();
@@ -473,6 +479,7 @@ impl ApplicationEvents {
 
 impl Drop for ApplicationEvents {
     fn drop(&mut self) {
+        dock_menu::clear();
         idle_menu::clear();
         // SAFETY: both registrations and the observer belong to this guard.
         unsafe {

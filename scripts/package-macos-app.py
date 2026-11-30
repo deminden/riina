@@ -7,6 +7,7 @@ import argparse
 import csv
 import plistlib
 import shutil
+import subprocess
 import tempfile
 import tomllib
 from pathlib import Path
@@ -16,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "config" / "default-file-types.csv"
 OPEN_EXTENSIONS = ROOT / "config" / "macos-open-extensions.csv"
 BROWSER_EXTENSION = ROOT / "browser" / "open-in-riina"
+DOCK_MENU = ROOT / "packaging" / "macos" / "RiinaDockMenu.xib"
 PLUGIN_PACKAGE_UTI = "io.iina.iinaplgz"
 CATEGORY_PARENT = {
     "video": "public.movie",
@@ -100,6 +102,7 @@ def make_info_plist(
         }
     )
     info = {
+        "AppleDockMenu": DOCK_MENU.stem,
         "CFBundleDevelopmentRegion": "en",
         "CFBundleExecutable": "riina",
         "CFBundleIdentifier": "org.riina.player",
@@ -131,24 +134,16 @@ def make_info_plist(
     return info
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("executable", type=Path, help="built macOS riina executable")
-    parser.add_argument("app_bundle", type=Path, help="new .app output path")
-    parser.add_argument("--browser-links", action="store_true", help="enable riina: browser links")
-    arguments = parser.parse_args()
-
-    executable = arguments.executable.resolve(strict=True)
-    destination = arguments.app_bundle.resolve()
-    if destination.suffix != ".app":
-        parser.error("app_bundle must end in .app")
-    if not executable.is_file():
-        parser.error("executable must be a file")
+def package_bundle(executable: Path, destination: Path, browser_links: bool) -> None:
     cli = executable.with_name("riina-cli")
+    if destination.suffix != ".app":
+        raise ValueError("app_bundle must end in .app")
+    if not executable.is_file():
+        raise ValueError("executable must be a file")
     if not cli.is_file():
-        parser.error(f"the matching riina-cli executable is missing beside {executable.name}")
+        raise ValueError(f"the matching riina-cli executable is missing beside {executable.name}")
     if destination.exists():
-        parser.error(f"refusing to replace existing app bundle: {destination}")
+        raise ValueError(f"refusing to replace existing app bundle: {destination}")
 
     with (ROOT / "Cargo.toml").open("rb") as source:
         version = tomllib.load(source)["workspace"]["package"]["version"]
@@ -160,22 +155,39 @@ def main() -> int:
     )
     staged_bundle = staging / destination.name
     try:
-        macos = staged_bundle / "Contents" / "MacOS"
+        contents = staged_bundle / "Contents"
+        macos = contents / "MacOS"
+        resources = contents / "Resources"
         macos.mkdir(parents=True)
         shutil.copy2(executable, macos / "riina")
         shutil.copy2(cli, macos / "riina-cli")
-        shutil.copytree(
-            BROWSER_EXTENSION, staged_bundle / "Contents" / "Resources" / "browser-extension"
-        )
-        with (staged_bundle / "Contents" / "Info.plist").open("wb") as output:
+        shutil.copytree(BROWSER_EXTENSION, resources / "browser-extension")
+        nib = resources / DOCK_MENU.with_suffix(".nib").name
+        subprocess.run(["xcrun", "ibtool", "--compile", nib, DOCK_MENU], check=True)
+        if not nib.exists():
+            raise ValueError("Interface Builder did not generate the Dock menu")
+        with (contents / "Info.plist").open("wb") as output:
             plistlib.dump(
-                make_info_plist(version, records, extensions_by_category, arguments.browser_links),
+                make_info_plist(version, records, extensions_by_category, browser_links),
                 output,
                 sort_keys=False,
             )
         staged_bundle.rename(destination)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("executable", type=Path, help="built macOS riina executable")
+    parser.add_argument("app_bundle", type=Path, help="new .app output path")
+    parser.add_argument("--browser-links", action="store_true", help="enable riina: browser links")
+    arguments = parser.parse_args()
+    destination = arguments.app_bundle.resolve()
+    try:
+        package_bundle(arguments.executable.resolve(), destination, arguments.browser_links)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        parser.error(str(error))
     print(destination)
     return 0
 

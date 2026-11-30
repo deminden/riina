@@ -1,15 +1,19 @@
 """Keep the full Linux app's native dependencies in the port build gate."""
+import importlib.util
 import plistlib
 from pathlib import Path
 import re
-import subprocess
-import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import xml.etree.ElementTree as ET
 
 from workflow_reader import named_step, workflow
 
 ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location("macos_bundle", ROOT / "scripts/package-macos-app.py")
+macos_bundle = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(macos_bundle)
 
 
 class ApplicationPortsTests(unittest.TestCase):
@@ -36,7 +40,13 @@ class ApplicationPortsTests(unittest.TestCase):
         self.assertIn("package-macos-app.py", bundle["run"])
         self.assertIn("plutil -lint", bundle["run"])
 
-    def test_browser_setup_is_bundled_with_or_without_url_registration(self):
+    def test_packager_includes_the_dock_menu_and_optional_browser_link_registration(self):
+        def ibtool(command, *, check):
+            self.assertTrue(check)
+            self.assertEqual(command[:3], ["xcrun", "ibtool", "--compile"])
+            self.assertEqual(command[4], macos_bundle.DOCK_MENU)
+            command[3].write_bytes(b"compiled Dock menu fixture")
+
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             executable = root / "riina"
@@ -44,23 +54,22 @@ class ApplicationPortsTests(unittest.TestCase):
             launcher = root / "riina-cli"
             launcher.write_bytes(b"terminal fixture")
             extension = ROOT / "browser" / "open-in-riina"
-            for opt_in, flags in enumerate(([], ["--browser-links"])):
-                with self.subTest(browser_links=bool(opt_in)):
-                    bundle = root / f"Riina-{opt_in}.app"
-                    subprocess.run(
-                        [
-                            sys.executable, ROOT / "scripts" / "package-macos-app.py",
-                            executable, bundle, *flags,
-                        ],
-                        check=True,
-                        capture_output=True,
-                    )
+            for opt_in in (False, True):
+                with self.subTest(browser_links=opt_in):
+                    bundle = root / f"Riina-{int(opt_in)}.app"
+                    with patch.object(macos_bundle.subprocess, "run", side_effect=ibtool):
+                        macos_bundle.package_bundle(executable, bundle, opt_in)
                     contents = bundle / "Contents"
                     self.assertEqual(
                         (contents / "MacOS" / "riina-cli").read_bytes(), launcher.read_bytes()
                     )
                     with (contents / "Info.plist").open("rb") as info:
                         metadata = plistlib.load(info)
+                    self.assertEqual(metadata["AppleDockMenu"], "RiinaDockMenu")
+                    self.assertEqual(
+                        (contents / "Resources/RiinaDockMenu.nib").read_bytes(),
+                        b"compiled Dock menu fixture",
+                    )
                     self.assertEqual(metadata["NSServices"], [{
                         "NSMenuItem": {"default": "Riina: Open URL"},
                         "NSMessage": "riinaOpenSelectedURL",
@@ -87,6 +96,17 @@ class ApplicationPortsTests(unittest.TestCase):
                         {item.name: item.read_bytes() for item in resources.iterdir()},
                         {item.name: item.read_bytes() for item in extension.iterdir()},
                     )
+
+    def test_apple_dock_menu_connects_the_application_to_two_launch_actions(self):
+        dock_menu = ET.parse(macos_bundle.DOCK_MENU).getroot()
+        menu = dock_menu.find("./objects/menu[@customClass='RiinaDockMenu']")
+        connection = dock_menu.find("./objects/customObject[@customClass='NSApplication']"
+                                    "/connections/outlet[@property='dockMenu']")
+        self.assertEqual(connection.get("destination"), menu.get("id"))
+        self.assertEqual(
+            [(item.get("tag"), item.get("title")) for item in menu.findall("./items/menuItem")],
+            [("1", "Open…"), ("2", "Open URL…")],
+        )
 
     def test_application_jobs_share_no_duplicate_core_workflow(self):
         self.assertFalse((ROOT / ".github/workflows/core.yml").exists())

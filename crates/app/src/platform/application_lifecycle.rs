@@ -86,6 +86,7 @@ pub(crate) fn hide_auxiliary_tools(services: &ApplicationServices) {
         services.highlights.hide();
         #[cfg(target_os = "macos")]
         {
+            super::browser_activation::clear_dock_menu();
             services.settings.profile().hide();
             services.plugins.hide_for_quit();
         }

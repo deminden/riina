@@ -116,6 +116,17 @@ URL containing escaped query characters, and an invalid text selection. Verify
 that invalid text leaves the active media alone. The pinned behavior is in
 `AppDelegate.droppedText` and the service declaration in IINA's `Info.plist`.
 
+Build the macOS development bundle with
+`python3 scripts/package-macos-app.py target/debug/riina /path/to/Riina.app`.
+The selected Xcode tools compile its Dock menu resource with `xcrun ibtool`.
+On macOS, open the bundle and check **Open…** and **Open URL…** from the Dock
+while Riina is in the background and again with a player active. Cancel each
+dialog, then open media with the new-window preference on and off. Check that
+existing independent players honor that preference and that macOS does not
+combine them into tabs. Quit with a dialog open and verify that a later Dock
+action cannot reopen a dialog during shutdown. The pinned Dock menu routes
+both items through the File menu actions and removes custom items on quit.
+
 AppKit recent-document recovery is off by default. To enable it for the
 packaged app, run `defaults write org.riina.player enableRecentDocumentsWorkaround -bool true`
 while Riina is closed. On an isolated macOS profile, open two different media

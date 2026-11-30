@@ -58,6 +58,10 @@ Implementation does not imply every state or platform is verified.
   in the system Services menu. A selected media address opens in the active
   player or creates one at launch. Finder and File menu routing still follow
   the saved opening preference. Native Services delivery needs a macOS check.
+- **macOS Dock menu:** the app bundle provides the native **Open…** and
+  **Open URL…** actions, sharing the application menu's dialog routing. The
+  app disables AppKit automatic window tabbing. Native Dock interaction and
+  shutdown checks remain open.
 - **macOS Touch Bar:** the player defines customizable native playback controls,
   time displays, and a scrubber with cached thumbnails. The second clock has
   its own saved mode. AppKit supplies the customization menu on supported Macs.
