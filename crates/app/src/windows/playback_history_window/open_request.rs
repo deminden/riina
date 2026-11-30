@@ -1,9 +1,26 @@
 //! Recheck historical references without blocking the outline or its window owner.
 use super::{availability::LocalSource, outline::path_from_reference};
+use std::path::PathBuf;
+
 pub(super) enum Intent {
-    Single,
+    DoubleClick { preferences_path: PathBuf },
     Play,
     PlayInNewWindow,
+}
+
+impl Intent {
+    pub(super) fn reuse_current_player(&self) -> Result<bool, String> {
+        match self {
+            Self::DoubleClick { preferences_path } => {
+                let preferences = crate::preference_load::read_valid(preferences_path)
+                    .map_err(|error| error.to_string())?
+                    .unwrap_or_default();
+                Ok(!preferences.allow_multiple_windows)
+            }
+            Self::Play => Ok(true),
+            Self::PlayInNewWindow => Ok(false),
+        }
+    }
 }
 
 pub(super) struct Prepared {

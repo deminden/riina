@@ -706,7 +706,10 @@ selection replacing it.
 Playback History sends selected rows to the current player or to one new player
 according to the chosen action. These actions open an explicit playlist. A
 double-click opens one entry using the saved window and resume preferences and
-shows the stream progress dialog when the entry is a supported stream.
+shows the stream progress dialog when the entry is a supported stream. When the
+preference requests a new window, History sends the media directly to the
+application's player manager, which can reuse an idle engine. A player already
+showing the same file stays open alongside it.
 mpv applies the saved position at load time. The History window reads saved
 positions for display.
 Play in New Window in the playlist menu uses

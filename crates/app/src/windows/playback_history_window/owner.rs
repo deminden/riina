@@ -264,7 +264,12 @@ impl ApplicationHistory {
                     return;
                 }
                 window.set_status_text(Default::default());
-                owner.dispatch_open(&window, prepared.paths, intent);
+                if let Err(error) = owner.dispatch_open(&window, prepared.paths, intent) {
+                    report(
+                        &window,
+                        format!("Could not open media from Playback History: {error}"),
+                    );
+                }
             } else {
                 window.set_status_text("Could not prepare Playback History files".into());
             }
@@ -286,51 +291,32 @@ impl ApplicationHistory {
         window: &PlaybackHistoryWindow,
         paths: Vec<String>,
         intent: open_request::Intent,
-    ) {
+    ) -> Result<(), String> {
         use open_request::Intent;
 
-        if !matches!(intent, Intent::PlayInNewWindow)
-            && let Some((app, route)) = self.history_destination()
+        if let Some((app, route)) = self.history_destination()
+            && intent.reuse_current_player()?
         {
-            let result = match intent {
-                Intent::Single => {
+            return match intent {
+                Intent::DoubleClick { .. } => {
                     crate::media_open::history_entry(&app, &route.display, &paths[0], route.player)
                 }
                 _ => crate::media_open::history_playlist(&app, &route.display, paths, route.player),
             };
-            if let Err(error) = result {
-                report(
-                    window,
-                    format!("Could not open media from Playback History: {error}"),
-                );
-            }
-            return;
         }
 
-        self.launch_from_history(window, paths, !matches!(intent, Intent::Single));
-    }
-
-    fn launch_from_history(
-        &self,
-        window: &PlaybackHistoryWindow,
-        paths: Vec<String>,
-        explicit_playlist: bool,
-    ) {
         let launch = self
             .launch
             .get()
-            .ok_or_else(|| "Riina is closing".to_owned());
+            .ok_or_else(|| "Riina is closing".to_owned())?;
+        // A History open asks the manager for a player directly. File Open's
+        // duplicate-document filter does not apply to this action.
         let media = InitialMedia {
             files: paths.into_iter().map(Into::into).collect(),
-            explicit_playlist,
+            explicit_playlist: !matches!(intent, Intent::DoubleClick { .. }),
             ..InitialMedia::default()
         };
-        if let Err(error) = launch.and_then(|launch| launch(window, media)) {
-            report(
-                window,
-                format!("Could not open media from Playback History: {error}"),
-            );
-        }
+        launch(window, media)
     }
 
     #[cfg(target_os = "macos")]
@@ -580,6 +566,33 @@ mod tests {
         );
         first.invoke_history_player_activated();
         assert_eq!(active_title(), "First player");
+
+        let double_click = || open_request::Intent::DoubleClick {
+            preferences_path: archive.preferences_path.clone(),
+        };
+        let files = || vec!["one.mkv".into()];
+        let generation = first.get_media_request_generation();
+        owner.dispatch_open(&history, files(), double_click())?;
+        owner.dispatch_open(&history, files(), open_request::Intent::PlayInNewWindow)?;
+        assert_eq!(first.get_media_request_generation(), generation);
+        let requests = launches.take();
+        assert!(!requests[0].explicit_playlist);
+        assert!(requests[1].explicit_playlist);
+        assert_eq!(requests[0].files, ["one.mkv"]);
+        assert_eq!(requests[1].files, ["one.mkv"]);
+
+        owner.dispatch_open(&history, files(), open_request::Intent::Play)?;
+        assert_eq!(first.get_media_request_generation(), generation + 1);
+        let preferences = riina_core::Preferences {
+            allow_multiple_windows: false,
+            ..riina_core::Preferences::default()
+        };
+        crate::preference_store::Writer::new(archive.preferences_path.clone(), preferences.clone())
+            .save(&preferences)?;
+        owner.dispatch_open(&history, files(), double_click())?;
+        assert_eq!(first.get_media_request_generation(), generation + 2);
+        assert!(launches.borrow().is_empty());
+
         assert!(owner.sync_plugins(&[]).is_ok());
         assert_eq!(updates.load(Ordering::Relaxed), 2);
         drop(first_route);
@@ -593,14 +606,10 @@ mod tests {
             &history,
             vec!["one.mkv".into(), "two.mkv".into()],
             open_request::Intent::Play,
-        );
+        )?;
         assert!(launches.borrow()[0].explicit_playlist);
         assert_eq!(launches.borrow()[0].files, ["one.mkv", "two.mkv"]);
-        owner.dispatch_open(
-            &history,
-            vec!["three.mkv".into()],
-            open_request::Intent::Single,
-        );
+        owner.dispatch_open(&history, vec!["three.mkv".into()], double_click())?;
         assert!(launches.borrow()[1].resume_position.is_none());
         assert!(!launches.borrow()[1].explicit_playlist);
         first.hide()?;

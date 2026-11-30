@@ -8843,3 +8843,26 @@ in Music Mode on isolated X11 with the same fixture. Holding Enter sent
 one native seek and playback continued. Both application processes exited
 normally. Native Windows UI Automation invocation, Wayland runtime, and
 native macOS behavior for the chapter list remain unverified.
+
+### Playback History player selection (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed with
+the existing engine. The locked Linux x64 application built, and the Apple
+Silicon application and test targets passed strict cross-Clippy.
+
+A private Windows desktop opened a second player for an already-open file
+on History double-click with the new-window preference enabled and duplicate
+File Opens disabled. Return opened a different row in the first player.
+After disabling the new-window preference, double-click reused that player.
+The application closed normally.
+
+An isolated X11 session passed the same History routes. Ctrl+Return opened
+a new player after the new-window preference was disabled. History remained
+usable after both players closed and could open a replacement player.
+Closing the replacement and History exited the process normally.
+
+On native Wayland with XWayland disabled, History opened from the File menu.
+Double-click followed both preference values. Return reused the first player,
+and Ctrl+Return opened a separate one with the preference off. The process
+exited normally after closing the windows. Native macOS interaction remains
+unverified.

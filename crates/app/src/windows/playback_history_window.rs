@@ -130,7 +130,13 @@ fn connect_open_entry(window: &PlaybackHistoryWindow, connection: &WindowConnect
             .iter()
             .any(|row| !row.is_group && row.path.as_str() == path)
         {
-            owner.request_open(&window, vec![path], open_request::Intent::Single);
+            owner.request_open(
+                &window,
+                vec![path],
+                open_request::Intent::DoubleClick {
+                    preferences_path: context.archive.preferences_path.clone(),
+                },
+            );
         }
     });
 }

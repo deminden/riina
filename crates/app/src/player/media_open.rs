@@ -77,9 +77,6 @@ pub(crate) fn history_entry(
 ) -> Result<(), String> {
     // The history row is a cached display. Load normally so mpv applies its
     // current saved position and resume preference for the destination player.
-    if open_single_in_separate_player(app, path, None)? {
-        return Ok(());
-    }
     display.reveal(app).map_err(|error| error.to_string())?;
     display.focus(app);
     let observer = ObserverId::for_window(app);

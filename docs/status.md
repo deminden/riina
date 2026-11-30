@@ -331,8 +331,10 @@ Implementation does not imply every state or platform is verified.
   Playback decodes saved local file URLs before handing the path to the player.
   Saved folders use the same media discovery as File Open.
   Playback actions recheck selected sources off the interface thread and choose a
-  visible destination when the check finishes. Single-row opens honor the
-  saved window and resume settings. The context menu is reachable from the
+  visible destination when the check finishes. Double-click uses the saved
+  window and resume settings, and can open a new player for an already-open
+  file. Play uses the current player and Play in New Window opens the selection
+  as one playlist in a separate player. The context menu is reachable from the
   keyboard and from the entire outline. Right-clicking a media row adds it
   to the menu's targets. Right-clicking a group or empty space uses the current
   selection, with actions disabled when no rows qualify.
