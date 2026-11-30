@@ -531,10 +531,12 @@ incompatible catalog replaces. Stable playback leaves no timer running.
 The catalog distinguishes local file URLs in imported playlists from
 stream protocols. Changing the saved automatic-switch preference releases
 the manual override and checks the current catalog with a fresh deadline.
-The window owner retains a decoded video's pending size through the
-compact-to-main handoff. It restores the main frame before applying the
-saved resize policy. A replacement item clears the old request, and a
-subtitle-only canvas cannot supply the main player's natural dimensions.
+The Windows embedded video owner queues Music Mode geometry and native menu
+changes after the current UI read. Making those Win32 calls outside the
+property handler avoids reentering an active AccessKit tree read. The UI holds
+a decoded video's pending size until the window owner restores the main frame,
+then applies the saved resize policy. Opening a replacement item clears the old
+request. A subtitle-only canvas cannot supply the main player's natural dimensions.
 
 Each player publishes file and folder selections, paste, external drops and
 URL additions in submission order. Discovery runs off the UI thread. New

@@ -4,6 +4,7 @@ mod events;
 mod material_watch;
 mod menu_actions;
 mod menus;
+mod music_mode;
 mod placement;
 mod surfaces;
 mod visibility;
@@ -165,7 +166,7 @@ impl NativePlayer {
                     &startup_visibility_monitor,
                 );
                 placement.watch_initial_media(&host, &app, owner_center);
-                install_music_mode_window(&host, &app, &startup_menu_lifecycle);
+                music_mode::install(&host, &app, &startup_menu_lifecycle);
                 restore_recreated_chrome(&host, &app)?;
                 let welcome = (managed_ticket.is_none()
                     && (actions.opens_welcome()
@@ -306,80 +307,6 @@ impl NativePlayer {
         }
         let _ = self.host.hide();
     }
-}
-
-fn install_music_mode_window(
-    host: &NativeVideoHost,
-    app: &PlayerWindow,
-    menu: &Slot<super::menu_focus::MenuFocus>,
-) {
-    let resize_app = app.as_weak();
-    let resize_host = host.as_weak();
-    app.on_music_mode_resize_finished(move || {
-        if let (Some(app), Some(host)) = (resize_app.upgrade(), resize_host.upgrade()) {
-            crate::music_mode_layout::finish_resize(&app, host.window());
-        }
-    });
-    let saved_frame = Cell::new(None::<crate::music_mode_layout::MainWindowFrame>);
-    let music_host = host.as_weak();
-    let music_app = app.as_weak();
-    let music_menu = menu.clone();
-    app.on_music_mode_changed(move || {
-        let (Some(host), Some(app)) = (music_host.upgrade(), music_app.upgrade()) else {
-            return;
-        };
-        let window = host.window();
-        let active = app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode();
-        // Detaching the menu enlarges the client without resizing the frame.
-        // Remember the normal client before the menu changes its height.
-        let entering = (active && saved_frame.get().is_none())
-            .then(|| crate::music_mode_layout::MainWindowFrame::leave(window));
-        let leaving = !active && saved_frame.get().is_some();
-        if (entering.is_some() || leaving)
-            && let Some(menu) = music_menu.borrow().as_ref()
-            && let Err(error) = menu.set_visible(!active && !app.get_fullscreen())
-        {
-            if let Some(frame) = entering {
-                frame.restore_placement(window);
-            }
-            app.set_status(error.into());
-            return;
-        }
-        if active {
-            if let Some(frame) = entering {
-                saved_frame.set(Some(frame));
-            }
-            crate::music_mode_layout::apply_compact_size(
-                &app,
-                window,
-                Some(app.window()),
-                entering.is_some(),
-            );
-            align(window, &app);
-            return;
-        }
-        let Some(frame) = saved_frame.take() else {
-            return;
-        };
-        crate::music_mode_layout::restore_window_minimum(window);
-        let current = crate::music_mode_layout::client_size(window);
-        crate::window_aspect::resize_centered(
-            window,
-            riina_core::window_aspect::PixelSize {
-                width: current.width,
-                height: current.height,
-            },
-            riina_core::window_aspect::PixelSize {
-                width: frame.size.width,
-                height: frame.size.height,
-            },
-            Some(app.window()),
-        );
-        frame.restore_placement(window);
-        align(window, &app);
-    });
 }
 
 fn restore_recreated_chrome(

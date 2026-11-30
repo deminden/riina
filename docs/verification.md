@@ -9100,3 +9100,28 @@ A new volume gesture took effect. Returning to the main player dropped
 the remaining motion from that gesture with the same file playing.
 The paused round trip also held its position. The player closed normally.
 Physical Windows touchpads and native macOS interaction remain unverified.
+
+### Windows Music Mode frame restore (2026-11-30)
+
+The embedded player defers window sizing and native menu changes beyond the
+current Slint UI read. The headless regression holds a pending video size
+until the window owner confirms the main frame has been restored. It applies
+the resize once and drops a request canceled by a media change.
+
+The Windows workspace gate passed 1,258 Rust tests. The pinned Windows
+engine passed 91 native tests and was reused. The locked Windows build
+passed a private-desktop playback run with UI Automation queries and actions.
+The paused round trip preserved position. In 30 additional playing round
+trips, the compact frame reached its expected size, the original main client
+and native menu returned, and the same playlist entry stayed active. The
+player closed normally. Apple Silicon application and test targets passed
+strict cross-Clippy. Native macOS behavior remains unverified.
+
+The locked Linux x64 build passed an isolated native Wayland round trip
+after sizing the main window with Riina's Double Size shortcut. The
+accessible Return to player button restored the 640 × 360 client both
+paused and playing. The playing probe also checked interrupted finger
+seek and volume gestures. The player closed normally. A separate probe
+that sized the window through Sway showed 960 × 540 before the handoff
+and returned to 320 × 180. Compositor-initiated size restoration remains
+open.

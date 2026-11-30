@@ -1028,7 +1028,13 @@ fn paused_catalog_returns_to_video_and_replays_geometry_after_restoration() {
     assert!(events.borrow().is_empty());
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(301));
     assert!(!music.get_music_mode());
-    assert_eq!(events.take(), ["presentation", "resize"]);
+    assert_eq!(events.take(), ["presentation"]);
+    app.invoke_request_media_window_resize(true);
+    assert!(events.borrow().is_empty());
+    app.invoke_main_window_restored();
+    assert_eq!(events.take(), ["resize"]);
+    app.invoke_main_window_restored();
+    assert!(events.borrow().is_empty());
 
     mode.toggle_manually(&app);
     flush();
@@ -1039,6 +1045,8 @@ fn paused_catalog_returns_to_video_and_replays_geometry_after_restoration() {
     mode.toggle_manually(&app);
     flush();
     assert_eq!(events.take(), ["presentation"]);
+    app.invoke_main_window_restored();
+    assert!(events.borrow().is_empty());
 }
 
 #[test]

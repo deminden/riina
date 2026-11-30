@@ -17,7 +17,7 @@ const MIN_CATALOG_HEIGHT: f64 = 200.0;
 
 #[derive(Clone, Copy)]
 pub(crate) struct MainWindowFrame {
-    pub(crate) size: slint::PhysicalSize,
+    size: slint::PhysicalSize,
     position: slint::PhysicalPosition,
     maximized: bool,
 }
@@ -33,6 +33,26 @@ impl MainWindowFrame {
             position: window.position(),
             maximized,
         }
+    }
+
+    pub(crate) fn restore(self, window: &Window, overlay: Option<&Window>) {
+        window.with_winit_window(|native| {
+            native.set_min_inner_size(Some(LogicalSize::new(285.0, 120.0)));
+        });
+        let current = client_size(window);
+        window_aspect::resize_centered(
+            window,
+            PixelSize {
+                width: current.width,
+                height: current.height,
+            },
+            PixelSize {
+                width: self.size.width,
+                height: self.size.height,
+            },
+            overlay,
+        );
+        self.restore_placement(window);
     }
 
     pub(crate) fn restore_placement(self, window: &slint::Window) {
@@ -172,12 +192,6 @@ pub(crate) fn apply_compact_size(
         // A paused Wayland surface needs a frame to commit the new geometry.
         window.request_redraw();
     }
-}
-
-pub(crate) fn restore_window_minimum(window: &Window) {
-    window.with_winit_window(|native| {
-        native.set_min_inner_size(Some(LogicalSize::new(285.0, 120.0)));
-    });
 }
 
 fn artwork_height(aspect_ratio: f64) -> f64 {

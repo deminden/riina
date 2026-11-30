@@ -502,7 +502,7 @@ fn media_resize_applies(
     !music_mode && (initial || timing.applies_to(manually_opened))
 }
 
-fn defer_window_update(
+pub(crate) fn defer_window_update(
     app: &PlayerWindow,
     pending: &Rc<Cell<bool>>,
     action: impl FnOnce(PlayerWindow) + 'static,
