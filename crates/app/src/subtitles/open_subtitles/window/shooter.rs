@@ -1,12 +1,12 @@
 //! Shooter.cn returns content matches ready to attach to the requesting player.
-use super::{Player, Source, media::Media};
+use super::{Player, media::Media};
 use crate::{PlaybackStore, PlayerWindow, open_subtitles::save_download, shooter_subtitles};
 use riina_core::sync::lock;
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
-    path::Path,
+    path::{Path, PathBuf},
     rc::Rc,
     sync::{
         Arc,
@@ -45,11 +45,12 @@ impl Search {
     pub(super) fn start(
         &self,
         app: &PlayerWindow,
-        source: Source,
+        media: Media,
+        path: PathBuf,
         playback: &PlaybackStore,
         sender: &CommandSender,
     ) {
-        let Some(job) = self.begin(source.media) else {
+        let Some(job) = self.begin(media) else {
             return;
         };
         announce(app, "Searching Shooter.cn…");
@@ -62,7 +63,7 @@ impl Search {
             let current = || {
                 job.active.load(Ordering::Acquire) && job.media.is_observed(&lock(&owner.playback))
             };
-            let Some(result) = download_matches(&source.path, current) else {
+            let Some(result) = download_matches(&path, current) else {
                 job.active.store(false, Ordering::Release);
                 return;
             };

@@ -459,6 +459,9 @@ Implementation does not imply every state or platform is verified.
   tied to the requesting media. Canceling or replacing a search retires its
   pending replies. Shooter.cn attaches its content matches directly with the
   provider's subtitle format. OpenSubtitles and Assrt.net use a result chooser.
+  Manual stream searches use the observed title for OpenSubtitles and the
+  decoded filename for Assrt.net when available. Automatic built-in searches
+  run on local media.
   Save Downloaded Subtitle exports the selected cached
   subtitle under the provider's filename through an owned native dialog.
   The current player confirms the completed save even when optional

@@ -162,7 +162,7 @@ mod tests {
         };
         *search.context.borrow_mut() = Some(SearchContext {
             media: Media::capture(&app, &playback).unwrap(),
-            media_path: "episode.mkv".into(),
+            media_path: Some("episode.mkv".into()),
             languages: String::new(),
             provider: ChoiceProvider::OpenSubtitles,
         });

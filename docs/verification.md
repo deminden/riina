@@ -9444,3 +9444,23 @@ triggered the same feedback through automatic search after opening a
 All clips stayed paused, and the test processes closed normally. These runs
 reused the existing libmpv. A successful live match and download remain
 unverified, as does native macOS interaction.
+
+### Manual subtitle search for streams (2026-11-30)
+
+OpenSubtitles uses mpv's observed title for a manual stream search and
+Assrt.net uses the decoded filename stem when one is available. The chooser
+filters URL-derived titles and rejects a pasted stream address. OpenSubtitles
+adds the media hash and byte size when a local file supplies them. The timer
+uses the current playback entry and reserves automatic built-in searches for
+local media. [Pinned IINA stream search](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OpenSubSubtitle.swift#L309-L325)
+
+The Windows workspace gate, locked application builds on Windows and Linux,
+and strict Linux application Clippy passed. Tests verify query fields, media
+identity, safe fallbacks and local hash calculation. In a private Windows
+session, a loopback stream with a mock signature parameter stayed paused while
+OpenSubtitles prefilled its observed title, Assrt.net prefilled its decoded
+filename, and Shooter.cn requested a local file. Submitting the title showed
+the missing-credential feedback, and pasting the address produced the title
+validation message. The exact player closed normally and reused the existing
+libmpv. Authenticated provider responses and native macOS interaction remain
+unverified for stream queries.

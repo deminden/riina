@@ -1025,6 +1025,15 @@ result. The UI queues successful files as one attachment for the requesting
 media. OpenSubtitles, Assrt.net and plugin result lists keep their chooser
 paths. [Pinned IINA provider flow](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OnlineSubtitle.swift#L145-L157)
 
+For a manual stream lookup, the chooser captures the observed playlist entry
+and media generation. It takes a title from mpv for OpenSubtitles or a decoded
+filename stem for Assrt.net. A transport-derived fallback title is filtered
+before it reaches the editable search field. OpenSubtitles stream requests
+carry a title and the selected languages. Local requests can also include the
+file hash and size. Shooter.cn and automatic built-in lookup require a local
+path.
+[Pinned OpenSubtitles stream query](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OpenSubSubtitle.swift#L309-L325)
+
 ### Plugin input
 
 Player realms register normalized keys and video-surface mouse events. Each

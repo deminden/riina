@@ -121,35 +121,14 @@ struct DownloadResponse {
     file_name: String,
 }
 
-pub(crate) fn search(
+fn search(
     api_key: &str,
-    media_path: &Path,
+    media_path: Option<&Path>,
     title: &str,
     languages: &str,
 ) -> Result<Vec<ResultRow>, String> {
     let key = checked_api_key(api_key)?;
-    let title = title.trim();
-    if title.is_empty() {
-        return Err("Enter a title to search for subtitles.".into());
-    }
-    let languages = languages
-        .split(',')
-        .map(str::trim)
-        .filter(|language| !language.is_empty())
-        .collect::<Vec<_>>();
-    let mut url = Url::parse(&format!("{API_ROOT}subtitles"))
-        .map_err(|error| format!("Could not prepare subtitle search: {error}"))?;
-    {
-        let mut query = url.query_pairs_mut();
-        query.append_pair("query", title);
-        if !languages.is_empty() {
-            query.append_pair("languages", &languages.join(","));
-        }
-        if let Some((hash, size)) = movie_hash(media_path)? {
-            query.append_pair("moviehash", &hash);
-            query.append_pair("moviebytesize", &size.to_string());
-        }
-    }
+    let url = search_url(media_path, title, languages)?;
     let bytes = request(&agent(), &url, &key)?.body;
     let response: SearchResponse = serde_json::from_slice(&bytes)
         .map_err(|error| format!("OpenSubtitles returned invalid search data: {error}"))?;
@@ -177,11 +156,39 @@ pub(crate) fn search(
         .collect())
 }
 
+fn search_url(media_path: Option<&Path>, title: &str, languages: &str) -> Result<Url, String> {
+    let title = title.trim();
+    if title.is_empty() {
+        return Err("Enter a title to search for subtitles.".into());
+    }
+    let languages = languages
+        .split(',')
+        .map(str::trim)
+        .filter(|language| !language.is_empty())
+        .collect::<Vec<_>>();
+    let mut url = Url::parse(&format!("{API_ROOT}subtitles"))
+        .map_err(|error| format!("Could not prepare subtitle search: {error}"))?;
+    {
+        let mut query = url.query_pairs_mut();
+        query.append_pair("query", title);
+        if !languages.is_empty() {
+            query.append_pair("languages", &languages.join(","));
+        }
+        if let Some(path) = media_path
+            && let Some((hash, size)) = movie_hash(path)?
+        {
+            query.append_pair("moviehash", &hash);
+            query.append_pair("moviebytesize", &size.to_string());
+        }
+    }
+    Ok(url)
+}
+
 fn search_provider(
     provider: ChoiceProvider,
     opensubtitles_key: &str,
     assrt_token: &str,
-    media_path: &Path,
+    media_path: Option<&Path>,
     title: &str,
     languages: &str,
 ) -> Result<Vec<ResultRow>, String> {
@@ -359,9 +366,6 @@ fn checked_api_key(api_key: &str) -> Result<String, String> {
 }
 
 fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, String> {
-    if path.to_string_lossy().contains("://") {
-        return Ok(None);
-    }
     let mut file = match std::fs::File::open(path) {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -429,7 +433,37 @@ fn safe_file_name(name: &str) -> String {
 
 #[cfg(test)]
 mod provider_tests {
-    use super::{Provider, provider_from_index, provider_index, provider_name, safe_file_name};
+    use super::{
+        Provider, provider_from_index, provider_index, provider_name, safe_file_name, search_url,
+    };
+
+    #[test]
+    fn stream_search_sends_text_and_languages_while_local_search_adds_the_movie_hash() {
+        let stream = search_url(None, "Episode One", " eng, ,spa ").unwrap();
+        assert_eq!(
+            stream.query_pairs().into_owned().collect::<Vec<_>>(),
+            [
+                ("query".into(), "Episode One".into()),
+                ("languages".into(), "eng,spa".into()),
+            ]
+        );
+
+        let temporary = riina_test_support::TempDir::new("subtitle-query").unwrap();
+        let path = temporary.path().join("episode.mkv");
+        std::fs::File::create(&path)
+            .unwrap()
+            .set_len(131_072)
+            .unwrap();
+        let local = search_url(Some(&path), "Episode One", "").unwrap();
+        assert_eq!(
+            local.query_pairs().into_owned().collect::<Vec<_>>(),
+            [
+                ("query".into(), "Episode One".into()),
+                ("moviehash".into(), "0000000000020000".into()),
+                ("moviebytesize".into(), "131072".into()),
+            ]
+        );
+    }
 
     #[test]
     fn all_online_subtitle_providers_have_stable_selection_indices() {
