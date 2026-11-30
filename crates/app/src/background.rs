@@ -28,6 +28,13 @@ impl CancellableTask {
         let thread = spawn_named(name, move || work(stopped))?;
         Ok(Self(Some((stop, thread))))
     }
+
+    #[cfg(target_os = "linux")]
+    pub(crate) fn is_finished(&self) -> bool {
+        self.0
+            .as_ref()
+            .is_none_or(|(_, thread)| thread.is_finished())
+    }
 }
 
 impl Drop for CancellableTask {

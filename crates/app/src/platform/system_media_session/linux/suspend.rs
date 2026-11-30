@@ -1,11 +1,10 @@
 //! Follow logind suspend notifications independently of the desktop media endpoint.
+use crate::background::CancellableTask;
 use futures_util::StreamExt;
-use tokio::sync::oneshot;
 use zbus::{Connection, Proxy};
 
-pub(super) fn start(deliver: impl Fn() + Send + 'static) -> std::io::Result<oneshot::Sender<()>> {
-    let (stop, stopped) = oneshot::channel();
-    crate::background::spawn_named("riina-logind", move || {
+pub(super) fn start(deliver: impl Fn() + Send + 'static) -> std::io::Result<CancellableTask> {
+    CancellableTask::spawn("riina-logind", move |stop| {
         let result = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
@@ -13,7 +12,8 @@ pub(super) fn start(deliver: impl Fn() + Send + 'static) -> std::io::Result<ones
             .and_then(|runtime| {
                 runtime.block_on(async {
                     tokio::select! {
-                        _ = stopped => Ok(()),
+                        biased;
+                        _ = stop => Ok(()),
                         result = observe(deliver) => result.map_err(|error| error.to_string()),
                     }
                 })
@@ -25,8 +25,7 @@ pub(super) fn start(deliver: impl Fn() + Send + 'static) -> std::io::Result<ones
                 format_args!("Could not observe Linux sleep notifications: {error}"),
             );
         }
-    })?;
-    Ok(stop)
+    })
 }
 
 async fn observe(deliver: impl Fn()) -> zbus::Result<()> {

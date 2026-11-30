@@ -652,6 +652,10 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 - **Linux accessibility shutdown:** the application owns one reduced-motion
   watcher. Shutdown cancels its pending portal work and joins the watcher before
   reporting remaining tasks.
+- **Linux media session shutdown:** the shared playback session cancels and joins
+  the media-controls and sleep-monitoring workers when it closes. Closing all
+  playback windows also removes the desktop media-controls entry while Welcome
+  remains open.
 - **Timeline dragging:** the main player and Music Mode pause playing media
   while the playhead is held, hide the hover preview, and restore the prior
   pause state on release. A–B marker drags leave playback running. Motion

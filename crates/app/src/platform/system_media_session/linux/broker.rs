@@ -6,6 +6,7 @@ use super::{
     projection::{Snapshot, Status, text},
     track_list::{self, NO_TRACK, TRACK_LIST, TrackListInterface},
 };
+use crate::background::CancellableTask;
 use riina_core::sync::lock;
 use std::{
     collections::HashMap,
@@ -20,22 +21,25 @@ pub(super) fn start(
     id: u64,
     mut snapshots: watch::Receiver<Snapshot>,
     deliver: impl Fn(Request) + Send + 'static,
-) -> std::io::Result<()> {
-    crate::background::spawn_named("riina-mpris", move || {
+) -> std::io::Result<CancellableTask> {
+    CancellableTask::spawn("riina-mpris", move |stop| {
         let result = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
             .map_err(|error| error.to_string())
             .and_then(|runtime| {
-                runtime
-                    .block_on(serve(id, &mut snapshots, deliver))
-                    .map_err(|error| error.to_string())
+                runtime.block_on(async {
+                    tokio::select! {
+                        biased;
+                        _ = stop => Ok(()),
+                        result = serve(id, &mut snapshots, deliver) => result.map_err(|error| error.to_string()),
+                    }
+                })
             });
         if let Err(error) = result {
             crate::diagnostics::warn!("Could not publish Linux system media controls: {error}");
         }
     })
-    .map(|_| ())
 }
 
 async fn serve(

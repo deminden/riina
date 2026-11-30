@@ -10234,3 +10234,25 @@ This exercised portal lifecycle with a controlled service.
 The Windows workspace gate, Windows activation listener reclamation
 test and all 95 native engine tests passed. The locked Linux build and
 strict Linux and Apple Silicon application checks passed.
+
+### Linux desktop media and sleep worker shutdown (2026-11-30)
+
+The shared Linux playback owner now retains the media-controls and logind
+worker handles. Releasing that owner cancels outstanding bus work and joins
+both threads. The playback window can unpublish its media-controls name
+while the application stays open at Welcome.
+
+Three private X11 sessions used the existing engine. A private logind service
+paused playback when Pause on Sleep was enabled and left it running when
+disabled. The wake signal preserved the paused state. The third session closed
+while a private system-bus peer held the authentication request open. In
+all three, closing playback removed the MPRIS name before Welcome closed,
+and closing Welcome ended the process without a running-worker warning.
+
+The Wayland session exercised native MPRIS queue signals, ordered metadata,
+duplicate track IDs, insert and play, OpenUri over loopback HTTP, GoTo,
+removal and shuffle. MPRIS Quit closed the exact player process. The bus
+name was absent afterward and neither worker was listed at exit. Windows
+workspace checks, the locked Linux build and strict Linux Clippy passed.
+Physical Linux suspend and other desktop environments remain unverified
+in this batch.

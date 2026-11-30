@@ -7,7 +7,7 @@ mod suspend;
 mod track_list;
 
 use super::{CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow, pause_for_suspend};
-use crate::platform::inactive_playback;
+use crate::{background::CancellableTask, platform::inactive_playback};
 use interface::{Operation, Request};
 use projection::Snapshot;
 use riina_core::sync::lock;
@@ -19,7 +19,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
     time::Duration,
 };
-use tokio::sync::{oneshot, watch};
+use tokio::sync::watch;
 
 thread_local! {
     static APPLICATION: RefCell<RcWeak<Application>> = const { RefCell::new(RcWeak::new()) };
@@ -48,7 +48,8 @@ struct Application {
     last_focused: Cell<Option<u64>>,
     snapshots: watch::Sender<Snapshot>,
     receiver: RefCell<Option<watch::Receiver<Snapshot>>>,
-    suspend: RefCell<Option<oneshot::Sender<()>>>,
+    broker: RefCell<Option<CancellableTask>>,
+    suspend: RefCell<Option<CancellableTask>>,
     timer: Timer,
 }
 
@@ -66,6 +67,7 @@ impl Application {
                 last_focused: Cell::new(None),
                 snapshots,
                 receiver: RefCell::new(Some(receiver)),
+                broker: RefCell::default(),
                 suspend: RefCell::default(),
                 timer: Timer::default(),
             });
@@ -131,7 +133,7 @@ impl Application {
             return;
         };
         let id = self.id;
-        if let Err(error) = broker::start(id, receiver, move |request| {
+        match broker::start(id, receiver, move |request| {
             let _ = slint::invoke_from_event_loop(move || {
                 APPLICATION.with(|current| {
                     let owner = current.borrow().upgrade().filter(|owner| owner.id == id);
@@ -141,13 +143,19 @@ impl Application {
                 });
             });
         }) {
-            crate::diagnostics::warn!("Could not start Linux system media controls: {error}");
+            Ok(worker) => *self.broker.borrow_mut() = Some(worker),
+            Err(error) => {
+                crate::diagnostics::warn!("Could not start Linux system media controls: {error}");
+            }
         }
     }
 
     fn start_suspend_observer(&self) {
         let mut observer = self.suspend.borrow_mut();
-        if observer.as_ref().is_some_and(|stop| !stop.is_closed()) {
+        if observer
+            .as_ref()
+            .is_some_and(|worker| !worker.is_finished())
+        {
             return;
         }
         let id = self.id;
@@ -159,7 +167,7 @@ impl Application {
                 }
             });
         }) {
-            Ok(stop) => *observer = Some(stop),
+            Ok(worker) => *observer = Some(worker),
             Err(error) => {
                 crate::diagnostics::warn!("Could not start the Linux sleep observer: {error}")
             }
