@@ -9369,3 +9369,24 @@ anchor. A held clipboard paste let the range change before the folder scan
 returned. Releasing the scan preserved selection on the surviving entries.
 The next Shift+Home included the two new rows. The original file and paused
 position stayed the same, and the player exited normally.
+
+### Large playlist edits during focus and drag (2026-11-30)
+
+Ordered structural edits now publish one complete playlist model update.
+The visible row instances stay keyed by native entry ID. An insertion can move
+the focused or dragged row to a different index, and deleting the dragged
+entry cancels its gesture.
+
+The Windows workspace gate passed. In headless tests, the sidebar and Music
+Mode each held a pointer grab through a 4,096-row insertion ahead of the
+grabbed row in a 2,048-row playlist. The release acted on the original row. Return
+then activated the same focused entry. Both views kept fewer than 40 row
+controls in their item trees and retired drag state after the source was
+removed.
+
+The locked Linux build and strict application Clippy passed. In an isolated
+Wayland session, a clipboard folder paste inserted 4,098 files ahead of the
+focused entry. The native queue kept every file in order, the original video
+stayed paused at the same position, and Return opened the originally focused
+entry. The player exited normally after a compositor window-close request.
+An earlier run ignored a desktop Quit request just after the file changed.

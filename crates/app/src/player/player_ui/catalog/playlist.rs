@@ -120,7 +120,16 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
                 current.set_row_data(index, new);
             }
         }
-    } else if update_playlist_structure(&current, &rows) {
+    } else if let Some(model) = current.as_any().downcast_ref::<VecModel<CatalogRow>>()
+        && keeps_surviving_order(&current, &rows)
+    {
+        let dragged = interaction.get_playlist_drag_token();
+        if !dragged.is_empty() && !rows.iter().any(|row| row.token == dragged) {
+            interaction.invoke_cancel_playlist_drag();
+        }
+        // Publish one complete snapshot. Visible slots reconcile by ID, so
+        // this preserves the row instance that holds focus or the pointer.
+        model.set_vec(rows);
         catalog.set_playlist_revision(catalog.get_playlist_revision().wrapping_add(1));
     } else {
         let focused = interaction.get_focused_playlist_token();
@@ -144,10 +153,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
     refresh_duration_summary(app);
 }
 
-fn update_playlist_structure(current: &ModelRc<CatalogRow>, rows: &[CatalogRow]) -> bool {
-    let Some(model) = current.as_any().downcast_ref::<VecModel<CatalogRow>>() else {
-        return false;
-    };
+fn keeps_surviving_order(current: &ModelRc<CatalogRow>, rows: &[CatalogRow]) -> bool {
     let old_tokens = current.iter().map(|row| row.token).collect::<Vec<_>>();
     let old_ids = old_tokens.iter().collect::<HashSet<_>>();
     let new_ids = rows.iter().map(|row| &row.token).collect::<HashSet<_>>();
@@ -156,24 +162,7 @@ fn update_playlist_structure(current: &ModelRc<CatalogRow>, rows: &[CatalogRow])
         .iter()
         .map(|row| &row.token)
         .filter(|token| old_ids.contains(*token));
-    if !retained_old.eq(retained_new) {
-        return false;
-    }
-    // Keep the repeater instances of surviving rows alive, including the row
-    // that owns keyboard focus during Paste and folder discovery.
-    for (index, token) in old_tokens.iter().enumerate().rev() {
-        if !new_ids.contains(token) {
-            model.remove(index);
-        }
-    }
-    for (index, row) in rows.iter().enumerate() {
-        if !old_ids.contains(&row.token) {
-            model.insert(index, row.clone());
-        } else if model.row_data(index).is_some_and(|old| old != *row) {
-            model.set_row_data(index, row.clone());
-        }
-    }
-    true
+    retained_old.eq(retained_new)
 }
 
 fn resume_fraction(position: Option<f64>, duration: Option<f64>) -> f32 {
@@ -441,6 +430,14 @@ mod metadata_tests {
         press(Key::DownArrow.into());
         assert_eq!(interaction.get_focused_playlist_token(), "2");
 
+        exercise_bulk_insert(&app, &mut state, label);
+        assert!(slots().row_count() < 40);
+        press(Key::Return.into());
+        assert_eq!(
+            selected.take(),
+            Some((CatalogSelection::Playlist, "2".into()))
+        );
+
         Arc::make_mut(&mut state.playlist).rotate_left(2);
         update(&app, &state, &MetadataSnapshot::default());
         flush();
@@ -451,6 +448,80 @@ mod metadata_tests {
         );
         assert!(slots().row_count() < 40);
         Ok(())
+    }
+
+    fn exercise_bulk_insert(app: &PlayerWindow, state: &mut Playback, label: &str) {
+        use i_slint_backend_testing::ElementHandle;
+        use riina_ui::PlayerSidebarActions;
+        use slint::{
+            LogicalPosition,
+            platform::{PointerEventButton, WindowEvent},
+        };
+        use std::cell::RefCell;
+
+        let catalog = app.global::<riina_ui::PlayerCatalogState>();
+        let current = catalog.get_playlist();
+        let source = current.clone();
+        let actions = app.global::<PlayerSidebarActions>();
+        actions.on_select_playlist_row(move |index, _, _| {
+            let row = source.row_data(usize::try_from(index).unwrap()).unwrap();
+            ModelRc::new(VecModel::from(vec![row.token]))
+        });
+        let drop_tokens = Rc::new(RefCell::new(None));
+        let observed = drop_tokens.clone();
+        actions.on_reorder_playlist(move |tokens, _| {
+            observed.replace(Some(tokens.iter().collect::<Vec<_>>()));
+        });
+        let row = ElementHandle::find_by_accessible_label(app, label)
+            .next()
+            .unwrap();
+        let origin = row.absolute_position();
+        let start = LogicalPosition::new(origin.x + 32.0, origin.y + 10.0);
+        let end = LogicalPosition::new(start.x, start.y + 16.0);
+        let pointer = |event| app.window().dispatch_event(event);
+        let flush = slint::platform::update_timers_and_animations;
+        pointer(WindowEvent::PointerPressed {
+            position: start,
+            button: PointerEventButton::Left,
+        });
+        pointer(WindowEvent::PointerMoved { position: end });
+        flush();
+        let interaction = app.global::<PlaylistInteraction>();
+        assert!(interaction.get_playlist_drag_active());
+        assert_eq!(interaction.get_playlist_drag_token(), "2");
+
+        Arc::make_mut(&mut state.playlist).splice(
+            1..1,
+            (2049..=6144).map(|id| riina_core::PlaylistEntry {
+                id,
+                filename: format!("Inserted {id}.mkv"),
+                title: None,
+                current: false,
+                playing: false,
+            }),
+        );
+        update(app, state, &MetadataSnapshot::default());
+        flush();
+        assert!(catalog.get_playlist() == current);
+        assert_eq!(current.row_count(), 6144);
+        assert_eq!(current.row_data(4097).unwrap().token, "2");
+        assert!(interaction.get_playlist_drag_active());
+        assert_eq!(interaction.get_focused_playlist_token(), "2");
+
+        pointer(WindowEvent::PointerReleased {
+            position: end,
+            button: PointerEventButton::Left,
+        });
+        flush();
+        assert_eq!(drop_tokens.take(), Some(vec![SharedString::from("2")]));
+        assert!(!interaction.get_playlist_drag_active());
+
+        interaction.set_playlist_drag_token("3".into());
+        interaction.set_playlist_drag_active(true);
+        Arc::make_mut(&mut state.playlist).retain(|entry| entry.id != 3);
+        update(app, state, &MetadataSnapshot::default());
+        assert!(!interaction.get_playlist_drag_active());
+        assert!(interaction.get_playlist_drag_token().is_empty());
     }
 
     #[test]

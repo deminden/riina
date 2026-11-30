@@ -239,6 +239,9 @@ Implementation does not imply every state or platform is verified.
   The sidebar and Music Mode build controls for the visible portion of a long
   playlist. Keyboard navigation can reach any entry, and dragging retains the
   source row while edge scrolling moves it out of view.
+  Insertions and removals publish a complete row snapshot when the surviving
+  entries keep their relative order. Focus and pointer capture stay with their
+  surviving rows. Removing the dragged row cancels its gesture.
   An open row menu keeps its actions when other entries move or arrive and
   its selected entries still match.
   Holding an activation key sends a single action. Shift+F10 opens the focused row's
