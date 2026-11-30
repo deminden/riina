@@ -33,6 +33,11 @@ Implementation does not imply every state or platform is verified.
   Rapid repeat clicks and menu actions advance from the engine's current
   mode. Finite counts and forced playlist repeat affect the next action
   just as they affect the displayed mode.
+  Previous Media at the first entry seeks exactly to the beginning. At the
+  last entry, Next Media follows mpv's repeat rules and stays quiet when
+  there is no next item. The first-entry seek preserves pause. Other steps
+  pause before attempting to change files. While Crop or Delogo is active,
+  relative navigation leaves the current clip in place.
   Command-line shuffle applies to the initial queue. Opening a saved playlist
   with that option shuffles its expanded entries before the first one plays.
   Turning Shuffle off restores their file order, and repeat keeps the order

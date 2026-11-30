@@ -33,6 +33,25 @@ impl PluginEffects {
             PluginHostMessage::Log(text) | PluginHostMessage::Status(text) => {
                 app.set_status(text.into());
             }
+            PluginHostMessage::PlayerCommand(
+                command @ (Command::PlaylistNext
+                | Command::PlaylistPrevious
+                | Command::SelectPlaylistId(_)),
+            ) => {
+                if crate::player::surface::is_parked(app) {
+                    return;
+                }
+                let sender = lock(&self.commands).clone();
+                if let Some(sender) = sender
+                    && let Err(error) =
+                        crate::player::playlist_edits::navigate(app, &sender, command)
+                {
+                    crate::diagnostics::report(
+                        app,
+                        format!("Plugin playlist navigation failed: {error}"),
+                    );
+                }
+            }
             PluginHostMessage::PlayerCommand(command) => {
                 if crate::player::surface::is_parked(app)
                     && (command.replaces_media() || matches!(command, Command::AppendFiles(_)))

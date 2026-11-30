@@ -389,7 +389,7 @@ impl Command {
                 vec![set("pause", "yes"), self.mpv_args()?]
             }
             Self::PlaylistPrevious if state.playlist.first().is_some_and(|entry| entry.current) => {
-                vec![cmd(["seek", "0", "absolute"])]
+                vec![cmd(["seek", "0", "absolute+exact"])]
             }
             Self::PlaylistNext | Self::PlaylistPrevious => {
                 resume_on_load = Some(LoadResume::FollowPreference);

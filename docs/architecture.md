@@ -327,6 +327,9 @@ A failed preparation or a capture timeout releases the following requests.
 Clear cancels unsent additions and delivers earlier changes before clearing the
 native queue. Opening replacement media or closing the player retires pending
 navigation and its capture callback.
+The plugin playlist API uses this navigation queue too. Relative steps check the
+editor state again before leaving the current clip. The worker logs rejected
+relative navigation for diagnostics and retains the native result for clients.
 When an operation needs positions after a playlist change, the worker waits for
 the command replies and reads the native queue before planning that operation.
 Wake notifications still reach the worker while incoming commands retain their

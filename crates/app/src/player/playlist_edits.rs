@@ -3,6 +3,7 @@ use super::player_ui::{NavigationCapture, ObserverId};
 use crate::{PlayerWindow, background, diagnostics, file_selection};
 use riina_core::Command;
 use riina_mpv::CommandSender;
+use riina_ui::PlayerCropState;
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
@@ -174,7 +175,15 @@ pub(super) fn navigate(
     sender: &CommandSender,
     command: Command,
 ) -> Result<(), String> {
+    if navigation_blocked(app, &command) {
+        return Ok(());
+    }
     submit(app, sender, Edit::Navigate(command))
+}
+
+fn navigation_blocked(app: &PlayerWindow, command: &Command) -> bool {
+    matches!(command, Command::PlaylistNext | Command::PlaylistPrevious)
+        && app.global::<PlayerCropState>().get_crop_editing()
 }
 
 fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), String> {
@@ -276,6 +285,7 @@ fn drain(app: &PlayerWindow, sender: &CommandSender, queue: &Rc<RefCell<Queue>>)
         let Some(next) = next else { return };
         let capture = queue.borrow().capture.clone();
         match (next, capture) {
+            (Ok(Edit::Navigate(command)), _) if navigation_blocked(app, &command) => {}
             (Ok(Edit::Navigate(command)), Some(capture)) => {
                 queue.borrow_mut().capturing = true;
                 let weak_queue = Rc::downgrade(queue);
@@ -317,7 +327,9 @@ fn finish_navigation(
         batch
     };
     for command in batch {
-        publish(app, sender, Ok(Edit::Navigate(command)));
+        if !navigation_blocked(app, &command) {
+            publish(app, sender, Ok(Edit::Navigate(command)));
+        }
     }
     drain(app, sender, queue);
 }

@@ -2,7 +2,9 @@ use super::*;
 use crate::{media_open, player_ui::glue_tests::Harness, ui_dialogs};
 use riina_core::{FrameSlot, Playback, playlist::PlaylistSort};
 use riina_test_support::TempDir;
-use riina_ui::{PlayerCatalogState, PlayerDialogState, PlayerMenuActions, PlayerSidebarActions};
+use riina_ui::{
+    PlayerCatalogState, PlayerCropState, PlayerDialogState, PlayerMenuActions, PlayerSidebarActions,
+};
 use std::time::{Duration, Instant};
 
 #[test]
@@ -216,6 +218,53 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     assert_eq!(
         player.engine.commands.try_iter().collect::<Vec<_>>(),
         [Command::PlaylistNext, Command::ClearPlaylist]
+    );
+
+    // Starting the editor while the navigation waits for its frame keeps the
+    // edit on the current file. Additional relative requests stay with it.
+    app.window().set_size(slint::LogicalSize::new(800.0, 520.0));
+    let source = Playback {
+        generation: 1,
+        phase: riina_core::Phase::Paused,
+        paused: true,
+        seekable: true,
+        video: Some(serde_json::from_value(serde_json::json!({
+            "w": 320, "h": 180, "dw": 320, "dh": 180, "rotate": 0
+        }))?),
+        video_filters: Some(Vec::new()),
+        ..Default::default()
+    };
+    player.publish(source.clone())?;
+    player.engine.commands.try_iter().for_each(drop);
+    menu.invoke_playlist_next();
+    player.expect(Command::CaptureTransitionFrame);
+    let crop = app.global::<PlayerCropState>();
+    app.invoke_begin_custom_crop();
+    assert!(crop.get_crop_editing());
+    assert!(matches!(
+        player.engine.commands.try_recv()?,
+        Command::EnterCrop(_)
+    ));
+    menu.invoke_playlist_previous();
+    player.publish(Playback {
+        transition_frame: outgoing_frame().transition_frame,
+        ..source
+    })?;
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
+    assert!(crop.get_crop_editing());
+    let from_editor = player.engine.commands.try_iter().collect::<Vec<_>>();
+    assert!(
+        from_editor
+            .iter()
+            .all(|command| matches!(command, Command::VideoViewport(_))),
+        "{from_editor:?}"
+    );
+    crop.invoke_finish_custom_crop(false);
+    let after_editor: Vec<_> = player.engine.commands.try_iter().collect();
+    assert!(
+        after_editor
+            .iter()
+            .any(|command| matches!(command, Command::ExitCrop { .. }))
     );
 
     menu.invoke_playlist_next();

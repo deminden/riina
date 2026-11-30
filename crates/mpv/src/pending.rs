@@ -16,7 +16,7 @@ pub(super) enum ReplyKind {
     RememberAdjustedVolume,
     SpeedWrite { from_arrow: bool },
     PlaylistEdit { batch: u64, lead: bool },
-    ChapterAdjustment,
+    QuietNavigation,
     ChapterSelection { index: usize, start: f64 },
     FilterEdit(FilterChange),
     AudioEqualizer(u64),
@@ -65,7 +65,12 @@ impl ReplyKind {
             Command::AdjustVolume { .. } if native_command == Some("add") => {
                 Self::RememberAdjustedVolume
             }
-            Command::AdjustChapter(_) => Self::ChapterAdjustment,
+            Command::AdjustChapter(_) => Self::QuietNavigation,
+            Command::PlaylistNext | Command::PlaylistPrevious
+                if matches!(native_command, Some("playlist-next" | "playlist-prev")) =>
+            {
+                Self::QuietNavigation
+            }
             Command::ActivateChapter {
                 index,
                 start,

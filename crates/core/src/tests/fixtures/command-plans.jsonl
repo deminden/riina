@@ -79,7 +79,7 @@
 {"command":"NetworkOnlineVideos","mpv":[["set","ytdl","yes"],["set","ytdl-raw-options",""]],"resume_on_load":false}
 {"command":"VideoEqualizer","mpv":[["set","brightness","12"]],"resume_on_load":false}
 {"command":"PlaylistNext","mpv":[["set","pause","yes"],["playlist-next","weak"]],"resume_on_load":true}
-{"command":"PlaylistPrevious","mpv":[["seek","0","absolute"]],"resume_on_load":false}
+{"command":"PlaylistPrevious","mpv":[["seek","0","absolute+exact"]],"resume_on_load":false}
 {"command":"TogglePlaylistShuffle","mpv":[["playlist-shuffle"]],"resume_on_load":false}
 {"command":"SetPlaylistShuffle","mpv":[["playlist-shuffle"]],"resume_on_load":false}
 {"command":"SortPlaylist","mpv":[["playlist-move","1","0"]],"resume_on_load":false}

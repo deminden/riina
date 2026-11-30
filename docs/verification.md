@@ -9248,3 +9248,26 @@ then Sort left the original clip paused while the scan was held. Releasing the
 scan opened the first new clip and sorted the playlist around it. The player
 closed normally. Apple Silicon application and test targets passed strict
 cross-Clippy. Native macOS interaction remains unverified.
+
+### Manual playlist boundaries and active crop editing (2026-11-30)
+
+The pinned-engine regression verifies an exact rewind at the first entry while
+paused. With repeat off, Next on a playing final entry pauses that same entry.
+The native request returns its error to the caller without a playback notice.
+Enabling playlist repeat lets the same Next command wrap to the first entry.
+The app integration test starts Crop while a Next request waits for its frame,
+then sends Previous. Neither relative request reaches the playback engine.
+
+The locked Linux build verified the first and last entry behavior on native
+Wayland using Ctrl+Left and Ctrl+Right with the video surface focused. Playback
+remained paused after rewinding, stayed on the last clip at the boundary, and
+wrapped to the first clip after repeat was enabled. The player closed normally.
+
+The Windows workspace gate, locked application build and 94 tests against the
+pinned engine passed. In a private Windows session, an installed playlist plugin
+requested Next while Crop was active. The current paused file stayed in the
+editor. The same plugin command opened the next file after Crop closed. Native
+menu actions also passed the first-entry rewind and both repeat settings at the
+last entry. The player closed normally.
+Apple Silicon application and test targets passed strict cross-Clippy.
+Native macOS interaction remains unverified.

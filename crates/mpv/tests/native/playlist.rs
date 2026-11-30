@@ -614,6 +614,85 @@ fn playlist_end_finalization_ignores_an_older_file_and_clears_the_exhausted_queu
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; checks playback at both playlist boundaries"]
+fn manual_playlist_steps_follow_first_and_last_entry_rules() {
+    use riina_core::LoopMode;
+
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let paths = ["catalog.mkv", "moving-square.avi"].map(|name| {
+        root.join("tests/fixtures")
+            .join(name)
+            .to_string_lossy()
+            .into_owned()
+    });
+    harness.send(Command::SetPauseWhenOpen(true)).unwrap();
+    harness.send(Command::OpenPlaylist(paths.into())).unwrap();
+    let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 2);
+    let first = opened.playlist[0].id;
+    let last = opened.playlist[1].id;
+
+    harness
+        .send(Command::SetLoopMode(LoopMode::Playlist))
+        .unwrap();
+    harness.wait(|state| state.loop_mode() == LoopMode::Playlist);
+    harness
+        .send(Command::Seek {
+            seconds: 1.0,
+            absolute: true,
+        })
+        .unwrap();
+    let offset = harness.wait(|state| {
+        state.completed_seeks > opened.completed_seeks
+            && state
+                .position
+                .is_some_and(|position| (0.9..1.1).contains(&position))
+    });
+    harness.send(Command::PlaylistPrevious).unwrap();
+    let rewound = harness.wait(|state| {
+        state.completed_seeks > offset.completed_seeks
+            && state.position.is_some_and(|time| time < 0.1)
+    });
+    assert_eq!(rewound.generation, opened.generation);
+    assert_eq!(rewound.active_playlist_entry, Some(first));
+    assert!(rewound.paused);
+
+    harness.send(Command::SetLoopMode(LoopMode::Off)).unwrap();
+    harness.wait(|state| state.loop_mode() == LoopMode::Off);
+    harness.send(Command::PlaylistNext).unwrap();
+    let at_end = harness
+        .wait(|state| state.phase == Phase::Paused && state.active_playlist_entry == Some(last));
+    harness.send(Command::SetPaused(false)).unwrap();
+    harness.wait(|state| {
+        state.phase == Phase::Playing && state.position.is_some_and(|time| time > 0.2)
+    });
+
+    let reply = harness.player.command_sender().run_plugin_command(
+        Command::PlaylistNext,
+        Instant::now() + Duration::from_secs(3),
+    );
+    assert!(
+        matches!(reply, Err(riina_mpv::EngineError::Native { .. })),
+        "{reply:?}"
+    );
+    harness.send(Command::SubtitleDelay(0.25)).unwrap();
+    let settled = harness.wait(|state| state.paused && (state.subtitle_delay - 0.25).abs() < 0.001);
+    assert_eq!(settled.generation, at_end.generation);
+    assert_eq!(settled.active_playlist_entry, Some(last));
+    assert_eq!(settled.error(), None);
+
+    harness
+        .send(Command::SetLoopMode(LoopMode::Playlist))
+        .unwrap();
+    harness.wait(|state| state.loop_mode() == LoopMode::Playlist);
+    harness.send(Command::PlaylistNext).unwrap();
+    let wrapped = harness
+        .wait(|state| state.phase == Phase::Paused && state.active_playlist_entry == Some(first));
+    assert!(wrapped.generation > at_end.generation);
+    assert_eq!(wrapped.error(), None);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies playlist continuation and a failed final open"]
 fn failed_playlist_opens_skip_to_playable_media_and_finalize_only_when_idle() {
     let root = fixture_root();
