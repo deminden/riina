@@ -279,31 +279,17 @@ fn install_file_open(
     let open_host = open_host.clone();
     let open = move |purpose| {
         if let Some(app) = weak.upgrade() {
-            let welcome_is_visible = file_welcome
-                .as_ref()
-                .and_then(slint::Weak::upgrade)
-                .is_some_and(|welcome| welcome.window().is_visible());
-            if welcome_is_visible {
-                // Merely opening the picker must preserve an unused session.
-                if app.get_media_request_generation() != 0 {
-                    media_open::invalidate(&app);
-                }
-                platform::set_native_video_host_visible(open_host.as_ref(), true);
-                if let Err(error) = platform::show_window(&app) {
-                    app.set_status(error.to_string().into());
-                    return;
-                }
-                if let Some(welcome) = file_welcome.as_ref().and_then(slint::Weak::upgrade) {
-                    // Continue releasing session resources if the window is closing.
-                    let _ = welcome.hide();
-                }
-            }
+            let welcome = file_welcome.clone().filter(|window| {
+                window
+                    .upgrade()
+                    .is_some_and(|welcome| welcome.window().is_visible())
+            });
             ui_dialogs::open(
                 &app,
                 open_host.clone(),
                 purpose,
                 open_player.clone(),
-                welcome_is_visible.then(|| file_welcome.clone()).flatten(),
+                welcome,
             );
         }
     };

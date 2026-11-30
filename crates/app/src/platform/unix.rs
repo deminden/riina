@@ -25,7 +25,7 @@ pub(crate) mod services;
 pub(super) mod text_recognition;
 #[cfg(target_os = "linux")]
 pub(crate) mod visibility;
-pub(crate) use dialogs::{open as open_dialog, save_file_dialog, select_files};
+pub(crate) use dialogs::{save_file_dialog, select_files};
 
 // Unix currently uses the shared GL renderer. A real presentation value keeps
 // shared setup closures reachable to rustc while reserving native window APIs

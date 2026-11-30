@@ -338,7 +338,7 @@ pub(in crate::player) mod tests {
             ui_dialogs::Purpose::Playlist,
             ui_dialogs::Purpose::PlaylistFolders,
         ] {
-            ui_dialogs::dispatch_selection(app, purpose, vec![url.into()], commands.clone())?;
+            ui_dialogs::dispatch_selection(app, purpose, vec![url.into()], commands.clone(), None)?;
         }
         assert_eq!(app.get_media_request_generation(), media_generation);
         let retired = edits.borrow().retired.clone();

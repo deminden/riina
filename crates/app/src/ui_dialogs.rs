@@ -1,6 +1,15 @@
 //! Dialog intent is shared; each backend owns native presentation and modality.
-use crate::{NativeVideoHost, PlayerWindow, WelcomeWindow, media_open};
-use std::path::{Path, PathBuf};
+use crate::{
+    NativeVideoHost, PlayerWindow, WelcomeWindow, media_open, player::surface::PlayerDisplay,
+};
+use slint::{
+    ComponentHandle,
+    winit_030::{WinitWindowAccessor, winit::window::Window},
+};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 mod tracks;
 pub(crate) use tracks::TrackFile;
@@ -20,7 +29,49 @@ pub(crate) fn open(
     sender: riina_mpv::CommandSender,
     welcome: Option<slint::Weak<WelcomeWindow>>,
 ) {
-    crate::platform::open_dialog(app, host, purpose, sender, welcome);
+    let picker = purpose.picker();
+    let display = welcome.as_ref().map(|welcome| PlayerDisplay {
+        welcome: Some(welcome.clone()),
+        host: host.clone(),
+    });
+    crate::platform::select_files(app, host, welcome, picker, move |app, result| {
+        if !app.get_player_manager_ready() {
+            return;
+        }
+        let media = matches!(purpose, Purpose::Media | Purpose::MediaAlternative);
+        let result = match result {
+            Ok(Some(paths)) => dispatch_selection(app, purpose, paths, sender, display),
+            Ok(None) => return,
+            Err(error) => Err(error),
+        };
+        if let Err(error) = result {
+            if media {
+                app.invoke_file_selection_failed(
+                    riina_ui::FileSelectionError::Failed,
+                    error.into(),
+                );
+            } else {
+                app.set_status(error.into());
+            }
+        }
+    });
+}
+
+pub(crate) async fn picker_window(
+    app: &PlayerWindow,
+    welcome: Option<&slint::Weak<WelcomeWindow>>,
+) -> Result<Arc<Window>, String> {
+    let result = if let Some(welcome) = welcome {
+        welcome
+            .upgrade()
+            .ok_or("The Welcome window was closed")?
+            .window()
+            .winit_window()
+            .await
+    } else {
+        app.window().winit_window().await
+    };
+    result.map_err(|error| error.to_string())
 }
 
 pub(crate) enum Purpose {
@@ -113,6 +164,7 @@ pub(crate) fn dispatch_selection(
     purpose: Purpose,
     paths: Vec<String>,
     sender: riina_mpv::CommandSender,
+    display: Option<PlayerDisplay>,
 ) -> Result<(), String> {
     match purpose {
         Purpose::Media | Purpose::MediaAlternative => {
@@ -122,7 +174,7 @@ pub(crate) fn dispatch_selection(
                 paths,
                 matches!(purpose, Purpose::MediaAlternative),
                 sender,
-                None,
+                display,
             );
             Ok(())
         }

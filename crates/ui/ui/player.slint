@@ -102,6 +102,7 @@ export { OpenUrlWindow } from "open-url-window.slint";
 export { VideoFiltersWindow, VideoFilterWindowRow, VideoFilterParameterRow } from "video-filters-window.slint";
 
 export enum PlayerWindowMode { fullscreen, music-mode, picture-in-picture }
+export enum FileSelectionError { empty, failed }
 export enum PlaybackPowerActivity { idle, audio, video }
 
 export component PlayerWindow inherits PlayerMenuWindow {
@@ -256,7 +257,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         if root.music-mode { root.music-mode-activation-revision += 1; }
     }
     in-out property <bool> player-manager-ready: false;
-    callback no-playable-media();
+    callback file-selection-failed(FileSelectionError, string);
     callback open-player-requested([string], string, float, bool);
     callback music-mode-changed();
     callback music-mode-resize-finished();

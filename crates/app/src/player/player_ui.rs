@@ -593,14 +593,17 @@ impl ApplicationServices {
     ) {
         let weak = app.as_weak();
         let open_errors = self.open_errors.clone();
-        app.on_no_playable_media(move || {
+        app.on_file_selection_failed(move |kind, detail| {
             if let Some(app) = weak
                 .upgrade()
                 .filter(PlayerWindow::get_player_manager_ready)
             {
                 app.set_status("".into());
-                open_errors
-                    .nothing_to_open(app.global::<riina_ui::PlayerAppearance>().get_dark_theme());
+                let dark = app.global::<riina_ui::PlayerAppearance>().get_dark_theme();
+                match kind {
+                    riina_ui::FileSelectionError::Empty => open_errors.nothing_to_open(dark),
+                    riina_ui::FileSelectionError::Failed => open_errors.report(detail.into(), dark),
+                }
             }
         });
         media_actions::install(

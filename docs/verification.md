@@ -8790,3 +8790,30 @@ mixed group opened the playable clips. Each test process closed normally.
 
 Apple Silicon application and test targets passed strict cross-Clippy.
 Native Finder and AppKit alert interaction remain unverified.
+
+### Welcome-owned file picker (2026-11-30)
+
+Pinned IINA leaves Welcome visible while its Open panel is active and
+only changes to a playback window once a selection opens. Riina now
+passes Welcome itself to the native picker and defers showing the player
+until discovery has playable media.
+
+On a private Windows desktop, the picker had the original Welcome HWND
+as its modal owner. A close request during the picker left Welcome alive.
+Cancel restored access to the same window, and a subtitle-only selection
+showed **Nothing to open.** above it. A later mixed selection opened two
+clips in natural order with the first paused. Both current-window and
+new-window policies passed, and both processes exited normally.
+
+The locked Linux x64 application passed the same sequence on isolated X11
+and native Wayland with XWayland disabled. A test FileChooser portal
+received the visible Welcome XID or a nonempty exported Wayland handle.
+The probe sent a close request while the portal was pending, cancelled,
+returned a subtitle and finally returned a mixed selection. Both window
+policies kept Welcome through the alert and then opened the paused
+playlist. Each process closed normally.
+
+The Windows workspace gate, standalone software-rendered UI checks and
+all 91 native playback tests passed using the existing engine. Apple
+Silicon application and test targets passed strict cross-Clippy.
+Native AppKit sheet behavior and Linux chooser appearance remain open.

@@ -23,11 +23,18 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
     if paths.is_empty() {
         return;
     }
+    let file_dialog = matches!(source, NewPlayerSource::FileDialog);
     if paths
         .iter()
         .any(|path| path.is_empty() || path.contains('\0'))
     {
-        app.set_status("The media selection contains an invalid reference".into());
+        report_selection_error(
+            app,
+            "The media selection contains an invalid reference"
+                .to_owned()
+                .into(),
+            file_dialog,
+        );
         return;
     }
     app.global::<riina_ui::PlayerControlActions>()
@@ -42,23 +49,21 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
         };
         // The result has no recipient once its window or event loop closes.
         let _ = crate::background::to_ui(weak, move |app| match result {
-            Ok(players) if players.is_empty() => report_selection_error(
-                &app,
-                SelectionFailure::Empty,
-                matches!(source, NewPlayerSource::FileDialog),
-            ),
+            Ok(players) if players.is_empty() => {
+                report_selection_error(&app, SelectionFailure::Empty, file_dialog);
+            }
             Ok(players) => {
                 if let Err(error) = open_new_players(&app, players) {
-                    app.set_status(error.into());
+                    report_selection_error(&app, error.into(), file_dialog);
                 }
             }
-            Err(error) => app.set_status(error.into()),
+            Err(error) => report_selection_error(&app, error.into(), file_dialog),
         });
     });
     if let Err(error) = started
         && let Some(app) = failure.upgrade()
     {
-        app.set_status(error.to_string().into());
+        report_selection_error(&app, error.to_string().into(), file_dialog);
     }
 }
 
@@ -92,8 +97,13 @@ impl From<String> for SelectionFailure {
 
 fn report_selection_error(app: &PlayerWindow, error: SelectionFailure, file_dialog: bool) {
     match error {
-        SelectionFailure::Empty if file_dialog => app.invoke_no_playable_media(),
+        SelectionFailure::Empty if file_dialog => {
+            app.invoke_file_selection_failed(riina_ui::FileSelectionError::Empty, "".into());
+        }
         SelectionFailure::Empty => app.set_status("No playable files were found".into()),
+        SelectionFailure::Other(detail) if file_dialog => {
+            app.invoke_file_selection_failed(riina_ui::FileSelectionError::Failed, detail.into());
+        }
         SelectionFailure::Other(detail) => app.set_status(detail.into()),
     }
 }
@@ -246,7 +256,9 @@ pub(super) fn selection_at(
         let prepared = result.await;
         let Some(app) = weak.upgrade() else { return };
         // A newer accepted selection or Stop owns the player now.
-        if app.get_media_request_generation() != generation {
+        if app.get_media_request_generation() != generation
+            || (file_dialog && !app.get_player_manager_ready())
+        {
             return;
         }
         let result = prepared
@@ -266,7 +278,7 @@ pub(super) fn selection_at(
             playlist_edits::release_after_open(&app, &commands);
         }
     }) {
-        app.set_status(error.to_string().into());
+        report_selection_error(app, error.to_string().into(), file_dialog);
         playlist_edits::release_after_open(app, &sender);
         return;
     }

@@ -520,6 +520,20 @@ impl WindowActions {
         )
     }
 
+    pub(super) fn bind_welcome_close(&self, app: &PlayerWindow, welcome: &crate::WelcomeWindow) {
+        let actions = self.clone();
+        let owner = app.as_weak();
+        welcome.window().on_close_requested(move || {
+            if !owner
+                .upgrade()
+                .is_some_and(|app| app.global::<PlayerDialogState>().get_dialog_open())
+            {
+                actions.close_welcome();
+            }
+            CloseRequestResponse::KeepWindowShown
+        });
+    }
+
     pub(super) fn bind(&self, app: &PlayerWindow) {
         let actions = self.clone();
         let controls = app.as_weak();

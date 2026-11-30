@@ -169,7 +169,7 @@ mod tests {
                 .ok_or("Expected an active file")
         };
         let dispatch = |purpose, file: &str| {
-            dispatch_selection(&app, purpose, vec![file.into()], commands.clone())
+            dispatch_selection(&app, purpose, vec![file.into()], commands.clone(), None)
         };
 
         let audio = open(TrackFile::Audio)?;

@@ -177,8 +177,9 @@ Implementation does not imply every state or platform is verified.
   A File or desktop selection with no playable media shows **Nothing to open.**
   An empty desktop selection preserves Welcome or the current media. A
   windowless launch stays open until its alert is dismissed.
-  The Windows picker reuses the initial player behind Welcome. Stop closes
-  the playback frame after mpv becomes idle. On Windows, a subsequent open
+  Welcome owns its file picker and stays visible on cancellation or an
+  unplayable selection. A playable selection can reuse the initial player.
+  Stop closes the playback frame after mpv becomes idle. On Windows, a subsequent open
   reused the exact stopped frame while another player stayed open.
   Stop sent directly to mpv also closes the playback frame after idle.
   Direct playlist navigation keeps the same window as the next clip loads.

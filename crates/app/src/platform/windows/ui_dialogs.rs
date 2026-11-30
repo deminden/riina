@@ -1,7 +1,6 @@
 //! One owned picker per player; native HWNDs outlive its dedicated COM apartment.
 use super::file_dialog;
 use crate::{NativeVideoHost, PlayerWindow, WelcomeWindow};
-use riina_mpv::CommandSender;
 use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit},
@@ -9,42 +8,27 @@ use slint::{
 use std::{path::PathBuf, sync::Arc};
 use winit::{platform::windows::WindowExtWindows, window::Window};
 
-use crate::ui_dialogs::{OpenFiles, Purpose, SaveFile, dispatch_selection};
+use crate::ui_dialogs::{OpenFiles, SaveFile, picker_window};
 
 struct ModalWindows {
     app: slint::Weak<PlayerWindow>,
-    welcome: Option<slint::Weak<WelcomeWindow>>,
-    framed_owner: Option<Arc<Window>>,
+    focus: Arc<Window>,
     // Only windows disabled by this picker are reenabled at completion.
     disabled: Option<Vec<Arc<Window>>>,
 }
 
 impl ModalWindows {
-    fn restore(&mut self, return_to_welcome: bool) {
+    fn restore(&mut self) {
         let Some(disabled) = self.disabled.take() else {
             return;
         };
         for window in &disabled {
             window.set_enable(true);
         }
-        let app = self.app.upgrade();
-        if return_to_welcome && let Some(welcome) = self.welcome.as_ref().and_then(|w| w.upgrade())
-        {
-            if let Some(owner) = &self.framed_owner {
-                owner.set_visible(false);
+        if let Some(app) = self.app.upgrade() {
+            if app.get_player_manager_ready() {
+                super::menu_focus::activate_without_menu_key(&self.focus);
             }
-            if let Some(app) = &app {
-                // Continue releasing session resources if the window is closing.
-                let _ = app.hide();
-            }
-            if let Err(error) = welcome.show() {
-                crate::diagnostics::warn!("Could not restore the welcome window: {error}");
-            }
-        } else if let Some(app) = &app {
-            app.window()
-                .with_winit_window(super::menu_focus::activate_without_menu_key);
-        }
-        if let Some(app) = app {
             app.global::<riina_ui::PlayerDialogState>()
                 .set_dialog_open(false);
             app.global::<riina_ui::PlayerControlActions>()
@@ -61,37 +45,19 @@ impl Drop for ModalWindows {
         // Startup/thread failures still restore modality on the GUI thread. No raw
         // HWND is captured without the Arc that owns it, and no fake Send is needed.
         let app = self.app.clone();
-        let framed_owner = self.framed_owner.take();
+        let focus = self.focus.clone();
         // Capture plain fields: a rejected dispatch must not recursively drop
         // another guard and try to enqueue itself on a stopped event loop.
         // The window may close before deferred UI work can be delivered.
         let _ = slint::invoke_from_event_loop(move || {
             ModalWindows {
                 app,
-                welcome: None,
-                framed_owner,
+                focus,
                 disabled: Some(disabled),
             }
-            .restore(false);
+            .restore();
         });
     }
-}
-
-pub fn open(
-    app: &PlayerWindow,
-    host: Option<slint::Weak<NativeVideoHost>>,
-    purpose: Purpose,
-    sender: CommandSender,
-    welcome: Option<slint::Weak<WelcomeWindow>>,
-) {
-    let picker = purpose.picker();
-    select_files(app, host, welcome, picker, move |app, result| {
-        let result = result
-            .and_then(|paths| dispatch_selection(app, purpose, paths.unwrap_or_default(), sender));
-        if let Err(error) = result {
-            app.set_status(error.into());
-        }
-    });
 }
 
 pub(crate) fn select_files(
@@ -151,7 +117,7 @@ fn start<T: Send + 'static>(
     let failure = weak.clone();
     let started = slint::spawn_local(async move {
         let Some(app) = weak.upgrade() else { return };
-        let (owner, mut modality) = match prepare(&app, host, welcome).await {
+        let (owner, mut modality) = match prepare(&app, host, welcome.as_ref()).await {
             Ok(prepared) => prepared,
             Err(error) => {
                 app.global::<riina_ui::PlayerDialogState>()
@@ -164,13 +130,11 @@ fn start<T: Send + 'static>(
             let result = pick(&owner);
             // The window may close before deferred UI work can be delivered.
             let _ = slint::invoke_from_event_loop(move || {
-                let return_to_welcome =
-                    modality.welcome.is_some() && result.as_ref().is_ok_and(Option::is_none);
                 if let Some(app) = weak.upgrade() {
                     // Finish the caller's reservation before native input is reenabled.
                     complete(&app, result);
                 }
-                modality.restore(return_to_welcome);
+                modality.restore();
             });
         }) {
             // The guard's cleanup releases the window and the gate together.
@@ -189,14 +153,10 @@ fn start<T: Send + 'static>(
 async fn prepare(
     app: &PlayerWindow,
     host: Option<slint::Weak<NativeVideoHost>>,
-    welcome: Option<slint::Weak<WelcomeWindow>>,
+    welcome: Option<&slint::Weak<WelcomeWindow>>,
 ) -> Result<(file_dialog::DialogOwner, ModalWindows), String> {
-    let controls = app
-        .window()
-        .winit_window()
-        .await
-        .map_err(|e| e.to_string())?;
-    let framed_owner = if let Some(host) = host {
+    let visible_window = picker_window(app, welcome).await?;
+    let framed_owner = if let Some(host) = host.filter(|_| welcome.is_none()) {
         let host = host.upgrade().ok_or("Native video host closed")?;
         Some(
             host.window()
@@ -208,8 +168,9 @@ async fn prepare(
         None
     };
     // The framed HWND survives changes to the transparent controls during playback.
-    let owner = file_dialog::DialogOwner::new(framed_owner.as_ref().unwrap_or(&controls).clone())?;
-    let disabled = std::iter::once(controls)
+    let owner =
+        file_dialog::DialogOwner::new(framed_owner.as_ref().unwrap_or(&visible_window).clone())?;
+    let disabled = std::iter::once(visible_window.clone())
         .chain(framed_owner.iter().cloned())
         .filter(|window| file_dialog::window_enabled(window))
         .collect::<Vec<_>>();
@@ -221,8 +182,7 @@ async fn prepare(
         owner,
         ModalWindows {
             app: app.as_weak(),
-            welcome,
-            framed_owner,
+            focus: visible_window,
             disabled: Some(disabled),
         },
     ))

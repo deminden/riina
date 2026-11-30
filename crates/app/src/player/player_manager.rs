@@ -278,7 +278,14 @@ impl PlayerManager {
             });
         if let Some(welcome) = welcome {
             let state = Rc::downgrade(&self.state);
+            let owner = app.as_weak();
             welcome.window().on_close_requested(move || {
+                if owner.upgrade().is_some_and(|app| {
+                    app.global::<riina_ui::PlayerDialogState>()
+                        .get_dialog_open()
+                }) {
+                    return CloseRequestResponse::KeepWindowShown;
+                }
                 schedule_close(state.clone(), id, PlayerClose::Welcome);
                 CloseRequestResponse::HideWindow
             });

@@ -1,30 +1,9 @@
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow,
-    ui_dialogs::{OpenFiles, Purpose, SaveFile, SelectionMode, dispatch_selection},
+    ui_dialogs::{OpenFiles, SaveFile, SelectionMode, picker_window},
 };
-use riina_mpv::CommandSender;
-use slint::{
-    ComponentHandle,
-    winit_030::{WinitWindowAccessor, winit::window::Window},
-};
+use slint::{ComponentHandle, winit_030::winit::window::Window};
 use std::{future::Future, path::PathBuf, sync::Arc};
-
-pub fn open(
-    app: &PlayerWindow,
-    host: Option<slint::Weak<NativeVideoHost>>,
-    purpose: Purpose,
-    sender: CommandSender,
-    welcome: Option<slint::Weak<WelcomeWindow>>,
-) {
-    let picker = purpose.picker();
-    select_files(app, host, welcome, picker, move |app, result| {
-        let result = result
-            .and_then(|paths| dispatch_selection(app, purpose, paths.unwrap_or_default(), sender));
-        if let Err(error) = result {
-            app.set_status(error.into());
-        }
-    });
-}
 
 pub(crate) fn select_files(
     app: &PlayerWindow,
@@ -121,11 +100,7 @@ fn start<T: 'static, F: Future<Output = Result<Option<T>, String>> + 'static>(
         let result = async {
             // Retain the real parent throughout the asynchronous native sheet or
             // portal request. Close requests remain gated by dialog_open.
-            let owner = app
-                .window()
-                .winit_window()
-                .await
-                .map_err(|e| e.to_string())?;
+            let owner = picker_window(&app, welcome.as_ref()).await?;
             pick(owner).await
         }
         .await;
@@ -133,16 +108,6 @@ fn start<T: 'static, F: Future<Output = Result<Option<T>, String>> + 'static>(
             .set_dialog_open(false);
         app.global::<riina_ui::PlayerControlActions>()
             .invoke_activity();
-        if result.as_ref().is_ok_and(Option::is_none)
-            && let Some(welcome) = welcome.as_ref().and_then(slint::Weak::upgrade)
-        {
-            // Continue releasing session resources if the window is closing.
-            let _ = app.hide();
-            if let Err(error) = crate::platform::show_window(&welcome) {
-                crate::diagnostics::warn!("Could not restore the welcome window: {error}");
-            }
-            return;
-        }
         complete(&app, result);
     });
     if let Err(error) = started

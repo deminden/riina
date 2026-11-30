@@ -1433,6 +1433,10 @@ Plugin-managed windows keep their own lifetime.
 The File picker resolves its destination from the current window preference.
 Separate selections prepare independently of the caller's media request and
 pass through the manager's duplicate check before reserving an idle session.
+When opened from Welcome, the chooser uses that window as its native parent.
+Welcome stays visible through the picker and discovery. While the picker is
+pending its close handler keeps the parent alive. A successful selection
+reveals playback through the existing window policy.
 
 macOS registers the Open Documents, Reopen, Quit and URL Apple events alongside
 Winit's application delegate. Finder groups short bursts of documents before
@@ -1449,8 +1453,8 @@ or rebuilds native menu items. Menu captions can follow the interface language
 while shortcuts keep their profile-defined characters and modifier combinations.
 The shared manager prepares windowless Finder selections off the UI
 thread using the saved grouping and window preferences. An AppKit Open panel
-can choose files and folders in one selection, as a sheet for an existing
-player or as an application panel while idle. Playback History shares its
+can choose files and folders in one selection, as a sheet for Welcome or an
+existing player or as an application panel while idle. Playback History shares its
 archive and window with the idle application menu. About, Log Viewer, History,
 Open URL, Software Update, Release Highlights and the audio and video filter
 editors can outlive the last player. The platform startup registration owns

@@ -173,11 +173,7 @@ impl NativePlayer {
                 .then(crate::WelcomeWindow::new)
                 .transpose()?;
                 if let Some(welcome) = &welcome {
-                    let close = actions.clone();
-                    welcome.window().on_close_requested(move || {
-                        close.close_welcome();
-                        slint::CloseRequestResponse::KeepWindowShown
-                    });
+                    actions.bind_welcome_close(&app, welcome);
                 }
                 // Slint stores one event hook per window. Return the aspect filter
                 // to our owner router so it cannot replace alignment/focus handling.
