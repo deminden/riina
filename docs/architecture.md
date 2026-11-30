@@ -445,6 +445,10 @@ views restore those values when mounted. Each file starts with a fresh chapter
 cursor and scroll position. The native chapter index updates the sidebar's
 playing marker in place. The menu checks the entry whose time range contains
 the observed playhead and aligns start times to the final entry's width.
+The chapter viewport renders its visible range and neighboring rows while
+keeping the full scroll extent. Keyboard focus survives activation and a
+same-file chapter refresh follows the start time if it can identify the entry.
+Playback markers, keyboard focus and selection update independently.
 
 The Music Mode window owner supplies the panel height to the controls and
 artwork during resize. Windows settles it after the sizing loop, and

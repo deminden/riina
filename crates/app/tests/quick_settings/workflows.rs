@@ -686,7 +686,7 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
 }
 
 #[test]
-fn chapter_rows_keep_their_cursor_between_modes_and_seek_on_activation() {
+fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
     let app = player(3);
     app.window().set_size(LogicalSize::new(1000.0, 460.0));
     app.global::<PlayerCatalogState>()
@@ -719,16 +719,19 @@ fn chapter_rows_keep_their_cursor_between_modes_and_seek_on_activation() {
     assert!(offset < -250.0);
     key(&app, Key::Return);
     assert_eq!(jumps.borrow().as_slice(), ["23"]);
+    assert_eq!(sidebar.get_chapter_cursor(), -1);
+    assert_eq!(sidebar.get_chapter_focus(), 23);
 
     sidebar.set_remembered_playlist_pane(3);
     let music = app.global::<PlayerMusicModeState>();
     music.set_music_mode(true);
     music.set_music_mode_show_playlist(true);
     flush();
-    let _ = button(&app, "Chapter 0");
+    let _ = button(&app, "Chapters");
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
-    assert_eq!(sidebar.get_chapter_cursor(), 23);
+    assert_eq!(sidebar.get_chapter_cursor(), -1);
+    assert_eq!(sidebar.get_chapter_focus(), 23);
     assert_eq!(sidebar.get_chapters_scroll_y(), offset);
     assert_eq!(
         button(&app, "Chapters").accessible_item_selected(),
@@ -752,6 +755,7 @@ fn chapter_rows_keep_their_cursor_between_modes_and_seek_on_activation() {
     assert_eq!(jumps.borrow().as_slice(), ["23"]);
     key(&app, Key::Return);
     assert_eq!(jumps.borrow().len(), 2);
+    assert_eq!(sidebar.get_chapter_cursor(), -1);
 }
 
 #[test]

@@ -134,8 +134,9 @@ Implementation does not imply every state or platform is verified.
 - **Music Mode catalog:** the compact player opens Playlist and Chapters in
   the same panel. The toolbar remembers the active tab, and both lists keep
   their scroll positions when switching between the main and compact player.
-  Chapter rows show the time range. Navigation moves the row selection and
-  activation seeks to the chapter.
+  Chapter rows show the time range and build controls for the visible rows.
+  Navigation moves the selection. Activation seeks once, clears the selection
+  and keeps keyboard focus on the same chapter.
   Resize the compact window to reveal or hide the panel. It stays open
   with at least 200 points of space below the controls and artwork, and
   keeps the dragged height at or above that threshold. Explicit panel and

@@ -8817,3 +8817,29 @@ The Windows workspace gate, standalone software-rendered UI checks and
 all 91 native playback tests passed using the existing engine. Apple
 Silicon application and test targets passed strict cross-Clippy.
 Native AppKit sheet behavior and Linux chooser appearance remain open.
+
+### Long chapter lists and activation (2026-11-30)
+
+The sidebar and Music Mode keep the full chapter scroll range while
+rendering only visible rows and their neighbors. Activating a chapter
+clears its selection while keeping keyboard focus at that chapter.
+Enter generates one activation per press. Chapter list refreshes within
+the same file preserve an identifiable selection and focus by start time.
+
+The new headless regression uses 2,048 chapters in both player layouts.
+It checks row recycling, Home and End navigation, accessible activation,
+Enter repeat, and insertion and removal during a chapter-list refresh.
+The existing handoff test checks that focus and the scroll position
+carry between the sidebar and Music Mode. The Windows workspace gate
+and standalone player and Settings pixel checks passed, as did all 91
+native playback tests using the existing engine. Apple Silicon application
+and test targets passed strict cross-Clippy.
+
+A native Windows session used a 256-chapter fixture. End revealed the last
+chapter without moving paused playback. Enter resumed at that chapter.
+Opening Music Mode kept the catalog scrolled, and Home followed by Enter
+resumed at the start. The locked Linux x64 application passed navigation
+in Music Mode on isolated X11 with the same fixture. Holding Enter sent
+one native seek and playback continued. Both application processes exited
+normally. Native Windows UI Automation invocation, Wayland runtime, and
+native macOS behavior for the chapter list remain unverified.

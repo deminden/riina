@@ -1,10 +1,13 @@
 //! Chapter selections belong to the observed media and chapter time.
 use super::PlayerContext;
 use crate::{CatalogRow, MenuCatalogRow, PlayerWindow};
-use riina_core::{Command, Playback, osc_preferences::ControllerOptions, sync::lock};
+use riina_core::{Chapter, Command, Playback, osc_preferences::ControllerOptions, sync::lock};
 use riina_ui::{PlaybackTimelineState, PlayerCatalogState, PlayerSidebarState};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::sync::Arc;
+
+#[cfg(test)]
+mod tests;
 
 pub(super) fn activate(ctx: &PlayerContext, token: &str, notify: bool) {
     let Some((generation, index, start)) = parse_token(token) else {
@@ -41,11 +44,23 @@ pub(super) fn update(app: &PlayerWindow, previous: Option<&Playback>, state: &Pl
     let Some(old) = previous.filter(|old| old.generation == state.generation) else {
         let sidebar = app.global::<PlayerSidebarState>();
         sidebar.set_chapter_cursor(-1);
+        sidebar.set_chapter_focus(0);
         sidebar.set_chapters_scroll_y(0.0);
         replace_rows(app, &catalog, state);
         return;
     };
     if !Arc::ptr_eq(&old.chapters, &state.chapters) && old.chapters != state.chapters {
+        let sidebar = app.global::<PlayerSidebarState>();
+        let cursor = sidebar.get_chapter_cursor();
+        let focus = sidebar.get_chapter_focus();
+        let last = i32::try_from(state.chapters.len().saturating_sub(1)).unwrap_or(i32::MAX);
+        sidebar.set_chapter_cursor(
+            carried_index(cursor, &old.chapters, &state.chapters).unwrap_or(-1),
+        );
+        sidebar.set_chapter_focus(
+            carried_index(focus, &old.chapters, &state.chapters)
+                .unwrap_or_else(|| focus.clamp(0, last)),
+        );
         replace_rows(app, &catalog, state);
         return;
     }
@@ -66,6 +81,25 @@ pub(super) fn update(app: &PlayerWindow, previous: Option<&Playback>, state: &Pl
         });
         catalog.set_chapter_menu_rows(ModelRc::new(VecModel::from(menu.collect::<Vec<_>>())));
     }
+}
+
+fn carried_index(index: i32, old: &[Chapter], current: &[Chapter]) -> Option<i32> {
+    let previous_index = usize::try_from(index).ok()?;
+    let previous = old.get(previous_index)?;
+    let same_start = |chapter: &Chapter| chapter.time.to_bits() == previous.time.to_bits();
+    if current.get(previous_index).is_some_and(same_start) {
+        return Some(index);
+    }
+    // A list refresh can insert chapters before the one the keyboard was on.
+    let mut matches = current
+        .iter()
+        .enumerate()
+        .filter(|(_, chapter)| same_start(chapter));
+    let (index, _) = matches.next()?;
+    if matches.next().is_some() {
+        return None;
+    }
+    i32::try_from(index).ok()
 }
 
 fn update_sidebar_marker(rows: &ModelRc<CatalogRow>, index: Option<usize>, selected: bool) {

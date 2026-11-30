@@ -37,6 +37,7 @@ export component MusicModeCatalog inherits Rectangle {
                 y: 0px;
                 width: parent.width;
                 viewport-height: chapters-scroll.visible-height;
+                content-y: chapters-scroll.content-y;
                 reveal-row(top, height) => { chapters-scroll.reveal-control(top, height); }
             }
         }

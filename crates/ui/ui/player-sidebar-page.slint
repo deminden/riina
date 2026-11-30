@@ -76,6 +76,7 @@ export component PlayerSidebarPage inherits VerticalLayout {
     if pane-kind == 3 : ChapterRows {
         width: parent.width;
         viewport-height: root.viewport-height;
+        content-y: root.viewport-y;
         reveal-row(top, height) => { root.focus-entered(top, height); }
     }
     if pane-kind == 4 : playlist-rows := PlaylistViewportRows {

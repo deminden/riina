@@ -18,6 +18,8 @@ export global PlayerSidebarState {
     out property <length> playlist-scroll-y: root.playlist-scroll-row * root.playlist-row-stride;
     in-out property <length> chapters-scroll-y;
     in-out property <int> chapter-cursor: -1;
+    in-out property <int> chapter-focus;
+    in-out property <bool> chapter-rows-focused;
     in-out property <bool> settings-at-leading: false;
     in-out property <bool> playlist-at-leading: true;
     in-out property <bool> plugins-at-leading: true;

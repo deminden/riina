@@ -77,6 +77,8 @@ export component PlayerMenuWindow inherits Window {
         return PlayerControlActions.mpv-console-ready || PlaylistPluginPopupState.shown ||
             (PlayerPluginSidebarState.composited && PlayerPluginSidebarState.keyboard-focused) ||
             (playlist-visible && PlaylistInteraction.owns-navigation-shortcut(shortcut)) ||
+            (PlayerSidebarState.visible-catalog-pane == 3 && PlayerSidebarState.chapter-rows-focused
+                && root.catalog-navigation-key(shortcut)) ||
             (!root.menu-value-snapshot-shortcuts &&
                 (PlayerSidebarState.quick-settings-visible || PlayerSidebarState.visible-catalog-pane != 0)
                 && root.panel-navigation-key(shortcut))
@@ -86,12 +88,17 @@ export component PlayerMenuWindow inherits Window {
     // Let focused controls handle traversal and activation first. The player
     // key scope still dispatches the active profile when a control declines.
     pure function panel-navigation-key(shortcut: keys) -> bool {
-        return shortcut == @keys(LeftArrow) || shortcut == @keys(RightArrow)
-            || shortcut == @keys(UpArrow) || shortcut == @keys(DownArrow)
+        return root.catalog-navigation-key(shortcut)
+            || shortcut == @keys(LeftArrow) || shortcut == @keys(RightArrow)
+            || shortcut == @keys(Delete) || shortcut == @keys(Backspace)
+            || shortcut == @keys(Space);
+    }
+
+    pure function catalog-navigation-key(shortcut: keys) -> bool {
+        return shortcut == @keys(UpArrow) || shortcut == @keys(DownArrow)
             || shortcut == @keys(Home) || shortcut == @keys(End)
             || shortcut == @keys(PageUp) || shortcut == @keys(PageDown)
-            || shortcut == @keys(Delete) || shortcut == @keys(Backspace)
-            || shortcut == @keys(Return) || shortcut == @keys(Space);
+            || shortcut == @keys(Return);
     }
 
     // Only the shared Linux presenter installs captions for the in-client bar.
