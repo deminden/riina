@@ -346,10 +346,10 @@ fn playlist_drop_target_tracks_visible_rows_and_scroll_position() {
                 .collect::<Vec<_>>(),
         )));
     let sidebar = app.global::<PlayerSidebarState>();
-    let first_row = playlist_row(&app, "Clip 0");
     flush();
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
+    let first_row = playlist_row(&app, "Clip 0");
     let first = first_row.absolute_position();
     let x = first.x + 8.0;
     let y = first.y + 5.0;
@@ -365,7 +365,9 @@ fn playlist_drop_target_tracks_visible_rows_and_scroll_position() {
     sidebar.set_sidebar(0);
     flush();
     assert_eq!(sidebar.invoke_playlist_drop_slot(x, y), -1);
+    sidebar.set_playlist_scroll_row(0.0);
     sidebar.set_leading_sidebar(4);
+    flush();
     let left_row = playlist_row(&app, "Clip 0");
     flush();
     let left = left_row.absolute_position();
@@ -552,7 +554,7 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
             music.set_music_mode(true);
             music.set_music_mode_show_playlist(true);
             flush();
-            let _ = playlist_row(&app, "Clip 0");
+            let _ = ElementHandle::find_by_accessible_label(&app, "Playlist").count();
             i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
             flush();
             assert!(top_row < -8.0);
@@ -565,7 +567,6 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
             key(&app, Key::Home);
         }
         let first = playlist_row(&app, "Clip 0");
-        let initial_y = first.absolute_position().y;
         focus(&app, &first);
         assert_eq!(interaction.get_focused_playlist_token(), "1");
         app.window().dispatch_event(WindowEvent::KeyPressed {
@@ -587,9 +588,16 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
             text: Key::Shift.into(),
         });
         assert_eq!(selection.borrow().last(), Some(&(29, true)));
-        assert!(first.absolute_position().y < initial_y - 250.0);
+        let sidebar = app.global::<PlayerSidebarState>();
+        let viewport = if music_mode {
+            sidebar.get_music_list_drop_viewport()
+        } else {
+            sidebar.get_trailing_list_drop_viewport()
+        };
+        assert!(viewport.content_y < -250.0);
         let last = playlist_row(&app, "Clip 29");
-        assert!(last.absolute_position().y + last.size().height <= 460.0);
+        assert!(last.absolute_position().y >= viewport.y);
+        assert!(last.absolute_position().y + last.size().height <= viewport.y + viewport.height);
         key(&app, Key::PageUp);
         assert!(
             selection

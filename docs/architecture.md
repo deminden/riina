@@ -386,6 +386,12 @@ cancellation. Selection and metadata refresh update existing rows in place
 when their identities and order are stable. Structural changes retire the
 gesture before a release can act on a different order.
 
+The sidebar and Music Mode share a viewport projection of the playlist model.
+The full list determines scroll extent and insertion indices. Each view builds
+the visible rows, two buffer rows on either side, and any row needed for focus,
+navigation, or a pointer grab. The projection preserves overlapping items by
+native ID so a stationary pointer keeps its drag as the list scrolls.
+
 The owning player stores the active catalog tab, the Playlist and Chapters
 scroll positions, and the Chapter selection. Main-window and Music Mode
 views restore those values when mounted. Each file starts with a fresh chapter

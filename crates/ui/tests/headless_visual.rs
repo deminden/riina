@@ -152,6 +152,7 @@ fn player(
     layout: Layout,
 ) -> Result<PlayerWindow, PlatformError> {
     let window = PlayerWindow::new()?;
+    riina_ui::bind_playlist_viewports(&window);
     window
         .global::<riina_ui::PlayerAppearance>()
         .set_platform_windows(true);

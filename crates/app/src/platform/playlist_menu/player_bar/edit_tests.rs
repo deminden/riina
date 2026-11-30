@@ -14,6 +14,7 @@ use std::{cell::Cell, rc::Rc};
 fn edit_menu_restores_the_playlist_target_before_dispatch() {
     i_slint_backend_testing::init_no_event_loop();
     let app = new_player().unwrap();
+    riina_ui::bind_playlist_viewports(&app);
     slint::select_bundled_translation("en").unwrap();
     app.window().set_size(LogicalSize::new(1000.0, 600.0));
     app.set_loaded(true);

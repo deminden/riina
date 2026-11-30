@@ -75,6 +75,7 @@ fn player(pane: i32) -> PlayerWindow {
     i_slint_backend_testing::init_no_event_loop();
     let app = PlayerWindow::new().unwrap();
     bind_track_list_lookup(&app);
+    bind_playlist_viewports(&app);
     app.global::<riina_ui::PlayerPreferences>()
         .set_disable_animations(true);
     app.set_loaded(true);

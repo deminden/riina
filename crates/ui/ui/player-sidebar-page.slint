@@ -1,5 +1,5 @@
 import { PlayerSidebarState } from "player-sidebar-state.slint";
-import { PlayerCatalogState } from "player-catalog-state.slint";
+import { PlayerCatalogState, PlaylistViewport } from "player-catalog-state.slint";
 import { PlaybackTimelineState } from "playback-timeline-state.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { AudioQuickSettingsPage } from "quick-settings-audio.slint";
@@ -12,6 +12,7 @@ import { ChapterRows } from "chapter-rows.slint";
 import { DelayLane } from "delay-lane.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { CatalogSidebarRow } from "playlist-sidebar-row.slint";
+import { PlaylistViewportRows } from "playlist-viewport-rows.slint";
 import { PlayerSidebarActions } from "player-sidebar-actions.slint";
 
 export component PlayerSidebarPage inherits VerticalLayout {
@@ -20,7 +21,8 @@ export component PlayerSidebarPage inherits VerticalLayout {
     in property <length> sidebar-width;
     in property <bool> loaded;
     in property <length> viewport-height;
-    private property <int> playlist-focus-index: -1;
+    in property <length> viewport-y;
+    in property <bool> leading;
     callback focus-entered(length, length);
     callback restore-player-focus();
 
@@ -76,20 +78,24 @@ export component PlayerSidebarPage inherits VerticalLayout {
         viewport-height: root.viewport-height;
         reveal-row(top, height) => { root.focus-entered(top, height); }
     }
-    if pane-kind == 4 : VerticalLayout {
+    if pane-kind == 4 : playlist-rows := PlaylistViewportRows {
         width: parent.width;
-        spacing: root.spacing;
-        accessible-role: list;
-        accessible-label: @tr("Playlist");
-        for row[index] in PlayerCatalogState.playlist : CatalogSidebarRow {
+        viewport: root.leading ? PlaylistViewport.leading : PlaylistViewport.trailing;
+        visible-height: root.viewport-height;
+        content-y: root.viewport-y;
+        reveal-row(top, height) => { root.focus-entered(top, height); }
+        for slot in playlist-rows.slots : CatalogSidebarRow {
+            y: slot.index * playlist-rows.row-stride;
             width: parent.width;
-            entry: row;
-            index: index;
-            requested-index: root.playlist-focus-index;
+            entry: PlayerCatalogState.playlist[slot.index];
+            index: slot.index;
+            requested-index: playlist-rows.requested-index;
+            tab-index: playlist-rows.tab-index;
+            focus-requested: slot.focus-requested;
             viewport-height: root.viewport-height;
             dark-theme: PlayerAppearance.dark-theme;
-            focus-entered(top, height) => { root.focus-entered(top, height); }
-            move-playlist-focus(index) => { root.playlist-focus-index = index; }
+            focus-entered(top, height) => { playlist-rows.row-focused(slot.index, top, height); }
+            move-playlist-focus(index) => { playlist-rows.move-focus(index); }
             interactive-accent-color: PlayerAppearance.interactive-accent-color;
             select-row(token) => { PlayerMenuActions.select-item(CatalogSelection.playlist, token); }
         }

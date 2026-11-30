@@ -10,6 +10,25 @@ export struct PlaylistDurationLabels {
     selected: string,
 }
 
+export enum PlaylistViewport { leading, trailing, music }
+
+export struct PlaylistRowSlot {
+    index: int,
+    token: string,
+    focus-requested: bool,
+}
+
+export struct PlaylistViewportRequest {
+    first: int,
+    end: int,
+    revision: int,
+    navigation: int,
+    focused: string,
+    dragged: string,
+    edit-focus: string,
+    rebuild-focus: string,
+}
+
 // Each player publishes its own catalog rows and current playback labels.
 export global PlayerCatalogState {
     in-out property <[MenuCatalogRow]> recent-open-menu-rows: [];
@@ -17,6 +36,11 @@ export global PlayerCatalogState {
     in-out property <[CatalogRow]> chapters;
     in-out property <[MenuCatalogRow]> chapter-menu-rows;
     in-out property <[CatalogRow]> playlist;
+    in-out property <int> playlist-revision;
+    in property <[PlaylistRowSlot]> leading-playlist-slots;
+    in property <[PlaylistRowSlot]> trailing-playlist-slots;
+    in property <[PlaylistRowSlot]> music-playlist-slots;
+    callback update-playlist-viewport(PlaylistViewport, PlaylistViewportRequest) -> int;
     in property <PlaylistDurationLabels> playlist-duration-labels;
     out property <string> playlist-duration-summary: root.playlist-duration-labels.total == "" ? ""
         : root.playlist-duration-labels.selected == "" ? @tr("{0} in total", root.playlist-duration-labels.total)
@@ -32,6 +56,7 @@ export global PlayerCatalogState {
     changed chapter-menu-rows => { PlayerMenuActions.video-menu-changed(); }
     changed playlist => {
         PlaylistInteraction.cancel-playlist-drag();
+        root.playlist-revision += 1;
         PlayerMenuActions.video-menu-changed();
     }
     changed loop-label => { PlayerMenuActions.video-menu-changed(); }

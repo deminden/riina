@@ -20,6 +20,7 @@ export { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 export { PlayerSidebarState } from "player-sidebar-state.slint";
 export { PlayerCatalogState, PlaylistDurationLabels } from "player-catalog-state.slint";
+export { PlaylistRowSlot, PlaylistViewport, PlaylistViewportRequest } from "player-catalog-state.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 export { PlayerMusicModeState } from "player-music-mode-state.slint";
@@ -580,6 +581,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
                         sidebar-width: min((side == 0 ? PlayerSidebarState.leading-sidebar-width : PlayerSidebarState.trailing-sidebar-width) * 1px, root.width * 0.8);
                         loaded: root.loaded;
                         viewport-height: scroll-page.visible-height;
+                        viewport-y: scroll-page.content-y;
+                        leading: side == 0;
                         focus-entered(top, height) => { scroll-page.reveal-control(top, height); }
                         restore-player-focus => { keys.focus(); }
                     }

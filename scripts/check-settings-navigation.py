@@ -179,7 +179,7 @@ def main():
     assert (
         scroll_page
         and "sidebar-page := PlayerSidebarPage {" in scroll_page[1]
-        and audio_page < SIDEBAR_PAGE_SOURCE.index("for row[index]", audio_page)
+        and audio_page < SIDEBAR_PAGE_SOURCE.index("playlist-rows := PlaylistViewportRows", audio_page)
     ), "Audio controls must be in the shared sidebar scrollable page"
     audio_tracks = QUICK_AUDIO_SOURCE.index("tracks: PlaybackAudioState.audio-tracks;")
     equalizer_scroll = QUICK_AUDIO_SOURCE.index("equalizer-scroll := ScrollView")

@@ -1,0 +1,61 @@
+import { PlayerCatalogState, PlaylistRowSlot, PlaylistViewport, PlaylistViewportRequest } from "player-catalog-state.slint";
+import { PlayerSidebarState } from "player-sidebar-state.slint";
+import { PlaylistInteraction } from "playlist-interaction.slint";
+import { PlayerMusicModeState } from "player-music-mode-state.slint";
+
+export component PlaylistViewportRows inherits Rectangle {
+    in property <PlaylistViewport> viewport;
+    in property <length> visible-height;
+    in property <length> content-y;
+    out property <length> row-stride: PlayerSidebarState.playlist-row-stride;
+    out property <[PlaylistRowSlot]> slots: root.viewport == PlaylistViewport.leading
+        ? PlayerCatalogState.leading-playlist-slots : root.viewport == PlaylistViewport.trailing
+            ? PlayerCatalogState.trailing-playlist-slots : PlayerCatalogState.music-playlist-slots;
+    callback reveal-row(length, length);
+    private property <int> focus-index: -1;
+    out property <int> requested-index: -1;
+    private property <int> first-visible: floor(max(0px, -root.content-y) / root.row-stride);
+    private property <int> end-visible: ceil((max(0px, -root.content-y) + root.visible-height) / root.row-stride);
+    out property <int> tab-index: root.focus-index >= 0
+        && (PlaylistInteraction.focused-playlist-token != ""
+            || (root.first-visible <= root.focus-index && root.focus-index < root.end-visible))
+        ? root.focus-index : min(root.first-visible, PlayerCatalogState.playlist.length - 1);
+    private property <PlaylistViewportRequest> request: {
+        first: max(0, root.first-visible - 2),
+        end: min(PlayerCatalogState.playlist.length, root.end-visible + 2),
+        revision: PlayerCatalogState.playlist-revision,
+        navigation: root.requested-index,
+        focused: PlaylistInteraction.focused-playlist-token,
+        dragged: PlaylistInteraction.playlist-drag-token,
+        edit-focus: PlaylistInteraction.edit-focus-target,
+        rebuild-focus: PlaylistInteraction.rebuild-focus-target,
+    };
+
+    height: max(0px, PlayerCatalogState.playlist.length * root.row-stride - 1px);
+    accessible-role: list;
+    accessible-label: @tr("Playlist");
+    accessible-item-count: PlayerCatalogState.playlist.length;
+
+    function refresh() {
+        let focus = PlayerCatalogState.update-playlist-viewport(root.viewport, root.request);
+        if focus >= 0 && focus < PlayerCatalogState.playlist.length
+            && (root.viewport == PlaylistViewport.music) == PlayerMusicModeState.music-mode {
+            root.reveal-row(root.absolute-position.y + focus * root.row-stride, root.row-stride - 1px);
+        }
+    }
+
+    init => { root.refresh(); }
+    changed request => { root.refresh(); }
+
+    public function move-focus(index: int) {
+        root.requested-index = index;
+    }
+
+    public function row-focused(index: int, top: length, height: length) {
+        root.focus-index = index;
+        root.requested-index = -1;
+        root.reveal-row(top, height);
+    }
+
+    @children
+}

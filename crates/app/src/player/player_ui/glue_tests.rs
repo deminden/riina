@@ -1130,6 +1130,7 @@ fn exercise_playlist_footer_selection(
         enabled: false,
         load_icc_profile: true,
     });
+    slint::platform::update_timers_and_animations();
     let control = |label| {
         ElementHandle::find_by_accessible_label(app, label)
             .next()

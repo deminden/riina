@@ -11,9 +11,11 @@ mod menu_tree;
 mod player_menu;
 pub use player_menu::{PlayerMenuCatalog, PlayerMenuItem};
 mod playback_menu;
+mod playlist_viewport;
 pub use playback_menu::{
     IdlePlaybackAction, PlaybackMenuCatalog, PlaybackMenuOptions, PlaybackMenuRow,
 };
+pub use playlist_viewport::bind_playlist_viewports;
 
 // Slint's generated code uses this namespace for its item-tree menu provider.
 // Keep all other imports on the pinned runtime.

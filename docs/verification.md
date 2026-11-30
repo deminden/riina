@@ -8404,3 +8404,23 @@ resumed, the plugin sort acknowledged the completed batch. A native property
 read returned the full reordered playlist, and the clock advanced in the same
 media generation. Large-list desktop rendering and native macOS checks remain
 open.
+
+### Large playlist views (2026-11-30)
+
+The Windows workspace gate and the existing software player and Settings
+pixel baselines passed. With 2,048 entries, both the sidebar and Music Mode
+kept fewer than 40 row controls and navigated to the first and last items.
+After a reorder moved the focused entry across the list, Return activated
+that same entry. Drag checks scrolled past the original row and released at
+the visible insertion position in both views. The external drop cases kept
+their insertion markers aligned with the visible rows.
+
+The full Linux application built and opened a 2,048-entry playlist in a
+private X11 session. End revealed the final entry in the sidebar and in Music
+Mode. Home returned to the first entry in both views. The original fixture
+stayed paused, and the player closed normally using its existing libmpv engine.
+
+The Windows desktop check repeated the same 2,048-entry workflow at 300%
+display scaling. End revealed the last entry in both views, and Home returned
+to the first. The original clip stayed paused, and the test player closed
+normally. Native Wayland and macOS playlist behavior remain unverified.

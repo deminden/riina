@@ -120,7 +120,9 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
                 current.set_row_data(index, new);
             }
         }
-    } else if !update_playlist_structure(&current, &rows) {
+    } else if update_playlist_structure(&current, &rows) {
+        catalog.set_playlist_revision(catalog.get_playlist_revision().wrapping_add(1));
+    } else {
         let focused = interaction.get_focused_playlist_token();
         let restore_focus = !focused.is_empty()
             && app
@@ -354,6 +356,7 @@ mod metadata_tests {
         use std::cell::RefCell;
 
         let app = PlayerWindow::new()?;
+        riina_ui::bind_playlist_viewports(&app);
         app.set_loaded(true);
         app.global::<riina_ui::PlayerPreferences>()
             .set_disable_animations(true);
@@ -368,12 +371,13 @@ mod metadata_tests {
         app.show()?;
         let mut state = Playback {
             phase: Phase::Paused,
-            playlist: [(1, "One"), (2, "Two"), (3, "Three")]
+            playlist: [(1, "One".to_owned()), (2, "Two".to_owned())]
                 .into_iter()
+                .chain((3..=2048).map(|id| (id, format!("Clip {id}"))))
                 .map(|(id, title)| riina_core::PlaylistEntry {
                     id,
                     filename: format!("{title}.mkv"),
-                    title: Some(title.into()),
+                    title: Some(title),
                     current: id == 1,
                     playing: id == 1,
                 })
@@ -388,8 +392,7 @@ mod metadata_tests {
                 *observed.borrow_mut() = Some((kind, token));
             });
         let flush = slint::platform::update_timers_and_animations;
-        let press_return = || {
-            let text: SharedString = Key::Return.into();
+        let press = |text: SharedString| {
             app.window()
                 .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
             app.window()
@@ -398,6 +401,18 @@ mod metadata_tests {
         };
         update(&app, &state, &MetadataSnapshot::default());
         flush();
+        i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
+        flush();
+        let catalog = app.global::<riina_ui::PlayerCatalogState>();
+        let slots = || {
+            if music_mode {
+                catalog.get_music_playlist_slots()
+            } else {
+                catalog.get_trailing_playlist_slots()
+            }
+        };
+        assert!(slots().row_count() < 40);
+        assert!(!slots().iter().any(|row| row.token == "2048"));
         let label = if music_mode { "Two" } else { "Two, Two.mkv" };
         ElementHandle::find_by_accessible_label(&app, label)
             .next()
@@ -406,20 +421,35 @@ mod metadata_tests {
         flush();
         let interaction = app.global::<PlaylistInteraction>();
         assert_eq!(interaction.get_focused_playlist_token(), "2");
-        press_return();
+        press(Key::Return.into());
         assert_eq!(
             selected.take(),
             Some((CatalogSelection::Playlist, "2".into()))
         );
 
-        Arc::make_mut(&mut state.playlist).rotate_left(1);
+        press(Key::End.into());
+        assert_eq!(interaction.get_focused_playlist_token(), "2048");
+        assert!(slots().row_count() < 40);
+        let viewport = if music_mode {
+            sidebar.get_music_list_drop_viewport()
+        } else {
+            sidebar.get_trailing_list_drop_viewport()
+        };
+        assert!(viewport.content_y < -50_000.0);
+        press(Key::Home.into());
+        assert_eq!(interaction.get_focused_playlist_token(), "1");
+        press(Key::DownArrow.into());
+        assert_eq!(interaction.get_focused_playlist_token(), "2");
+
+        Arc::make_mut(&mut state.playlist).rotate_left(2);
         update(&app, &state, &MetadataSnapshot::default());
         flush();
-        press_return();
+        press(Key::Return.into());
         assert_eq!(
             selected.take(),
             Some((CatalogSelection::Playlist, "2".into()))
         );
+        assert!(slots().row_count() < 40);
         Ok(())
     }
 

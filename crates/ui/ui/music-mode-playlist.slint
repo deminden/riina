@@ -2,7 +2,8 @@ import { CatalogLabel } from "player-tooltip.slint";
 import { Theme } from "theme.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
 import { PlaylistBlankMenuArea, PlaylistContextMenu } from "playlist-context-menu.slint";
-import { PlayerCatalogState } from "player-catalog-state.slint";
+import { CatalogRow } from "catalog-row.slint";
+import { PlayerCatalogState, PlaylistViewport } from "player-catalog-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { QuickSettingsScrollPage } from "quick-settings-scroll-page.slint";
 import { PlaylistInsertionIndicator, PlaylistRowInput } from "playlist-row-input.slint";
@@ -10,13 +11,13 @@ import { PlaylistResumeMark } from "playlist-resume-mark.slint";
 import { PlaylistSeriesTitle } from "playlist-series-title.slint";
 import { PlaylistRowKeys } from "playlist-row-keys.slint";
 import { PlaylistSidebarControls } from "playlist-sidebar-controls.slint";
+import { PlaylistViewportRows } from "playlist-viewport-rows.slint";
 
 export component MusicModePlaylist inherits Rectangle {
     in property <bool> dark-theme;
     in property <bool> platform-windows;
     in property <color> windows-accent-color;
     callback play-row(string);
-    private property <int> focus-index: -1;
     private property <length> footer-height: 28px;
     private property <color> focus-accent: root.platform-windows
         ? root.windows-accent-color : Theme.playback-progress-accent;
@@ -30,76 +31,82 @@ export component MusicModePlaylist inherits Rectangle {
         playlist-y: PlayerSidebarState.playlist-scroll-y;
         position-changed(_, offset) => { PlayerSidebarState.save-playlist-scroll(offset); }
         content-width: self.visible-width;
-        content-height: max(self.visible-height, music-rows.preferred-height);
+        content-height: max(self.visible-height, music-rows.height);
         init => { PlayerSidebarState.music-list-drop-viewport = self.drop-viewport; }
         changed drop-viewport => { PlayerSidebarState.music-list-drop-viewport = self.drop-viewport; }
-        music-rows := VerticalLayout {
-            spacing: 1px;
-            accessible-role: list;
-            accessible-label: @tr("Playlist");
-            for row[index] in PlayerCatalogState.playlist : row-item := Rectangle {
-                private property <length> duration-width: row.duration-label == "" ? 0px : 60px;
-                height: PlayerCatalogState.playlist-metadata-visible ? 38px : 30px; horizontal-stretch: 1;
+        music-rows := PlaylistViewportRows {
+            viewport: PlaylistViewport.music;
+            x: 0; y: 0;
+            width: playlist-scroll.visible-width;
+            visible-height: playlist-scroll.visible-height;
+            content-y: playlist-scroll.content-y;
+            reveal-row(top, height) => { playlist-scroll.reveal-control(top, height); }
+            for slot in music-rows.slots : row-item := Rectangle {
+                private property <CatalogRow> entry: PlayerCatalogState.playlist[slot.index];
+                private property <length> duration-width: row-item.entry.duration-label == "" ? 0px : 60px;
+                y: slot.index * music-rows.row-stride;
+                width: parent.width; height: music-rows.row-stride - 1px;
                 accessible-role: list-item;
-                accessible-label: row.label;
+                accessible-label: row-item.entry.label;
+                accessible-item-index: slot.index;
                 accessible-item-selectable: true;
-                accessible-item-selected: row.selected;
+                accessible-item-selected: row-item.entry.selected;
                 accessible-action-default => {
                     music-row-focus.focus();
-                    PlaylistInteraction.select-row(index, false, false);
+                    PlaylistInteraction.select-row(slot.index, false, false);
                 }
-                background: row.selected
+                background: row-item.entry.selected
                     ? Theme.music-mode-playlist-selection(root.dark-theme) :
                     music-row-touch.has-hover ? Theme.music-mode-playlist-hover(root.dark-theme) : transparent;
-                if row.resume-fraction > 0 : PlaylistResumeMark {
+                if row-item.entry.resume-fraction > 0 : PlaylistResumeMark {
                     y: parent.height - self.height;
                     row-width: parent.width;
-                    fraction: row.resume-fraction;
+                    fraction: row-item.entry.resume-fraction;
                     accent: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                 }
                 PlaylistInsertionIndicator {
                     width: parent.width;
                     height: parent.height;
-                    index: index;
+                    index: slot.index;
                     accent: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                 }
-                if row.playing : Image {
+                if row-item.entry.playing : Image {
                     x: 8px; y: 8px; width: 14px; height: 14px;
                     source: @image-url("../../../assets/icons/play.svg");
                     image-fit: contain; colorize: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                 }
                 if duration-width > 0px : Text {
                     x: parent.width - duration-width - 10px; width: duration-width; height: parent.height;
-                    text: row.duration-label; font-size: 11px;
+                    text: row-item.entry.duration-label; font-size: 11px;
                     color: Theme.music-mode-playlist-detail(root.dark-theme);
                     horizontal-alignment: right; vertical-alignment: center;
                 }
                 music-row-touch := PlaylistRowInput {
-                    index: index;
-                    token: row.token;
-                    selected: row.selected;
+                    index: slot.index;
+                    token: row-item.entry.token;
+                    selected: row-item.entry.selected;
                     focus-row => { music-row-focus.focus(); }
                     double-clicked => {
                         if !PlaylistInteraction.playlist-drag-active {
                             music-row-touch.cancel-drag();
-                            root.play-row(row.token);
+                            root.play-row(row-item.entry.token);
                         }
                     }
                     open-menu(x, y) => { music-row-menu.open-at(x, y); }
                 }
-                if row.detail != "" : VerticalLayout {
-                    x: row.playing ? 28px : 10px; y: 3px;
-                    width: parent.width - (row.playing ? 38px : 20px) - duration-width; height: parent.height - 6px;
+                if row-item.entry.detail != "" : VerticalLayout {
+                    x: row-item.entry.playing ? 28px : 10px; y: 3px;
+                    width: parent.width - (row-item.entry.playing ? 38px : 20px) - duration-width; height: parent.height - 6px;
                     spacing: 0px;
-                    CatalogLabel { text: row.label; color: Theme.music-mode-playlist-title(root.dark-theme);
+                    CatalogLabel { text: row-item.entry.label; color: Theme.music-mode-playlist-title(root.dark-theme);
                         font-size: 12px; show-tooltip: !PlaylistInteraction.playlist-drag-active; }
-                    CatalogLabel { text: row.detail; color: Theme.music-mode-playlist-detail(root.dark-theme);
+                    CatalogLabel { text: row-item.entry.detail; color: Theme.music-mode-playlist-detail(root.dark-theme);
                         font-size: 10px; show-tooltip: !PlaylistInteraction.playlist-drag-active; }
                 }
-                if row.detail == "" : PlaylistSeriesTitle {
-                    x: row.playing ? 28px : 10px;
-                    width: max(0px, parent.width - (row.playing ? 38px : 20px) - duration-width);
-                    height: parent.height; entry: row;
+                if row-item.entry.detail == "" : PlaylistSeriesTitle {
+                    x: row-item.entry.playing ? 28px : 10px;
+                    width: max(0px, parent.width - (row-item.entry.playing ? 38px : 20px) - duration-width);
+                    height: parent.height; entry: row-item.entry;
                     text-color: Theme.music-mode-playlist-title(root.dark-theme);
                     focus-color: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                     open-menu(x, y) => { music-row-menu.open-at(self.x + x, self.y + y); }
@@ -110,29 +117,30 @@ export component MusicModePlaylist inherits Rectangle {
                 }
                 music-row-menu := PlaylistContextMenu {
                     origin: PlaylistMenuOrigin.music-mode;
-                    token: row.token;
+                    token: row-item.entry.token;
                 }
                 music-row-focus := PlaylistRowKeys {
-                    index: index;
-                    token: row.token;
+                    index: slot.index;
+                    token: row-item.entry.token;
                     music-mode: true;
-                    requested-index: root.focus-index;
+                    requested-index: music-rows.requested-index;
+                    tab-index: music-rows.tab-index;
+                    focus-requested: slot.focus-requested;
                     page-size: max(1, floor(playlist-scroll.visible-height / (row-item.height + 1px)));
                     cancel-drag => { return music-row-touch.cancel-drag(); }
                     open-context-menu => { music-row-menu.open-at(12px, row-item.height); }
-                    play-row => { root.play-row(row.token); }
+                    play-row => { root.play-row(row-item.entry.token); }
                     focus-entered => {
-                        root.focus-index = index;
-                        playlist-scroll.reveal-control(row-item.absolute-position.y, row-item.height);
+                        music-rows.row-focused(slot.index, row-item.absolute-position.y, row-item.height);
                     }
-                    move-focus(target) => { root.focus-index = target; }
+                    move-focus(target) => { music-rows.move-focus(target); }
                 }
             }
         }
         PlaylistBlankMenuArea {
             origin: PlaylistMenuOrigin.music-mode;
             accent: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
-            y: music-rows.preferred-height;
+            y: music-rows.height;
             width: parent.width;
             height: max(0px, parent.height - self.y);
         }

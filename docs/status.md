@@ -182,6 +182,9 @@ Implementation does not imply every state or platform is verified.
   unplaced rows so it can plan the moves efficiently for long playlists.
   Large playlist opens and edits send bounded groups of native commands.
   A following edit uses the resulting playlist order after the last reply.
+  The sidebar and Music Mode build controls for the visible portion of a long
+  playlist. Keyboard navigation can reach any entry, and dragging retains the
+  source row while edge scrolling moves it out of view.
   An open row menu keeps its actions when other entries move or arrive and
   its selected entries still match.
   Holding an activation key sends a single action. Shift+F10 opens the focused row's

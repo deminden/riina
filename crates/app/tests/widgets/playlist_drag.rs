@@ -96,6 +96,7 @@ fn playlist_player(music_mode: bool) -> (PlayerWindow, Rc<VecModel<CatalogRow>>)
     ));
     app.global::<PlayerCatalogState>()
         .set_playlist(ModelRc::from(rows.clone()));
+    flush();
     // Construct the conditional Music Mode view before reading its published viewport.
     assert!(
         ElementHandle::find_by_accessible_label(&app, "Playlist clip 0")
@@ -157,7 +158,7 @@ fn exercise_drag(music_mode: bool) {
     assert!(interaction.get_playlist_drag_active());
     let before_scroll = sidebar.get_playlist_reorder_slot();
     advance_drag();
-    assert!(viewport().content_y < list.content_y);
+    assert!(viewport().content_y < list.content_y - 93.0);
     let after_scroll = sidebar.get_playlist_reorder_slot();
     assert!(after_scroll > before_scroll);
     app.window().dispatch_event(WindowEvent::PointerReleased {
