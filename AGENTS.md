@@ -119,7 +119,7 @@ incremental compilation enabled and preserve reusable native engines, current
 release packages, logs, test evidence, and the shared Cargo download caches.
 
 During build-storage reviews, delete superseded development and test executables
-larger than **75 MiB** per file, even below the 50 GiB directory limit. Include
+larger than **50 MiB** per file, even below the 50 GiB directory limit. Include
 executables without a filename extension and loose smoke-test copies inside the
 build output. Treat an executable as superseded only when it has a successful
 replacement for the same executable or test suite, platform target, profile,
