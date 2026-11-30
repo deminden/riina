@@ -8689,3 +8689,33 @@ change mpv volume to 47 while focus stayed in the speed field. The
 uncommitted 2.25 draft and the paused clip stayed in place. Escape
 restored the observed value, and the process closed normally. Native
 macOS input and physical AltGr keyboard layouts remain unverified.
+
+### Decoder choice before adding a video filter (2026-11-30)
+
+The pinned IINA workflow offers software decoding, Auto (Copy) and
+cancellation when the current hardware decoding option is Auto. Riina
+uses the observed option and retains the requesting player and media
+while its decoder warning is open.
+
+The Windows workspace checks and all 91 native tests passed with the
+existing libmpv. Application tests cover decoder choices, related
+players on the same profile, a different profile, cancellation, filter
+removal and an obsolete media generation. Apple Silicon application and
+test targets passed strict cross-Clippy.
+
+An isolated Windows desktop opened the warning from the native Mirror
+menu. Cancellation preserved Auto and the empty filter chain. Auto
+(Copy) changed the observed decoder option, persisted it and applied
+Mirror while the same clip stayed paused. Removing Mirror opened no
+warning. The player closed normally.
+
+An isolated Linux X11 run opened the warning using Mirror. Escape left
+both the decoder and filter chain unchanged. The keyboard selected Auto
+(Copy), and mpv applied Mirror. Removing Mirror skipped the warning.
+Replacing the media while a warning was open made its answer obsolete.
+A fresh warning then selected software decoding, saved that choice and
+applied Mirror to the replacement. The player closed normally.
+
+The desktop checks used the decoder option and the resulting filter
+chain. Physical hardware decoding and native macOS interaction remain
+unverified.

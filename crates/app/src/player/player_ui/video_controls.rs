@@ -1,4 +1,5 @@
 //! Video geometry, decoder and equalizer actions use validated typed intents.
+use super::video_filter_compatibility;
 use crate::PlayerWindow;
 use riina_core::Command;
 use riina_mpv::CommandSender;
@@ -75,7 +76,9 @@ fn install_aspect_and_crop(app: &PlayerWindow, player: &CommandSender) {
             if let Some(app) = crop_ui.upgrade() {
                 app.global::<riina_ui::PlayerControlActions>()
                     .invoke_activity();
-                if let Err(error) = crop_player.send(Command::VideoCrop(preset)) {
+                if let Err(error) =
+                    video_filter_compatibility::send(&app, &crop_player, Command::VideoCrop(preset))
+                {
                     crate::diagnostics::report(&app, error);
                 }
             }
@@ -136,7 +139,11 @@ fn install_aspect_and_crop(app: &PlayerWindow, player: &CommandSender) {
             };
             app.global::<riina_ui::PlayerControlActions>()
                 .invoke_activity();
-            if let Err(error) = menu_crop_player.send(Command::VideoCrop(preset)) {
+            if let Err(error) = video_filter_compatibility::send(
+                &app,
+                &menu_crop_player,
+                Command::VideoCrop(preset),
+            ) {
                 crate::diagnostics::report(&app, error);
             }
         });
@@ -272,7 +279,11 @@ pub(super) fn install_reflection(app: &PlayerWindow, player: &CommandSender) {
                 } else {
                     riina_core::video_reflection::Axis::Vertical
                 };
-                if let Err(error) = reflection_player.send(Command::ToggleVideoReflection(axis)) {
+                if let Err(error) = video_filter_compatibility::send(
+                    &app,
+                    &reflection_player,
+                    Command::ToggleVideoReflection(axis),
+                ) {
                     crate::diagnostics::report(&app, error);
                 }
             }

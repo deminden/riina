@@ -8,6 +8,7 @@ use riina_core::{
     key_bindings::Settings as KeyBindings,
     osc_preferences::{ControllerOptions, TimePrecision},
     subtitle_controls::{AutoLoadPreferences, BorderStyle},
+    video_controls::HardwareDecoder,
 };
 use riina_ui::{PlaybackTimelineState, PlayerControlActions};
 use slint::ComponentHandle;
@@ -154,6 +155,34 @@ impl ProfilePlaybackBinding {
 }
 
 impl ProfilePlayback {
+    pub(super) fn publish_hardware_decoder(
+        &self,
+        path: &Path,
+        source: &PlayerWindow,
+        mode: HardwareDecoder,
+    ) {
+        let index = crate::codec_preferences::index(mode);
+        self.for_each_player(path, |player, app| {
+            if !std::ptr::eq(app.window(), source.window()) {
+                player.context.preferences().adopt_committed(|saved| {
+                    saved.hardware_decoder = mode;
+                });
+                if let Err(error) = player
+                    .context
+                    .commands()
+                    .send(Command::HardwareDecoding(mode))
+                {
+                    player.context.report(error);
+                }
+                app.global::<riina_ui::PlayerPreferences>()
+                    .set_hardware_decoder_index(index);
+            }
+            if let Some(form) = player.form.borrow().upgrade() {
+                form.set_hardware_decoder_index(index);
+            }
+        });
+    }
+
     pub(super) fn connect_key_binding_files(
         self: &Rc<Self>,
         path: &Path,

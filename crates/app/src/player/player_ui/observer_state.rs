@@ -1,7 +1,10 @@
 //! Snapshot projection state belongs to the UI thread for each player session.
 use super::{
+    context::PlayerContext,
     features::PlaybackTimers,
     idle_media::{Availability, StopDisposition},
+    profile_playback::ProfilePlayback,
+    video_filter_compatibility::Compatibility,
 };
 use crate::player::playlist_edits;
 use crate::windows::open_url::ApplicationOpenUrl;
@@ -33,6 +36,7 @@ struct Observer {
     stopped: Option<Rc<dyn Fn(u32)>>,
     delivered_stop: Option<(u64, u32)>,
     idle_close: Option<IdleClose>,
+    video_filter_compatibility: Option<Rc<Compatibility>>,
 }
 
 struct IdleClose {
@@ -167,6 +171,16 @@ impl UiObserverState {
 pub(in crate::player) struct ObserverId(u64);
 
 impl ObserverId {
+    pub(super) fn video_filter_compatibility(self) -> Option<Rc<Compatibility>> {
+        OBSERVERS.with(|observers| {
+            observers
+                .borrow()
+                .get(&self.0)?
+                .video_filter_compatibility
+                .clone()
+        })
+    }
+
     pub(in crate::player) fn for_window(app: &crate::PlayerWindow) -> Option<Self> {
         OBSERVERS.with(|observers| {
             observers.borrow().iter().find_map(|(&id, observer)| {
@@ -445,6 +459,7 @@ impl ObserverRegistration {
                     stopped: None,
                     delivered_stop: None,
                     idle_close: None,
+                    video_filter_compatibility: None,
                 },
             );
         });
@@ -469,6 +484,19 @@ impl ObserverRegistration {
 
     pub(super) fn bind_open_url(&self, open_url: &Rc<ApplicationOpenUrl>) {
         self.state.borrow_mut().open_url = Rc::downgrade(open_url);
+    }
+
+    pub(super) fn bind_video_filter_compatibility(
+        &self,
+        context: &PlayerContext,
+        profile: &Rc<ProfilePlayback>,
+    ) {
+        OBSERVERS.with(|observers| {
+            if let Some(observer) = observers.borrow_mut().get_mut(&self.id.0) {
+                observer.video_filter_compatibility =
+                    Some(Rc::new(Compatibility::new(context, Rc::downgrade(profile))));
+            }
+        });
     }
 
     pub(super) fn bind_volume(&self, volume: &Rc<super::volume_preference::VolumePreference>) {
@@ -513,7 +541,8 @@ impl ObserverRegistration {
 impl Drop for ObserverRegistration {
     fn drop(&mut self) {
         let _ = OBSERVERS.try_with(|observers| {
-            if let Some(observer) = observers.borrow_mut().remove(&self.id.0) {
+            let observer = observers.borrow_mut().remove(&self.id.0);
+            if let Some(observer) = observer {
                 observer.cancel_discovery();
             }
         });

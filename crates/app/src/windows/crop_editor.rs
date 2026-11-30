@@ -239,36 +239,15 @@ impl Editor {
     ) -> Result<(), String> {
         {
             let mut data = lock(&self.0);
-            let Some(session) = data.session.as_ref() else {
+            let Some(command) = Self::exit_command(&data, confirm)? else {
                 return Ok(());
             };
-            let state = data.latest.as_ref().ok_or("Source video is unavailable")?;
-            if confirm && !session.ready(state) {
-                return Err("The video is not ready for crop confirmation".into());
-            }
-            let rectangle = if confirm {
-                let whole = session.whole_source();
-                Some(
-                    data.rectangle
-                        .ok_or("The crop selection is unavailable")?
-                        .to_native((whole.width, whole.height))
-                        .map_err(|error| error.to_string())?,
-                )
-            } else {
-                None
-            };
-            session
-                .exit_commands(state, rectangle)
-                .map_err(|error| error.to_string())?;
             if app.get_native_video() {
                 // Exit can resume a playing source. Restore its full picture
                 // area first so that resumed frames do not use editor margins.
                 sender.send(Command::VideoViewport(None))?;
             }
-            sender.send(Command::ExitCrop {
-                session: session.clone(),
-                rectangle,
-            })?;
+            sender.send(command)?;
             data.session = None;
             data.delogo = false;
             data.rectangle = None;
@@ -276,6 +255,50 @@ impl Editor {
         }
         self.refresh(app);
         Ok(())
+    }
+
+    fn exit_command(data: &Data, confirm: bool) -> Result<Option<Command>, String> {
+        let Some(session) = data.session.as_ref() else {
+            return Ok(None);
+        };
+        let state = data.latest.as_ref().ok_or("Source video is unavailable")?;
+        if confirm && !session.ready(state) {
+            return Err("The video is not ready for crop confirmation".into());
+        }
+        let rectangle = if confirm {
+            let whole = session.whole_source();
+            Some(
+                data.rectangle
+                    .ok_or("The crop selection is unavailable")?
+                    .to_native((whole.width, whole.height))
+                    .map_err(|error| error.to_string())?,
+            )
+        } else {
+            None
+        };
+        session
+            .exit_commands(state, rectangle)
+            .map_err(|error| error.to_string())?;
+        Ok(Some(Command::ExitCrop {
+            session: session.clone(),
+            rectangle,
+        }))
+    }
+
+    fn request_finish(
+        &self,
+        app: &PlayerWindow,
+        sender: &CommandSender,
+        confirm: bool,
+    ) -> Result<(), String> {
+        let Some(command) = Self::exit_command(&lock(&self.0), confirm)? else {
+            return Ok(());
+        };
+        let editor = self.clone();
+        let sender = sender.clone();
+        crate::player_ui::video_filter_compatibility::submit(app, command, move |app, command| {
+            editor.finish(app, &sender, confirm && command.is_some())
+        })
     }
 
     pub fn install(
@@ -322,7 +345,7 @@ impl Editor {
         app.global::<riina_ui::PlayerCropState>()
             .on_finish_custom_crop(move |confirm| {
                 if let Some(app) = weak.upgrade()
-                    && let Err(error) = editor.finish(&app, &sender, confirm)
+                    && let Err(error) = editor.request_finish(&app, &sender, confirm)
                 {
                     app.set_status(error.into());
                 }

@@ -250,9 +250,11 @@ impl Editor {
 
     fn send(
         &self,
+        window: &VideoFiltersWindow,
         profile: &Profile,
         dispatch: Dispatch,
         command: impl FnOnce(&LiveView) -> Result<Command, String>,
+        submitted: impl FnOnce(&VideoFiltersWindow) + 'static,
     ) -> Result<(), String> {
         let (target, live) = self
             .active(profile)
@@ -267,17 +269,27 @@ impl Editor {
             return Err("The active filters changed. Select the filter again.".into());
         }
         let command = command(&live)?;
-        match dispatch {
-            Dispatch::Named(name) => target
-                .player
-                .send_filter_edit(live.generation, command, name),
-            Dispatch::Indexed => {
-                target
-                    .player
-                    .send_indexed_filter_edit(live.generation, command, live.filters)
+        let app = target.app.upgrade().ok_or("The filter player was closed")?;
+        let window = window.as_weak();
+        let player = target.player.clone();
+        crate::player_ui::video_filter_compatibility::submit(&app, command, move |_, command| {
+            if let Some(window) = window
+                .upgrade()
+                .filter(|window| window.window().is_visible())
+                && let Some(command) = command
+            {
+                match dispatch {
+                    Dispatch::Named(name) => {
+                        player.send_filter_edit(live.generation, command, name)?
+                    }
+                    Dispatch::Indexed => {
+                        player.send_indexed_filter_edit(live.generation, command, live.filters)?;
+                    }
+                }
+                submitted(&window);
             }
-        }
-        .map_err(|error| error.to_string())
+            Ok(())
+        })
     }
 
     fn action(
@@ -304,24 +316,34 @@ impl Editor {
                     .and_then(|index| window.get_presets().row_data(index))
                     .filter(|_| window.get_preset_index() > 0)
                     .map_or_else(|| raw.clone(), |label| label.to_string());
-                editor.send(profile, Dispatch::Named(name), |_| Ok(editor.kind.add(raw)))?;
-                window.set_filter_string("".into());
-                Ok(())
+                editor.send(
+                    window,
+                    profile,
+                    Dispatch::Named(name),
+                    |_| Ok(editor.kind.add(raw)),
+                    |window| window.set_filter_string("".into()),
+                )
             }
         );
         bind_action!(
             self,
             window,
             on_remove_current_filter,
-            |editor, profile, _window, token| {
-                editor.send(profile, Dispatch::Indexed, |live| {
-                    let index = token
-                        .parse::<usize>()
-                        .ok()
-                        .filter(|index| *index < live.filters.len())
-                        .ok_or("The selected filter is no longer active")?;
-                    Ok(editor.kind.remove_at(index))
-                })
+            |editor, profile, window, token| {
+                editor.send(
+                    window,
+                    profile,
+                    Dispatch::Indexed,
+                    |live| {
+                        let index = token
+                            .parse::<usize>()
+                            .ok()
+                            .filter(|index| *index < live.filters.len())
+                            .ok_or("The selected filter is no longer active")?;
+                        Ok(editor.kind.remove_at(index))
+                    },
+                    |_| {},
+                )
             }
         );
         bind_action!(
@@ -329,15 +351,19 @@ impl Editor {
             window,
             on_apply_current_filter,
             |editor, profile, window, index, raw| {
-                editor.send(profile, Dispatch::Indexed, |live| {
-                    let index = usize::try_from(index)
-                        .ok()
-                        .filter(|index| *index < live.filters.len())
-                        .ok_or("The selected filter is no longer active")?;
-                    Ok(editor.kind.replace(index, valid_raw(&raw)?))
-                })?;
-                reset_current_edit(window);
-                Ok(())
+                editor.send(
+                    window,
+                    profile,
+                    Dispatch::Indexed,
+                    |live| {
+                        let index = usize::try_from(index)
+                            .ok()
+                            .filter(|index| *index < live.filters.len())
+                            .ok_or("The selected filter is no longer active")?;
+                        Ok(editor.kind.replace(index, valid_raw(&raw)?))
+                    },
+                    reset_current_edit,
+                )
             }
         );
         bind_action!(
@@ -352,9 +378,13 @@ impl Editor {
                 } else {
                     name.to_string()
                 };
-                editor.send(profile, Dispatch::Named(name), |_| {
-                    Ok(editor.kind.toggle(raw))
-                })
+                editor.send(
+                    window,
+                    profile,
+                    Dispatch::Named(name),
+                    |_| Ok(editor.kind.toggle(raw)),
+                    |_| {},
+                )
             }
         );
         self.bind_presets(window);

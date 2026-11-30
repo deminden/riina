@@ -1,0 +1,58 @@
+import { JumpDialogButton } from "player-chrome-controls.slint";
+import { NativeTypography } from "shared-controls.slint";
+import { Theme } from "theme.slint";
+
+export enum VideoFilterDecoderChoice { cancel, software, copy }
+
+export component VideoFilterDecoderWindow inherits Window {
+    title: @tr("Hardware Decoding");
+    default-font-family: NativeTypography.system-font-family;
+    preferred-width: 460px;
+    min-width: 350px;
+    preferred-height: 164px;
+    background: Theme.player-dialog-surface(root.dark-theme);
+    in property <bool> dark-theme;
+    callback answered(VideoFilterDecoderChoice);
+    public function focus-default() { software.focus(); }
+
+    FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.answered(VideoFilterDecoderChoice.cancel);
+                return accept;
+            }
+            return reject;
+        }
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            Text {
+                text: @tr("This video filter needs a different hardware decoding mode.");
+                wrap: word-wrap;
+                color: Theme.player-dialog-title(root.dark-theme);
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                software := JumpDialogButton {
+                    label: @tr("Turn Off Hardware Decoding");
+                    width: 180px; height: 28px;
+                    dark-theme: root.dark-theme;
+                    activated => { root.answered(VideoFilterDecoderChoice.software); }
+                }
+                JumpDialogButton {
+                    label: @tr("Use Auto (Copy)");
+                    width: 116px; height: 28px;
+                    dark-theme: root.dark-theme;
+                    activated => { root.answered(VideoFilterDecoderChoice.copy); }
+                }
+                JumpDialogButton {
+                    label: @tr("Cancel");
+                    width: 76px; height: 28px;
+                    dark-theme: root.dark-theme;
+                    activated => { root.answered(VideoFilterDecoderChoice.cancel); }
+                }
+            }
+        }
+    }
+}

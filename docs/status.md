@@ -419,6 +419,13 @@ Implementation does not imply every state or platform is verified.
   that received the edit. Consecutive filter toggles use the engine's latest
   chain. The editor removes or replaces the selected row and asks for a new
   selection if the chain changed in the meantime.
+- **Video filter compatibility** prompts for software decoding, Auto (Copy),
+  or cancellation when adding a video filter with the decoder set to Auto. This
+  applies to the filter editor, saved video filters, crop and logo removal,
+  reflection, and dropped LUTs. The choice is saved for the profile and
+  shared with its players in the same process. A pending edit follows the
+  media and player that opened the warning. Audio filters and filter
+  removal can proceed directly.
 - **Subtitle font chooser:** the player applies the chosen font to its
   current playback session. Settings opens the same chooser with the saved
   default and shares a committed change with players using that profile.

@@ -61,15 +61,17 @@ impl Target {
             .is_some_and(|registered| std::ptr::eq(registered.window(), app.window()))
     }
 
-    fn toggle_filter(
-        &self,
-        kind: Kind,
-        raw: String,
-        name: String,
-    ) -> Result<(), riina_mpv::EngineError> {
+    fn toggle_filter(&self, kind: Kind, raw: String, name: String) -> Result<(), String> {
+        let app = self.app.upgrade().ok_or("The filter player was closed")?;
         let generation = lock(&self.playback).generation;
-        self.player
-            .send_filter_edit(generation, kind.toggle(raw), name)
+        let command = kind.toggle(raw);
+        let player = self.player.clone();
+        crate::player_ui::video_filter_compatibility::submit(&app, command, move |_, command| {
+            if let Some(command) = command {
+                player.send_filter_edit(generation, command, name)?;
+            }
+            Ok(())
+        })
     }
 }
 

@@ -56,6 +56,7 @@ mod plugins;
 mod subtitle_controls;
 mod subtitle_menu;
 mod video_controls;
+pub(crate) mod video_filter_compatibility;
 pub(crate) use context::PlayerContext;
 use context::bind;
 use engine_start::EngineStart;
@@ -513,6 +514,7 @@ fn configure_with_engine(
         session.plugin_host_handle.clone(),
         prefs_path.clone(),
     );
+    observer_state.bind_video_filter_compatibility(&context, &application.profile_playback);
     control_actions::install(
         app,
         control_actions::Inputs {

@@ -14,9 +14,11 @@ pub(crate) fn dropped(
 ) {
     if let Some(filter) = dropped_lut(&paths) {
         if let Err(error) = filter.and_then(|filter| {
-            sender
-                .send(Command::AddVideoFilter(filter))
-                .map_err(|error| error.to_string())
+            crate::player_ui::video_filter_compatibility::send(
+                app,
+                &sender,
+                Command::AddVideoFilter(filter),
+            )
         }) {
             diagnostics::report(app, error);
         }
