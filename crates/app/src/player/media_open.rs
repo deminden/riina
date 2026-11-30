@@ -1,6 +1,7 @@
 //! Filesystem preparation never runs inside a rendering callback or GUI event.
 mod desktop_drop;
 mod routing;
+mod selection;
 
 use super::{player_ui::ObserverId, playlist_edits, surface::PlayerDisplay};
 use crate::{PlayerWindow, file_selection};
@@ -10,8 +11,19 @@ use riina_mpv::CommandSender;
 pub(in crate::player) use routing::PlayerSelection;
 pub(crate) use routing::duplicate_player;
 use routing::prepare_new_players;
+pub(crate) use selection::file_dialog_selection;
+#[cfg(target_os = "macos")]
+pub(crate) use selection::open_in_current_player;
+pub(super) use selection::playlist_in_new_player;
+#[cfg(all(test, not(any(target_os = "linux", target_os = "macos"))))]
+use selection::prepare_application_documents;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) use selection::{SelectionFailure, prepare_application_documents, prepared_documents};
+use selection::{SelectionSource, open_new_players, selection_at, startup_selection};
+#[cfg(test)]
+use selection::{prepare_explicit_player, prepare_selection};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use std::{ffi::OsString, sync::atomic::Ordering};
+use std::ffi::OsString;
 
 pub(crate) fn apply_manual_open_repeat(
     app: &PlayerWindow,
@@ -37,10 +49,6 @@ fn manual_open_repeat_command(enabled: bool, mode_index: i32) -> Result<Option<C
     Ok(Some(Command::SetLoopMode(mode.loop_mode())))
 }
 
-pub(super) fn playlist_in_new_player(app: &PlayerWindow, paths: Vec<String>) {
-    new_player_selection(app, paths, prepare_explicit_player);
-}
-
 pub(crate) fn history_playlist(
     app: &PlayerWindow,
     display: &PlayerDisplay,
@@ -56,6 +64,7 @@ pub(crate) fn history_playlist(
         sender,
         SelectionSource::ExplicitPlaylist,
         ObserverId::for_window(app),
+        None,
     );
     Ok(())
 }
@@ -86,106 +95,8 @@ pub(crate) fn history_entry(
         sender,
         SelectionSource::Replace,
         observer,
+        None,
     );
-    Ok(())
-}
-
-fn new_player_selection(
-    app: &PlayerWindow,
-    paths: Vec<String>,
-    prepare: fn(Vec<String>) -> Result<Vec<PlayerSelection>, String>,
-) {
-    if paths.is_empty() {
-        return;
-    }
-    if paths
-        .iter()
-        .any(|path| path.is_empty() || path.contains('\0'))
-    {
-        app.set_status("The media selection contains an invalid reference".into());
-        return;
-    }
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
-    app.set_status("Preparing media for a new player…".into());
-    let weak = app.as_weak();
-    let failure = weak.clone();
-    let started = crate::background::spawn_named("new-player-media-discovery", move || {
-        let result = prepare(paths);
-        // The result has no recipient once its window or event loop closes.
-        let _ = crate::background::to_ui(weak, move |app| {
-            if let Err(error) = result.and_then(|players| {
-                if players.is_empty() {
-                    return Err("No playable files were found".into());
-                }
-                open_new_players(&app, players)
-            }) {
-                app.set_status(error.into());
-            }
-        });
-    });
-    if let Err(error) = started
-        && let Some(app) = failure.upgrade()
-    {
-        app.set_status(error.to_string().into());
-    }
-}
-
-fn prepare_file_dialog_players(paths: Vec<String>) -> Result<Vec<PlayerSelection>, String> {
-    prepare_new_players(paths, &preferences_for_open()?, || false)
-}
-
-fn prepare_explicit_player(paths: Vec<String>) -> Result<Vec<PlayerSelection>, String> {
-    let paths = file_selection::prepare(paths, true)?;
-    Ok((!paths.is_empty())
-        .then_some(PlayerSelection {
-            paths,
-            duplicate_reference: None,
-            explicit_playlist: true,
-        })
-        .into_iter()
-        .collect())
-}
-
-#[cfg(any(test, target_os = "linux", target_os = "macos"))]
-pub(super) fn prepare_application_documents(
-    paths: Vec<String>,
-    preferences: &riina_core::Preferences,
-    new_player: bool,
-) -> Result<Vec<PlayerSelection>, String> {
-    let players = if new_player {
-        prepare_new_players(paths, preferences, || false)?
-    } else {
-        let paths = file_selection::prepare(paths, true)?;
-        (!paths.is_empty())
-            .then_some(PlayerSelection {
-                paths,
-                duplicate_reference: None,
-                explicit_playlist: false,
-            })
-            .into_iter()
-            .collect()
-    };
-    if players.is_empty() {
-        Err("No playable files were found".into())
-    } else {
-        Ok(players)
-    }
-}
-
-fn open_new_players(
-    app: &PlayerWindow,
-    players: impl IntoIterator<Item = PlayerSelection>,
-) -> Result<(), String> {
-    for player in players {
-        open_player(
-            app,
-            &player.paths,
-            player.duplicate_reference.as_deref(),
-            None,
-            player.explicit_playlist,
-        )?;
-    }
     Ok(())
 }
 
@@ -357,32 +268,6 @@ pub(crate) fn startup_stdin(app: &PlayerWindow, sender: &CommandSender) {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum SelectionSource {
-    Replace,
-    StartupShuffled,
-    ExplicitPlaylist,
-    Plugin,
-}
-
-fn startup_selection(
-    app: &PlayerWindow,
-    paths: Vec<OsString>,
-    resume_position: Option<f64>,
-    sender: CommandSender,
-    source: SelectionSource,
-    grouped_stream: Option<ObserverId>,
-) {
-    let paths = paths
-        .into_iter()
-        .map(OsString::into_string)
-        .collect::<Result<Vec<_>, _>>();
-    match paths {
-        Ok(paths) => selection_at(app, paths, resume_position, sender, source, grouped_stream),
-        Err(_) => app.set_status("A media path contains invalid Unicode".into()),
-    }
-}
-
 pub fn resume(app: &PlayerWindow, media: riina_core::RecentMedia, sender: CommandSender) {
     match open_single_in_separate_player(app, &media.path, Some(media.position)) {
         Ok(true) => return,
@@ -411,7 +296,7 @@ pub fn open_recent(
     sender: CommandSender,
 ) {
     if file_selection::is_shortcut_reference(&media.path) {
-        file_dialog_selection(app, vec![media.path], false, sender);
+        file_dialog_selection(app, vec![media.path], false, sender, None);
         return;
     }
     if resume_last_position {
@@ -462,142 +347,6 @@ pub(super) fn stop_command(app: &PlayerWindow) -> Command {
         observer.arm_idle_after_stop(request);
     }
     Command::Stop(Some(request))
-}
-
-pub(crate) fn file_dialog_selection(
-    app: &PlayerWindow,
-    paths: Vec<String>,
-    alternative: bool,
-    sender: CommandSender,
-) {
-    if app
-        .global::<riina_ui::PlayerPreferences>()
-        .get_open_in_new_player()
-        != alternative
-    {
-        // Leave the caller's playback and pending work alone. The manager
-        // checks duplicates and reserves any idle player after preparation.
-        new_player_selection(app, paths, prepare_file_dialog_players);
-        return;
-    }
-    open_in_current_player(app, paths, sender);
-}
-
-pub(crate) fn open_in_current_player(
-    app: &PlayerWindow,
-    paths: Vec<String>,
-    sender: CommandSender,
-) {
-    selection_at(
-        app,
-        paths,
-        None,
-        sender,
-        SelectionSource::Replace,
-        ObserverId::for_window(app),
-    );
-}
-
-fn selection_at(
-    app: &PlayerWindow,
-    paths: Vec<String>,
-    resume_position: Option<f64>,
-    sender: CommandSender,
-    source: SelectionSource,
-    grouped_stream: Option<ObserverId>,
-) {
-    if paths.is_empty() {
-        return;
-    }
-    let generation = invalidate(app);
-    playlist_edits::hold_for_open(app);
-    let discovery = ObserverId::for_window(app)
-        .map(ObserverId::begin_discovery)
-        .unwrap_or_default();
-    let weak = app.as_weak();
-    let commands = sender.clone();
-    let (ready, result) = tokio::sync::oneshot::channel();
-    app.set_status("Opening…".into());
-    if let Err(error) = slint::spawn_local(async move {
-        let prepared = result.await;
-        let Some(app) = weak.upgrade() else { return };
-        // A newer accepted selection or Stop owns the player now.
-        if app.get_media_request_generation() != generation {
-            return;
-        }
-        let result = prepared
-            .unwrap_or_else(|_| Err("Could not prepare media".into()))
-            .and_then(|command: Command| {
-                open_prepared_command(&app, &commands, command, grouped_stream, generation)
-            });
-        if let Err(error) = result {
-            app.set_status(error.into());
-        }
-        if app.get_media_request_generation() == generation {
-            playlist_edits::release_after_open(&app, &commands);
-        }
-    }) {
-        app.set_status(error.to_string().into());
-        playlist_edits::release_after_open(app, &sender);
-        return;
-    }
-    if let Err(error) = crate::background::spawn_named("media-discovery", move || {
-        let cancelled = || discovery.load(Ordering::Relaxed);
-        let result = prepare_selection(paths, resume_position, source, cancelled);
-        let _ = ready.send(result);
-    }) {
-        // Dropping the sender wakes the UI task and releases queued additions.
-        crate::diagnostics::warn!("Could not start media discovery: {error}");
-    }
-}
-
-fn prepare_selection(
-    paths: Vec<String>,
-    resume_position: Option<f64>,
-    source: SelectionSource,
-    cancelled: impl Fn() -> bool,
-) -> Result<Command, String> {
-    let paths = if source == SelectionSource::Plugin {
-        file_selection::prepare_plugin_sources(paths, cancelled)?
-    } else {
-        file_selection::prepare_cancellable(paths, true, cancelled)?
-    };
-    if paths.is_empty() {
-        return Err("No playable files were found".into());
-    }
-    let command = if source == SelectionSource::StartupShuffled {
-        Command::OpenShuffledPlaylist(paths)
-    } else if source == SelectionSource::ExplicitPlaylist {
-        Command::OpenPlaylist(paths)
-    } else if let Some(position) =
-        resume_position.filter(|value| value.is_finite() && *value >= 0.0)
-        && let [path] = paths.as_slice()
-    {
-        Command::LoadAtPosition {
-            path: path.clone(),
-            position,
-        }
-    } else {
-        Command::OpenFiles(paths)
-    };
-    Ok(command)
-}
-
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-pub(super) fn prepared_documents(
-    app: &PlayerWindow,
-    paths: Vec<String>,
-    sender: &CommandSender,
-) -> Result<(), String> {
-    let generation = invalidate(app);
-    app.set_status("Opening…".into());
-    open_prepared_command(
-        app,
-        sender,
-        Command::OpenFiles(paths),
-        ObserverId::for_window(app),
-        generation,
-    )
 }
 
 fn open_prepared_command(
@@ -706,10 +455,24 @@ mod tests {
         assert_eq!(paths(&preferences, false), grouped);
         preferences.group_simultaneous_opens_in_playlist = true;
         assert_eq!(paths(&preferences, true), grouped);
-        assert!(
-            super::prepare_application_documents(vec!["captions.srt".into()], &preferences, false)
-                .is_err()
-        );
+        for new_player in [false, true] {
+            assert!(matches!(
+                super::prepare_application_documents(
+                    vec!["captions.srt".into()],
+                    &preferences,
+                    new_player,
+                ),
+                Err(super::selection::SelectionFailure::Empty)
+            ));
+            let mixed = super::prepare_application_documents(
+                vec!["captions.srt".into(), "clip.avi".into()],
+                &preferences,
+                new_player,
+            )
+            .unwrap();
+            assert_eq!(mixed.len(), 1);
+            assert_eq!(mixed[0].paths, ["clip.avi"]);
+        }
     }
 
     #[test]

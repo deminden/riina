@@ -3,7 +3,7 @@ import { Theme } from "theme.slint";
 import { JumpDialogButton } from "player-chrome-controls.slint";
 
 export component MediaOpenErrorWindow inherits Window {
-    title: @tr("Cannot open this file or stream.");
+    title: root.nothing-to-open ? @tr("Error") : @tr("Cannot open this file or stream.");
     default-font-family: NativeTypography.system-font-family;
     preferred-width: 400px;
     min-width: 300px;
@@ -11,6 +11,7 @@ export component MediaOpenErrorWindow inherits Window {
     min-height: 108px;
     background: Theme.player-dialog-surface(root.dark-theme);
     in property <bool> dark-theme;
+    in property <bool> nothing-to-open;
     in property <string> detail;
     callback dismiss();
     public function focus-default() { button.focus(); }
@@ -27,7 +28,7 @@ export component MediaOpenErrorWindow inherits Window {
             padding: 16px;
             spacing: 10px;
             Text {
-                text: root.detail;
+                text: root.nothing-to-open ? @tr("Nothing to open.") : root.detail;
                 wrap: word-wrap;
                 color: Theme.player-dialog-title(root.dark-theme);
             }

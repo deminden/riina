@@ -122,6 +122,7 @@ pub(crate) fn dispatch_selection(
                 paths,
                 matches!(purpose, Purpose::MediaAlternative),
                 sender,
+                None,
             );
             Ok(())
         }

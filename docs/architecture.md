@@ -689,6 +689,10 @@ resolves the current destination when the files are ready. Linux passes each
 desktop file selection as one bounded request to the profile's local listener.
 If no listener owns the profile, the newly started process opens the selection
 with the same window policy.
+The selection worker distinguishes an empty playable selection from discovery
+errors. A desktop selection reveals a receiving player's playback window only
+after discovery produces media. Empty selections use the existing application
+error queue, which holds the last-window policy until the alert closes.
 The native worker reports an opened group after playback restarts on the
 lead file and the playlist additions settle. Playback observations update the
 feedback baseline quietly during loading and for 200 ms after the first

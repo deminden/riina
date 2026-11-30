@@ -3,7 +3,7 @@ use super::{
     ManagerState, PlayerManager, existing_player, finish_after_auxiliary_close,
     lifecycle::OpenWork, open_new_player, show_and_focus,
 };
-use crate::{PlayerWindow, media_open, preference_load};
+use crate::{PlayerWindow, media_open, media_open::SelectionFailure, preference_load};
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
@@ -125,7 +125,7 @@ impl PlayerManager {
         if let Err(error) = slint::spawn_local(async move {
             let _pending = pending;
             if let Err(error) = manager.open_without_player(paths, origin).await {
-                crate::diagnostics::warn!("Could not open the selected media: {error}");
+                manager.report_selection_failure(error);
             }
         }) {
             crate::diagnostics::warn!("Could not schedule the selected media: {error}");
@@ -155,33 +155,52 @@ impl PlayerManager {
         let Some((app, display, sender)) = self.document_target() else {
             return false;
         };
-        let result = display.reveal(&app).map(|()| {
-            display.focus(&app);
-            if origin.records_selection() {
-                crate::ui_dialogs::remember_selected_paths(&app, paths);
-            }
-            if origin.forces_current_player() {
-                media_open::open_in_current_player(&app, paths.to_vec(), sender);
-            } else {
-                media_open::file_dialog_selection(
-                    &app,
-                    paths.to_vec(),
-                    origin.alternative(),
-                    sender,
-                );
-            }
-        });
-        if let Err(error) = result {
-            crate::diagnostics::report(&app, error.to_string());
+        if origin.records_selection() {
+            crate::ui_dialogs::remember_selected_paths(&app, paths);
         }
+        #[cfg(target_os = "macos")]
+        if origin.forces_current_player() {
+            if let Err(error) = display.reveal(&app) {
+                crate::diagnostics::report(&app, error.to_string());
+            } else {
+                display.focus(&app);
+                media_open::open_in_current_player(&app, paths.to_vec(), sender);
+            }
+            return true;
+        }
+        media_open::file_dialog_selection(
+            &app,
+            paths.to_vec(),
+            origin.alternative(),
+            sender,
+            Some(display),
+        );
         true
+    }
+
+    fn report_selection_failure(&self, failure: SelectionFailure) {
+        if self.state.borrow().quitting {
+            return;
+        }
+        let dark = crate::platform::preferences_path()
+            .ok()
+            .and_then(|path| preference_load::read_valid(&path).ok().flatten())
+            .is_none_or(|prefs| prefs.theme_material.dark_for(true));
+        let alerts = self.services().open_errors;
+        match failure {
+            SelectionFailure::Empty => alerts.nothing_to_open(dark),
+            SelectionFailure::Other(detail) => {
+                crate::diagnostics::warn!("Could not open the selected media: {detail}");
+                alerts.report(detail, dark);
+            }
+        }
     }
 
     async fn open_without_player(
         &self,
         paths: Vec<String>,
         origin: ApplicationOpen,
-    ) -> Result<(), String> {
+    ) -> Result<(), SelectionFailure> {
         if self.state.borrow().quitting || self.open_with_existing_player(&paths, origin) {
             return Ok(());
         }
@@ -213,7 +232,8 @@ impl PlayerManager {
         {
             display.reveal(&app).map_err(|error| error.to_string())?;
             display.focus(&app);
-            return media_open::prepared_documents(&app, selection.paths.clone(), &sender);
+            media_open::prepared_documents(&app, selection.paths.clone(), &sender)?;
+            return Ok(());
         }
         for selection in players {
             if let Some(reference) = selection.duplicate_reference.as_deref()

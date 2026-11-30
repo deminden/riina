@@ -174,6 +174,9 @@ Implementation does not imply every state or platform is verified.
   internet shortcuts to their stream URLs. UTF-8 and UTF-16 shortcut files
   preserve existing query escapes. Two shortcuts for the same address share
   the player's duplicate detection.
+  A File or desktop selection with no playable media shows **Nothing to open.**
+  An empty desktop selection preserves Welcome or the current media. A
+  windowless launch stays open until its alert is dismissed.
   The Windows picker reuses the initial player behind Welcome. Stop closes
   the playback frame after mpv becomes idle. On Windows, a subsequent open
   reused the exact stopped frame while another player stayed open.

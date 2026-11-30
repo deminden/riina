@@ -79,6 +79,9 @@ through GIO. Opening from that launcher follows the saved window and grouping
 preferences. A file manager can send several local files as one selection.
 Riina delivers it to the running application for the same profile or starts a
 player if needed.
+An empty playable selection shows **Nothing to open.** A cold invocation stays
+open until dismissal. With Welcome or an existing player visible, the
+selection leaves that window and its playback state in place.
 
 Live Text on Linux uses the installed Tesseract 5 library and language data.
 Riina looks for `libtesseract.so.5`, prefers a model for the desktop language,

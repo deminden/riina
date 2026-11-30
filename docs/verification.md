@@ -8765,3 +8765,28 @@ same audio remained paused throughout and the player closed normally.
 Apple Silicon application and test targets passed strict cross-Clippy.
 Interactive Windows and macOS focus checks and matched IINA pixels
 remain unverified for this change.
+
+### Empty file and desktop selections (2026-11-30)
+
+Pinned IINA alerts when an accepted selection produces zero playable files.
+Riina now uses the application error queue for this case and keeps a receiving
+Welcome window visible through desktop discovery. The selection tests check
+both window policies and cover a subtitle-only group and a mixed group.
+
+The Windows workspace and standalone UI gates passed. All 91 native tests
+passed with the existing libmpv. On a private Windows desktop, File's normal
+open action produced **Nothing to open.** for a subtitle-only selection.
+It kept the original clip paused. After dismissal, selecting a subtitle
+and an AVI opened the AVI under both the current and new-window policies.
+Both tested processes closed normally.
+
+The Linux x64 application built and ran with existing libmpv runtimes on
+X11 and native Wayland with XWayland disabled. A cold selection containing
+only an empty directory and a subtitle stayed alive until the alert closed.
+In a second cold launch, GIO sent playable media while the alert was visible
+and the original process opened it. Warm selections retained Welcome and
+then retained paused playback under both open-window policies. The next
+mixed group opened the playable clips. Each test process closed normally.
+
+Apple Silicon application and test targets passed strict cross-Clippy.
+Native Finder and AppKit alert interaction remain unverified.

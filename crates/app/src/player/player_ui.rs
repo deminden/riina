@@ -591,6 +591,18 @@ impl ApplicationServices {
         session: &startup::PreparedSession,
         commands: &riina_mpv::CommandSender,
     ) {
+        let weak = app.as_weak();
+        let open_errors = self.open_errors.clone();
+        app.on_no_playable_media(move || {
+            if let Some(app) = weak
+                .upgrade()
+                .filter(PlayerWindow::get_player_manager_ready)
+            {
+                app.set_status("".into());
+                open_errors
+                    .nothing_to_open(app.global::<riina_ui::PlayerAppearance>().get_dark_theme());
+            }
+        });
         media_actions::install(
             app,
             media_actions::Context {

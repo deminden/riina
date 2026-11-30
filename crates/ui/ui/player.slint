@@ -256,6 +256,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         if root.music-mode { root.music-mode-activation-revision += 1; }
     }
     in-out property <bool> player-manager-ready: false;
+    callback no-playable-media();
     callback open-player-requested([string], string, float, bool);
     callback music-mode-changed();
     callback music-mode-resize-finished();
