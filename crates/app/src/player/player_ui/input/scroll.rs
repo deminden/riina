@@ -28,6 +28,7 @@ struct ScrollInputState {
     phase_began: bool,
     phase_ended: bool,
     phase_cancelled: bool,
+    finger_in_progress: bool,
     momentum: bool,
     momentum_allowed: bool,
     mouse_in_window: bool,
@@ -47,9 +48,7 @@ impl ScrollInputState {
         {
             return;
         }
-        if self.precise == Some(true)
-            && (self.appkit || self.phase_began || current == MusicModeVolumePanel::Trackpad)
-        {
+        if self.finger_in_progress {
             mode.set_music_mode_volume_panel(MusicModeVolumePanel::Trackpad);
         } else {
             mode.set_music_mode_volume_panel(MusicModeVolumePanel::Wheel);
@@ -85,6 +84,8 @@ impl ScrollInputState {
         self.phase_began = phase == TouchPhase::Started;
         self.phase_ended = matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled);
         self.phase_cancelled = phase == TouchPhase::Cancelled;
+        self.finger_in_progress =
+            precise && !self.phase_ended && (self.phase_began || self.finger_in_progress);
 
         // A wheel event chooses its own axis. A trackpad gesture keeps its
         // first nonzero axis through diagonal movement.
@@ -110,6 +111,8 @@ impl ScrollInputState {
         self.phase_ended = event.phase_ended;
         self.phase_cancelled = event.phase_cancelled;
         self.momentum = !event.momentum_phase_empty;
+        self.finger_in_progress =
+            self.finger() && !self.phase_ended && (self.phase_began || self.finger_in_progress);
         self.suppress_current = self.momentum && !self.momentum_allowed;
         if self.suppress_current {
             return;
@@ -189,6 +192,7 @@ impl Input {
                 input.mouse_in_window = false;
                 input.momentum_allowed = false;
                 input.axis = None;
+                input.finger_in_progress = false;
                 finish_music_volume_scroll(&app);
                 let reason = if matches!(event, WindowEvent::Focused(false)) {
                     seek::End::FocusLost
@@ -232,6 +236,7 @@ impl Input {
         } else if input.phase_began || input.phase_empty {
             self.seek
                 .finish(app, &self.player, &self.playback, seek::End::Interrupted);
+            finish_music_volume_scroll(app);
         }
         if input.phase_began && input.finger() {
             self.seek.begin();
@@ -281,11 +286,10 @@ impl Input {
         });
         // Some hosts send a zero-delta start. A slider already defines the
         // route, while the video surface may need the first nonzero axis.
-        if input.finger()
-            && (input.axis.is_some()
-                || override_action.is_some()
-                || settings.horizontal_scroll_action == settings.vertical_scroll_action)
-        {
+        let route_known = input.axis.is_some()
+            || override_action.is_some()
+            || settings.horizontal_scroll_action == settings.vertical_scroll_action;
+        if input.finger() && route_known {
             self.seek.claim(
                 &app,
                 &self.player,
@@ -301,6 +305,12 @@ impl Input {
             precise,
             input.phase_empty,
         );
+        let show_music_volume = override_action.is_none() && action == ScrollAction::Volume;
+        // A routed finger start can reveal the volume before the first delta.
+        if show_music_volume && route_known && input.finger_in_progress && delta == 0.0 {
+            input.show_music_volume(&app);
+            return true;
+        }
         let command = match effect {
             ScrollEffect::None => return false,
             ScrollEffect::AdjustVolume(delta) => Command::AdjustVolume {
@@ -316,8 +326,6 @@ impl Input {
             ScrollEffect::AdjustSpeed(fraction) => Command::ScrollSpeed(fraction),
         };
         app.global::<PlayerControlActions>().invoke_activity();
-        let show_music_volume =
-            override_action.is_none() && matches!(command, Command::AdjustVolume { .. });
         if matches!(command, Command::SeekWithType { .. }) {
             let source = if input.momentum || input.finger() && input.phase_ended {
                 seek::Input::Momentum

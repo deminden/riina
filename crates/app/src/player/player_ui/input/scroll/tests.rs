@@ -236,6 +236,59 @@ fn appkit_metadata_follows_matching_winit_events_in_order() {
 }
 
 #[test]
+fn compact_volume_uses_the_finger_lifetime_after_a_zero_start() -> Result<(), slint::PlatformError>
+{
+    let player = Player::new(Phase::Playing)?;
+    player.app.set_loaded(true);
+    let mode = player.app.global::<PlayerMusicModeState>();
+    mode.set_music_mode(true);
+
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.video(0.0, 0.0);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+    player.event(TouchPhase::Moved, 0.0, 20.0);
+    player.video(0.0, 20.0);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Trackpad
+    );
+    player.event(TouchPhase::Cancelled, 0.0, 0.0);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+
+    player
+        .app
+        .global::<PlayerPreferences>()
+        .set_control_horizontal_scroll_index(ScrollAction::Volume.index());
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.video(0.0, 0.0);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Trackpad
+    );
+    player.event(TouchPhase::Ended, 0.0, 0.0);
+    assert_eq!(
+        mode.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+    assert!(matches!(
+        player
+            .engine
+            .commands
+            .try_iter()
+            .collect::<Vec<_>>()
+            .as_slice(),
+        [Command::AdjustVolume { .. }]
+    ));
+    Ok(())
+}
+
+#[test]
 fn compact_trackpad_feedback_closes_on_end_without_retiring_manual_volume()
 -> Result<(), slint::PlatformError> {
     i_slint_backend_testing::init_no_event_loop();

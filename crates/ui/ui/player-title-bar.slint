@@ -1,5 +1,6 @@
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerAppearance } from "player-appearance.slint";
+import { PlayerControlsState } from "player-controls-state.slint";
 import { PlayerRenderedVideo } from "player-rendered-video.slint";
 import { Theme } from "theme.slint";
 import { TopmostPin } from "player-chrome-controls.slint";
@@ -33,6 +34,7 @@ export component PlayerTitleBar inherits Rectangle {
     }
     TouchArea {
         width: parent.width; height: parent.height;
+        scroll-event(_) => { return PlayerControlsState.controls-visible ? accept : reject; }
         changed has-hover => { root.hover-changed(self.has-hover); }
         HorizontalLayout { width: parent.width; height: parent.height;
             padding-left: 12px; padding-right: 12px;

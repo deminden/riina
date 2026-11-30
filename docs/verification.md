@@ -8458,3 +8458,28 @@ closed normally.
 The Windows desktop wheel regression verified that the shared input changes
 preserved the rate limits and reversal behavior. Physical macOS trackpad
 interaction and audio-only gesture parity remain open.
+
+### Main player and Music Mode scroll surfaces (2026-11-30)
+
+The Windows workspace gate and the existing player and Settings pixel
+baselines passed. Widget tests exercised the title row, controller background,
+enabled and disabled timeline scrolling, and the compact volume panel after
+a zero-motion start.
+
+On a private Windows desktop, a wheel notch over Play left the paused video
+at 0.500 seconds and 1×. A notch over the timeline moved it to 4.500 seconds
+at the same rate and pause state. The playback-speed wheel regression passed
+on the same exact application with the existing engine, and the player
+closed normally.
+
+The full Linux application played an audio-only WAV in an isolated Wayland
+session. Finger scrolling on the main canvas paused, sought forward and
+resumed on release. In Music Mode, vertical scrolling on the timeline
+sought and resumed without changing volume. Scrolling over the transport
+changed neither setting. Scrolling the artwork adjusted volume without
+moving the paused playhead. The player closed normally using the existing
+engine.
+
+Strict cross-Clippy passed for Apple Silicon application and test targets.
+Physical macOS input and other audio and display configurations still need
+runtime verification.

@@ -88,6 +88,8 @@ Implementation does not imply every state or platform is verified.
   out of the player releases the gesture's pause. When Pause When Inactive
   applies, focus loss defers that release until focus returns. Late input
   from the old gesture stays scoped to its original media.
+  The visible title row and the space around the main controller sliders
+  absorb wheel input. The sliders retain their own seek and volume actions.
 - **Audio startup and ReplayGain:** a new player uses the configured initial
   volume when enabled and the saved volume otherwise. An explicit launch
   volume takes precedence, within the active 100% or 200% limit. A deliberate
@@ -132,7 +134,9 @@ Implementation does not imply every state or platform is verified.
   controls reveals transport. Keyboard focus reveals the focused group of
   actions. Volume expands from the same button with a slider and numeric
   readout. Scrolling the artwork shows that readout when the gesture changes
-  volume. Linux exposes the player menu through a compact button and F10.
+  volume. Touchpad volume feedback follows the gesture even when the first
+  event has no movement. The compact timeline routes scrolling to seek.
+  Linux exposes the player menu through a compact button and F10.
   A media session can render subtitles on an audio-only canvas without
   adding a video track. The canvas stays with the player when artwork rolls up.
 - **Automatic Music Mode:** the player gives each pending switch one

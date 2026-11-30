@@ -141,6 +141,7 @@ export component PlayerController inherits Rectangle {
     // insets, and 8-point gap reproduce IINA's visible floating panel.
     TouchArea {
         width: parent.width; height: parent.height;
+        scroll-event(_) => { return PlayerControlsState.controls-visible ? accept : reject; }
         private property <float> drag-start-x: 0;
         private property <float> drag-start-y: 0;
         private property <float> drag-origin-x: 0;

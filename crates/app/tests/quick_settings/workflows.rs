@@ -724,6 +724,66 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
 }
 
 #[test]
+fn main_title_and_controller_keep_wheel_input_off_the_video() {
+    let app = player(0);
+    app.set_show_player_title_row(true);
+    let controls = app.global::<PlayerControlsState>();
+    controls.set_controls_visible(true);
+    controls.set_controls_rendered(true);
+    let timeline = app.global::<PlaybackTimelineState>();
+    timeline.set_seekable(true);
+    timeline.set_duration(75.0);
+    flush();
+
+    let generic = Rc::new(Cell::new(0));
+    let seeks = Rc::new(Cell::new(0));
+    let actions = app.global::<PlayerControlActions>();
+    let observed = generic.clone();
+    actions.on_scroll_action_request(move |_, _| {
+        observed.set(observed.get() + 1);
+        true
+    });
+    let observed = seeks.clone();
+    actions.on_seek_scroll_action_request(move |_, _| {
+        observed.set(observed.get() + 1);
+        true
+    });
+    let slider = field(&app, "Playback position");
+    let play = button(&app, "Play");
+    let center = |element: &ElementHandle| {
+        let position = element.absolute_position();
+        let size = element.size();
+        LogicalPosition::new(
+            position.x + size.width / 2.0,
+            position.y + size.height / 2.0,
+        )
+    };
+    let wheel = |position| {
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: -16.0,
+        });
+        flush();
+    };
+
+    wheel(LogicalPosition::new(500.0, 16.0));
+    wheel(center(&play));
+    assert_eq!(generic.get(), 0);
+    assert_eq!(seeks.get(), 0);
+    wheel(center(&slider));
+    assert_eq!(seeks.get(), 1);
+    assert_eq!(generic.get(), 0);
+    app.global::<PlayerPreferences>()
+        .set_control_disable_play_slider_scrolling(true);
+    wheel(center(&slider));
+    assert_eq!(seeks.get(), 1);
+    assert_eq!(generic.get(), 0);
+    wheel(LogicalPosition::new(500.0, 200.0));
+    assert_eq!(generic.get(), 1);
+}
+
+#[test]
 fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     let app = player(0);
     app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
@@ -774,6 +834,11 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     assert_eq!(generic_wheels.get(), 0);
     wheel(seek_y);
     assert_eq!(seeks.get(), 1);
+    app.global::<PlayerPreferences>()
+        .set_control_disable_play_slider_scrolling(true);
+    wheel(seek_y);
+    assert_eq!(seeks.get(), 1);
+    assert_eq!(generic_wheels.get(), 0);
     let pauses = Rc::new(Cell::new(0));
     let observe = pauses.clone();
     app.global::<PlayerMenuActions>()
