@@ -101,7 +101,7 @@ fn bounded_plugin_value(
     Ok((value, encoded.len()))
 }
 
-fn metadata_value(value: &serde_json::Value, key: &str) -> Option<String> {
+pub(super) fn metadata_value(value: &serde_json::Value, key: &str) -> Option<String> {
     value
         .as_object()?
         .iter()

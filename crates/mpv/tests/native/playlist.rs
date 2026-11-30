@@ -208,27 +208,63 @@ fn chapter_actions_resume_and_only_menu_selection_confirms() {
 }
 
 #[test]
-#[ignore = "requires provisioned libmpv; checks silent playlist duration probing"]
-fn playlist_duration_probe_reads_local_video_and_audio() {
+#[ignore = "requires provisioned libmpv; checks silent playlist container probing"]
+fn playlist_media_probe_reads_duration_and_tags_from_video_and_audio() {
     let root = fixture_root();
     let library = test_library(&root);
     let fixtures = root.join("tests/fixtures");
-    let video = fixtures.join("moving-square.avi");
-    let audio = fixtures.join("external-tone.wav");
+    let temp = riina_test_support::TempDir::new("playlist-probe").unwrap();
+    let write_tagged_fixture = |filename| {
+        let path = temp.path().join(filename);
+        let mut contents = std::fs::read(fixtures.join(filename)).unwrap();
+        assert!(contents.starts_with(b"RIFF"));
+        let mut info = b"INFO".to_vec();
+        for (tag, value) in [
+            (b"INAM", b"Fixture Title\0".as_slice()),
+            (b"IART", b"Fixture Artist\0".as_slice()),
+        ] {
+            info.extend(tag);
+            info.extend(u32::try_from(value.len()).unwrap().to_le_bytes());
+            info.extend(value);
+            if value.len() % 2 != 0 {
+                info.push(0);
+            }
+        }
+        let mut list = b"LIST".to_vec();
+        list.extend(u32::try_from(info.len()).unwrap().to_le_bytes());
+        list.extend(info);
+        contents.splice(12..12, list);
+        let length = u32::try_from(contents.len() - 8).unwrap();
+        contents[4..8].copy_from_slice(&length.to_le_bytes());
+        std::fs::write(&path, contents).unwrap();
+        path
+    };
+    let video = write_tagged_fixture("moving-square.avi");
+    let audio = write_tagged_fixture("external-tone.wav");
+    for (file, minimum_duration) in [(&video, 4.9), (&audio, 0.5)] {
+        let info = riina_mpv::read_local_media_info(&library, file, || false).unwrap();
+        assert!(
+            info.duration
+                .is_some_and(|duration| duration > minimum_duration)
+        );
+        assert_eq!(
+            info.tags,
+            Some(riina_mpv::LocalMediaTags {
+                title: "Fixture Title".into(),
+                artist: "Fixture Artist".into(),
+            })
+        );
+    }
     assert!(
-        riina_mpv::read_local_duration(&library, &video, || false)
-            .is_some_and(|duration| (duration - 5.0).abs() < 0.1)
-    );
-    assert!(
-        riina_mpv::read_local_duration(&library, &audio, || false)
-            .is_some_and(|duration| duration > 0.5)
+        riina_mpv::read_local_media_info(&library, &fixtures.join("moving-square.avi"), || false)
+            .is_some_and(|info| info.tags.is_none() && info.duration.is_some())
     );
     assert_eq!(
-        riina_mpv::read_local_duration(&library, &video, || true),
+        riina_mpv::read_local_media_info(&library, &video, || true),
         None
     );
     assert_eq!(
-        riina_mpv::read_local_duration(&library, &fixtures.join("missing.avi"), || false),
+        riina_mpv::read_local_media_info(&library, &fixtures.join("missing.avi"), || false),
         None
     );
 }

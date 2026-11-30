@@ -2,7 +2,7 @@
 
 use crate::{
     CatalogRow, PlayerWindow,
-    playlist_metadata::{durations, resume, series},
+    playlist_metadata::{media, resume, series},
 };
 use riina_core::{Phase, Playback, sync::lock, time_label};
 use riina_ui::{
@@ -32,11 +32,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
         .filter(|row| row.series_expanded)
         .map(|row| (row.token, row.series_prefix))
         .collect();
-    let tags = if app.get_show_playlist_metadata() {
-        crate::playlist_metadata::tags(state.playlist.iter().map(|entry| entry.filename.as_str()))
-    } else {
-        HashMap::new()
-    };
+    let show_tags = app.get_show_playlist_metadata();
     let observed_duration = state.duration.filter(|seconds| {
         seconds.is_finite()
             && *seconds > 0.0
@@ -47,9 +43,9 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
     });
     if let Some(seconds) = observed_duration
         && let Some(playing) = state.playlist.iter().find(|entry| entry.playing)
-        && let Some(source) = durations::Source::from_filename(&playing.filename)
+        && let Some(source) = media::Source::from_filename(&playing.filename)
     {
-        durations::remember(source, seconds);
+        media::remember_duration(source, seconds);
     }
     let interaction = app.global::<PlaylistInteraction>();
     let selection = interaction.get_selected_playlist_tokens();
@@ -60,11 +56,12 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
         .map(|entry| {
             let token = SharedString::from(entry.id.to_string());
             let file_label = entry.display_name();
-            let tags = tags.get(entry.filename.as_str());
-            let duration = observed_duration.filter(|_| entry.playing).or_else(|| {
-                durations::Source::from_filename(&entry.filename)
-                    .and_then(|source| durations::lookup(&source))
-            });
+            let info = media::Source::from_filename(&entry.filename)
+                .map_or_else(Default::default, |source| media::lookup(&source, show_tags));
+            let duration = observed_duration
+                .filter(|_| entry.playing)
+                .or(info.duration);
+            let tags = info.tags.as_ref();
             let position = metadata
                 .positions
                 .as_ref()
@@ -257,7 +254,7 @@ pub(in super::super) fn install_metadata_refresh(
 ) -> MetadataRefresh {
     let timer = Rc::new(slint::Timer::default());
     let weak = app.as_weak();
-    let demand = std::cell::RefCell::new(durations::Demand::default());
+    let demand = std::cell::RefCell::new(media::Demand::default());
     let sources = Rc::new(Sources {
         resume: resume::Reader::new(preferences.with_file_name("watch-later")),
         series,
@@ -275,7 +272,7 @@ pub(in super::super) fn install_metadata_refresh(
                 snapshot
                     .playlist
                     .iter()
-                    .filter_map(|entry| durations::Source::from_filename(&entry.filename))
+                    .filter_map(|entry| media::Source::from_filename(&entry.filename))
                     .collect()
             } else {
                 Vec::new()

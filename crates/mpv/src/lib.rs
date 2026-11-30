@@ -63,7 +63,10 @@ macro_rules! diagnostic {
 }
 
 mod worker;
-pub use worker::{EngineVersions, decode_screenshot, read_engine_versions, read_local_duration};
+pub use worker::{
+    EngineVersions, LocalMediaInfo, LocalMediaTags, decode_screenshot, read_engine_versions,
+    read_local_media_info,
+};
 
 enum Message {
     Intent(Command),

@@ -179,8 +179,10 @@ Implementation does not imply every state or platform is verified.
   menu, and plain F10 opens the application menu where it has that shortcut.
   Streams with a known duration keep that duration in their playlist rows
   after playback advances. Playlist totals include those rows when every
-  duration is available. Local duration and audio-tag workers exit when their
-  queues drain.
+  duration is available. One background probe reads duration, title and artist
+  from supported local audio and video containers. It stops when its queue
+  drains. By default, Music Mode uses the tags and the main sidebar shows
+  filenames. General Settings can show metadata in both views.
   Transient add and clear feedback follows native command replies. Clearing
   retains the current item and retires pending additions and sibling discovery.
   File and folder picks, paste, drops and URLs enter the playlist in submission

@@ -1,12 +1,12 @@
 //! Native commands and events are serialized on the event thread.
 mod audio_route;
-mod duration_probe;
 pub(crate) mod filter_edits;
 mod folder_discovery;
 mod handle;
 mod hooks;
 mod load_resume;
 mod local_probe;
+mod media_probe;
 mod playlist_end_pause;
 mod playlist_order;
 mod playlist_shuffle;
@@ -16,7 +16,7 @@ mod stream;
 mod subtitle_reload;
 mod timeline_queue;
 mod version_probe;
-pub use duration_probe::read_local_duration;
+pub use media_probe::{LocalMediaInfo, LocalMediaTags, read_local_media_info};
 pub use screenshot_decode::decode_screenshot;
 pub use version_probe::{EngineVersions, read_engine_versions};
 

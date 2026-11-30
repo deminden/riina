@@ -1,6 +1,7 @@
-//! Share a single duration reader across visible playlists.
+//! Share a single container probe across visible playlists.
 
 use riina_core::sync::lock;
+use riina_mpv::LocalMediaInfo;
 use std::{
     cell::Cell,
     collections::{BTreeMap, HashMap, HashSet, VecDeque},
@@ -41,11 +42,17 @@ impl Source {
 }
 
 #[derive(Default)]
+struct CachedMedia {
+    playback_duration: Option<f64>,
+    probe: Option<LocalMediaInfo>,
+}
+
+#[derive(Default)]
 struct State {
     windows: BTreeMap<u64, Vec<Source>>,
     requested: HashSet<Source>,
     pending: VecDeque<PathBuf>,
-    results: HashMap<Source, Option<f64>>,
+    results: HashMap<Source, CachedMedia>,
     running: bool,
 }
 
@@ -55,13 +62,19 @@ impl State {
         self.pending.clear();
         for source in self.windows.values().flatten() {
             if self.requested.insert(source.clone())
-                && !self.results.contains_key(source)
+                && !self.has_probe(source)
                 && let Some(path) = source.probe_path()
             {
                 self.pending.push_back(path.to_owned());
             }
         }
         self.trim_cache();
+    }
+
+    fn has_probe(&self, source: &Source) -> bool {
+        self.results
+            .get(source)
+            .is_some_and(|entry| entry.probe.is_some())
     }
 
     fn trim_cache(&mut self) {
@@ -90,10 +103,10 @@ impl Cache {
         state.running = true;
         let worker = self.clone();
         if let Err(error) =
-            crate::background::spawn_named("riina-playlist-durations", move || worker.run())
+            crate::background::spawn_named("riina-playlist-media", move || worker.run())
         {
             state.running = false;
-            crate::diagnostics::warn!("Could not start the playlist duration reader: {error}");
+            crate::diagnostics::warn!("Could not start the playlist media reader: {error}");
         }
     }
 
@@ -112,22 +125,20 @@ impl Cache {
         while let Some(path) = self.next_path() {
             let source = Source::Local(path.clone());
             let cancelled = Cell::new(false);
-            let duration = riina_mpv::read_local_duration(&library, &path, || {
+            let information = riina_mpv::read_local_media_info(&library, &path, || {
                 let state = lock(&self.state);
-                let cancel =
-                    !state.requested.contains(&source) || state.results.contains_key(&source);
+                let cancel = !state.requested.contains(&source) || state.has_probe(&source);
                 cancelled.set(cancel);
                 cancel
             });
             let published = {
                 let mut state = lock(&self.state);
-                if cancelled.get()
-                    || !state.requested.contains(&source)
-                    || state.results.contains_key(&source)
+                if cancelled.get() || !state.requested.contains(&source) || state.has_probe(&source)
                 {
                     false
                 } else {
-                    state.results.insert(source, duration);
+                    state.results.entry(source).or_default().probe =
+                        Some(information.unwrap_or_default());
                     true
                 }
             };
@@ -175,23 +186,39 @@ impl Drop for Demand {
     }
 }
 
-pub(crate) fn lookup(source: &Source) -> Option<f64> {
-    lock(&CACHE.get()?.state)
-        .results
-        .get(source)
-        .copied()
-        .flatten()
+pub(crate) fn lookup(source: &Source, show_tags: bool) -> LocalMediaInfo {
+    let Some(cache) = CACHE.get() else {
+        return LocalMediaInfo::default();
+    };
+    let state = lock(&cache.state);
+    let Some(entry) = state.results.get(source) else {
+        return LocalMediaInfo::default();
+    };
+    let probe = entry.probe.as_ref();
+    LocalMediaInfo {
+        duration: entry
+            .playback_duration
+            .or_else(|| probe.and_then(|info| info.duration)),
+        tags: probe
+            .filter(|_| show_tags)
+            .and_then(|info| info.tags.clone()),
+    }
 }
 
-pub(crate) fn remember(source: Source, seconds: f64) {
+pub(crate) fn remember_duration(source: Source, seconds: f64) {
     let publish = {
         let mut state = lock(&cache().state);
-        if state.results.get(&source) == Some(&Some(seconds)) {
+        if state
+            .results
+            .get(&source)
+            .and_then(|entry| entry.playback_duration)
+            == Some(seconds)
+        {
             return;
         }
         state.trim_cache();
         let publish = state.requested.contains(&source);
-        state.results.insert(source, Some(seconds));
+        state.results.entry(source).or_default().playback_duration = Some(seconds);
         publish
     };
     if publish {
@@ -211,6 +238,11 @@ mod tests {
         let mut state = lock(&cache.state);
         state.windows.insert(1, vec![local.clone(), stream.clone()]);
         state.windows.insert(2, vec![local.clone()]);
+        state
+            .results
+            .entry(local.clone())
+            .or_default()
+            .playback_duration = Some(5.0);
         state.rebuild_queue();
         assert_eq!(state.requested, HashSet::from([local.clone(), stream]));
         assert_eq!(state.pending.len(), 1);

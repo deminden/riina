@@ -8137,3 +8137,23 @@ separate Picture in Picture launch opened the preview for the second video
 and kept both original windows after the preview closed. Closing the first
 player left the second open in the same process. Each run shut down normally
 and reused the existing libmpv build. Native macOS remains open.
+
+### Playlist container metadata (2026-11-30)
+
+The visible playlist's local probe now returns title and artist alongside
+duration for supported audio and video containers. It reuses the existing
+paused, local-only libmpv client. Closing the playlist withdraws demand, and
+the current player's observed duration remains authoritative. Music Mode
+displays tags by default. The main playlist uses filenames unless General
+Settings enables metadata there.
+
+The Windows workspace gate and all 88 native playback tests passed. The
+native probe test added title and artist to independent AVI and WAV copies,
+read both tags and durations, and checked an untagged file, cancellation and
+a missing file. The full Linux application build passed.
+
+Private Windows and Linux X11 sessions opened a paused video with an unplayed
+tagged AVI next in the queue. The main playlist kept its filename. Music Mode
+showed the second video's title and artist while the first stayed paused.
+Both sessions reused existing engines and closed normally. Native macOS and
+matched playlist pixels remain open.
