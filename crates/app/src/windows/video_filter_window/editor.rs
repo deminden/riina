@@ -557,6 +557,7 @@ mod tests {
                 archive,
                 Arc::new(|_| Ok(())),
                 PlayerDisplay::default(),
+                playback.clone(),
             );
             let filters = install(&app, playback.clone(), sender, &profile, &history);
             Ok((app, route, filters, engine, playback))

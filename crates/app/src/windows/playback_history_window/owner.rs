@@ -4,9 +4,10 @@ use super::{
     report, revision,
 };
 use crate::{
-    PlaybackHistoryWindow, PlayerWindow, player::surface::PlayerDisplay, player_ui::InitialMedia,
+    PlaybackHistoryWindow, PlaybackStore, PlayerWindow, player::surface::PlayerDisplay,
+    player_ui::InitialMedia,
 };
-use riina_core::playback_history::Entry;
+use riina_core::{Phase, Playback, playback_history::Entry, sync::lock};
 use riina_ui::PlayerMenuActions;
 use slint::{
     CloseRequestResponse, ComponentHandle, Timer,
@@ -69,8 +70,16 @@ struct PlayerRoute {
     id: u64,
     window: slint::Weak<PlayerWindow>,
     player: riina_mpv::CommandSender,
+    playback: PlaybackStore,
     sync: HistorySync,
     display: PlayerDisplay,
+}
+
+pub(crate) fn player_is_non_idle(playback: &Playback) -> bool {
+    // A core can enter the stopped phase before mpv confirms it is idle.
+    !playback.engine_shutdown
+        && !playback.idle_active
+        && (playback.generation != 0 || playback.phase != Phase::Stopped)
 }
 
 impl PlayerRoute {
@@ -93,6 +102,7 @@ impl Drop for Registration {
                 .destinations
                 .borrow_mut()
                 .retain(|route| route.id != self.id);
+            owner.refresh_player_activity();
         }
     }
 }
@@ -124,6 +134,7 @@ impl ApplicationHistory {
         archive: Archive,
         sync: HistorySync,
         display: PlayerDisplay,
+        playback: PlaybackStore,
     ) -> Registration {
         let id = self.next_id.get().wrapping_add(1);
         self.next_id.set(id);
@@ -133,10 +144,12 @@ impl ApplicationHistory {
                 id,
                 window: app.as_weak(),
                 player,
+                playback,
                 sync,
                 display,
             },
         );
+        self.refresh_player_activity();
         let weak = Rc::downgrade(self);
         app.on_history_player_activated(move || {
             if let Some(owner) = weak.upgrade() {
@@ -189,6 +202,16 @@ impl ApplicationHistory {
             .iter()
             .rev()
             .find_map(|route| Some((route.visible_window()?, route.clone())))
+    }
+
+    pub(crate) fn refresh_player_activity(&self) {
+        let window = self.window.borrow();
+        if let Some(window) = window.as_ref() {
+            let any_active = self.destinations.borrow().iter().any(|route| {
+                route.window.upgrade().is_some() && player_is_non_idle(&lock(&route.playback))
+            });
+            window.set_show_play_in_new_window(any_active);
+        }
     }
 
     pub(crate) fn sync_plugins(&self, entries: &[Entry]) -> Result<(), String> {
@@ -359,6 +382,7 @@ impl ApplicationHistory {
             *self.window.borrow_mut() = Some(window.clone_strong());
             (window, true)
         };
+        self.refresh_player_activity();
         self.availability.clear();
         let mut last_revision = (revision(&archive.history), self.availability.revision());
         crate::platform::show_window(&window)?;
@@ -511,6 +535,7 @@ mod tests {
         let history = owner.window.borrow().as_ref().unwrap().clone_strong();
         assert!(history.window().is_visible());
         assert!(owner.active_player().is_none());
+        assert!(!history.get_show_play_in_new_window());
         history.set_search_text("saved search".into());
         let updates = Arc::new(AtomicUsize::default());
         let register = |name: &str| -> Result<_, slint::PlatformError> {
@@ -518,6 +543,7 @@ mod tests {
             window.set_document_title(name.into());
             let (sender, _test_engine) = riina_mpv::CommandSender::recording(1);
             let updates = updates.clone();
+            let playback = PlaybackStore::default();
             let route = owner.install(
                 &window,
                 sender,
@@ -527,11 +553,12 @@ mod tests {
                     Ok(())
                 }),
                 PlayerDisplay::default(),
+                playback.clone(),
             );
-            Ok((window, route))
+            Ok((window, route, playback))
         };
-        let (first, first_route) = register("First player")?;
-        let (second, second_route) = register("Second player")?;
+        let (first, first_route, first_playback) = register("First player")?;
+        let (second, second_route, second_playback) = register("Second player")?;
         first.show()?;
         first.set_loaded(true);
         first
@@ -552,6 +579,30 @@ mod tests {
         );
         first.invoke_history_player_activated();
         assert_eq!(active_title(), "First player");
+
+        assert!(!history.get_show_play_in_new_window());
+        *lock(&first_playback) = Arc::new(Playback {
+            phase: Phase::Loading,
+            generation: 1,
+            ..Playback::default()
+        });
+        owner.refresh_player_activity();
+        assert!(history.get_show_play_in_new_window());
+        *lock(&first_playback) = Arc::new(Playback {
+            phase: Phase::Ended,
+            generation: 1,
+            idle_active: true,
+            ..Playback::default()
+        });
+        owner.refresh_player_activity();
+        assert!(!history.get_show_play_in_new_window());
+        *lock(&second_playback) = Arc::new(Playback {
+            phase: Phase::Paused,
+            generation: 1,
+            ..Playback::default()
+        });
+        owner.refresh_player_activity();
+        assert!(history.get_show_play_in_new_window());
 
         let double_click = || open_request::Intent::DoubleClick {
             preferences_path: archive.preferences_path.clone(),
@@ -584,9 +635,11 @@ mod tests {
         drop(first_route);
         assert_eq!(active_title(), "Second player");
         assert!(owner.history_destination().is_none());
+        assert!(history.get_show_play_in_new_window());
         drop(second_route);
         assert!(owner.is_visible());
         assert!(owner.active_player().is_none());
+        assert!(!history.get_show_play_in_new_window());
         owner.dispatch_open(
             &history,
             vec!["one.mkv".into(), "two.mkv".into()],

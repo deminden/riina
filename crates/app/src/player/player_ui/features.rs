@@ -7,12 +7,16 @@ use super::{
     playlist_subtitles::{self, Assignments},
     thumbnail_actions, transitions,
 };
-use crate::{PlaybackStore, PlayerWindow, platform, plugin_host::PluginHostHandle};
+use crate::{
+    PlaybackStore, PlayerWindow, platform,
+    playback_history_window::{ApplicationHistory, player_is_non_idle},
+    plugin_host::PluginHostHandle,
+};
 use riina_core::{Playback, sync::lock};
 use riina_mpv::CommandSender;
 use std::{
     path::Path,
-    rc::Rc,
+    rc::{Rc, Weak},
     sync::{Arc, atomic::AtomicU64},
 };
 
@@ -31,6 +35,7 @@ pub(super) struct PlaybackTimers {
     discovery: Rc<slint::Timer>,
     transition: Option<transitions::TransitionTimer>,
     video_materials: platform::video_materials::Monitor,
+    history_window: Weak<ApplicationHistory>,
     pub(super) playlist: playlist::MetadataRefresh,
     previous: Arc<Playback>,
 }
@@ -52,6 +57,11 @@ impl PlaybackTimers {
             wake_timer(&self.discovery);
         }
         self.video_materials.observe(app, state);
+        if player_is_non_idle(&self.previous) != player_is_non_idle(state)
+            && let Some(history) = self.history_window.upgrade()
+        {
+            history.refresh_player_activity();
+        }
         if self.previous.ignore_path_in_watch_later_config
             != state.ignore_path_in_watch_later_config
         {
@@ -78,7 +88,7 @@ pub(super) struct Inputs<'a> {
     pub(super) playback: &'a PlaybackStore,
     pub(super) prefs_path: &'a Path,
     pub(super) history: &'a Tracking,
-    pub(super) history_window: &'a Rc<crate::playback_history_window::ApplicationHistory>,
+    pub(super) history_window: &'a Rc<ApplicationHistory>,
     pub(super) plugin_host: Option<&'a PluginHostHandle>,
     pub(super) plugin_ui: &'a super::plugins::InstalledPluginUi,
     pub(super) filters: &'a Rc<crate::video_filter_window::Profile>,
@@ -119,6 +129,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         history_archive,
         history_sync,
         display,
+        playback.clone(),
     );
     let filter_target = crate::video_filter_window::install(
         app,
@@ -215,6 +226,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
             discovery: subtitle_priority_timer,
             transition: transition_frame_timer,
             video_materials,
+            history_window: Rc::downgrade(history_window),
             playlist: playlist_metadata,
             previous: Arc::default(),
         },

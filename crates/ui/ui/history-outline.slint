@@ -28,6 +28,7 @@ export component HistoryOutline inherits ListView {
     in property <length> played-at-width;
     in property <bool> acrylic-backdrop-enabled;
     in property <bool> has-playable-selection;
+    in property <bool> show-play-in-new-window;
     in property <bool> has-revealable-selection;
     in property <bool> has-trashable-selection;
     in property <string> focused-group;
@@ -121,6 +122,7 @@ export component HistoryOutline inherits ListView {
         if !row.is-group : HistoryActionMenu {
             x: 0; y: 0; width: parent.width; height: parent.height;
             can-play: row.available || root.has-playable-selection;
+            show-play-in-new-window: root.show-play-in-new-window;
             can-reveal: row.local-file || row.local-folder || root.has-revealable-selection;
             can-remove: true;
             can-trash: row.local-file || root.has-trashable-selection;

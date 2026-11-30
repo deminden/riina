@@ -146,12 +146,14 @@ fn history_context_menu_follows_rows_groups_and_open_space()
     };
     // A menu still opens on the blank outline when nothing is selected.
     click(&history, blank, PointerEventButton::Right);
+    assert_eq!(menu_items().count(), 4);
     remove()?.mock_single_click(PointerEventButton::Left);
     assert!(actions.borrow().is_empty());
     press(&history, Key::Escape);
 
     // The inner menu belongs to the clicked media row, even without selection.
     click(&history, media, PointerEventButton::Right);
+    assert_eq!(menu_items().count(), 4);
     play()?.mock_single_click(PointerEventButton::Left);
     assert_eq!(
         actions.take(),
@@ -161,7 +163,9 @@ fn history_context_menu_follows_rows_groups_and_open_space()
         )]
     );
 
+    history.set_show_play_in_new_window(true);
     click(&history, folder, PointerEventButton::Right);
+    assert_eq!(menu_items().count(), 5);
     menu_items()
         .last()
         .ok_or("Move to Trash menu item missing")?
@@ -201,8 +205,14 @@ fn history_context_menu_follows_rows_groups_and_open_space()
     }
     assert!(toggles.borrow().is_empty());
     press(&history, Key::Menu);
+    assert_eq!(menu_items().count(), 5);
     play()?.mock_single_click(PointerEventButton::Left);
     assert_eq!(actions.take(), [(PlaybackHistoryAction::Play, "".into())]);
+    history.set_show_play_in_new_window(false);
+    press(&history, Key::Menu);
+    assert_eq!(menu_items().count(), 4);
+    press(&history, Key::Escape);
+    history.hide()?;
     Ok(())
 }
 

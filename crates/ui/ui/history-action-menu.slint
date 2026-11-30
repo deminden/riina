@@ -2,6 +2,7 @@ export enum PlaybackHistoryAction { play, play-in-new-window, reveal, remove, tr
 
 export component HistoryActionMenu inherits ContextMenuArea {
     in property <bool> can-play;
+    in property <bool> show-play-in-new-window;
     in property <bool> can-reveal;
     in property <bool> can-remove;
     in property <bool> can-trash;
@@ -11,7 +12,7 @@ export component HistoryActionMenu inherits ContextMenuArea {
     Menu {
         MenuItem { title: @tr("Play"); enabled: root.can-play;
             activated => { root.action(PlaybackHistoryAction.play); } }
-        MenuItem { title: @tr("Play in New Window"); enabled: root.can-play;
+        if root.show-play-in-new-window : MenuItem { title: @tr("Play in New Window"); enabled: root.can-play;
             activated => { root.action(PlaybackHistoryAction.play-in-new-window); } }
         MenuSeparator {}
         MenuItem { title: @tr("Show in File Manager"); enabled: root.can-reveal;

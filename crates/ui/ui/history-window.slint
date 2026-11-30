@@ -47,6 +47,7 @@ export component PlaybackHistoryWindow inherits Window {
     in property <[string]> selected-paths: [];
     in property <int> selected-menu-row: -1;
     in property <bool> has-playable-selection;
+    in property <bool> show-play-in-new-window;
     in property <bool> has-revealable-selection;
     in property <bool> has-trashable-selection;
     in property <bool> has-collapsed-groups;
@@ -173,6 +174,7 @@ export component PlaybackHistoryWindow inherits Window {
         x: 16px; y: 120px; width: outline.visible-width;
         height: parent.height - (root.status-text == "" ? 132px : 156px);
         can-play: root.has-playable-selection;
+        show-play-in-new-window: root.show-play-in-new-window;
         can-reveal: root.has-revealable-selection;
         can-remove: root.selected-menu-row >= 0;
         can-trash: root.has-trashable-selection;
@@ -187,6 +189,7 @@ export component PlaybackHistoryWindow inherits Window {
             played-at-width: root.played-at-width;
             acrylic-backdrop-enabled: root.acrylic-backdrop-enabled;
             has-playable-selection: root.has-playable-selection;
+            show-play-in-new-window: root.show-play-in-new-window;
             has-revealable-selection: root.has-revealable-selection;
             has-trashable-selection: root.has-trashable-selection;
             focused-group: keys.has-focus ? root.focused-group : "";

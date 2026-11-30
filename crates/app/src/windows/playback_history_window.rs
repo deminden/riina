@@ -7,7 +7,9 @@ mod owner;
 mod search;
 mod selection;
 
-pub(crate) use owner::{ApplicationHistory, Archive, HistorySync, Registration};
+pub(crate) use owner::{
+    ApplicationHistory, Archive, HistorySync, Registration, player_is_non_idle,
+};
 
 use crate::{PlaybackHistoryRow, PlaybackHistoryWindow};
 use outline::{Projection, build_rows, path_from_reference};

@@ -648,8 +648,11 @@ before handing their paths to the platform. A newer History playback action or
 closing the outline retires the pending open check. When the files are ready,
 the outline finds the most recently focused visible player, including a
 minimized player or Welcome.
-Play in New Window uses the application launch path even when History is
-the only visible window. Closing History applies the last-window policy.
+The History owner shows the separate-window menu action while any
+registered core is non-idle. Load, idle and teardown update that menu
+state independently of player visibility. Play can launch a player
+from standalone History. The separate-window shortcut uses the same
+application launch path. Closing History applies the last-window policy.
 
 Playlist subtitle associations belong to the player session and use media
 filenames. The subtitle picker verifies the playlist entry before saving its

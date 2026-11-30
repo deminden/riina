@@ -9637,3 +9637,31 @@ The Windows workspace gate, standalone visual suite and all 95 native
 tests passed with the existing engine. Locked Windows and Linux builds
 and strict Linux and Apple Silicon application checks passed. Native
 macOS interaction and matched History toolbar visuals remain open.
+
+### Playback History actions and idle players (2026-11-30)
+
+The pinned History menu includes Play in New Window only while a player
+core is non-idle. Its separate-window shortcut remains available.
+Riina updates both the row menu and the outline menu from the observed
+player states. Loading media counts even before a window is ready.
+Removing the last non-idle core leaves Play available in History.
+[Pinned History menu and shortcuts](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/HistoryWindowController.swift#L427-L447) [Pinned core state](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L63-L65)
+
+The owner regression covers startup, loading, idle at end of playback,
+a paused player without a visible frame, and the final registration
+being removed. The widget regression covers row and outline menus and
+verifies that Play remains present through the change.
+
+The private Windows run opened a saved folder in a separate player
+while the original was paused. After both players closed, the menu
+offered Play, which reopened the folder paused. Play in New Window
+returned and disappeared again after Stop and Clear Playlists.
+An isolated Wayland run exercised the same choice for a saved file,
+closed both players, and reopened playback from standalone History.
+Its captures show the menu before closing, while History was alone,
+and after reopening. Both application processes exited normally.
+
+The Windows source gate, standalone visual suite and all 95 native
+tests passed with the existing engine. Locked Windows and Linux builds
+and strict Linux and Apple Silicon application checks passed. Native
+macOS interaction remains open.
