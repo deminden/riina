@@ -17,13 +17,15 @@ impl View {
     pub(super) fn new(window: &LogViewerWindow, preferences: &Path) -> Self {
         let subsystem_rows = Rc::new(VecModel::default());
         window.set_subsystems(ModelRc::from(subsystem_rows.clone()));
+        let rows = Rc::new(VecModel::default());
+        window.set_rows(ModelRc::from(rows.clone()));
         Self {
             logs: LogFiles::new(preferences),
             last_error: None,
             filters: BTreeSet::new(),
             subsystem_rows,
             ids: Vec::new(),
-            rows: Rc::new(VecModel::default()),
+            rows,
             selection: Selection::default(),
         }
     }
@@ -67,22 +69,24 @@ impl View {
             .collect();
         let ids: Vec<_> = visible.iter().map(|entry| entry.id).collect();
         if ids != self.ids {
+            let appended = ids.starts_with(&self.ids);
+            let start = if appended { self.ids.len() } else { 0 };
             self.selection.retain_visible(&ids);
-            let rows: Vec<_> = visible
-                .iter()
-                .map(|entry| LogViewerRow {
-                    level: level_label(&entry.level).into(),
-                    timestamp: entry.timestamp.as_str().into(),
-                    subsystem: entry.subsystem.as_str().into(),
-                    message: entry.message.as_str().into(),
-                    level_color: level_color(entry.rank),
-                    selected: self.selection.contains(entry.id),
-                })
-                .collect();
+            let rows = visible[start..].iter().map(|entry| LogViewerRow {
+                level: level_label(&entry.level).into(),
+                timestamp: entry.timestamp.as_str().into(),
+                subsystem: entry.subsystem.as_str().into(),
+                message: entry.message.as_str().into(),
+                level_color: level_color(entry.rank),
+                selected: self.selection.contains(entry.id),
+            });
+            if appended {
+                self.rows.extend(rows);
+            } else {
+                self.rows.set_vec(rows.collect::<Vec<_>>());
+            }
             self.ids = ids;
-            self.rows = Rc::new(VecModel::from(rows));
-            window.set_rows(ModelRc::from(self.rows.clone()));
-            self.project_selection(window);
+            window.set_has_selection(self.ids.iter().any(|id| self.selection.contains(*id)));
             window.invoke_logs_changed();
         }
         window.set_read_error(self.last_error.as_deref().unwrap_or_default().into());

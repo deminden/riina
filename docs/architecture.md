@@ -1177,6 +1177,10 @@ Window menu can also open it. The viewer reads the
 profile's diagnostic and optional mpv log in bounded batches only while it is
 open. Each file keeps its original order and records from the two clocks are
 combined in read order. Unchanged polls keep the current list and selection.
+New records extend the existing row model when the visible view is append-only,
+preserving the measured rows and selection. The list lays out wrapped messages
+at the current column width and uses the toolkit's measured row navigation.
+Follow Latest keeps the end in view as records arrive and text reflows.
 Export captures the chosen records before opening the viewer's save dialog.
 
 About shares one window across player menus and the idle macOS menu. When

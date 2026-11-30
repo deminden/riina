@@ -2376,6 +2376,12 @@ msgstr "الخصائص المُراقبة"
 msgid "Name column width"
 msgstr "عرض عمود الاسم"
 
+msgid "Subsystem column width"
+msgstr "عرض عمود النظام الفرعي"
+
+msgid "Log entries"
+msgstr "إدخالات السجل"
+
 msgid "{} value"
 msgstr "قيمة {}"
 

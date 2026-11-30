@@ -8215,3 +8215,25 @@ last player with Inspector still open saved its layout. Relaunch restored the
 closed normally using the existing engine. Strict Apple Silicon application
 and test-target cross-Clippy passed. Native Wayland and macOS layout tests
 and matched Inspector pixels remain open.
+
+### Wrapped Log Viewer records (2026-11-30)
+
+The Windows workspace gate, full Linux application build and strict Apple
+Silicon application and test-target cross-Clippy passed. The headless Log
+Viewer tests covered reflow at two widths, the Subsystem divider limits,
+Home and End, and keeping the newest row at the bottom on append. Selection
+and copied record text stayed intact when new records extended the model.
+
+In a private Windows session at 300% scale, a long record occupied 345
+physical pixels compared with 66 for a short record. Widening the window
+reduced that row to 264 pixels. UI Automation resized the Subsystem column
+and Follow Latest brought a new record into view above the footer.
+
+In a private Linux X11 session, the same message reflowed from 113 to 78
+pixels as the viewer widened. The Subsystem divider responded to the
+keyboard. End revealed the last record and a following append, and Home
+returned to older records. Copy transferred the entire selected wrapped
+record to the private desktop clipboard. Both processes kept the fixture
+paused, reused their existing libmpv engines and closed normally.
+Native macOS and Wayland layout, Log Viewer frame persistence and matched
+IINA pixels remain open.

@@ -1,0 +1,171 @@
+import { Theme } from "theme.slint";
+import { ListView } from "std-widgets.slint";
+import { AuxiliaryPalette } from "shared-controls.slint";
+import { TableColumnHandle } from "table-column-handle.slint";
+
+export struct LogViewerRow {
+    level: string,
+    timestamp: string,
+    subsystem: string,
+    message: string,
+    level-color: color,
+    selected: bool,
+}
+
+export enum LogNavigation { previous, next, first, last }
+
+component ColumnLabel inherits Text {
+    font-size: 10px;
+    font-weight: 600;
+    color: Theme.auxiliary-light-column-label;
+    vertical-alignment: center;
+}
+
+component LogCell inherits Text {
+    y: 4px;
+    font-size: 10px;
+    font-family: "monospace";
+    overflow: elide;
+}
+
+export component LogViewerTable inherits Rectangle {
+    in property <[LogViewerRow]> rows;
+    in property <bool> acrylic-backdrop-enabled;
+    in-out property <bool> follow-latest;
+    callback select-row(int, bool, bool);
+    callback select-all-rows();
+    callback navigate-rows(LogNavigation, bool);
+    callback copy-rows(int);
+    callback find();
+
+    private property <length> subsystem-width: 126px;
+    private property <length> message-left: 170px + root.subsystem-width;
+    private property <length> body-width: max(0px, scroll.visible-width - 14px);
+    private property <length> lowest-offset: min(0px, scroll.visible-height - scroll.content-height);
+
+    function at-bottom() -> bool { return scroll.content-y <= root.lowest-offset + 2px; }
+    changed lowest-offset => {
+        if root.follow-latest { scroll.content-y = root.lowest-offset; }
+    }
+
+    public function follow-end() {
+        if root.rows.length == 0 { return; }
+        scroll.ensure-row-visible(root.rows.length - 1, ScrollBehavior.instant);
+        scroll.content-y = root.lowest-offset;
+    }
+
+    public function reveal-row(index: int) {
+        if index < 0 || index >= root.rows.length { return; }
+        if index == root.rows.length - 1 {
+            root.follow-latest = true;
+            root.follow-end();
+        } else {
+            root.follow-latest = false;
+            scroll.ensure-row-visible(index, ScrollBehavior.instant);
+        }
+    }
+
+    Rectangle {
+        x: 0px; y: 0px; width: parent.width; height: 24px;
+        background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.log-column-header;
+        ColumnLabel { x: 6px; width: 72px; height: parent.height; text: @tr("Level"); }
+        ColumnLabel { x: 78px; width: 86px; height: parent.height; text: @tr("Time"); }
+        ColumnLabel { x: 166px; width: root.subsystem-width - 4px; height: parent.height; text: @tr("Subsystem"); }
+        ColumnLabel { x: root.message-left; width: root.body-width - self.x - 6px;
+            height: parent.height; text: @tr("Message"); }
+        TableColumnHandle {
+            x: root.message-left - 4px - self.width / 2; height: parent.height;
+            label: @tr("Subsystem column width");
+            column-width: root.subsystem-width;
+            lower-width: 100px;
+            upper-width: 200px;
+            default-width: 126px;
+            grows-to-right: true;
+            resize-to(value) => { root.subsystem-width = value; }
+        }
+    }
+
+    table-keys := FocusScope {
+        x: 0px; y: 24px; width: parent.width; height: parent.height - 24px;
+        key-pressed(event) => {
+            if event.modifiers.control || event.modifiers.meta {
+                if event.text == "a" || event.text == "A" { root.select-all-rows(); return accept; }
+                if event.text == "c" || event.text == "C" { root.copy-rows(-1); return accept; }
+                if event.text == "f" || event.text == "F" { root.find(); return accept; }
+                return reject;
+            }
+            if !event.modifiers.alt && (event.text == Key.UpArrow || event.text == Key.DownArrow
+                    || event.text == Key.Home || event.text == Key.End) {
+                let action = event.text == Key.UpArrow ? LogNavigation.previous
+                    : event.text == Key.DownArrow ? LogNavigation.next
+                    : event.text == Key.Home ? LogNavigation.first : LogNavigation.last;
+                root.navigate-rows(action, event.modifiers.shift);
+                return accept;
+            }
+            return reject;
+        }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: root.acrylic-backdrop-enabled
+                ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
+        }
+        scroll := ListView {
+            width: parent.width;
+            height: parent.height;
+            accessible-label: @tr("Log entries");
+            horizontal-scrollbar-policy: always-off;
+            scrolled => { root.follow-latest = root.at-bottom(); }
+            for row[index] in root.rows : Rectangle {
+                width: root.body-width;
+                height: max(21px, message.preferred-height + 8px);
+                accessible-role: list-item;
+                accessible-label: row.level + " " + row.subsystem + " " + row.message;
+                accessible-item-selectable: true;
+                accessible-item-selected: row.selected;
+                accessible-action-default => { root.select-row(index, false, false); }
+                background: row.selected ? Theme.auxiliary-light-row-selection
+                    : root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill
+                    : (Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface : Theme.auxiliary-light-list-alternate);
+                LogCell { x: 6px; width: 72px; text: row.level; color: row.level-color; }
+                LogCell { x: 78px; width: 86px; text: row.timestamp; color: Theme.log-timestamp; }
+                LogCell { x: 166px; width: root.subsystem-width - 4px;
+                    text: row.subsystem; color: Theme.log-subsystem; }
+                message := Text {
+                    x: root.message-left;
+                    y: 4px;
+                    width: max(1px, parent.width - self.x - 6px);
+                    height: parent.height - 8px;
+                    text: row.message;
+                    wrap: word-wrap;
+                    color: Theme.auxiliary-light-content-text;
+                    font-family: "monospace";
+                    font-size: 10px;
+                }
+                TouchArea {
+                    width: parent.width; height: parent.height;
+                    pointer-event(event) => {
+                        if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                            table-keys.focus();
+                            root.select-row(index, event.modifiers.control || event.modifiers.meta,
+                                event.modifiers.shift);
+                        }
+                    }
+                    double-clicked => { root.copy-rows(index); }
+                }
+                ContextMenuArea {
+                    width: parent.width; height: parent.height;
+                    Menu {
+                        MenuItem { title: @tr("Copy"); activated => { root.copy-rows(index); } }
+                    }
+                }
+            }
+        }
+        if root.rows.length == 0 : Text {
+            x: 10px; y: 12px; width: parent.width - 20px; height: 28px;
+            text: @tr("No matching log entries");
+            color: Theme.auxiliary-light-secondary-text; font-size: 12px;
+            horizontal-alignment: center; vertical-alignment: center;
+        }
+    }
+}

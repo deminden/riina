@@ -389,8 +389,10 @@ Implementation does not imply every state or platform is verified.
   Players using the same profile update together, including while paused.
 - **Log Viewer:** Window and Advanced Settings open the shared viewer for
   application and mpv logs. Filter by multiple subsystems, severity and message,
-  copy selected rows or export the full or filtered view. The macOS Window menu
-  can open it before playback starts.
+  copy selected rows or export the full or filtered view. Messages wrap to fit
+  the available width. Resizing the Subsystem column leaves the rest of the
+  table for the message. Follow Latest and keyboard navigation use the wrapped
+  rows. The macOS Window menu can open it before playback starts.
 - **Window switching:** the Window menu lists and switches between players on
   Windows and X11, including minimized players. On Wayland it requests
   activation from the compositor. The macOS port registers Window and Help

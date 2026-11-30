@@ -1,7 +1,8 @@
 use super::*;
+use i_slint_backend_testing::ElementHandle;
 use riina_test_support::TempDir;
 use riina_ui::LogNavigation;
-use slint::{Model, platform::WindowEvent};
+use slint::{LogicalSize, Model, platform::WindowEvent};
 use std::{error::Error, fs, io::Write};
 
 #[test]
@@ -19,6 +20,7 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
     let window = LogViewerWindow::new()?;
     let mut view = View::new(&window, &preferences);
     view.refresh(&window, true);
+    let model = window.get_rows();
     assert_eq!(window.get_rows().row_count(), 3);
     assert_eq!(
         window
@@ -55,6 +57,7 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
     append.write_all(b"2026-11-24T09:11:01Z WARN [player] Device reset\n")?;
     view.refresh(&window, false);
     assert_eq!(window.get_rows().row_count(), 3);
+    assert!(window.get_rows() == model);
     assert_eq!(view.copy(-1), format!("{decoder}\n"));
     view.clear_subsystems(&window);
     window.set_search_text("".into());
@@ -66,6 +69,89 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
     assert_eq!(view.copy(-1).lines().count(), 2);
     assert_eq!(window.get_rows().row_count(), 3);
     Ok(())
+}
+
+#[test]
+fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<dyn Error>> {
+    let (window, mut view, dir) = log_with_long_messages()?;
+    let surface = window.window();
+    let long = format!(
+        "info core {}",
+        "A long decoder diagnostic. ".repeat(22).trim_end()
+    );
+    let height_at_width = |width| {
+        surface.set_size(LogicalSize::new(width, 420.0));
+        ElementHandle::find_by_accessible_label(&window, long.as_str())
+            .next()
+            .expect("First log row was not available")
+            .size()
+            .height
+    };
+    let narrow = height_at_width(900.0);
+    let wide = height_at_width(1420.0);
+    assert!(
+        narrow > wide && wide > 21.0,
+        "Row heights: {narrow}, {wide}"
+    );
+    let divider = ElementHandle::find_by_accessible_label(&window, "Subsystem column width")
+        .next()
+        .expect("Subsystem divider was not available");
+    divider.set_accessible_value("240");
+    assert_eq!(divider.accessible_value().as_deref(), Some("200"));
+
+    view.navigate(&window, LogNavigation::Last, false);
+    let viewport = ElementHandle::find_by_accessible_label(&window, "Log entries")
+        .next()
+        .expect("Log viewport was not available");
+    let bottom = |element: &ElementHandle| element.absolute_position().y + element.size().height;
+    let last = ElementHandle::find_by_accessible_label(&window, "info core record 35")
+        .next()
+        .expect("End did not reach the last row");
+    assert_eq!(last.accessible_item_selected(), Some(true));
+    assert!((bottom(&last) - bottom(&viewport)).abs() <= 2.0);
+    assert!(window.get_follow_latest());
+
+    let log = dir.path().join("native-player.log");
+    fs::OpenOptions::new()
+        .append(true)
+        .open(log)?
+        .write_all(b"[0.4][info][core] newest\n")?;
+    view.refresh(&window, false);
+    let newest = ElementHandle::find_by_accessible_label(&window, "info core newest")
+        .next()
+        .expect("Follow Latest did not show the appended row");
+    assert!((bottom(&newest) - bottom(&viewport)).abs() <= 2.0);
+    assert!(view.copy(-1).contains("record 35"));
+
+    view.navigate(&window, LogNavigation::First, false);
+    assert!(!window.get_follow_latest());
+    assert!(
+        ElementHandle::find_by_accessible_label(&window, long.as_str())
+            .next()
+            .is_some()
+    );
+    window.hide()?;
+    Ok(())
+}
+
+fn log_with_long_messages() -> Result<(LogViewerWindow, View, TempDir), Box<dyn Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let dir = TempDir::new("log-message-wrap")?;
+    let log = dir.path().join("native-player.log");
+    let mut file = fs::File::create(log)?;
+    for index in 0..36 {
+        let message = if index % 3 == 0 {
+            "A long decoder diagnostic. ".repeat(22)
+        } else {
+            format!("record {index}")
+        };
+        writeln!(file, "[0.2][info][core] {}", message.trim_end())?;
+    }
+    let window = LogViewerWindow::new()?;
+    let mut view = View::new(&window, &dir.path().join("preferences.json"));
+    view.refresh(&window, true);
+    window.show()?;
+    Ok((window, view, dir))
 }
 
 #[test]

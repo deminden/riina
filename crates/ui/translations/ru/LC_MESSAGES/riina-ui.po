@@ -2373,6 +2373,12 @@ msgstr "Отслеживаемые свойства"
 msgid "Name column width"
 msgstr "Ширина столбца имени"
 
+msgid "Subsystem column width"
+msgstr "Ширина столбца подсистемы"
+
+msgid "Log entries"
+msgstr "Записи журнала"
+
 msgid "{} value"
 msgstr "Значение {}"
 
