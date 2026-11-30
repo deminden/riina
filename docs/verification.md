@@ -8887,3 +8887,23 @@ the reversed duplicate order. Alt+Up restored the original order while the
 same paused engine retained 470 ms. Settings and the player closed normally.
 X11 interaction, native macOS interaction and matched IINA editor pixels
 remain unverified for this change.
+
+### Additional mpv option paste and editing (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed with
+the existing engine. A headless regression exercises a complete clipboard
+pair, replacement of an existing draft, the same command used by AppKit's
+Edit menu, literal paste into Value, saving on focus loss, and cancellation.
+The option-order regression still passes. The locked Linux x64 application
+built and Apple Silicon application and test targets passed strict cross-Clippy.
+
+A private Windows desktop edited an option through its accessible value,
+then focused another cell. The draft saved without Enter and the running
+paused engine retained its original value. The process exited normally.
+
+On native Wayland with XWayland disabled, complete pairs from a separate
+clipboard client saved immediately. A pair with the same key replaced an
+uncommitted draft, and a second `=` stayed in the value. Literal paste into
+Value saved when focus moved. Escape discarded an incomplete paste into Key.
+Playback stayed paused and the process exited normally. Native AppKit Edit
+menu interaction and native Windows clipboard input remain unverified.

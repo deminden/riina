@@ -3,9 +3,8 @@ use super::model::{PreferenceSection, SectionError};
 use crate::{AdvancedMpvOptionRow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::advanced_preferences::{LogLevel, MpvOption, Settings};
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, VecModel};
 use std::{
-    cell::RefCell,
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -51,28 +50,33 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
     window
         .global::<crate::AdvancedSettingsState>()
         .set_advanced_config_directory_text(settings.config_directory.clone().into());
-    let options = Rc::new(RefCell::new(settings.user_options.clone()));
-    refresh_options(window, &options);
+    let options = Rc::new(VecModel::from(
+        settings
+            .user_options
+            .iter()
+            .map(|option| AdvancedMpvOptionRow {
+                name: option.name.as_str().into(),
+                value: option.value.as_str().into(),
+            })
+            .collect::<Vec<_>>(),
+    ));
+    let state = window.global::<crate::AdvancedSettingsState>();
+    state.set_advanced_mpv_options(options.clone().into());
 
     let weak = window.as_weak();
     let shared = options.clone();
     window.on_advanced_option_added(move || {
         let Some(window) = weak.upgrade() else { return };
-        let index = {
-            let mut options = shared.borrow_mut();
-            if options.len() >= 256 {
-                return;
-            }
-            options.push(MpvOption {
-                name: "name".into(),
-                value: "value".into(),
-            });
-            options.len() as i32 - 1
-        };
-        refresh_options(&window, &shared);
+        if shared.row_count() >= 256 {
+            return;
+        }
+        shared.push(AdvancedMpvOptionRow {
+            name: "name".into(),
+            value: "value".into(),
+        });
         window
             .global::<crate::AdvancedSettingsState>()
-            .set_advanced_mpv_option_selection(index);
+            .set_advanced_mpv_option_selection(shared.row_count() as i32 - 1);
         window.invoke_settings_changed();
     });
     let weak = window.as_weak();
@@ -82,19 +86,14 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         let Ok(index) = usize::try_from(index) else {
             return;
         };
-        let selection = {
-            let mut options = shared.borrow_mut();
-            if index >= options.len() {
-                return;
-            }
-            options.remove(index);
-            index.min(options.len().saturating_sub(1))
-        };
-        refresh_options(&window, &shared);
-        let count = shared.borrow().len();
+        if index >= shared.row_count() {
+            return;
+        }
+        shared.remove(index);
+        let selection = (index as i32).min(shared.row_count() as i32 - 1);
         window
             .global::<crate::AdvancedSettingsState>()
-            .set_advanced_mpv_option_selection(if count == 0 { -1 } else { selection as i32 });
+            .set_advanced_mpv_option_selection(selection);
         window.invoke_settings_changed();
     });
     let weak = window.as_weak();
@@ -103,14 +102,29 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         let (Some(window), Ok(index)) = (weak.upgrade(), usize::try_from(index)) else {
             return;
         };
-        {
-            let mut options = shared.borrow_mut();
-            let Some(option) = options.get_mut(index) else {
-                return;
-            };
-            (option.name, option.value) = split_pasted_option(&name, &value);
+        replace_option(
+            &window,
+            &shared,
+            index,
+            AdvancedMpvOptionRow { name, value },
+        );
+    });
+    let weak = window.as_weak();
+    let shared = options.clone();
+    state.on_paste_option_key(move |index| {
+        let (Some(window), Ok(index)) = (weak.upgrade(), usize::try_from(index)) else {
+            return false;
+        };
+        let Some(text) = crate::platform::text_edit::clipboard_text(window.window()) else {
+            return false;
+        };
+        let handled = split_pasted_option(&text)
+            .is_some_and(|row| replace_option(&window, &shared, index, row));
+        if handled {
+            let state = window.global::<crate::AdvancedSettingsState>();
+            state.set_key_paste_revision(state.get_key_paste_revision().wrapping_add(1));
         }
-        refresh_options(&window, &shared);
+        handled
     });
     let weak = window.as_weak();
     window.on_advanced_option_moved(move |index, slot| {
@@ -125,33 +139,43 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         if !state.get_advanced_enabled() {
             return;
         }
-        let destination = {
-            let mut options = options.borrow_mut();
-            if index >= options.len() || slot > options.len() || slot == index || slot == index + 1
-            {
-                return;
-            }
-            let destination = slot - usize::from(index < slot);
-            let option = options.remove(index);
-            options.insert(destination, option);
-            destination
-        };
-        refresh_options(&window, &options);
+        let count = options.row_count();
+        if index >= count || slot > count || slot == index || slot == index + 1 {
+            return;
+        }
+        let destination = slot - usize::from(index < slot);
+        let mut rows = options.iter().collect::<Vec<_>>();
+        let option = rows.remove(index);
+        rows.insert(destination, option);
+        options.set_vec(rows);
         state.set_advanced_mpv_option_selection(destination as i32);
         window.invoke_settings_changed();
     });
 }
 
-fn split_pasted_option(name: &str, value: &str) -> (String, String) {
-    // Match IINA's key=value paste shortcut when a complete pair reaches the key field.
-    if let Some((key, pasted_value)) = name.split_once('=') {
-        let key = key.trim();
-        let pasted_value = pasted_value.trim();
-        if !key.is_empty() && !pasted_value.is_empty() {
-            return (key.into(), pasted_value.into());
-        }
+fn replace_option(
+    window: &PreferencesWindow,
+    options: &VecModel<AdvancedMpvOptionRow>,
+    index: usize,
+    option: AdvancedMpvOptionRow,
+) -> bool {
+    let Some(previous) = options.row_data(index) else {
+        return false;
+    };
+    if previous != option {
+        options.set_row_data(index, option);
+        window.invoke_settings_changed();
     }
-    (name.into(), value.into())
+    true
+}
+
+fn split_pasted_option(text: &str) -> Option<AdvancedMpvOptionRow> {
+    let (name, value) = text.split_once('=')?;
+    let (name, value) = (name.trim(), value.trim());
+    (!name.is_empty() && !value.is_empty()).then(|| AdvancedMpvOptionRow {
+        name: name.into(),
+        value: value.into(),
+    })
 }
 
 pub(crate) fn connect_actions(
@@ -274,20 +298,6 @@ fn resolve_directory(value: &str) -> Result<String, String> {
     Ok(path.to_string_lossy().into_owned())
 }
 
-fn refresh_options(window: &PreferencesWindow, options: &Rc<RefCell<Vec<MpvOption>>>) {
-    let rows = options
-        .borrow()
-        .iter()
-        .map(|option| AdvancedMpvOptionRow {
-            name: option.name.clone().into(),
-            value: option.value.clone().into(),
-        })
-        .collect::<Vec<_>>();
-    window
-        .global::<crate::AdvancedSettingsState>()
-        .set_advanced_mpv_options(ModelRc::new(VecModel::from(rows)));
-}
-
 fn log_level_index(level: LogLevel) -> i32 {
     match level {
         LogLevel::Verbose => 0,
@@ -333,18 +343,12 @@ mod tests {
 
     #[test]
     fn pasted_key_value_pairs_fill_both_editor_fields_without_dropping_equals_in_value() {
-        assert_eq!(
-            split_pasted_option("  profile = fast ", "old"),
-            ("profile".into(), "fast".into())
-        );
-        assert_eq!(
-            split_pasted_option("  screenshot-template = frame=%n ", "old"),
-            ("screenshot-template".into(), "frame=%n".into())
-        );
-        assert_eq!(
-            split_pasted_option("incomplete=", "existing"),
-            ("incomplete=".into(), "existing".into())
-        );
+        let row = split_pasted_option("  screenshot-template = frame=%n ").unwrap();
+        assert_eq!(row.name, "screenshot-template");
+        assert_eq!(row.value, "frame=%n");
+        assert!(split_pasted_option("incomplete=").is_none());
+        assert!(split_pasted_option("=other").is_none());
+        assert!(split_pasted_option("literal").is_none());
     }
 
     #[test]

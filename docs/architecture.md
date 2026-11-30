@@ -154,6 +154,10 @@ Its drag handle stays fixed while the rows scroll. A drop sends a source row
 and an insertion position to the Settings model, which saves the ordered
 list in one edit. Duplicate keys retain their positions and reach libmpv in
 that order on the next engine startup.
+Key cells read the same clipboard as other text inputs. A complete pair
+updates both cells through one model write and profile save. Other text
+uses ordinary paste and stays in the focused cell's draft until acceptance
+or focus loss. AppKit's Edit menu and the keyboard use the same pair handler.
 
 The Windows native renderer can request the highest-performance hardware
 adapter reported by DXGI when a player engine is created. It passes the adapter

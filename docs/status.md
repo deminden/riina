@@ -469,6 +469,9 @@ Implementation does not imply every state or platform is verified.
   a scrolling editor. Drag a row by its handle, or use Alt+Up and Alt+Down
   with a row selected. Riina saves the resulting order and applies it when
   the next playback engine starts.
+  Pasting a complete `key=value` pair into Key saves both cells together.
+  Pasting into Value keeps `=` as text. Ordinary cell edits save on Enter
+  or when editing focus moves, and Escape discards an uncommitted draft.
 - **Log Viewer:** Window and Advanced Settings open the shared viewer for
   application and mpv logs. Filter by multiple subsystems, severity and message,
   copy selected rows or export the full or filtered view. The Save All control

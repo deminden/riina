@@ -2,17 +2,64 @@ import { ListView } from "std-widgets.slint";
 import { AdvancedMpvOptionRow, PreferenceActionButton } from "preferences-controls.slint";
 import { Theme } from "theme.slint";
 
+component OptionCell inherits TextInput {
+    in property <string> observed;
+    in property <int> paste-revision;
+    callback commit(string);
+    callback focus-changed(bool);
+    callback paste-pair() -> bool;
+
+    text: root.observed;
+    font-size: 10px;
+    color: Theme.settings-card-title;
+    single-line: true;
+
+    function submit() {
+        if root.text == "" {
+            root.text = root.observed;
+        } else if root.text != root.observed {
+            root.commit(root.text);
+        }
+    }
+
+    changed observed => { if root.text != root.observed { root.text = root.observed; } }
+    changed paste-revision => { if root.has-focus { root.text = root.observed; } }
+    changed has-focus => {
+        root.focus-changed(root.has-focus);
+        if !root.has-focus { root.submit(); }
+    }
+    accepted => { root.submit(); }
+    key-pressed(event) => {
+        if event.text == Key.Escape && root.text != root.observed {
+            root.text = root.observed;
+            return accept;
+        }
+        if event.modifiers.control && !event.modifiers.alt && !event.modifiers.shift && !event.modifiers.meta
+            && (event.text == "v" || event.text == "V") && root.paste-pair() {
+            return accept;
+        }
+        if event.modifiers.alt && (event.text == Key.UpArrow || event.text == Key.DownArrow) {
+            root.submit();
+        }
+        return reject;
+    }
+}
+
 export component AdvancedMpvOptionsEditor inherits Rectangle {
     in property <[AdvancedMpvOptionRow]> options;
     in property <bool> enabled;
     in property <bool> mica-backdrop-enabled;
+    in property <int> key-paste-revision;
     in-out property <int> selected: -1;
     callback added();
     callback removed(int);
     callback edited(int, string, string);
     callback moved(int, int);
+    callback key-focus-changed(int, bool);
+    callback paste-key(int) -> bool;
 
     private property <length> row-height: 22px;
+    private property <int> option-count: root.options.length;
     private property <int> source: -1;
     private property <bool> dragging;
     private property <length> pointer-x: drag-strip.x + drag-strip.mouse-x - rows.x;
@@ -45,6 +92,7 @@ export component AdvancedMpvOptionsEditor inherits Rectangle {
     }
 
     changed options => { root.cancel-drag(); }
+    changed option-count => { root.cancel-drag(); }
     changed enabled => { root.cancel-drag(); }
     changed selected => {
         if root.selected >= 0 && root.selected < root.options.length {
@@ -87,17 +135,22 @@ export component AdvancedMpvOptionsEditor inherits Rectangle {
                 width: rows.visible-width; height: root.row-height;
                 Rectangle { width: parent.width; height: 20px;
                     background: root.selected == index ? Theme.settings-mpv-option-selection : transparent; }
-                TextInput { x: 2px; y: 0px; width: 164px; height: 20px;
-                    text: option.name; font-size: 10px; color: Theme.settings-card-title; enabled: root.enabled;
+                OptionCell { x: 2px; y: 0px; width: 164px; height: 20px;
+                    observed: option.name; enabled: root.enabled;
+                    paste-revision: root.key-paste-revision;
                     accessible-label: @tr("Key");
-                    changed has-focus => { if self.has-focus { root.selected = index; } }
-                    accepted => { root.edited(index, self.text, option.value); }
+                    focus-changed(focused) => {
+                        if focused { root.selected = index; }
+                        root.key-focus-changed(index, focused);
+                    }
+                    commit(value) => { root.edited(index, value, option.value); }
+                    paste-pair => { return root.paste-key(index); }
                 }
-                TextInput { x: 173px; y: 0px; width: parent.width - 201px; height: 20px;
-                    text: option.value; font-size: 10px; color: Theme.settings-card-title; enabled: root.enabled;
+                OptionCell { x: 173px; y: 0px; width: parent.width - 201px; height: 20px;
+                    observed: option.value; enabled: root.enabled;
                     accessible-label: @tr("Value");
-                    changed has-focus => { if self.has-focus { root.selected = index; } }
-                    accepted => { root.edited(index, option.name, self.text); }
+                    focus-changed(focused) => { if focused { root.selected = index; } }
+                    commit(value) => { root.edited(index, option.name, value); }
                 }
                 if root.enabled : Text {
                     x: parent.width - 24px; y: 0px; width: 20px; height: 20px;

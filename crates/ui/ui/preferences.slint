@@ -389,10 +389,16 @@ export component PreferencesWindow inherits Window {
 
     changed selected-pane => {
         root.refresh-utility-sizes-if-selected();
+        if root.selected-pane != 8 { AdvancedSettingsState.focused-option-key = -1; }
         if root.selected-pane != 9 {
             root.plugin-information-open = false;
             root.plugin-settings-pane-left();
         }
+    }
+    public function paste-advanced-option() -> bool {
+        return root.selected-pane == 8 && !root.font-picker-open
+            && AdvancedSettingsState.advanced-enabled && AdvancedSettingsState.focused-option-key >= 0
+            && AdvancedSettingsState.paste-option-key(AdvancedSettingsState.focused-option-key);
     }
     in-out property <bool> custom-directory: false;
     PreferencesNavigation {
@@ -649,7 +655,6 @@ export component PreferencesWindow inherits Window {
         advanced-open-log-viewer => { root.advanced-open-log-viewer(); }
         advanced-choose-config-directory => { root.advanced-choose-config-directory(); }
         advanced-option-edited(value1, value2, value3) => { root.advanced-option-edited(value1, value2, value3); }
-        settings-changed => { root.settings-changed(); }
         advanced-option-added => { root.advanced-option-added(); }
         advanced-option-removed(value1) => { root.advanced-option-removed(value1); }
         advanced-option-moved(index, slot) => { root.advanced-option-moved(index, slot); }

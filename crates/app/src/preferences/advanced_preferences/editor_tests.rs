@@ -1,12 +1,123 @@
 use super::{current_window, install_window};
 use crate::{AdvancedSettingsState, PreferencesWindow, preference_store::Writer};
-use i_slint_backend_testing::{ElementHandle, testing_backend::mock_elapsed_time};
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, testing_backend::mock_elapsed_time};
 use riina_core::{Preferences, advanced_preferences::MpvOption};
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, Model,
-    platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+    ComponentHandle, LogicalPosition, LogicalSize, Model, SharedString,
+    platform::{Clipboard, Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+    private_unstable_api::re_exports::WindowInner,
 };
 use std::{cell::Cell, error::Error, rc::Rc};
+
+#[test]
+fn option_pair_paste_commits_once_and_ordinary_edits_follow_focus() -> Result<(), Box<dyn Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    install_window(
+        &window,
+        &riina_core::advanced_preferences::Settings {
+            enabled: true,
+            user_options: vec![MpvOption {
+                name: "volume".into(),
+                value: "55".into(),
+            }],
+            ..Default::default()
+        },
+    );
+    let writes = Rc::new(Cell::new(0));
+    let observed = writes.clone();
+    window.on_settings_changed(move || observed.set(observed.get() + 1));
+
+    let view = window.window();
+    view.set_size(LogicalSize::new(720.0, 550.0));
+    window.show()?;
+    window.set_selected_pane(8);
+    window.set_advanced_scroll_position(-210.0);
+    update_timers_and_animations();
+    let cell = |label| {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .find(|element| element.accessible_role() == Some(AccessibleRole::TextInput))
+            .unwrap()
+    };
+    let click = |label| {
+        cell(label).mock_single_click(PointerEventButton::Left);
+        update_timers_and_animations();
+    };
+    let clipboard = |text| {
+        WindowInner::from_pub(view)
+            .context()
+            .platform()
+            .set_clipboard_text(text, Clipboard::DefaultClipboard);
+    };
+    let press = |text: SharedString| {
+        view.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        view.dispatch_event(WindowEvent::KeyReleased { text });
+        update_timers_and_animations();
+    };
+    let control = |text: SharedString| {
+        view.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Control.into(),
+        });
+        press(text);
+        view.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
+    };
+    let row = || current_window(&window).unwrap().user_options.remove(0);
+
+    click("Key");
+    assert_eq!(
+        window
+            .global::<AdvancedSettingsState>()
+            .get_focused_option_key(),
+        0
+    );
+    clipboard(" screenshot-template = frame=%n ");
+    control("v".into());
+    assert_eq!(
+        row(),
+        MpvOption {
+            name: "screenshot-template".into(),
+            value: "frame=%n".into()
+        }
+    );
+    assert_eq!(writes.get(), 1);
+    assert_eq!(
+        cell("Key").accessible_value().as_deref(),
+        Some("screenshot-template")
+    );
+
+    control("a".into());
+    press("draft".into());
+    assert!(window.invoke_paste_advanced_option());
+    update_timers_and_animations();
+    assert_eq!(
+        cell("Key").accessible_value().as_deref(),
+        Some("screenshot-template")
+    );
+    assert_eq!(writes.get(), 1);
+
+    click("Value");
+    assert!(!window.invoke_paste_advanced_option());
+    control("a".into());
+    clipboard("literal=equals");
+    control("v".into());
+    assert_eq!(row().value, "frame=%n");
+    click("Key");
+    assert_eq!(row().value, "literal=equals");
+    assert_eq!(writes.get(), 2);
+
+    control("a".into());
+    clipboard("screenshot-template");
+    control("v".into());
+    press("=literal".into());
+    press(Key::Escape.into());
+    click("Value");
+    assert_eq!(row().name, "screenshot-template");
+    assert_eq!(writes.get(), 2);
+    window.hide()?;
+    Ok(())
+}
 
 #[test]
 fn option_editor_scrolls_and_persists_completed_moves_once() -> Result<(), Box<dyn Error>> {

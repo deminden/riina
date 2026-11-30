@@ -16,6 +16,9 @@ export global AdvancedSettingsState {
     in-out property <string> advanced-config-directory-text: "~/.config/mpv/";
     in property <[AdvancedMpvOptionRow]> advanced-mpv-options: [];
     in-out property <int> advanced-mpv-option-selection: -1;
+    in-out property <int> focused-option-key: -1;
+    in property <int> key-paste-revision;
+    callback paste-option-key(int) -> bool;
 }
 
 export component AdvancedPreferencesPage inherits ScrollView {
@@ -26,7 +29,6 @@ export component AdvancedPreferencesPage inherits ScrollView {
     callback advanced-open-log-viewer();
     callback advanced-choose-config-directory();
     callback advanced-option-edited(int, string, string);
-    callback settings-changed();
     callback advanced-option-added();
     callback advanced-option-removed(int);
     callback advanced-option-moved(int, int);
@@ -140,11 +142,20 @@ export component AdvancedPreferencesPage inherits ScrollView {
             mica-backdrop-enabled: root.mica-backdrop-enabled;
             enabled: AdvancedSettingsState.advanced-enabled;
             options: AdvancedSettingsState.advanced-mpv-options;
+            key-paste-revision: AdvancedSettingsState.key-paste-revision;
             selected <=> AdvancedSettingsState.advanced-mpv-option-selection;
-            edited(index, name, value) => { root.advanced-option-edited(index, name, value); root.settings-changed(); }
+            edited(index, name, value) => { root.advanced-option-edited(index, name, value); }
             added => { root.advanced-option-added(); }
             removed(index) => { root.advanced-option-removed(index); }
             moved(index, slot) => { root.advanced-option-moved(index, slot); }
+            key-focus-changed(index, focused) => {
+                if focused {
+                    AdvancedSettingsState.focused-option-key = index;
+                } else if AdvancedSettingsState.focused-option-key == index {
+                    AdvancedSettingsState.focused-option-key = -1;
+                }
+            }
+            paste-key(index) => { return AdvancedSettingsState.paste-option-key(index); }
         }
     }
 }

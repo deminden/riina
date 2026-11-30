@@ -3,10 +3,10 @@ use crate::PlayerWindow;
 #[cfg(any(target_os = "linux", target_os = "windows", test))]
 use riina_ui::PlayerEditMenuState;
 use riina_ui::{PlayerMenuActions, PlaylistEdit, PlaylistInteraction};
-use slint::ComponentHandle;
 use slint::private_unstable_api::re_exports::{
     ItemRc, ItemRef, TextChangeNotify, TextInput, WindowAdapter, WindowInner,
 };
+use slint::{ComponentHandle, platform::Clipboard};
 use std::{
     pin::Pin,
     rc::{Rc, Weak},
@@ -19,6 +19,13 @@ mod popup_focus;
 mod windows;
 
 pub(super) use popup_focus::PopupFocus;
+
+pub(crate) fn clipboard_text(window: &slint::Window) -> Option<String> {
+    WindowInner::from_pub(window)
+        .context()
+        .platform()
+        .clipboard_text(Clipboard::DefaultClipboard)
+}
 
 pub(crate) fn install_player_menu(app: &PlayerWindow) {
     let editor = Editor::new(app.window());

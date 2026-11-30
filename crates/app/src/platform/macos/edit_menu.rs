@@ -2,8 +2,8 @@
 //! their own clipboard and undo stack through the same menu.
 use super::menu_labels::MenuLabels;
 use super::view::content_view;
-use crate::PlayerWindow;
 use crate::platform::text_edit::{Edit, Editor};
+use crate::{PlayerWindow, PreferencesWindow};
 use objc2::{
     MainThreadMarker, MainThreadOnly, define_class, msg_send,
     rc::Retained,
@@ -31,7 +31,14 @@ thread_local! {
 #[derive(Clone)]
 struct TrackedEditor {
     text: Editor,
-    player: Option<Weak<PlayerWindow>>,
+    owner: EditorOwner,
+}
+
+#[derive(Clone)]
+enum EditorOwner {
+    Player(Weak<PlayerWindow>),
+    Settings(Weak<PreferencesWindow>),
+    Other,
 }
 
 define_class!(
@@ -62,11 +69,16 @@ define_class!(
 
 pub(in crate::platform) fn track<T: ComponentHandle + 'static>(component: &T) {
     let window = component.window();
-    let player = (component as &dyn Any)
-        .downcast_ref::<PlayerWindow>()
-        .map(ComponentHandle::as_weak);
+    let component_type = component as &dyn Any;
+    let owner = if let Some(player) = component_type.downcast_ref::<PlayerWindow>() {
+        EditorOwner::Player(player.as_weak())
+    } else if let Some(settings) = component_type.downcast_ref::<PreferencesWindow>() {
+        EditorOwner::Settings(settings.as_weak())
+    } else {
+        EditorOwner::Other
+    };
     if window
-        .with_winit_window(|native| register(native, window, player.clone()))
+        .with_winit_window(|native| register(native, window, owner.clone()))
         .is_some()
     {
         return;
@@ -76,7 +88,7 @@ pub(in crate::platform) fn track<T: ComponentHandle + 'static>(component: &T) {
         if let Some(component) = weak.upgrade()
             && let Ok(native) = component.window().winit_window().await
         {
-            register(&native, component.window(), player);
+            register(&native, component.window(), owner);
         }
     });
 }
@@ -84,7 +96,7 @@ pub(in crate::platform) fn track<T: ComponentHandle + 'static>(component: &T) {
 fn register(
     native: &slint::winit_030::winit::window::Window,
     window: &slint::Window,
-    player: Option<Weak<PlayerWindow>>,
+    owner: EditorOwner,
 ) {
     if let Some(view) = content_view(native) {
         EDITORS.with_borrow_mut(|editors| {
@@ -93,7 +105,7 @@ fn register(
                 std::ptr::from_ref(view) as usize,
                 TrackedEditor {
                     text: Editor::new(window),
-                    player,
+                    owner,
                 },
             );
         });
@@ -278,9 +290,24 @@ fn with_edit(main: MainThreadMarker, row: &NSMenuItem, apply: bool) -> bool {
             .cloned()
     });
     if let Some(editor) = editor {
-        return match editor.player.and_then(|player| player.upgrade()) {
-            Some(player) => editor.text.player_edit(&player, command.edit, apply),
-            None => editor.text.perform(command.edit, apply),
+        return match editor.owner {
+            EditorOwner::Player(player) => player.upgrade().map_or_else(
+                || editor.text.perform(command.edit, apply),
+                |player| editor.text.player_edit(&player, command.edit, apply),
+            ),
+            EditorOwner::Settings(settings)
+                if apply
+                    && command.edit == Edit::Paste
+                    && editor.text.has_text_focus()
+                    && settings
+                        .upgrade()
+                        .is_some_and(|window| window.invoke_paste_advanced_option()) =>
+            {
+                true
+            }
+            EditorOwner::Settings(_) | EditorOwner::Other => {
+                editor.text.perform(command.edit, apply)
+            }
         };
     }
     forward(main, &app, command, row, apply)
