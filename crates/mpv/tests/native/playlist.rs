@@ -258,6 +258,84 @@ fn chapter_actions_resume_and_only_menu_selection_confirms() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; verifies relative chapter navigation"]
+fn relative_chapter_steps_keep_pause_and_leave_boundaries_to_mpv() {
+    let root = fixture_root();
+    let harness = Harness::with_options(
+        &root,
+        vec![
+            ("keep-open".into(), "no".into()),
+            ("chapter-seek-threshold".into(), "0.4".into()),
+        ],
+    )
+    .unwrap();
+    harness.send(Command::SetPauseWhenOpen(true)).unwrap();
+    let paths = ["catalog.mkv", "moving-square.avi"].map(|name| {
+        root.join("tests/fixtures")
+            .join(name)
+            .to_string_lossy()
+            .into_owned()
+    });
+    harness.send(Command::OpenPlaylist(paths.into())).unwrap();
+    let opened = harness.wait(|state| state.phase == Phase::Paused && state.chapters.len() == 2);
+    let commands = harness.player.command_sender();
+    let step = |direction| {
+        commands
+            .send_for_media(opened.generation, Command::AdjustChapter(direction))
+            .unwrap();
+    };
+
+    step(1);
+    let second = harness.wait(|state| state.paused && state.current_chapter_index() == Some(1));
+    assert!(second.chapter_feedback.is_none());
+    let second_start = opened.chapters[1].time;
+    harness
+        .send(Command::Seek {
+            seconds: second_start + 0.8,
+            absolute: true,
+        })
+        .unwrap();
+    harness.wait(|state| state.position.is_some_and(|time| time > second_start + 0.6));
+    step(-1);
+    let restarted = harness.wait(|state| {
+        state.paused
+            && state
+                .position
+                .is_some_and(|time| (time - second_start).abs() < 0.15)
+    });
+    assert_eq!(restarted.current_chapter_index(), Some(1));
+    step(-1);
+    harness.wait(|state| state.paused && state.current_chapter_index() == Some(0));
+    step(1);
+    harness.wait(|state| state.paused && state.current_chapter_index() == Some(1));
+    step(1);
+    let without_chapters = harness.wait(|state| {
+        state.generation > opened.generation
+            && state.phase == Phase::Paused
+            && state.chapters.is_empty()
+    });
+    assert_eq!(
+        without_chapters.active_playlist_entry,
+        Some(opened.playlist[1].id)
+    );
+
+    let reply = commands.run_plugin_command(
+        Command::AdjustChapter(1),
+        Instant::now() + Duration::from_secs(3),
+    );
+    assert!(
+        matches!(reply, Err(riina_mpv::EngineError::Native { .. })),
+        "{reply:?}"
+    );
+    harness.send(Command::SubtitleDelay(0.25)).unwrap();
+    let settled = harness.wait(|state| (state.subtitle_delay - 0.25).abs() < 0.001);
+    assert_eq!(settled.generation, without_chapters.generation);
+    assert!(settled.paused);
+    assert!(settled.chapter_feedback.is_none());
+    assert_eq!(settled.error(), None);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; checks silent playlist container probing"]
 fn playlist_media_probe_reads_duration_and_tags_from_video_and_audio() {
     let root = fixture_root();

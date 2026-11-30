@@ -519,6 +519,17 @@ fn runtime_dispatch_accepts_supported_actions_and_rejects_unbounded_commands() {
         runtime_action(&mapping("set window-scale 0.5", ActionKind::Mpv)),
         Some(RuntimeAction::ResizeWindow(0))
     ));
+    for (action, direction) in [("add chapter 1", 1), ("add chapter -1", -1)] {
+        assert!(matches!(
+            runtime_action(&mapping(action, ActionKind::Mpv)),
+            Some(RuntimeAction::AdjustChapter(step)) if step == direction
+        ));
+    }
+    let prefixed = "no-osd add chapter 1";
+    assert!(matches!(
+        runtime_action(&mapping(prefixed, ActionKind::Mpv)),
+        Some(RuntimeAction::MpvInputAction(action)) if action == prefixed
+    ));
     assert!(runtime_action(&mapping("run calc.exe", ActionKind::Mpv)).is_none());
     assert!(runtime_action(&mapping("seek NaN", ActionKind::Mpv)).is_none());
 }

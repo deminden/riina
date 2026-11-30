@@ -9192,3 +9192,20 @@ scale. At EOF the elapsed label and end clock showed `00:10`, and the
 playhead reached the right edge while the decoder reported 9.75 seconds.
 The player closed normally. The reference image shows a different end
 clock value and differs in materials, typography and corners.
+
+### Relative chapter navigation (2026-11-30)
+
+Next and Previous Chapter use the same generation-scoped intent as the default
+shortcuts. The native regression kept pause while stepping both ways, restarted
+the current chapter past the configured backward threshold, and advanced to the
+next playlist item past the last chapter with keep-open disabled. On a file
+without chapters, libmpv rejected the step without producing a playback notice.
+Explicit menu and sidebar chapter selections still resumed playback.
+
+The Windows workspace gate, locked application build and 93 pinned-engine tests
+passed. On a private Windows desktop, both native menu actions changed chapters
+on the same paused file. On the locked Linux build, Ctrl+Shift+period and
+Ctrl+Shift+comma changed chapters on that file while paused after the Wayland
+video surface received focus. Both test players closed normally. Apple Silicon
+strict cross-Clippy passed. Native macOS runtime and other keyboard layouts
+remain unverified.

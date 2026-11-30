@@ -1,4 +1,4 @@
-//! Chapter selections belong to the observed media and chapter time.
+//! Chapter navigation belongs to the observed media.
 use super::PlayerContext;
 use crate::{CatalogRow, MenuCatalogRow, PlayerWindow};
 use riina_core::{Chapter, Command, Playback, osc_preferences::ControllerOptions, sync::lock};
@@ -8,6 +8,17 @@ use std::sync::Arc;
 
 #[cfg(test)]
 mod tests;
+
+pub(super) fn adjust(ctx: &PlayerContext, direction: i32) {
+    let generation = lock(ctx.playback()).generation;
+    ctx.activity();
+    if let Err(error) = ctx
+        .commands()
+        .send_for_media(generation, Command::AdjustChapter(direction))
+    {
+        ctx.report(error);
+    }
+}
 
 pub(super) fn activate(ctx: &PlayerContext, token: &str, notify: bool) {
     let Some((generation, index, start)) = parse_token(token) else {

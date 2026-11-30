@@ -149,6 +149,7 @@ pub(super) enum RuntimeAction {
     PlaylistNext,
     PlaylistPrevious,
     PlaylistShuffle,
+    AdjustChapter(i32),
     TogglePlaylistPane(i32),
     ToggleMusicMode,
     TogglePictureInPicture,
@@ -291,6 +292,8 @@ fn mpv_runtime_action(action: &str, command: &InputCommand) -> Option<RuntimeAct
         ["playlist-next"] => Some(RuntimeAction::PlaylistNext),
         ["playlist-prev"] => Some(RuntimeAction::PlaylistPrevious),
         ["playlist-shuffle"] => Some(RuntimeAction::PlaylistShuffle),
+        ["add", "chapter", "1"] => Some(RuntimeAction::AdjustChapter(1)),
+        ["add", "chapter", "-1"] => Some(RuntimeAction::AdjustChapter(-1)),
         ["ab-loop"] => Some(RuntimeAction::AbLoop),
         ["screenshot", ..] => Some(RuntimeAction::Screenshot),
         ["set", "window-scale", scale] => match *scale {
@@ -401,6 +404,9 @@ fn dispatch_action(
         RuntimeAction::PlaylistShuffle => app
             .global::<riina_ui::PlayerSidebarActions>()
             .invoke_toggle_playlist_shuffle(),
+        RuntimeAction::AdjustChapter(direction) => app
+            .global::<PlayerMenuActions>()
+            .invoke_adjust_chapter(direction),
         RuntimeAction::TogglePlaylistPane(kind) => app
             .global::<PlayerMenuActions>()
             .invoke_toggle_playlist_pane(kind),

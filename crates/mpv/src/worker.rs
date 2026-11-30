@@ -1375,6 +1375,7 @@ impl WorkerState {
             ReplyKind::Plain
             | ReplyKind::AudioEqualizer(_)
             | ReplyKind::PlaylistEdit { .. }
+            | ReplyKind::ChapterAdjustment
             | ReplyKind::TrackAttachment(_)
             | ReplyKind::MatchedSubtitle => {}
             ReplyKind::SpeedWrite { from_arrow } => self.speed_from_arrow = from_arrow,
@@ -1475,7 +1476,9 @@ impl WorkerState {
 
     fn on_failed_reply(&mut self, event: &EventRef<'_>, pending: PendingCommand) {
         match pending.kind {
-            ReplyKind::TrackAttachment(_) | ReplyKind::MatchedSubtitle => {
+            ReplyKind::TrackAttachment(_)
+            | ReplyKind::MatchedSubtitle
+            | ReplyKind::ChapterAdjustment => {
                 if let ReplyKind::TrackAttachment(kind) = pending.kind
                     && self.accepts_media_intent(pending.generation)
                     && !self.playback.idle_active
@@ -1486,7 +1489,8 @@ impl WorkerState {
                             kind,
                         });
                 }
-                // The alert owns visible manual feedback. Automatic matching is diagnostic only.
+                // Manual attachments have their own alert. Automatic matches and unavailable
+                // relative chapter steps only log the native error.
                 if let Some(error) = event.error() {
                     diagnostic!("mpv {}: {error}", pending.label);
                 }
@@ -1580,6 +1584,7 @@ impl WorkerState {
             | ReplyKind::RememberAdjustedVolume
             | ReplyKind::SpeedWrite { .. }
             | ReplyKind::PlaylistEdit { .. }
+            | ReplyKind::ChapterAdjustment
             | ReplyKind::ChapterSelection { .. }
             | ReplyKind::FilterEdit(_)
             | ReplyKind::TrackAttachment(_)

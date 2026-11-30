@@ -1,4 +1,4 @@
-use super::{PlayerContext, bind, playlist_subtitles::Assignments};
+use super::{PlayerContext, bind, chapters, playlist_subtitles::Assignments};
 use crate::{PlayerWindow, localized_number};
 use riina_core::Command;
 use riina_core::speed_controls::{self, SpeedInputError};
@@ -104,10 +104,7 @@ pub(super) fn install_stop_and_steps(
         context,
         app.global::<PlayerMenuActions>(),
         on_adjust_chapter,
-        |ctx, direction| {
-            ctx.activity();
-            ctx.send(Command::AdjustChapter(direction));
-        }
+        |ctx, direction| chapters::adjust(&ctx, direction)
     );
     bind!(
         context,

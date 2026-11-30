@@ -218,6 +218,9 @@ thumbnail decoder and its cache.
 Chapter controls submit the observed media generation, chapter index, and
 start time. The worker retires stale selections before seeking. An accepted
 chapter menu seek publishes its title to the player's transient feedback.
+Next and Previous Chapter share a media-scoped route with the default shortcuts.
+libmpv controls pause, restart thresholds and playlist advance for these steps.
+An unavailable relative step is diagnostic only.
 
 Jump To reads the latest playback snapshot independently of the controller's
 display precision. The prompt owns the media generation observed when opened.
