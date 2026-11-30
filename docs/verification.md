@@ -9043,3 +9043,33 @@ verified the paused playhead stayed at the same position. Both players
 closed normally. The locked Linux x64 application built and Apple Silicon
 application and test targets passed strict cross-Clippy. Native macOS
 and Wayland interaction remain unverified.
+
+### Playback History group navigation (2026-11-30)
+
+IINA uses AppKit's expandable outline for History groups. Riina tracks
+the focused heading by its date or location key and media ranges by
+their references. [AppKit outline view](https://developer.apple.com/documentation/appkit/nsoutlineview)
+
+The Windows workspace gate and all 91 native playback tests passed
+with the existing engine. The headless regression opens one group with
+both groups closed, enters its child, returns to the heading, closes
+it, and opens it again. The range test keeps the original anchor when
+rows shift. The Apple Silicon application and test targets passed strict
+cross-Clippy.
+
+On a private Windows desktop, arrow keys reopened only the older of two
+collapsed groups. Return reopened a group without changing playback.
+After entering its child, Return opened that file paused in the same
+player. History and the player closed normally.
+
+The locked Linux x64 application built. On isolated X11, AT-SPI activated
+Collapse All, then native keyboard events opened just one heading,
+entered its child, and returned to the heading. Return opened the
+selected child in the original player after the group reopened.
+History and the player closed normally.
+
+A native Wayland session with XWayland disabled passed the same group
+navigation and playback route. It opened History by keyboard, used
+AT-SPI to collapse all groups, and used native key events to disclose
+and enter one group. The other group stayed closed. Both windows closed
+normally. Native macOS interaction remains unverified.

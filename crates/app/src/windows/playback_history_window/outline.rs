@@ -6,6 +6,7 @@ use crate::{
 };
 use chrono::{DateTime, Local, NaiveDate, TimeZone};
 use riina_core::{osc_preferences::ControllerOptions, playback_history::Entry};
+use slint::SharedString;
 use std::{
     collections::{BTreeMap, HashSet},
     path::PathBuf,
@@ -47,6 +48,7 @@ pub(super) fn build_rows(
         entries.sort_by_key(|row| std::cmp::Reverse(row.entry.date_ms));
         let group_key = group.key();
         let collapsed = collapsed_groups.contains(&group_key);
+        let group_key = SharedString::from(group_key);
         let label = group.label(
             entries.first().and_then(|row| row.played_at.as_ref()),
             &format,
@@ -54,7 +56,7 @@ pub(super) fn build_rows(
         rows.push(PlaybackHistoryRow {
             is_group: true,
             collapsed,
-            group_key: group_key.into(),
+            group_key: group_key.clone(),
             label: label.into(),
             ..PlaybackHistoryRow::default()
         });
@@ -72,6 +74,7 @@ pub(super) fn build_rows(
             }
             media_row(
                 row,
+                group_key.clone(),
                 |date| format.format(date, style),
                 selected_paths,
                 files,
@@ -149,6 +152,7 @@ fn matching_groups<'a>(
 
 fn media_row(
     record: Record<'_>,
+    group_key: SharedString,
     format: impl FnOnce(&DateTime<Local>) -> String,
     selected: &HashSet<String>,
     files: &availability::Files,
@@ -175,6 +179,7 @@ fn media_row(
         .progress
         .filter(|_| show_progress && entry.duration.is_finite() && entry.duration > 0.0);
     PlaybackHistoryRow {
+        group_key,
         label: entry.title.as_ref().unwrap_or(fallback).as_str().into(),
         detail: entry
             .title

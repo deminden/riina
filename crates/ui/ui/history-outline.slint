@@ -29,6 +29,7 @@ export component HistoryOutline inherits ListView {
     in property <bool> has-playable-selection;
     in property <bool> has-local-selection;
     in property <bool> has-playing-destination;
+    in property <string> focused-group;
     out property <length> row-height: 46px;
     callback focus-outline();
     callback toggle-group(string);
@@ -39,6 +40,11 @@ export component HistoryOutline inherits ListView {
     horizontal-scrollbar-policy: always-off;
     accessible-label: @tr("Playback History");
     accessible-item-count: root.rows.length;
+
+    function disclose(key: string) {
+        root.focus-outline();
+        root.toggle-group(key);
+    }
 
     for row[index] in root.rows : Rectangle {
         width: root.visible-width; height: root.row-height;
@@ -56,8 +62,15 @@ export component HistoryOutline inherits ListView {
             accessible-role: button;
             accessible-label: row.label;
             accessible-expanded: !row.collapsed;
-            accessible-action-default => { root.focus-outline(); root.toggle-group(row.group-key); }
-            clicked => { root.focus-outline(); root.toggle-group(row.group-key); }
+            accessible-action-default => { root.disclose(row.group-key); }
+            accessible-action-expand => { if row.collapsed { root.disclose(row.group-key); } }
+            clicked => { root.disclose(row.group-key); }
+        }
+        if row.is-group && row.group-key != "" && row.group-key == root.focused-group : Rectangle {
+            width: parent.width; height: parent.height;
+            background: transparent;
+            border-width: 1px; border-radius: 3px;
+            border-color: Theme.player-focus-accent;
         }
         if !row.is-group : Rectangle {
             x: 10px; y: 11px; width: 22px; height: 22px;

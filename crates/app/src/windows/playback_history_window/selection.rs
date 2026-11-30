@@ -1,7 +1,7 @@
 //! Route outline selection through stable history references.
-use super::{PlaybackHistoryWindow, read_selected_paths, write_selected_paths};
+use super::{PlaybackHistoryRow, PlaybackHistoryWindow, read_selected_paths, write_selected_paths};
 use riina_ui::PlaybackHistoryNavigation as Navigation;
-use slint::{ComponentHandle, Model, SharedString};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{cell::RefCell, collections::HashSet, rc::Rc};
 
 pub(super) type Anchor = Rc<RefCell<Option<SharedString>>>;
@@ -41,6 +41,7 @@ pub(super) fn connect(window: &PlaybackHistoryWindow, anchor: &Anchor) {
         }
         let rows = window.get_rows();
         let first = rows.iter().find(|row| !row.is_group).map(|row| row.path);
+        window.set_focused_group(SharedString::default());
         window.set_selected_path(first.clone().unwrap_or_default());
         *key_anchor.borrow_mut() = first;
         let selected = rows
@@ -88,7 +89,46 @@ fn select(
         *anchor.borrow_mut() = Some(path.clone());
     }
     window.set_selected_path(path);
+    window.set_focused_group(SharedString::default());
     write_selected_paths(window, &selected);
+}
+
+pub(super) fn reveal_focused_group(window: &PlaybackHistoryWindow) -> bool {
+    let focused = window.get_focused_group();
+    let rows = window.get_rows();
+    if let Some(index) = group_index(&rows, &focused) {
+        reveal(window, index);
+        true
+    } else {
+        false
+    }
+}
+
+fn group_index(rows: &ModelRc<PlaybackHistoryRow>, group: &str) -> Option<usize> {
+    if group.is_empty() {
+        return None;
+    }
+    rows.iter()
+        .position(|row| row.is_group && row.group_key == group)
+}
+
+fn reveal(window: &PlaybackHistoryWindow, index: usize) {
+    if let Ok(index) = i32::try_from(index) {
+        window.invoke_reveal_row(index);
+    }
+}
+
+fn focus_group(
+    window: &PlaybackHistoryWindow,
+    anchor: &Anchor,
+    row: PlaybackHistoryRow,
+    index: usize,
+) {
+    window.set_focused_group(row.group_key);
+    window.set_selected_path(SharedString::default());
+    *anchor.borrow_mut() = None;
+    write_selected_paths(window, &HashSet::new());
+    reveal(window, index);
 }
 
 fn navigate(
@@ -98,53 +138,130 @@ fn navigate(
     range: bool,
     page: i32,
 ) {
-    let rows: Vec<_> = window
-        .get_rows()
+    let rows = window.get_rows();
+    let focused = window.get_focused_group();
+    let current = if focused.is_empty() {
+        let path = window.get_selected_path();
+        rows.iter()
+            .position(|row| !row.is_group && row.path == path)
+    } else {
+        group_index(&rows, &focused)
+    };
+    if matches!(direction, Navigation::Expand | Navigation::Collapse) {
+        if let Some(index) = current {
+            navigate_disclosure(
+                window,
+                anchor,
+                &rows,
+                index,
+                direction == Navigation::Expand,
+            );
+        }
+        return;
+    }
+    let media_only = range || matches!(direction, Navigation::First | Navigation::Last);
+    let mut candidates: Vec<_> = rows
         .iter()
         .enumerate()
-        .filter(|(_, row)| !row.is_group)
-        .map(|(index, row)| (index, row.path))
+        .filter_map(|(index, row)| (!media_only || !row.is_group).then_some(index))
         .collect();
-    let Some(first) = rows.first() else { return };
-    let last = rows.last().unwrap_or(first);
-    let current_path = window.get_selected_path();
-    let current = rows.iter().position(|(_, path)| *path == current_path);
-    let (index, path) = match (direction, current) {
-        (Navigation::First | Navigation::Next | Navigation::PageDown, None)
-        | (Navigation::First, _) => first,
-        (Navigation::Last | Navigation::Previous | Navigation::PageUp, None)
-        | (Navigation::Last, _) => last,
-        (Navigation::Previous, Some(position)) => &rows[position.saturating_sub(1)],
-        (Navigation::Next, Some(position)) => &rows[(position + 1).min(rows.len() - 1)],
-        (Navigation::PageUp, Some(position)) => {
-            let target = rows[position].0.saturating_sub(page.max(1) as usize);
-            rows.iter()
-                .rev()
-                .find(|(index, _)| *index <= target)
-                .unwrap_or(first)
-        }
-        (Navigation::PageDown, Some(position)) => {
-            let target = rows[position].0.saturating_add(page.max(1) as usize);
-            rows.iter()
-                .find(|(index, _)| *index >= target)
-                .unwrap_or(last)
-        }
+    if candidates.is_empty() && !range && media_only {
+        candidates.extend(0..rows.row_count());
+    }
+    let Some(index) = linear_target(&candidates, current, direction, page.max(1) as usize) else {
+        return;
     };
-    select(window, anchor, path.clone(), *index, false, range);
-    if let Ok(index) = i32::try_from(*index) {
-        window.invoke_reveal_row(index);
+    if let Some(row) = rows.row_data(index) {
+        if row.is_group {
+            focus_group(window, anchor, row, index);
+        } else {
+            select(
+                window,
+                anchor,
+                row.path,
+                index,
+                false,
+                range && focused.is_empty(),
+            );
+            reveal(window, index);
+        }
+    }
+}
+
+fn linear_target(
+    rows: &[usize],
+    current: Option<usize>,
+    direction: Navigation,
+    page: usize,
+) -> Option<usize> {
+    let first = *rows.first()?;
+    let last = *rows.last()?;
+    Some(match (direction, current) {
+        (Navigation::First, _) | (Navigation::Next | Navigation::PageDown, None) => first,
+        (Navigation::Last, _) | (Navigation::Previous | Navigation::PageUp, None) => last,
+        (Navigation::Previous, Some(index)) => rows
+            .iter()
+            .rev()
+            .copied()
+            .find(|&row| row < index)
+            .unwrap_or(first),
+        (Navigation::Next, Some(index)) => rows
+            .iter()
+            .copied()
+            .find(|&row| row > index)
+            .unwrap_or(last),
+        (Navigation::PageUp, Some(index)) => rows
+            .iter()
+            .rev()
+            .copied()
+            .find(|&row| row <= index.saturating_sub(page))
+            .unwrap_or(first),
+        (Navigation::PageDown, Some(index)) => rows
+            .iter()
+            .copied()
+            .find(|&row| row >= index.saturating_add(page))
+            .unwrap_or(last),
+        (Navigation::Expand | Navigation::Collapse, _) => return None,
+    })
+}
+
+fn navigate_disclosure(
+    window: &PlaybackHistoryWindow,
+    anchor: &Anchor,
+    rows: &ModelRc<PlaybackHistoryRow>,
+    index: usize,
+    expand: bool,
+) {
+    let Some(row) = rows.row_data(index) else {
+        return;
+    };
+    if row.is_group {
+        if row.collapsed == expand {
+            window.invoke_toggle_group(row.group_key);
+        } else if expand
+            && let Some(child) = rows.row_data(index + 1)
+            && !child.is_group
+            && child.group_key == row.group_key
+        {
+            select(window, anchor, child.path, index + 1, false, false);
+            reveal(window, index + 1);
+        }
+    } else if !expand
+        && let Some(parent) = group_index(rows, &row.group_key)
+        && let Some(header) = rows.row_data(parent)
+    {
+        focus_group(window, anchor, header, parent);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::PlaybackHistoryRow;
     use i_slint_backend_testing::testing_backend::mock_elapsed_time;
     use i_slint_backend_testing::{AccessibleRole, ElementHandle};
     use riina_ui::PlaybackHistoryAction;
     use slint::{
-        LogicalPosition, LogicalSize, ModelRc, VecModel,
+        LogicalPosition, LogicalSize, VecModel,
         platform::{Key, PointerEventButton, WindowEvent},
     };
 
@@ -162,27 +279,33 @@ mod tests {
             local_file: available,
             ..Default::default()
         };
-        let group = || PlaybackHistoryRow {
+        let group = |key: &str| PlaybackHistoryRow {
             is_group: true,
+            group_key: key.into(),
             ..Default::default()
         };
         window.set_rows(ModelRc::new(VecModel::from(vec![
-            group(),
+            group("first"),
             row("one", true),
-            group(),
+            group("second"),
             row("two", false),
             row("three", true),
         ])));
-        window.invoke_navigate(Navigation::First, false, 4);
+        window.invoke_navigate(Navigation::Next, false, 4);
+        assert_eq!(window.get_focused_group(), "first");
+        window.invoke_navigate(Navigation::Next, false, 4);
+        window.invoke_navigate(Navigation::Next, false, 4);
+        assert_eq!(window.get_focused_group(), "second");
+        assert!(read_selected_paths(&window).is_empty());
         window.invoke_navigate(Navigation::Next, false, 4);
         assert_eq!(read_selected_paths(&window), HashSet::from(["two".into()]));
         assert!(!window.get_has_playable_selection());
 
         window.set_rows(ModelRc::new(VecModel::from(vec![
-            group(),
+            group("first"),
             row("new", true),
             row("one", true),
-            group(),
+            group("second"),
             row("two", false),
             row("three", true),
         ])));
@@ -233,6 +356,81 @@ mod tests {
             );
             observed.borrow_mut().clear();
         }
+        window.hide()?;
+        Ok(())
+    }
+
+    #[test]
+    fn keyboard_can_reopen_one_group_in_a_collapsed_outline() -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = PlaybackHistoryWindow::new()?;
+        connect(&window, &Anchor::default());
+        let records = |open: bool| {
+            let mut rows = vec![
+                PlaybackHistoryRow {
+                    group_key: "first".into(),
+                    label: "First group".into(),
+                    is_group: true,
+                    collapsed: true,
+                    ..Default::default()
+                },
+                PlaybackHistoryRow {
+                    group_key: "second".into(),
+                    label: "Second group".into(),
+                    is_group: true,
+                    collapsed: !open,
+                    ..Default::default()
+                },
+            ];
+            if open {
+                rows.push(PlaybackHistoryRow {
+                    group_key: "second".into(),
+                    label: "History clip".into(),
+                    path: "clip.avi".into(),
+                    available: true,
+                    ..Default::default()
+                });
+            }
+            rows
+        };
+        window.set_rows(ModelRc::new(VecModel::from(records(false))));
+        let weak = window.as_weak();
+        window.on_toggle_group(move |key| {
+            let window = weak.upgrade().unwrap();
+            assert_eq!(key, "second");
+            let open = window.get_rows().row_data(1).unwrap().collapsed;
+            super::super::publish_rows(&window, records(open));
+        });
+        window.show()?;
+        let press = |key: Key| {
+            let text: SharedString = key.into();
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text });
+        };
+        press(Key::DownArrow);
+        press(Key::DownArrow);
+        assert_eq!(window.get_focused_group(), "second");
+        assert!(read_selected_paths(&window).is_empty());
+
+        press(Key::RightArrow);
+        assert_eq!(window.get_rows().row_count(), 3);
+        assert_eq!(window.get_focused_group(), "second");
+        press(Key::RightArrow);
+        assert_eq!(window.get_selected_path(), "clip.avi");
+        assert!(window.get_focused_group().is_empty());
+
+        press(Key::LeftArrow);
+        assert_eq!(window.get_focused_group(), "second");
+        assert!(read_selected_paths(&window).is_empty());
+        press(Key::LeftArrow);
+        assert_eq!(window.get_rows().row_count(), 2);
+        press(Key::Return);
+        assert_eq!(window.get_rows().row_count(), 3);
+        assert!(window.get_rows().row_data(0).unwrap().collapsed);
         window.hide()?;
         Ok(())
     }

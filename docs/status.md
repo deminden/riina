@@ -353,6 +353,10 @@ Implementation does not imply every state or platform is verified.
   Search and grouping changes bring a surviving selection into view or show
   the start of the new outline. Hovering a shortened group, title or filename
   reveals its full text.
+  Up and Down can focus group headings even when every group is closed.
+  Right opens a group or enters its first item, and Left returns to the
+  heading or closes it. Enter or Space on a heading toggles its disclosure.
+  Shift ranges continue to select media in outline order.
   Progress shows the elapsed position with a bar for its share of the duration.
   Holding the Play or Remove shortcut activates the action once.
   History and Playlist display saved positions from mpv, including files with

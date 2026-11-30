@@ -8,7 +8,7 @@ import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.sl
 import { HistoryOutline, PlaybackHistoryRow } from "history-outline.slint";
 export { PlaybackHistoryRow } from "history-outline.slint";
 
-export enum PlaybackHistoryNavigation { previous, next, first, last, page-up, page-down }
+export enum PlaybackHistoryNavigation { previous, next, first, last, page-up, page-down, expand, collapse }
 
 export component PlaybackHistoryWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
@@ -44,6 +44,7 @@ export component PlaybackHistoryWindow inherits Window {
         outline.visible-width - root.played-at-width - root.progress-width);
     private property <length> played-at-left: root.progress-left + root.progress-width;
     in-out property <string> selected-path: "";
+    in property <string> focused-group: "";
     in property <[string]> selected-paths: [];
     in property <int> selected-menu-row: -1;
     in property <bool> has-playable-selection;
@@ -223,6 +224,7 @@ export component PlaybackHistoryWindow inherits Window {
             has-playable-selection: root.has-playable-selection;
             has-local-selection: root.has-local-selection;
             has-playing-destination: root.has-playing-destination;
+            focused-group: keys.has-focus ? root.focused-group : "";
             focus-outline => { keys.focus(); }
             toggle-group(key) => { root.toggle-group(key); }
             select-entry(path, index, extend, range) => { root.select-entry(path, index, extend, range); }
@@ -264,7 +266,17 @@ export component PlaybackHistoryWindow inherits Window {
                 : event.text == Key.Home ? PlaybackHistoryNavigation.first
                 : event.text == Key.End ? PlaybackHistoryNavigation.last
                 : event.text == Key.PageUp ? PlaybackHistoryNavigation.page-up : PlaybackHistoryNavigation.page-down;
+            keys.focus();
             root.navigate(direction, event.modifiers.shift, max(1, floor(outline.visible-height / outline.row-height)));
+            return accept;
+        }
+        if !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.shift
+            && (event.text == Key.LeftArrow || event.text == Key.RightArrow) {
+            if !event.repeat {
+                keys.focus();
+                root.navigate(event.text == Key.RightArrow
+                    ? PlaybackHistoryNavigation.expand : PlaybackHistoryNavigation.collapse, false, 1);
+            }
             return accept;
         }
         if event.modifiers.alt || event.modifiers.shift { return reject; }
@@ -282,6 +294,10 @@ export component PlaybackHistoryWindow inherits Window {
             return accept;
         }
         if event.modifiers.control || event.modifiers.meta { return reject; }
+        if root.focused-group != "" && (event.text == Key.Return || event.text == " ") {
+            if !event.repeat { root.toggle-group(root.focused-group); }
+            return accept;
+        }
         if event.text == Key.Return {
             if !event.repeat { root.context-action(PlaybackHistoryAction.play, ""); }
             return accept;

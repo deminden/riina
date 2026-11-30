@@ -58,7 +58,9 @@ fn connect_search(window: &PlaybackHistoryWindow, connection: &WindowConnection)
         };
         riina_core::sync::lock(&context.collapsed_groups).clear();
         context.refresh(&window);
-        window.invoke_reveal_row(window.get_selected_menu_row().max(0));
+        if !selection::reveal_focused_group(&window) {
+            window.invoke_reveal_row(window.get_selected_menu_row().max(0));
+        }
     });
 }
 
@@ -69,6 +71,15 @@ fn connect_group_expansion(window: &PlaybackHistoryWindow, connection: &WindowCo
         let Some(window) = weak_window.upgrade() else {
             return;
         };
+        if window.get_confirmation_visible()
+            || !window
+                .get_rows()
+                .iter()
+                .any(|row| row.is_group && row.group_key == group_key)
+        {
+            return;
+        }
+        window.set_focused_group(group_key.clone());
         let group_key = group_key.to_string();
         {
             let mut collapsed = riina_core::sync::lock(&context.collapsed_groups);
@@ -77,6 +88,7 @@ fn connect_group_expansion(window: &PlaybackHistoryWindow, connection: &WindowCo
             }
         }
         context.refresh(&window);
+        selection::reveal_focused_group(&window);
     });
 
     let weak_window = window.as_weak();
@@ -308,6 +320,7 @@ fn reveal_history_files(window: &PlaybackHistoryWindow, paths: Vec<String>) {
 
 fn clear_history_selection(window: &PlaybackHistoryWindow, anchor: &selection::Anchor) {
     window.set_selected_path("".into());
+    window.set_focused_group(SharedString::default());
     write_selected_paths(window, &HashSet::new());
     anchor.borrow_mut().take();
 }
@@ -345,6 +358,14 @@ fn refresh(
         .any(|row| !row.is_group && row.path == selected_path)
     {
         window.set_selected_path("".into());
+    }
+    let focused_group = window.get_focused_group();
+    if !focused_group.is_empty()
+        && !rows
+            .iter()
+            .any(|row| row.is_group && row.group_key == focused_group)
+    {
+        window.set_focused_group(SharedString::default());
     }
     window.set_has_collapsed_groups(rows.iter().any(|row| row.is_group && row.collapsed));
     window.set_has_expanded_groups(rows.iter().any(|row| row.is_group && !row.collapsed));

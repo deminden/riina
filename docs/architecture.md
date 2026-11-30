@@ -589,6 +589,12 @@ availability change the existing rows in place when their identities and
 order stay the same. The ListView materializes the viewport from the shared
 outline model. Keyboard selection and menu actions use model paths and row
 indices so they can reach entries beyond the currently rendered rows.
+Group focus uses the date or location key shared by the heading and its
+children. Up and Down reach the heading even if its children are hidden.
+Right expands it or enters the first child, and Left moves back to the
+heading or closes it. Disclosure retains focus on the same heading after
+the outline rebuilds. Media selection and Shift ranges still use references
+in the visible outline, so headings never become playback or file targets.
 Each new entry keeps the resume filename chosen by mpv at the time of playback.
 Matching keys replace earlier visits and read the same saved position after a
 path-policy change. Stream keys preserve the original address. History reads
