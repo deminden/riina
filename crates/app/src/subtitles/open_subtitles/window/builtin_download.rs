@@ -1,7 +1,10 @@
 //! Download selected built-in results and commit one media-scoped attachment.
 use super::{Player, Request, SearchState};
 use crate::OnlineSubtitlesWindow;
-use crate::open_subtitles::{ChoiceProvider, ResultRow, download, save_download};
+use crate::{
+    assrt_subtitles::Download,
+    open_subtitles::{ChoiceProvider, ResultRow, download, save_download, save_vobsub},
+};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
 
@@ -46,21 +49,25 @@ pub(super) fn install(
         let owner = owner.clone();
         let sender = sender.clone();
         let started = crate::background::spawn_named("riina-subtitle-download", move || {
+            let current = || {
+                request.active()
+                    && request
+                        .context
+                        .media
+                        .is_observed(&riina_core::sync::lock(&owner.playback))
+            };
             let mut paths = Vec::with_capacity(total);
+            let mut completed = 0;
             let mut failure = None;
             for (index, row) in selected_rows.iter().enumerate() {
-                if !request.active() {
-                    return;
-                }
-                if !request
-                    .context
-                    .media
-                    .is_observed(&riina_core::sync::lock(&owner.playback))
-                {
+                if !current() {
                     break;
                 }
-                match download_row(row, &key, &assrt_token) {
-                    Ok(path) => paths.push(path),
+                match download_row(row, &key, &assrt_token, &current) {
+                    Ok(files) => {
+                        completed += 1;
+                        paths.extend(files);
+                    }
                     Err(error) => {
                         failure = Some(format!("Subtitle {} of {total}: {error}", index + 1));
                         break;
@@ -70,6 +77,7 @@ pub(super) fn install(
             let batch = Downloads {
                 paths,
                 total,
+                completed,
                 failure,
             };
             let _ = crate::background::to_ui(weak_window, move |window| {
@@ -86,6 +94,7 @@ pub(super) fn install(
 struct Downloads {
     paths: Vec<String>,
     total: usize,
+    completed: usize,
     failure: Option<String>,
 }
 
@@ -113,8 +122,12 @@ impl Downloads {
         }
         if let Some(error) = self.failure {
             let total = self.total;
+            let completed = self.completed;
             window.set_status_text(
-                format!("Downloaded and queued {count} of {total}. {error}").into(),
+                format!(
+                    "Queued {count} subtitle tracks from {completed} of {total} results. {error}"
+                )
+                .into(),
             );
             return;
         }
@@ -124,15 +137,38 @@ impl Downloads {
     }
 }
 
-fn download_row(row: &ResultRow, key: &str, token: &str) -> Result<String, String> {
-    let (name, bytes) = match row.provider {
-        ChoiceProvider::OpenSubtitles => download(key, row.file_id),
-        ChoiceProvider::Assrt => crate::assrt_subtitles::download(token, row.file_id),
-    }?;
-    save_download(&name, &bytes)?
-        .into_os_string()
-        .into_string()
-        .map_err(|_| "The subtitle cache path contains invalid Unicode".into())
+fn download_row(
+    row: &ResultRow,
+    key: &str,
+    token: &str,
+    current: &impl Fn() -> bool,
+) -> Result<Vec<String>, String> {
+    let files = match row.provider {
+        ChoiceProvider::OpenSubtitles => {
+            let (name, data) = download(key, row.file_id)?;
+            vec![Download::Single { name, data }]
+        }
+        ChoiceProvider::Assrt => crate::assrt_subtitles::download(token, row.file_id, current)?,
+    };
+    if !current() {
+        return Err("The subtitle download was cancelled.".into());
+    }
+    files
+        .into_iter()
+        .map(|file| {
+            let path = match file {
+                Download::Single { name, data } => save_download(&name, &data),
+                Download::VobSub {
+                    name,
+                    index,
+                    packets,
+                } => save_vobsub(&name, &index, &packets),
+            }?;
+            path.into_os_string()
+                .into_string()
+                .map_err(|_| "The subtitle cache path contains invalid Unicode".into())
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -171,6 +207,7 @@ mod tests {
         let batch = || Downloads {
             paths: vec!["download.srt".into()],
             total: 1,
+            completed: 1,
             failure: None,
         };
 

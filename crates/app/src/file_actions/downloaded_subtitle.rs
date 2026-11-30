@@ -108,8 +108,41 @@ fn export(
 
 fn copy_download(root: &Path, source: &Path, destination: &Path) -> io::Result<()> {
     let root = root.canonicalize()?;
+    let bytes = read_download(&root, source)?;
+    if !is_vobsub_index(source) {
+        return platform::settings_file::save_bytes(destination, &bytes);
+    }
+    if !is_vobsub_index(destination) {
+        return Err(io::Error::other(
+            "Choose an .idx name for the VobSub subtitle.",
+        ));
+    }
+    let packets = read_download(&root, &source.with_extension("sub"))?;
+    // The native save dialog confirms replacement of the chosen index. The
+    // related packet file gets a new name only when that sibling is unused.
+    let companion =
+        open_subtitles::PendingSubtitle::create(&destination.with_extension("sub"), &packets)
+            .map_err(|error| {
+                if error.kind() == io::ErrorKind::AlreadyExists {
+                    io::Error::other(
+                        "A .sub file already uses this name. Choose a different .idx name.",
+                    )
+                } else {
+                    error
+                }
+            })?;
+    platform::settings_file::save_bytes_and_notify(destination, &bytes, || companion.keep())
+}
+
+fn is_vobsub_index(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("idx"))
+}
+
+fn read_download(root: &Path, source: &Path) -> io::Result<Vec<u8>> {
     let source = source.canonicalize()?;
-    if source.parent() != Some(root.as_path()) || !source.metadata()?.is_file() {
+    if source.parent() != Some(root) || !source.metadata()?.is_file() {
         return Err(io::Error::other(
             "The subtitle is outside the download cache",
         ));
@@ -123,7 +156,7 @@ fn copy_download(root: &Path, source: &Path, destination: &Path) -> io::Result<(
             "The downloaded subtitle is empty or exceeds 16 MiB",
         ));
     }
-    platform::settings_file::save_bytes(destination, &bytes)
+    Ok(bytes)
 }
 
 fn report(app: &PlayerWindow, error: &str) {
@@ -156,5 +189,37 @@ mod tests {
         std::fs::write(&source, b"").unwrap();
         assert!(copy_download(&cache, &source, &destination).is_err());
         assert_eq!(std::fs::read(&destination).unwrap(), bytes);
+    }
+
+    #[test]
+    fn exports_a_vobsub_pair_without_overwriting_an_existing_sidecar() {
+        let temp = TempDir::new("subtitle-vobsub-export").unwrap();
+        let cache = temp.path().join("cache");
+        std::fs::create_dir(&cache).unwrap();
+        let source = cache.join("1795716069000000000-2-Movie.idx");
+        std::fs::write(&source, b"index").unwrap();
+        std::fs::write(source.with_extension("sub"), b"packets").unwrap();
+
+        let saved = temp.path().join("Renamed.idx");
+        copy_download(&cache, &source, &saved).unwrap();
+        assert_eq!(std::fs::read(&saved).unwrap(), b"index");
+        assert_eq!(
+            std::fs::read(saved.with_extension("sub")).unwrap(),
+            b"packets"
+        );
+
+        std::fs::write(&saved, b"my index").unwrap();
+        std::fs::write(saved.with_extension("sub"), b"my packets").unwrap();
+        assert!(copy_download(&cache, &source, &saved).is_err());
+        assert_eq!(std::fs::read(&saved).unwrap(), b"my index");
+        assert_eq!(
+            std::fs::read(saved.with_extension("sub")).unwrap(),
+            b"my packets"
+        );
+
+        let inaccessible = temp.path().join("Directory.idx");
+        std::fs::create_dir(&inaccessible).unwrap();
+        assert!(copy_download(&cache, &source, &inaccessible).is_err());
+        assert!(!inaccessible.with_extension("sub").exists());
     }
 }

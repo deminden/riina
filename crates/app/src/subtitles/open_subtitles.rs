@@ -4,15 +4,17 @@ use crate::http::{self, format_api_error};
 use riina_core::online_subtitles::Provider;
 use serde::{Deserialize, Serialize};
 use std::{
-    io::{Read, Seek, SeekFrom, Write},
-    path::{Path, PathBuf},
-    sync::atomic::{AtomicU64, Ordering},
+    io::{Read, Seek, SeekFrom},
+    path::Path,
     time::Duration,
 };
 use ureq::Agent;
 use url::Url;
 
+mod cache;
 mod window;
+pub(crate) use cache::{PendingSubtitle, download_cache_root};
+use cache::{safe_file_name, save_download, save_vobsub};
 pub(crate) use window::{SearchWindowGuard, connect_player};
 
 const API_ROOT: &str = "https://api.opensubtitles.com/api/v1/";
@@ -271,48 +273,6 @@ pub(crate) fn download(api_key: &str, file_id: u64) -> Result<(String, Vec<u8>),
     Ok((file_name, bytes))
 }
 
-pub(crate) fn download_cache_root() -> Option<PathBuf> {
-    Some(dirs::cache_dir()?.join("riina").join("online-subtitles"))
-}
-
-fn save_download(name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
-    static NEXT: AtomicU64 = AtomicU64::new(0);
-    let root = download_cache_root().ok_or("The user cache directory is unavailable")?;
-    std::fs::create_dir_all(&root)
-        .map_err(|error| format!("Could not prepare subtitle cache: {error}"))?;
-    let name = safe_file_name(name);
-    for _ in 0..16 {
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|error| format!("Could not name downloaded subtitle: {error}"))?
-            .as_nanos();
-        let path = root.join(format!(
-            "{stamp}-{}-{name}",
-            NEXT.fetch_add(1, Ordering::Relaxed)
-        ));
-        let mut file = match std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)
-        {
-            Ok(file) => file,
-            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
-            Err(error) => return Err(format!("Could not save downloaded subtitle: {error}")),
-        };
-        if let Err(error) = file.write_all(bytes) {
-            drop(file);
-            if let Err(cleanup) = std::fs::remove_file(&path) {
-                crate::diagnostics::warn!(
-                    "Could not remove a partial subtitle download: {cleanup}"
-                );
-            }
-            return Err(format!("Could not save downloaded subtitle: {error}"));
-        }
-        return Ok(path);
-    }
-    Err("Could not allocate a unique subtitle cache file".into())
-}
-
 struct ResponseBody {
     body: Vec<u8>,
 }
@@ -397,38 +357,6 @@ fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, String> {
         sum = sum.wrapping_add(u64::from_le_bytes(*word));
     }
     Ok(Some((format!("{sum:016x}"), size)))
-}
-
-fn safe_file_name(name: &str) -> String {
-    let leaf = Path::new(name)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("subtitle.srt");
-    let clean = leaf
-        .chars()
-        .map(|character| {
-            if character.is_control()
-                || matches!(
-                    character,
-                    '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*'
-                )
-            {
-                '_'
-            } else {
-                character
-            }
-        })
-        .collect::<String>();
-    if Path::new(&clean).extension().is_some_and(|extension| {
-        matches!(
-            extension.to_string_lossy().to_ascii_lowercase().as_str(),
-            "srt" | "ass" | "ssa" | "vtt" | "sub" | "sup" | "idx"
-        )
-    }) {
-        clean
-    } else {
-        "subtitle.srt".into()
-    }
 }
 
 #[cfg(test)]

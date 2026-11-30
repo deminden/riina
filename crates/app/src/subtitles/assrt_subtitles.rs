@@ -1,21 +1,21 @@
 //! Bounded Assrt subtitle search and safe subtitle-file retrieval.
 
-use crate::http::{RequestPolicy, agent_config};
-use serde::Deserialize;
-use std::{
-    collections::BTreeMap,
-    io::{Cursor, Read},
-    path::Path,
-    time::Duration,
+mod files;
+
+use crate::{
+    http::{RequestPolicy, agent_config},
+    open_subtitles::MAX_SUBTITLE_BYTES,
 };
+pub(crate) use files::Download;
+use files::Files;
+use serde::Deserialize;
+use std::{collections::BTreeMap, time::Duration};
 use ureq::Agent;
 use url::Url;
 
 const API_ROOT: &str = "https://api.assrt.net/v1/";
 const MAX_RESPONSE_BYTES: u64 = 8 * 1024 * 1024;
-const MAX_SUBTITLE_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_RESULTS: usize = 15;
-const MAX_ARCHIVE_ENTRIES: usize = 128;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ResultRow {
@@ -79,7 +79,11 @@ struct DetailBucket {
 #[derive(Default, Deserialize)]
 struct DetailEntry {
     #[serde(default)]
-    filelist: Vec<DetailFile>,
+    filelist: Option<Vec<DetailFile>>,
+    #[serde(default)]
+    url: String,
+    #[serde(default)]
+    filename: String,
 }
 
 #[derive(Default, Deserialize)]
@@ -125,7 +129,11 @@ pub(crate) fn search(token: &str, query: &str) -> Result<Vec<ResultRow>, String>
         .collect())
 }
 
-pub(crate) fn download(token: &str, id: u64) -> Result<(String, Vec<u8>), String> {
+pub(crate) fn download(
+    token: &str,
+    id: u64,
+    current: impl Fn() -> bool,
+) -> Result<Vec<Download>, String> {
     let token = checked_token(token)?;
     if id == 0 {
         return Err("Assrt returned an invalid subtitle ID.".into());
@@ -133,87 +141,61 @@ pub(crate) fn download(token: &str, id: u64) -> Result<(String, Vec<u8>), String
     let mut url = Url::parse(&format!("{API_ROOT}sub/detail"))
         .map_err(|error| format!("Could not prepare Assrt download: {error}"))?;
     url.query_pairs_mut().append_pair("id", &id.to_string());
-    let response = request(&agent(), &url, token)?;
-    let envelope: DetailEnvelope = serde_json::from_slice(&response)
+    let agent = agent();
+    let response = request(&agent, &url, token)?;
+    let sources = detail_sources(&response)?;
+    let mut files = Files::default();
+    for (name, url) in sources {
+        if !current() {
+            return Err("The subtitle download was cancelled.".into());
+        }
+        files.add(&name, download_payload(&agent, &url)?)?;
+    }
+    files.finish()
+}
+
+fn detail_sources(response: &[u8]) -> Result<Vec<(String, Url)>, String> {
+    let envelope: DetailEnvelope = serde_json::from_slice(response)
         .map_err(|error| format!("Assrt returned invalid subtitle details: {error}"))?;
     check_status(envelope.status)?;
-    let file = envelope
+    let [detail]: [DetailEntry; 1] = envelope
         .sub
         .subs
+        .try_into()
+        .map_err(|_| "Assrt did not return one subtitle detail record.")?;
+    let mut files = detail.filelist.unwrap_or_default();
+    files.retain(|file| files::supported_payload(&file.file_name) && !file.url.is_empty());
+    if files.is_empty() && files::supported_payload(&detail.filename) && !detail.url.is_empty() {
+        files.push(DetailFile {
+            url: detail.url,
+            file_name: detail.filename,
+        });
+    }
+    if files.is_empty() || files.len() > files::MAX_ENTRIES {
+        return Err(
+            "Assrt did not provide a supported set of subtitle files or ZIP archives.".into(),
+        );
+    }
+    files
         .into_iter()
-        .flat_map(|entry| entry.filelist)
-        .find(|file| supported_subtitle_file(&file.file_name) || archive_file(&file.file_name))
-        .ok_or_else(|| {
-            "Assrt did not provide a supported subtitle file or ZIP archive.".to_owned()
-        })?;
-    let url = checked_download_url(&file.url)?;
-    let mut response = agent()
+        .map(|file| Ok((file.file_name, checked_download_url(&file.url)?)))
+        .collect()
+}
+
+fn download_payload(agent: &Agent, url: &Url) -> Result<Vec<u8>, String> {
+    let mut response = agent
         .get(url.as_str())
         .call()
         .map_err(|error| format!("Could not download the Assrt subtitle: {error}"))?;
     if response.status().is_redirection() {
         return Err("Assrt returned a redirect for its subtitle file; it was not followed.".into());
     }
-    let bytes = response
+    response
         .body_mut()
         .with_config()
         .limit(MAX_SUBTITLE_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read the Assrt subtitle: {error}"))?;
-    unpack_subtitle(&file.file_name, bytes)
-}
-
-fn unpack_subtitle(file_name: &str, bytes: Vec<u8>) -> Result<(String, Vec<u8>), String> {
-    if bytes.is_empty() {
-        return Err("Assrt returned an empty subtitle file.".into());
-    }
-    let is_zip = archive_file(file_name) || bytes.starts_with(b"PK\x03\x04");
-    if !is_zip {
-        return Ok((safe_file_name(file_name), bytes));
-    }
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
-        .map_err(|_| "Assrt returned an invalid subtitle ZIP archive.".to_owned())?;
-    if archive.len() > MAX_ARCHIVE_ENTRIES {
-        return Err("Assrt's subtitle archive contains too many files.".into());
-    }
-    for index in 0..archive.len() {
-        let entry = archive
-            .by_index(index)
-            .map_err(|_| "Assrt's subtitle archive could not be read.".to_owned())?;
-        let Ok(name) = entry.name() else { continue };
-        if entry.is_dir()
-            || entry.is_symlink()
-            || entry.enclosed_name().is_none()
-            || !supported_subtitle_file(&name)
-            || entry.size() == 0
-            || entry.size() > MAX_SUBTITLE_BYTES
-        {
-            continue;
-        }
-        let name = entry
-            .enclosed_name()
-            .and_then(|path| path.file_name().map(|name| name.to_owned()))
-            .and_then(|name| name.into_string().ok())
-            .map(|name| safe_file_name(&name))
-            .unwrap_or_else(|| "subtitle.srt".into());
-        let mut content = Vec::with_capacity(entry.size() as usize);
-        entry
-            .take(MAX_SUBTITLE_BYTES + 1)
-            .read_to_end(&mut content)
-            .map_err(|_| "Assrt's subtitle archive entry could not be read.".to_owned())?;
-        if content.is_empty() || content.len() as u64 > MAX_SUBTITLE_BYTES {
-            continue;
-        }
-        return Ok((name, content));
-    }
-    Err("Assrt's archive contains no supported subtitle file.".into())
-}
-
-fn archive_file(name: &str) -> bool {
-    Path::new(name)
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("zip"))
+        .map_err(|error| format!("Could not read the Assrt subtitle: {error}"))
 }
 
 fn checked_token(token: &str) -> Result<&str, String> {
@@ -261,6 +243,8 @@ fn checked_download_url(raw: &str) -> Result<Url, String> {
     }
     let host = url.host_str().unwrap_or_default();
     if url.scheme() != "https"
+        || !url.username().is_empty()
+        || url.password().is_some()
         || !(host == "assrt.net"
             || host.ends_with(".assrt.net")
             || host == "makedie.me"
@@ -279,32 +263,6 @@ fn check_status(status: i64) -> Result<(), String> {
         20900 => Err("Assrt no longer has that subtitle.".into()),
         30900 => Err("Assrt's request quota has been reached. Try again later.".into()),
         code => Err(format!("Assrt returned error {code}.")),
-    }
-}
-
-fn supported_subtitle_file(name: &str) -> bool {
-    std::path::Path::new(name)
-        .extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| {
-            matches!(
-                extension.to_ascii_lowercase().as_str(),
-                "srt" | "ass" | "ssa" | "vtt" | "sup"
-            )
-        })
-}
-
-fn safe_file_name(name: &str) -> String {
-    let name = std::path::Path::new(name)
-        .file_name()
-        .and_then(|name| name.to_str())
-        .unwrap_or("subtitle.srt");
-    if name.is_empty() || name == "." || name == ".." {
-        "subtitle.srt".into()
-    } else {
-        name.chars()
-            .filter(|character| !character.is_control() && !matches!(character, '/' | '\\'))
-            .collect()
     }
 }
 
@@ -337,11 +295,7 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        DetailEnvelope, SearchEnvelope, check_status, checked_download_url, safe_file_name,
-        supported_subtitle_file, unpack_subtitle,
-    };
-    use std::io::Write;
+    use super::{SearchEnvelope, check_status, checked_download_url, detail_sources};
 
     #[test]
     fn parses_assrt_search_fields_and_partial_language_data() {
@@ -363,15 +317,30 @@ mod tests {
     }
 
     #[test]
-    fn parses_assrt_detail_file_lists_and_requires_a_service_status() {
-        let parsed: DetailEnvelope = serde_json::from_str(
-            r#"{"status":0,"sub":{"subs":[{"filelist":[{"url":"https://file0.assrt.net/onthefly/movie.srt","f":"movie.srt","s":"52KB"}]}]}}"#,
+    fn resolves_all_detail_members_or_the_direct_file() {
+        let members = detail_sources(
+            br#"{"status":0,"sub":{"subs":[{
+            "filename":"movie.zip","url":"https://file0.assrt.net/movie.zip",
+            "filelist":[{"url":"https://file0.assrt.net/movie.srt","f":"movie.srt"},
+               {"url":"https://file0.assrt.net/readme.txt","f":"readme.txt"},
+               {"url":"http://file0.assrt.net/movie.ass","f":"movie.ass"}]
+        }]}}"#,
         )
         .unwrap();
-        assert_eq!(parsed.status, 0);
-        assert_eq!(parsed.sub.subs[0].filelist[0].file_name, "movie.srt");
-        assert!(parsed.sub.subs[0].filelist[0].url.ends_with("movie.srt"));
-        assert!(serde_json::from_str::<DetailEnvelope>(r#"{"sub":{"subs":{}}}"#).is_err());
+        assert_eq!(members.len(), 2);
+        assert_eq!(members[0].0, "movie.srt");
+        assert_eq!(members[1].0, "movie.ass");
+        assert_eq!(members[1].1.scheme(), "https");
+
+        let direct = detail_sources(
+            br#"{"status":0,"sub":{"subs":[{
+            "filename":"movie.zip","url":"https://file0.assrt.net/movie.zip","filelist":null
+        }]}}"#,
+        )
+        .unwrap();
+        assert_eq!(direct.len(), 1);
+        assert_eq!(direct[0].0, "movie.zip");
+        assert!(detail_sources(br#"{"sub":{"subs":{}}}"#).is_err());
     }
 
     #[test]
@@ -383,7 +352,7 @@ mod tests {
 
     #[test]
     fn accepts_only_a_32_character_ascii_alphanumeric_token() {
-        assert!(super::checked_token("5IzWrb2J099vmA96ECQXwdRSe9xdoBUv").is_ok());
+        assert!(super::checked_token("0123456789ABCDEFGHIJKLMNOPQRSTUV").is_ok());
         assert!(super::checked_token("too-short").is_err());
         assert!(super::checked_token("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!").is_err());
     }
@@ -394,66 +363,6 @@ mod tests {
         assert_eq!(url.scheme(), "https");
         assert!(checked_download_url("https://example.com/movie.srt").is_err());
         assert!(checked_download_url("http://assrt.net.evil.example/movie.srt").is_err());
-    }
-
-    #[test]
-    fn only_directly_loadable_subtitle_files_are_selected() {
-        assert!(supported_subtitle_file("Movie.SRT"));
-        assert!(supported_subtitle_file("Movie.ass"));
-        assert!(!supported_subtitle_file("Movie.rar"));
-        assert_eq!(safe_file_name("../../movie.srt"), "movie.srt");
-    }
-
-    #[test]
-    fn extracts_the_first_supported_subtitle_from_a_zip_in_memory() {
-        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        writer
-            .start_file("../escape.srt", zip::write::SimpleFileOptions::default())
-            .unwrap();
-        writer.write_all(b"must be rejected").unwrap();
-        writer
-            .add_symlink(
-                "link.srt",
-                "Movie.en.srt",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-        writer
-            .start_file(
-                "extras/readme.txt",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-        writer.write_all(b"not a subtitle").unwrap();
-        writer
-            .start_file(
-                "folder/Movie.en.srt",
-                zip::write::SimpleFileOptions::default(),
-            )
-            .unwrap();
-        writer
-            .write_all(b"1\n00:00:01,000 --> 00:00:02,000\nHello\n")
-            .unwrap();
-        let archive = writer.finish().unwrap().into_inner();
-
-        let (name, subtitle) = unpack_subtitle("download.zip", archive).unwrap();
-        assert_eq!(name, "Movie.en.srt");
-        assert!(String::from_utf8(subtitle).unwrap().contains("Hello"));
-    }
-
-    #[test]
-    fn rejects_invalid_or_subtitle_free_archives() {
-        assert!(unpack_subtitle("download.zip", b"not a zip".to_vec()).is_err());
-        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        writer
-            .start_file("readme.txt", zip::write::SimpleFileOptions::default())
-            .unwrap();
-        writer.write_all(b"no subtitle here").unwrap();
-        let archive = writer.finish().unwrap().into_inner();
-        assert!(
-            unpack_subtitle("download.zip", archive)
-                .unwrap_err()
-                .contains("no supported")
-        );
+        assert!(checked_download_url("https://viewer@file0.assrt.net/movie.srt").is_err());
     }
 }

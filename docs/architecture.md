@@ -1022,8 +1022,15 @@ job. The provider parser retains the validated download address and format for
 each match. Repeating the action for the same media shares the pending job.
 Switching providers, replacing the media or closing the player retires its
 result. The UI queues successful files as one attachment for the requesting
-media. OpenSubtitles, Assrt.net and plugin result lists keep their chooser
-paths. [Pinned IINA provider flow](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OnlineSubtitle.swift#L145-L157)
+media. OpenSubtitles and Assrt.net pass a single match to the download action
+and let the player choose among multiple matches. [Pinned IINA provider flow](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OnlineSubtitle.swift#L145-L157)
+
+Assrt details supply individual downloads or a direct payload. Riina accepts
+supported subtitle files and safe ZIP members within the per-file and per-result
+limits. A VobSub index uses the packet file with the same basename from its
+directory and archive. The cache assigns one unique basename to both and sends
+only the index to the engine. Export publishes a new companion before replacing
+the selected index and preserves any existing companion. [Assrt.net API](https://secure.assrt.net/api/doc)
 
 For a manual stream lookup, the chooser captures the observed playlist entry
 and media generation. It takes a title from mpv for OpenSubtitles or a decoded

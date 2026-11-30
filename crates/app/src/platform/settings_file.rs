@@ -10,8 +10,18 @@ pub(crate) fn save(path: &Path, contents: &str) -> std::io::Result<()> {
 }
 
 pub(crate) fn save_bytes(path: &Path, contents: &[u8]) -> std::io::Result<()> {
+    save_bytes_and_notify(path, contents, || {})
+}
+
+pub(crate) fn save_bytes_and_notify(
+    path: &Path,
+    contents: &[u8],
+    replaced: impl FnOnce(),
+) -> std::io::Result<()> {
     let pending = stage(path, contents, false)?;
     replace(&pending.0, path)?;
+    // The replacement is visible even if the directory fails to sync.
+    replaced();
     sync_parent(path)
 }
 

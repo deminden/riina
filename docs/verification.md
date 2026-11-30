@@ -9464,3 +9464,23 @@ the missing-credential feedback, and pasting the address produced the title
 validation message. The exact player closed normally and reused the existing
 libmpv. Authenticated provider responses and native macOS interaction remain
 unverified for stream queries.
+
+### Assrt.net subtitle sets and single-match downloads (2026-11-30)
+
+A single OpenSubtitles or Assrt.net match starts the existing media-scoped
+download action. Multiple matches wait for selection. Assrt processes its
+supported file list or direct payload, including ZIP members and complete
+VobSub pairs. [Pinned IINA Assrt provider](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/AssrtSubtitle.swift)
+
+The Windows workspace gate, Windows and Linux application builds and strict
+Linux application Clippy passed. Fixtures cover direct detail responses, ZIP
+members, aggregate size limits, the single-match action, VobSub
+pairing and safe export when a destination already has a companion.
+
+On a private Windows desktop, the existing libmpv selected an external DVD
+subtitle track using the FFmpeg FATE pair in a synthetic cache entry. Save
+Downloaded Subtitle suggested the unprefixed provider name and exported both
+files under a new basename. Their hashes matched the inputs. The clip stayed
+paused, the exact player closed normally, and the temporary cache entries
+were removed. The FATE files were used in local verification. Authenticated
+Assrt downloads and native macOS interaction remain open. [FFmpeg FATE subtitle samples](https://fate-suite.ffmpeg.org/sub/)

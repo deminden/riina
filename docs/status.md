@@ -458,12 +458,16 @@ Implementation does not imply every state or platform is verified.
 - **Online subtitle downloads:** built-in and plugin providers keep results
   tied to the requesting media. Canceling or replacing a search retires its
   pending replies. Shooter.cn attaches its content matches directly with the
-  provider's subtitle format. OpenSubtitles and Assrt.net use a result chooser.
+  provider's subtitle format. OpenSubtitles and Assrt.net download a single
+  match automatically and offer a choice when several matches are found.
+  Assrt.net downloads supported files in a result, including ZIP contents
+  and complete VobSub pairs.
   Manual stream searches use the observed title for OpenSubtitles and the
   decoded filename for Assrt.net when available. Automatic built-in searches
   run on local media.
-  Save Downloaded Subtitle exports the selected cached
-  subtitle under the provider's filename through an owned native dialog.
+  Save Downloaded Subtitle exports the selected cached subtitle through an
+  owned native dialog, with the provider's filename as its initial suggestion.
+  A VobSub export saves the index and its packet file under the chosen basename.
   The current player confirms the completed save even when optional
   playback messages are disabled.
 - **Playback feedback:** pause and resume show the current and total time.

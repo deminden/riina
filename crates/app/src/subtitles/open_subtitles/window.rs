@@ -381,26 +381,7 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
                     return;
                 }
                 match result {
-                    Ok(found) => {
-                        let count = found.len();
-                        let model = ui_rows(&found, &ResultSelection::default());
-                        *riina_core::sync::lock(&rows) = found;
-                        window.set_selected_count(0);
-                        window.set_results(ModelRc::new(VecModel::from(model)));
-                        window.set_status_text(if count == 0 {
-                            format!(
-                                "No matching subtitles found on {}.",
-                                provider_name(provider_id)
-                            )
-                            .into()
-                        } else {
-                            format!(
-                                "{count} subtitle matches found on {}.",
-                                provider_name(provider_id)
-                            )
-                            .into()
-                        });
-                    }
+                    Ok(found) => show_results(&window, &rows, provider_id, found),
                     Err(error) => window.set_status_text(error.into()),
                 }
             });
@@ -410,6 +391,39 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
             window.set_status_text(format!("Could not start subtitle search: {error}").into());
         }
     });
+}
+
+fn show_results(
+    window: &OnlineSubtitlesWindow,
+    rows: &Mutex<Vec<ResultRow>>,
+    provider: Provider,
+    found: Vec<ResultRow>,
+) {
+    let count = found.len();
+    let model = ui_rows(&found, &ResultSelection::default());
+    *riina_core::sync::lock(rows) = found;
+    window.set_selected_count(0);
+    window.set_results(ModelRc::new(VecModel::from(model)));
+    match count {
+        0 => window.set_status_text(
+            format!(
+                "No matching subtitles found on {}.",
+                provider_name(provider)
+            )
+            .into(),
+        ),
+        1 => {
+            window.invoke_select_result(0, false, false);
+            window.invoke_download_selected();
+        }
+        _ => window.set_status_text(
+            format!(
+                "{count} subtitle matches found on {}.",
+                provider_name(provider)
+            )
+            .into(),
+        ),
+    }
 }
 
 fn install_selection(window: &OnlineSubtitlesWindow, state: &SearchState) {
@@ -638,6 +652,50 @@ fn ui_row(row: &ResultRow, selected: bool) -> crate::OnlineSubtitleRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_single_builtin_match_starts_download_while_multiple_matches_wait()
+    -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = OnlineSubtitlesWindow::new()?;
+        let search = SearchState::default();
+        install_selection(&window, &search);
+        let requested = Rc::new(Cell::new(None));
+        let observed = requested.clone();
+        let selected = search.clone();
+        window.on_download_selected(move || {
+            let rows = riina_core::sync::lock(&selected.rows);
+            let indices = selected.selection.borrow().indices();
+            observed.set(indices.first().map(|index| rows[*index].file_id));
+        });
+        let row = |file_id| ResultRow {
+            provider: ChoiceProvider::Assrt,
+            file_id,
+            file_name: "Episode.srt".into(),
+            language: "English".into(),
+            release: "Episode".into(),
+            year: None,
+            downloads: None,
+            rating: None,
+            uploaded_at: None,
+        };
+
+        show_results(
+            &window,
+            &search.rows,
+            Provider::Assrt,
+            vec![row(10), row(11)],
+        );
+        assert_eq!(requested.get(), None);
+        assert_eq!(window.get_selected_count(), 0);
+        show_results(&window, &search.rows, Provider::Assrt, vec![]);
+        assert_eq!(requested.get(), None);
+        assert!(window.get_status_text().contains("No matching subtitles"));
+        show_results(&window, &search.rows, Provider::Assrt, vec![row(12)]);
+        assert_eq!(requested.get(), Some(12));
+        assert_eq!(window.get_selected_count(), 1);
+        Ok(())
+    }
 
     #[test]
     fn plugin_result_chooser_passes_row_selection_to_download() -> Result<(), slint::PlatformError>
