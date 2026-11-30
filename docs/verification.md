@@ -10152,3 +10152,13 @@ the late configure. A subsequent compositor resize to 960 × 540
 took effect, and Normal Size restored 800 × 450. Both players closed
 normally. Other Wayland compositors and native macOS playback remain
 unverified for this workflow.
+
+### Grouped Windows Shell shortcuts (2026-11-30)
+
+A private Windows desktop run used native `.lnk` files for a folder and
+two individual files. With Group Simultaneous Opens enabled, the folder
+shortcut expanded a Unicode path containing spaces, a hash and a percent
+sign. The native playlist contained Episode 2, Episode 10 and the separate
+third file in that order. A shortcut to Episode 2 added no duplicate.
+The first episode was current and paused. The player closed normally.
+This run used command-line delivery of the shortcuts.
