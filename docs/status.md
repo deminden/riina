@@ -130,6 +130,10 @@ Implementation does not imply every state or platform is verified.
   The main and Music Mode timelines can follow the saved seek type through
   the optional `timeline_follows_seek_type` profile field. The default and
   the Touch Bar use exact seeking.
+- **Stream timeline:** the elapsed clock follows the decoder while the total
+  duration is unavailable. Progress, chapter markers, and loop markers use a
+  positive duration reported by the decoder. A known-duration stream can show
+  progress even while seeking is unavailable.
 - **Linux desktop media queue:** MPRIS shows the entries around the active
   track. Desktop controllers can read their metadata, select a track, add
   and remove entries, or open a file or stream in the same queue. Duplicate

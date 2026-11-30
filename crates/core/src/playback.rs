@@ -519,16 +519,16 @@ impl Playback {
     }
 
     pub fn timeline_seekable(&self) -> bool {
-        self.seekable
-            && self
-                .duration
-                .is_some_and(|duration| duration.is_finite() && duration > 0.0)
+        self.seekable && self.timeline_duration().is_some()
+    }
+
+    pub fn timeline_duration(&self) -> Option<f64> {
+        self.duration
+            .filter(|duration| duration.is_finite() && *duration > 0.0)
     }
 
     pub fn timeline_position(&self) -> Option<f64> {
-        let duration = self
-            .duration
-            .filter(|time| time.is_finite() && *time >= 0.0);
+        let duration = self.timeline_duration();
         if self.phase == Phase::Ended && duration.is_some() {
             // mpv leaves time-pos at the start of the last displayed frame.
             return duration;

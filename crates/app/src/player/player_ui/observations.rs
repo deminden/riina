@@ -51,7 +51,7 @@ pub(super) fn update_ui(
     super::stream_activity::update(app, state, displayed.as_deref());
     let timeline = app.global::<riina_ui::PlaybackTimelineState>();
     timeline.set_seek_position_label(seek_osd::clock(state.timeline_position()).into());
-    timeline.set_seek_duration_label(seek_osd::clock(state.duration).into());
+    timeline.set_seek_duration_label(seek_osd::clock(state.timeline_duration()).into());
     app.global::<riina_ui::PlayerCatalogState>()
         .set_playlist_shuffled(state.playlist_shuffled);
     super::chapters::update(app, displayed.as_deref(), state);
@@ -398,7 +398,7 @@ fn update_transport(app: &PlayerWindow, state: &Playback) {
     let timeline = app.global::<riina_ui::PlaybackTimelineState>();
     timeline.set_seekable(state.timeline_seekable());
     timeline.set_position(state.timeline_position().unwrap_or(0.0) as f32);
-    timeline.set_duration(state.duration.unwrap_or(0.0) as f32);
+    timeline.set_duration(state.timeline_duration().unwrap_or(0.0) as f32);
     app.global::<riina_ui::PlaybackTimelineState>()
         .set_ab_loop_a(state.ab_loop_a.unwrap_or_default() as f32);
     app.global::<riina_ui::PlaybackTimelineState>()

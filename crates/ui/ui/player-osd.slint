@@ -98,7 +98,7 @@ export component SeekOsd inherits Rectangle {
         Text { text: PlaybackTimelineState.seek-position-label; color: white; font-size: root.osd-text-size * 1px; font-weight: 600; }
         Text { text: "/ " + PlaybackTimelineState.seek-duration-label; color: Theme.seek-osd-duration-text; font-size: root.osd-text-size * 1px; font-weight: 600; }
     }
-    Rectangle { x: 16px; y: 35px; height: 2px;
+    if PlaybackTimelineState.duration > 0 : Rectangle { x: 16px; y: 35px; height: 2px;
         width: (parent.width - 32px) * clamp(PlaybackTimelineState.position / max(0.001, PlaybackTimelineState.duration), 0, 1);
         background: root.progress-color; border-radius: 1px; }
 }

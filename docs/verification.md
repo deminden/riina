@@ -9484,3 +9484,27 @@ files under a new basename. Their hashes matched the inputs. The clip stayed
 paused, the exact player closed normally, and the temporary cache entries
 were removed. The FATE files were used in local verification. Authenticated
 Assrt downloads and native macOS interaction remain open. [FFmpeg FATE subtitle samples](https://fate-suite.ffmpeg.org/sub/)
+
+### Timeline with an unknown duration (2026-11-30)
+
+The main and Music Mode timelines require a positive duration for progress,
+chapter and loop markers. The elapsed clock keeps its observed position and
+the end clock shows `--:--` without a duration. A known duration can provide
+read-only progress until the decoder also reports seekability. [Pinned IINA timeline behavior](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerWindowController.swift#L627-L652)
+
+The Windows workspace gate, standalone headless visual suite, Windows and
+Linux locked application builds, strict Linux application Clippy, and 95
+Windows native engine tests passed.
+Core regression coverage checks absent, zero, negative and non-finite
+duration values. The controller regression checks the elapsed clock,
+disabled seek actions, and the same timeline after discovery of duration
+and seekability.
+
+On a private Windows desktop with the existing pinned libmpv, a still image
+served over HTTP reported a duration of zero. The end clock showed `--:--`
+and the slider was disabled at zero. A five-second HTTP video showed `00:05`
+and advanced the disabled slider to 1.292 seconds. Opening the same video
+locally enabled its five-second slider. On an isolated Linux Wayland desktop,
+AT-SPI reported the same clocks and slider availability. On the local video,
+an AT-SPI slider action moved the decoder to 3.000 seconds. Both players
+closed normally. Native macOS interaction for this change remains open.

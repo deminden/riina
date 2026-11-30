@@ -1,5 +1,7 @@
 //! Characterise the real player callbacks without opening a native window or libmpv.
 
+mod timeline_ranges;
+
 use super::*;
 use crate::CatalogSelection;
 use riina_core::{Command, Preferences, TrackKind};

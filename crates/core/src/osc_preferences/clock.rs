@@ -68,10 +68,16 @@ impl ControllerOptions {
 
     #[must_use]
     pub fn end_label(self, playback: &crate::Playback) -> String {
-        let seconds = match (self.show_remaining_time, self.scale_remaining_time) {
-            (false, _) => playback.duration,
-            (true, false) => playback.remaining_time,
-            (true, true) => playback.scaled_remaining_time,
+        let duration = playback.timeline_duration();
+        let seconds = match (
+            duration,
+            self.show_remaining_time,
+            self.scale_remaining_time,
+        ) {
+            (None, _, _) => None,
+            (total, false, _) => total,
+            (Some(_), true, false) => playback.remaining_time,
+            (Some(_), true, true) => playback.scaled_remaining_time,
         };
         clock_label(seconds, self.time_precision, self.show_remaining_time)
     }

@@ -33,6 +33,7 @@ export component ControllerTimeline inherits HorizontalLayout {
     private property <length> clock-minimum: root.music-mode
         ? max(root.clock-width, max(elapsed.caption-width, ending.caption-width)) : root.clock-width;
     private property <length> clock-font-size: small ? 10px : 11px;
+    private property <bool> has-range: PlaybackTimelineState.duration > 0;
     private property <bool> control-bar-dragging: PlayerControlsState.control-bar-dragging;
     changed control-bar-dragging => {
         if !root.control-bar-dragging { slider.cancel-gesture(); }
@@ -59,22 +60,22 @@ export component ControllerTimeline inherits HorizontalLayout {
         track-color: root.music-mode ? Theme.controller-time-text(PlayerAppearance.dark-theme).with-alpha(0.45)
             : Theme.slider-track(PlayerAppearance.dark-theme);
         progress-color: root.music-mode ? transparent : Theme.timeline-range-marker(self.enabled);
-        scroll-override-enabled: PlaybackTimelineState.seekable && !PlayerPreferences.control-disable-play-slider-scrolling;
+        scroll-override-enabled: self.enabled && !PlayerPreferences.control-disable-play-slider-scrolling;
         scroll-disabled: PlayerPreferences.control-disable-play-slider-scrolling;
         scroll-request(dx, dy) => { return PlayerControlActions.seek-scroll-action-request(dx, dy); }
-        loop-a-visible: PlaybackTimelineState.ab-loop-a-known;
+        loop-a-visible: root.has-range && PlaybackTimelineState.ab-loop-a-known;
         loop-a-value: PlaybackTimelineState.ab-loop-a;
-        loop-b-visible: PlaybackTimelineState.ab-loop-b-known;
+        loop-b-visible: root.has-range && PlaybackTimelineState.ab-loop-b-known;
         loop-b-value: PlaybackTimelineState.ab-loop-b;
-        show-chapter-positions: PlayerPreferences.show-chapter-pos;
+        show-chapter-positions: root.has-range && PlayerPreferences.show-chapter-pos;
         chapter-times: PlaybackTimelineState.chapter-times;
-        preview-enabled: PlaybackTimelineState.seekable && PlaybackTimelineState.duration > 0
+        preview-enabled: self.enabled
             && (root.music-mode || PlayerControlsState.controls-visible)
             && !PlayerDialogState.dialog-open && !PlaylistPluginPopupState.shown;
         minimum: 0;
-        maximum: PlaybackTimelineState.duration > 0 ? PlaybackTimelineState.duration : 1;
-        value: PlaybackTimelineState.position;
-        enabled: PlaybackTimelineState.seekable;
+        maximum: root.has-range ? PlaybackTimelineState.duration : 1;
+        value: root.has-range ? PlaybackTimelineState.position : 0;
+        enabled: root.has-range && PlaybackTimelineState.seekable;
         hint: "Playback position";
         gesture(active) => {
             let was-tracking = PlayerControlsState.control-bar-dragging;

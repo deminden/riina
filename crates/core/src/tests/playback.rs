@@ -42,6 +42,40 @@ fn elapsed_timeline_reaches_known_duration_when_mpv_retains_the_last_frame() {
 }
 
 #[test]
+fn absent_or_invalid_duration_preserves_elapsed_without_enabling_fractional_seeks() {
+    for duration in [
+        None,
+        Some(0.0),
+        Some(-2.0),
+        Some(f64::NAN),
+        Some(f64::INFINITY),
+    ] {
+        let state = Playback {
+            phase: Phase::Playing,
+            position: Some(12.0),
+            duration,
+            remaining_time: Some(0.0),
+            scaled_remaining_time: Some(0.0),
+            seekable: true,
+            ..Playback::default()
+        };
+        assert_eq!(state.timeline_duration(), None);
+        assert!(!state.timeline_seekable());
+        assert_eq!(state.timeline_position(), Some(12.0));
+        for (show_remaining_time, scale_remaining_time) in
+            [(false, false), (true, false), (true, true)]
+        {
+            let options = osc_preferences::ControllerOptions {
+                show_remaining_time,
+                scale_remaining_time,
+                ..Default::default()
+            };
+            assert_eq!(options.end_label(&state), "--:--");
+        }
+    }
+}
+
+#[test]
 fn subtitle_style_eligibility_combines_both_selected_lanes() {
     for (tracks, text_controls, ass_warning) in [
         ("[]", true, false),

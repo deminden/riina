@@ -46,9 +46,7 @@ pub fn seekable_duration(playback: &Playback) -> Option<f64> {
     {
         return None;
     }
-    playback
-        .duration
-        .filter(|value| value.is_finite() && *value > 0.0)
+    playback.timeline_duration()
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
