@@ -26,6 +26,8 @@ pub(crate) struct Monitor {
     sample: Option<super::windows::video_material_sampler::MaterialTimer>,
     #[cfg(target_os = "windows")]
     _policy: std::rc::Rc<slint::Timer>,
+    #[cfg(target_os = "macos")]
+    _policy: Option<super::macos::DisplayMaterialObserver>,
 }
 
 impl Monitor {
@@ -54,7 +56,19 @@ impl Monitor {
         }
     }
 
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(target_os = "macos")]
+    pub(crate) fn install(
+        app: &PlayerWindow,
+        _: Option<&NativePresentation>,
+        _: &CommandSender,
+        _: &PlaybackStore,
+    ) -> Self {
+        Self {
+            _policy: super::macos::DisplayMaterialObserver::install(app),
+        }
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     pub(crate) fn install(
         _: &PlayerWindow,
         _: Option<&NativePresentation>,

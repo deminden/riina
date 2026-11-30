@@ -234,6 +234,15 @@ on the ports remains open. See [visual rules](visual-spec.md#platform-materials-
 and [platform boundaries](platform-differences.md#rendering-and-materials) for
 implementation and runtime gaps.
 
+On macOS, the playback controller, player sidebars and on-screen displays use
+opaque fills when Reduce Transparency is enabled. The shared renderer stops
+sampling video for these materials. In a native check, leave two players open
+with different material choices and pause one of them. Toggle **System Settings
+> Accessibility > Display > Reduce transparency** while both are open. Confirm
+that visible controls and feedback update on both players and that their saved
+choices take effect again when the system setting is cleared. Close one player
+and repeat the toggle in the other. [AppKit Reduce Transparency](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducetransparency)
+
 Validate first-frame rendering, play/pause, seek, stop/reopen, each picker purpose,
 cancel/reopen, external tracks, fullscreen/Escape, resize/DPI, owned-dialog close
 handling and shutdown on each target. Record exact OS, architecture, library,

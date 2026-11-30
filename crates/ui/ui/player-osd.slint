@@ -4,6 +4,7 @@ import { Theme } from "theme.slint";
 
 export struct OsdMaterial {
     active: bool,
+    opaque-background: bool,
     native-tint: bool,
     frame: image,
     video-x: length,
@@ -105,11 +106,12 @@ export component SeekOsd inherits Rectangle {
 export component PluginOsd inherits Rectangle {
     in property <OsdMaterial> material;
     in property <bool> native-video;
+    private property <color> surface: Theme.plugin-osd-surface(root.native-video, root.material.active);
 
     clip: true;
     height: 40px;
     border-radius: 8px;
-    background: Theme.plugin-osd-surface(root.native-video, root.material.active);
+    background: root.material.opaque-background ? root.surface.with-alpha(1) : root.surface;
     border-width: 1px; border-color: Theme.plugin-osd-border;
     if root.material.active : OsdVideoSample {
         material: root.material;

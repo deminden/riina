@@ -9405,3 +9405,18 @@ kept its session-bus name while it exposed empty track metadata and Stopped
 playback. Fullscreen applied and Quit closed the player normally before the
 response was released. Both sessions reused the existing pinned Linux engine
 and removed their temporary application copies after exit.
+
+### macOS Reduce Transparency for playback materials (2026-11-30)
+
+Each macOS player reads the workspace display preference at startup and
+observes subsequent changes on the AppKit main queue. Reduce Transparency
+uses opaque controller, sidebar and feedback fills and suspends the shared
+renderer’s video blur pass. Clearing it restores the player’s saved material
+choices. [AppKit Reduce Transparency](https://developer.apple.com/documentation/appkit/nsworkspace/accessibilitydisplayshouldreducetransparency)
+
+The Windows workspace gate passed, including all three software-rendered
+visual regressions. The new case projects the macOS policy into an open player,
+checks all three effective material switches, samples the solid screenshot
+preview background and verifies restoration. The Apple Silicon application
+and test targets passed strict cross-Clippy. A native macOS setting change,
+rendering and shutdown still need desktop verification.

@@ -29,6 +29,7 @@ export component PlayerFeedbackLayer inherits Rectangle {
     private property <duration> osd-fade-duration: PlayerAppearance.animations-disabled || !PlayerPreferences.osd-enabled ? 0ms : Theme.osd-fade-time;
     private property <OsdMaterial> osd-material: {
         active: PlayerAppearance.active-liquid-glass-osd,
+        opaque-background: !PlayerAppearance.system-materials-enabled,
         native-tint: PlayerAppearance.platform-windows || root.native-video,
         frame: PlayerRenderedVideo.video-blurred-frame,
         video-x: root.video-inset-leading,
@@ -85,6 +86,7 @@ export component PlayerFeedbackLayer inherits Rectangle {
     }
     if loaded && !PlayerCropState.crop-editing : ScreenshotPreview {
         x: Theme.playback-osd-left; y: Theme.playback-osd-top;
+        opaque-background: !PlayerAppearance.system-materials-enabled;
         active: PlayerOsdState.screenshot-preview-visible && PlayerPreferences.osd-enabled;
         opacity: PlayerOsdState.screenshot-preview-visible && PlayerPreferences.osd-enabled ? 1 : 0;
         animate opacity { duration: root.osd-fade-duration; }

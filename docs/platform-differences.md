@@ -20,7 +20,7 @@ The same-frame movie comparison and PQ/HLG/SDR file transitions are recorded in
 | macOS/Linux video | Shared Slint/OpenGL application path behind portable presentation boundaries | Full native application playback, dialogs, fullscreen and shutdown acceptance |
 | Windows window materials | Mica on persistent windows; Desktop Acrylic on selected auxiliary/transient windows | Visible pixels and policy transitions across windows; DWM attribute acceptance alone is insufficient |
 | Playback materials | In-app video-backed blur/tint; native Windows sampling prefers window-scoped Graphics Capture with an mpv fallback | Motion synchronization, readback/GPU cost, nonuniform video, light appearance and matched reference pixels |
-| macOS materials | Target AppKit Liquid Glass and semantic surface roles | macOS 27.0.1 native material rendering and matched captures |
+| macOS materials | Video-backed playback materials follow the system Reduce Transparency setting | Live setting changes, AppKit Liquid Glass rendering and matched macOS captures |
 | Linux materials | Available compositor material or documented in-app fallback | Desktop/compositor-specific runtime behavior |
 
 Windows playback overlays must show video beneath them rather than desktop

@@ -12,11 +12,11 @@ import { Theme } from "theme.slint";
 export global PlayerAppearance {
     in-out property <bool> system-materials-enabled: true;
     out property <bool> active-liquid-glass-osc:
-        liquid-glass-osc && (!platform-windows || system-materials-enabled);
+        liquid-glass-osc && system-materials-enabled;
     out property <bool> active-liquid-glass-sidebar:
-        liquid-glass-sidebar && (!platform-windows || system-materials-enabled);
+        liquid-glass-sidebar && system-materials-enabled;
     out property <bool> active-liquid-glass-osd:
-        liquid-glass-osd && (!platform-windows || system-materials-enabled);
+        liquid-glass-osd && system-materials-enabled;
     public pure function native-video-material-visible(native-video: bool, loaded: bool, fullscreen: bool) -> bool {
         // The sampled material is SDR. Preserve the native tint during HDR.
         return system-materials-enabled && native-video

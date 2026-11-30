@@ -320,6 +320,51 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
+fn macos_display_policy_makes_playback_surfaces_opaque() -> Result<(), Box<dyn Error>> {
+    slint::platform::set_platform(Box::new(OffscreenPlatform::default()))?;
+    let player = player(PlaybackState::Paused, true, (0, 0), Layout::Standard)?;
+    let appearance = player.global::<riina_ui::PlayerAppearance>();
+    appearance.set_platform_windows(false);
+    appearance.set_platform_macos(true);
+
+    let osd = player.global::<riina_ui::PlayerOsdState>();
+    osd.set_screenshot_preview_visible(true);
+    osd.set_screenshot_preview_width(130.0);
+    osd.set_screenshot_preview_height(62.0);
+    let window = player.window();
+    let width = 960;
+    window.set_size(PhysicalSize::new(width, 540));
+
+    let material_choices = || {
+        (
+            appearance.get_active_liquid_glass_osc(),
+            appearance.get_active_liquid_glass_sidebar(),
+            appearance.get_active_liquid_glass_osd(),
+        )
+    };
+    let preview_background = || -> Result<[u8; 3], PlatformError> {
+        slint::platform::update_timers_and_animations();
+        let snapshot = window.take_snapshot()?;
+        // Sample the preview margin beside the image and below the heading.
+        let offset = ((112 * width + 20) * 4) as usize;
+        Ok(snapshot.as_bytes()[offset..offset + 3].try_into().unwrap())
+    };
+
+    assert_eq!(material_choices(), (true, true, true));
+    let translucent = preview_background()?;
+    appearance.set_system_materials_enabled(false);
+    assert_eq!(material_choices(), (false, false, false));
+    assert_eq!(preview_background()?, [24, 24, 24]);
+    assert_ne!(translucent, [24, 24, 24]);
+
+    appearance.set_liquid_glass_sidebar(false);
+    appearance.set_system_materials_enabled(true);
+    assert_eq!(material_choices(), (true, false, true));
+    assert_eq!(preview_background()?, translucent);
+    Ok(())
+}
+
+#[test]
 fn music_metadata_finishes_a_pass_and_replays_on_activation() -> Result<(), Box<dyn Error>> {
     let time = Rc::new(Cell::new(Duration::ZERO));
     slint::platform::set_platform(Box::new(OffscreenPlatform { time: time.clone() }))?;

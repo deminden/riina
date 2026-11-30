@@ -26,6 +26,7 @@ pub(crate) mod text_recognition;
 pub(in crate::platform) mod touch_bar;
 pub(super) mod view;
 mod window_document;
+pub(super) use appearance::DisplayMaterialObserver;
 pub(crate) use appearance::{system_font_family_name, system_reduce_motion_enabled};
 pub(crate) use application_menu::MacApplicationMenuObserver;
 pub(crate) use color_panel::MacSubtitleColorPanel;

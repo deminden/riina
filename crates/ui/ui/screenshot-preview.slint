@@ -26,12 +26,15 @@ export component ScreenshotPreview inherits Rectangle {
     in property <length> image-height;
     in property <bool> has-file: true;
     in property <bool> active: true;
+    in property <bool> opaque-background;
     callback delete-capture();
     callback edit-capture();
     callback reveal-capture();
     width: max(header.preferred-width, image-width) + 32px;
     height: image-height + (has-file ? 85px : 57px);
-    border-radius: 14px; background: Theme.screenshot-preview-surface;
+    border-radius: 14px;
+    background: root.opaque-background
+        ? Theme.screenshot-preview-surface.with-alpha(1) : Theme.screenshot-preview-surface;
     header := Text { x: 16px; y: 8px; text: "Screenshot Captured";
         color: white; font-size: 20px; font-weight: 600; }
     // Accessory constraints: 8 above the image, 36 below, three 16-point
