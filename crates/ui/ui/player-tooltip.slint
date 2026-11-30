@@ -1,0 +1,29 @@
+import { Palette } from "std-widgets.slint";
+
+export component PlayerTooltip inherits Rectangle {
+    in property <string> message;
+    // The toolkit uses the content's layout constraints to place its popup.
+    preferred-width: min(248px, label.preferred-width + 16px);
+    preferred-height: label.preferred-height + 12px;
+
+    label := Text {
+        x: 8px;
+        y: 6px;
+        width: root.preferred-width - 16px;
+        height: self.preferred-height;
+        text: root.message;
+        color: Palette.foreground;
+        font-size: 12px;
+        wrap: char-wrap;
+    }
+}
+
+export component CatalogLabel inherits Text {
+    in property <bool> show-tooltip: true;
+    vertical-alignment: center;
+    overflow: elide;
+
+    if root.show-tooltip && !root.text.is-empty : Tooltip {
+        PlayerTooltip { message: root.text; }
+    }
+}

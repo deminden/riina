@@ -39,6 +39,7 @@ export component MusicModeVolumeControl inherits Rectangle {
         icon: PlaybackAudioState.muted ? @image-url("../../../assets/icons/muted.svg")
             : @image-url("../../../assets/icons/volume.svg");
         hint: !root.expanded ? @tr("Volume") : PlaybackAudioState.muted ? @tr("Unmute") : @tr("Mute");
+        show-tooltip: true;
         activated => {
             let already-visible = root.expanded;
             PlayerMusicModeState.music-mode-volume-panel = MusicModeVolumePanel.manual;

@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { PlayerControlActions } from "player-control-actions.slint";
+import { PlayerTooltip } from "player-tooltip.slint";
 export component Tool inherits Rectangle {
     in property <string> label;
     in property <bool> elide-label: false;
@@ -7,6 +8,7 @@ export component Tool inherits Rectangle {
     in property <length> icon-size: 17px;
     in property <length> icon-optical-offset-x: 0px;
     in property <string> hint;
+    in property <bool> show-tooltip: false;
     in property <bool> enabled: true;
     in property <bool> dark-theme: true;
     in property <bool> selected: false;
@@ -81,5 +83,8 @@ export component Tool inherits Rectangle {
                     && self.mouse-y >= 0px && self.mouse-y <= self.height);
             }
         }
+    }
+    if root.show-tooltip && root.enabled && !root.hint.is-empty : Tooltip {
+        PlayerTooltip { message: root.hint; }
     }
 }

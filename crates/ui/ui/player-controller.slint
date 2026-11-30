@@ -269,14 +269,14 @@ export component PlayerController inherits Rectangle {
                     action-kind == 2 ? root.toolbar.picture-in-picture-active :
                     action-kind == 3 ? root.toolbar.fullscreen :
                     action-kind == 8 ? root.toolbar.live-text-enabled : false;
-                hint: action-kind == 0 ? "Quick Settings" :
-                    action-kind == 1 ? "Playlist and chapters" :
-                    action-kind == 2 ? "Toggle Picture-in-Picture" :
-                    action-kind == 3 ? (root.toolbar.fullscreen ? "Exit Full Screen" : "Enter Full Screen") :
-                    action-kind == 4 ? "Enter Music Mode" :
-                    action-kind == 5 ? "Switch Subtitle Track" :
-                    action-kind == 6 ? "Take Screenshot" :
-                    action-kind == 7 ? "Show plugins panel" : "Live Text";
+                hint: action-kind == 0 ? @tr("Quick Settings") :
+                    action-kind == 1 ? @tr("Playlist and chapters") :
+                    action-kind == 2 ? @tr("Toggle Picture-in-Picture") :
+                    action-kind == 3 ? (root.toolbar.fullscreen ? @tr("Exit Full Screen") : @tr("Enter Full Screen")) :
+                    action-kind == 4 ? @tr("Enter Music Mode") :
+                    action-kind == 5 ? @tr("Switch Subtitle Track") :
+                    action-kind == 6 ? @tr("Take Screenshot") :
+                    action-kind == 7 ? @tr("Show plugins panel") : @tr("Live Text");
                 activated(kind) => {
                     if kind == 0 { PlayerMenuActions.toggle-settings-pane(root.toolbar.remembered-settings-pane); }
                     else if kind == 1 { PlayerMenuActions.toggle-playlist-pane(root.toolbar.remembered-playlist-pane); }

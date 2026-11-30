@@ -105,6 +105,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     icon-size: 14px;
                     icon: @image-url("../../../assets/icons/reset.svg");
                     hint: @tr("Reset playback speed");
+                    show-tooltip: true;
                     enabled: root.loaded;
                     activated => { speed-slider.take-focus(); root.reset-speed(); }
                 }

@@ -9,17 +9,18 @@ import { PlaylistFooterMenu, PlaylistInteraction, PlaylistMenuOrigin } from "pla
 export component PlaylistSidebarControls inherits HorizontalLayout {
     in property <PlaylistMenuOrigin> menu-origin: PlaylistMenuOrigin.sidebar;
     spacing: 8px;
-    Tool { width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
+    Tool { show-tooltip: true; width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: PlayerCatalogState.loop-label == "File"
             ? @image-url("../../../assets/icons/repeat-one.svg") : @image-url("../../../assets/icons/repeat.svg");
         hint: @tr("Cycle repeat: {0}", PlayerCatalogState.loop-label == "File" ? @tr("File")
             : PlayerCatalogState.loop-label == "Playlist" ? @tr("Playlist") : @tr("Off"));
         activated => { PlayerMenuActions.playlist-action(5, ""); } }
-    Tool { width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
+    Tool { show-tooltip: true; width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: @image-url("../../../assets/icons/shuffle.svg");
         hint: @tr("Shuffle playlist"); checkable: true;
         selected: PlayerCatalogState.playlist-shuffled; activated => { PlayerSidebarActions.toggle-playlist-shuffle(); } }
     Tool {
+        show-tooltip: true;
         width: 30px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: @image-url("../../../assets/icons/sort.svg"); hint: @tr("Sort playlist");
         activated => {
@@ -38,6 +39,7 @@ export component PlaylistSidebarControls inherits HorizontalLayout {
         overflow: elide;
     }
     Tool {
+        show-tooltip: true;
         width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: @image-url("../../../assets/icons/add.svg"); hint: @tr("Add to playlist");
         activated => {
@@ -45,7 +47,7 @@ export component PlaylistSidebarControls inherits HorizontalLayout {
                 self.absolute-position.x / 1px, (self.absolute-position.y + self.height) / 1px);
         }
     }
-    Tool { width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
+    Tool { show-tooltip: true; width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         label: "−"; hint: @tr("Remove selected playlist entries");
         enabled: PlaylistInteraction.selected-playlist-tokens.length > 0;
         activated => {
@@ -54,7 +56,7 @@ export component PlaylistSidebarControls inherits HorizontalLayout {
             }
         }
     }
-    Tool { width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
+    Tool { show-tooltip: true; width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: @image-url("../../../assets/icons/trash.svg"); hint: @tr("Clear playlist except current file");
         activated => { PlayerMenuActions.playlist-action(4, ""); } }
 }

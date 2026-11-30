@@ -8262,3 +8262,26 @@ Viewer saved and restored its 1030 × 515 client size. The saved frame has
 no screen coordinates, so the compositor owns placement. The fixture
 stayed paused and the tests closed normally using the existing engines.
 Native macOS frame behavior and matched IINA pixels remain open.
+
+### Player hover help (2026-11-30)
+
+The Windows workspace gate and strict Apple Silicon application and
+test-target cross-Clippy passed. The widget regression verifies delayed
+appearance, wrapping a filename with a long unbroken segment, a background
+that fits the label and its padding, pointer selection after hover and
+dismissal when the pointer leaves the row. The Windows null-output suite
+passed all 88 native engine checks with the existing pinned DLL.
+
+On a private Windows desktop, the playlist entry still accepted pointer
+selection after the hover delay, the loaded catalog fixture stayed paused,
+and the test process closed normally.
+
+The full Linux application built and ran in two private X11 sessions with the
+same paused catalog fixture. Captures show the entire wrapped filename and
+its background with the sidebar on either side, including placement against
+the right window edge. Moving away dismissed the hint. The chapter title and
+Playlist and Chapters button showed their hints. Double-clicking the chapter
+resumed playback in it and clicking the toolbar button reopened the sidebar
+with playback paused again. Both sessions used the existing engine and closed
+normally. Native macOS and Wayland hover appearance and matched IINA pixels
+remain open.

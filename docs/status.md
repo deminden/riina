@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-11-27. Source version and Windows package **0.5.1**.
+Updated 2026-11-30. Source version and Windows package **0.5.1**.
 Reference **IINA v1.5.0** at `fbcff4df7183b335880396af0655f6bb89d46442`.
 
 Riina is a functioning media player. Full feature, behavior and visual parity
@@ -164,6 +164,11 @@ Implementation does not imply every state or platform is verified.
   available commands under headings. Sort and row menus localize built-in
   labels in English, Russian and Arabic. The same languages cover playlist
   totals, selected durations and the accessible names of the footer controls.
+  Hover help shows full playlist titles and artist names in the sidebar and
+  Music Mode, and full chapter titles in the Chapters pane. Toolbar and
+  playlist footer actions, Music Mode window and display controls, and the
+  Video Quick Settings speed reset show their localized accessibility labels
+  on hover.
   The sidebar's Add Subtitle command uses the platform's player-owned file
   picker. It starts in the selected video's folder and accepts multiple
   subtitle files. Assignments apply when that video next loads. See the

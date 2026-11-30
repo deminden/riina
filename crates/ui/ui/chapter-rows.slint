@@ -1,3 +1,4 @@
+import { CatalogLabel } from "player-tooltip.slint";
 import { CatalogSelection } from "catalog-row.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
@@ -70,17 +71,6 @@ export component ChapterRows inherits FocusScope {
                 colorize: PlayerAppearance.interactive-accent-color;
                 image-fit: contain;
             }
-            VerticalLayout {
-                x: 28px; y: 4px; width: max(0px, parent.width - 36px); height: parent.height - 8px;
-                Text {
-                    text: row.label; color: Theme.sidebar-heading-text(PlayerAppearance.dark-theme);
-                    font-size: 12px; vertical-alignment: center; overflow: elide;
-                }
-                Text {
-                    text: row.detail; color: Theme.sidebar-playlist-metadata(PlayerAppearance.dark-theme);
-                    font-size: 10px; vertical-alignment: center; overflow: elide;
-                }
-            }
             pointer := TouchArea {
                 clicked => {
                     PlayerSidebarState.chapter-cursor = index;
@@ -89,6 +79,17 @@ export component ChapterRows inherits FocusScope {
                 double-clicked => {
                     root.activate(index);
                     PlayerSidebarState.chapter-cursor = -1;
+                }
+            }
+            VerticalLayout {
+                x: 28px; y: 4px; width: max(0px, parent.width - 36px); height: parent.height - 8px;
+                CatalogLabel {
+                    text: row.label; color: Theme.sidebar-heading-text(PlayerAppearance.dark-theme);
+                    font-size: 12px;
+                }
+                Text {
+                    text: row.detail; color: Theme.sidebar-playlist-metadata(PlayerAppearance.dark-theme);
+                    font-size: 10px; vertical-alignment: center; overflow: elide;
                 }
             }
         }

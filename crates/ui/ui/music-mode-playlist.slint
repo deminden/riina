@@ -1,3 +1,4 @@
+import { CatalogLabel } from "player-tooltip.slint";
 import { Theme } from "theme.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
 import { PlaylistBlankMenuArea, PlaylistContextMenu } from "playlist-context-menu.slint";
@@ -67,15 +68,6 @@ export component MusicModePlaylist inherits Rectangle {
                     source: @image-url("../../../assets/icons/play.svg");
                     image-fit: contain; colorize: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                 }
-                if row.detail != "" : VerticalLayout {
-                    x: row.playing ? 28px : 10px; y: 3px;
-                    width: parent.width - (row.playing ? 38px : 20px) - duration-width; height: parent.height - 6px;
-                    spacing: 0px;
-                    Text { text: row.label; color: Theme.music-mode-playlist-title(root.dark-theme);
-                        font-size: 12px; vertical-alignment: center; overflow: elide; }
-                    Text { text: row.detail; color: Theme.music-mode-playlist-detail(root.dark-theme);
-                        font-size: 10px; vertical-alignment: center; overflow: elide; }
-                }
                 if duration-width > 0px : Text {
                     x: parent.width - duration-width - 10px; width: duration-width; height: parent.height;
                     text: row.duration-label; font-size: 11px;
@@ -94,6 +86,15 @@ export component MusicModePlaylist inherits Rectangle {
                         }
                     }
                     open-menu(x, y) => { music-row-menu.open-at(x, y); }
+                }
+                if row.detail != "" : VerticalLayout {
+                    x: row.playing ? 28px : 10px; y: 3px;
+                    width: parent.width - (row.playing ? 38px : 20px) - duration-width; height: parent.height - 6px;
+                    spacing: 0px;
+                    CatalogLabel { text: row.label; color: Theme.music-mode-playlist-title(root.dark-theme);
+                        font-size: 12px; show-tooltip: !PlaylistInteraction.playlist-drag-active; }
+                    CatalogLabel { text: row.detail; color: Theme.music-mode-playlist-detail(root.dark-theme);
+                        font-size: 10px; show-tooltip: !PlaylistInteraction.playlist-drag-active; }
                 }
                 if row.detail == "" : PlaylistSeriesTitle {
                     x: row.playing ? 28px : 10px;

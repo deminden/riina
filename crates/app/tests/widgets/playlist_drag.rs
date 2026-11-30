@@ -30,6 +30,54 @@ fn music_mode_playlist_drag_scrolls_and_tracks_a_stationary_pointer_until_releas
     exercise_drag(true);
 }
 
+#[test]
+fn playlist_title_tooltip_wraps_without_capturing_row_input() {
+    let (app, rows) = playlist_player(false);
+    let mut row = rows.row_data(0).unwrap();
+    row.label = format!("Long filename {}.mkv", "unbroken".repeat(14)).into();
+    rows.set_row_data(0, row);
+    let selections = Rc::new(Cell::new(0));
+    let observed = selections.clone();
+    app.global::<PlayerSidebarActions>()
+        .on_select_playlist_row(move |index, _, _| {
+            assert_eq!(index, 0);
+            observed.set(observed.get() + 1);
+            ModelRc::new(VecModel::from(vec!["0".into()]))
+        });
+    let list = viewport(&app, false);
+    let position = LogicalPosition::new(list.x + 36.0, list.y + 12.0);
+    let popup = || ElementHandle::find_by_element_id(&app, "PlayerTooltip::label").next();
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    assert!(popup().is_none());
+    mock_elapsed_time(1000);
+    flush();
+    let label = popup().expect("The hovered playlist title did not show its tooltip");
+    assert!(label.size().width <= 248.0);
+    assert!(label.size().height > 36.0);
+    assert!(label.absolute_position().x >= 0.0);
+    let background = ElementHandle::find_by_element_id(&app, "ToolTipImpl::root")
+        .next()
+        .expect("The hovered title did not show a tooltip background");
+    assert!(background.size().width >= label.size().width + 15.99);
+    assert!(background.size().height >= label.size().height + 11.99);
+
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
+    assert_eq!(selections.get(), 1);
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(list.x + 36.0, list.y + 52.0),
+    });
+    flush();
+    assert!(popup().is_none());
+}
+
 fn playlist_player(music_mode: bool) -> (PlayerWindow, Rc<VecModel<CatalogRow>>) {
     let app = player(if music_mode { 0 } else { 4 });
     if music_mode {

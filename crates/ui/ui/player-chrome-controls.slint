@@ -15,6 +15,7 @@ export component ToolbarAction inherits Rectangle {
         width: parent.width; height: parent.height;
         dark-theme: root.dark-theme; enabled: root.enabled; selected: root.selected;
         hint: root.hint;
+        show-tooltip: true;
         icon: root.kind == 0 ? @image-url("../../../assets/icons/settings.svg") :
             root.kind == 1 ? @image-url("../../../assets/icons/playlist.svg") :
             root.kind == 2 ? @image-url("../../../assets/icons/pip.svg") :
