@@ -49,6 +49,7 @@ export component PlayerSlider inherits Rectangle {
     in property <bool> scroll-disabled: false;
     in property <bool> commit-on-release: false;
     in property <bool> accumulate-steps: false;
+    in property <float> step-observation-tolerance: 0.00001;
     in property <float> drag-step: step;
     out property <bool> is-dragging: false;
     out property <bool> keyboard-focused: focus.has-focus && !root.pointer-focused;
@@ -112,20 +113,21 @@ export component PlayerSlider inherits Rectangle {
     function adjust-by(delta: float) {
         let base = root.awaiting-step ? root.step-target
             : root.accumulate-steps && root.awaiting-native-commit ? root.drag-value : root.value;
-        let next = base + delta;
-        root.request-step-value(delta > 0 ? min(root.maximum, next) : max(root.minimum, next));
+        root.request-step-value(clamp(base + delta, root.minimum, root.maximum));
     }
     function request-step-value(requested: float) {
-        if root.accumulate-steps {
-            if !root.awaiting-step {
-                root.step-low = root.display-value;
-                root.step-high = root.display-value;
-            }
-            root.awaiting-step = true;
-            root.reconcile-step-target(requested);
-            observation-timeout.restart();
-        }
+        root.expect-value(requested);
         root.changed(requested);
+    }
+    public function expect-value(requested: float) {
+        if !root.accumulate-steps { return; }
+        if !root.awaiting-step {
+            root.step-low = root.display-value;
+            root.step-high = root.display-value;
+        }
+        root.awaiting-step = true;
+        root.reconcile-step-target(requested);
+        observation-timeout.restart();
     }
     public function reconcile-step-target(value: float) {
         if root.awaiting-step {
@@ -141,7 +143,7 @@ export component PlayerSlider inherits Rectangle {
                 root.minimum, root.maximum);
             root.drag-value-active = true;
             root.draft-changed(root.drag-value);
-        } else { root.changed(value); }
+        } else { root.request-step-value(value); }
     }
     changed value => {
         if awaiting-native-commit {
@@ -150,8 +152,8 @@ export component PlayerSlider inherits Rectangle {
         }
         // After a reversal an earlier reply can equal the latest target.
         // Keep the cursor until quiet or an observation outside this sequence.
-        if root.awaiting-step && (root.value < root.step-low - 0.00001
-            || root.value > root.step-high + 0.00001) {
+        if root.awaiting-step && (root.value < root.step-low - root.step-observation-tolerance
+            || root.value > root.step-high + root.step-observation-tolerance) {
             root.awaiting-step = false;
         }
     }

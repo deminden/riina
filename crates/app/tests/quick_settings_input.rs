@@ -38,6 +38,9 @@ mod plugin_menus;
 #[path = "widgets/playlist_drag.rs"]
 mod playlist_drag;
 
+#[path = "quick_settings/slider_replies.rs"]
+mod slider_replies;
+
 fn flush() {
     slint::platform::update_timers_and_animations();
 }

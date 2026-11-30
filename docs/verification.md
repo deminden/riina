@@ -8328,3 +8328,23 @@ the missing file's progress in the existing History window. Return reopened a
 restored file in the same player before the next refresh. The test used the
 existing engine and closed normally. Large-archive desktop captures, native
 macOS and Wayland checks and matched IINA pixels remain open.
+
+### Quick Settings slider steps (2026-11-30)
+
+The Windows workspace gate, full Linux application build and Apple Silicon
+application and test-target cross-Clippy passed. The headless cases covered a
+rounded speed reply after reversing direction, subtitle scale changes from a
+reset and from an external update, and all five independent video equalizer
+bands. The cases exercised keyboard and accessibility steps before the engine
+replied. The Windows null-output suite passed all 88 checks with the pinned DLL.
+
+On a private Windows desktop, each slider reset took keyboard focus. Four Right
+presses and one Left reached 1.68× playback speed, 1.15× subtitle scale and +3 on
+each equalizer band starting from −12. Audio delay reached 0.15 s, and each
+subtitle delay reached 0.30 s without changing the other lane. The fixture
+remained paused and the test player closed normally using the existing engine.
+
+In a private Linux X11 session, the same keyboard sequence after each reset
+produced the same speed, scale and five equalizer values. The original clip
+stayed paused and the player closed normally with its existing engine.
+Native macOS and Wayland behavior and matched IINA pixels remain open.

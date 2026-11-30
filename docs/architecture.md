@@ -322,6 +322,12 @@ and Shift-Tab move between controls. Unhandled Control or Command shortcuts
 reach the player. A reset that disappears gives focus to its slider before
 dispatch.
 
+Speed, subtitle text scale and the video equalizer share the pending step
+logic. Their resets focus the slider and seed its next step at the neutral
+value before dispatch. Each control retains its own step units. The speed
+slider allows for the small projection difference between a requested tick
+and the engine's rounded rate.
+
 The track lists retain the focused engine ID across model changes. When it
 vanishes, focus clamps its former position to the remaining rows. A page keeps
 the latest focus reveal requested during scroll restoration and applies it to

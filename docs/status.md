@@ -326,11 +326,14 @@ Implementation does not imply every state or platform is verified.
   default. An explicit D3D11 adapter or software renderer choice takes priority.
 - **Quick Settings focus:** Audio, Video and both subtitle selectors keep the
   focused track by its engine ID when the list changes. Its former position
-  supplies the nearest available row when a track disappears. Speed and delay
-  resets return focus to their sliders. File and search actions can reveal
-  their controls during a pane switch, and modified keys reach the player.
-  Audio and both subtitle delay sliders retain rapid steps while earlier
-  playback updates arrive, including when the step direction reverses.
+  supplies the nearest available row when a track disappears. Speed, delay,
+  subtitle-scale and video equalizer resets return focus to their sliders.
+  File and search actions can reveal their controls during a pane switch,
+  and modified keys reach the player.
+  Audio and subtitle delay, speed, subtitle scale and the five video equalizer
+  sliders retain rapid steps while earlier playback updates arrive, including
+  when the step direction reverses. Speed, scale and equalizer steps immediately
+  after reset start at the reset value.
 - **Subtitle color controls** use the shared AppKit panel on macOS in both
   Quick Settings and Settings. The portable popup opens with keyboard
   focus on its first channel and keeps changes applied before dismissal.

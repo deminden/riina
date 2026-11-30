@@ -107,7 +107,11 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     hint: @tr("Reset playback speed");
                     show-tooltip: true;
                     enabled: root.loaded;
-                    activated => { speed-slider.take-focus(); root.reset-speed(); }
+                    activated => {
+                        speed-slider.take-focus();
+                        speed-slider.expect-value(8);
+                        root.reset-speed();
+                    }
                 }
             }
             Rectangle { height: 18px; background: transparent; }
@@ -115,13 +119,20 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                 speed-slider := PlayerSlider { dark-theme: root.dark-theme; height: 20px;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     minimum: 0; maximum: 24; step: 1;
+                    accumulate-steps: true;
+                    // Engine rates rounded to two decimals can project just outside the requested tick.
+                    step-observation-tolerance: 0.12;
                     value: root.speed-slider-position; hint: @tr("Playback speed");
                     show-value-label: true;
                     value-label-above-control: true;
                     knob-width: 10px; knob-height: 18px; knob-radius: 5px;
                     value-label: @tr("{}x", root.speed-edit-value);
                     enabled: root.loaded;
-                    changed(value) => { root.set-speed-slider(value); }
+                    changed(value) => {
+                        let tick = round(value);
+                        speed-slider.reconcile-step-target(tick);
+                        root.set-speed-slider(tick);
+                    }
                 }
                 QuickSettingsInput { width: 50px; height: 18px;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
@@ -220,19 +231,29 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                 Text { text: label; width: max(56px, equalizer-caption-measure.preferred-width); font-size: 11px;
                     color: Theme.sidebar-heading-text(root.dark-theme);
                     vertical-alignment: center; }
-                PlayerSlider { dark-theme: root.dark-theme; height: 14px; minimum: -100; maximum: 100; step: 1;
+                band-slider := PlayerSlider { dark-theme: root.dark-theme; height: 14px; minimum: -100; maximum: 100; step: 1;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
+                    accumulate-steps: true;
                     neutral-mark: true;
                     value: PlaybackVideoState.video-equalizer-values[index]; hint: label;
                     enabled: PlaybackVideoState.video-equalizer-known[index];
-                    changed(value) => { root.set-video-equalizer(index, value); }
+                    changed(value) => {
+                        let whole = value < 0 ? ceil(value) : floor(value);
+                        band-slider.reconcile-step-target(whole);
+                        root.set-video-equalizer(index, whole);
+                    }
                 }
                 Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; width: 16px; height: 14px; icon-size: 14px;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     windows-acrylic-surface: root.windows-sidebar-material-active;
                     icon: @image-url("../../../assets/icons/reset.svg");
                     hint: @tr("Reset {}", label); enabled: PlaybackVideoState.video-equalizer-known[index];
-                    activated => { root.set-video-equalizer(index, 0); }
+                    show-tooltip: true;
+                    activated => {
+                        band-slider.take-focus();
+                        band-slider.expect-value(0);
+                        root.set-video-equalizer(index, 0);
+                    }
                 }
             }
         }

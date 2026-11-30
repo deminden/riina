@@ -257,14 +257,25 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
             HorizontalLayout { height: 30px; spacing: 8px;
                 Text { text: @tr("Scale"); color: Theme.sidebar-heading-text(root.dark-theme);
                     font-size: 12px; font-weight: 700; vertical-alignment: center; }
-                PlayerSlider { dark-theme: root.dark-theme; minimum: -5; maximum: 5; step: 0.05; value: PlaybackSubtitleState.subtitle-scale-slider;
+                scale-slider := PlayerSlider { dark-theme: root.dark-theme; minimum: -5; maximum: 5; step: 0.05;
+                    value: PlaybackSubtitleState.subtitle-scale-slider;
+                    accumulate-steps: true;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     enabled: root.loaded && PlaybackSubtitleState.subtitle-scale-known; hint: @tr("Subtitle text scale");
-                    changed(value) => { root.set-subtitle-scale-slider(value); } }
+                    changed(value) => {
+                        let tick = round(value * 20) / 20;
+                        scale-slider.reconcile-step-target(tick);
+                        root.set-subtitle-scale-slider(tick);
+                    } }
                 Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺"; hint: @tr("Reset subtitle text scale");
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     enabled: root.loaded && PlaybackSubtitleState.subtitle-scale-known;
-                    activated => { root.set-subtitle-scale-slider(0); } }
+                    show-tooltip: true;
+                    activated => {
+                        scale-slider.take-focus();
+                        scale-slider.expect-value(0);
+                        root.set-subtitle-scale-slider(0);
+                    } }
             }
             HorizontalLayout { height: 30px; spacing: 8px;
                 Text { text: @tr("Font"); color: Theme.sidebar-heading-text(root.dark-theme);
