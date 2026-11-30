@@ -422,6 +422,12 @@ msgstr "Открыть папку снимков экрана"
 msgid "A-B Loop"
 msgstr "Повтор отрезка A–B"
 
+msgid "A-B loop A"
+msgstr "Точка A повтора A–B"
+
+msgid "A-B loop B"
+msgstr "Точка B повтора A–B"
+
 msgid "File Loop"
 msgstr "Повтор файла"
 

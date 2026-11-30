@@ -93,3 +93,118 @@ fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
         assert!(seeks.take().is_empty());
     }
 }
+
+#[test]
+fn loop_knobs_keep_capture_and_apply_priority_at_the_pressed_point() {
+    let app = player(0);
+    let timeline = app.global::<PlaybackTimelineState>();
+    timeline.set_seekable(true);
+    timeline.set_duration(100.0);
+    timeline.set_position(20.0);
+    timeline.set_ab_loop_a_known(true);
+    timeline.set_ab_loop_b_known(true);
+    timeline.set_ab_loop_a(60.0);
+    timeline.set_ab_loop_b(60.0);
+    flush();
+
+    let gestures = Rc::new(RefCell::new(Vec::new()));
+    let recorded = gestures.clone();
+    let actions = app.global::<PlayerControlActions>();
+    actions.on_timeline_gesture(move |gesture| recorded.borrow_mut().push(gesture));
+    let markers = Rc::new(RefCell::new(Vec::new()));
+    let recorded = markers.clone();
+    actions
+        .on_set_ab_loop_point(move |point, seconds| recorded.borrow_mut().push((point, seconds)));
+
+    let slider = field(&app, "Playback position");
+    let origin = slider.absolute_position();
+    let size = slider.size();
+    let at = |fraction| {
+        LogicalPosition::new(
+            origin.x + 1.5 + (size.width - 3.0) * fraction,
+            origin.y + size.height / 2.0,
+        )
+    };
+    let press = |fraction| {
+        app.window().dispatch_event(WindowEvent::PointerPressed {
+            position: at(fraction),
+            button: PointerEventButton::Left,
+        });
+        flush();
+    };
+    let release = |fraction| {
+        app.window().dispatch_event(WindowEvent::PointerReleased {
+            position: at(fraction),
+            button: PointerEventButton::Left,
+        });
+        flush();
+    };
+    let move_to = |fraction| {
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: at(fraction),
+        });
+        flush();
+    };
+    let marker_b = field(&app, "A-B loop B");
+    assert_eq!(
+        marker_b.accessible_role(),
+        Some(i_slint_backend_testing::AccessibleRole::Slider)
+    );
+    marker_b.set_accessible_value("125");
+    assert_eq!(markers.take(), [(1, 100.0)]);
+
+    press(0.6);
+    assert_eq!(gestures.take(), [TimelineGesture::LoopPoint]);
+    assert!(markers.borrow().is_empty());
+    move_to(0.2);
+    timeline.set_ab_loop_b(20.0);
+    flush();
+    move_to(0.1);
+    let points = markers.take();
+    assert_eq!(points.len(), 2);
+    assert_eq!(points[0].0, 1);
+    assert_eq!(points[1].0, 1);
+    assert!((points[1].1 - 10.0).abs() < 0.01);
+    timeline.set_ab_loop_b(60.0);
+    flush();
+    assert!(
+        marker_b
+            .accessible_value()
+            .and_then(|value| value.parse::<f32>().ok())
+            .is_some_and(|seconds| (seconds - 10.0).abs() < 0.01)
+    );
+    release(0.1);
+    assert_eq!(gestures.take(), [TimelineGesture::Finished]);
+
+    timeline.set_ab_loop_a(20.0);
+    timeline.set_ab_loop_b(20.0);
+    flush();
+    press(0.2);
+    release(0.2);
+    assert_eq!(
+        gestures.take(),
+        [TimelineGesture::Playhead, TimelineGesture::Finished]
+    );
+    assert!(markers.borrow().is_empty());
+
+    timeline.set_ab_loop_a(60.0);
+    timeline.set_ab_loop_b(40.0);
+    flush();
+    press(0.6);
+    move_to(0.4);
+    timeline.set_ab_loop_a(40.0);
+    flush();
+    move_to(0.3);
+    let points = markers.take();
+    assert_eq!(points.len(), 2);
+    assert!(points.iter().all(|(point, _)| *point == 0));
+    timeline.set_ab_loop_a_known(false);
+    flush();
+    move_to(0.1);
+    release(0.1);
+    assert_eq!(
+        gestures.take(),
+        [TimelineGesture::LoopPoint, TimelineGesture::Finished]
+    );
+    assert!(markers.borrow().is_empty());
+}

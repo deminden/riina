@@ -8528,3 +8528,25 @@ preserved its existing pause after release. The player closed normally.
 
 Strict cross-Clippy passed for the Apple Silicon application and test targets.
 Native macOS and Wayland pointer interaction remain unverified for this change.
+
+### A–B marker dragging (2026-11-30)
+
+The Windows workspace gate, software-rendered baselines, and all 89 native
+tests passed with the existing libmpv. Widget checks covered targeting the
+playhead when all three knobs overlap, selecting B when the endpoints
+overlap, retaining A or B through subsequent overlaps, and canceling a
+drag when the selected marker is cleared. They also verified the accessible
+slider role and value action for a loop endpoint.
+
+On the Windows private desktop at 300% scaling, both timelines exposed
+separately named A and B sliders. Starting with both endpoints at 3.6
+seconds, the drag moved B through the 1.0-second playhead to 0.45 seconds
+while A and the paused playhead held their positions. Both layouts selected
+the playhead when all three knobs coincided. The native clock continued to
+advance during an A drag in Music Mode. The test player closed normally.
+
+The locked Linux application repeated the overlapping-endpoint and
+playhead-crossing drag on both timelines in an isolated X11 session. It
+preserved the paused playhead and closed normally. Apple Silicon application
+and test targets passed strict cross-Clippy. Native macOS and Wayland marker
+interaction and the appearance of the help labels remain unverified.

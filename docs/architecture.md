@@ -112,6 +112,10 @@ The main and Music Mode playheads share that seek-pause ownership. A pointer
 drag seeks only its captured media and open request. It takes over an
 active touchpad seek's pause and holds it until release or interruption.
 The A–B marker drags use the same media identity and leave playback running.
+The slider selects one target at pointer-down. The playhead wins under its
+knob, then B wins over A where both markers overlap. The grabbed marker
+keeps its draft position until release, so later hit tests and intermediate
+engine replies cannot change the target or move the knob away from the pointer.
 
 Crop and Delogo take over an active seek gesture's pause when that gesture
 belongs to the same media and open request. The editor owns pause restoration

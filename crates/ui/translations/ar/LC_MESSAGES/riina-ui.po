@@ -425,6 +425,12 @@ msgstr "فتح مجلد لقطات الشاشة"
 msgid "A-B Loop"
 msgstr "تكرار المقطع A–B"
 
+msgid "A-B loop A"
+msgstr "النقطة A من تكرار A–B"
+
+msgid "A-B loop B"
+msgstr "النقطة B من تكرار A–B"
+
 msgid "File Loop"
 msgstr "تكرار الملف"
 
