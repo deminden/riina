@@ -178,6 +178,11 @@ fn player_commands_share_a_viewer_that_only_polls_while_visible() -> Result<(), 
     assert_eq!(window.get_rows().row_count(), 1);
     assert!(owner.timer.running());
 
+    window.set_save_in_progress(true);
+    window.window().dispatch_event(WindowEvent::CloseRequested);
+    assert!(window.window().is_visible());
+    assert!(owner.timer.running());
+    window.set_save_in_progress(false);
     window.window().dispatch_event(WindowEvent::CloseRequested);
     assert!(!owner.timer.running());
     assert!(!window.window().is_visible());

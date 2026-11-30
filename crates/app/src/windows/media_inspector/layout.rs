@@ -1,9 +1,8 @@
 //! Store Inspector dimensions separately from the watched-property list.
-use super::super::auxiliary_frame::{Frame, positive};
-use crate::PlayerWindow;
+use super::super::auxiliary_frame::{self, Frame, positive};
 use riina_ui::MediaInspectorWindow;
 use serde::{Deserialize, Serialize};
-use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
+use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
@@ -36,24 +35,8 @@ impl Layout {
         }
     }
 
-    pub(super) fn place(&self, window: &MediaInspectorWindow, player: &PlayerWindow) {
-        let frame = self.saved.frame;
-        let window = window.as_weak();
-        let player = player.as_weak();
-        let _ = slint::spawn_local(async move {
-            let Some(window) = window.upgrade() else {
-                return;
-            };
-            let Ok(native) = window.window().winit_window().await else {
-                return;
-            };
-            if window.window().is_visible()
-                && !frame.is_some_and(|frame| frame.restore(window.window(), &native))
-                && let Some(player) = player.upgrade()
-            {
-                crate::platform::center_auxiliary_window(&window, &player);
-            }
-        });
+    pub(super) fn place(&self, window: &MediaInspectorWindow, player: &crate::PlayerWindow) {
+        auxiliary_frame::place(window, self.saved.frame, Some(player));
     }
 
     pub(super) fn sample(&mut self, window: &MediaInspectorWindow) {

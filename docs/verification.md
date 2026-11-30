@@ -8237,3 +8237,28 @@ record to the private desktop clipboard. Both processes kept the fixture
 paused, reused their existing libmpv engines and closed normally.
 Native macOS and Wayland layout, Log Viewer frame persistence and matched
 IINA pixels remain open.
+
+### Log Viewer frame persistence (2026-11-30)
+
+The Windows workspace gate, Linux application build and strict Apple Silicon
+application and test-target cross-Clippy passed. The regression test replaced
+invalid saved dimensions and retained the last normal frame when there was
+no new normal frame to record. The viewer lifecycle test verified that an
+active export still prevents an ordinary window close.
+
+On a private Windows desktop at 300% scale, closing a maximized Log Viewer
+saved the preceding normal client size and screen position. Relaunch
+restored that frame. The next process moved and resized the viewer, then
+quit the application with the viewer open. A third process restored those
+updated bounds. All three processes closed normally.
+
+In a private Linux X11 session, closing the last player while Log Viewer was
+open saved its 1030 × 520 client at the new position. Relaunch restored it.
+Inspector and Playback History also restored their separate saved frames
+through the shared placement code.
+
+In two private native Wayland sessions with Xwayland disabled, the Log
+Viewer saved and restored its 1030 × 515 client size. The saved frame has
+no screen coordinates, so the compositor owns placement. The fixture
+stayed paused and the tests closed normally using the existing engines.
+Native macOS frame behavior and matched IINA pixels remain open.

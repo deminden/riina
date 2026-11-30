@@ -1,8 +1,8 @@
 //! Remember the History window's normal bounds and table widths per profile.
-use super::super::auxiliary_frame::{Frame, positive};
-use crate::PlaybackHistoryWindow;
+use super::super::auxiliary_frame::{self, Frame, positive};
+use crate::{PlaybackHistoryWindow, PlayerWindow};
 use serde::{Deserialize, Serialize};
-use slint::{ComponentHandle, winit_030::winit::window::Window as NativeWindow};
+use slint::ComponentHandle;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -42,10 +42,8 @@ impl Layout {
         }
     }
 
-    pub(super) fn restore_frame(&self, window: &slint::Window, native: &NativeWindow) -> bool {
-        self.saved
-            .frame
-            .is_some_and(|frame| frame.restore(window, native))
+    pub(super) fn place(&self, window: &PlaybackHistoryWindow, owner: Option<&PlayerWindow>) {
+        auxiliary_frame::place(window, self.saved.frame, owner);
     }
 
     pub(super) fn sample(&mut self, window: &slint::Window) {

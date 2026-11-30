@@ -11,11 +11,18 @@ use windows::Win32::{
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint, MonitorFromWindow,
     },
     UI::WindowsAndMessaging::{
-        GetWindowRect, IsWindowVisible, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE,
+        GetWindowRect, IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE,
         SWP_NOZORDER, SetWindowPos,
     },
 };
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+pub(crate) fn is_maximized(window: &winit::window::Window) -> Option<bool> {
+    let hwnd = hwnd(window)?;
+    // SAFETY: the HWND is borrowed from the live Winit window. Query the OS
+    // because a move event can arrive before Winit records a maximize.
+    Some(unsafe { IsZoomed(hwnd) }.as_bool())
+}
 
 /// Return the current monitor's taskbar-free bounds in physical screen pixels.
 pub(crate) fn work_area(

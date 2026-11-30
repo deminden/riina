@@ -691,20 +691,21 @@ fn finish_empty_application(state: &Rc<RefCell<ManagerState>>, quit: bool, close
         LastWindowAction::Welcome => {
             if let Err(error) = show_welcome(state, None) {
                 crate::diagnostics::warn!("Could not reopen the welcome window: {error}");
-                state.borrow_mut().quitting = true;
-                let _ = slint::quit_event_loop();
+                quit_empty_application(state);
             }
         }
-        LastWindowAction::Quit => {
-            let inspector = {
-                let mut state = state.borrow_mut();
-                state.quitting = true;
-                state.services.inspector.clone()
-            };
-            inspector.hide();
-            let _ = slint::quit_event_loop();
-        }
+        LastWindowAction::Quit => quit_empty_application(state),
     }
+}
+
+fn quit_empty_application(state: &Rc<RefCell<ManagerState>>) {
+    let services = {
+        let mut state = state.borrow_mut();
+        state.quitting = true;
+        state.services.clone()
+    };
+    application_lifecycle::hide_auxiliary_tools(&services);
+    let _ = slint::quit_event_loop();
 }
 
 fn show_welcome(

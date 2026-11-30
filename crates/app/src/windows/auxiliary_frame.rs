@@ -1,7 +1,8 @@
 //! Recover the normal bounds of an auxiliary window on the current displays.
+use crate::PlayerWindow;
 use serde::{Deserialize, Serialize};
 use slint::{
-    LogicalSize,
+    ComponentHandle, LogicalSize,
     winit_030::{WinitWindowAccessor, winit::window::Window as NativeWindow},
 };
 
@@ -10,6 +11,29 @@ pub(super) struct Frame {
     logical_width: f32,
     logical_height: f32,
     outer_position: Option<[i32; 2]>,
+}
+
+pub(super) fn place(
+    window: &(impl ComponentHandle + 'static),
+    frame: Option<Frame>,
+    owner: Option<&PlayerWindow>,
+) {
+    let window = window.as_weak();
+    let owner = owner.map(ComponentHandle::as_weak);
+    let _ = slint::spawn_local(async move {
+        let Some(window) = window.upgrade() else {
+            return;
+        };
+        let Ok(native) = window.window().winit_window().await else {
+            return;
+        };
+        if window.window().is_visible()
+            && !frame.is_some_and(|frame| frame.restore(window.window(), &native))
+            && let Some(owner) = owner.and_then(|owner| owner.upgrade())
+        {
+            crate::platform::center_auxiliary_window(&window, &owner);
+        }
+    });
 }
 
 fn apply_frame(window: &slint::Window, position: Option<[i32; 2]>, size: LogicalSize) -> bool {
@@ -22,26 +46,26 @@ fn apply_frame(window: &slint::Window, position: Option<[i32; 2]>, size: Logical
 
 impl Frame {
     pub(super) fn capture(window: &slint::Window) -> Option<Self> {
-        window
-            .with_winit_window(|native| {
-                if native.is_maximized() || native.is_minimized() == Some(true) {
-                    return None;
-                }
-                let size = native.inner_size().to_logical(native.scale_factor());
-                let frame = Self {
-                    logical_width: size.width,
-                    logical_height: size.height,
-                    outer_position: native
-                        .outer_position()
-                        .ok()
-                        .map(|position| [position.x, position.y]),
-                };
-                frame.valid_size().then_some(frame)
-            })
-            .flatten()
+        window.with_winit_window(Self::capture_native).flatten()
     }
 
-    pub(super) fn restore(self, window: &slint::Window, native: &NativeWindow) -> bool {
+    fn capture_native(native: &NativeWindow) -> Option<Self> {
+        if !crate::platform::window_sizing::auxiliary_frame_is_normal(native) {
+            return None;
+        }
+        let size = native.inner_size().to_logical(native.scale_factor());
+        let frame = Self {
+            logical_width: size.width,
+            logical_height: size.height,
+            outer_position: native
+                .outer_position()
+                .ok()
+                .map(|position| [position.x, position.y]),
+        };
+        frame.valid_size().then_some(frame)
+    }
+
+    fn restore(self, window: &slint::Window, native: &NativeWindow) -> bool {
         if !self.valid_size() {
             return false;
         }
@@ -91,7 +115,7 @@ impl Frame {
         apply_frame(window, position, size)
     }
 
-    fn valid_size(self) -> bool {
+    pub(super) fn valid_size(self) -> bool {
         positive(self.logical_width) && positive(self.logical_height)
     }
 

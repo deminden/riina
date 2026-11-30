@@ -392,7 +392,8 @@ Implementation does not imply every state or platform is verified.
   copy selected rows or export the full or filtered view. Messages wrap to fit
   the available width. Resizing the Subsystem column leaves the rest of the
   table for the message. Follow Latest and keyboard navigation use the wrapped
-  rows. The macOS Window menu can open it before playback starts.
+  rows. The viewer remembers its normal window frame across launches.
+  The macOS Window menu can open it before playback starts.
 - **Window switching:** the Window menu lists and switches between players on
   Windows and X11, including minimized players. On Wayland it requests
   activation from the compositor. The macOS port registers Window and Help

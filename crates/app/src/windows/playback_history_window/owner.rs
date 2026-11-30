@@ -390,8 +390,8 @@ impl ApplicationHistory {
         self.refresh_destinations(&window);
         let mut last_revision = (revision(&archive.history), self.availability.revision());
         crate::platform::show_window(&window)?;
-        if creating {
-            self.place_window(&window, app);
+        if creating && let Some(layout) = self.layout.borrow().as_ref() {
+            layout.place(&window, app);
         }
         crate::playback_history::progress::refresh_on_open(&archive.history);
         super::refresh(&window, &archive.history, &self.groups, &self.availability);
@@ -424,31 +424,6 @@ impl ApplicationHistory {
             },
         );
         Ok(())
-    }
-
-    fn place_window(self: &Rc<Self>, window: &PlaybackHistoryWindow, app: Option<&PlayerWindow>) {
-        let owner = Rc::downgrade(self);
-        let history = window.as_weak();
-        let player = app.map(ComponentHandle::as_weak);
-        let _ = slint::spawn_local(async move {
-            let Some(window) = history.upgrade() else {
-                return;
-            };
-            let Ok(native) = window.window().winit_window().await else {
-                return;
-            };
-            let Some(owner) = owner.upgrade().filter(|_| window.window().is_visible()) else {
-                return;
-            };
-            let positioned = owner
-                .layout
-                .borrow()
-                .as_ref()
-                .is_some_and(|layout| layout.restore_frame(window.window(), &native));
-            if !positioned && let Some(player) = player.and_then(|player| player.upgrade()) {
-                crate::platform::center_auxiliary_window(&window, &player);
-            }
-        });
     }
 
     fn connect_close(self: &Rc<Self>, window: &PlaybackHistoryWindow) {

@@ -5,6 +5,15 @@ use slint::winit_030::WinitWindowAccessor;
 
 pub(crate) const USES_NATIVE_RESIZE_FILTER: bool = cfg!(target_os = "windows");
 
+pub(crate) fn auxiliary_frame_is_normal(native: &slint::winit_030::winit::window::Window) -> bool {
+    #[cfg(windows)]
+    let maximized = super::windows::window_position::is_maximized(native)
+        .unwrap_or_else(|| native.is_maximized());
+    #[cfg(not(windows))]
+    let maximized = native.is_maximized();
+    !maximized && native.is_minimized() != Some(true)
+}
+
 #[cfg(windows)]
 pub(crate) fn auxiliary_work_area(
     native: &slint::winit_030::winit::window::Window,

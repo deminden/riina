@@ -1,5 +1,6 @@
 //! One application-owned Log Viewer, shared by player menus and Settings.
 mod export;
+mod layout;
 mod reader;
 mod selection;
 mod view;
@@ -25,6 +26,7 @@ pub(crate) struct ApplicationLogViewer {
 struct Session {
     window: Rc<LogViewerWindow>,
     view: Rc<RefCell<View>>,
+    layout: Rc<RefCell<layout::Layout>>,
 }
 
 impl ApplicationLogViewer {
@@ -54,8 +56,8 @@ impl ApplicationLogViewer {
         level: LogLevel,
     ) -> Result<(), slint::PlatformError> {
         let existing = self.session.borrow().clone();
-        let session = if let Some(session) = existing {
-            session
+        let (session, creating) = if let Some(session) = existing {
+            (session, false)
         } else {
             let window = Rc::new(LogViewerWindow::new()?);
             crate::appearance_preferences::install_system_typography(window.as_ref());
@@ -67,9 +69,8 @@ impl ApplicationLogViewer {
             });
             let view = Rc::new(RefCell::new(View::new(&window, preferences)));
             bind(&window, &view, preferences);
-            if let Some(app) = app {
-                crate::platform::center_auxiliary_window(window.as_ref(), app);
-            }
+            let layout = Rc::new(RefCell::new(layout::Layout::load(preferences)));
+            layout::Layout::observe(&layout, &window);
             let window_ref = window.as_weak();
             let owner = Rc::downgrade(self);
             window.window().on_close_requested(move || {
@@ -80,19 +81,28 @@ impl ApplicationLogViewer {
                     return CloseRequestResponse::KeepWindowShown;
                 }
                 if let Some(owner) = owner.upgrade() {
-                    owner.timer.stop();
+                    owner.prepare_to_hide();
                     owner.closed.notify();
                 }
                 CloseRequestResponse::HideWindow
             });
-            let session = Session { window, view };
-            self.session.borrow_mut().replace(session.clone());
-            session
+            (
+                Session {
+                    window,
+                    view,
+                    layout,
+                },
+                true,
+            )
         };
 
         let window = &*session.window;
         session.view.borrow_mut().refresh(window, true);
         crate::platform::show_window(window)?;
+        if creating {
+            self.session.replace(Some(session.clone()));
+            session.layout.borrow().place(window, app);
+        }
         crate::platform::enable_log_viewer_acrylic(window);
         window.window().with_winit_window(|window| {
             window.set_minimized(false);
@@ -115,9 +125,19 @@ impl ApplicationLogViewer {
     }
 
     pub(crate) fn hide(&self) {
-        self.timer.stop();
+        self.prepare_to_hide();
         if let Some(session) = self.session.borrow().as_ref() {
             let _ = session.window.hide();
+        }
+    }
+
+    fn prepare_to_hide(&self) {
+        self.timer.stop();
+        if let Some(session) = self.session.borrow().as_ref()
+            && session.window.window().is_visible()
+            && let Err(error) = session.layout.borrow_mut().save(session.window.window())
+        {
+            crate::diagnostics::warn!("Could not save the Log Viewer frame: {error}");
         }
     }
 }

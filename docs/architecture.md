@@ -1182,6 +1182,10 @@ preserving the measured rows and selection. The list lays out wrapped messages
 at the current column width and uses the toolkit's measured row navigation.
 Follow Latest keeps the end in view as records arrive and text reflows.
 Export captures the chosen records before opening the viewer's save dialog.
+The viewer records ordinary moves and resizes so it can save the last normal
+frame at window close or application quit, including from a maximized window.
+Inspector, Playback History and Log Viewer share monitor-aware placement.
+On Wayland, the saved client size is restored and the compositor places it.
 
 About shares one window across player menus and the idle macOS menu. When
 opened before playback, it reads the installed libmpv and FFmpeg version
