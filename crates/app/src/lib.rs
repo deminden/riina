@@ -180,8 +180,7 @@ fn start_shared_player(
         session,
     );
     if let Some(welcome) = &welcome {
-        platform::center_auxiliary_window(welcome, &app);
-        platform::show_window(welcome)?;
+        windows::welcome_frame::show(welcome, &app)?;
         application_menu.normalize();
     } else {
         platform::show_window(&app)?;

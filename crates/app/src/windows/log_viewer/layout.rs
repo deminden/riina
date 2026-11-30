@@ -20,10 +20,7 @@ pub(super) struct Layout {
 impl Layout {
     pub(super) fn load(preferences: &Path) -> Self {
         let path = preferences.with_file_name("log-viewer-frame.json");
-        let saved = std::fs::read_to_string(&path)
-            .ok()
-            .and_then(|json| serde_json::from_str::<Frame>(&json).ok())
-            .filter(|frame| frame.valid_size());
+        let saved = Frame::load(&path);
         Self {
             path,
             saved,
@@ -60,8 +57,7 @@ impl Layout {
 
     fn persist(&mut self) -> std::io::Result<()> {
         if let Some(frame) = self.last_normal.filter(|frame| Some(*frame) != self.saved) {
-            let json = serde_json::to_string(&frame).map_err(std::io::Error::other)?;
-            crate::platform::save_preferences(&self.path, &json)?;
+            frame.save(&self.path)?;
             self.saved = Some(frame);
         }
         Ok(())

@@ -11,3 +11,4 @@ pub(crate) mod playback_history_window;
 pub(crate) mod release_highlights;
 pub(crate) mod video_filter_window;
 pub(crate) mod visible_refresh;
+pub(crate) mod welcome_frame;

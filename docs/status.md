@@ -657,6 +657,9 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   preference. When automatic quit is disabled, closing the last playback window
   returns to Welcome in the same process once remaining tools close. Closing
   Welcome explicitly ends the session after the remaining tools close.
+- **Welcome window placement:** the profile remembers the window's normal
+  position. Welcome restores it when the saved title bar is still reachable.
+  Wayland leaves placement to the compositor.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

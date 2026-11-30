@@ -5,6 +5,7 @@ use slint::{
     ComponentHandle, LogicalSize,
     winit_030::{WinitWindowAccessor, winit::window::Window as NativeWindow},
 };
+use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Frame {
@@ -13,10 +14,26 @@ pub(super) struct Frame {
     outer_position: Option<[i32; 2]>,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Restore {
+    Bounds,
+    Position,
+}
+
 pub(super) fn place(
     window: &(impl ComponentHandle + 'static),
     frame: Option<Frame>,
     owner: Option<&PlayerWindow>,
+) {
+    place_then(window, frame, owner, Restore::Bounds, |_| ());
+}
+
+pub(super) fn place_then<W: ComponentHandle + 'static>(
+    window: &W,
+    frame: Option<Frame>,
+    owner: Option<&PlayerWindow>,
+    restore: Restore,
+    placed: impl FnOnce(&W) + 'static,
 ) {
     let window = window.as_weak();
     let owner = owner.map(ComponentHandle::as_weak);
@@ -27,24 +44,50 @@ pub(super) fn place(
         let Ok(native) = window.window().winit_window().await else {
             return;
         };
-        if window.window().is_visible()
-            && !frame.is_some_and(|frame| frame.restore(window.window(), &native))
+        if !window.window().is_visible() {
+            return;
+        }
+        if !frame.is_some_and(|frame| frame.restore(window.window(), &native, restore))
             && let Some(owner) = owner.and_then(|owner| owner.upgrade())
         {
             crate::platform::center_auxiliary_window(&window, &owner);
         }
+        placed(&window);
     });
 }
 
-fn apply_frame(window: &slint::Window, position: Option<[i32; 2]>, size: LogicalSize) -> bool {
+fn apply_frame(
+    window: &slint::Window,
+    position: Option<[i32; 2]>,
+    size: LogicalSize,
+    restore: Restore,
+) -> bool {
     if let Some([x, y]) = position {
         window.set_position(slint::PhysicalPosition::new(x, y));
     }
-    window.set_size(size);
+    if restore == Restore::Bounds {
+        window.set_size(size);
+    }
     position.is_some()
 }
 
 impl Frame {
+    pub(super) fn load(path: &Path) -> Option<Self> {
+        std::fs::read_to_string(path)
+            .ok()
+            .and_then(|json| serde_json::from_str::<Self>(&json).ok())
+            .filter(|frame| frame.valid_size())
+    }
+
+    pub(super) fn save(self, path: &Path) -> std::io::Result<()> {
+        let json = serde_json::to_string(&self).map_err(std::io::Error::other)?;
+        crate::platform::save_preferences(path, &json)
+    }
+
+    pub(super) fn has_position(self) -> bool {
+        self.outer_position.is_some()
+    }
+
     pub(super) fn capture(window: &slint::Window) -> Option<Self> {
         window.with_winit_window(Self::capture_native).flatten()
     }
@@ -65,7 +108,7 @@ impl Frame {
         frame.valid_size().then_some(frame)
     }
 
-    fn restore(self, window: &slint::Window, native: &NativeWindow) -> bool {
+    fn restore(self, window: &slint::Window, native: &NativeWindow, restore: Restore) -> bool {
         if !self.valid_size() {
             return false;
         }
@@ -99,7 +142,7 @@ impl Frame {
                 area.size.width as f32 / scale,
                 area.size.height as f32 / scale,
             );
-            return apply_frame(window, position, size);
+            return apply_frame(window, position, size, restore);
         }
         let position = saved_position.filter(|_| monitor_at_position.is_some());
         let monitor = monitor_at_position
@@ -112,7 +155,7 @@ impl Frame {
         } else {
             LogicalSize::new(self.logical_width, self.logical_height)
         };
-        apply_frame(window, position, size)
+        apply_frame(window, position, size, restore)
     }
 
     pub(super) fn valid_size(self) -> bool {

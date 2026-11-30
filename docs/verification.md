@@ -9723,3 +9723,29 @@ titles, and the subtitle selection stayed active. Both test players
 closed normally.
 
 Matched macOS typography and pixels remain open.
+
+### Welcome window placement (2026-11-30)
+
+The pinned Welcome window uses AppKit's named frame autosave. Riina
+stores its normal placement in the active profile and checks that the
+title bar is reachable before restoring it. The fixed Welcome size
+comes from the interface at the current display scale. Wayland keeps
+placement under compositor control.
+[Pinned Welcome window creation](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/InitialWindowController.swift#L76-L95)
+
+On Windows at 300% scaling, moving Welcome saved its position while it
+was visible. Relaunch restored the same rectangle with deliberately
+oversized saved dimensions. Opening a recent clip paused playback, and
+closing the last playback window returned to Welcome at the saved
+position. An off-screen position fell back to the centered frame.
+
+On X11 with Openbox, Welcome kept its 560 × 440 size while moving and
+restored the same rectangle on relaunch. An off-screen position opened
+on the current display. On Wayland with Sway, the compositor moved
+Welcome and the saved placement file stayed unchanged. The desktop
+test sessions closed normally.
+
+The Windows source gate, software-rendered visual tests and all 95
+native engine tests passed. Locked Windows and Linux builds and strict
+Linux and Apple Silicon application checks passed. Native macOS
+placement remains open.
