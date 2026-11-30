@@ -102,6 +102,13 @@ validates each intent against the observed `Playback` state before submitting th
 plan. Its `Handle` ties each borrowed native event to the wait that returned it.
 The worker copies payloads before advancing the event queue.
 
+For command-line launches with multiple media inputs, startup checks that local
+paths exist and stream addresses have valid syntax before assigning player
+windows. Stream connections and directory enumeration happen during playback
+preparation. Music Mode and Picture in Picture target the last player selected
+after this check. If every input is rejected, the first goes through the usual
+open-error path.
+
 The player translates saved decoder and subtitle defaults into engine options
 using the same property mappings as live Settings edits. Advanced profile
 options follow those defaults, then explicit command-line options. The player

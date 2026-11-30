@@ -1,6 +1,9 @@
 //! Turn the process command line into independent player launches.
 use crate::{platform::browser_activation::Request, player_ui::InitialMedia};
-use std::ffi::OsString;
+use std::{
+    ffi::{OsStr, OsString},
+    path::Path,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum RendererRequest {
@@ -151,7 +154,17 @@ impl StartupArguments {
         self.keep_running || self.reads_stdin()
     }
 
-    pub(crate) fn players(self) -> impl Iterator<Item = InitialMedia> {
+    pub(crate) fn players(mut self) -> impl Iterator<Item = InitialMedia> {
+        if !self.launch.stdin
+            && let [first, _, ..] = self.media.as_slice()
+        {
+            let first = first.clone();
+            self.media.retain(|media| available_media(media));
+            if self.media.is_empty() {
+                // Keep one request so the normal open failure still reaches the user.
+                self.media.push(first);
+            }
+        }
         let groups = if self.launch.stdin {
             vec![vec![OsString::from("-")]]
         } else if self.separate_windows && !self.media.is_empty() {
@@ -173,6 +186,16 @@ impl StartupArguments {
             }
         })
     }
+}
+
+fn available_media(media: &OsStr) -> bool {
+    if let Some(address) = media.to_str()
+        && riina_core::media_reference::is_network_url_candidate(address)
+    {
+        return riina_core::stream_address::explicit_stream_url(address).is_some();
+    }
+    // A permission or device error still belongs to the normal playback failure path.
+    Path::new(media).try_exists().unwrap_or(true)
 }
 
 impl LaunchOptions {
@@ -224,9 +247,16 @@ fn parse_volume(value: &str) -> Result<f64, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use riina_test_support::TempDir;
 
     fn parse(args: &[&str]) -> Result<StartupArguments, String> {
         StartupArguments::parse(args.iter().map(OsString::from), || false)
+    }
+
+    fn media_file(directory: &TempDir, name: &str) -> OsString {
+        let path = directory.path().join(name);
+        std::fs::write(&path, []).unwrap();
+        path.into_os_string()
     }
 
     #[test]
@@ -292,51 +322,68 @@ mod tests {
 
     #[test]
     fn startup_keeps_every_media_argument_after_an_internal_renderer_switch() {
+        let directory = TempDir::new("startup-renderer").unwrap();
+        let files = [
+            media_file(&directory, "first file.mkv"),
+            media_file(&directory, "second.mkv"),
+        ];
         for (flag, renderer) in [
             ("--shared-gl", RendererRequest::SharedGl),
             ("--native-video", RendererRequest::NativeWindow),
         ] {
-            let args = parse(&[flag, "first file.mkv", "second.mkv"]).unwrap();
+            let args =
+                StartupArguments::parse(std::iter::once(flag.into()).chain(files.clone()), || {
+                    false
+                })
+                .unwrap();
             assert_eq!(args.renderer, renderer);
             let players = args.players().collect::<Vec<_>>();
             assert_eq!(players.len(), 1);
-            assert_eq!(
-                players[0].files,
-                ["first file.mkv", "second.mkv"].map(OsString::from)
-            );
+            assert_eq!(players[0].files, files);
         }
     }
 
     #[test]
     fn startup_treats_all_arguments_as_media_without_a_renderer_switch() {
-        let args = parse(&["a file.mkv", "https://example.net/b.mkv"]).unwrap();
+        let directory = TempDir::new("startup-media").unwrap();
+        let files = [
+            media_file(&directory, "a file.mkv"),
+            OsString::from("https://example.net/b.mkv"),
+        ];
+        let args = StartupArguments::parse(files.clone().into_iter(), || false).unwrap();
         assert_eq!(args.renderer, RendererRequest::Default);
         let players = args.players().collect::<Vec<_>>();
         assert_eq!(players.len(), 1);
-        assert_eq!(
-            players[0].files,
-            ["a file.mkv", "https://example.net/b.mkv"].map(OsString::from)
-        );
+        assert_eq!(players[0].files, files);
     }
 
     #[test]
     fn separate_windows_share_mpv_options_and_only_the_final_player_enters_pip() {
-        let players = parse(&[
-            "first.mkv",
-            "-w",
-            "second.mkv",
-            "--pip",
-            "--mpv-volume=32",
-            "--",
-            "--no-resume-playback",
-            "--title=title=value",
-        ])
+        let directory = TempDir::new("startup-separate").unwrap();
+        let first = media_file(&directory, "first.mkv");
+        let second = media_file(&directory, "second.mkv");
+        let trailing = directory.path().join("missing.mkv").into_os_string();
+        let players = StartupArguments::parse(
+            [
+                first.clone(),
+                "-w".into(),
+                second.clone(),
+                trailing,
+                "--pip".into(),
+                "--mpv-volume=32".into(),
+                "--".into(),
+                "--no-resume-playback".into(),
+                "--title=title=value".into(),
+            ]
+            .into_iter(),
+            || false,
+        )
         .unwrap()
         .players()
         .collect::<Vec<_>>();
         assert_eq!(players.len(), 2);
-        assert_eq!(players[0].files, ["first.mkv"].map(OsString::from));
-        assert_eq!(players[1].files, ["second.mkv"].map(OsString::from));
+        assert_eq!(players[0].files, [first]);
+        assert_eq!(players[1].files, [second]);
         for player in &players {
             assert_eq!(player.launch.volume, Some(32.0));
             assert_eq!(
@@ -352,6 +399,33 @@ mod tests {
             players[1].launch.presentation,
             Some(Presentation::PictureInPicture)
         );
+    }
+
+    #[test]
+    fn startup_skips_unavailable_inputs_before_grouping_and_preserves_one_error() {
+        let directory = TempDir::new("startup-unavailable").unwrap();
+        let first_missing = directory.path().join("missing 1.mkv").into_os_string();
+        let local = media_file(&directory, "available 2.mkv");
+        let url = OsString::from("https://example.net/clip.mkv?token=a%2Fb");
+        let invalid_url = OsString::from("https://[");
+        let parse_args = |args: Vec<OsString>| {
+            StartupArguments::parse(args.into_iter(), || false)
+                .unwrap()
+                .players()
+                .collect::<Vec<_>>()
+        };
+        let grouped = parse_args(vec![
+            first_missing.clone(),
+            local.clone(),
+            invalid_url.clone(),
+            url.clone(),
+        ]);
+        assert_eq!(grouped.len(), 1);
+        assert_eq!(grouped[0].files, [local, url]);
+
+        let unavailable = parse_args(vec!["-w".into(), first_missing.clone(), invalid_url]);
+        assert_eq!(unavailable.len(), 1);
+        assert_eq!(unavailable[0].files, [first_missing]);
     }
 
     #[test]

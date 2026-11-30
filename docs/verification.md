@@ -8122,3 +8122,18 @@ and hardware decoding set to `no`. The third returned to the advanced and
 profile settings. Each launch left the saved default and advanced font size
 intact. All six players closed normally and reused the existing libmpv builds.
 Native macOS remains open.
+
+### Command-line launches with missing inputs (2026-11-30)
+
+The Windows workspace gate passed with 750 app tests and 91 widget scenarios.
+Startup tests check missing paths, malformed and valid URLs, the single-error
+fallback and Picture in Picture assignment to the final remaining player.
+
+Private Windows and native Wayland sessions launched two valid videos with
+missing paths before and after them. Grouped playback retained both videos in
+order and honored the pause, volume and speed requests. With separate players,
+the first stayed in its video window and the second entered Music Mode. A
+separate Picture in Picture launch opened the preview for the second video
+and kept both original windows after the preview closed. Closing the first
+player left the second open in the same process. Each run shut down normally
+and reused the existing libmpv build. Native macOS remains open.

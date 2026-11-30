@@ -425,6 +425,10 @@ Implementation does not imply every state or platform is verified.
   check the installed libmpv and FFmpeg versions before the first player opens.
 - **Command line:** `riina-cli` starts playback from files, URLs or standard
   input. It can return immediately or wait for the player it started.
+  In a multi-input launch, missing paths and malformed stream addresses are
+  skipped before grouping. If every input fails that check, Riina opens the
+  first request so it can show the usual error. Music Mode and PiP target the
+  last player created after filtering.
   Explicit mpv options override the saved decoder and subtitle defaults for
   the launched player. A later launch uses the saved profile again.
 - **macOS launch routing:** the port accepts Finder document groups, uses an
