@@ -692,6 +692,9 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   display and minimum-size bounds allow. Relocking uses the current window
   size regardless of the opening preset. Fullscreen and Music Mode keep
   their own frames until the main player is restored.
+- **Restore after maximize or minimize:** the player keeps a pending layout
+  or video-size change until the desktop restores its normal frame.
+  Restoring uses the current file's display dimensions.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

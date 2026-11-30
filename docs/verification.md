@@ -10059,5 +10059,49 @@ checks passed. Native macOS interaction remains unverified.
 
 A separate native maximize test kept the 3840 × 1891 maximized client
 through relocking. Restoring it brought back the earlier 1600 × 900
-client for the portrait video. Relocking while maximized still needs to
-update the restore size.
+client for the portrait video. The request had been consumed before the
+normal client was available.
+
+### Applying pending window sizing after native restore (2026-11-30)
+
+The player now retains the media geometry request while the native main
+frame is maximized or minimized. The native restore event retries it
+through the existing deferred window resize. The restored client supplies
+the area for a layout change. A replacement file retires previous requests.
+This is the desktop equivalent of retaining the native presentation while
+adjusting the regular playback frame.
+[Pinned window sizing](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2557-L2589)
+
+On the Windows private desktop at 300%, rotating and relocking a maximized
+player kept its 3840 × 1891 client. Restoring reshaped the original
+1600 × 900 client to 900 × 1600. Two consecutive same-aspect filters
+restored at the latest 1088 × 612 size from both maximize and minimize.
+An unlocked minimized player and a maximized player that loaded a
+replacement file under Never restored at 1600 × 900. The native restore
+placement stayed stable before restore, and each player remained paused
+on the expected file and closed normally.
+
+One paused Windows player completed 12 alternating maximize and minimize
+cycles. Each cycle applied a new filter while the frame was unavailable
+and restored at the expected size. Handle counts sampled after each
+restore held at 1007 for the first seven cycles and 956 for the final
+five. The player closed normally.
+
+On X11, relocking kept the 1920 × 1181 maximized client and reshaped the
+normal client to 576 × 1024 on restore. In a separate paused player, two
+filter changes while minimized kept the previous 1024 × 576 frame.
+Restoring applied the latest 1088 × 612 size. Both players closed normally.
+
+On Wayland, relocking kept the 1920 × 1200 fullscreen client. Exiting
+fullscreen restored the player at the area-preserving 576 × 1024 size.
+Natural sizing still followed later filter and rotation changes before
+normal exit. Wayland maximize and minimize and native macOS behavior
+remain open for runtime verification.
+
+The Windows fullscreen, Music Mode, playlist, filter and decoded-size
+regressions passed. The native shuffle test had sampled the subtitle-delay
+notification while the earlier playlist order was still visible. It now
+waits for the restored IDs and shuffle state together. The Windows
+workspace and software-rendered visual tests and all 95 native engine
+tests passed with the existing engine. The locked Windows and Linux builds
+and strict Linux and Apple Silicon application checks passed.

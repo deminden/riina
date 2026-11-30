@@ -39,7 +39,7 @@ pub(crate) fn remember(app: &PlayerWindow, window: &slint::Window) {
     let origin = window
         .with_winit_window(|native| {
             if native.is_visible() == Some(false)
-                || !super::window_sizing::auxiliary_frame_is_normal(native)
+                || !super::window_sizing::is_restored(native)
                 || native.fullscreen().is_some()
             {
                 return None;

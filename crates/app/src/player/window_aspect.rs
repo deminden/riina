@@ -82,6 +82,10 @@ impl MediaGeometry {
     fn take_resize(&self) -> Option<MediaResize> {
         self.0.resize.take()
     }
+
+    fn resize_pending(&self) -> bool {
+        self.0.resize.get().is_some()
+    }
 }
 
 /// The window owner installs this filter alongside its other native event handlers.
@@ -106,7 +110,7 @@ pub(crate) fn connect_with_target(
     register_fit_to_video(app, target.clone(), previous_size.clone());
     register_resize_command(app, target.clone(), previous_size.clone());
     register_profile_window_scale(app, target.clone(), previous_size.clone());
-    resize_filter(app, previous_size, target)
+    resize_filter(app, previous_size, target, source.clone())
 }
 
 pub(crate) type WindowEventFilter =
@@ -134,7 +138,8 @@ fn register_media_resize(
             let media_resize_state = media_resize_state.clone();
             let source = source.clone();
             defer_window_update(&app, &media_pending, move |app| {
-                if app.get_fullscreen() || app.get_entering_fullscreen() {
+                if !source.resize_pending() || app.get_fullscreen() || app.get_entering_fullscreen()
+                {
                     return;
                 }
                 let music = app.global::<riina_ui::PlayerMusicModeState>();
@@ -146,42 +151,43 @@ fn register_media_resize(
                     }
                     return;
                 }
-                let Some(resize) = source.take_resize() else {
-                    return;
-                };
-                let settings = match crate::window_resize_preferences::from_player(&app) {
-                    Ok(settings) => settings,
-                    Err(error) => {
-                        app.set_status(error.into());
+                with_target_window(&resize_target, &app, |window| {
+                    let Some(maximum) = window_limits(&app, window) else {
+                        // Fullscreen, maximize and minimize keep their native frame.
+                        // Leave the request pending until the normal client is usable.
+                        return;
+                    };
+                    let Some(resize) = source.take_resize() else {
+                        return;
+                    };
+                    let settings = match crate::window_resize_preferences::from_player(&app) {
+                        Ok(settings) => settings,
+                        Err(error) => {
+                            app.set_status(error.into());
+                            return;
+                        }
+                    };
+                    let generation = app.get_media_request_generation();
+                    let manually_opened = resize == MediaResize::Open
+                        && generation != resize_generation.replace(generation);
+                    let initial = !initial_state.get();
+                    if (!initial || resize == MediaResize::Layout)
+                        && !manually_opened
+                        && aspect_unlocked(&app)
+                    {
+                        mark_window_size_adjusted(&app);
                         return;
                     }
-                };
-                let generation = app.get_media_request_generation();
-                let manually_opened = resize == MediaResize::Open
-                    && generation != resize_generation.replace(generation);
-                let initial = !initial_state.get();
-                if (!initial || resize == MediaResize::Layout)
-                    && !manually_opened
-                    && aspect_unlocked(&app)
-                {
-                    mark_window_size_adjusted(&app);
-                    return;
-                }
-                let reconfigured = resize == MediaResize::Reconfigure && !initial;
-                let natural = match resize {
-                    MediaResize::Open => initial || settings.timing.applies_to(manually_opened),
-                    MediaResize::Reconfigure => true,
-                    MediaResize::Layout => false,
-                };
-                let option = if reconfigured {
-                    ResizeOption::VideoSize10
-                } else {
-                    settings.option
-                };
-                let weak_target = resize_target.clone();
-                with_target_window(&weak_target, &app, |window| {
-                    let Some((maximum, true)) = window_limits(&app, window) else {
-                        return;
+                    let reconfigured = resize == MediaResize::Reconfigure && !initial;
+                    let natural = match resize {
+                        MediaResize::Open => initial || settings.timing.applies_to(manually_opened),
+                        MediaResize::Reconfigure => true,
+                        MediaResize::Layout => false,
+                    };
+                    let option = if reconfigured {
+                        ResizeOption::VideoSize10
+                    } else {
+                        settings.option
                     };
                     let scale = window.scale_factor();
                     let current = pixel_size(window.size());
@@ -241,10 +247,10 @@ fn register_media_resize(
                         );
                         media_resize_state.set(size);
                     }
+                    // IINA emits windowSizeAdjusted after applying its geometry policy,
+                    // including playlist changes where the frame stays the same.
+                    mark_window_size_adjusted(&app);
                 });
-                // IINA emits windowSizeAdjusted after applying its geometry policy,
-                // including playlist changes where the frame stays the same.
-                mark_window_size_adjusted(&app);
             });
         }
     });
@@ -358,12 +364,9 @@ fn register_fit_to_video(
             let Some(app) = weak.upgrade() else { return };
             with_target_window(&fit_target, &app, |window| {
                 let current = pixel_size(window.size());
-                let Some((maximum, can_resize)) = window_limits(&app, window) else {
+                let Some(maximum) = window_limits(&app, window) else {
                     return;
                 };
-                if !can_resize {
-                    return;
-                }
                 let Some(target) = policy::fit_to_video(
                     current,
                     f64::from(app.get_video_display_aspect_ratio()),
@@ -400,12 +403,9 @@ fn register_resize_command(
             };
             with_target_window(&menu_size_target, &app, |window| {
                 let current = pixel_size(window.size());
-                let Some((maximum, can_resize)) = window_limits(&app, window) else {
+                let Some(maximum) = window_limits(&app, window) else {
                     return;
                 };
-                if !can_resize {
-                    return;
-                }
                 let Some(size) = manual_size_target(
                     command,
                     manual_size_context(&app, window, current, maximum),
@@ -469,7 +469,7 @@ fn register_profile_window_scale(
             return;
         }
         with_target_window(&target, &app, |window| {
-            let Some((maximum, true)) = window_limits(&app, window) else {
+            let Some(maximum) = window_limits(&app, window) else {
                 return;
             };
             let current = pixel_size(window.size());
@@ -568,32 +568,45 @@ fn resize_filter(
     app: &PlayerWindow,
     previous_size: Rc<Cell<PixelSize>>,
     target: WindowTarget,
+    source: MediaGeometry,
 ) -> WindowEventFilter {
     let native_sizing = window_sizing::install(app, target.0);
     let weak = app.as_weak();
     Box::new(move |window, event| {
-        let winit::event::WindowEvent::Resized(size) = event else {
-            return EventResult::Propagate;
+        use winit::event::WindowEvent;
+        let requested = match event {
+            WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => Some(PixelSize {
+                width: size.width,
+                height: size.height,
+            }),
+            WindowEvent::Focused(true) | WindowEvent::Occluded(false)
+                if source.resize_pending() =>
+            {
+                None
+            }
+            _ => return EventResult::Propagate,
         };
-        let requested = PixelSize {
-            width: size.width,
-            height: size.height,
-        };
-        // Some hosts send an empty size during a visibility transition.
-        if requested.width == 0 || requested.height == 0 {
-            return EventResult::Propagate;
-        }
         let Some(app) = weak.upgrade() else {
+            return EventResult::Propagate;
+        };
+        let pending_for_restored_frame = source.resize_pending() && can_resize_window(&app, window);
+        if pending_for_restored_frame {
+            // Apply after the native event has restored the normal client.
+            let music = app.global::<riina_ui::PlayerMusicModeState>();
+            app.invoke_request_media_window_resize(!music.get_music_mode_is_audio());
+        }
+        let Some(requested) = requested else {
             return EventResult::Propagate;
         };
         let changed = requested != previous_size.get();
         native_sizing.observe_resize(&app, window, requested);
         let plugin_frame = crate::platform::plugin_window::accepts_frame_resize(window, requested);
-        if !plugin_frame
+        if !pending_for_restored_frame
+            && !plugin_frame
             && !window_sizing::USES_NATIVE_RESIZE_FILTER
             && changed
             && aspect_lock_enabled(&app)
-            && let Some((maximum, true)) = window_limits(&app, window)
+            && let Some(maximum) = window_limits(&app, window)
             && let Some(target) = policy::constrain_resize(
                 previous_size.get(),
                 requested,
@@ -639,18 +652,23 @@ fn aspect_unlocked(app: &PlayerWindow) -> bool {
         .get_unlock_window_aspect_ratio()
 }
 
-fn window_limits(app: &PlayerWindow, window: &slint::Window) -> Option<(Option<PixelSize>, bool)> {
-    if app.get_fullscreen() || app.get_entering_fullscreen() {
+fn window_limits(app: &PlayerWindow, window: &slint::Window) -> Option<Option<PixelSize>> {
+    if !can_resize_window(app, window) {
         return None;
     }
-    if fullscreen_window::observed_fullscreen(window) == Some(true) {
+    window_sizing::content_limit(window)
+}
+
+fn can_resize_window(app: &PlayerWindow, window: &slint::Window) -> bool {
+    !app.get_fullscreen()
+        && !app.get_entering_fullscreen()
         // The resize can reach the player before its deferred fullscreen observation.
-        return None;
-    }
-    let can_resize = window
-        .with_winit_window(|native| !native.is_maximized() && native.fullscreen().is_none())?;
-    let maximum = window_sizing::content_limit(window)?;
-    Some((maximum, can_resize))
+        && fullscreen_window::observed_fullscreen(window) != Some(true)
+        && window
+            .with_winit_window(|native| {
+                window_sizing::is_restored(native) && native.fullscreen().is_none()
+            })
+            .unwrap_or(false)
 }
 
 fn screen_bounds(

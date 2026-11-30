@@ -8,7 +8,7 @@ use slint::winit_030::{
 
 pub(crate) const USES_NATIVE_RESIZE_FILTER: bool = cfg!(target_os = "windows");
 
-pub(crate) fn auxiliary_frame_is_normal(native: &slint::winit_030::winit::window::Window) -> bool {
+pub(crate) fn is_restored(native: &Window) -> bool {
     #[cfg(windows)]
     let maximized = super::windows::window_position::is_maximized(native)
         .unwrap_or_else(|| native.is_maximized());

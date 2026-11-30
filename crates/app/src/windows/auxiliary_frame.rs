@@ -93,7 +93,7 @@ impl Frame {
     }
 
     fn capture_native(native: &NativeWindow) -> Option<Self> {
-        if !crate::platform::window_sizing::auxiliary_frame_is_normal(native) {
+        if !crate::platform::window_sizing::is_restored(native) {
             return None;
         }
         let size = native.inner_size().to_logical(native.scale_factor());
