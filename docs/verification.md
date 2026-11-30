@@ -9749,3 +9749,30 @@ The Windows source gate, software-rendered visual tests and all 95
 native engine tests passed. Locked Windows and Linux builds and strict
 Linux and Apple Silicon application checks passed. Native macOS
 placement remains open.
+
+### Settings window placement (2026-11-30)
+
+The pinned Settings window sets an AppKit frame autosave name when it
+opens. Riina records the last normal size and reachable position in
+the profile. The application-owned and player-owned Settings routes
+share the same file. Maximized and minimized frames are skipped.
+[Pinned Settings window creation and show](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SettingsWindow.swift#L96-L108) [Frame autosave call](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SettingsWindow.swift#L240-L243)
+
+The shared frame test checks that closing either Settings window
+saves the latest frame and that Welcome keeps its separate record.
+
+On Windows at 300% scaling, Settings reopened at the saved size and
+position while the original player remained paused. Closing Settings
+while maximized preserved its normal bounds on reopening and on
+restart. Welcome still restored its position after restart and when
+the last player closed.
+
+On X11 with Openbox, the resized Settings frame reopened at the same
+position and size in the same process and after restart. On Wayland
+with Sway, Settings reopened at the saved size and the saved record
+contained no global coordinates. The desktop sessions closed normally.
+
+The Windows source gate, software-rendered visual tests and all 95
+native engine tests passed with the existing engine. Locked Windows
+and Linux builds and strict Linux and Apple Silicon application
+checks passed. Native macOS placement remains open.

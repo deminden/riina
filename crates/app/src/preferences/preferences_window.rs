@@ -100,7 +100,6 @@ pub(crate) fn connect(
                 updates.connect_settings(&window, report.clone());
                 power.connect_settings(&window, &path, &baseline, report);
                 timers.install_close(&window);
-                crate::platform::center_auxiliary_window(&window, &app);
                 *current.borrow_mut() = Some(window.clone_strong());
                 window
             };
@@ -133,7 +132,9 @@ pub(crate) fn connect(
             window.invoke_refresh_utility_sizes_if_selected();
             updates.refresh_settings(&window);
             power.refresh_settings(&window);
-            if let Err(error) = crate::platform::show_window(&window) {
+            if let Err(error) =
+                crate::windows::frame_autosave::show_settings(&window, Some(&app), &path)
+            {
                 app.set_status(error.to_string().into());
                 return;
             }

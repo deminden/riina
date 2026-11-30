@@ -660,6 +660,9 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 - **Welcome window placement:** the profile remembers the window's normal
   position. Welcome restores it when the saved title bar is still reachable.
   Wayland leaves placement to the compositor.
+- **Settings window placement:** Settings restores its last normal size and
+  reachable position from the profile. Wayland restores the size and leaves
+  placement to the compositor.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

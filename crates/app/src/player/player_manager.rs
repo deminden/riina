@@ -741,7 +741,9 @@ fn show_welcome(
         state: state.clone(),
     };
     let id = manager.attach(&app, Some(welcome.clone_strong()), session);
-    if let Err(error) = crate::windows::welcome_frame::show(&welcome, owner.unwrap_or(&app)) {
+    if let Err(error) =
+        crate::windows::frame_autosave::show_welcome(&welcome, owner.unwrap_or(&app))
+    {
         close_player(state, id, PlayerClose::FailedWelcome);
         return Err(error.into());
     }

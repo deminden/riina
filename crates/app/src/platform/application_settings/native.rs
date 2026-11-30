@@ -260,7 +260,7 @@ impl ApplicationSettings {
         if let Some(pane) = pane {
             window.set_selected_pane(pane);
         }
-        show(&window)?;
+        show(&window, None)?;
         Ok(true)
     }
 
@@ -278,7 +278,7 @@ impl ApplicationSettings {
             .as_ref()
             .map(ComponentHandle::clone_strong);
         let window = active.ok_or("The Settings window could not be opened")?;
-        show(&window).map_err(|error| error.to_string())?;
+        show(&window, None).map_err(|error| error.to_string())?;
         window.set_selected_pane(super::PLUGINS_PANE);
         window.invoke_plugin_install_archive(path);
         Ok(())
@@ -307,7 +307,7 @@ impl ApplicationSettings {
             },
         )?;
         configure(&window);
-        show(&window).map_err(|error| error.to_string())?;
+        show(&window, Some(path)).map_err(|error| error.to_string())?;
         self.window.replace(Some(window));
         Ok(())
     }
@@ -342,9 +342,13 @@ impl ApplicationSettings {
     }
 }
 
-fn show(window: &PreferencesWindow) -> Result<(), slint::PlatformError> {
+fn show(window: &PreferencesWindow, profile: Option<&Path>) -> Result<(), slint::PlatformError> {
     window.invoke_refresh_utility_sizes_if_selected();
-    crate::platform::show_window(window)?;
+    if let Some(profile) = profile {
+        crate::windows::frame_autosave::show_settings(window, None, profile)?;
+    } else {
+        crate::platform::show_window(window)?;
+    }
     let weak = window.as_weak();
     let _ = slint::spawn_local(async move {
         if let Some(window) = weak.upgrade()
