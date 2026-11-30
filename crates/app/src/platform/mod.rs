@@ -70,6 +70,7 @@ pub(crate) mod transition_cover;
 pub(crate) mod window_document;
 pub(crate) mod window_menu;
 pub(crate) use system_media_session::SystemMediaSession;
+pub(crate) mod video_adapter;
 pub(crate) mod video_materials;
 #[cfg(target_os = "linux")]
 pub(crate) mod wayland_drop;

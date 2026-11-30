@@ -24,6 +24,8 @@ pub(super) struct Draft {
     video_threads: u32,
     previous_video_threads: u32,
     video_threads_changed: bool,
+    force_dedicated_gpu: bool,
+    force_dedicated_gpu_changed: bool,
     controls: control_preferences::Settings,
     key_bindings: key_bindings::Settings,
     advanced: advanced_preferences::Settings,
@@ -84,6 +86,14 @@ impl Draft {
         };
         let previous_video_threads = saved.video_threads;
         let video_threads_changed = video_threads != previous_video_threads;
+        let force_dedicated_gpu = if window.get_force_dedicated_gpu_available() {
+            use slint::ComponentHandle;
+            window
+                .global::<crate::VideoSettingsState>()
+                .get_force_dedicated_gpu()
+        } else {
+            saved.force_dedicated_gpu
+        };
         let controls = read_or_refresh(
             model.read_section::<control_preferences::Settings>(window),
             app,
@@ -120,6 +130,8 @@ impl Draft {
             video_threads,
             previous_video_threads,
             video_threads_changed,
+            force_dedicated_gpu,
+            force_dedicated_gpu_changed: force_dedicated_gpu != baseline.force_dedicated_gpu,
             controls,
             key_bindings,
             advanced,
@@ -144,6 +156,8 @@ impl Draft {
             Some("Advanced settings apply after restarting Riina")
         } else if self.audio_changed {
             Some("Audio engine preferences apply after restarting Riina")
+        } else if self.force_dedicated_gpu_changed {
+            Some("The GPU preference applies after restarting Riina")
         } else {
             None
         }
@@ -191,6 +205,7 @@ impl Draft {
     pub(super) fn put(&self, preferences: &mut Preferences) {
         self.audio.clone().put(preferences);
         preferences.video_threads = self.video_threads;
+        preferences.force_dedicated_gpu = self.force_dedicated_gpu;
         self.key_bindings.clone().put(preferences);
         self.tone_mapping.clone().put(preferences);
         self.network.clone().put(preferences);

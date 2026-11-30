@@ -163,6 +163,7 @@
     "sidebar": true
   },
   "hardware_decoder": "auto",
+  "force_dedicated_gpu": false,
   "subtitle_ass_override": "scale",
   "secondary_subtitle_ass_override": "scale",
   "subtitle_position": {

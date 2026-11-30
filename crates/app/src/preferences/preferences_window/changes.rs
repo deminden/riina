@@ -186,6 +186,9 @@ fn connect_with_credentials(
             }
             Err(error) => {
                 general::install_open_policy(&window, &saved);
+                window
+                    .global::<crate::VideoSettingsState>()
+                    .set_force_dedicated_gpu(saved.force_dedicated_gpu);
                 playback.restore(&app, &window, &decoder_player, &general, &playback_changes);
                 if tracks_applied {
                     subtitles.restore_tracks(&decoder_player);

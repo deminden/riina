@@ -312,6 +312,9 @@ Implementation does not imply every state or platform is verified.
   rail anywhere in its scrolling area, including over Custom Aspect. The
   **Subtitles** page displays the engine's current font size and border
   width, including values outside the preset lists.
+- **Force dedicated GPU:** Video Settings can prefer the highest-performance
+  Windows adapter for native D3D11 video after restart. The setting is off by
+  default. An explicit D3D11 adapter or software renderer choice takes priority.
 - **Quick Settings focus:** Audio, Video and both subtitle selectors keep the
   focused track by its engine ID when the list changes. Its former position
   supplies the nearest available row when a track disappears. Speed and delay

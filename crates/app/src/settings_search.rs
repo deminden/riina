@@ -483,6 +483,13 @@ const ENTRIES: &[Entry] = &[
     Entry {
         page_index: 2,
         page: "Video",
+        section: "Decoding",
+        title: "Force dedicated GPU",
+        terms: "discrete graphics high performance adapter d3d11",
+    },
+    Entry {
+        page_index: 2,
+        page: "Video",
         section: "Live Text",
         title: "Live Text",
         terms: "recognize OCR selectable frame text accessibility",
@@ -1109,6 +1116,7 @@ fn localized_results_for_query(
     index: &[IndexedEntry],
     platform_macos: bool,
     live_text_available: bool,
+    force_dedicated_gpu_available: bool,
 ) -> Vec<PreferencesSearchResult> {
     let query = normalized_query(query);
     if query.is_empty() {
@@ -1120,6 +1128,7 @@ fn localized_results_for_query(
         let available = match item.source.title {
             "Load ICC profile" | "Use legacy full screen" => platform_macos,
             "Live Text" => live_text_available,
+            "Force dedicated GPU" => force_dedicated_gpu_available,
             _ => true,
         };
         available && terms.iter().all(|term| item.searchable.contains(term))
@@ -1167,6 +1176,7 @@ pub(crate) fn connect(window: &PreferencesWindow) {
                 &index,
                 window.get_platform_macos(),
                 window.get_live_text_available(),
+                window.get_force_dedicated_gpu_available(),
             ))));
         }
     });
@@ -1362,7 +1372,8 @@ fn activate_result(window: &PreferencesWindow, page: i32, section: &str, title: 
         let target = match title {
             "Number of threads" => 52.0,
             "Hardware decoder" => 125.0,
-            "Live Text" => 378.0,
+            "Force dedicated GPU" => window.get_video_dedicated_gpu_y(),
+            "Live Text" => window.get_video_live_text_y(),
             "Load ICC profile" => window.get_video_color_card_y(),
             "Enable HDR mode" => window.get_video_hdr_card_y(),
             _ => window.get_video_tone_mapping_card_y(),
@@ -1428,7 +1439,7 @@ mod tests {
     use super::*;
 
     fn results_for_query(query: &str) -> Vec<PreferencesSearchResult> {
-        localized_results_for_query(query, &build_index(&SearchLabels::new()), true, true)
+        localized_results_for_query(query, &build_index(&SearchLabels::new()), true, true, true)
     }
 
     fn item_results(query: &str) -> Vec<PreferencesSearchResult> {
@@ -1488,17 +1499,33 @@ mod tests {
     #[test]
     fn general_search_exposes_portable_playback_policies() {
         let index = build_index(&SearchLabels::new());
-        let rows = localized_results_for_query("legacy full screen", &index, true, false);
+        let rows = localized_results_for_query("legacy full screen", &index, true, false, false);
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[1].title, "Use legacy full screen");
         assert_eq!(rows[1].section_name, "Behavior");
-        assert!(localized_results_for_query("legacy full screen", &index, false, false).is_empty());
-        let rows = localized_results_for_query("machine goes to sleep", &index, false, false);
+        assert!(
+            localized_results_for_query("legacy full screen", &index, false, false, false)
+                .is_empty()
+        );
+        let rows =
+            localized_results_for_query("machine goes to sleep", &index, false, false, false);
         assert_eq!(rows[1].title, "Pause when machine goes to sleep");
         assert_eq!(rows[1].section_name, "Behavior");
-        let rows = localized_results_for_query("window becomes inactive", &index, false, false);
+        let rows =
+            localized_results_for_query("window becomes inactive", &index, false, false, false);
         assert_eq!(rows[1].title, "Window becomes inactive/active");
         assert_eq!(rows[1].section_name, "Behavior");
+    }
+
+    #[test]
+    fn dedicated_gpu_search_follows_the_native_renderer() {
+        let index = build_index(&SearchLabels::new());
+        assert!(
+            localized_results_for_query("dedicated GPU", &index, false, false, false).is_empty()
+        );
+        let rows = localized_results_for_query("dedicated GPU", &index, false, false, true);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].title, "Force dedicated GPU");
     }
 
     #[test]

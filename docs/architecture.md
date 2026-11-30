@@ -115,6 +115,14 @@ options follow those defaults, then explicit command-line options. The player
 sets its pause and volume policies separately. Launch overrides belong to the
 new engine and leave the saved profile intact.
 
+The Windows native renderer can request the highest-performance hardware
+adapter reported by DXGI when a player engine is created. It passes the adapter
+name to libmpv's D3D11 video output. An explicit adapter or a request for the
+software renderer takes precedence. The choice applies at startup and avoids
+recreating the device under a playing video. The shared OpenGL renderer owns
+its context and leaves this control hidden.
+[DXGI adapter ordering](https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/nf-dxgi1_6-idxgifactory6-enumadapterbygpupreference)
+
 The shared playback profile distributes committed ReplayGain options to open
 Settings forms and engines. The worker acknowledges user volume adjustments
 separately from temporary volume restoration. The profile keeps the newest

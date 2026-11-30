@@ -79,6 +79,32 @@ impl Transaction {
 }
 
 #[test]
+fn dedicated_gpu_choice_is_saved_only_when_the_renderer_supports_it() {
+    let transaction = Transaction::new();
+    let form = transaction.window.global::<crate::VideoSettingsState>();
+    assert!(!transaction.profile.read().force_dedicated_gpu);
+    form.set_force_dedicated_gpu(true);
+    transaction.apply();
+    assert!(!transaction.profile.read().force_dedicated_gpu);
+
+    transaction.window.set_force_dedicated_gpu_available(true);
+    transaction.apply();
+    assert!(transaction.profile.read().force_dedicated_gpu);
+    assert!(
+        transaction
+            .player
+            .app
+            .get_status()
+            .contains("restarting Riina")
+    );
+
+    transaction.window.set_force_dedicated_gpu_available(false);
+    form.set_force_dedicated_gpu(false);
+    transaction.apply();
+    assert!(transaction.profile.read().force_dedicated_gpu);
+}
+
+#[test]
 fn temporary_player_font_survives_other_settings_edits_and_never_becomes_the_default() {
     let transaction = Transaction::new();
     let app = &transaction.player.app;

@@ -6,6 +6,7 @@ export global VideoSettingsState {
     in-out property <length> video-scroll-position: 0px;
     in-out property <string> video-threads-text: "0";
     in-out property <int> hardware-decoder-index: 1;
+    in-out property <bool> force-dedicated-gpu: false;
     in-out property <bool> live-text-enabled: false;
     in-out property <bool> load-icc-profile: true;
     in-out property <bool> default-hdr-mode-enabled: true;
@@ -22,6 +23,10 @@ export global VideoSettingsState {
 export component VideoPreferencesPage inherits ScrollView {
     in property <bool> platform-macos;
     in property <bool> live-text-available;
+    in property <bool> force-dedicated-gpu-available;
+    in property <length> decoding-extra-height;
+    in property <length> dedicated-gpu-y;
+    in property <length> live-text-y;
     in property <bool> mica-backdrop-enabled;
     in property <length> color-card-y;
     in property <length> hdr-card-y;
@@ -41,7 +46,7 @@ export component VideoPreferencesPage inherits ScrollView {
         Text { x: 20px; y: 52px; text: @tr("Decoding");
             font-size: 12px; font-weight: 600; color: Theme.settings-video-section-heading; }
         Rectangle {
-            x: 20px; y: 76px; width: parent.width - 40px; height: 282px;
+            x: 20px; y: 76px; width: parent.width - 40px; height: 282px + root.decoding-extra-height;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             Text { x: 16px; y: 10px; text: @tr("Number of threads");
                 font-size: 11px; color: Theme.settings-control-label; }
@@ -71,9 +76,19 @@ export component VideoPreferencesPage inherits ScrollView {
                 selected: VideoSettingsState.hardware-decoder-index == 2;
                 activated => { VideoSettingsState.hardware-decoder-index = 2; root.settings-changed(); }
             }
+            if root.force-dedicated-gpu-available : PreferenceSwitch {
+                x: 16px; y: root.dedicated-gpu-y - parent.y; width: parent.width - 32px; height: 24px;
+                label: @tr("Force dedicated GPU"); checked <=> VideoSettingsState.force-dedicated-gpu;
+                toggled => { root.settings-changed(); }
+            }
+            if root.force-dedicated-gpu-available : Text {
+                x: 16px; y: 296px; width: parent.width - 32px; height: 34px;
+                text: @tr("Use the highest-performance adapter for native video. Restart Riina to apply.");
+                font-size: 9px; color: Theme.settings-section-heading; wrap: word-wrap;
+            }
         }
         if root.live-text-available : Rectangle {
-            x: 20px; y: 378px; width: parent.width - 40px; height: 88px;
+            x: 20px; y: root.live-text-y; width: parent.width - 40px; height: 88px;
             Text { x: 8px; y: 0px; text: @tr("Live Text");
                 font-size: 12px; font-weight: 600; color: Theme.settings-video-section-heading; }
             Rectangle { x: 0px; y: 24px; width: parent.width; height: 64px;

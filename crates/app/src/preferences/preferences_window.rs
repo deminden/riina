@@ -112,10 +112,16 @@ pub(crate) fn connect(
                 .ok()
                 .flatten()
                 .unwrap_or_else(|| model.snapshot());
-            model.adopt_committed(|prefs| prefs.subtitle_font.clone_from(&saved.subtitle_font));
+            model.adopt_committed(|prefs| {
+                prefs.subtitle_font.clone_from(&saved.subtitle_font);
+                prefs.force_dedicated_gpu = saved.force_dedicated_gpu;
+            });
             window
                 .global::<crate::SubtitleSettingsState>()
                 .set_subtitle_font(saved.subtitle_font.into());
+            window
+                .global::<crate::VideoSettingsState>()
+                .set_force_dedicated_gpu(saved.force_dedicated_gpu);
             let stored_audio = saved.audio;
             let available_devices = latest_playback
                 .lock()

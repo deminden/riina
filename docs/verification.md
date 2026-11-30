@@ -8157,3 +8157,23 @@ tagged AVI next in the queue. The main playlist kept its filename. Music Mode
 showed the second video's title and artist while the first stayed paused.
 Both sessions reused existing engines and closed normally. Native macOS and
 matched playlist pixels remain open.
+
+### Native video adapter preference (2026-11-30)
+
+Video Settings exposes **Force dedicated GPU** for native Windows playback.
+It saves an off-by-default profile preference. When the renderer starts with
+the setting enabled, it uses DXGI's performance order and requests a hardware
+adapter by name. Explicit adapter and software rendering options take
+priority. Settings changes apply at renderer creation.
+
+The Windows workspace gate and all 88 native playback tests passed. A private
+Windows test changed the setting through the Video page and confirmed that
+the current paused video kept its original renderer. After restart, libmpv
+reported the explicit adapter name and D3D11 opened the GeForce RTX 4070 Ti.
+An explicit empty adapter option restored default selection. All three test
+processes closed normally using the existing engine. This machine exposed
+one hardware adapter, so switching between two physical adapters remains
+unverified. The Linux application build and a live X11 test passed. The
+shared OpenGL Video page kept the setting hidden with the profile flag set,
+and the same paused video stayed active. The test player closed normally.
+Intel macOS remains open.

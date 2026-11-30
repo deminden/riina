@@ -1341,6 +1341,12 @@ msgstr "По умолчанию: 0 (авто)"
 msgid "Hardware decoder"
 msgstr "Аппаратный декодер"
 
+msgid "Force dedicated GPU"
+msgstr "Использовать дискретный GPU"
+
+msgid "Use the highest-performance adapter for native video. Restart Riina to apply."
+msgstr "Использовать самый производительный адаптер для вывода видео. Перезапустите Riina, чтобы применить настройку."
+
 msgid "Show a text-selection overlay when video is paused."
 msgstr "Позволяет выделять текст в видео на паузе."
 

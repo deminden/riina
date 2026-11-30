@@ -78,6 +78,9 @@ pub(crate) fn install_profile_controls(
     window.set_load_icc_profile(baseline.load_icc_profile);
     window.set_default_hdr_mode_enabled(baseline.hdr_enabled);
     window.set_hardware_decoder_index(crate::codec_preferences::index(baseline.hardware_decoder));
+    window
+        .global::<crate::VideoSettingsState>()
+        .set_force_dedicated_gpu(baseline.force_dedicated_gpu);
     window.set_video_threads_text(baseline.video_threads.to_string().into());
     window.set_volume_boost(baseline.volume_boost);
     baseline.controls.write_window(window);

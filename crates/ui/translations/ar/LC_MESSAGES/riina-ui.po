@@ -1344,6 +1344,12 @@ msgstr "الافتراضي: 0 (تلقائي)"
 msgid "Hardware decoder"
 msgstr "وحدة فك الترميز العتادية"
 
+msgid "Force dedicated GPU"
+msgstr "فرض استخدام معالج الرسومات المخصص"
+
+msgid "Use the highest-performance adapter for native video. Restart Riina to apply."
+msgstr "استخدم محول الرسومات الأعلى أداءً لعرض الفيديو الأصلي. أعد تشغيل Riina لتطبيق الإعداد."
+
 msgid "Show a text-selection overlay when video is paused."
 msgstr "إظهار طبقة لتحديد النص عند إيقاف الفيديو مؤقتًا."
 

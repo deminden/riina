@@ -561,8 +561,11 @@ pub(super) fn prepare(
     recent
         .activity
         .bind_history(&startup.application.history, &history.state);
-    let engine_options =
+    let mut engine_options =
         options_for_session(app, &prefs, &prefs_path, startup.launch_options.to_vec())?;
+    if native.is_some() && prefs.force_dedicated_gpu {
+        platform::video_adapter::prefer_high_performance(&mut engine_options);
+    }
     let projection = initial_projection::install_session(app, &prefs, &prefs_path, native);
     if let Some(welcome) = welcome {
         welcome.set_app_version(env!("CARGO_PKG_VERSION").into());
