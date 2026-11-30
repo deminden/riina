@@ -3131,3 +3131,9 @@ msgstr "يفتح الوثائق في المتصفح"
 
 msgid "Could not open help"
 msgstr "تعذر فتح المساعدة"
+
+msgid "More interface settings"
+msgstr "المزيد من إعدادات الواجهة"
+
+msgid "You can change more interface options in the player's Layout sidebar."
+msgstr "يمكنك تغيير المزيد من خيارات الواجهة في لوحة «التخطيط» الجانبية في المشغّل."

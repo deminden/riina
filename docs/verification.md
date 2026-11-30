@@ -9570,3 +9570,34 @@ Closing Settings preserved paused playback. The exact player closed normally.
 The Windows workspace gate, standalone visual suite, and locked Windows and
 Linux builds passed. Linux and Apple Silicon passed strict Clippy. Native
 macOS browser dispatch remains open.
+
+### Interface Settings guidance (2026-11-30)
+
+The pinned Interface page places an information button beside its fixed
+heading. Its popover directs users to the player's Layout sidebar. Riina
+keeps that guidance in its Settings window and includes Russian and Arabic
+translations. The header and button stay fixed when the page scrolls.
+[Pinned Interface page](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SettingsPageUI.swift#L36-L38) [Pinned popover behavior](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SettingsWindow.swift#L876-L906)
+
+At the minimum Settings size, the widget test expands Appearance and lands
+on the Accessibility section below the fixed header. It checks pointer,
+keyboard and accessibility activation, Escape and focus restoration, and
+dismissal on page change or Settings close. The Windows software-rendered
+comparison changed 241 pixels on the Interface page for the information
+button and the scrollbar. The other Settings and player images matched.
+
+An isolated Linux Wayland session opened the popover through AT-SPI and
+exposed the guidance text. Escape, Enter, a click beside the popover and
+switching Settings pages all behaved as expected. The preferences file
+and paused media stayed the same, and the original player exited normally.
+
+On a private Windows desktop at 300% scaling, the button kept its bounds
+after a jump to Accessibility. Pointer and UI Automation actions exposed
+the same guidance. Escape returned focus so Enter could reopen it, and
+clicking beside the popover dismissed it. Closing and reopening Settings
+left it dismissed. The same media remained paused, and the player exited
+normally.
+
+The Windows source gate, standalone visual suite and locked application
+builds on Windows and Linux passed. Linux and Apple Silicon passed strict
+Clippy. Native macOS interaction and matched visuals remain open.

@@ -10,6 +10,7 @@ export { NetworkSettingsState } from "preferences-network.slint";
 import { SubtitleSettingsState, SubtitlesPreferencesPage } from "preferences-subtitles.slint";
 export { SubtitleSettingsState } from "preferences-subtitles.slint";
 import { InterfacePreferencesPage } from "preferences-interface.slint";
+import { InterfacePreferencesHeader } from "preferences-interface-header.slint";
 import { GeneralSettingsState, GeneralPreferencesPage } from "preferences-general.slint";
 export { GeneralSettingsState } from "preferences-general.slint";
 import { AdvancedSettingsState, AdvancedPreferencesPage } from "preferences-advanced.slint";
@@ -118,7 +119,8 @@ export component PreferencesWindow inherits Window {
     in-out property <string> initial-window-y-offset-text: "20";
     in-out property <int> initial-window-y-unit-index: 0;
     // Expanded source rows move every following SettingsList and its scroll target.
-    out property <length> interface-appearance-card-y: 81px;
+    private property <length> interface-header-height: 44px;
+    out property <length> interface-appearance-card-y: 37px;
     out property <length> liquid-glass-detail-height: liquid-glass-expanded ? 96px : 0px;
     out property <length> interface-appearance-card-height: 122px + liquid-glass-detail-height;
     out property <length> interface-window-title-y: interface-appearance-card-y + interface-appearance-card-height + 17px;
@@ -139,7 +141,8 @@ export component PreferencesWindow inherits Window {
     out property <length> interface-pip-y: interface-thumbnail-y + 236px;
     out property <length> interface-pip-card-height: 148px;
     out property <length> interface-accessibility-y: interface-pip-y + interface-pip-card-height + 44px;
-    out property <length> interface-content-height: interface-accessibility-y + root.height - 13px;
+    out property <length> interface-content-height: interface-accessibility-y + root.height
+        - root.interface-header-height - 13px;
     out property <length> interface-window-target: 0px - (interface-window-title-y - 13px);
     out property <length> interface-osc-target: 0px - (interface-osc-y - 13px);
     out property <length> interface-osd-target: 0px - (interface-osd-y - 13px);
@@ -353,7 +356,8 @@ export component PreferencesWindow inherits Window {
     public function refresh-utility-sizes-if-selected() {
         if root.selected-pane == 10 { root.utilities-refresh-sizes(); }
     }
-    public function dismiss-utility-dialogs() {
+    public function dismiss-settings-overlays() {
+        interface-header.dismiss();
         utility-dialog.dismiss();
         UtilitySettingsState.utilities-default-app-sheet-open = false;
     }
@@ -387,6 +391,7 @@ export component PreferencesWindow inherits Window {
     callback plugin-settings-pane-left();
 
     changed selected-pane => {
+        if root.selected-pane != 1 { interface-header.dismiss(); }
         root.refresh-utility-sizes-if-selected();
         if root.selected-pane != 8 { AdvancedSettingsState.focused-option-key = -1; }
         if root.selected-pane != 9 {
@@ -450,8 +455,14 @@ export component PreferencesWindow inherits Window {
         choose-folder => { root.choose-folder(); }
     }
 
+    interface-header := InterfacePreferencesHeader {
+        x: 200px; y: 0; width: parent.width - 200px; height: root.interface-header-height;
+        visible: root.selected-pane == 1;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+    }
     if root.selected-pane == 1 : InterfacePreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: 200px; y: root.interface-header-height; width: parent.width - 200px;
+        height: parent.height - self.y;
         interface-content-height: root.interface-content-height;
         interface-scroll-position <=> root.interface-scroll-position;
         interface-appearance-threshold: root.interface-appearance-threshold;

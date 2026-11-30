@@ -29,6 +29,61 @@ fn select(settings: &PreferencesWindow, label: &str) -> Result<(), Box<dyn Error
     Ok(())
 }
 
+fn press_key(settings: &PreferencesWindow, key: Key) {
+    let text: slint::SharedString = key.into();
+    settings
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    settings
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text });
+    super::flush();
+}
+
+#[test]
+fn interface_help_stays_anchored_and_dismisses_transiently() -> Result<(), Box<dyn Error>> {
+    const LABEL: &str = "More interface settings";
+    i_slint_backend_testing::init_no_event_loop();
+    let settings = PreferencesWindow::new()?;
+    settings.set_disable_animations(true);
+    settings.window().set_size(LogicalSize::new(600.0, 480.0));
+    settings.show()?;
+    super::flush();
+
+    select(&settings, "Interface")?;
+    let info = button(&settings, LABEL)?;
+    let before_scroll = info.absolute_position();
+    settings.set_liquid_glass_expanded(true);
+    select(&settings, "Accessibility")?;
+    let scroll = settings.get_interface_scroll_position();
+    assert_eq!(scroll, settings.get_interface_accessibility_target());
+    assert_eq!(settings.get_selected_interface_section(), 6);
+    assert_eq!(info.absolute_position(), before_scroll);
+    let animations = button(&settings, "Help with Disable animations")?;
+    let visible_y = animations.absolute_position().y;
+    assert!(visible_y >= before_scroll.y + info.size().height);
+    assert!(visible_y + animations.size().height <= 480.0);
+
+    info.mock_single_click(PointerEventButton::Left);
+    super::flush();
+    assert_eq!(info.accessible_expanded(), Some(true));
+    press_key(&settings, Key::Escape);
+    assert_eq!(info.accessible_expanded(), Some(false));
+    press_key(&settings, Key::Return);
+    assert_eq!(info.accessible_expanded(), Some(true));
+    assert_eq!(settings.get_interface_scroll_position(), scroll);
+
+    select(&settings, "Audio")?;
+    select(&settings, "Interface")?;
+    assert_eq!(info.accessible_expanded(), Some(false));
+    select(&settings, LABEL)?;
+    assert_eq!(info.accessible_expanded(), Some(true));
+    settings.invoke_dismiss_settings_overlays();
+    assert_eq!(info.accessible_expanded(), Some(false));
+    settings.hide()?;
+    Ok(())
+}
+
 #[test]
 fn settings_help_dispatches_the_visible_topic_without_changing_preferences()
 -> Result<(), Box<dyn Error>> {
@@ -130,16 +185,7 @@ fn utility_actions_dispatch_once_after_confirmation() -> Result<(), Box<dyn Erro
     super::flush();
     select(&settings, "Utilities")?;
 
-    let key = |key: Key| {
-        let text: slint::SharedString = key.into();
-        settings
-            .window()
-            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-        settings
-            .window()
-            .dispatch_event(WindowEvent::KeyReleased { text });
-        super::flush();
-    };
+    let key = |key| press_key(&settings, key);
 
     select(&settings, "Clear Saved Playback Progress")?;
     key(Key::Escape);
@@ -171,7 +217,7 @@ fn utility_actions_dispatch_once_after_confirmation() -> Result<(), Box<dyn Erro
         }
     }
     select(&settings, "Clear Playback History")?;
-    settings.invoke_dismiss_utility_dialogs();
+    settings.invoke_dismiss_settings_overlays();
     key(Key::Tab);
     key(Key::Return);
     assert_eq!(received.get().1, 4);

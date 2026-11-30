@@ -503,7 +503,9 @@ Implementation does not imply every state or platform is verified.
   history and thumbnails. Cache sizes refresh when the page opens or data is cleared.
 - **Settings help:** Interface, Video, Audio, Subtitles, Network, Key Bindings
   and Advanced provide browser help for their settings. The help controls
-  can be activated by pointer, keyboard, and accessibility actions.
+  can be activated by pointer, keyboard, and accessibility actions. The
+  Interface header also stays visible while scrolling and opens in-app
+  guidance about the player's Layout sidebar.
 - **Russian and Arabic labels** are bundled for Welcome, Open URL, Playback
   History, Log Viewer, About, the audio and video filter windows, and the
   top-level player menu families. The application and idle macOS menus use

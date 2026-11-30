@@ -1,0 +1,114 @@
+import { Theme } from "theme.slint";
+
+export component InterfacePreferencesHeader inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    background: Theme.settings-content-surface(root.mica-backdrop-enabled);
+
+    public function dismiss() {
+        info.close();
+    }
+
+    Text {
+        x: 28px;
+        y: 16px;
+        text: @tr("Interface");
+        font-size: Theme.settings-page-title-size;
+        font-weight: 600;
+        color: Theme.settings-page-heading;
+    }
+
+    trigger := FocusScope {
+        x: parent.width - self.width - 20px;
+        y: 8px;
+        width: 30px;
+        height: 30px;
+        enabled: root.visible;
+        accessible-role: button;
+        accessible-label: @tr("More interface settings");
+        accessible-expanded: info.is-open;
+
+        function open-info() {
+            if !info.is-open {
+                self.focus();
+                info.show();
+            }
+        }
+
+        accessible-action-default => { self.open-info(); }
+        key-pressed(event) => {
+            if event.text != Key.Return && event.text != " " { return reject; }
+            if !event.repeat { self.open-info(); }
+            return accept;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: 6px;
+            border-width: trigger.has-focus ? 2px : 0px;
+            border-color: Theme.settings-accent;
+            background: touch.pressed || info.is-open ? Theme.settings-action-surface(true, true)
+                : touch.has-hover ? Theme.settings-nav-hover : transparent;
+
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 16px;
+                height: 16px;
+                border-radius: self.width / 2;
+                border-width: 1px;
+                border-color: Theme.settings-page-heading;
+
+                Text {
+                    text: "i";
+                    font-size: 11px;
+                    font-weight: 600;
+                    color: Theme.settings-page-heading;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        touch := TouchArea {
+            enabled: trigger.enabled;
+            clicked => { trigger.open-info(); }
+        }
+    }
+
+    info := PopupWindow {
+        width: min(300px, root.width - 40px);
+        x: root.width - self.width - 20px;
+        y: trigger.y + trigger.height;
+        height: message.preferred-height + 32px;
+        close-policy: close-on-click-outside;
+
+        Rectangle {
+            background: Theme.settings-modal-surface;
+            border-color: Theme.settings-card-border;
+            border-width: 1px;
+            border-radius: 8px;
+        }
+
+        message := Text {
+            x: 16px;
+            y: 16px;
+            width: parent.width - 32px;
+            text: @tr("You can change more interface options in the player's Layout sidebar.");
+            wrap: word-wrap;
+            font-size: 13px;
+            color: Theme.settings-page-heading;
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+
+        focus := FocusScope {
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if event.text != Key.Escape { return reject; }
+                info.close();
+                return accept;
+            }
+        }
+    }
+}

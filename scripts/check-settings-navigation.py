@@ -304,12 +304,7 @@ def main():
     ]:
         assert f"root.{prop}" in SOURCE, f"Expanded geometry must reflow through {prop}"
     assert (
-        "interface-content-height: interface-accessibility-y + root.height - 13px;" in SOURCE
-        and "interface-accessibility-target: 0px - (interface-accessibility-y - 13px);" in SOURCE
-    ), "Expanded Interface layout must leave enough scroll range to reach Accessibility"
-    assert (
-        "interface-appearance-card-y: 81px;" in SOURCE
-        and "interface-appearance-card-height: 122px + liquid-glass-detail-height;" in SOURCE
+        "interface-appearance-card-height: 122px + liquid-glass-detail-height;" in SOURCE
         and "liquid-glass-detail-height: liquid-glass-expanded ? 96px : 0px;" in SOURCE
         and 'label: MediaSettingsText.material-caption(root.surface-material-title)' in INTERFACE_SOURCE
         and '"Liquid Glass"' in (ROOT / "crates/app/src/platform/mod.rs").read_text(encoding="utf-8")

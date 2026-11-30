@@ -3125,3 +3125,9 @@ msgstr "Открывает документацию в браузере"
 
 msgid "Could not open help"
 msgstr "Не удалось открыть справку"
+
+msgid "More interface settings"
+msgstr "Дополнительные настройки интерфейса"
+
+msgid "You can change more interface options in the player's Layout sidebar."
+msgstr "Другие настройки интерфейса доступны в разделе «Компоновка» на боковой панели плеера."
