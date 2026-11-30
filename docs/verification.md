@@ -9601,3 +9601,11 @@ normally.
 The Windows source gate, standalone visual suite and locked application
 builds on Windows and Linux passed. Linux and Apple Silicon passed strict
 Clippy. Native macOS interaction and matched visuals remain open.
+
+### Native playlist sort observation (2026-11-30)
+
+The large-playlist test could select an intermediate snapshot while
+libmpv was applying a paced sort. It now waits until every native entry
+ID is in the expected order and playback time has advanced, then checks
+the playing entry, generation and phase. All 95 native tests passed with
+the existing pinned engine.

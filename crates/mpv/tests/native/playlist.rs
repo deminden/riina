@@ -185,17 +185,15 @@ fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
         .read_mpv_property("playlist", riina_mpv::MpvPropertyFormat::Node, deadline())
         .unwrap_err();
     assert!(error.to_string().contains("plugin event limit"));
+    // Playback updates can carry intermediate snapshots while a paced sort runs.
     let continued = harness.wait(|state| {
-        state.playlist.first().map(|entry| entry.id) == expected.last().copied()
-            && state.position.is_some_and(|position| position > start)
+        state.position.is_some_and(|position| position > start)
+            && state
+                .playlist
+                .iter()
+                .map(|entry| &entry.id)
+                .eq(expected.iter().rev())
     });
-    assert!(
-        continued
-            .playlist
-            .iter()
-            .map(|entry| &entry.id)
-            .eq(expected.iter().rev())
-    );
     assert_eq!(
         continued.active_playlist_entry,
         opened.active_playlist_entry
