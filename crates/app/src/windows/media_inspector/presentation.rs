@@ -3,6 +3,7 @@ use super::{properties, track};
 use crate::{platform, ui_models::set_rows_if_changed};
 use riina_core::{Playback, Track, time_label};
 use riina_ui::{InspectorField, InspectorTab, MediaInspectorWindow};
+use slint::Model;
 
 fn field(label: &str, value: Option<String>, missing: &str) -> InspectorField {
     InspectorField {
@@ -97,9 +98,7 @@ pub(super) fn render(
                 .iter()
                 .map(|key| field(key, get(key), "Unavailable"))
                 .collect();
-            set_rows_if_changed(&window.get_watches(), rows, |model| {
-                window.set_watches(model)
-            });
+            update_watch_rows(window, rows);
         }
         InspectorTab::General => {
             let mut rows = vec![field(
@@ -138,6 +137,25 @@ pub(super) fn render(
     }
 }
 
+fn update_watch_rows(window: &MediaInspectorWindow, rows: Vec<InspectorField>) {
+    let current = window.get_watches();
+    if current.row_count() == rows.len()
+        && current
+            .iter()
+            .zip(&rows)
+            .all(|(old, new)| old.label == new.label)
+    {
+        // Keep each input alive while its sibling values refresh.
+        for (index, (old, new)) in current.iter().zip(rows).enumerate() {
+            if old != new {
+                current.set_row_data(index, new);
+            }
+        }
+    } else {
+        window.set_watches(slint::ModelRc::new(slint::VecModel::from(rows)));
+    }
+}
+
 fn format_bytes(value: &str) -> String {
     let Ok(bytes) = value.parse::<u64>() else {
         return value.into();
@@ -169,5 +187,32 @@ fn numeric_suffix(value: &str, unit: &str) -> String {
         format!("{value} {unit}")
     } else {
         value.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn inspector_watch_value_refresh_keeps_the_rows_in_place() -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MediaInspectorWindow::new()?;
+        window.set_selected_tab(InspectorTab::Status);
+        let watches = ["pause".to_owned(), "time-pos".to_owned()];
+        let mut values = properties::Values::from([
+            ("pause".into(), Some("no".into())),
+            ("time-pos".into(), Some("1.1".into())),
+        ]);
+        let playback = Playback::default();
+        render(&window, &playback, None, &watches, &values);
+        let rows = window.get_watches();
+        window.set_selected_watch(0);
+        values.insert("time-pos".into(), Some("2.1".into()));
+        render(&window, &playback, None, &watches, &values);
+        assert_eq!(rows.row_data(0).unwrap().value, "no");
+        assert_eq!(rows.row_data(1).unwrap().value, "2.1");
+        assert_eq!(window.get_selected_watch(), 0);
+        Ok(())
     }
 }

@@ -2367,6 +2367,15 @@ msgstr "مفاتيح الوسائط في النظام"
 msgid "Value"
 msgstr "القيمة"
 
+msgid "Name"
+msgstr "الاسم"
+
+msgid "Watched Properties"
+msgstr "الخصائص المُراقبة"
+
+msgid "{} value"
+msgstr "قيمة {}"
+
 msgid "You can install a new plugin from GitHub or a local .iinaplgz package. Plugins installed from GitHub can be updated automatically."
 msgstr "يمكنك تثبيت إضافة من GitHub أو من حزمة .iinaplgz محلية. يمكن تحديث إضافات GitHub تلقائيًا."
 

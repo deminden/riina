@@ -2364,6 +2364,15 @@ msgstr "Системные медиаклавиши"
 msgid "Value"
 msgstr "Значение"
 
+msgid "Name"
+msgstr "Имя"
+
+msgid "Watched Properties"
+msgstr "Отслеживаемые свойства"
+
+msgid "{} value"
+msgstr "Значение {}"
+
 msgid "You can install a new plugin from GitHub or a local .iinaplgz package. Plugins installed from GitHub can be updated automatically."
 msgstr "Дополнения можно устанавливать с GitHub или из файла .iinaplgz. Установленные с GitHub дополнения могут обновляться автоматически."
 

@@ -1272,7 +1272,9 @@ platform adapter. Its shared window follows the newest live player and uses
 cached playback and track observations plus read-only libmpv requests. Only a
 visible Inspector starts a sample, with one request in flight. Changing the
 player, media generation or active tab invalidates the request before it can
-update the view. The profile's watch list uses the preference store's locked
+update the view. When the watch names and order stay the same, the sampler
+updates values in place so a different readout can refresh during text
+selection. The profile's watch list uses the preference store's locked
 read and update path.
 
 ## Platform boundary

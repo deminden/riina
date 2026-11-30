@@ -234,7 +234,12 @@ impl ApplicationInspector {
 
     fn reload_watches(&self, window: &MediaInspectorWindow, path: &Path) {
         match watch::load(path) {
-            Ok(watches) => self.set_watches(window, watches),
+            Ok(watches) => {
+                if *self.watches.borrow() != watches {
+                    window.set_selected_watch(-1);
+                }
+                self.set_watches(window, watches);
+            }
             Err(error) => window.set_message(error.into()),
         }
     }

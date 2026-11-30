@@ -1,14 +1,8 @@
 import { Theme } from "theme.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
-
-export struct InspectorField {
-    label: string,
-    value: string,
-    web-link: bool,
-    available: bool,
-    heading: bool,
-}
+import { InspectorField, InspectorWatchTable } from "inspector-watch-table.slint";
+export { InspectorField } from "inspector-watch-table.slint";
 
 export enum InspectorTab { general, tracks, file, status }
 
@@ -116,49 +110,14 @@ export component MediaInspectorWindow inherits Window {
         if root.selected-tab == InspectorTab.status : VerticalLayout {
             spacing: 6px;
             Text {
-                text: "Watched Properties";
+                text: @tr("Watched Properties");
                 color: Theme.auxiliary-light-content-text;
                 font-weight: 600;
             }
-            ScrollView {
-                height: 110px;
-                content-width: self.visible-width;
-                content-height: watch-rows.preferred-height;
-                horizontal-scrollbar-policy: always-off;
-                watch-rows := VerticalLayout {
-                    width: parent.width;
-                    height: self.preferred-height;
-                    for watch[index] in root.watches : Rectangle {
-                        height: 25px;
-                        background: root.selected-watch == index
-                            ? Theme.auxiliary-light-row-selection : Theme.auxiliary-light-list-surface;
-                        accessible-role: list-item;
-                        accessible-label: watch.label + " " + watch.value;
-                        accessible-checked: root.selected-watch == index;
-                        accessible-action-default => { root.selected-watch = index; }
-                        TouchArea { clicked => { root.selected-watch = index; } }
-                        HorizontalLayout {
-                            spacing: 8px;
-                            Text {
-                                width: 152px;
-                                text: watch.label;
-                                overflow: elide;
-                                color: watch.available ? Theme.auxiliary-light-content-text : Theme.auxiliary-light-secondary-text;
-                                vertical-alignment: center;
-                            }
-                            if watch.web-link : Button {
-                                text: watch.value;
-                                clicked => { root.open-link(watch.value); }
-                            }
-                            if !watch.web-link : Text {
-                                text: watch.value;
-                                overflow: elide;
-                                color: Theme.auxiliary-light-content-text;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                }
+            InspectorWatchTable {
+                watches: root.watches;
+                selected-watch <=> root.selected-watch;
+                open-link(url) => { root.open-link(url); }
             }
             HorizontalLayout {
                 height: 27px;

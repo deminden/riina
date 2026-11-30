@@ -8177,3 +8177,17 @@ unverified. The Linux application build and a live X11 test passed. The
 shared OpenGL Video page kept the setting hidden with the profile flag set,
 and the same paused video stayed active. The test player closed normally.
 Intel macOS remains open.
+
+### Inspector watched property readouts (2026-11-30)
+
+The Windows workspace gate passed, including the player and Settings pixel
+tests and a regression test that keeps the watch model and current row
+selection when another value updates. The full Linux application build passed.
+
+In a private Windows session, the Inspector exposed the `pause` value through
+UI Automation. After the value was selected with Ctrl+A, it stayed selected
+when a seek changed `time-pos` in the next row. In a private Linux X11 session,
+Ctrl+C copied `yes` after the same sibling update. End selected the last watch
+from the list, and Remove persisted just the first watch. Both sessions played
+the isolated AVI with existing libmpv builds and closed normally. Native macOS
+and matched Inspector pixels remain open.

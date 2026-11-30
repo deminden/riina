@@ -413,6 +413,8 @@ Implementation does not imply every state or platform is verified.
 - **Inspector** opens from the Window menu and shows the focused player's
   general media details, tracks, file metadata and playback status. Watched
   mpv properties are saved in the profile and update while the window is visible.
+  Available watch values support text selection and copy. Arrow keys, Home
+  and End move the selected watch when the list has focus.
 - **Audio and Video Filters:** each editor follows the last active player and
   retains saved presets when playback closes. The macOS Audio and Video menus
   can open the editors before playback. Preset changes are shared across
