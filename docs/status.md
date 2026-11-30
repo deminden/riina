@@ -687,6 +687,11 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   the current frame during ongoing playback and automatic advances.
   Fullscreen and Music Mode can apply the latest dimensions when the player
   returns to its normal frame.
+- **Relocking the window aspect:** the Video menu and Layout controls reshape
+  the current player around the displayed video while retaining its area when
+  display and minimum-size bounds allow. Relocking uses the current window
+  size regardless of the opening preset. Fullscreen and Music Mode keep
+  their own frames until the main player is restored.
 - **Thumbnail extraction:** the isolated decoder can sample its retained final
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,

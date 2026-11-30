@@ -11,7 +11,7 @@ use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{
         InitialGeometry, ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeOption,
-        ResizeTiming, ScreenRect, initial_content_size, initial_placement, manual_size_target,
+        ScreenRect, initial_content_size, initial_placement, manual_size_target,
     },
 };
 use riina_ui::PlayerMenuActions;
@@ -26,6 +26,7 @@ use std::{cell::Cell, rc::Rc, time::Duration};
 pub(crate) enum MediaResize {
     Open,
     Reconfigure,
+    Layout,
 }
 
 #[derive(Default)]
@@ -54,16 +55,28 @@ impl MediaGeometry {
         self.0.resize.set(None);
     }
 
-    pub(crate) fn request_resize(&self, resize: MediaResize) {
-        // A second display size can arrive before the first window request
-        // runs. Retain the opening policy while sizing to the latest video.
-        if self.0.resize.get() != Some(MediaResize::Open) {
-            self.0.resize.set(Some(resize));
+    pub(crate) fn request_video_resize(&self, app: &PlayerWindow, resize: MediaResize) -> bool {
+        if resize == MediaResize::Reconfigure && aspect_unlocked(app) {
+            // Relocking must reshape the current frame. The main player does
+            // not owe a natural-size change observed while it was unlocked.
+            if self.0.resize.get() != Some(MediaResize::Open) {
+                self.cancel_resize();
+            }
+            mark_window_size_adjusted(app);
+            return false;
         }
+        self.request_resize(resize);
+        true
     }
 
-    fn resize_pending(&self) -> bool {
-        self.0.resize.get().is_some()
+    fn request_resize(&self, resize: MediaResize) {
+        // Opening and video reconfiguration determine the frame that a layout
+        // change would reshape. Keep those requests when changes coalesce.
+        match (self.0.resize.get(), resize) {
+            (Some(MediaResize::Open), _)
+            | (Some(MediaResize::Reconfigure), MediaResize::Layout) => {}
+            _ => self.0.resize.set(Some(resize)),
+        }
     }
 
     fn take_resize(&self) -> Option<MediaResize> {
@@ -85,17 +98,11 @@ pub(crate) fn connect_with_target(
         app,
         target.clone(),
         previous_size.clone(),
-        initial_geometry_applied.clone(),
-        source.clone(),
-    );
-    register_window_level(app, &target);
-    register_aspect_resize(
-        app,
-        target.clone(),
-        previous_size.clone(),
         initial_geometry_applied,
         source.clone(),
     );
+    register_window_level(app, &target);
+    register_layout_resize(app, source.clone());
     register_fit_to_video(app, target.clone(), previous_size.clone());
     register_resize_command(app, target.clone(), previous_size.clone());
     register_profile_window_scale(app, target.clone(), previous_size.clone());
@@ -153,18 +160,19 @@ fn register_media_resize(
                 let manually_opened = resize == MediaResize::Open
                     && generation != resize_generation.replace(generation);
                 let initial = !initial_state.get();
-                if !initial
+                if (!initial || resize == MediaResize::Layout)
                     && !manually_opened
-                    && app
-                        .global::<riina_ui::PlayerLayoutState>()
-                        .get_unlock_window_aspect_ratio()
+                    && aspect_unlocked(&app)
                 {
                     mark_window_size_adjusted(&app);
                     return;
                 }
                 let reconfigured = resize == MediaResize::Reconfigure && !initial;
-                let natural =
-                    initial || reconfigured || settings.timing.applies_to(manually_opened);
+                let natural = match resize {
+                    MediaResize::Open => initial || settings.timing.applies_to(manually_opened),
+                    MediaResize::Reconfigure => true,
+                    MediaResize::Layout => false,
+                };
                 let option = if reconfigured {
                     ResizeOption::VideoSize10
                 } else {
@@ -207,7 +215,7 @@ fn register_media_resize(
                     let Some(size) = size else {
                         return;
                     };
-                    if initial || natural && option == ResizeOption::FitScreen {
+                    if natural && (initial || option == ResizeOption::FitScreen) {
                         let geometry = if initial {
                             settings.initial_geometry
                         } else {
@@ -318,102 +326,24 @@ fn register_window_level(app: &PlayerWindow, target: &WindowTarget) {
     apply_window_level(app, target);
 }
 
-fn register_aspect_resize(
-    app: &PlayerWindow,
-    action_target: WindowTarget,
-    aspect_resize_state: Rc<Cell<PixelSize>>,
-    aspect_initial_state: Rc<Cell<bool>>,
-    media_geometry: MediaGeometry,
-) {
-    let aspect_pending = Rc::new(Cell::new(false));
-    let aspect_source = Rc::new(Cell::new(None::<Option<u64>>));
-    let aspect_request_generation = Rc::new(Cell::new(app.get_media_request_generation()));
-    let aspect_resize_allowed = Rc::new(Cell::new(true));
-    app.on_window_aspect_changed({
-        let weak = app.as_weak();
-        move |display_aspect_changed| {
-            let Some(app) = weak.upgrade() else { return };
-            let action_target = action_target.clone();
-            let aspect_resize_state = aspect_resize_state.clone();
-            let aspect_source = aspect_source.clone();
-            let media_resize_pending = media_geometry.resize_pending();
-            let media_geometry = media_geometry.clone();
-            let aspect_request_generation = aspect_request_generation.clone();
-            let aspect_resize_allowed = aspect_resize_allowed.clone();
-            let aspect_initial_state = aspect_initial_state.clone();
-            defer_window_update(&app, &aspect_pending, move |app| {
-                if app
-                    .global::<riina_ui::PlayerMusicModeState>()
-                    .get_music_mode()
-                {
-                    aspect_source.set(None);
-                    return;
-                }
-                let aspect = f64::from(app.get_video_display_aspect_ratio());
-                if !app.get_loaded() || !aspect.is_finite() || aspect <= 0.0 {
-                    // A loading reset must not claim the new generation. Its first
-                    // usable aspect belongs to the media resize, which can still be
-                    // waiting for an asynchronous native configure event.
-                    return;
-                }
-                with_target_window(&action_target, &app, |window| {
-                    let current = pixel_size(window.size());
-                    aspect_resize_state.set(current);
-                    let source = media_geometry.generation();
-                    if aspect_source.get() != Some(source) {
-                        let timing = match crate::window_resize_preferences::from_player(&app) {
-                            Ok(settings) => settings.timing,
-                            Err(error) => {
-                                app.set_status(error.into());
-                                return;
-                            }
-                        };
-                        let generation = app.get_media_request_generation();
-                        let manually_opened = generation != aspect_request_generation.get();
-                        aspect_request_generation.set(generation);
-                        let initial = !aspect_initial_state.get();
-                        let resize_allowed = media_resize_applies(
-                            initial,
-                            timing,
-                            manually_opened,
-                            app.global::<riina_ui::PlayerMusicModeState>()
-                                .get_music_mode(),
-                        );
-                        aspect_resize_allowed.set(resize_allowed);
-                        aspect_source.set(Some(source));
-                        return;
-                    }
-                    // A display aspect with measured video dimensions already
-                    // has a media resize owner. Its native configure can still
-                    // be in flight when Slint delivers the aspect change.
-                    if (display_aspect_changed && app.get_video_window_width() > 0.0)
-                        || media_resize_pending
-                        || media_geometry.resize_pending()
-                        || !aspect_lock_enabled(&app)
-                        || !aspect_resize_allowed.get()
-                    {
-                        return;
-                    }
-                    let Some((maximum, can_resize)) = window_limits(&app, window) else {
-                        return;
-                    };
-                    if !can_resize {
-                        return;
-                    }
-                    let Some(target) = policy::constrain_resize(current, current, aspect, maximum)
-                    else {
-                        return;
-                    };
-                    let Some(target) =
-                        policy::bounded_size(target, aspect, minimum_content_size(window), maximum)
-                    else {
-                        return;
-                    };
-                    resize_centered(window, current, target, None);
-                    aspect_resize_state.set(target);
-                });
-            });
+fn register_layout_resize(app: &PlayerWindow, geometry: MediaGeometry) {
+    let weak = app.as_weak();
+    app.on_reshape_window_for_layout(move || {
+        let Some(app) = weak.upgrade() else { return };
+        if !app.get_loaded()
+            || app.get_video_window_width() <= 0.0
+            || app.get_video_window_height() <= 0.0
+            || aspect_unlocked(&app)
+        {
+            return;
         }
+        let music = app.global::<riina_ui::PlayerMusicModeState>();
+        let real_video = !music.get_music_mode_is_audio();
+        if music.get_music_mode() && !real_video {
+            return;
+        }
+        geometry.request_resize(MediaResize::Layout);
+        app.invoke_request_media_window_resize(real_video);
     });
 }
 
@@ -573,17 +503,6 @@ fn manual_size_context(
     }
 }
 
-fn media_resize_applies(
-    initial: bool,
-    timing: ResizeTiming,
-    manually_opened: bool,
-    music_mode: bool,
-) -> bool {
-    // Attached cover images still report video dimensions. The compact player
-    // owns its frame; the main video's resize policy must not overwrite it.
-    !music_mode && (initial || timing.applies_to(manually_opened))
-}
-
 pub(crate) fn defer_window_update(
     app: &PlayerWindow,
     pending: &Rc<Cell<bool>>,
@@ -710,11 +629,14 @@ fn aspect_lock_enabled(app: &PlayerWindow) -> bool {
         && app
             .global::<riina_ui::PlayerLayoutState>()
             .get_edge_to_edge_video()
-        && !app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_unlock_window_aspect_ratio()
+        && !aspect_unlocked(app)
         && f64::from(app.get_video_display_aspect_ratio()).is_finite()
         && app.get_video_display_aspect_ratio() > 0.0
+}
+
+fn aspect_unlocked(app: &PlayerWindow) -> bool {
+    app.global::<riina_ui::PlayerLayoutState>()
+        .get_unlock_window_aspect_ratio()
 }
 
 fn window_limits(app: &PlayerWindow, window: &slint::Window) -> Option<(Option<PixelSize>, bool)> {
@@ -852,7 +774,7 @@ pub(crate) fn resize_centered(
 
 #[cfg(test)]
 mod tests {
-    use super::{MediaGeometry, MediaResize, media_resize_applies};
+    use super::{MediaGeometry, MediaResize};
 
     #[test]
     fn window_geometry_owners_share_the_full_native_generation() {
@@ -863,62 +785,17 @@ mod tests {
         assert_eq!(source.generation(), Some(generation));
         frames.request_resize(MediaResize::Open);
         source.request_resize(MediaResize::Reconfigure);
+        source.request_resize(MediaResize::Layout);
         assert_eq!(frames.take_resize(), Some(MediaResize::Open));
+        frames.request_resize(MediaResize::Layout);
         source.request_resize(MediaResize::Reconfigure);
+        frames.request_resize(MediaResize::Layout);
         assert_eq!(frames.take_resize(), Some(MediaResize::Reconfigure));
+        frames.request_resize(MediaResize::Layout);
+        assert_eq!(source.take_resize(), Some(MediaResize::Layout));
         source.request_resize(MediaResize::Reconfigure);
         assert_eq!(frames.observe(generation + 1), Some(generation));
         assert_eq!(source.generation(), Some(generation + 1));
         assert_eq!(source.take_resize(), None);
-    }
-    use riina_core::window_resize::ResizeTiming;
-
-    #[test]
-    fn configured_resize_timing_gates_playlist_geometry_changes() {
-        assert!(media_resize_applies(
-            true,
-            ResizeTiming::Never,
-            false,
-            false
-        ));
-        assert!(media_resize_applies(
-            false,
-            ResizeTiming::WhenOpenedManually,
-            true,
-            false
-        ));
-        assert!(!media_resize_applies(
-            false,
-            ResizeTiming::WhenOpenedManually,
-            false,
-            false
-        ));
-        assert!(!media_resize_applies(
-            false,
-            ResizeTiming::Never,
-            true,
-            false
-        ));
-        assert!(media_resize_applies(
-            false,
-            ResizeTiming::Always,
-            false,
-            false
-        ));
-    }
-
-    #[test]
-    fn cover_art_cannot_apply_main_video_geometry_in_music_mode() {
-        for initial in [false, true] {
-            for manual in [false, true] {
-                for timing in [
-                    ResizeTiming::Always,
-                    ResizeTiming::WhenOpenedManually,
-                    ResizeTiming::Never,
-                ] {
-                    assert!(!media_resize_applies(initial, timing, manual, true));
-                }
-            }
-        }
     }
 }

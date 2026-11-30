@@ -135,7 +135,7 @@ pub(super) fn handler(
                         if matches!(phase, GesturePhase::Started | GesturePhase::Moved) {
                             resize_for_trackpad_pinch(app.window(), delta);
                         } else if matches!(phase, GesturePhase::Ended | GesturePhase::Cancelled) {
-                            app.invoke_window_aspect_changed(false);
+                            app.invoke_reshape_window_for_layout();
                         }
                     }
                 }

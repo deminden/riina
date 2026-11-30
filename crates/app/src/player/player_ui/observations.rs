@@ -336,10 +336,7 @@ fn update_playback_phase(
     }
     geometry
         .and_then(|geometry| geometry.project(app))
-        .is_some_and(|resize| {
-            media_geometry.request_resize(resize);
-            true
-        })
+        .is_some_and(|resize| media_geometry.request_video_resize(app, resize))
 }
 
 fn notify_current_media(

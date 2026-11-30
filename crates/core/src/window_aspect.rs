@@ -71,8 +71,8 @@ pub fn fit_to_video(
     Some(limit(size, aspect, maximum))
 }
 
-/// Playlist navigation keeps the window area while adopting the next video's
-/// shape, matching the pinned player's non-manual open policy.
+/// Keep the window area when adopting a video aspect through playlist
+/// navigation or a layout change, subject to the client size limits.
 pub fn area_preserving_size(
     current: PixelSize,
     aspect: f64,

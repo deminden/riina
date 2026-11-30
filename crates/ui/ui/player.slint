@@ -395,7 +395,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
     private property <bool> unlock-window-aspect-ratio: PlayerLayoutState.unlock-window-aspect-ratio;
     in property <float> video-display-aspect-ratio: 0;
     callback layout-settings-changed();
-    callback window-aspect-changed(bool);
+    callback reshape-window-for-layout();
     callback window-level-changed();
     callback window-level-toggle-requested(bool);
     callback profile-window-scale-requested(string);
@@ -452,13 +452,10 @@ export component PlayerWindow inherits PlayerMenuWindow {
     }
     changed video-width => { root.crop-viewport-changed(); }
     changed video-height => { root.crop-viewport-changed(); }
-    changed edge-to-edge-video => { root.crop-viewport-changed(); root.window-aspect-changed(false); }
+    changed edge-to-edge-video => { root.crop-viewport-changed(); root.reshape-window-for-layout(); }
     changed unlock-window-aspect-ratio => {
-        root.window-aspect-changed(false);
+        root.reshape-window-for-layout();
         PlayerMenuActions.video-menu-changed();
-    }
-    changed video-display-aspect-ratio => {
-        root.window-aspect-changed(true);
     }
     changed docked-controls => { root.crop-viewport-changed(); }
     changed sidebar => {

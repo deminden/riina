@@ -10026,3 +10026,38 @@ player reshapes the existing frame while keeping its area when the bounds
 allow. Riina saved the new lock setting on normal exit.
 [Pinned layout preference update](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L347-L358)
 [Pinned area-preserving sizing](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2551-L2560)
+
+### Relocking the video window aspect (2026-11-30)
+
+The pinned player's layout preference handlers reshape the existing main
+frame at the video's display aspect. Riina uses the same bounded,
+area-preserving policy it uses for playlist advances. The layout request
+shares the media resize owner, follows the current file generation, and
+waits for the main frame during fullscreen or Music Mode.
+[Pinned layout preference update](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L347-L358)
+
+On the Windows private desktop at 300% scaling, the 1600 × 900 client
+stayed unchanged while rotating a paused video with aspect lock off.
+Relocking through the registered Video-menu action produced a 900 × 1600
+client, including after a playlist advance with opening resize set to
+Never. Fullscreen stayed at 3840 × 2160 and Music Mode at 900 × 270 after
+the lock request. Both returned to the area-preserving 900 × 1600 size.
+The relock kept the current file and pause state. Each player shut down
+normally and saved the new lock setting.
+
+On isolated X11, the Layout checkbox reshaped the paused player's
+1024 × 576 client to 576 × 1024 and back when relocked at each
+orientation. The Video-menu toggle on isolated Wayland produced the same
+portrait size. Both used AT-SPI. Subsequent filter and rotation changes
+used their natural dimensions and each player exited normally.
+
+The Windows filter, decoded-size and unlocked-playlist regressions
+passed. The Windows workspace and software-rendered visual tests and
+all 95 native engine tests passed with the existing engine. The locked
+Windows and Linux builds and strict Linux and Apple Silicon application
+checks passed. Native macOS interaction remains unverified.
+
+A separate native maximize test kept the 3840 × 1891 maximized client
+through relocking. Restoring it brought back the earlier 1600 × 900
+client for the portrait video. Relocking while maximized still needs to
+update the restore size.
