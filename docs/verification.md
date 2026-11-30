@@ -9289,3 +9289,23 @@ and assembled a bundle containing both architectures with a stand-in Dock menu.
 The local link probe could not resolve AppKit or Foundation. A current native
 macOS app link, Dock menu compilation and playback are still pending on a host
 with Xcode.
+
+### Playlist row activation during folder scans (2026-11-30)
+
+The main sidebar, Music Mode, and Play menu now submit the same playlist entry
+ID through the ordered navigation queue. An earlier folder scan finishes
+before the requested entry opens. On Windows native video, the row uses the
+existing outgoing-frame capture before the media change.
+
+The Windows workspace gate passed, including an isolated application test
+that exercises a missing row, delayed folder insertion, and outgoing-frame
+capture. All 19 focused native playlist tests passed with the pinned engine.
+An isolated Windows desktop opened entries through both playlist views and
+closed the player normally.
+
+The locked Linux application build passed. In an isolated Wayland session, a
+clipboard paste started a held folder scan while a playlist row and Sort were
+activated. The original clip stayed paused until the scan was released. The
+selected clip then became current and stayed paused as the enlarged playlist
+sorted around it. The player exited normally. This batch did not verify
+matched transition pixels or native macOS behavior.

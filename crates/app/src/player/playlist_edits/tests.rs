@@ -3,7 +3,8 @@ use crate::{media_open, player_ui::glue_tests::Harness, ui_dialogs};
 use riina_core::{FrameSlot, Playback, playlist::PlaylistSort};
 use riina_test_support::TempDir;
 use riina_ui::{
-    PlayerCatalogState, PlayerCropState, PlayerDialogState, PlayerMenuActions, PlayerSidebarActions,
+    CatalogSelection, PlayerCatalogState, PlayerCropState, PlayerDialogState, PlayerMenuActions,
+    PlayerSidebarActions,
 };
 use std::time::{Duration, Instant};
 
@@ -81,13 +82,18 @@ pub(in crate::player) fn exercise_playlist_edit_order(
     );
     menu.invoke_playlist_next();
     let catalog = app.global::<PlayerCatalogState>();
-    catalog.set_playlist(slint::ModelRc::new(slint::VecModel::from(vec![
-        crate::CatalogRow {
-            token: "42".into(),
-            ..Default::default()
-        },
-    ])));
+    catalog.set_playlist(slint::ModelRc::new(slint::VecModel::from(
+        ["42", "43"]
+            .map(|token| crate::CatalogRow {
+                token: token.into(),
+                ..Default::default()
+            })
+            .to_vec(),
+    )));
+    menu.invoke_select_item(CatalogSelection::Playlist, "44".into());
+    assert_eq!(app.get_status(), "The playlist item is no longer available");
     menu.invoke_playlist_action(12, "42".into());
+    menu.invoke_select_item(CatalogSelection::Playlist, "43".into());
     sidebar.invoke_sort_playlist(0);
     sidebar.invoke_toggle_playlist_shuffle();
     menu.invoke_playlist_action(1, "42".into());
@@ -107,6 +113,7 @@ pub(in crate::player) fn exercise_playlist_edit_order(
             inserted,
             Command::PlaylistNext,
             Command::SelectPlaylistId(42),
+            Command::SelectPlaylistId(43),
             sort.clone(),
             Command::TogglePlaylistShuffle,
             Command::RemovePlaylistIds(vec![42])
@@ -168,7 +175,14 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     let sidebar = app.global::<PlayerSidebarActions>();
     let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
     let pending = edits.borrow_mut().reserve(None)?;
-    menu.invoke_playlist_next();
+    app.global::<PlayerCatalogState>()
+        .set_playlist(slint::ModelRc::new(slint::VecModel::from(vec![
+            crate::CatalogRow {
+                token: "42".into(),
+                ..Default::default()
+            },
+        ])));
+    menu.invoke_select_item(CatalogSelection::Playlist, "42".into());
     menu.invoke_playlist_previous();
     sidebar.invoke_sort_playlist(0);
     assert!(player.engine.commands.try_recv().is_err());
@@ -199,7 +213,7 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     assert_eq!(
         player.engine.commands.try_iter().collect::<Vec<_>>(),
         [
-            Command::PlaylistNext,
+            Command::SelectPlaylistId(42),
             Command::PlaylistPrevious,
             Command::SortPlaylist(PlaylistSort::FilenameAscending),
         ]

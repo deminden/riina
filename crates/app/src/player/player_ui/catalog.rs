@@ -1,5 +1,5 @@
 //! Playlist, track and audio-device models follow native observations.
-use super::{PlayerContext, bind};
+use super::{PlayerContext, bind, playlist_actions};
 use crate::{CatalogRow, CatalogSelection, MenuCatalogRow, PlayerWindow};
 use riina_core::{Command, Playback, TrackKind};
 use riina_ui::PlayerMenuActions;
@@ -17,6 +17,12 @@ pub(super) fn install_catalog_selection(app: &PlayerWindow, context: &PlayerCont
         |ctx, category, token| {
             if category == CatalogSelection::Chapter {
                 super::chapters::activate(&ctx, token.as_str(), false);
+                return;
+            }
+            if category == CatalogSelection::Playlist {
+                if let Some(app) = ctx.app() {
+                    playlist_actions::play_entry(&app, ctx.commands(), token.as_str());
+                }
                 return;
             }
             ctx.activity();
@@ -44,8 +50,7 @@ fn selection_command(category: CatalogSelection, token: &str) -> Result<Command,
         PrimarySubtitle => track(TrackKind::Sub),
         VideoTrack => track(TrackKind::Video),
         SecondarySubtitle => parse_track_id(token).map(Command::SelectSecondarySubtitle),
-        Playlist => token.parse::<i64>().map(Command::SelectPlaylistId),
-        Unknown | Chapter => return Err("Unknown selection category".into()),
+        Unknown | Chapter | Playlist => return Err("Unknown track selection category".into()),
     }
     .map_err(|error| error.to_string())
 }

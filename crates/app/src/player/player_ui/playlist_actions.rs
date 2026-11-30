@@ -10,7 +10,7 @@ use crate::{
 };
 use riina_core::Command;
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerMenuActions, PlaylistInteraction};
+use riina_ui::{PlayerCatalogState, PlayerControlActions, PlayerMenuActions, PlaylistInteraction};
 use slint::{ComponentHandle, Model};
 use std::{cell::RefCell, collections::HashSet, rc::Rc};
 
@@ -23,6 +23,22 @@ pub(super) fn install(app: &PlayerWindow, command_sender: &CommandSender) {
     crate::platform::text_edit::install_player_menu(app);
 }
 
+pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str) {
+    app.global::<PlayerControlActions>().invoke_activity();
+    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    if !rows.iter().any(|row| row.token.as_str() == token) {
+        app.set_status("The playlist item is no longer available".into());
+        return;
+    }
+    let result = token
+        .parse::<i64>()
+        .map_err(|error| format!("Invalid playlist item: {error}"))
+        .and_then(|id| playlist_edits::navigate(app, sender, Command::SelectPlaylistId(id)));
+    if let Err(error) = result {
+        crate::diagnostics::report(app, error);
+    }
+}
+
 fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
     let playlist_player = command_sender.clone();
     let weak = app.as_weak();
@@ -32,37 +48,7 @@ fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
                 return;
             };
             if action == 12 {
-                window
-                    .global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
-                let rows = window
-                    .global::<riina_ui::PlayerCatalogState>()
-                    .get_playlist();
-                let exists = (0..rows.row_count()).any(|index| {
-                    rows.row_data(index)
-                        .is_some_and(|row| row.token.as_str() == token.as_str())
-                });
-                if !exists {
-                    window.set_status("The playlist item is no longer available".into());
-                    return;
-                }
-                match token.parse::<i64>() {
-                    Ok(id) => {
-                        if let Err(error) = playlist_edits::navigate(
-                            &window,
-                            &playlist_player,
-                            Command::SelectPlaylistId(id),
-                        ) {
-                            crate::diagnostics::report(&window, error);
-                        }
-                    }
-                    Err(error) => {
-                        crate::diagnostics::report(
-                            &window,
-                            format!("Invalid playlist item: {error}"),
-                        );
-                    }
-                }
+                play_entry(&window, &playlist_player, token.as_str());
                 return;
             }
             if matches!(action, 6..=11 | 14..=15) {
