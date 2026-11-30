@@ -1,0 +1,163 @@
+import { Theme } from "theme.slint";
+
+export component HistorySearch inherits Rectangle {
+    in-out property <string> query;
+    in-out property <int> scope;
+    in property <[string]> recent-searches;
+    out property <bool> editing: input.has-focus;
+    callback submitted();
+    callback selected-recent(int);
+    callback cleared-recents();
+    callback leave-search();
+
+    min-width: 128px;
+    preferred-width: 190px;
+    horizontal-stretch: 0;
+    height: 28px;
+    border-radius: 5px;
+    border-width: 1px;
+    border-color: input.has-focus || trigger.has-focus || clear.has-focus
+        ? Theme.player-focus-accent : Theme.history-column-header;
+
+    public function focus-query() { input.focus(); }
+    public function dismiss-menu() { choices.close(); }
+
+    function open-menu() { choices.show({ x: 0px, y: root.height }); }
+
+    trigger := FocusScope {
+        x: 2px;
+        width: 30px;
+        height: parent.height;
+        accessible-role: button;
+        accessible-label: @tr("History search options");
+
+        function open() {
+            self.focus();
+            root.open-menu();
+        }
+
+        accessible-action-default => { self.open(); }
+        key-pressed(event) => {
+            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift {
+                return reject;
+            }
+            if event.text != Key.Return && event.text != " " && event.text != Key.DownArrow { return reject; }
+            if !event.repeat { self.open(); }
+            return accept;
+        }
+
+        Rectangle {
+            x: 1px; y: 3px; width: parent.width - 2px; height: parent.height - 6px;
+            border-radius: 4px;
+            background: search-touch.has-hover || trigger.has-focus ? Theme.history-column-header : transparent;
+        }
+        Image {
+            x: 5px; y: (parent.height - self.height) / 2;
+            width: 12px; height: 12px;
+            source: @image-url("../../../assets/icons/search.svg");
+            colorize: Theme.history-secondary-text;
+        }
+        Image {
+            x: 20px; y: (parent.height - self.height) / 2;
+            width: 6px; height: 6px;
+            source: @image-url("../../../assets/icons/chevron-down.svg");
+            colorize: Theme.history-secondary-text;
+        }
+        search-touch := TouchArea { clicked => { trigger.open(); } }
+    }
+
+    Text {
+        x: input.x; width: input.width; height: parent.height;
+        visible: root.query == "";
+        text: @tr("Search History");
+        font-size: 12px;
+        color: Theme.history-secondary-text;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+    input := TextInput {
+        x: trigger.x + trigger.width + 2px;
+        width: parent.width - self.x - (clear.visible ? clear.width + 5px : 6px);
+        height: parent.height;
+        text <=> root.query;
+        font-size: 12px;
+        single-line: true;
+        vertical-alignment: center;
+        accessible-label: @tr("Search playback history");
+        accepted => { root.submitted(); }
+        key-pressed(event) => {
+            if event.text == Key.DownArrow && !event.modifiers.alt && !event.modifiers.control
+                && !event.modifiers.meta && !event.modifiers.shift {
+                if !event.repeat { root.open-menu(); }
+                return accept;
+            }
+            if event.text != Key.Escape { return reject; }
+            if root.query == "" { root.leave-search(); }
+            else { root.query = ""; }
+            return accept;
+        }
+    }
+
+    clear := FocusScope {
+        x: parent.width - self.width - 3px;
+        y: (parent.height - self.height) / 2;
+        width: 20px; height: 20px;
+        visible: root.query != "";
+        enabled: self.visible;
+        accessible-role: button;
+        accessible-label: @tr("Clear History search");
+
+        function clear-query() {
+            root.query = "";
+            input.focus();
+        }
+
+        accessible-action-default => { self.clear-query(); }
+        key-pressed(event) => {
+            if event.text != Key.Return && event.text != " " { return reject; }
+            if !event.repeat { self.clear-query(); }
+            return accept;
+        }
+
+        Rectangle {
+            width: 14px; height: 14px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            border-radius: 7px;
+            background: clear.has-focus || clear-touch.has-hover
+                ? Theme.player-focus-accent : Theme.history-column-header;
+            Image {
+                x: 3px; y: 3px; width: 8px; height: 8px;
+                source: @image-url("../../../assets/icons/close.svg");
+                colorize: Theme.auxiliary-light-column-label;
+            }
+        }
+        clear-touch := TouchArea { enabled: clear.enabled; clicked => { clear.clear-query(); } }
+    }
+
+    choices := ContextMenuArea {
+        width: 0px; height: 0px;
+        Menu {
+            MenuItem { title: @tr("Search in"); enabled: false; }
+            for label[index] in [@tr("Filename"), @tr("Full Path")] : MenuItem {
+                title: label;
+                checkable: true;
+                checked: root.scope == index;
+                activated => { root.scope = index; input.focus(); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: root.recent-searches.length == 0 ? @tr("No Recent Searches") : @tr("Recent Searches");
+                enabled: false;
+            }
+            for query[index] in root.recent-searches : MenuItem {
+                title: query;
+                activated => { root.selected-recent(index); input.focus(); }
+            }
+            if root.recent-searches.length > 0 : MenuItem {
+                title: @tr("Clear Recents");
+                activated => { root.cleared-recents(); input.focus(); }
+            }
+        }
+    }
+}

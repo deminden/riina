@@ -375,6 +375,8 @@ Implementation does not imply every state or platform is verified.
   Show in File Manager selects saved local files and folders.
   History search matches filenames or decoded paths, with case and accent
   folding. Full Path searches the path component of saved stream URLs.
+  The search field opens one menu for scope and recent searches. Clearing
+  the current query and clearing the saved searches are separate actions.
   The outline renders the rows near the viewport, including in large archives.
   Search and grouping changes bring a surviving selection into view or show
   the start of the new outline. Hovering a shortened group, title or filename

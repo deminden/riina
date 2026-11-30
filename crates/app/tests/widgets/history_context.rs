@@ -7,6 +7,76 @@ use slint::{
 use std::{cell::RefCell, rc::Rc};
 
 #[test]
+fn history_search_menu_combines_scope_and_recent_queries() -> Result<(), Box<dyn std::error::Error>>
+{
+    i_slint_backend_testing::init_no_event_loop();
+    let history = PlaybackHistoryWindow::new()?;
+    history.window().set_size(LogicalSize::new(520.0, 340.0));
+    let menu_actions = Rc::new(RefCell::new(Vec::new()));
+    let recorded = menu_actions.clone();
+    history.on_recent_search_selected(move |index| recorded.borrow_mut().push(Some(index)));
+    let recorded = menu_actions.clone();
+    history.on_clear_recent_searches(move || recorded.borrow_mut().push(None));
+    history.show()?;
+    super::flush();
+
+    let trigger = ElementHandle::find_by_accessible_label(&history, "History search options")
+        .next()
+        .ok_or("Missing History search options")?;
+    let menu_items = || ElementHandle::find_by_element_id(&history, "MenuItemBase::label");
+    trigger.mock_single_click(PointerEventButton::Left);
+    super::flush();
+    assert_eq!(menu_items().count(), 4);
+    assert_eq!(history.get_search_mode(), 1);
+    history.set_search_text("draft".into());
+    press(&history, Key::Escape);
+    assert_eq!(history.get_search_text(), "draft");
+    assert_eq!(menu_items().count(), 0);
+
+    trigger.invoke_accessible_default_action();
+    super::flush();
+    menu_items()
+        .nth(1)
+        .ok_or("Missing Filename scope")?
+        .mock_single_click(PointerEventButton::Left);
+    super::flush();
+    assert_eq!(history.get_search_mode(), 0);
+    assert_eq!(history.get_search_text(), "draft");
+
+    history.set_recent_searches(ModelRc::new(VecModel::from(vec![
+        SharedString::from("Café"),
+        SharedString::from("Clear Recents"),
+    ])));
+    press(&history, Key::DownArrow);
+    assert_eq!(menu_items().count(), 7);
+    menu_items()
+        .nth(4)
+        .ok_or("Missing first recent search")?
+        .mock_single_click(PointerEventButton::Left);
+    super::flush();
+    assert_eq!(menu_actions.take(), [Some(0)]);
+
+    press(&history, Key::DownArrow);
+    menu_items()
+        .last()
+        .ok_or("Missing Clear Recents")?
+        .mock_single_click(PointerEventButton::Left);
+    super::flush();
+    assert_eq!(menu_actions.take(), [None]);
+
+    ElementHandle::find_by_accessible_label(&history, "Clear History search")
+        .next()
+        .ok_or("Missing query clear action")?
+        .invoke_accessible_default_action();
+    super::flush();
+    assert!(history.get_search_text().is_empty());
+    assert_eq!(history.get_search_mode(), 0);
+    assert!(menu_actions.borrow().is_empty());
+    history.hide()?;
+    Ok(())
+}
+
+#[test]
 fn history_context_menu_follows_rows_groups_and_open_space()
 -> Result<(), Box<dyn std::error::Error>> {
     i_slint_backend_testing::init_no_event_loop();

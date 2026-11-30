@@ -405,6 +405,7 @@ impl ApplicationHistory {
                 owner.cancel_pending_open();
             }
             if let Some(history) = history.upgrade() {
+                history.invoke_dismiss_search_menu();
                 history.invoke_answer_confirmation(false);
             }
             let weak = weak.clone();
@@ -445,6 +446,7 @@ impl ApplicationHistory {
                 crate::diagnostics::warn!("Could not save the Playback History layout: {error}");
             }
             window.set_status_text(Default::default());
+            window.invoke_dismiss_search_menu();
             window.invoke_answer_confirmation(false);
             let _ = window.hide();
         }

@@ -3,7 +3,7 @@ use riina_ui::{
     AboutWindow, LogViewerWindow, OpenUrlWindow, PlaybackHistoryWindow, RecentMediaRow,
     VideoFiltersWindow, WelcomeWindow,
 };
-use slint::{ComponentHandle, LogicalSize, Model, ModelRc, VecModel, select_bundled_translation};
+use slint::{ComponentHandle, LogicalSize, ModelRc, VecModel, select_bundled_translation};
 use std::{cell::Cell, rc::Rc};
 
 #[test]
@@ -26,6 +26,8 @@ fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()
     stream.window().set_size(LogicalSize::new(380., 250.));
     stream.show()?;
     let history = PlaybackHistoryWindow::new()?;
+    history.window().set_size(LogicalSize::new(520., 340.));
+    history.show()?;
     let filters = VideoFiltersWindow::new()?;
     let about = AboutWindow::new()?;
     let log = LogViewerWindow::new()?;
@@ -54,10 +56,14 @@ fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()
     file.mock_single_click(slint::platform::PointerEventButton::Left);
     assert_eq!(activated.get(), 1);
     assert_eq!(about.get_engine_label(), "Проверяется версия libmpv…");
-    assert_eq!(
-        history.get_recent_searches().row_data(0).as_deref(),
-        Some("Недавние поиски")
+    let history_search_options =
+        ElementHandle::find_by_accessible_label(&history, "Параметры поиска в истории")
+            .next()
+            .ok_or("Missing Russian History search options")?;
+    assert!(
+        history_search_options.absolute_position().x + history_search_options.size().width <= 520.
     );
+    history.hide()?;
     let caption = "Запомнить имя пользователя и пароль для этого сервера";
     assert!(
         ElementHandle::find_by_accessible_label(&stream, caption)

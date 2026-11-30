@@ -236,11 +236,17 @@ msgstr "Чтение версии FFmpeg…"
 msgid "Reading libmpv version…"
 msgstr "Чтение версии libmpv…"
 
-msgid "Recent History searches"
-msgstr "Недавние запросы в истории"
+msgid "History search options"
+msgstr "Параметры поиска в истории"
 
 msgid "Recent Searches"
 msgstr "Недавние поиски"
+
+msgid "No Recent Searches"
+msgstr "Нет недавних запросов"
+
+msgid "Clear History search"
+msgstr "Очистить запрос поиска в истории"
 
 msgid "Refresh"
 msgstr "Обновить"

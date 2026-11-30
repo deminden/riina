@@ -1,9 +1,10 @@
 import { Theme } from "theme.slint";
 import { TableColumnHandle } from "table-column-handle.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
-import { Button, ComboBox } from "std-widgets.slint";
+import { Button } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.slint";
+import { HistorySearch } from "history-search.slint";
 
 import { HistoryOutline, PlaybackHistoryRow } from "history-outline.slint";
 export { PlaybackHistoryRow } from "history-outline.slint";
@@ -23,9 +24,7 @@ export component PlaybackHistoryWindow inherits Window {
 
     in property <[PlaybackHistoryRow]> rows: [];
     in-out property <string> search-text: "";
-    out property <string> recent-searches-title: @tr("Recent Searches");
-    out property <string> clear-recents-title: @tr("Clear Recents");
-    in property <[string]> recent-searches: [root.recent-searches-title];
+    in property <[string]> recent-searches: [];
     in property <string> status-text;
     in-out property <int> group-mode: 0;
     in-out property <int> search-mode: 1;
@@ -59,6 +58,7 @@ export component PlaybackHistoryWindow inherits Window {
     callback search-changed();
     callback search-accepted();
     callback recent-search-selected(int);
+    callback clear-recent-searches();
     callback select-all();
     callback navigate(PlaybackHistoryNavigation, bool, int);
     callback select-entry(string, int, bool, bool);
@@ -73,10 +73,15 @@ export component PlaybackHistoryWindow inherits Window {
     changed search-mode => { root.search-changed(); }
     changed group-mode => { root.search-changed(); }
     changed confirmation-visible => {
-        if root.confirmation-visible { confirmation.focus(); }
+        if root.confirmation-visible {
+            search.dismiss-menu();
+            confirmation.focus();
+        }
         else { keys.focus(); }
     }
     init => { keys.focus(); }
+
+    public function dismiss-search-menu() { search.dismiss-menu(); }
 
     public function reveal-row(index: int) {
         if index >= 0 && index < root.rows.length {
@@ -104,42 +109,14 @@ export component PlaybackHistoryWindow inherits Window {
                 clicked => { root.group-mode = 1; }
             }
             Rectangle { horizontal-stretch: 1; }
-            search-box := Rectangle {
-                width: max(110px, min(190px, parent.width * 0.26)); height: 28px;
-                border-radius: 5px;
-                border-width: 1px;
-                border-color: search-input.has-focus
-                    ? Theme.player-focus-accent : Theme.history-column-header;
-                TouchArea { clicked => { search-input.focus(); } }
-                Text {
-                    x: 6px; width: parent.width - 12px; height: parent.height;
-                    visible: root.search-text == "";
-                    text: @tr("Search History"); font-size: 12px;
-                    color: Theme.history-secondary-text;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
-                search-input := TextInput {
-                    x: 6px; width: parent.width - 12px; height: parent.height;
-                    text <=> root.search-text;
-                    font-size: 12px;
-                    single-line: true;
-                    vertical-alignment: center;
-                    accessible-label: @tr("Search playback history");
-                    accepted => { root.search-accepted(); }
-                    key-pressed(event) => {
-                        if event.text != Key.Escape { return reject; }
-                        if root.search-text == "" { keys.focus(); }
-                        else { root.search-text = ""; }
-                        return accept;
-                    }
-                }
-            }
-            ComboBox {
-                preferred-width: 96px;
-                accessible-label: @tr("Search in");
-                model: [@tr("Filename"), @tr("Full Path")];
-                current-index <=> root.search-mode;
+            search := HistorySearch {
+                query <=> root.search-text;
+                scope <=> root.search-mode;
+                recent-searches: root.recent-searches;
+                submitted => { root.search-accepted(); }
+                selected-recent(index) => { root.recent-search-selected(index); }
+                cleared-recents => { root.clear-recent-searches(); }
+                leave-search => { keys.focus(); }
             }
             Button { text: @tr("Clear History"); clicked => { root.clear-history(); } }
         }
@@ -148,18 +125,6 @@ export component PlaybackHistoryWindow inherits Window {
             Button { text: @tr("Expand All"); enabled: root.has-collapsed-groups; clicked => { root.expand-all-groups(); } }
             Button { text: @tr("Collapse All"); enabled: root.has-expanded-groups; clicked => { root.collapse-all-groups(); } }
             Rectangle { horizontal-stretch: 1; }
-            recents := ComboBox {
-                width: 170px;
-                accessible-label: @tr("Recent History searches");
-                enabled: root.recent-searches.length > 1;
-                model: root.recent-searches;
-                current-index: 0;
-                selected => {
-                    let index = self.current-index;
-                    self.current-index = 0;
-                    if index > 0 { root.recent-search-selected(index); }
-                }
-            }
         }
     }
 
@@ -242,9 +207,9 @@ export component PlaybackHistoryWindow inherits Window {
     key-pressed(event) => {
         if root.confirmation-visible { return accept; }
         if (event.modifiers.control || event.modifiers.meta) && (event.text == "f" || event.text == "F") {
-            search-input.focus(); return accept;
+            search.focus-query(); return accept;
         }
-        if search-input.has-focus { return reject; }
+        if search.editing { return reject; }
         if (event.modifiers.control || event.modifiers.meta) && (event.text == "a" || event.text == "A") {
             if !event.repeat { root.select-all(); }
             return accept;

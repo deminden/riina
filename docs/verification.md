@@ -9609,3 +9609,31 @@ libmpv was applying a paced sort. It now waits until every native entry
 ID is in the expected order and playback time has advanced, then checks
 the playing entry, generation and phase. All 95 native tests passed with
 the existing pinned engine.
+
+### Playback History search menu (2026-11-30)
+
+The pinned History search field places both search scopes and recent
+searches in its own menu. Riina uses the same grouping. The checked
+scope applies to the current query, choosing a recent entry runs that
+search, and clearing recent searches leaves the active filter in place.
+[Pinned search behavior](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/HistoryWindowController.swift#L405-L425) [Pinned search menu](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/HistoryWindowController.swift#L647-L701)
+
+The minimum-size widget test exercises pointer and accessibility
+activation, keyboard opening, Escape, scope choice, recent selection
+and clearing the query. The profile test distinguishes a saved query
+named Clear Recents from the menu action, checks promotion on recall,
+and verifies that clearing the saved list persists across reload.
+
+A private Windows run opened the native menu by pointer and selected
+its commands with the keyboard. An isolated Linux Wayland run opened
+the menu through AT-SPI and selected commands by keyboard. Both
+sessions verified that Full Path found a clip by its parent directory
+and Filename excluded the same result. Submitting, recalling and
+clearing queries preserved the playback archive and the paused player.
+Both instances exited normally. The Wayland capture shows the checked
+scope and recent query in the same menu.
+
+The Windows workspace gate, standalone visual suite and all 95 native
+tests passed with the existing engine. Locked Windows and Linux builds
+and strict Linux and Apple Silicon application checks passed. Native
+macOS interaction and matched History toolbar visuals remain open.

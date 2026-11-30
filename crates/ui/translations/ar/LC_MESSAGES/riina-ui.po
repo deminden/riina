@@ -236,11 +236,17 @@ msgstr "جارٍ قراءة إصدار FFmpeg…"
 msgid "Reading libmpv version…"
 msgstr "جارٍ قراءة إصدار libmpv…"
 
-msgid "Recent History searches"
-msgstr "عمليات البحث الأخيرة في السجل"
+msgid "History search options"
+msgstr "خيارات البحث في السجل"
 
 msgid "Recent Searches"
 msgstr "عمليات البحث الأخيرة"
+
+msgid "No Recent Searches"
+msgstr "لا توجد عمليات بحث أخيرة"
+
+msgid "Clear History search"
+msgstr "مسح عبارة البحث في السجل"
 
 msgid "Refresh"
 msgstr "تحديث"

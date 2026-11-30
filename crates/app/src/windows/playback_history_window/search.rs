@@ -104,16 +104,12 @@ impl Recents {
     }
 
     fn show_in(&self, window: &PlaybackHistoryWindow) {
-        let mut labels = vec![window.get_recent_searches_title()];
-        if !self.queries.is_empty() {
-            labels.extend(
-                self.queries
-                    .iter()
-                    .map(|query| SharedString::from(query.as_str())),
-            );
-            labels.push(window.get_clear_recents_title());
-        }
-        window.set_recent_searches(ModelRc::new(VecModel::from(labels)));
+        let queries = self
+            .queries
+            .iter()
+            .map(|query| SharedString::from(query.as_str()))
+            .collect::<Vec<_>>();
+        window.set_recent_searches(ModelRc::new(VecModel::from(queries)));
     }
 }
 
@@ -131,18 +127,25 @@ pub(super) fn install_recents(window: &PlaybackHistoryWindow, preferences: &Path
             recents.update(&window);
         }
     });
+    let selected = recents.clone();
     let weak = window.as_weak();
     window.on_recent_search_selected(move |index| {
-        let (Some(window), Ok(index)) = (weak.upgrade(), usize::try_from(index - 1)) else {
+        let (Some(window), Ok(index)) = (weak.upgrade(), usize::try_from(index)) else {
             return;
         };
-        let mut recents = recents.borrow_mut();
+        let mut recents = selected.borrow_mut();
         if let Some(query) = recents.queries.get(index).cloned() {
             window.set_search_text(query.as_str().into());
             if recents.remember(&query) {
                 recents.update(&window);
             }
-        } else if index == recents.queries.len() && !recents.queries.is_empty() {
+        }
+    });
+    let weak = window.as_weak();
+    window.on_clear_recent_searches(move || {
+        let Some(window) = weak.upgrade() else { return };
+        let mut recents = recents.borrow_mut();
+        if !recents.queries.is_empty() {
             recents.queries.clear();
             recents.update(&window);
         }
@@ -152,6 +155,41 @@ pub(super) fn install_recents(window: &PlaybackHistoryWindow, preferences: &Path
 #[cfg(test)]
 mod tests {
     use super::*;
+    use slint::Model;
+
+    #[test]
+    fn recalling_and_clearing_recent_queries_preserves_the_active_search()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let directory = riina_test_support::TempDir::new("history-search-menu")?;
+        let profile = directory.path().join("preferences.json");
+        let window = PlaybackHistoryWindow::new()?;
+        install_recents(&window, &profile);
+        for query in ["Café", "Clear Recents"] {
+            window.set_search_text(query.into());
+            window.invoke_search_accepted();
+        }
+        assert_eq!(window.get_recent_searches().row_count(), 2);
+        window.set_search_text("unsaved".into());
+        window.invoke_recent_search_selected(0);
+        assert_eq!(window.get_search_text(), "Clear Recents");
+        window.invoke_recent_search_selected(1);
+        assert_eq!(window.get_search_text(), "Café");
+        assert_eq!(
+            window.get_recent_searches().row_data(0).as_deref(),
+            Some("Café")
+        );
+        let path = profile.with_file_name("playback-history-search.json");
+        assert_eq!(
+            Recents::load(path.clone()).queries,
+            ["Café", "Clear Recents"]
+        );
+        window.invoke_clear_recent_searches();
+        assert_eq!(window.get_search_text(), "Café");
+        assert_eq!(window.get_recent_searches().row_count(), 0);
+        assert!(Recents::load(path).queries.is_empty());
+        Ok(())
+    }
 
     #[test]
     fn searches_filenames_and_decoded_paths_case_and_accent_insensitively() {
