@@ -184,7 +184,8 @@ fn write_selected_paths(window: &PlaybackHistoryWindow, paths: &HashSet<String>)
     let mut first_selected = None;
     let mut active_selected = None;
     let mut playable = false;
-    let mut local = false;
+    let mut revealable = false;
+    let mut trashable = false;
     for (index, mut row) in rows.iter().enumerate() {
         let selected = !row.is_group && paths.contains(row.path.as_str());
         if selected {
@@ -194,14 +195,16 @@ fn write_selected_paths(window: &PlaybackHistoryWindow, paths: &HashSet<String>)
             }
         }
         playable |= selected && row.available;
-        local |= selected && row.local_file;
+        revealable |= selected && (row.local_file || row.local_folder);
+        trashable |= selected && row.local_file;
         if row.selected != selected {
             row.selected = selected;
             rows.set_row_data(index, row);
         }
     }
     window.set_has_playable_selection(playable);
-    window.set_has_local_selection(local);
+    window.set_has_revealable_selection(revealable);
+    window.set_has_trashable_selection(trashable);
     window.set_selected_menu_row(
         active_selected
             .or(first_selected)
@@ -286,7 +289,8 @@ fn connect_context_actions(window: &PlaybackHistoryWindow, connection: &WindowCo
             }
             PlaybackHistoryAction::Reveal => reveal_history_files(
                 &window,
-                selected_available(&window, paths, |row| row.local_file),
+                selected_available(&window, paths, |row| row.local_file || row.local_folder),
+                &context.availability,
             ),
             PlaybackHistoryAction::Remove => context.confirmation.remove(&window, paths),
             PlaybackHistoryAction::Trash => context.confirmation.trash(
@@ -297,21 +301,35 @@ fn connect_context_actions(window: &PlaybackHistoryWindow, connection: &WindowCo
     });
 }
 
-fn reveal_history_files(window: &PlaybackHistoryWindow, paths: Vec<String>) {
+fn reveal_history_files(
+    window: &PlaybackHistoryWindow,
+    paths: Vec<String>,
+    availability: &availability::Availability,
+) {
     if paths.is_empty() {
         return;
     }
     let weak = window.as_weak();
+    let availability = availability.clone();
     if let Err(error) = crate::background::spawn_named("riina-history-reveal", move || {
-        let files = paths
+        let sources = paths
             .iter()
             .filter_map(|path| path_from_reference(path))
-            .filter(|path| path.is_file())
+            .filter(|path| {
+                availability::LocalSource::read(path) != availability::LocalSource::Unavailable
+            })
             .collect::<Vec<_>>();
-        if let Err(error) = crate::platform::reveal_files(&files) {
-            let _ = crate::background::to_ui(weak, move |window| {
-                report(&window, format!("Could not reveal history files: {error}"));
-            });
+        if sources.len() != paths.len() {
+            availability.recheck();
+        }
+        let result = if sources.is_empty() {
+            Err("The selected media is no longer available".to_owned())
+        } else {
+            crate::platform::reveal_files(&sources)
+                .map_err(|error| format!("Could not show selected media: {error}"))
+        };
+        if let Err(error) = result {
+            let _ = crate::background::to_ui(weak, move |window| report(&window, error));
         }
     }) {
         report(window, format!("Could not show history files: {error}"));
@@ -497,6 +515,7 @@ mod tests {
         assert_eq!(rows[3].progress, "00:13");
         assert!(rows[3].available);
         assert!(!rows[3].local_file);
+        assert!(rows[3].local_folder);
     }
 
     #[test]

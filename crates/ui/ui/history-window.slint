@@ -48,8 +48,8 @@ export component PlaybackHistoryWindow inherits Window {
     in property <[string]> selected-paths: [];
     in property <int> selected-menu-row: -1;
     in property <bool> has-playable-selection;
-    in property <bool> has-local-selection;
-    in property <bool> has-playing-destination;
+    in property <bool> has-revealable-selection;
+    in property <bool> has-trashable-selection;
     in property <bool> has-collapsed-groups;
     in property <bool> has-expanded-groups;
     in property <bool> confirmation-visible;
@@ -208,9 +208,9 @@ export component PlaybackHistoryWindow inherits Window {
         x: 16px; y: 120px; width: outline.visible-width;
         height: parent.height - (root.status-text == "" ? 132px : 156px);
         can-play: root.has-playable-selection;
-        can-reveal: root.has-local-selection;
+        can-reveal: root.has-revealable-selection;
         can-remove: root.selected-menu-row >= 0;
-        has-playing-destination: root.has-playing-destination;
+        can-trash: root.has-trashable-selection;
         action(selected) => { root.context-action(selected, ""); }
 
         outline := HistoryOutline {
@@ -222,8 +222,8 @@ export component PlaybackHistoryWindow inherits Window {
             played-at-width: root.played-at-width;
             acrylic-backdrop-enabled: root.acrylic-backdrop-enabled;
             has-playable-selection: root.has-playable-selection;
-            has-local-selection: root.has-local-selection;
-            has-playing-destination: root.has-playing-destination;
+            has-revealable-selection: root.has-revealable-selection;
+            has-trashable-selection: root.has-trashable-selection;
             focused-group: keys.has-focus ? root.focused-group : "";
             focus-outline => { keys.focus(); }
             toggle-group(key) => { root.toggle-group(key); }

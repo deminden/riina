@@ -26,6 +26,13 @@ fn history_context_menu_follows_rows_groups_and_open_space()
             path: "/media/clip.mkv".into(),
             ..PlaybackHistoryRow::default()
         },
+        PlaybackHistoryRow {
+            available: true,
+            local_folder: true,
+            label: "Saved folder".into(),
+            path: "/media/saved".into(),
+            ..PlaybackHistoryRow::default()
+        },
     ];
     history.set_rows(ModelRc::new(VecModel::from(rows)));
     let actions = Rc::new(RefCell::new(Vec::new()));
@@ -51,6 +58,7 @@ fn history_context_menu_follows_rows_groups_and_open_space()
     };
     let group = row_center("Recent activity")?;
     let media = row_center("History clip")?;
+    let folder = row_center("Saved folder")?;
     let origin = outline.absolute_position();
     let blank = LogicalPosition::new(origin.x + 200.0, origin.y + outline.size().height / 2.0);
 
@@ -83,9 +91,39 @@ fn history_context_menu_follows_rows_groups_and_open_space()
         )]
     );
 
+    click(&history, folder, PointerEventButton::Right);
+    menu_items()
+        .last()
+        .ok_or("Move to Trash menu item missing")?
+        .mock_single_click(PointerEventButton::Left);
+    assert!(actions.borrow().is_empty());
+    press(&history, Key::Escape);
+    click(&history, folder, PointerEventButton::Right);
+    menu_items()
+        .nth(2)
+        .ok_or("Show in File Manager menu item missing")?
+        .mock_single_click(PointerEventButton::Left);
+    assert_eq!(
+        actions.take(),
+        [(PlaybackHistoryAction::Reveal, "/media/saved".into())]
+    );
+    click(&history, folder, PointerEventButton::Right);
+    menu_items()
+        .nth(1)
+        .ok_or("Play in New Window menu item missing")?
+        .mock_single_click(PointerEventButton::Left);
+    assert_eq!(
+        actions.take(),
+        [(
+            PlaybackHistoryAction::PlayInNewWindow,
+            "/media/saved".into()
+        )]
+    );
+
     history.set_selected_menu_row(1);
     history.set_has_playable_selection(true);
-    history.set_has_local_selection(true);
+    history.set_has_revealable_selection(true);
+    history.set_has_trashable_selection(true);
     for position in [group, blank] {
         click(&history, position, PointerEventButton::Right);
         remove()?.mock_single_click(PointerEventButton::Left);

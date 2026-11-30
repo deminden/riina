@@ -9209,3 +9209,22 @@ Ctrl+Shift+comma changed chapters on that file while paused after the Wayland
 video surface received focus. Both test players closed normally. Apple Silicon
 strict cross-Clippy passed. Native macOS runtime and other keyboard layouts
 remain unverified.
+
+### Playback History menu without an open player (2026-11-30)
+
+The History context menu offers Play in New Window when any selected source
+is playable. The widget regression invokes that action for a saved folder.
+Files and folders both support Show in File Manager. The folder row disables
+Move to Trash.
+
+The locked Linux build passed an isolated X11 run. After the original player
+closed, History opened the saved folder in a new paused player from its
+keyboard context menu. The FileManager1 test service received the exact escaped
+folder URI. Closing the new player and History exited the process normally.
+
+The Windows workspace gate and locked application build passed. A private
+Windows desktop confirmed that the native folder menu enabled Play in New
+Window and Show in File Manager with only History open. Selecting Play in New
+Window opened the folder's video paused. Both windows closed normally.
+Apple Silicon application and test targets passed strict cross-Clippy.
+Native macOS interaction remains unverified.

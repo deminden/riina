@@ -16,6 +16,7 @@ export struct PlaybackHistoryRow {
     progress-ratio: float,
     available: bool,
     local-file: bool,
+    local-folder: bool,
     selected: bool,
 }
 
@@ -27,8 +28,8 @@ export component HistoryOutline inherits ListView {
     in property <length> played-at-width;
     in property <bool> acrylic-backdrop-enabled;
     in property <bool> has-playable-selection;
-    in property <bool> has-local-selection;
-    in property <bool> has-playing-destination;
+    in property <bool> has-revealable-selection;
+    in property <bool> has-trashable-selection;
     in property <string> focused-group;
     out property <length> row-height: 46px;
     callback focus-outline();
@@ -120,9 +121,9 @@ export component HistoryOutline inherits ListView {
         if !row.is-group : HistoryActionMenu {
             x: 0; y: 0; width: parent.width; height: parent.height;
             can-play: row.available || root.has-playable-selection;
-            can-reveal: row.local-file || root.has-local-selection;
+            can-reveal: row.local-file || row.local-folder || root.has-revealable-selection;
             can-remove: true;
-            has-playing-destination: root.has-playing-destination;
+            can-trash: row.local-file || root.has-trashable-selection;
             action(selected) => { root.context-action(selected, row.path); }
         }
         if row.is-group : CatalogLabel {

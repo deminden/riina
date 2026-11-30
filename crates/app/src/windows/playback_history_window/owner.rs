@@ -93,9 +93,6 @@ impl Drop for Registration {
                 .destinations
                 .borrow_mut()
                 .retain(|route| route.id != self.id);
-            if let Some(window) = owner.window.borrow().as_ref() {
-                owner.refresh_destinations(window);
-            }
         }
     }
 }
@@ -192,16 +189,6 @@ impl ApplicationHistory {
             .iter()
             .rev()
             .find_map(|route| Some((route.visible_window()?, route.clone())))
-    }
-
-    fn refresh_destinations(&self, window: &PlaybackHistoryWindow) {
-        let playing = self
-            .destinations
-            .borrow()
-            .iter()
-            .filter_map(PlayerRoute::visible_window)
-            .any(|app| app.get_loaded());
-        window.set_has_playing_destination(playing);
     }
 
     pub(crate) fn sync_plugins(&self, entries: &[Entry]) -> Result<(), String> {
@@ -373,7 +360,6 @@ impl ApplicationHistory {
             (window, true)
         };
         self.availability.clear();
-        self.refresh_destinations(&window);
         let mut last_revision = (revision(&archive.history), self.availability.revision());
         crate::platform::show_window(&window)?;
         if creating && let Some(layout) = self.layout.borrow().as_ref() {
@@ -396,11 +382,10 @@ impl ApplicationHistory {
             Duration::from_millis(500),
             move |window| {
                 crate::playback_history::progress::refresh_if_changed(&history);
-                if let Some(owner) = owner.upgrade() {
-                    owner.refresh_destinations(window);
-                    if let Some(layout) = owner.layout.borrow_mut().as_mut() {
-                        layout.sample(window.window());
-                    }
+                if let Some(owner) = owner.upgrade()
+                    && let Some(layout) = owner.layout.borrow_mut().as_mut()
+                {
+                    layout.sample(window.window());
                 }
                 let current_revision = (revision(&history), availability.revision());
                 if last_revision != current_revision {
@@ -559,7 +544,6 @@ mod tests {
         );
         let active_title = || owner.active_player().unwrap().0.get_window_title();
         assert_eq!(active_title(), "Second player");
-        assert!(history.get_has_playing_destination());
         assert_eq!(
             owner.history_destination().unwrap().0.get_window_title(),
             "First player"
@@ -597,7 +581,6 @@ mod tests {
         assert_eq!(updates.load(Ordering::Relaxed), 2);
         drop(first_route);
         assert_eq!(active_title(), "Second player");
-        assert!(!history.get_has_playing_destination());
         assert!(owner.history_destination().is_none());
         drop(second_route);
         assert!(owner.is_visible());
@@ -605,13 +588,15 @@ mod tests {
         owner.dispatch_open(
             &history,
             vec!["one.mkv".into(), "two.mkv".into()],
-            open_request::Intent::Play,
+            open_request::Intent::PlayInNewWindow,
         )?;
         assert!(launches.borrow()[0].explicit_playlist);
         assert_eq!(launches.borrow()[0].files, ["one.mkv", "two.mkv"]);
+        owner.dispatch_open(&history, files(), open_request::Intent::Play)?;
+        assert!(launches.borrow()[1].explicit_playlist);
         owner.dispatch_open(&history, vec!["three.mkv".into()], double_click())?;
-        assert!(launches.borrow()[1].resume_position.is_none());
-        assert!(!launches.borrow()[1].explicit_playlist);
+        assert!(launches.borrow()[2].resume_position.is_none());
+        assert!(!launches.borrow()[2].explicit_playlist);
         first.hide()?;
         owner.hide();
         assert!(!owner.is_visible());

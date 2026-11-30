@@ -276,7 +276,8 @@ mod tests {
             path: path.into(),
             label: path.into(),
             available,
-            local_file: available,
+            local_file: available && path != "new",
+            local_folder: available && path == "new",
             ..Default::default()
         };
         let group = |key: &str| PlaybackHistoryRow {
@@ -314,7 +315,8 @@ mod tests {
             read_selected_paths(&window),
             ["two".into(), "three".into()].into()
         );
-        assert!(window.get_has_playable_selection() && window.get_has_local_selection());
+        assert!(window.get_has_playable_selection() && window.get_has_revealable_selection());
+        assert!(window.get_has_trashable_selection());
         assert_eq!(window.get_selected_menu_row(), 5);
         let model = window.get_rows();
         let mut updated = model.iter().collect::<Vec<_>>();
@@ -325,6 +327,8 @@ mod tests {
         window.invoke_navigate(Navigation::PageUp, false, 4);
         assert_eq!(window.get_selected_path(), "new");
         assert_eq!(window.get_selected_menu_row(), 1);
+        assert!(window.get_has_playable_selection() && window.get_has_revealable_selection());
+        assert!(!window.get_has_trashable_selection());
 
         window.show()?;
         ElementHandle::find_by_accessible_label(&window, "three")

@@ -350,6 +350,8 @@ Implementation does not imply every state or platform is verified.
   keyboard and from the entire outline. Right-clicking a media row adds it
   to the menu's targets. Right-clicking a group or empty space uses the current
   selection, with actions disabled when no rows qualify.
+  Play in New Window also appears when History is the only open window.
+  Show in File Manager selects saved local files and folders.
   History search matches filenames or decoded paths, with case and accent
   folding. Full Path searches the path component of saved stream URLs.
   The outline renders the rows near the viewport, including in large archives.

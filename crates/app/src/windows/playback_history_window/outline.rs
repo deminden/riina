@@ -198,6 +198,7 @@ fn media_row(
         }),
         available,
         local_file: state == Some(availability::LocalSource::File),
+        local_folder: state == Some(availability::LocalSource::Folder),
         selected: selected.contains(entry.path.as_str()),
         ..PlaybackHistoryRow::default()
     }
