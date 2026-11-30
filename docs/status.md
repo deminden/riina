@@ -373,7 +373,8 @@ Implementation does not imply every state or platform is verified.
   selection, with actions disabled when no rows qualify.
   The menu offers Play in New Window while a player is loading or has
   media. When all players are idle, Play can launch from History alone.
-  Show in File Manager selects saved local files and folders.
+  Show in File Manager and Move to Trash accept available local files
+  and folders. Moving an item to Trash keeps its History record.
   History search matches filenames or decoded paths, with case and accent
   folding. Full Path searches the path component of saved stream URLs.
   The search field opens one menu for scope and recent searches. Clearing

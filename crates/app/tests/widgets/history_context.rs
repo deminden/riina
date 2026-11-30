@@ -170,8 +170,10 @@ fn history_context_menu_follows_rows_groups_and_open_space()
         .last()
         .ok_or("Move to Trash menu item missing")?
         .mock_single_click(PointerEventButton::Left);
-    assert!(actions.borrow().is_empty());
-    press(&history, Key::Escape);
+    assert_eq!(
+        actions.take(),
+        [(PlaybackHistoryAction::Trash, "/media/saved".into())]
+    );
     click(&history, folder, PointerEventButton::Right);
     menu_items()
         .nth(2)
@@ -196,8 +198,7 @@ fn history_context_menu_follows_rows_groups_and_open_space()
 
     history.set_selected_menu_row(1);
     history.set_has_playable_selection(true);
-    history.set_has_revealable_selection(true);
-    history.set_has_trashable_selection(true);
+    history.set_has_local_selection(true);
     for position in [group, blank] {
         click(&history, position, PointerEventButton::Right);
         remove()?.mock_single_click(PointerEventButton::Left);

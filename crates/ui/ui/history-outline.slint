@@ -29,8 +29,7 @@ export component HistoryOutline inherits ListView {
     in property <bool> acrylic-backdrop-enabled;
     in property <bool> has-playable-selection;
     in property <bool> show-play-in-new-window;
-    in property <bool> has-revealable-selection;
-    in property <bool> has-trashable-selection;
+    in property <bool> has-local-selection;
     in property <string> focused-group;
     out property <length> row-height: 46px;
     callback focus-outline();
@@ -123,9 +122,8 @@ export component HistoryOutline inherits ListView {
             x: 0; y: 0; width: parent.width; height: parent.height;
             can-play: row.available || root.has-playable-selection;
             show-play-in-new-window: root.show-play-in-new-window;
-            can-reveal: row.local-file || row.local-folder || root.has-revealable-selection;
+            has-local-targets: row.local-file || row.local-folder || root.has-local-selection;
             can-remove: true;
-            can-trash: row.local-file || root.has-trashable-selection;
             action(selected) => { root.context-action(selected, row.path); }
         }
         if row.is-group : CatalogLabel {

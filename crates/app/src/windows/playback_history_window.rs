@@ -6,6 +6,7 @@ mod outline;
 mod owner;
 mod search;
 mod selection;
+mod trash;
 
 pub(crate) use owner::{
     ApplicationHistory, Archive, HistorySync, Registration, player_is_non_idle,
@@ -18,6 +19,7 @@ use riina_ui::PlaybackHistoryAction;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::{
     collections::HashSet,
+    path::PathBuf,
     rc::{Rc, Weak},
     sync::{Arc, Mutex},
 };
@@ -186,8 +188,7 @@ fn write_selected_paths(window: &PlaybackHistoryWindow, paths: &HashSet<String>)
     let mut first_selected = None;
     let mut active_selected = None;
     let mut playable = false;
-    let mut revealable = false;
-    let mut trashable = false;
+    let mut has_local_selection = false;
     for (index, mut row) in rows.iter().enumerate() {
         let selected = !row.is_group && paths.contains(row.path.as_str());
         if selected {
@@ -197,16 +198,14 @@ fn write_selected_paths(window: &PlaybackHistoryWindow, paths: &HashSet<String>)
             }
         }
         playable |= selected && row.available;
-        revealable |= selected && (row.local_file || row.local_folder);
-        trashable |= selected && row.local_file;
+        has_local_selection |= selected && (row.local_file || row.local_folder);
         if row.selected != selected {
             row.selected = selected;
             rows.set_row_data(index, row);
         }
     }
     window.set_has_playable_selection(playable);
-    window.set_has_revealable_selection(revealable);
-    window.set_has_trashable_selection(trashable);
+    window.set_has_local_selection(has_local_selection);
     window.set_selected_menu_row(
         active_selected
             .or(first_selected)
@@ -231,20 +230,17 @@ fn context_selected_paths(window: &PlaybackHistoryWindow, clicked_path: &str) ->
     context_selection_in_row_order(&visible_paths, &read_selected_paths(window), clicked_path)
 }
 
-fn selected_available(
-    window: &PlaybackHistoryWindow,
-    paths: Vec<String>,
-    predicate: impl Fn(&PlaybackHistoryRow) -> bool,
-) -> Vec<String> {
-    let available = window
+fn selected_local_paths(window: &PlaybackHistoryWindow, paths: Vec<String>) -> Vec<PathBuf> {
+    let selected = paths.into_iter().collect::<HashSet<_>>();
+    window
         .get_rows()
         .iter()
-        .filter(|row| !row.is_group && predicate(row))
-        .map(|row| row.path.to_string())
-        .collect::<HashSet<_>>();
-    paths
-        .into_iter()
-        .filter(|path| available.contains(path.as_str()))
+        .filter(|row| {
+            !row.is_group
+                && (row.local_file || row.local_folder)
+                && selected.contains(row.path.as_str())
+        })
+        .filter_map(|row| path_from_reference(row.path.as_str()))
         .collect()
 }
 
@@ -291,21 +287,20 @@ fn connect_context_actions(window: &PlaybackHistoryWindow, connection: &WindowCo
             }
             PlaybackHistoryAction::Reveal => reveal_history_files(
                 &window,
-                selected_available(&window, paths, |row| row.local_file || row.local_folder),
+                selected_local_paths(&window, paths),
                 &context.availability,
             ),
             PlaybackHistoryAction::Remove => context.confirmation.remove(&window, paths),
-            PlaybackHistoryAction::Trash => context.confirmation.trash(
-                &window,
-                selected_available(&window, paths, |row| row.local_file),
-            ),
+            PlaybackHistoryAction::Trash => context
+                .confirmation
+                .trash(&window, selected_local_paths(&window, paths)),
         }
     });
 }
 
 fn reveal_history_files(
     window: &PlaybackHistoryWindow,
-    paths: Vec<String>,
+    paths: Vec<PathBuf>,
     availability: &availability::Availability,
 ) {
     if paths.is_empty() {
@@ -314,14 +309,14 @@ fn reveal_history_files(
     let weak = window.as_weak();
     let availability = availability.clone();
     if let Err(error) = crate::background::spawn_named("riina-history-reveal", move || {
+        let selected = paths.len();
         let sources = paths
-            .iter()
-            .filter_map(|path| path_from_reference(path))
+            .into_iter()
             .filter(|path| {
                 availability::LocalSource::read(path) != availability::LocalSource::Unavailable
             })
             .collect::<Vec<_>>();
-        if sources.len() != paths.len() {
+        if sources.len() != selected {
             availability.recheck();
         }
         let result = if sources.is_empty() {

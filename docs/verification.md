@@ -9665,3 +9665,33 @@ The Windows source gate, standalone visual suite and all 95 native
 tests passed with the existing engine. Locked Windows and Linux builds
 and strict Linux and Apple Silicon application checks passed. Native
 macOS interaction remains open.
+
+### Moving saved folders to Trash from Playback History (2026-11-30)
+
+The pinned History menu uses the same local selection for Show in Finder
+and Move to Trash. A folder qualifies when it exists. Confirmed disposal
+leaves the History archive available for the separate Remove action.
+Riina now uses one local selection for the equivalent commands.
+[Pinned confirmation](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/HistoryWindowController.swift#L235-L243) [Pinned menu eligibility](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/HistoryWindowController.swift#L450-L472)
+
+The widget and owner tests cover folder selection, menu activation
+and cancellation. The worker test moves a selected file before its
+containing folder, leaves an unrelated file in place, and skips a
+missing reference. The other contents travel with the folder.
+
+On Windows, Enter cancelled the confirmation by default. Confirming
+the second time sent the test folder to the Recycle Bin. The probe
+restored the exact folder and verified its file hash. History and
+the paused player stayed unchanged.
+
+On Wayland, the isolated FileManager1 service received the folder's
+escaped URI. The native menu cancelled one move, then confirmed a
+folder and its separately selected child. Both appeared in the
+isolated Trash with their metadata. The other folder contents moved
+with it, the unrelated file stayed in place, and the archive was
+unchanged. Both desktop sessions exited normally.
+
+The Windows source gate, standalone visual suite and all 95 native
+tests passed with the existing engine. Locked Windows and Linux builds
+and strict Linux and Apple Silicon application checks passed. Native
+macOS Trash verification remains open.

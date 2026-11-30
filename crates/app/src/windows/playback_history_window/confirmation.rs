@@ -1,7 +1,6 @@
 //! Keep confirmation and its operation attached to the History window.
 use super::{
-    PlaybackHistoryWindow, WindowConnection, clear_history_selection, path_from_reference, refresh,
-    report, selection,
+    PlaybackHistoryWindow, WindowConnection, clear_history_selection, report, selection, trash,
 };
 use slint::ComponentHandle;
 use std::{cell::RefCell, collections::BTreeSet, path::PathBuf};
@@ -9,7 +8,7 @@ use std::{cell::RefCell, collections::BTreeSet, path::PathBuf};
 enum Action {
     Clear,
     Remove(Vec<String>),
-    Trash(BTreeSet<PathBuf>, &'static str),
+    Trash(BTreeSet<PathBuf>),
 }
 
 #[derive(Default)]
@@ -51,31 +50,29 @@ impl Session {
         );
     }
 
-    pub(super) fn trash(&self, window: &PlaybackHistoryWindow, paths: Vec<String>) {
-        let files = paths
-            .iter()
-            .filter_map(|reference| path_from_reference(reference))
-            .collect::<BTreeSet<_>>();
-        let Some(first) = files.first() else {
+    pub(super) fn trash(&self, window: &PlaybackHistoryWindow, paths: Vec<PathBuf>) {
+        let items = paths.into_iter().collect::<BTreeSet<_>>();
+        let trash_name = crate::platform::system_trash_name();
+        let Some(first) = items.first() else {
             window.set_status_text(
-                "Only available local files can be moved to the system bin".into(),
+                format!("Select an available local file or folder to move to the {trash_name}")
+                    .into(),
             );
             return;
         };
-        let trash_name = crate::platform::system_trash_name();
-        let description = if files.len() == 1 {
+        let description = if items.len() == 1 {
             let name = first
                 .file_name()
                 .unwrap_or(first.as_os_str())
                 .to_string_lossy();
             format!("Move {name} to the {trash_name}?")
         } else {
-            format!("Move {} files to the {trash_name}?", files.len())
+            format!("Move {} items to the {trash_name}?", items.len())
         };
         self.request(
             window,
-            Action::Trash(files, trash_name),
-            "Move Files to Trash",
+            Action::Trash(items),
+            "Move to Trash",
             description,
             "Move to Trash",
         );
@@ -117,8 +114,8 @@ pub(super) fn connect(
             Some(Action::Remove(paths)) => {
                 remove_history_entries(&window, paths, &selection_anchor, &context);
             }
-            Some(Action::Trash(files, trash_name)) => {
-                move_history_files_to_trash(&window, files, trash_name, &context);
+            Some(Action::Trash(items)) => {
+                trash::start(&window, items, &context);
             }
             None => {}
         }
@@ -200,56 +197,6 @@ fn remove_history_entries(
         }
         Ok((_, _)) => window.set_status_text("The history items were already removed".into()),
         Err(error) => report(window, format!("Could not remove history items: {error}")),
-    }
-}
-
-fn move_history_files_to_trash(
-    window: &PlaybackHistoryWindow,
-    files: BTreeSet<PathBuf>,
-    trash_name: &'static str,
-    connection: &WindowConnection,
-) {
-    let weak_window = window.as_weak();
-    let trash_history = connection.archive.history.clone();
-    let trash_groups = connection.collapsed_groups.clone();
-    let availability = connection.availability.clone();
-    let task = crate::background::spawn_named("riina-history-trash-selection", move || {
-        let count = files.len();
-        let moved = files
-            .into_iter()
-            .filter(|path| path.is_file() && trash::delete(path).is_ok())
-            .count();
-        if moved > 0 {
-            riina_core::sync::lock(&trash_history).files_changed();
-        }
-        let _ = crate::background::to_ui(weak_window, move |window| {
-            if moved > 0 && window.window().is_visible() {
-                availability.clear();
-                refresh(&window, &trash_history, &trash_groups, &availability);
-            }
-            let items = if moved == 1 {
-                "1 file".to_owned()
-            } else {
-                format!("{moved} files")
-            };
-            if moved == count {
-                window.set_status_text(format!("Moved {items} to the {trash_name}").into());
-            } else {
-                report(
-                    &window,
-                    format!(
-                        "Moved {items} to the {trash_name}. Could not move {} files.",
-                        count - moved,
-                    ),
-                );
-            }
-        });
-    });
-    if let Err(error) = task {
-        report(
-            window,
-            format!("Could not start the playback history trash worker: {error}"),
-        );
     }
 }
 
@@ -340,6 +287,16 @@ mod tests {
         press(Key::Escape.into());
         assert!(!window.get_confirmation_visible());
         assert_eq!(remaining(), 1);
+        let folder = riina_test_support::TempDir::new("history-trash-cancelled-folder").unwrap();
+        let path = folder.path().to_path_buf();
+        connection
+            .confirmation
+            .trash(&window, vec![path.clone(), path.clone()]);
+        assert!(window.get_confirmation_visible());
+        assert_eq!(window.get_confirmation_button(), "Move to Trash");
+        press(Key::Return.into());
+        assert!(!window.get_confirmation_visible());
+        assert!(path.is_dir());
         window.hide().unwrap();
     }
 }

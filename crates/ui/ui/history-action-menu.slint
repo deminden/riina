@@ -3,9 +3,8 @@ export enum PlaybackHistoryAction { play, play-in-new-window, reveal, remove, tr
 export component HistoryActionMenu inherits ContextMenuArea {
     in property <bool> can-play;
     in property <bool> show-play-in-new-window;
-    in property <bool> can-reveal;
+    in property <bool> has-local-targets;
     in property <bool> can-remove;
-    in property <bool> can-trash;
     callback action(PlaybackHistoryAction);
 
     @children
@@ -15,12 +14,12 @@ export component HistoryActionMenu inherits ContextMenuArea {
         if root.show-play-in-new-window : MenuItem { title: @tr("Play in New Window"); enabled: root.can-play;
             activated => { root.action(PlaybackHistoryAction.play-in-new-window); } }
         MenuSeparator {}
-        MenuItem { title: @tr("Show in File Manager"); enabled: root.can-reveal;
+        MenuItem { title: @tr("Show in File Manager"); enabled: root.has-local-targets;
             activated => { root.action(PlaybackHistoryAction.reveal); } }
         MenuSeparator {}
         MenuItem { title: @tr("Remove from History"); enabled: root.can-remove;
             activated => { root.action(PlaybackHistoryAction.remove); } }
-        MenuItem { title: @tr("Move to Trash…"); enabled: root.can-trash;
+        MenuItem { title: @tr("Move to Trash…"); enabled: root.has-local-targets;
             activated => { root.action(PlaybackHistoryAction.trash); } }
     }
 }

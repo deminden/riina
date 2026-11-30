@@ -627,8 +627,10 @@ background read. Opening History also reads the current files. Rows without a
 key stay visible and gain one when played again. The standalone archive owns
 the metadata rows, independently of Settings, and ignores extra row fields.
 Resume positions are read from mpv and kept in memory.
-Moving a file to Trash refreshes availability and keeps its record available
-for separate removal. Clear, remove and trash confirmations belong to the
+Moving a file or folder to Trash refreshes availability and keeps its
+record available for separate removal. The trash worker rechecks local
+targets and moves separately selected children before their folders.
+Clear, remove and trash confirmations belong to the
 History window. It holds one pending action, defaults focus to Cancel and
 discards the action when the window closes. The application owns one History
 window. Each live player registers a weak window reference and its command
