@@ -9390,3 +9390,18 @@ focused entry. The native queue kept every file in order, the original video
 stayed paused at the same position, and Return opened the originally focused
 entry. The player exited normally after a compositor window-close request.
 An earlier run ignored a desktop Quit request just after the file changed.
+
+### Linux desktop controls during track loading (2026-11-30)
+
+Desktop Quit now goes through the player manager. Raise and Fullscreen follow
+the selected player window while it loads. Playback commands still require
+the current track generation. [MPRIS application interface](https://specifications.freedesktop.org/mpris/latest/Media_Player.html)
+
+The Windows workspace gate, locked Linux application build, strict Linux
+application Clippy, and all four Linux MPRIS unit tests passed. In isolated
+X11 and Wayland sessions, a local HTTP
+server accepted a replacement video request and withheld its response. Riina
+kept its session-bus name while it exposed empty track metadata and Stopped
+playback. Fullscreen applied and Quit closed the player normally before the
+response was released. Both sessions reused the existing pinned Linux engine
+and removed their temporary application copies after exit.

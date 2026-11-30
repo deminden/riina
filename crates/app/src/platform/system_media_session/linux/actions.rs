@@ -1,10 +1,25 @@
 //! Dispatch Linux media-controller operations through the active player.
-use super::interface::Operation;
+use super::interface::{Operation, WindowAction};
 use crate::{PlaybackStore, PlayerWindow, player::playlist_edits};
 use riina_core::{Command, playlist::Direction, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
+
+pub(super) fn apply_window(app: &PlayerWindow, action: WindowAction) {
+    match action {
+        WindowAction::Raise => {
+            let _ = crate::platform::show_window(app);
+            app.window().with_winit_window(|window| {
+                window.set_minimized(false);
+                window.focus_window();
+            });
+        }
+        WindowAction::Fullscreen(active) => app
+            .global::<PlayerMenuActions>()
+            .invoke_request_fullscreen(active),
+    }
+}
 
 pub(super) fn apply(
     app: &PlayerWindow,
@@ -21,15 +36,6 @@ pub(super) fn apply(
         return;
     }
     match operation {
-        Operation::Raise => {
-            let _ = crate::platform::show_window(app);
-            app.window().with_winit_window(|window| {
-                window.set_minimized(false);
-                window.focus_window();
-            });
-        }
-        Operation::Quit => menu.invoke_quit_riina(),
-        Operation::Fullscreen(active) => menu.invoke_request_fullscreen(active),
         Operation::Play => controls.invoke_set_paused(false),
         Operation::Pause => controls.invoke_set_paused(true),
         Operation::PlayPause => menu.invoke_toggle_pause(),

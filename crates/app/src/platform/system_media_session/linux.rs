@@ -8,10 +8,10 @@ mod track_list;
 
 use super::{CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow, pause_for_suspend};
 use crate::platform::inactive_playback;
-use interface::Request;
+use interface::{Operation, Request};
 use projection::Snapshot;
 use riina_core::sync::lock;
-use riina_ui::PlayerPreferences;
+use riina_ui::{PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, Timer, TimerMode, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
@@ -30,6 +30,16 @@ struct Route {
     app: Weak<PlayerWindow>,
     playback: PlaybackStore,
     sender: Option<CommandSender>,
+}
+
+impl Route {
+    fn target(&self) -> Option<PlayerWindow> {
+        self.sender.as_ref()?;
+        let app = self.app.upgrade()?;
+        app.global::<PlayerPreferences>()
+            .get_key_binding_use_system_media_controls()
+            .then_some(app)
+    }
 }
 
 struct Application {
@@ -73,22 +83,11 @@ impl Application {
 
     fn refresh(&self) {
         let routes = self.routes.borrow();
-        let previous_route = {
-            let snapshot = self.snapshots.borrow();
-            snapshot
-                .media
-                .as_ref()
-                .map(|media| media.route)
-                .or(snapshot.loading)
-        };
+        let previous_route = self.snapshots.borrow().active_route();
         let selected = routes
             .iter()
             .filter_map(|route| {
-                let app = route.app.upgrade()?;
-                let prefs = app.global::<PlayerPreferences>();
-                if route.sender.is_none() || !prefs.get_key_binding_use_system_media_controls() {
-                    return None;
-                }
+                let app = route.target()?;
                 if !app.get_loaded()
                     && !(previous_route == Some(route.id)
                         && lock(&route.playback).phase == riina_core::Phase::Loading)
@@ -178,34 +177,58 @@ impl Application {
     }
 
     fn deliver(&self, request: Request) {
-        let accepted = self.snapshots.borrow().media.as_ref().is_some_and(|media| {
-            media.route == request.route && media.generation == request.generation
-        });
+        match request {
+            Request::Quit => {
+                // Each registered player delegates Quit to the same player manager.
+                let target = self.routes.borrow().iter().find_map(Route::target);
+                if let Some(app) = target {
+                    app.global::<PlayerMenuActions>().invoke_quit_riina();
+                }
+            }
+            Request::Window { route, action } => {
+                if self.snapshots.borrow().active_route() != Some(route) {
+                    return;
+                }
+                let target = self
+                    .routes
+                    .borrow()
+                    .iter()
+                    .find(|candidate| candidate.id == route)
+                    .and_then(Route::target);
+                if let Some(app) = target {
+                    actions::apply_window(&app, action);
+                }
+            }
+            Request::Playback {
+                route,
+                generation,
+                operation,
+            } => self.deliver_playback(route, generation, operation),
+        }
+    }
+
+    fn deliver_playback(&self, route_id: u64, generation: u64, operation: Operation) {
+        let accepted = self
+            .snapshots
+            .borrow()
+            .media
+            .as_ref()
+            .is_some_and(|media| media.route == route_id && media.generation == generation);
         if !accepted {
             return;
         }
         let recipient = self.routes.borrow().iter().find_map(|route| {
-            if route.id != request.route {
+            if route.id != route_id || lock(&route.playback).generation != generation {
                 return None;
             }
-            let app = route.app.upgrade()?;
-            if !app
-                .global::<PlayerPreferences>()
-                .get_key_binding_use_system_media_controls()
-                || lock(&route.playback).generation != request.generation
-            {
-                return None;
-            }
-            Some((app, route.playback.clone(), route.sender.clone()?))
+            Some((
+                route.target()?,
+                route.playback.clone(),
+                route.sender.clone()?,
+            ))
         });
         if let Some((app, latest, sender)) = recipient {
-            actions::apply(
-                &app,
-                &latest,
-                &sender,
-                request.generation,
-                request.operation,
-            );
+            actions::apply(&app, &latest, &sender, generation, operation);
         }
     }
 }

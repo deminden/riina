@@ -1,4 +1,7 @@
 //! Serve the MPRIS interfaces from the latest immutable player projection.
+#[cfg(test)]
+mod tests;
+
 use super::{
     projection::{Snapshot, Status},
     track_list,
@@ -17,9 +20,6 @@ pub(super) const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
 
 #[derive(Debug)]
 pub(super) enum Operation {
-    Raise,
-    Quit,
-    Fullscreen(bool),
     Play,
     Pause,
     PlayPause,
@@ -42,10 +42,23 @@ pub(super) enum Operation {
 }
 
 #[derive(Debug)]
-pub(super) struct Request {
-    pub(super) route: u64,
-    pub(super) generation: u64,
-    pub(super) operation: Operation,
+pub(super) enum WindowAction {
+    Raise,
+    Fullscreen(bool),
+}
+
+#[derive(Debug)]
+pub(super) enum Request {
+    Quit,
+    Window {
+        route: u64,
+        action: WindowAction,
+    },
+    Playback {
+        route: u64,
+        generation: u64,
+        operation: Operation,
+    },
 }
 
 #[derive(Clone)]
@@ -86,15 +99,33 @@ impl Endpoint {
             let Some(operation) = project(snapshot)? else {
                 return Ok(());
             };
-            self.requests
-                .try_send(Request {
-                    route: media.route,
-                    generation: media.generation,
-                    operation,
-                })
-                .map_err(|_| {
-                    fdo::Error::LimitsExceeded("The player cannot accept another request".into())
-                })
+            self.enqueue(Request::Playback {
+                route: media.route,
+                generation: media.generation,
+                operation,
+            })
+        })
+    }
+
+    fn send_window(&self, action: WindowAction) -> fdo::Result<()> {
+        self.with(|snapshot| {
+            snapshot.active_route().map_or(Ok(()), |route| {
+                self.enqueue(Request::Window { route, action })
+            })
+        })
+    }
+
+    fn send_quit(&self) -> fdo::Result<()> {
+        self.with(|snapshot| {
+            snapshot
+                .active_route()
+                .map_or(Ok(()), |_| self.enqueue(Request::Quit))
+        })
+    }
+
+    fn enqueue(&self, request: Request) -> fdo::Result<()> {
+        self.requests.try_send(request).map_err(|_| {
+            fdo::Error::LimitsExceeded("The player cannot accept another request".into())
         })
     }
 }
@@ -104,11 +135,11 @@ pub(super) struct RootInterface(pub(super) Endpoint);
 #[zbus::interface(name = "org.mpris.MediaPlayer2")]
 impl RootInterface {
     fn raise(&self) -> fdo::Result<()> {
-        self.0.send(Operation::Raise)
+        self.0.send_window(WindowAction::Raise)
     }
 
     fn quit(&self) -> fdo::Result<()> {
-        self.0.send(Operation::Quit)
+        self.0.send_quit()
     }
 
     #[zbus(property(emits_changed_signal = "const"))]
@@ -123,7 +154,7 @@ impl RootInterface {
 
     #[zbus(property)]
     fn set_fullscreen(&self, active: bool) -> fdo::Result<()> {
-        self.0.send(Operation::Fullscreen(active))
+        self.0.send_window(WindowAction::Fullscreen(active))
     }
 
     #[zbus(property(emits_changed_signal = "const"))]

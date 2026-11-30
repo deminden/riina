@@ -104,6 +104,13 @@ impl Default for Snapshot {
 }
 
 impl Snapshot {
+    pub(super) fn active_route(&self) -> Option<u64> {
+        self.media
+            .as_ref()
+            .map(|media| media.route)
+            .or(self.loading)
+    }
+
     pub(super) fn read(route: u64, playback: &Playback, fullscreen: bool) -> Self {
         let active = matches!(
             playback.phase,

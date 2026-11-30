@@ -66,13 +66,16 @@ active player and honor the system media controls preference. Desktop clients
 can browse and edit the portion of the playlist around the playing track.
 Opening a local file or an HTTP(S) media URL through MPRIS adds it to that
 playlist and starts the new entry. Desktop playlist edits share the player's
-queue, so earlier folder scans finish first. Deferred requests still belong to
-the media that was current when the desktop client made the request.
+queue, so earlier folder scans finish first. Deferred playback requests still
+belong to the media that was current when the desktop client made the request.
+Quit closes the application during a track change. Raise and Fullscreen address
+the selected player window, including while its track loads.
 The standard Next and Previous actions preserve pause through the new track
 and use playlist repeat at the boundaries. A custom media-key action in the
 active profile still takes precedence.
 [MPRIS player interface](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html),
-[MPRIS TrackList interface](https://specifications.freedesktop.org/mpris/latest/Track_List_Interface.html)
+[MPRIS TrackList interface](https://specifications.freedesktop.org/mpris/latest/Track_List_Interface.html),
+[MPRIS application interface](https://specifications.freedesktop.org/mpris/latest/Media_Player.html)
 
 Linux registers local recent media in the per-user GTK bookmark store.
 Clearing Open Recent removes Riina's registration from each bookmark and
