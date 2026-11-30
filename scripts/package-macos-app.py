@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
 import plistlib
 import shutil
+import struct
 import subprocess
 import tempfile
 import tomllib
 from pathlib import Path
+from typing import BinaryIO
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +27,76 @@ CATEGORY_PARENT = {
     "audio": "public.audio",
     "playlist": "public.text",
 }
+
+MACH_HEADER = struct.Struct("<8I")
+MACH_O_64 = 0xFEEDFACF
+MACH_EXECUTABLE = 2
+MACOS = 1
+SUPPORTED_CPUS = {0x01000007, 0x0100000C}  # x86_64 and arm64
+UNIVERSAL_TABLES = {
+    b"\xca\xfe\xba\xbe": struct.Struct(">5I"),
+    b"\xca\xfe\xba\xbf": struct.Struct(">IIQQII"),
+}
+MINIMUM_VERSION_PLATFORMS = {0x24: MACOS, 0x25: 2, 0x2F: 3, 0x30: 4}
+BUILD_VERSION = 0x32
+
+
+def executable_slice(stream: BinaryIO, offset: int, size: int) -> tuple[int, int]:
+    stream.seek(offset)
+    magic, cpu, subtype, file_type, count, command_size, _, _ = MACH_HEADER.unpack(
+        stream.read(MACH_HEADER.size)
+    )
+    if magic != MACH_O_64 or file_type != MACH_EXECUTABLE or cpu not in SUPPORTED_CPUS:
+        raise ValueError("expected a 64-bit macOS executable")
+    if count > command_size // 8 or MACH_HEADER.size + command_size > size:
+        raise ValueError("invalid Mach-O load command size")
+
+    end = offset + MACH_HEADER.size + command_size
+    platforms = set()
+    for _ in range(count):
+        start = stream.tell()
+        command, length = struct.unpack("<2I", stream.read(8))
+        if length < 8 or length % 8 or start + length > end:
+            raise ValueError("invalid Mach-O load command")
+        if command == BUILD_VERSION:
+            if length < 24:
+                raise ValueError("incomplete Mach-O build version")
+            platforms.add(struct.unpack("<I", stream.read(4))[0])
+        elif command in MINIMUM_VERSION_PLATFORMS:
+            if length < 16:
+                raise ValueError("incomplete Mach-O minimum version")
+            platforms.add(MINIMUM_VERSION_PLATFORMS[command])
+        stream.seek(start + length)
+    if stream.tell() != end or platforms != {MACOS}:
+        raise ValueError("expected a Mach-O image linked for macOS")
+    return cpu, subtype
+
+
+def executable_targets(path: Path) -> set[tuple[int, int]]:
+    try:
+        size = path.stat().st_size
+        with path.open("rb") as stream:
+            table = UNIVERSAL_TABLES.get(stream.read(4))
+            if table is None:
+                return {executable_slice(stream, 0, size)}
+            count = struct.unpack(">I", stream.read(4))[0]
+            table_end = 8 + count * table.size
+            if not 1 <= count <= len(SUPPORTED_CPUS) or table_end > size:
+                raise ValueError("invalid universal Mach-O table")
+            entries = [table.unpack(stream.read(table.size)) for _ in range(count)]
+            targets = set()
+            previous_end = table_end
+            for cpu, subtype, offset, length, *_ in sorted(entries, key=lambda entry: entry[2]):
+                if offset < previous_end or length < MACH_HEADER.size or offset + length > size:
+                    raise ValueError("invalid universal Mach-O slice bounds")
+                target = executable_slice(stream, offset, length)
+                if target != (cpu, subtype) or any(existing[0] == cpu for existing in targets):
+                    raise ValueError("invalid universal Mach-O architecture entry")
+                targets.add(target)
+                previous_end = offset + length
+            return targets
+    except (ValueError, struct.error) as error:
+        raise ValueError(f"{path.name} is not a supported macOS executable: {error}") from error
 
 
 def file_types() -> list[tuple[str, str, list[str]]]:
@@ -159,8 +232,13 @@ def package_bundle(executable: Path, destination: Path, browser_links: bool) -> 
         macos = contents / "MacOS"
         resources = contents / "Resources"
         macos.mkdir(parents=True)
-        shutil.copy2(executable, macos / "riina")
-        shutil.copy2(cli, macos / "riina-cli")
+        app_copy = Path(shutil.copy2(executable, macos / "riina"))
+        cli_copy = Path(shutil.copy2(cli, macos / "riina-cli"))
+        for binary in (app_copy, cli_copy):
+            if os.name == "posix" and not os.access(binary, os.X_OK):
+                raise ValueError(f"{binary.name} must have executable permissions")
+        if executable_targets(app_copy) != executable_targets(cli_copy):
+            raise ValueError("riina and riina-cli must have matching macOS architectures")
         shutil.copytree(BROWSER_EXTENSION, resources / "browser-extension")
         nib = resources / DOCK_MENU.with_suffix(".nib").name
         subprocess.run(["xcrun", "ibtool", "--compile", nib, DOCK_MENU], check=True)

@@ -119,8 +119,14 @@ URL containing escaped query characters, and an invalid text selection. Verify
 that invalid text leaves the active media alone. The pinned behavior is in
 `AppDelegate.droppedText` and the service declaration in IINA's `Info.plist`.
 
-Build the macOS development bundle with
+On macOS, build both executables with `cargo build -p riina --locked`, then
+assemble the development bundle with
 `python3 scripts/package-macos-app.py target/debug/riina /path/to/Riina.app`.
+The packager checks that `riina` and `riina-cli` are executable macOS Mach-O
+images with matching architecture slices before compiling the Dock menu.
+Application CI checks that the bundle includes the runner's architecture.
+[Mach-O executable headers](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h)
+[Universal binary format](https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/fat.h)
 The selected Xcode tools compile its Dock menu resource with `xcrun ibtool`.
 On macOS, open the bundle and check **Open…** and **Open URL…** from the Dock
 while Riina is in the background and again with a player active. Cancel each

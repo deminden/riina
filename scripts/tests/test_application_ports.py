@@ -1,8 +1,10 @@
 """Keep the full Linux app's native dependencies in the port build gate."""
 import importlib.util
+import os
 import plistlib
 from pathlib import Path
 import re
+import struct
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -14,6 +16,20 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("macos_bundle", ROOT / "scripts/package-macos-app.py")
 macos_bundle = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(macos_bundle)
+
+ARM64 = (0x0100000C, 0)
+X86_64 = (0x01000007, 3)
+
+
+def macho(target, *, platform=1, file_type=2):
+    version = struct.pack("<6I", 0x32, 24, platform, 0x0E0000, 0x1A0000, 0)
+    return struct.pack("<8I", 0xFEEDFACF, *target, file_type, 1, len(version), 0, 0) + version
+
+
+def binary(path, content):
+    path.write_bytes(content)
+    path.chmod(0o755)
+    return path
 
 
 class ApplicationPortsTests(unittest.TestCase):
@@ -39,6 +55,7 @@ class ApplicationPortsTests(unittest.TestCase):
         self.assertEqual(bundle["if"], "runner.os == 'macOS'")
         self.assertIn("package-macos-app.py", bundle["run"])
         self.assertIn("plutil -lint", bundle["run"])
+        self.assertIn('-verify_arch "$(uname -m)"', bundle["run"])
 
     def test_packager_includes_the_dock_menu_and_optional_browser_link_registration(self):
         def ibtool(command, *, check):
@@ -49,10 +66,8 @@ class ApplicationPortsTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            executable = root / "riina"
-            executable.write_bytes(b"application fixture")
-            launcher = root / "riina-cli"
-            launcher.write_bytes(b"terminal fixture")
+            executable = binary(root / "riina", macho(ARM64) + b"application fixture")
+            launcher = binary(root / "riina-cli", macho(ARM64) + b"terminal fixture")
             extension = ROOT / "browser" / "open-in-riina"
             for opt_in in (False, True):
                 with self.subTest(browser_links=opt_in):
@@ -60,6 +75,7 @@ class ApplicationPortsTests(unittest.TestCase):
                     with patch.object(macos_bundle.subprocess, "run", side_effect=ibtool):
                         macos_bundle.package_bundle(executable, bundle, opt_in)
                     contents = bundle / "Contents"
+                    self.assertEqual((contents / "MacOS" / "riina").read_bytes(), executable.read_bytes())
                     self.assertEqual(
                         (contents / "MacOS" / "riina-cli").read_bytes(), launcher.read_bytes()
                     )
@@ -96,6 +112,58 @@ class ApplicationPortsTests(unittest.TestCase):
                         {item.name: item.read_bytes() for item in resources.iterdir()},
                         {item.name: item.read_bytes() for item in extension.iterdir()},
                     )
+
+    def test_packager_rejects_mismatched_and_non_macos_inputs_before_running_ibtool(self):
+        cases = [
+            (macho(X86_64), "matching macOS architectures"),
+            (macho(ARM64, platform=2), "linked for macOS"),
+            (macho(ARM64, file_type=6), "64-bit macOS executable"),
+            (macho(ARM64)[:-1], "load command size"),
+            (b"MZ" + bytes(60), "64-bit macOS executable"),
+        ]
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            executable = binary(root / "riina", macho(ARM64))
+            launcher = root / "riina-cli"
+            bundle = root / "Riina.app"
+            with patch.object(macos_bundle.subprocess, "run") as ibtool:
+                for content, message in cases:
+                    with self.subTest(message=message):
+                        binary(launcher, content)
+                        with self.assertRaisesRegex(ValueError, message):
+                            macos_bundle.package_bundle(executable, bundle, False)
+                        self.assertEqual(set(root.iterdir()), {executable, launcher})
+                if os.name == "posix":
+                    launcher.write_bytes(macho(ARM64))
+                    launcher.chmod(0o644)
+                    with self.assertRaisesRegex(ValueError, "executable permissions"):
+                        macos_bundle.package_bundle(executable, bundle, False)
+                ibtool.assert_not_called()
+
+    def test_universal_executables_validate_the_platform_and_architecture_of_every_slice(self):
+        arm, intel = macho(ARM64), macho(X86_64)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "universal"
+            for magic, record, final_fields in [
+                (0xCAFEBABE, struct.Struct(">5I"), (3,)),
+                (0xCAFEBABF, struct.Struct(">IIQQII"), (3, 0)),
+            ]:
+                with self.subTest(magic=magic):
+                    arm_start = 8 + 2 * record.size
+                    intel_start = arm_start + len(arm)
+                    header = struct.pack(">2I", magic, 2)
+                    arm_record = record.pack(*ARM64, arm_start, len(arm), *final_fields)
+                    intel_record = record.pack(*X86_64, intel_start, len(intel), *final_fields)
+                    # Table entries need not follow the order of the slices on disk.
+                    binary(path, header + intel_record + arm_record + arm + intel)
+                    self.assertEqual(macos_bundle.executable_targets(path), {ARM64, X86_64})
+                    binary(path, header + intel_record + arm_record + arm + macho(X86_64, platform=7))
+                    with self.assertRaisesRegex(ValueError, "linked for macOS"):
+                        macos_bundle.executable_targets(path)
+                    overlapping = record.pack(*X86_64, arm_start, len(intel), *final_fields)
+                    binary(path, header + arm_record + overlapping + arm + intel)
+                    with self.assertRaisesRegex(ValueError, "slice bounds"):
+                        macos_bundle.executable_targets(path)
 
     def test_apple_dock_menu_connects_the_application_to_two_launch_actions(self):
         dock_menu = ET.parse(macos_bundle.DOCK_MENU).getroot()

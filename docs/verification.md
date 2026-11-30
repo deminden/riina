@@ -9271,3 +9271,21 @@ menu actions also passed the first-entry rewind and both repeat settings at the
 last entry. The player closed normally.
 Apple Silicon application and test targets passed strict cross-Clippy.
 Native macOS interaction remains unverified.
+
+### macOS bundle executable validation (2026-11-30)
+
+The developer packager validates both staged executables before compiling the
+Dock menu and installing the bundle. It checks the macOS platform load commands
+and matching Intel or Apple Silicon slices. The macOS CI job also checks the
+packaged application against the runner's architecture using
+[Apple's `lipo`](https://github.com/apple-oss-distributions/cctools/blob/main/man/lipo.1).
+
+The full Windows workspace gate, the packaging tests on Windows and WSL, and
+cross-target Clippy for Apple Silicon and Intel passed. The packaging tests cover
+mismatched slices, iOS images, shared libraries, truncated Mach-O inputs,
+overlapping universal slices, and missing execute permissions on Unix. The
+packager also accepted two real Mach-O executables from the local cross-linker
+and assembled a bundle containing both architectures with a stand-in Dock menu.
+The local link probe could not resolve AppKit or Foundation. A current native
+macOS app link, Dock menu compilation and playback are still pending on a host
+with Xcode.

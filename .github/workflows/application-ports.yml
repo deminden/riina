@@ -46,6 +46,7 @@ jobs:
         run: |
           python3 scripts/package-macos-app.py target/debug/riina "$RUNNER_TEMP/Riina.app"
           plutil -lint "$RUNNER_TEMP/Riina.app/Contents/Info.plist"
+          xcrun lipo "$RUNNER_TEMP/Riina.app/Contents/MacOS/riina" -verify_arch "$(uname -m)"
           "$RUNNER_TEMP/Riina.app/Contents/MacOS/riina-cli" --help
       - name: Preserve compiler outputs
         if: steps.rust-cache.outputs.cache-hit != 'true'
