@@ -9837,3 +9837,36 @@ native engine tests passed with the existing engine. The locked Linux
 build and strict Linux and Apple Silicon application checks passed.
 The rebuilt Linux app opened the expected paused clip after a Welcome
 file drop on both X11 and Wayland, then closed normally in each session.
+
+### Playlist window resizing (2026-11-30)
+
+The pinned player's resize timing controls whether it applies the configured
+video size or reshapes the current window to the next aspect. The latter
+preserves area when minimum size and display bounds allow. Fit Screen
+centers the selected size on the display. Riina applies this policy to
+decoded source geometry on every platform and uses the client area on
+Windows. An empty aspect during loading leaves the first usable aspect
+to the media resize. This prevents a second request from replacing the
+intended size while X11 is still configuring the window.
+[Pinned window sizing](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2481-L2561)
+
+On the Windows private desktop at 300% scaling, end-of-file advances from a
+320 x 180 landscape clip to a 320 x 480 portrait clip exercised all three
+resize timings. Always produced a 960 x 1440 client and retained the moved
+center for 1x Video Size. Fit Screen used the same size and restored the
+display center. Manual-only reshaped a 1440 x 867 client to 912 x 1368,
+within one percent of its original area. Never reached the 855 x 1283
+minimum-width client. Choosing the portrait clip through the native Open
+dialog under manual-only used 960 x 1440. Each process confirmed the
+loaded portrait and the playback clock, then closed normally.
+
+Isolated Linux X11 and Wayland sessions both resized an automatic advance
+to 320 x 480 with Always and to the 285 x 428 minimum with Never. Each
+portrait played and the application closed normally. Wayland also retained
+the default 960 x 600 frame on one first launch, so startup size on that
+compositor still needs verification. Transient Windows compositor pixels
+and native macOS runtime remain unverified.
+
+The Windows source gate, software-rendered visual tests and all 95 native
+tests passed with the existing engine. The locked Linux build and strict
+Linux and Apple Silicon application checks passed.

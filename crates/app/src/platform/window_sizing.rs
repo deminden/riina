@@ -70,16 +70,6 @@ pub(crate) fn disable_plugin_window_animation(window: &slint::Window) {
     let _ = window;
 }
 
-#[cfg(target_os = "windows")]
-pub(crate) fn media_resize_allowed(initial: bool, manually_opened: bool) -> bool {
-    initial || manually_opened
-}
-
-#[cfg(not(target_os = "windows"))]
-pub(crate) fn media_resize_allowed(_: bool, _: bool) -> bool {
-    true
-}
-
 /// A platform that resizes synchronously can keep its owner and overlays aligned.
 #[cfg(target_os = "windows")]
 pub(crate) fn resize_native_content(
@@ -245,12 +235,4 @@ pub(crate) fn install(app: &PlayerWindow, host: Option<slint::Weak<NativeVideoHo
         crate::diagnostics::warn!("Could not schedule window sizing setup: {error}");
     }
     Guard { _handler: handler }
-}
-
-#[cfg(all(test, target_os = "windows"))]
-#[test]
-fn automatic_playlist_changes_keep_the_current_native_video_surface() {
-    assert!(media_resize_allowed(true, false));
-    assert!(media_resize_allowed(false, true));
-    assert!(!media_resize_allowed(false, false));
 }

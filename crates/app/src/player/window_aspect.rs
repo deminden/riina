@@ -10,7 +10,8 @@ use crate::{
 use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{
-        ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeTiming, manual_size_target,
+        ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeOption, ResizeTiming,
+        manual_size_target,
     },
 };
 use riina_ui::PlayerMenuActions;
@@ -98,29 +99,14 @@ fn register_media_resize(
                 let manually_opened = generation != resize_generation.get();
                 resize_generation.set(generation);
                 let initial = !initial_state.get();
-                if !media_resize_applies(
-                    initial,
-                    settings.timing,
-                    manually_opened,
-                    app.global::<riina_ui::PlayerMusicModeState>()
-                        .get_music_mode(),
-                ) {
+                if app
+                    .global::<riina_ui::PlayerMusicModeState>()
+                    .get_music_mode()
+                {
                     mark_window_size_adjusted(&app);
-                    // The configured timing also governs automatic playlist
-                    // changes. Reshaping for the new video's aspect here can
-                    // clear the native Windows swap chain while the next
-                    // decoder is starting, even when the resize option says
-                    // "when opened manually" or "never".
                     return;
                 }
-                if !window_sizing::media_resize_allowed(initial, manually_opened) {
-                    mark_window_size_adjusted(&app);
-                    // Playlist handoffs can replace the native D3D11 surface
-                    // even when the new frame is larger. Keep the Windows
-                    // player frame stable for the entire automatic sequence;
-                    // the video renderer fits each source into that viewport.
-                    return;
-                }
+                let natural = initial || settings.timing.applies_to(manually_opened);
                 let weak_target = resize_target.clone();
                 with_target_window(&weak_target, &app, |window| {
                     let Some((maximum, true)) = window_limits(&app, window) else {
@@ -128,28 +114,48 @@ fn register_media_resize(
                     };
                     let scale = window.scale_factor();
                     let current = pixel_size(window.size());
-                    let size = riina_core::window_resize::target_size(
-                        f64::from(app.get_video_window_width()),
-                        f64::from(app.get_video_window_height()),
-                        Some(i64::from(app.get_video_window_rotation())),
-                        f64::from(scale),
-                        settings,
-                        maximum,
-                        PixelSize {
-                            width: (285.0 * scale).round() as u32,
-                            height: (120.0 * scale).round() as u32,
-                        },
-                    );
+                    let width = f64::from(app.get_video_window_width());
+                    let height = f64::from(app.get_video_window_height());
+                    let rotation = Some(i64::from(app.get_video_window_rotation()));
+                    let minimum = minimum_content_size(window);
+                    let size = if natural {
+                        riina_core::window_resize::target_size(
+                            width,
+                            height,
+                            rotation,
+                            f64::from(scale),
+                            settings,
+                            maximum,
+                            minimum,
+                        )
+                    } else {
+                        policy::display_aspect_ratio(
+                            width as u32,
+                            height as u32,
+                            None,
+                            None,
+                            rotation,
+                            None,
+                        )
+                        .and_then(|aspect| {
+                            policy::area_preserving_size(current, aspect, minimum, maximum)
+                        })
+                    };
                     let Some(size) = size else {
                         return;
                     };
-                    if initial {
+                    if initial || natural && settings.option == ResizeOption::FitScreen {
                         // The size limit reserves room for desktop chrome, but it is
                         // not the monitor's origin-relative work area. Using that
                         // reduced height as the placement bounds pins tall videos
                         // against the top edge instead of centering them on-screen.
                         let Some((screen_origin, screen_size)) = screen_bounds(window, None) else {
                             return;
+                        };
+                        let geometry = if initial {
+                            settings.initial_geometry
+                        } else {
+                            Default::default()
                         };
                         let Some(placement) = riina_core::window_resize::initial_placement(
                             size,
@@ -160,11 +166,8 @@ fn register_media_resize(
                                 y: screen_origin.y,
                                 size: screen_size,
                             },
-                            PixelSize {
-                                width: (285.0 * scale).round() as u32,
-                                height: (120.0 * scale).round() as u32,
-                            },
-                            settings.initial_geometry,
+                            minimum,
+                            geometry,
                         ) else {
                             return;
                         };
@@ -173,7 +176,7 @@ fn register_media_resize(
                             &resize_target,
                             &app,
                             placement,
-                            settings.initial_geometry.position.is_none(),
+                            geometry.position.is_none(),
                         );
                         initial_state.set(true);
                         media_resize_state.set(placement.size);
@@ -273,6 +276,13 @@ fn register_aspect_resize(
                     aspect_source.set(None);
                     return;
                 }
+                let aspect = f64::from(app.get_video_display_aspect_ratio());
+                if !app.get_loaded() || !aspect.is_finite() || aspect <= 0.0 {
+                    // A loading reset must not claim the new generation. Its first
+                    // usable aspect belongs to the media resize, which can still be
+                    // waiting for an asynchronous native configure event.
+                    return;
+                }
                 with_target_window(&action_target, &app, |window| {
                     let current = pixel_size(window.size());
                     aspect_resize_state.set(current);
@@ -296,8 +306,6 @@ fn register_aspect_resize(
                             app.global::<riina_ui::PlayerMusicModeState>()
                                 .get_music_mode(),
                         );
-                        let resize_allowed = resize_allowed
-                            && window_sizing::media_resize_allowed(initial, manually_opened);
                         aspect_resize_allowed.set(resize_allowed);
                         aspect_source.set(Some(source));
                         return;
@@ -311,20 +319,13 @@ fn register_aspect_resize(
                     if !can_resize {
                         return;
                     }
-                    let Some(target) = policy::constrain_resize(
-                        current,
-                        current,
-                        f64::from(app.get_video_display_aspect_ratio()),
-                        maximum,
-                    ) else {
+                    let Some(target) = policy::constrain_resize(current, current, aspect, maximum)
+                    else {
                         return;
                     };
-                    let Some(target) = policy::bounded_size(
-                        target,
-                        f64::from(app.get_video_display_aspect_ratio()),
-                        minimum_content_size(window),
-                        maximum,
-                    ) else {
+                    let Some(target) =
+                        policy::bounded_size(target, aspect, minimum_content_size(window), maximum)
+                    else {
                         return;
                     };
                     resize_centered(window, current, target, None);
