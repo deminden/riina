@@ -9,7 +9,7 @@ use slint::{
 use std::{path::PathBuf, sync::Arc};
 use winit::{platform::windows::WindowExtWindows, window::Window};
 
-use crate::ui_dialogs::{Purpose, SaveFile, dispatch_selection};
+use crate::ui_dialogs::{OpenFiles, Purpose, SaveFile, dispatch_selection};
 
 struct ModalWindows {
     app: slint::Weak<PlayerWindow>,
@@ -85,6 +85,22 @@ pub fn open(
     welcome: Option<slint::Weak<WelcomeWindow>>,
 ) {
     let picker = purpose.picker();
+    select_files(app, host, welcome, picker, move |app, result| {
+        let result = result
+            .and_then(|paths| dispatch_selection(app, purpose, paths.unwrap_or_default(), sender));
+        if let Err(error) = result {
+            app.set_status(error.into());
+        }
+    });
+}
+
+pub(crate) fn select_files(
+    app: &PlayerWindow,
+    host: Option<slint::Weak<NativeVideoHost>>,
+    welcome: Option<slint::Weak<WelcomeWindow>>,
+    picker: OpenFiles,
+    complete: impl FnOnce(&PlayerWindow, Result<Option<Vec<String>>, String>) + Send + 'static,
+) {
     start(
         app,
         host,
@@ -93,14 +109,7 @@ pub fn open(
             let paths = file_dialog::open_selection(owner, &picker)?;
             Ok((!paths.is_empty()).then_some(paths))
         },
-        move |app, result| {
-            let result = result.and_then(|paths| {
-                dispatch_selection(app, purpose, paths.unwrap_or_default(), sender)
-            });
-            if let Err(error) = result {
-                app.set_status(error.into());
-            }
-        },
+        complete,
     );
 }
 

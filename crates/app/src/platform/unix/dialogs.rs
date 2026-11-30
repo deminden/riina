@@ -1,6 +1,6 @@
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow,
-    ui_dialogs::{Purpose, SaveFile, SelectionMode, dispatch_selection},
+    ui_dialogs::{OpenFiles, Purpose, SaveFile, SelectionMode, dispatch_selection},
 };
 use riina_mpv::CommandSender;
 use slint::{
@@ -11,12 +11,28 @@ use std::{future::Future, path::PathBuf, sync::Arc};
 
 pub fn open(
     app: &PlayerWindow,
-    _host: Option<slint::Weak<NativeVideoHost>>,
+    host: Option<slint::Weak<NativeVideoHost>>,
     purpose: Purpose,
     sender: CommandSender,
     welcome: Option<slint::Weak<WelcomeWindow>>,
 ) {
     let picker = purpose.picker();
+    select_files(app, host, welcome, picker, move |app, result| {
+        let result = result
+            .and_then(|paths| dispatch_selection(app, purpose, paths.unwrap_or_default(), sender));
+        if let Err(error) = result {
+            app.set_status(error.into());
+        }
+    });
+}
+
+pub(crate) fn select_files(
+    app: &PlayerWindow,
+    _host: Option<slint::Weak<NativeVideoHost>>,
+    welcome: Option<slint::Weak<WelcomeWindow>>,
+    picker: OpenFiles,
+    complete: impl FnOnce(&PlayerWindow, Result<Option<Vec<String>>, String>) + 'static,
+) {
     start(
         app,
         welcome,
@@ -28,22 +44,21 @@ pub fn open(
             let mut dialog = rfd::AsyncFileDialog::new()
                 .set_parent(owner.as_ref())
                 .set_title(picker.title);
-            let files = match picker.mode {
-                SelectionMode::Track { kind, directory } => {
-                    dialog = dialog
-                        .add_filter(kind.filter_name(), &kind.extensions().collect::<Vec<_>>());
-                    if let Some(directory) = directory {
-                        dialog = dialog.set_directory(directory);
-                    }
-                    dialog.pick_file().await.into_iter().collect()
+            if let Some(filter) = picker.filter() {
+                dialog = dialog.add_filter(filter.label, &filter.extensions);
+                if let Some(directory) = filter.directory {
+                    dialog = dialog.set_directory(directory);
                 }
-                SelectionMode::Folders { multiple: true } => {
+            }
+            let files = match (&picker.mode, picker.allows_multiple()) {
+                (SelectionMode::Folders { .. }, true) => {
                     dialog.pick_folders().await.unwrap_or_default()
                 }
-                SelectionMode::Folders { multiple: false } => {
+                (SelectionMode::Folders { .. }, false) => {
                     dialog.pick_folder().await.into_iter().collect()
                 }
-                SelectionMode::Media => dialog.pick_files().await.unwrap_or_default(),
+                (_, true) => dialog.pick_files().await.unwrap_or_default(),
+                (_, false) => dialog.pick_file().await.into_iter().collect(),
             };
             let paths = files
                 .into_iter()
@@ -56,14 +71,7 @@ pub fn open(
                 .collect::<Result<Vec<_>, _>>()?;
             Ok((!paths.is_empty()).then_some(paths))
         },
-        move |app, result| {
-            let result = result.and_then(|paths| {
-                dispatch_selection(app, purpose, paths.unwrap_or_default(), sender)
-            });
-            if let Err(error) = result {
-                app.set_status(error.into());
-            }
-        },
+        complete,
     );
 }
 

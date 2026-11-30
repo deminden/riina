@@ -7921,3 +7921,31 @@ software renderer. The updated player and Settings baselines preserve the
 frame dimensions. Review compared prior and new renders and their pixel
 differences. The preset rail measures fixed chevrons so scroll animations
 can change direction without re-entering layout.
+
+### Playlist subtitle picker (2026-11-30)
+
+The pinned IINA opens a multiple-selection dialog in the selected playlist
+item's folder and keeps the chosen subtitles with that item. Riina uses its
+platform file picker for this action, with a subtitle-only filter and a check
+that the original playlist entry and assignment session still exist when the
+selection returns.
+
+The Windows workspace tests, strict Clippy, formatting check and locked
+application build passed. The playlist picker regressions verify its initial
+folder and filter, whole-selection validation and stale entry rejection. The
+external-track regression also passed. The Apple Silicon application and tests
+passed strict workspace cross-Clippy. Native macOS interaction remains open.
+
+On a private Windows desktop, the dialog was owned by the video frame and
+disabled the frame and the separate controls window. The dialog opened in the
+queued video's folder and listed the subtitle files. Canceling reenabled both
+windows and kept the first video paused. Reopening and selecting two subtitles,
+including a Unicode filename, attached them when the queued video loaded. The
+player closed normally.
+
+The locked Linux application build passed. On isolated X11, the FileChooser
+portal received the player's X11 parent, the selected video's folder, the
+subtitle filter and a multiple-selection request. Two selected subtitles,
+including one with a Unicode filename, loaded when the queued video opened.
+Wrong Subtitle cleared both selected rows' associations on replay, and the
+player closed normally.

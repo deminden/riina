@@ -1145,7 +1145,7 @@ pub(crate) use windows::SessionExtras;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::{
     NativePresentation, NativeVideoMaterialCapture, file_dialog, open_dialog, save_file_dialog,
-    services::*, window_sizing::WindowSizing,
+    select_files, services::*, window_sizing::WindowSizing,
 };
 
 #[cfg(target_os = "macos")]
@@ -1171,4 +1171,6 @@ pub(crate) fn system_font_family_name() -> String {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod unix;
 #[cfg(any(target_os = "macos", target_os = "linux"))]
-pub(crate) use unix::{NativePresentation, open_dialog, save_file_dialog, services::*};
+pub(crate) use unix::{
+    NativePresentation, open_dialog, save_file_dialog, select_files, services::*,
+};

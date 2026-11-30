@@ -1,5 +1,5 @@
 //! The STA owns the Shell dialog; its owner token retains the actual native window.
-use crate::ui_dialogs::{OpenFiles, SaveFile, SelectionMode, TrackFile};
+use crate::ui_dialogs::{FileFilter, OpenFiles, SaveFile, SelectionMode};
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::Window,
@@ -7,7 +7,7 @@ use slint::winit_030::winit::{
 use std::{
     ffi::OsString,
     os::windows::ffi::{OsStrExt, OsStringExt},
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::Arc,
 };
 use windows::Win32::{
@@ -98,8 +98,8 @@ pub(super) fn open_selection(
         dialog
             .SetTitle(PCWSTR(title.as_ptr()))
             .map_err(|error| error.to_string())?;
-        if let SelectionMode::Track { kind, directory } = &picker.mode {
-            configure_track_picker(&dialog, *kind, directory.as_deref())?;
+        if let Some(filter) = picker.filter() {
+            configure_picker(&dialog, filter)?;
         }
         if !show(&dialog, owner)? {
             return Ok(Vec::new());
@@ -119,14 +119,11 @@ pub(super) fn open_selection(
     }
 }
 
-fn configure_track_picker(
-    dialog: &IFileDialog,
-    kind: TrackFile,
-    directory: Option<&Path>,
-) -> Result<(), String> {
-    let name = wide_string(kind.filter_name());
-    let patterns = kind
-        .extensions()
+fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), String> {
+    let name = wide_string(filter.label);
+    let patterns = filter
+        .extensions
+        .into_iter()
         .map(|ext| format!("*.{ext}"))
         .collect::<Vec<_>>();
     let patterns = wide_string(&patterns.join(";"));
@@ -139,7 +136,7 @@ fn configure_track_picker(
                 pszSpec: PCWSTR(patterns.as_ptr()),
             }])
             .map_err(|error| error.to_string())?;
-        if let Some(directory) = directory {
+        if let Some(directory) = filter.directory {
             let path = directory
                 .as_os_str()
                 .encode_wide()

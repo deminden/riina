@@ -1,6 +1,6 @@
 //! Dialog intent is shared; each backend owns native presentation and modality.
 use crate::{NativeVideoHost, PlayerWindow, WelcomeWindow, media_open};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 mod tracks;
 pub(crate) use tracks::TrackFile;
@@ -56,6 +56,15 @@ pub(crate) enum SelectionMode {
         kind: TrackFile,
         directory: Option<PathBuf>,
     },
+    PlaylistSubtitles {
+        directory: Option<PathBuf>,
+    },
+}
+
+pub(crate) struct FileFilter<'a> {
+    pub(crate) label: &'static str,
+    pub(crate) extensions: Vec<&'static str>,
+    pub(crate) directory: Option<&'a Path>,
 }
 
 impl OpenFiles {
@@ -73,11 +82,28 @@ impl OpenFiles {
         }
     }
 
-    #[cfg(target_os = "windows")]
+    pub(crate) fn filter(&self) -> Option<FileFilter<'_>> {
+        match &self.mode {
+            SelectionMode::Track { kind, directory } => Some(FileFilter {
+                label: kind.filter_name(),
+                extensions: kind.extensions().collect(),
+                directory: directory.as_deref(),
+            }),
+            SelectionMode::PlaylistSubtitles { directory } => Some(FileFilter {
+                label: "Subtitles",
+                extensions: riina_core::file_selection::SUPPORTED_SUBTITLE_EXTENSIONS.to_vec(),
+                directory: directory.as_deref(),
+            }),
+            SelectionMode::Media | SelectionMode::Folders { .. } => None,
+        }
+    }
+
     pub(crate) fn allows_multiple(&self) -> bool {
         matches!(
             self.mode,
-            SelectionMode::Media | SelectionMode::Folders { multiple: true }
+            SelectionMode::Media
+                | SelectionMode::Folders { multiple: true }
+                | SelectionMode::PlaylistSubtitles { .. }
         )
     }
 }

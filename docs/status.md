@@ -160,6 +160,10 @@ Implementation does not imply every state or platform is verified.
   available commands under headings. Sort and row menus localize built-in
   labels in English, Russian and Arabic. The same languages cover playlist
   totals, selected durations and the accessible names of the footer controls.
+  The sidebar's Add Subtitle command uses the platform's player-owned file
+  picker. It starts in the selected video's folder and accepts multiple
+  subtitle files. Assignments apply when that video next loads. See the
+  [Windows and X11 picker checks](verification.md#playlist-subtitle-picker-2026-11-30).
   Both playlist surfaces report which rows are selected. Remove acts on that
   selection even when the last clicked row was deselected. Holding an
   activation key sends a single action. Shift+F10 opens the focused row's
