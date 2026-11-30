@@ -41,7 +41,10 @@ fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()
     assert_eq!(filters.get_preset_prompt(), "Choose Preset…");
     log.set_selected_subsystem_count(1);
     assert_eq!(log.get_selected_subsystems_label(), "1 Subsystem");
-    assert_eq!(log.get_status_text(), "4 of 10 log entries");
+    assert_eq!(
+        log.get_status_text(),
+        "1 Subsystem · All Levels · 4 of 10 log entries"
+    );
 
     select_bundled_translation("ru")?;
     super::flush();
@@ -83,9 +86,12 @@ fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()
     select_bundled_translation("ar")?;
     super::flush();
     assert_eq!(stream.get_invalid_address_message(), "أدخل رابط بث صالحًا");
-    assert_eq!(log.get_status_text(), "إدخالات السجل: 4 من 10");
     log.set_selected_subsystem_count(2);
     assert_eq!(log.get_selected_subsystems_label(), "نظامان فرعيان");
+    assert_eq!(
+        log.get_status_text(),
+        "نظامان فرعيان · جميع المستويات · إدخالات السجل: 4 من 10"
+    );
     assert!(
         ElementHandle::find_by_accessible_label(&welcome, "استئناف مقطع اختبار، 01:23")
             .next()

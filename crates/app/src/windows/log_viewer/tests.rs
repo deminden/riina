@@ -1,7 +1,7 @@
 use super::*;
 use i_slint_backend_testing::ElementHandle;
 use riina_test_support::TempDir;
-use riina_ui::LogNavigation;
+use riina_ui::{LogExportScope, LogNavigation};
 use slint::{LogicalSize, Model, platform::WindowEvent};
 use std::{error::Error, fs, io::Write};
 
@@ -41,8 +41,16 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
     window.set_level_index(3);
     view.render(&window);
     assert_eq!(window.get_rows().row_count(), 1);
-    assert_eq!(view.export(&window, true), format!("{decoder}\n"));
-    assert_eq!(view.export(&window, false).lines().count(), 3);
+    assert_eq!(
+        view.export(&window, LogExportScope::Filtered),
+        format!("{decoder}\n")
+    );
+    assert_eq!(
+        view.export(&window, LogExportScope::Complete)
+            .lines()
+            .count(),
+        3
+    );
 
     window.set_level_index(0);
     view.render(&window);
@@ -63,11 +71,37 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
     window.set_search_text("".into());
     view.render(&window);
     view.select_all(&window);
-    assert_eq!(view.export(&window, false), view.copy(-1));
+    assert_eq!(
+        view.export(&window, LogExportScope::Complete),
+        view.copy(-1)
+    );
     fs::write(&engine, b"[0.1][info][decode] reload\n")?;
     view.refresh(&window, false);
     assert_eq!(view.copy(-1).lines().count(), 2);
     assert_eq!(window.get_rows().row_count(), 3);
+
+    window.set_search_text("late".into());
+    assert!(view.export(&window, LogExportScope::Filtered).is_empty());
+    let late = "[0.2][info][decode] late record";
+    fs::OpenOptions::new()
+        .append(true)
+        .open(&engine)?
+        .write_all(format!("{late}\n").as_bytes())?;
+    assert_eq!(
+        export::confirmed_records(&mut view, &window, LogExportScope::Filtered),
+        format!("{late}\n")
+    );
+    assert_eq!(
+        export::confirmed_records(&mut view, &window, LogExportScope::Complete)
+            .lines()
+            .count(),
+        4
+    );
+    assert!(
+        window
+            .get_status_text()
+            .contains("All Subsystems · All Levels · 1 of 4")
+    );
     Ok(())
 }
 

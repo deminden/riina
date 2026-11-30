@@ -8285,3 +8285,24 @@ resumed playback in it and clicking the toolbar button reopened the sidebar
 with playback paused again. Both sessions used the existing engine and closed
 normally. Native macOS and Wayland hover appearance and matched IINA pixels
 remain open.
+
+### Log Viewer export (2026-11-30)
+
+The Windows workspace gate, full Linux application build and strict Apple
+Silicon application and test-target cross-Clippy passed. The widget checks
+verified the localized filter summary and confirmed that an appended record
+is read before export, even before the viewer's next periodic refresh.
+
+In a private X11 session, the Save All button and Save Filtered menu command
+opened their respective portal requests. Each request was held open while a
+new record was appended, then confirmed. Both exports included their late
+record. The filtered file held exactly the two matching records. Cancellation
+left the previous export intact. Choosing the active engine log showed an
+error and preserved that log byte for byte. The fixture remained paused and
+the player shut down normally using the existing engine.
+
+On a private Windows desktop, both commands opened their respective native
+save dialogs and cancellation re-enabled Save. The fixture remained paused
+and the application shut down normally. Windows file creation remains open
+because the private-desktop automation timed out while entering a destination.
+Native macOS and Wayland save checks and matched IINA pixels remain open.

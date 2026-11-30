@@ -394,7 +394,11 @@ Implementation does not imply every state or platform is verified.
   Players using the same profile update together, including while paused.
 - **Log Viewer:** Window and Advanced Settings open the shared viewer for
   application and mpv logs. Filter by multiple subsystems, severity and message,
-  copy selected rows or export the full or filtered view. Messages wrap to fit
+  copy selected rows or export the full or filtered view. The Save All control
+  opens the complete export and its adjacent menu offers Save Filtered. Exports
+  include matching records received up to confirmation of the destination.
+  The footer shows the active subsystem and severity filters. Log Actions
+  provides Refresh, Copy and Open Folder. Messages wrap to fit
   the available width. Resizing the Subsystem column leaves the rest of the
   table for the message. Follow Latest and keyboard navigation use the wrapped
   rows. The viewer remembers its normal window frame across launches.

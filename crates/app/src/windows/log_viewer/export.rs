@@ -1,5 +1,6 @@
-//! Save a fixed snapshot through a dialog owned by the Log Viewer.
+//! Save the viewer's log records at the point the destination is confirmed.
 use super::{LogViewerWindow, View};
+use riina_ui::LogExportScope;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, path::Path, rc::Rc};
 
@@ -10,30 +11,24 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
         preferences.with_file_name("native-player.log"),
         preferences.with_file_name("riina.log"),
     ];
-    window.on_save_logs(move |filtered| {
+    window.on_save_logs(move |scope| {
         let Some(window) = weak
             .upgrade()
             .filter(|window| !window.get_save_in_progress())
         else {
             return;
         };
-        let snapshot = state.borrow().export(&window, filtered);
-        if snapshot.is_empty() {
-            window.set_feedback_text("There are no log entries to save".into());
-            return;
-        }
-
-        let (title, filename, saved) = if filtered {
-            (
+        let (title, filename, saved) = match scope {
+            LogExportScope::Filtered => (
                 "Save Filtered Logs",
                 "riina-filtered.log",
                 "Filtered logs saved",
-            )
-        } else {
-            ("Save Logs", "riina-export.log", "Logs saved")
+            ),
+            LogExportScope::Complete => ("Save Logs", "riina-export.log", "Logs saved"),
         };
         let weak = window.as_weak();
         let sources = sources.clone();
+        let view = state.clone();
         window.set_save_in_progress(true);
         window.set_feedback_text("".into());
         if let Err(error) = slint::spawn_local(async move {
@@ -54,6 +49,12 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
 
             match choice {
                 Ok(Some(file)) => {
+                    let snapshot = confirmed_records(&mut view.borrow_mut(), &window, scope);
+                    if snapshot.is_empty() {
+                        window.set_save_in_progress(false);
+                        window.set_feedback_text("There are no log entries to save".into());
+                        return;
+                    }
                     let path = file.path().to_path_buf();
                     let weak = window.as_weak();
                     if let Err(error) =
@@ -83,6 +84,15 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
             report(&window, &error);
         }
     });
+}
+
+pub(super) fn confirmed_records(
+    window_view: &mut View,
+    window: &LogViewerWindow,
+    scope: LogExportScope,
+) -> String {
+    window_view.refresh(window, false);
+    window_view.export(window, scope)
 }
 
 fn is_source(path: &Path, sources: &[std::path::PathBuf]) -> bool {

@@ -2,7 +2,9 @@ import { Theme } from "theme.slint";
 import { Button, CheckBox, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 import { LogNavigation, LogViewerRow, LogViewerTable } from "log-viewer-table.slint";
+import { LogExportScope, LogMoreActions, LogSaveControl } from "log-viewer-actions.slint";
 export { LogNavigation, LogViewerRow } from "log-viewer-table.slint";
+export { LogExportScope } from "log-viewer-actions.slint";
 
 export struct LogSubsystemChoice {
     name: string,
@@ -95,13 +97,15 @@ export component LogViewerWindow inherits Window {
     in property <int> total-entry-count: 0;
     in property <string> read-error: "";
     out property <string> status-text: !root.read-error.is-empty ? root.read-error : !root.logs-available
-        ? @tr("No log files are available") : @tr("{0} of {1} log entries", root.visible-entry-count, root.total-entry-count);
+        ? @tr("No log files are available") : root.selected-subsystems-label + " · "
+            + root.level-options[root.level-index] + " · "
+            + @tr("{0} of {1} log entries", root.visible-entry-count, root.total-entry-count);
     in property <string> feedback-text: "";
     callback filters-changed();
     callback subsystem-toggled(string);
     callback subsystem-filter-cleared();
     callback refresh-logs();
-    callback save-logs(bool);
+    callback save-logs(LogExportScope);
     callback select-row(int, bool, bool);
     callback select-all-rows();
     callback navigate-rows(LogNavigation, bool);
@@ -141,6 +145,10 @@ export component LogViewerWindow inherits Window {
                 toggled(name) => { root.subsystem-toggled(name); }
                 cleared => { root.subsystem-filter-cleared(); }
             }
+            LogSaveControl {
+                available: !root.save-in-progress;
+                save(scope) => { root.save-logs(scope); }
+            }
             search := LineEdit {
                 min-width: 88px;
                 preferred-width: 120px;
@@ -150,18 +158,6 @@ export component LogViewerWindow inherits Window {
                 accessible-label: @tr("Search logs");
                 text <=> root.search-text;
             }
-            Button { text: @tr("Refresh"); preferred-width: 70px; clicked => { root.refresh-logs(); } }
-            Button { text: @tr("Save All"); preferred-width: 72px; enabled: !root.save-in-progress;
-                clicked => { root.save-logs(false); } }
-            Button { text: @tr("Save Filtered"); preferred-width: 104px; enabled: !root.save-in-progress;
-                clicked => { root.save-logs(true); } }
-            Button {
-                text: @tr("Copy");
-                preferred-width: 60px;
-                enabled: root.has-selection;
-                clicked => { root.copy-rows(-1); }
-            }
-            Button { text: @tr("Open Folder"); preferred-width: 94px; clicked => { root.open-log-folder(); } }
         }
     }
 
@@ -181,9 +177,19 @@ export component LogViewerWindow inherits Window {
         x: 0; y: parent.height - 28px; width: parent.width; height: 28px;
         background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-toolbar-surface;
         Text {
-            x: 12px; width: parent.width - 24px; height: parent.height;
+            x: 12px; width: actions.x - self.x - 8px; height: parent.height;
             text: root.feedback-text.is-empty ? root.status-text : root.feedback-text;
             color: Theme.log-footer-text; font-size: 10px; vertical-alignment: center; overflow: elide;
+        }
+        actions := LogMoreActions {
+            x: parent.width - self.width - 12px;
+            y: 2px;
+            width: 116px;
+            height: 24px;
+            has-selection: root.has-selection;
+            refresh => { root.refresh-logs(); }
+            copy => { root.copy-rows(-1); }
+            open-folder => { root.open-log-folder(); }
         }
     }
 }

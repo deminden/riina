@@ -1,0 +1,55 @@
+import { Button } from "std-widgets.slint";
+
+export enum LogExportScope { complete, filtered }
+
+export component LogSaveControl inherits Rectangle {
+    in property <bool> available;
+    callback save(LogExportScope);
+
+    horizontal-stretch: 0;
+    height: 28px;
+    HorizontalLayout {
+        spacing: 1px;
+        Button {
+            text: @tr("Save All");
+            enabled: root.available;
+            clicked => { root.save(LogExportScope.complete); }
+        }
+        Button {
+            width: 28px;
+            icon: @image-url("../../../assets/icons/chevron-down.svg");
+            icon-size: 10px;
+            colorize-icon: true;
+            accessible-label: @tr("Log Save Options");
+            enabled: root.available;
+            clicked => { choices.show({ x: 0px, y: root.height }); }
+        }
+    }
+    choices := ContextMenuArea {
+        enabled: root.available;
+        Menu {
+            MenuItem { title: @tr("Save Filtered"); activated => { root.save(LogExportScope.filtered); } }
+        }
+    }
+}
+
+export component LogMoreActions inherits Rectangle {
+    in property <bool> has-selection;
+    callback refresh();
+    callback copy();
+    callback open-folder();
+
+    Button {
+        width: parent.width;
+        height: parent.height;
+        text: @tr("Log Actions");
+        clicked => { choices.show({ x: 0px, y: root.height }); }
+    }
+    choices := ContextMenuArea {
+        Menu {
+            MenuItem { title: @tr("Refresh"); activated => { root.refresh(); } }
+            MenuItem { title: @tr("Copy"); enabled: root.has-selection; activated => { root.copy(); } }
+            MenuItem { title: @tr("Open Folder"); activated => { root.open-folder(); } }
+        }
+    }
+}

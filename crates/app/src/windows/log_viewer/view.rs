@@ -1,5 +1,5 @@
 use super::{LogViewerWindow, reader::LogFiles, selection::Selection};
-use riina_ui::{LogNavigation, LogSubsystemChoice, LogViewerRow};
+use riina_ui::{LogExportScope, LogNavigation, LogSubsystemChoice, LogViewerRow};
 use slint::{Model, ModelRc, VecModel};
 use std::{collections::BTreeSet, fmt::Write as _, path::Path, rc::Rc};
 
@@ -186,9 +186,9 @@ impl View {
         })
     }
 
-    pub(super) fn export(&self, window: &LogViewerWindow, filtered: bool) -> String {
+    pub(super) fn export(&self, window: &LogViewerWindow, scope: LogExportScope) -> String {
         let filter = Filter::new(window, &self.filters);
-        self.snapshot(|entry| !filtered || filter.matches(entry))
+        self.snapshot(|entry| scope == LogExportScope::Complete || filter.matches(entry))
     }
 
     fn snapshot(&self, keep: impl Fn(&super::reader::Entry) -> bool) -> String {
