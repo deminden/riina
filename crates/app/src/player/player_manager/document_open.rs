@@ -50,6 +50,8 @@ pub(super) enum ApplicationOpen {
     },
     #[cfg(target_os = "macos")]
     Recent,
+    #[cfg(target_os = "macos")]
+    Service,
 }
 
 impl ApplicationOpen {
@@ -62,13 +64,41 @@ impl ApplicationOpen {
     }
 
     fn records_selection(self) -> bool {
-        // Finder files follow the record-on-playback preference, while explicit
-        // choices in the File menu count as Open Recent selections themselves.
-        !matches!(self, Self::Desktop)
+        match self {
+            Self::Desktop => false,
+            #[cfg(target_os = "macos")]
+            Self::Service => false,
+            #[cfg(target_os = "macos")]
+            Self::Panel { .. } | Self::Recent => true,
+        }
+    }
+
+    fn forces_current_player(self) -> bool {
+        match self {
+            #[cfg(target_os = "macos")]
+            Self::Service => true,
+            _ => false,
+        }
+    }
+
+    fn opens_new_player(self, preferences: &riina_core::Preferences) -> bool {
+        !self.forces_current_player() && preferences.allow_multiple_windows != self.alternative()
     }
 }
 
 impl PlayerManager {
+    #[cfg(target_os = "macos")]
+    pub(crate) fn open_service_media(&self, path: String) -> Result<(), &'static str> {
+        let pending = self.hold_document_open().ok_or("Riina is closing")?;
+        let manager = self.clone();
+        slint::spawn_local(async move {
+            let _pending = pending;
+            manager.open_application_selection(vec![path], ApplicationOpen::Service);
+        })
+        .map(|_| ())
+        .map_err(|_| "Riina could not schedule playback")
+    }
+
     pub(crate) fn hold_document_open(&self) -> Option<OpenGuard> {
         self.begin_open(OpenWork::Documents)
     }
@@ -130,7 +160,16 @@ impl PlayerManager {
             if origin.records_selection() {
                 crate::ui_dialogs::remember_selected_paths(&app, paths);
             }
-            media_open::file_dialog_selection(&app, paths.to_vec(), origin.alternative(), sender);
+            if origin.forces_current_player() {
+                media_open::open_in_current_player(&app, paths.to_vec(), sender);
+            } else {
+                media_open::file_dialog_selection(
+                    &app,
+                    paths.to_vec(),
+                    origin.alternative(),
+                    sender,
+                );
+            }
         });
         if let Err(error) = result {
             crate::diagnostics::report(&app, error.to_string());
@@ -154,13 +193,13 @@ impl PlayerManager {
                 .record_application_documents(&path, &loaded.preferences, &paths);
         }
         let preferences = loaded.preferences.clone();
-        let into_current = preferences.allow_multiple_windows == origin.alternative();
+        let new_player = origin.opens_new_player(&preferences);
         let (ready, selection) = tokio::sync::oneshot::channel();
         crate::background::spawn_named("application-media-selection", move || {
             let _ = ready.send(media_open::prepare_application_documents(
                 paths,
                 &preferences,
-                origin.alternative(),
+                new_player,
             ));
         })
         .map_err(|error| error.to_string())?;
@@ -168,7 +207,7 @@ impl PlayerManager {
         if self.state.borrow().quitting {
             return Ok(());
         }
-        if into_current
+        if !new_player
             && let [selection] = players.as_slice()
             && let Some((app, display, sender)) = self.document_target()
         {
@@ -194,5 +233,27 @@ impl PlayerManager {
             open_new_player::<PlayerWindow>(&self.state, None, media, loaded.clone())?;
         }
         Ok(())
+    }
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod tests {
+    use super::ApplicationOpen;
+    use riina_core::Preferences;
+
+    #[test]
+    fn service_selection_reuses_the_player_independently_of_file_menu_preferences() {
+        for allow_multiple_windows in [false, true] {
+            let preferences = Preferences {
+                allow_multiple_windows,
+                ..Preferences::default()
+            };
+            assert!(!ApplicationOpen::Service.opens_new_player(&preferences));
+            assert!(!ApplicationOpen::Service.records_selection());
+            assert_eq!(
+                ApplicationOpen::Panel { alternative: true }.opens_new_player(&preferences),
+                !allow_multiple_windows,
+            );
+        }
     }
 }

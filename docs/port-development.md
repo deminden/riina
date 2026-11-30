@@ -107,6 +107,15 @@ plain-text references on the player. Close the window during a drag and verify
 that the next window receives its own drops. Record the binary and OS with the
 [macOS drop checks](verification.md#macos-file-and-url-drops-2026-11-23).
 
+To verify the macOS Open URL service, use the bundled app and select a loopback
+media URL in a text editor. Choose **Services > Riina: Open URL** with Riina
+closed, then repeat with a paused player and **Always open media in a new window**
+enabled. Check that the cold request opens one player without Welcome and that
+the second request reuses the active player. Repeat with a local `file:` URL, a
+URL containing escaped query characters, and an invalid text selection. Verify
+that invalid text leaves the active media alone. The pinned behavior is in
+`AppDelegate.droppedText` and the service declaration in IINA's `Info.plist`.
+
 AppKit recent-document recovery is off by default. To enable it for the
 packaged app, run `defaults write org.riina.player enableRecentDocumentsWorkaround -bool true`
 while Riina is closed. On an isolated macOS profile, open two different media

@@ -61,6 +61,11 @@ class ApplicationPortsTests(unittest.TestCase):
                     )
                     with (contents / "Info.plist").open("rb") as info:
                         metadata = plistlib.load(info)
+                    self.assertEqual(metadata["NSServices"], [{
+                        "NSMenuItem": {"default": "Riina: Open URL"},
+                        "NSMessage": "riinaOpenSelectedURL",
+                        "NSSendTypes": ["public.utf8-plain-text"],
+                    }])
                     packages = [
                         item for item in metadata["CFBundleDocumentTypes"]
                         if "iinaplgz" in item["CFBundleTypeExtensions"]

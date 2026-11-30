@@ -1,8 +1,9 @@
-//! Receive Finder, Dock and URL events while Winit retains the application delegate.
+//! Receive native launch requests while Winit retains the application delegate.
 mod idle_menu;
 mod playback_menus;
 mod plugin_menu;
 mod plugin_shortcuts;
+mod services;
 
 use crate::platform::macos::menu_labels::MenuLabels;
 use crate::{
@@ -18,10 +19,10 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplication, NSApplicationDidFinishLaunchingNotification,
-    NSApplicationWillFinishLaunchingNotification, NSMenu, NSMenuDelegate, NSMenuItem,
+    NSApplicationWillFinishLaunchingNotification, NSMenu, NSMenuDelegate, NSMenuItem, NSPasteboard,
 };
 use objc2_foundation::{
-    NSAppleEventDescriptor, NSAppleEventManager, NSNotificationCenter, NSObjectProtocol,
+    NSAppleEventDescriptor, NSAppleEventManager, NSNotificationCenter, NSObjectProtocol, NSString,
 };
 use riina_core::ActionAfterLaunch;
 use std::{
@@ -173,6 +174,28 @@ define_class!(
     }
 
     impl LaunchTarget {
+        #[unsafe(method(riinaOpenSelectedURL:userData:error:))]
+        fn open_selected_url(
+            &self,
+            board: Option<&NSPasteboard>,
+            _user_data: Option<&NSString>,
+            error: *mut *mut NSString,
+        ) {
+            let launch = self.ivars();
+            let result = services::selected_media(board)
+                .and_then(|path| launch.manager.open_service_media(path));
+            match result {
+                Ok(()) => {
+                    launch.default_action.take();
+                }
+                Err(reason) if !error.is_null() => {
+                    // SAFETY: AppKit provides a writable NSString ** for this call.
+                    unsafe { *error = Retained::autorelease_ptr(NSString::from_str(reason)) };
+                }
+                Err(_) => {}
+            }
+        }
+
         #[unsafe(method(riinaOpenURL:reply:))]
         fn open_url(&self, event: &NSAppleEventDescriptor, _reply: Option<&NSAppleEventDescriptor>) {
             let Some(text) = direct_object(event).and_then(|descriptor| descriptor.stringValue()) else {
@@ -376,11 +399,12 @@ define_class!(
 );
 
 pub(crate) struct ApplicationEvents {
+    application: Retained<NSApplication>,
     manager: Retained<NSAppleEventManager>,
     center: Retained<NSNotificationCenter>,
     will_launch: Retained<ProtocolObject<dyn NSObjectProtocol>>,
     did_launch: Option<Retained<ProtocolObject<dyn NSObjectProtocol>>>,
-    _target: Retained<LaunchTarget>,
+    target: Retained<LaunchTarget>,
 }
 
 impl ApplicationEvents {
@@ -425,20 +449,24 @@ impl ApplicationEvents {
                 &block,
             )
         };
-        let did_launch = preferences
-            .record_recent_files
-            .then(|| restore_recents(main, &center))
-            .flatten();
+        let application = NSApplication::sharedApplication(main);
+        let did_launch = finish_launch(
+            &application,
+            &center,
+            &target,
+            preferences.record_recent_files,
+        );
         idle_menu::prepare(main, &target, preferences.enable_new_window_shortcut);
         if default_action.is_some() {
             slint::Timer::single_shot(Duration::from_millis(220), move || launch.launch_default());
         }
         Some(Self {
+            application,
             manager,
             center,
             will_launch,
             did_launch,
-            _target: target,
+            target,
         })
     }
 }
@@ -452,6 +480,14 @@ impl Drop for ApplicationEvents {
             if let Some(observer) = self.did_launch.as_ref() {
                 self.center.removeObserver(observer.as_ref());
             }
+            let target: &AnyObject = &self.target;
+            if self
+                .application
+                .servicesProvider()
+                .is_some_and(|provider| std::ptr::eq(&*provider, target))
+            {
+                self.application.setServicesProvider(None);
+            }
             for (class, event, _) in handlers() {
                 let _: () = objc2::msg_send![
                     &*self.manager, removeEventHandlerForEventClass: class, andEventID: event
@@ -461,20 +497,31 @@ impl Drop for ApplicationEvents {
     }
 }
 
-fn restore_recents(
-    main: MainThreadMarker,
+fn finish_launch(
+    application: &NSApplication,
     center: &NSNotificationCenter,
+    target: &Retained<LaunchTarget>,
+    restore_recents: bool,
 ) -> Option<Retained<ProtocolObject<dyn NSObjectProtocol>>> {
     use crate::platform::macos::recent_documents;
 
-    let application = NSApplication::sharedApplication(main);
+    let target = target.clone();
+    let ready = move |main: MainThreadMarker| {
+        if restore_recents {
+            recent_documents::restore(main);
+        }
+        let application = NSApplication::sharedApplication(main);
+        // SAFETY: the target implements the advertised Services selector and
+        // the registration keeps it alive while AppKit dispatches requests.
+        unsafe { application.setServicesProvider(Some(&target)) };
+    };
     if application.isRunning() {
-        recent_documents::restore(main);
+        ready(application.mtm());
         return None;
     }
-    let restore = RcBlock::new(|_| {
+    let launch = RcBlock::new(move |_| {
         if let Some(main) = MainThreadMarker::new() {
-            recent_documents::restore(main);
+            ready(main);
         }
     });
     // SAFETY: AppKit posts this notification on the main thread. The registration
@@ -484,7 +531,7 @@ fn restore_recents(
             Some(NSApplicationDidFinishLaunchingNotification),
             None,
             None,
-            &restore,
+            &launch,
         )
     })
 }

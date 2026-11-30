@@ -110,6 +110,13 @@ def make_info_plist(
         "CFBundleVersion": version,
         "LSApplicationCategoryType": "public.app-category.video",
         "NSHighResolutionCapable": True,
+        "NSServices": [
+            {
+                "NSMenuItem": {"default": "Riina: Open URL"},
+                "NSMessage": "riinaOpenSelectedURL",
+                "NSSendTypes": ["public.utf8-plain-text"],
+            }
+        ],
         "CFBundleDocumentTypes": document_types,
         "UTImportedTypeDeclarations": imported_types,
     }

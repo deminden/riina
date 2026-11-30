@@ -151,9 +151,9 @@ fn prepare_explicit_player(paths: Vec<String>) -> Result<Vec<PlayerSelection>, S
 pub(super) fn prepare_application_documents(
     paths: Vec<String>,
     preferences: &riina_core::Preferences,
-    alternative: bool,
+    new_player: bool,
 ) -> Result<Vec<PlayerSelection>, String> {
-    let players = if preferences.allow_multiple_windows != alternative {
+    let players = if new_player {
         prepare_new_players(paths, preferences, || false)?
     } else {
         let paths = file_selection::prepare(paths, true)?;
@@ -480,6 +480,14 @@ pub(crate) fn file_dialog_selection(
         new_player_selection(app, paths, prepare_file_dialog_players);
         return;
     }
+    open_in_current_player(app, paths, sender);
+}
+
+pub(crate) fn open_in_current_player(
+    app: &PlayerWindow,
+    paths: Vec<String>,
+    sender: CommandSender,
+) {
     selection_at(
         app,
         paths,
@@ -672,10 +680,10 @@ mod tests {
     }
 
     #[test]
-    fn windowless_document_opens_follow_the_saved_window_and_grouping_preferences() {
+    fn windowless_document_opens_follow_the_destination_and_grouping_preferences() {
         let files = || vec!["clip10.avi".into(), "clip2.avi".into()];
-        let paths = |preferences: &riina_core::Preferences, alternative| {
-            super::prepare_application_documents(files(), preferences, alternative)
+        let paths = |preferences: &riina_core::Preferences, new_player| {
+            super::prepare_application_documents(files(), preferences, new_player)
                 .unwrap()
                 .into_iter()
                 .map(|media| media.paths)
@@ -683,25 +691,21 @@ mod tests {
         };
         let mut preferences = riina_core::Preferences::default();
         let separate_plans =
-            super::prepare_application_documents(files(), &preferences, false).unwrap();
+            super::prepare_application_documents(files(), &preferences, true).unwrap();
         assert_eq!(
             separate_plans[0].duplicate_reference.as_deref(),
             Some("clip10.avi")
         );
         let current_plans =
-            super::prepare_application_documents(files(), &preferences, true).unwrap();
+            super::prepare_application_documents(files(), &preferences, false).unwrap();
         assert_eq!(current_plans[0].duplicate_reference, None);
 
         let grouped = [vec!["clip2.avi", "clip10.avi"]];
         let separate = [vec!["clip10.avi"], vec!["clip2.avi"]];
-        assert_eq!(paths(&preferences, false), separate);
-        assert_eq!(paths(&preferences, true), grouped);
-        preferences.group_simultaneous_opens_in_playlist = true;
-        assert_eq!(paths(&preferences, false), grouped);
-        preferences.group_simultaneous_opens_in_playlist = false;
-        preferences.allow_multiple_windows = false;
-        assert_eq!(paths(&preferences, false), grouped);
         assert_eq!(paths(&preferences, true), separate);
+        assert_eq!(paths(&preferences, false), grouped);
+        preferences.group_simultaneous_opens_in_playlist = true;
+        assert_eq!(paths(&preferences, true), grouped);
         assert!(
             super::prepare_application_documents(vec!["captions.srt".into()], &preferences, false)
                 .is_err()
