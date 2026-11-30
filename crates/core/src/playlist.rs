@@ -4,7 +4,9 @@ use std::collections::HashMap;
 
 use crate::PlaylistEntry;
 mod file_reference;
+mod m3u8;
 mod sort_moves;
+pub use m3u8::format_m3u8;
 pub(crate) use sort_moves::sorted_moves;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -298,6 +298,12 @@ the command replies and reads the native queue before planning that operation.
 Wake notifications still reach the worker while incoming commands retain their
 submission order.
 
+Playlist export takes the observed queue after the destination is confirmed.
+The shared M3U8 formatter resolves relative media against the process working
+directory and preserves engine URLs. A local file URL preserves whitespace
+that the playlist reader trims. The writer validates the full list before
+atomically replacing the destination.
+
 The core plans a selection move in one pass over the observed IDs, then tracks
 how the moves shift the insertion position. Sorting keeps track of how many
 unplaced entries precede each original row with a Fenwick tree. Both planners

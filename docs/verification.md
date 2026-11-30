@@ -8607,3 +8607,21 @@ order. The application's shuffle shortcut restored manifest order with the
 same entry active, and the process closed normally. Apple Silicon application
 and test targets passed strict cross-Clippy. Native macOS interaction and
 recursive playlist cases remain open.
+
+### Playlist export to a different folder (2026-11-30)
+
+The Windows workspace checks and all 91 native tests passed with the existing
+libmpv. The round-trip test opened relative media arguments, wrote the observed
+queue to another directory, and reopened it. Both copies of the local file
+kept distinct queue entries, and the stream URL retained its escaped query.
+The writer test confirmed that invalid input leaves a previous export intact.
+
+In an isolated Linux X11 session, libmpv reported two relative filenames.
+The application's Save Current Playlist shortcut opened a test FileChooser
+portal. Cancellation kept the prior file, and confirming wrote the list in a
+different directory. Open File reopened the list in the same player. A name
+beginning with `#` and a name ending in a space resolved to the original files
+in order. The second item painted a paused video frame and Riina closed normally.
+
+Apple Silicon application and test targets passed strict cross-Clippy. The
+native Windows and macOS save dialog round trips remain unverified for this change.

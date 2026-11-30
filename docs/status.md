@@ -222,6 +222,9 @@ Implementation does not imply every state or platform is verified.
   filenames. General Settings can show metadata in both views.
   Transient add and clear feedback follows native command replies. Clearing
   retains the current item and retires pending additions and sibling discovery.
+  Save Current Playlist writes local entries with absolute paths, even when
+  Riina opened them relative to its working directory. The UTF-8 export keeps
+  queue order, repeated items, and the original stream URLs.
   File and folder picks, paste, drops and URLs enter the playlist in submission
   order, even when folders take longer to enumerate. A single-file
   open can discover siblings around the current item. Navigating the resulting

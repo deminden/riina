@@ -930,6 +930,58 @@ fn shuffled_playlist_file_restores_order_without_shuffling_a_later_open()
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; reopens an exported playlist in another directory"]
+fn exported_playlist_reopens_relative_media_from_another_directory() {
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let directory = riina_test_support::TempDir::new("playlist-export-import").unwrap();
+    let cwd = std::env::current_dir().unwrap();
+    let relative = root
+        .strip_prefix(&cwd)
+        .map_or_else(
+            |_| {
+                assert!(cwd.ends_with("crates/mpv"));
+                PathBuf::from("../..")
+            },
+            std::path::Path::to_path_buf,
+        )
+        .join("tests/fixtures/catalog.mkv");
+    let expected = std::fs::canonicalize(&relative).unwrap();
+    let local = relative.to_str().unwrap().to_owned();
+    let stream = "http://127.0.0.1:9/video.mkv?sig=A%2fb+Z";
+
+    harness.send(Command::SetPauseWhenOpen(true)).unwrap();
+    harness
+        .send(Command::OpenFiles(vec![
+            local.clone(),
+            stream.into(),
+            local,
+        ]))
+        .unwrap();
+    let original = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 3);
+
+    let exported = directory.path().join("Liste déplacée.m3u8");
+    let serialized = riina_core::playlist::format_m3u8(&original.playlist).unwrap();
+    std::fs::write(&exported, serialized).unwrap();
+    harness
+        .send(Command::OpenFiles(vec![exported.to_str().unwrap().into()]))
+        .unwrap();
+    let reopened = harness.wait(|state| {
+        state.generation > original.generation
+            && state.phase == Phase::Paused
+            && state.playlist.len() == 3
+            && state.playlist[0].current
+    });
+    assert_eq!(reopened.error(), None);
+    for index in [0, 2] {
+        let path = std::fs::canonicalize(&reopened.playlist[index].filename).unwrap();
+        assert_eq!(path, expected);
+    }
+    assert_ne!(reopened.playlist[0].id, reopened.playlist[2].id);
+    assert_eq!(reopened.playlist[1].filename, stream);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies shuffle across native queue edits"]
 fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
     let root = fixture_root();

@@ -90,17 +90,7 @@ impl Drop for ExportReservation {
 }
 
 fn export(path: &Path, entries: &[PlaylistEntry]) -> Result<(), String> {
-    if entries.is_empty() {
-        return Err("There is no playlist to save".into());
-    }
-    let mut content = String::new();
-    for entry in entries {
-        if entry.filename.is_empty() || entry.filename.contains(['\r', '\n', '\0']) {
-            return Err("The playlist contains a path that cannot be saved as M3U8".into());
-        }
-        content.push_str(&entry.filename);
-        content.push('\n');
-    }
+    let content = riina_core::playlist::format_m3u8(entries).map_err(|error| error.to_string())?;
     platform::settings_file::save(path, &content).map_err(|error| error.to_string())
 }
 
@@ -131,13 +121,15 @@ mod tests {
         let directory = TempDir::new("playlist-export").unwrap();
         let path = directory.path().join("Séance.m3u8");
         std::fs::write(&path, "old playlist").unwrap();
+        let local = directory.path().join("Café A.mkv");
+        let local = local.to_str().unwrap();
         let entries = [
-            entry(1, "C:/Videos/Café A.mkv"),
+            entry(1, local),
             entry(2, "https://example.test/live"),
-            entry(3, "C:/Videos/Café A.mkv"),
+            entry(3, local),
         ];
         export(&path, &entries).unwrap();
-        let expected = "C:/Videos/Café A.mkv\nhttps://example.test/live\nC:/Videos/Café A.mkv\n";
+        let expected = format!("{local}\nhttps://example.test/live\n{local}\n");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), expected);
 
         let invalid = entry(4, "invalid\nentry");
