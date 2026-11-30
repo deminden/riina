@@ -1,6 +1,6 @@
 import { ControllerTimeLabel } from "controller-time-label.slint";
 import { PlayerAppearance } from "player-appearance.slint";
-import { PlayerControlActions } from "player-control-actions.slint";
+import { PlayerControlActions, TimelineGesture } from "player-control-actions.slint";
 import { PlayerControlsState } from "player-controls-state.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { PlaybackTimelineState } from "playback-timeline-state.slint";
@@ -17,6 +17,10 @@ export component ControllerTimeline inherits HorizontalLayout {
     in property <float> aspect-ratio: 16 / 9;
     private property <length> clock-width: music-mode ? 32px : small ? 34px : 46px;
     private property <length> clock-font-size: small ? 10px : 11px;
+    private property <bool> control-bar-dragging: PlayerControlsState.control-bar-dragging;
+    changed control-bar-dragging => {
+        if !root.control-bar-dragging { slider.cancel-gesture(); }
+    }
 
     padding-left: root.inline-inset;
     padding-right: root.inline-inset;
@@ -29,7 +33,7 @@ export component ControllerTimeline inherits HorizontalLayout {
         caption: PlaybackTimelineState.position-label;
         font-size: root.clock-font-size;
     }
-    PlayerSlider {
+    slider := PlayerSlider {
         dark-theme: PlayerAppearance.dark-theme;
         height: root.music-mode ? 20px : root.small ? 14px : 13px;
         knob-width: 3px;
@@ -62,8 +66,12 @@ export component ControllerTimeline inherits HorizontalLayout {
         enabled: PlaybackTimelineState.seekable;
         hint: "Playback position";
         gesture(active) => {
+            let was-tracking = PlayerControlsState.control-bar-dragging;
             PlayerControlsState.control-bar-dragging = active;
-            PlayerControlActions.timeline-gesture(active);
+            if active || was-tracking {
+                PlayerControlActions.timeline-gesture(!active ? TimelineGesture.finished
+                    : self.is-dragging ? TimelineGesture.playhead : TimelineGesture.loop-point);
+            }
         }
         changed(value) => { PlayerControlActions.seek-timeline(value / self.maximum); }
         loop-a-moved(value) => { PlayerControlActions.set-ab-loop-point(0, value); }

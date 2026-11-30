@@ -68,6 +68,7 @@ pub(super) struct Installed {
     pub(super) live_text_timer: Option<Rc<slint::Timer>>,
     pub(super) pending_navigation: PendingNavigation,
     pub(super) scroll_monitor: platform::PlayerScrollMonitor,
+    pub(super) seek_gestures: Rc<input::SeekGestures>,
     pub(super) subtitle_assignments: Assignments,
     pub(super) timeline_samples: platform::player_thumbnails::Samples,
 }
@@ -172,7 +173,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         file_drop_timer,
         player_window_focus,
         scroll_monitor,
-        scroll_seek,
+        seek_gestures,
     } = input::install(
         app,
         commands,
@@ -182,7 +183,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         native.map(platform::NativePresentation::host),
         plugin_ui.pointer.clone(),
     );
-    crop_editor.install(app, commands.clone(), scroll_seek);
+    crop_editor.install(app, commands.clone(), seek_gestures.clone());
     let thumbnail_preview = thumbnail_actions::install(app, playback, plugin_host.cloned());
     system_media.bind_timeline_samples(&thumbnail_preview.timeline_samples);
     let (transition_frame_timer, pending_navigation) = transitions::install(
@@ -219,6 +220,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         live_text_timer,
         pending_navigation,
         scroll_monitor,
+        seek_gestures,
         subtitle_assignments,
         timeline_samples: thumbnail_preview.timeline_samples,
     }

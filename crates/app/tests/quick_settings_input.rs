@@ -38,6 +38,9 @@ mod plugin_menus;
 #[path = "widgets/playlist_drag.rs"]
 mod playlist_drag;
 
+#[path = "widgets/timeline.rs"]
+mod timeline;
+
 #[path = "quick_settings/slider_replies.rs"]
 mod slider_replies;
 

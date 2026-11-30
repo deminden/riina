@@ -2,12 +2,13 @@
 // Key, pointer, and transport intents are dispatched by the active player.
 export enum PlayerPluginPointerPhase { down, up, move, cancel }
 export enum ControllerArrowPhase { pressed, released, cancelled, activated }
+export enum TimelineGesture { playhead, loop-point, finished }
 
 export global PlayerControlActions {
     in-out property <string> held-control-key;
     callback open-application-menu();
     callback timeline-hovered(float);
-    callback timeline-gesture(bool);
+    callback timeline-gesture(TimelineGesture);
     callback seek-timeline(float);
     callback toggle-time-display();
     callback select-time-precision(int);

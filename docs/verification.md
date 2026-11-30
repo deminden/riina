@@ -8505,3 +8505,26 @@ so this comparison uses viewport measurements and native playback state.
 The locked Linux application built and Apple Silicon application and test
 targets passed strict cross-Clippy. Linux and macOS editor interaction and
 matched IINA screenshots still need verification.
+
+### Playhead dragging (2026-11-30)
+
+The Windows workspace gate, software-rendered player and Settings baselines,
+and all 89 native tests passed with the existing libmpv. Widget tests verified
+that both player layouts hide the hover preview during a playhead drag and
+route A–B marker movement separately. Command-queue checks covered a
+touchpad-to-pointer pause handoff, focus loss, and stale motion and release
+before and after the replacement file's native generation arrived.
+
+On a Windows private desktop at 300% scaling, dragging the playhead in the
+main player and Music Mode paused the same five-second video and held the
+selected position while the button was down. Releasing
+resumed playback when it had been running and preserved an existing pause.
+Volume and media identity stayed intact, and the player closed normally.
+
+The locked Linux application built and exercised both timelines in an isolated
+X11 session with the existing engine. The main player held at 3.458 seconds
+during the drag and resumed on release. Music Mode held at 3.696 seconds and
+preserved its existing pause after release. The player closed normally.
+
+Strict cross-Clippy passed for the Apple Silicon application and test targets.
+Native macOS and Wayland pointer interaction remain unverified for this change.

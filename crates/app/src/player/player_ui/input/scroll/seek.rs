@@ -11,6 +11,26 @@ struct Media {
     open_request: i32,
 }
 
+impl Media {
+    fn current(app: &PlayerWindow, playback: &Playback) -> Self {
+        Self {
+            native_generation: playback.generation,
+            open_request: app.get_media_request_generation(),
+        }
+    }
+
+    fn matches(self, app: &PlayerWindow, playback: &Playback) -> bool {
+        self.native_generation == playback.generation
+            && self.open_request == app.get_media_request_generation()
+    }
+}
+
+#[derive(Clone, Copy)]
+struct Pointer {
+    media: Media,
+    paused: bool,
+}
+
 #[derive(Clone, Copy, Default)]
 enum Finger {
     #[default]
@@ -26,6 +46,7 @@ enum Finger {
 #[derive(Default)]
 pub(crate) struct Gesture {
     finger: Cell<Finger>,
+    pointer: Cell<Option<Pointer>>,
     momentum: Cell<Option<Media>>,
     resume_on_focus: Cell<Option<Media>>,
 }
@@ -46,18 +67,84 @@ pub(super) enum Input {
 
 impl Gesture {
     pub(crate) fn owns_pause(&self, app: &PlayerWindow, playback: &Playback) -> bool {
-        let current = |media: Media| {
-            media.native_generation == playback.generation
-                && media.open_request == app.get_media_request_generation()
-        };
+        let current = |media: Media| media.matches(app, playback);
         matches!(self.finger.get(), Finger::Active { media, paused: true } if current(media))
+            || self
+                .pointer
+                .get()
+                .is_some_and(|p| p.paused && current(p.media))
             || self.resume_on_focus.get().is_some_and(current)
     }
 
     pub(crate) fn retire(&self) {
+        self.pointer.set(None);
+        self.retire_scroll();
+    }
+
+    fn retire_scroll(&self) {
         self.finger.set(Finger::Retired);
         self.momentum.set(None);
         self.resume_on_focus.set(None);
+    }
+
+    pub(crate) fn start_pointer(
+        &self,
+        app: &PlayerWindow,
+        player: &CommandSender,
+        playback: &PlaybackStore,
+        playhead: bool,
+    ) {
+        if self.pointer_active() {
+            return;
+        }
+        let state = riina_core::sync::lock(playback);
+        let media = Media::current(app, &state);
+        let inherited_pause = playhead && self.owns_pause(app, &state);
+        let should_pause = playhead && can_pause(&state);
+        drop(state);
+        let paused =
+            inherited_pause || should_pause && send(app, player, media, Command::SetPaused(true));
+        if playhead {
+            self.retire_scroll();
+        }
+        self.pointer.set(Some(Pointer { media, paused }));
+    }
+
+    pub(super) fn pointer_active(&self) -> bool {
+        self.pointer.get().is_some()
+    }
+
+    pub(crate) fn timeline_target(&self, app: &PlayerWindow, state: &Playback) -> Option<u64> {
+        let owner = self
+            .pointer
+            .get()
+            .map_or_else(|| Media::current(app, state), |p| p.media);
+        owner.matches(app, state).then_some(owner.native_generation)
+    }
+
+    pub(crate) fn end_pointer(
+        &self,
+        app: &PlayerWindow,
+        player: &CommandSender,
+        playback: &PlaybackStore,
+    ) {
+        self.finish_pointer(app, player, playback, End::Completed);
+    }
+
+    pub(super) fn finish_pointer(
+        &self,
+        app: &PlayerWindow,
+        player: &CommandSender,
+        playback: &PlaybackStore,
+        reason: End,
+    ) -> bool {
+        let Some(pointer) = self.pointer.take() else {
+            return false;
+        };
+        if pointer.paused {
+            self.release_pause(app, player, playback, pointer.media, reason);
+        }
+        true
     }
 
     pub(super) fn begin(&self) {
@@ -79,12 +166,8 @@ impl Gesture {
             return;
         }
         let state = riina_core::sync::lock(playback);
-        let media = Media {
-            native_generation: state.generation,
-            open_request: app.get_media_request_generation(),
-        };
-        let should_pause =
-            seeking && state.seekable && state.phase == Phase::Playing && !state.paused;
+        let media = Media::current(app, &state);
+        let should_pause = seeking && can_pause(&state);
         drop(state);
         let paused = should_pause && send(app, player, media, Command::SetPaused(true));
         self.finger.set(Finger::Active { media, paused });
@@ -107,9 +190,19 @@ impl Gesture {
         if matches!(reason, End::Completed) {
             self.momentum.set(Some(media));
         }
-        if !paused {
-            return;
+        if paused {
+            self.release_pause(app, player, playback, media, reason);
         }
+    }
+
+    fn release_pause(
+        &self,
+        app: &PlayerWindow,
+        player: &CommandSender,
+        playback: &PlaybackStore,
+        media: Media,
+        reason: End,
+    ) {
         if matches!(reason, End::FocusLost)
             && app
                 .global::<riina_ui::PlayerPreferences>()
@@ -175,7 +268,7 @@ fn send(app: &PlayerWindow, player: &CommandSender, media: Media, command: Comma
 
 fn resume(app: &PlayerWindow, player: &CommandSender, playback: &PlaybackStore, media: Media) {
     let state = riina_core::sync::lock(playback);
-    let current = state.generation == media.native_generation
+    let current = media.matches(app, &state)
         && matches!(
             state.phase,
             Phase::Playing | Phase::Paused | Phase::Seeking | Phase::Buffering
@@ -184,4 +277,8 @@ fn resume(app: &PlayerWindow, player: &CommandSender, playback: &PlaybackStore, 
     if current {
         send(app, player, media, Command::SetPaused(false));
     }
+}
+
+fn can_pause(playback: &Playback) -> bool {
+    playback.seekable && playback.phase == Phase::Playing && !playback.paused
 }

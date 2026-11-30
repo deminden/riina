@@ -1,5 +1,5 @@
 //! UI coordinator; queued crop edits retain their original source identity.
-use crate::{PlayerWindow, player_ui::ScrollSeek};
+use crate::{PlayerWindow, player_ui::SeekGestures};
 use riina_core::{
     Command, Playback,
     crop_drag::{Drag, Edge},
@@ -200,7 +200,7 @@ impl Editor {
         &self,
         app: &PlayerWindow,
         sender: &CommandSender,
-        scroll_seek: &ScrollSeek,
+        seek_gestures: &SeekGestures,
         delogo: bool,
     ) -> Result<(), String> {
         {
@@ -215,13 +215,13 @@ impl Editor {
             } else {
                 Session::begin(state).map_err(|error| error.to_string())?
             };
-            let session = if scroll_seek.owns_pause(app, state) {
+            let session = if seek_gestures.owns_pause(app, state) {
                 session.resume_on_exit()
             } else {
                 session
             };
             sender.send(Command::EnterCrop(session.clone()))?;
-            scroll_seek.retire();
+            seek_gestures.retire();
             data.rectangle = (!delogo).then(|| session.whole_source().into());
             data.session = Some(session);
             data.delogo = delogo;
@@ -278,9 +278,14 @@ impl Editor {
         Ok(())
     }
 
-    pub fn install(&self, app: &PlayerWindow, sender: CommandSender, scroll_seek: Rc<ScrollSeek>) {
+    pub fn install(
+        &self,
+        app: &PlayerWindow,
+        sender: CommandSender,
+        seek_gestures: Rc<SeekGestures>,
+    ) {
         lock(&self.0).sender = Some(sender.clone());
-        self.install_edit_session(app, sender, scroll_seek);
+        self.install_edit_session(app, sender, seek_gestures);
         self.install_viewport(app);
         self.install_drag(app);
     }
@@ -289,15 +294,15 @@ impl Editor {
         &self,
         app: &PlayerWindow,
         sender: CommandSender,
-        scroll_seek: Rc<ScrollSeek>,
+        seek_gestures: Rc<SeekGestures>,
     ) {
         let editor = self.clone();
         let weak = app.as_weak();
         let begin_sender = sender.clone();
-        let begin_scroll_seek = scroll_seek.clone();
+        let begin_seek_gestures = seek_gestures.clone();
         app.on_begin_custom_crop(move || {
             if let Some(app) = weak.upgrade()
-                && let Err(error) = editor.begin(&app, &begin_sender, &begin_scroll_seek, false)
+                && let Err(error) = editor.begin(&app, &begin_sender, &begin_seek_gestures, false)
             {
                 app.set_status(error.into());
             }
@@ -307,7 +312,7 @@ impl Editor {
         let delogo_sender = sender.clone();
         app.on_begin_delogo(move || {
             if let Some(app) = weak.upgrade()
-                && let Err(error) = editor.begin(&app, &delogo_sender, &scroll_seek, true)
+                && let Err(error) = editor.begin(&app, &delogo_sender, &seek_gestures, true)
             {
                 app.set_status(error.into());
             }

@@ -45,7 +45,7 @@ mod window_actions;
 use feedback::clear_screenshot_preview;
 mod initial_projection;
 pub(crate) mod input;
-pub(crate) use input::ScrollSeek;
+pub(crate) use input::SeekGestures;
 mod observation_dispatch;
 mod observations;
 mod observer_state;
@@ -453,16 +453,8 @@ fn configure_with_engine(
     let opening_volume =
         startup::initial_volume(prefs, media.launch.volume, volume.pending_level());
     let latest_playback = &session.projection.latest_playback;
-    let observation_dispatch::PreparedObservation {
-        notification,
-        automatic_music,
-        crop_editor,
-        observer_state,
-        feedback_video_osd,
-        screenshot_scratch,
-        transition_release_generation,
-    } = observation;
-    let notify = move |state| notification.publish(state);
+    let observer_state = observation.observer_state;
+    let notify = move |state| observation.notification.publish(state);
     let capture_transition_first = engine_start.captures_before_navigation(native.is_some());
     let (player, command_sender) = engine_start
         .start(native.as_ref(), engine_options, notify)
@@ -486,6 +478,7 @@ fn configure_with_engine(
         live_text_timer,
         pending_navigation,
         scroll_monitor,
+        seek_gestures,
         subtitle_assignments,
         timeline_samples,
     } = features::install(
@@ -501,9 +494,9 @@ fn configure_with_engine(
             plugin_host: session.plugin_host_handle.as_ref(),
             plugin_ui: &session.plugin_ui,
             filters: &session.filters,
-            crop_editor: &crop_editor,
-            automatic_music: &automatic_music,
-            transition_release_generation: &transition_release_generation,
+            crop_editor: &observation.crop_editor,
+            automatic_music: &observation.automatic_music,
+            transition_release_generation: &observation.transition_release_generation,
             picture_in_picture: &session.picture_in_picture,
             system_media: &session.projection.system_media,
             capture_transition_first,
@@ -524,9 +517,10 @@ fn configure_with_engine(
         app,
         control_actions::Inputs {
             context: &context,
+            seek_gestures,
             native: native.as_ref(),
-            screenshot_scratch,
-            feedback_video_osd,
+            screenshot_scratch: observation.screenshot_scratch,
+            feedback_video_osd: observation.feedback_video_osd,
             audio_equalizer: &session.audio_equalizer,
             pending_navigation: &pending_navigation,
             capture_transition_first,

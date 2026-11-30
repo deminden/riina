@@ -108,6 +108,11 @@ original media generation. AppKit metadata is scoped to the receiving
 player and paired with the corresponding Winit event before Slint decides
 whether the video, a slider, or another control handles the scroll.
 
+The main and Music Mode playheads share that seek-pause ownership. A pointer
+drag seeks only its captured media and open request. It takes over an
+active touchpad seek's pause and holds it until release or interruption.
+The A–B marker drags use the same media identity and leave playback running.
+
 Crop and Delogo take over an active seek gesture's pause when that gesture
 belongs to the same media and open request. The editor owns pause restoration
 until it exits, and late wheel events cannot release the gesture's pause.

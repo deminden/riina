@@ -5,9 +5,9 @@ export { SubtitleColorTarget } from "subtitle-color-target.slint";
 export { PluginReviewText } from "plugin-review-text.slint";
 export { PlayerDialogState, TrackAttachmentError } from "player-dialog-state.slint";
 import { PlayerDialogState } from "player-dialog-state.slint";
-export { ControllerArrowPhase, PlayerPluginPointerPhase } from "player-control-actions.slint";
+export { ControllerArrowPhase, PlayerPluginPointerPhase, TimelineGesture } from "player-control-actions.slint";
 export { PlayerControlActions } from "player-control-actions.slint";
-import { ControllerArrowPhase, PlayerControlActions } from "player-control-actions.slint";
+import { ControllerArrowPhase, PlayerControlActions, TimelineGesture } from "player-control-actions.slint";
 import { PlayerCropState } from "player-crop-state.slint";
 export { PlayerCropState } from "player-crop-state.slint";
 import { PlayerControlsState } from "player-controls-state.slint";
@@ -250,9 +250,19 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback music-mode-changed();
     callback music-mode-resize-finished();
     callback auto-switch-music-mode-changed(bool);
+    private property <bool> timeline-available: root.loaded && !root.crop-editing && !PlayerDialogState.dialog-open
+        && (root.music-mode || PlayerControlsState.controls-rendered);
+    callback cancel-timeline-tracking();
+    cancel-timeline-tracking => {
+        PlayerControlActions.timeline-gesture(TimelineGesture.finished);
+        PlayerControlsState.control-bar-dragging = false;
+    }
+    changed timeline-available => {
+        if !root.timeline-available { root.cancel-timeline-tracking(); }
+    }
     changed music-mode => {
         PlaylistInteraction.cancel-playlist-drag();
-        PlayerControlsState.control-bar-dragging = false;
+        root.cancel-timeline-tracking();
         if PlayerMusicModeState.music-mode {
             root.compact-frame-active = true;
             // IINA's compact audio surface is independent of main-window sidebars.

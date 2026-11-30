@@ -183,8 +183,9 @@ export component PlayerSlider inherits Rectangle {
         ? preview-card-width / max(0.001, root.preview-aspect-ratio) : 0px;
     private property <length> preview-card-height:
         preview-picture-height + (preview-chapter != "" ? 36px : 20px);
+    private property <bool> preview-allowed: preview-enabled && !is-dragging;
     changed maximum => {
-        if root.preview-enabled && touch.has-hover { root.preview-requested(pointer-value); }
+        if root.preview-allowed && touch.has-hover { root.preview-requested(pointer-value); }
     }
     private property <length> play-knob-x: clamp(track-inset + track-width * fraction - knob-width / 2,
         0px, root.width - knob-width);
@@ -264,7 +265,7 @@ export component PlayerSlider inherits Rectangle {
     touch := TouchArea {
         enabled: root.enabled;
         changed has-hover => {
-            if root.preview-enabled {
+            if root.preview-allowed {
                 if self.has-hover { root.preview-requested(pointer-value); }
                 else { root.preview-dismissed(); }
             }
@@ -275,6 +276,7 @@ export component PlayerSlider inherits Rectangle {
                 root.pointer-focused = true;
                 root.is-dragging = true;
                 root.set-gesture(true);
+                if root.preview-enabled { root.preview-dismissed(); }
                 root.awaiting-native-commit = false;
                 root.awaiting-step = false;
                 focus.focus();
@@ -298,10 +300,10 @@ export component PlayerSlider inherits Rectangle {
         }
         moved => {
             if self.pressed && root.is-dragging { root.move-thumb(root.pointer-value); }
-            if root.preview-enabled { root.preview-requested(pointer-value); }
+            if root.preview-allowed { root.preview-requested(pointer-value); }
         }
     }
-    if root.preview-enabled && touch.has-hover && root.preview-label != "" : Rectangle {
+    if root.preview-allowed && touch.has-hover && root.preview-label != "" : Rectangle {
         x: clamp(touch.mouse-x - preview-card-width / 2, 0px, root.width - preview-card-width);
         y: root.preview-above ? 0px - preview-card-height - 8px : 24px;
         width: preview-card-width;
@@ -344,7 +346,7 @@ export component PlayerSlider inherits Rectangle {
                 root.set-gesture(false);
             }
         }
-        moved => { if self.pressed {
+        moved => { if self.pressed && root.gesture-active {
             root.loop-a-moved(root.minimum + clamp((self.x + self.mouse-x - loop-a-grab-offset - root.track-inset)
                 / root.track-width, 0, 1) * (root.maximum - root.minimum));
         } }
@@ -367,7 +369,7 @@ export component PlayerSlider inherits Rectangle {
                 root.set-gesture(false);
             }
         }
-        moved => { if self.pressed {
+        moved => { if self.pressed && root.gesture-active {
             root.loop-b-moved(root.minimum + clamp((self.x + self.mouse-x - loop-b-grab-offset - root.track-inset)
                 / root.track-width, 0, 1) * (root.maximum - root.minimum));
         } }

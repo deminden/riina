@@ -17,6 +17,7 @@ use std::{
 
 pub(super) struct Inputs<'a> {
     pub(super) context: &'a PlayerContext,
+    pub(super) seek_gestures: Rc<input::SeekGestures>,
     pub(super) native: Option<&'a platform::NativePresentation>,
     pub(super) screenshot_scratch: Arc<Scratch>,
     pub(super) feedback_video_osd: Rc<RefCell<VideoOsd>>,
@@ -29,6 +30,7 @@ pub(super) struct Inputs<'a> {
 pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     let Inputs {
         context,
+        seek_gestures,
         native,
         screenshot_scratch,
         feedback_video_osd,
@@ -104,7 +106,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     );
     dialogs::install_browse(app, context, native.map(platform::NativePresentation::host));
     transport::install_seek(app, command_sender);
-    transport::install_timeline(app, context);
+    input::install_timeline(app, context, seek_gestures);
     controller_arrows::install(app, context.clone());
     dialogs::install_jump_time(app, context);
     dialogs::install_playlist_url(app, command_sender);

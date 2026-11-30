@@ -1,7 +1,7 @@
 //! Normalize native wheel phases before routing shared playback gestures.
 mod seek;
 
-pub(crate) use seek::Gesture as ScrollSeek;
+pub(crate) use seek::Gesture as SeekGestures;
 
 use crate::{PlaybackStore, PlayerWindow, platform};
 use riina_core::{
@@ -141,7 +141,7 @@ pub(super) struct Input {
     playback: PlaybackStore,
     native: Cell<ScrollInputState>,
     appkit: RefCell<VecDeque<platform::NativeScrollEvent>>,
-    pub(super) seek: Rc<ScrollSeek>,
+    pub(super) seek: Rc<SeekGestures>,
 }
 
 pub(super) fn install(
@@ -202,6 +202,13 @@ impl Input {
                     seek::End::Interrupted
                 };
                 self.seek.finish(&app, &self.player, &self.playback, reason);
+                if matches!(event, WindowEvent::Focused(false))
+                    && self
+                        .seek
+                        .finish_pointer(&app, &self.player, &self.playback, reason)
+                {
+                    app.invoke_cancel_timeline_tracking();
+                }
             }
             WindowEvent::Focused(true) => {
                 self.seek.focus_returned(&app, &self.player, &self.playback)
@@ -223,7 +230,7 @@ impl Input {
                 input.record_winit(wheel);
             }
             self.wheel_boundary(&app, input);
-            input.suppress_current
+            input.suppress_current || self.seek.pointer_active()
         } else {
             false
         };
@@ -259,7 +266,10 @@ impl Input {
         let Some(app) = self.app.upgrade() else {
             return false;
         };
-        if app.get_scroll_input_suppressed() || app.global::<PlayerCropState>().get_crop_editing() {
+        if app.get_scroll_input_suppressed()
+            || app.global::<PlayerCropState>().get_crop_editing()
+            || self.seek.pointer_active()
+        {
             return true;
         }
         let input = self.native.get();

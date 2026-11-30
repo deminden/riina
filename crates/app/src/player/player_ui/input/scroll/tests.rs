@@ -221,6 +221,36 @@ fn crop_takes_over_a_scroll_pause_until_editing_ends() -> Result<(), Box<dyn std
 }
 
 #[test]
+fn mouse_scrub_owns_a_scroll_pause_through_focus_loss() -> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Playing)?;
+    player
+        .app
+        .global::<PlayerPreferences>()
+        .set_pause_when_inactive(true);
+    player.event(TouchPhase::Started, 0.0, 0.0);
+    player.timeline(0.0, 0.0);
+    player.assert_commands(&[Command::SetPaused(true)]);
+
+    let input = &player.input;
+    input
+        .seek
+        .start_pointer(&player.app, &input.player, &input.playback, true);
+    assert!(player.wheel(TouchPhase::Ended, 0.0, 20.0));
+    player.timeline(0.0, 20.0);
+    player.assert_commands(&[]);
+
+    input.window_event(player.app.window(), &WindowEvent::Focused(false));
+    assert!(!input.seek.pointer_active());
+    input
+        .seek
+        .end_pointer(&player.app, &input.player, &input.playback);
+    player.assert_commands(&[]);
+    input.window_event(player.app.window(), &WindowEvent::Focused(true));
+    player.assert_commands(&[Command::SetPaused(false)]);
+    Ok(())
+}
+
+#[test]
 fn gesture_discards_input_and_momentum_for_replacement() -> Result<(), slint::PlatformError> {
     let player = Player::new(Phase::Playing)?;
     player.event(TouchPhase::Started, 0.0, 0.0);

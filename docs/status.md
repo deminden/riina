@@ -529,6 +529,10 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
 
 ## Recent reliability work
 
+- **Timeline dragging:** the main player and Music Mode pause playing media
+  while the playhead is held, hide the hover preview, and restore the prior
+  pause state on release. A–B marker drags leave playback running. Motion
+  and release from a previous file cannot affect its replacement.
 - **Crop and Delogo:** the editor uses the full player area while controls
   are hidden. Wheel input stays with the editor, and entering during a
   touchpad seek transfers its temporary pause to the editor. Return applies
