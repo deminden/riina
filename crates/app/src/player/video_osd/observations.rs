@@ -1,8 +1,6 @@
 //! Turn confirmed native changes into ordered feedback.
 use super::{Kind, Message};
-use riina_core::{
-    Phase, Playback, crop::VideoFilter, speed_controls, video_filters::QUICK_LUT_LABEL,
-};
+use riina_core::{Phase, Playback, crop::VideoFilter, video_filters::QUICK_LUT_LABEL};
 
 pub(super) fn changed_all(previous: Option<&Playback>, state: &Playback) -> Vec<Message> {
     let Some(previous) = previous else {
@@ -194,7 +192,10 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     if state.speed != previous.speed {
         return Some(Message {
             kind: Kind::Speed,
-            text: format!("Speed: {}x", speed_controls::text(state.speed)),
+            text: format!(
+                "Speed: {}x",
+                crate::localized_number::format_speed(state.speed)
+            ),
             detail: String::new(),
             progress: None,
         });

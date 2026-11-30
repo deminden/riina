@@ -8,8 +8,53 @@ use icu_locale::Locale;
 struct NumberLocale {
     formatter: Option<DecimalFormatter>,
     decimal: char,
-    grouping: Option<char>,
+    grouping: Option<Grouping>,
     digits: [char; 10],
+}
+
+#[derive(Clone, Copy)]
+struct Grouping {
+    separator: char,
+    primary: usize,
+    secondary: usize,
+}
+
+impl Grouping {
+    const ASCII: Self = Self {
+        separator: ',',
+        primary: 3,
+        secondary: 3,
+    };
+
+    fn from_integer(integer: &str) -> Option<Self> {
+        let separator = integer.chars().find(|character| !character.is_numeric())?;
+        let mut groups = integer.rsplit(separator);
+        let primary = groups.next()?.chars().count();
+        let secondary = groups.next()?.chars().count();
+        Some(Self {
+            separator,
+            primary,
+            secondary,
+        })
+    }
+
+    fn strip(self, integer: &str) -> Option<String> {
+        let Some((leading, last)) = integer.rsplit_once(self.separator) else {
+            return Some(integer.to_owned());
+        };
+        if last.len() != self.primary {
+            return None;
+        }
+        let mut groups = leading.split(self.separator);
+        let first = groups.next()?;
+        if first.is_empty()
+            || first.len() > self.secondary
+            || groups.any(|group| group.len() != self.secondary)
+        {
+            return None;
+        }
+        Some(integer.replace(self.separator, ""))
+    }
 }
 
 impl NumberLocale {
@@ -22,37 +67,13 @@ impl NumberLocale {
         let (decimal, grouping) = formatter
             .as_ref()
             .and_then(|formatter| {
-                let value =
-                    Decimal::try_from_f64(1_234_567.89, FloatPrecision::Magnitude(-2)).ok()?;
+                let value = Decimal::try_from_str("123456789012345.67").ok()?;
                 let formatted = formatter.format_to_string(&value);
-                let characters = formatted.chars().collect::<Vec<_>>();
-                let separators = characters
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(index, character)| {
-                        (index > 0
-                            && index + 1 < characters.len()
-                            && characters[index - 1].is_numeric()
-                            && characters[index + 1].is_numeric()
-                            && !character.is_numeric()
-                            && !matches!(character, '+' | '-'))
-                        .then_some(*character)
-                    })
-                    .collect::<Vec<_>>();
-                let decimal = separators.last().copied()?;
-                let grouping = separators
-                    .iter()
-                    .copied()
-                    .filter(|separator| *separator != decimal)
-                    .max_by_key(|separator| {
-                        separators
-                            .iter()
-                            .filter(|candidate| **candidate == *separator)
-                            .count()
-                    });
-                Some((decimal, grouping))
+                let decimal = formatted.chars().rev().find(|digit| !digit.is_numeric())?;
+                let (integer, _) = formatted.rsplit_once(decimal)?;
+                Some((decimal, Grouping::from_integer(integer)))
             })
-            .unwrap_or(('.', Some(',')));
+            .unwrap_or(('.', Some(Grouping::ASCII)));
         let digits = formatter
             .as_ref()
             .and_then(|formatter| {
@@ -85,7 +106,12 @@ impl NumberLocale {
             .unwrap_or_else(|| fallback_format(value, self.decimal))
     }
 
-    fn normalize_entry(&self, value: &str) -> Result<String, &'static str> {
+    fn format_speed(&self, value: f64) -> String {
+        self.format_localized(value, FloatPrecision::Magnitude(-6))
+            .unwrap_or_else(|| fallback_format(value, self.decimal))
+    }
+
+    fn normalize_entry(&self, value: &str) -> Option<String> {
         normalize_with_symbols(value, self.decimal, self.grouping, &self.digits)
     }
 }
@@ -97,7 +123,7 @@ thread_local! {
 }
 
 fn with_locale<T>(action: impl FnOnce(&NumberLocale) -> T) -> T {
-    let identifier = crate::platform::language::current_locale_identifier();
+    let identifier = crate::platform::language::numeric_locale_identifier();
     NUMBER_LOCALE.with(|locale| with_cached_locale(locale, identifier, action))
 }
 
@@ -127,6 +153,10 @@ pub(crate) fn format_delay(value: f64) -> String {
     with_locale(|locale| locale.format(value))
 }
 
+pub(crate) fn format_speed(value: f64) -> String {
+    with_locale(|locale| locale.format_speed(value))
+}
+
 pub(crate) fn format_cache_amount(bytes: u64, binary: bool) -> String {
     let (base, units) = if binary {
         (1024_u64, ["B", "KiB", "MiB", "GiB"])
@@ -150,32 +180,34 @@ pub(crate) fn format_cache_amount(bytes: u64, binary: bool) -> String {
 }
 
 pub(crate) fn normalize_delay_entry(value: &str) -> Result<String, &'static str> {
+    normalize_entry(value).ok_or("Enter a numeric delay in seconds")
+}
+
+pub(crate) fn normalize_entry(value: &str) -> Option<String> {
     with_locale(|locale| locale.normalize_entry(value))
 }
 
 fn normalize_with_symbols(
     value: &str,
     decimal: char,
-    grouping: Option<char>,
+    grouping: Option<Grouping>,
     digits: &[char; 10],
-) -> Result<String, &'static str> {
+) -> Option<String> {
     let localized = value
         .chars()
         .filter(|character| !matches!(*character, '\u{061c}' | '\u{200e}' | '\u{200f}'))
-        .map(|character| {
-            if character.is_ascii_digit() {
-                character
-            } else {
-                digits
-                    .iter()
-                    .position(|digit| *digit == character)
-                    .map_or(character, |value| char::from(b'0' + value as u8))
-            }
+        .map(|character| match character {
+            '−' => '-',
+            '0'..='9' => character,
+            _ => digits
+                .iter()
+                .position(|digit| *digit == character)
+                .map_or(character, |value| char::from(b'0' + value as u8)),
         })
         .collect::<String>();
     let value = localized.trim();
     if value.is_empty() {
-        return Ok(String::new());
+        return Some(String::new());
     }
     let (mantissa, exponent) = value.find(['e', 'E']).map_or((value, None), |index| {
         (&value[..index], Some(&value[index..]))
@@ -183,30 +215,20 @@ fn normalize_with_symbols(
     let mut pieces = mantissa.split(decimal);
     let integer = pieces.next().unwrap_or_default();
     let fraction = pieces.next();
-    if pieces.next().is_some()
-        || fraction.is_some_and(|value| value.contains(grouping.unwrap_or('\0')))
-    {
-        return Err("Enter a numeric delay in seconds");
+    if pieces.next().is_some() {
+        return None;
     }
     let sign = integer.starts_with(['-', '+']);
     let unsigned = if sign { &integer[1..] } else { integer };
     let digits = if let Some(grouping) = grouping {
-        let groups = unsigned.split(grouping).collect::<Vec<_>>();
-        if groups.len() > 1
-            && (groups[0].is_empty()
-                || groups[0].len() > 3
-                || groups.iter().skip(1).any(|group| group.len() != 3))
-        {
-            return Err("Enter a numeric delay in seconds");
-        }
-        groups.concat()
+        grouping.strip(unsigned)?
     } else {
         unsigned.to_owned()
     };
     if digits.chars().any(|character| !character.is_ascii_digit())
         || fraction.is_some_and(|value| value.chars().any(|character| !character.is_ascii_digit()))
     {
-        return Err("Enter a numeric delay in seconds");
+        return None;
     }
     let mut normalized = String::with_capacity(value.len());
     if sign {
@@ -224,11 +246,11 @@ fn normalize_with_symbols(
                 .chars()
                 .all(|character| character.is_ascii_digit())
         {
-            return Err("Enter a numeric delay in seconds");
+            return None;
         }
         normalized.push_str(exponent);
     }
-    Ok(normalized)
+    Some(normalized)
 }
 
 fn fallback_format(value: f64, decimal: char) -> String {
@@ -247,44 +269,62 @@ fn fallback_format(value: f64, decimal: char) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        ASCII_DIGITS, NumberLocale, fallback_format, normalize_with_symbols, with_cached_locale,
-    };
+    use super::{NumberLocale, fallback_format, with_cached_locale};
+    use riina_core::{Command, speed_controls};
     use std::cell::RefCell;
 
     #[test]
     fn icu_delay_formatting_matches_locale_decimal_and_grouping() {
         let german = NumberLocale::from_identifier(Some("de-DE"));
         assert_eq!(german.format(1_234.5), "1.230");
-        assert_eq!(german.normalize_entry("1.234,5"), Ok("1234.5".into()));
+        assert_eq!(german.normalize_entry("1.234,5"), Some("1234.5".into()));
         assert_eq!(german.format(12.3456), "12,3");
         assert_eq!(german.format(1.0), "1");
     }
 
     #[test]
     fn localized_entry_parses_decimal_and_grouping_symbols() {
+        let german = NumberLocale::from_identifier(Some("de-DE"));
         assert_eq!(
-            normalize_with_symbols("1.234,5", ',', Some('.'), &ASCII_DIGITS),
-            Ok("1234.5".into())
+            german.normalize_entry("-12,345678"),
+            Some("-12.345678".into())
         );
+        let english = NumberLocale::from_identifier(Some("en-US"));
         assert_eq!(
-            normalize_with_symbols("-12,345678", ',', Some('.'), &ASCII_DIGITS),
-            Ok("-12.345678".into())
-        );
-        assert_eq!(
-            normalize_with_symbols("1,234,567.89", '.', Some(','), &ASCII_DIGITS),
-            Ok("1234567.89".into())
+            english.normalize_entry("1,234,567.89"),
+            Some("1234567.89".into())
         );
     }
 
     #[test]
     fn localized_entry_rejects_malformed_grouping_and_extra_decimal_marks() {
+        let german = NumberLocale::from_identifier(Some("de-DE"));
         for value in ["12.34,5", "1,2,3", "1.2.3", "1,2.3"] {
-            assert!(
-                normalize_with_symbols(value, ',', Some('.'), &ASCII_DIGITS).is_err(),
-                "{value}"
+            assert_eq!(german.normalize_entry(value), None, "{value}");
+        }
+    }
+
+    #[test]
+    fn playback_speed_round_trips_six_decimals_with_locale_specific_grouping_and_digits() {
+        for (identifier, value, displayed) in [
+            ("de-DE", 1_234.567_891, "1.234,567891"),
+            ("en-IN", 123_456.25, "1,23,456.25"),
+            ("ar-EG-u-nu-arab", 1.25, "١٫٢٥"),
+        ] {
+            let locale = NumberLocale::from_identifier(Some(identifier));
+            assert_eq!(locale.format_speed(value), displayed, "{identifier}");
+            let normalized = locale.normalize_entry(displayed).unwrap();
+            assert_eq!(
+                speed_controls::from_text(&normalized),
+                Ok(Command::Speed(value))
             );
         }
+        let german = NumberLocale::from_identifier(Some("de-DE"));
+        let normalized = german.normalize_entry("1,2345675").unwrap();
+        assert_eq!(
+            speed_controls::from_text(&normalized),
+            Ok(Command::Speed(1.234567))
+        );
     }
 
     #[test]
@@ -297,11 +337,11 @@ mod tests {
     fn native_digits_and_directional_marks_round_trip_with_icu_locale_data() {
         let arabic = NumberLocale::from_identifier(Some("ar-EG"));
         let displayed = arabic.format(1_234.5);
-        assert_eq!(arabic.normalize_entry(&displayed), Ok("1230".into()));
+        assert_eq!(arabic.normalize_entry(&displayed), Some("1230".into()));
         let displayed_negative = arabic.format(-12.345);
         assert_eq!(
             arabic.normalize_entry(&displayed_negative),
-            Ok("-12.3".into())
+            Some("-12.3".into())
         );
     }
 

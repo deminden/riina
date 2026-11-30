@@ -334,6 +334,10 @@ Implementation does not imply every state or platform is verified.
   sliders retain rapid steps while earlier playback updates arrive, including
   when the step direction reverses. Speed, scale and equalizer steps immediately
   after reset start at the reset value.
+- **Playback speed:** The custom field accepts the system's number format and
+  retains up to six decimal places. The speed indicator and menus use the
+  same regional formatting. The slider rounds up to the next hundredth
+  between exact doublings from 0.25× to 16×.
 - **Subtitle color controls** use the shared AppKit panel on macOS in both
   Quick Settings and Settings. The portable popup opens with keyboard
   focus on its first channel and keeps changes applied before dismissal.

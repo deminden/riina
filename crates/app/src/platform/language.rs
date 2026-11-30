@@ -21,6 +21,33 @@ pub(crate) fn current_locale_identifier() -> Option<String> {
     sys_locale::get_locale()
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) fn numeric_locale_identifier() -> Option<String> {
+    current_locale_identifier()
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn numeric_locale_identifier() -> Option<String> {
+    ["LC_ALL", "LC_NUMERIC", "LANG"]
+        .iter()
+        .find_map(|key| std::env::var(key).ok().filter(|value| !value.is_empty()))
+        .map(normalize_region_identifier)
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn numeric_locale_identifier() -> Option<String> {
+    use objc2_foundation::NSLocale;
+    let identifier =
+        objc2::rc::autoreleasepool(|_| NSLocale::currentLocale().localeIdentifier().to_string());
+    Some(normalize_region_identifier(identifier))
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+fn normalize_region_identifier(identifier: String) -> String {
+    let region = identifier.split(['.', '@']).next().unwrap_or(&identifier);
+    region.replace('_', "-")
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) fn current_locale_identifier() -> Option<String> {
     sys_locale::get_locale()

@@ -31,8 +31,10 @@ pub fn from_slider(position: f64) -> Result<Command, SpeedInputError> {
         return Err(SpeedInputError::NonFinitePosition);
     }
     let tick = position.clamp(0.0, 24.0).round();
-    let speed = 0.25 * 64.0_f64.powf(tick / 24.0);
-    Ok(Command::Speed((speed * 100.0).round() / 100.0))
+    // Four ticks double the rate. Integral binary exponents keep exact
+    // octaves from rounding up by an extra hundredth.
+    let speed = 2.0_f64.powf(tick / 4.0 - 2.0);
+    Ok(Command::Speed((speed * 100.0).ceil() / 100.0))
 }
 
 pub fn from_text(text: &str) -> Result<Command, SpeedInputError> {
@@ -63,13 +65,6 @@ pub fn from_text(text: &str) -> Result<Command, SpeedInputError> {
     Ok(command)
 }
 
-pub fn text(speed: f64) -> String {
-    format!("{speed:.6}")
-        .trim_end_matches('0')
-        .trim_end_matches('.')
-        .to_owned()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -78,10 +73,16 @@ mod tests {
     fn speed_ticks_cover_reference_octaves_and_round_intermediate_rates() {
         for (tick, speed) in [
             (0.0, 0.25),
+            (3.0, 0.43),
+            (4.0, 0.5),
+            (7.0, 0.85),
             (8.0, 1.0),
-            (16.0, 4.0),
-            (24.0, 16.0),
             (9.0, 1.19),
+            (11.0, 1.69),
+            (12.0, 2.0),
+            (16.0, 4.0),
+            (20.0, 8.0),
+            (24.0, 16.0),
         ] {
             assert_eq!(from_slider(tick), Ok(Command::Speed(speed)));
         }
@@ -107,8 +108,6 @@ mod tests {
         for invalid in ["NaN", "inf", "-1", "0", "0.009", "bad"] {
             assert!(from_text(invalid).is_err());
         }
-        assert_eq!(text(1.0), "1");
-        assert_eq!(text(1.234567), "1.234567");
         assert_eq!(from_text("1e308"), Ok(Command::Speed(1e308)));
     }
 }

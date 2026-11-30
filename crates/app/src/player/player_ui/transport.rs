@@ -1,6 +1,7 @@
 use super::{PlayerContext, bind, playlist_subtitles::Assignments};
-use crate::PlayerWindow;
+use crate::{PlayerWindow, localized_number};
 use riina_core::Command;
+use riina_core::speed_controls::{self, SpeedInputError};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerControlActions, PlayerMenuActions};
 use slint::ComponentHandle;
@@ -182,6 +183,8 @@ pub(super) fn install_stop_and_steps(
 }
 
 pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
+    app.global::<riina_ui::PlaybackTimelineState>()
+        .set_speed_minimum_label(localized_number::format_speed(0.25).into());
     bind!(
         context,
         app.global::<PlayerMenuActions>(),
@@ -196,7 +199,7 @@ pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
             if let Some(app) = ctx.app() {
                 app.global::<riina_ui::PlayerControlActions>()
                     .invoke_activity();
-                match riina_core::speed_controls::from_slider(position.into()) {
+                match speed_controls::from_slider(position.into()) {
                     Ok(command) => ctx.send(command),
                     Err(error) => ctx.report(error.to_string()),
                 }
@@ -208,7 +211,9 @@ pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
         app.global::<riina_ui::PlayerSidebarActions>(),
         on_set_speed_text,
         |ctx, text| {
-            let result = riina_core::speed_controls::from_text(text.as_str())
+            let result = localized_number::normalize_entry(text.as_str())
+                .ok_or(SpeedInputError::InvalidNumber)
+                .and_then(|normalized| speed_controls::from_text(&normalized))
                 .map_err(|error| error.to_string())
                 .and_then(|command| ctx.commands().send(command).map_err(String::from));
             if let Some(app) = ctx.app() {

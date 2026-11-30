@@ -26,6 +26,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     callback set-video-rotation(int);
     in property <color> sidebar-card-material-fill;
     in property <string> speed-edit-value;
+    in property <string> speed-minimum-label;
     in property <float> speed-slider-position;
     in property <float> speed-value;
     callback track-selected(int, string);
@@ -120,8 +121,8 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     minimum: 0; maximum: 24; step: 1;
                     accumulate-steps: true;
-                    // Engine rates rounded to two decimals can project just outside the requested tick.
-                    step-observation-tolerance: 0.12;
+                    // Rounding rates up to two decimals shifts their observed ticks by up to 0.13.
+                    step-observation-tolerance: 0.13;
                     value: root.speed-slider-position; hint: @tr("Playback speed");
                     show-value-label: true;
                     value-label-above-control: true;
@@ -151,7 +152,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
             HorizontalLayout { spacing: 8px; height: 14px;
                 Rectangle { horizontal-stretch: 1; height: 14px;
                     background: transparent;
-                    Text { text: "0.25x"; x: 0px; width: 35px; height: 14px;
+                    Text { text: @tr("{}x", root.speed-minimum-label); x: 0px; width: 35px; height: 14px;
                         font-size: 10px; vertical-alignment: center;
                         color: Theme.sidebar-detail-text(root.dark-theme); }
                     Text { text: "1x"; width: 30px; height: 14px;

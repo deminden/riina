@@ -409,12 +409,10 @@ fn update_transport(app: &PlayerWindow, state: &Playback) {
     audio.set_volume(state.volume as f32);
     audio.set_volume_menu_value(crate::localized_number::format_delay(state.volume).into());
     audio.set_muted(state.muted);
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_speed_value(state.speed as f32);
-    app.global::<riina_ui::PlaybackTimelineState>()
+    timeline.set_speed_value(state.speed as f32);
+    timeline
         .set_speed_slider_position(riina_core::speed_controls::slider_position(state.speed) as f32);
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_speed_edit_value(riina_core::speed_controls::text(state.speed).into());
+    timeline.set_speed_edit_value(crate::localized_number::format_speed(state.speed).into());
 }
 
 fn update_video_and_artwork(app: &PlayerWindow, state: &Playback) {

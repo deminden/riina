@@ -7,8 +7,8 @@ use std::cell::Cell;
 fn speed_steps_survive_rounded_replies_and_a_reset_pending_at_the_engine() {
     let app = player(6);
     let timeline = app.global::<PlaybackTimelineState>();
-    timeline.set_speed_value(0.25);
-    timeline.set_speed_slider_position(0.0);
+    timeline.set_speed_value(0.36);
+    timeline.set_speed_slider_position(2.0);
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
     app.global::<PlayerSidebarActions>()
@@ -21,13 +21,13 @@ fn speed_steps_survive_rounded_replies_and_a_reset_pending_at_the_engine() {
 
     key(&app, Key::RightArrow);
     key(&app, Key::LeftArrow);
-    let rounded_reply = riina_core::speed_controls::slider_position(0.30) as f32;
-    assert!(rounded_reply > 1.0);
+    let rounded_reply = riina_core::speed_controls::slider_position(0.43) as f32;
+    assert!(rounded_reply > 3.0);
     timeline.set_speed_slider_position(rounded_reply);
     flush();
     slider.invoke_accessible_increment_action();
     flush();
-    assert_eq!(edits.take(), [1.0, 0.0, 1.0]);
+    assert_eq!(edits.take(), [3.0, 2.0, 3.0]);
 
     timeline.set_speed_value(4.0);
     timeline.set_speed_slider_position(16.0);

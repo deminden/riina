@@ -328,6 +328,12 @@ value before dispatch. Each control retains its own step units. The speed
 slider allows for the small projection difference between a requested tick
 and the engine's rounded rate.
 
+The app resolves the system's numeric region separately from display language.
+It normalizes localized digits, the decimal separator and grouping before
+passing a custom speed to the playback core. The core owns the minimum and
+six-place half-down quantization. The editor, playback menu and on-screen
+feedback format the observed rate through the same regional formatter.
+
 The track lists retain the focused engine ID across model changes. When it
 vanishes, focus clamps its former position to the remaining rows. A page keeps
 the latest focus reveal requested during scroll restoration and applies it to

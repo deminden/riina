@@ -204,7 +204,10 @@ fn feedback_requires_confirmed_changes_in_the_same_media_generation() {
         changed(Some(&old), &state),
         Some(Message {
             kind: Kind::Speed,
-            text: "Speed: 1.234567x".into(),
+            text: format!(
+                "Speed: {}x",
+                crate::localized_number::format_speed(1.234567)
+            ),
             detail: String::new(),
             progress: None
         })
@@ -299,7 +302,10 @@ fn feedback_consumes_each_observation_independently_of_catalog_updates() {
     assert_eq!(feedback.observe(&state).unwrap().text, "Brightness: -27");
     assert_eq!(feedback.observe(&state), None);
     state.speed = 2.0;
-    assert_eq!(feedback.observe(&state).unwrap().text, "Speed: 2x");
+    assert_eq!(
+        feedback.observe(&state).unwrap().text,
+        format!("Speed: {}x", crate::localized_number::format_speed(2.0))
+    );
     state.position = Some(4.0);
     assert_eq!(feedback.observe(&state), None);
 }

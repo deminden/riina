@@ -8348,3 +8348,26 @@ In a private Linux X11 session, the same keyboard sequence after each reset
 produced the same speed, scale and five equalizer values. The original clip
 stayed paused and the player closed normally with its existing engine.
 Native macOS and Wayland behavior and matched IINA pixels remain open.
+
+### Regional playback-speed entry (2026-11-30)
+
+The Windows workspace gate, Linux application build and strict Apple Silicon
+application and test-target cross-Clippy passed. Tests covered decimal commas,
+Indian grouping, Arabic-Indic digits and a six-place half-down tie at the
+command boundary. The slider regression covers exact doublings, upward rounding
+between them and a low-rate reply arriving after a reversal. The Windows
+null-output suite passed all 88 checks with the existing pinned DLL.
+
+On a private Windows desktop, resetting speed and pressing Right four times
+and Left once reached 1.69× with the video still paused. Submitting 1.2345675
+through the custom field showed 1.234567 and set the same engine rate. Malformed
+input left that rate in place. Clearing and submitting restored 1×. The same
+session checked the other Quick Settings sliders and closed normally.
+
+On a private Linux X11 display, the application used German numeric formatting
+with its English interface. The first slider label showed `0,25x`. Submitting
+`1,2345675` set the engine to 1.234567 and showed `1,234567` in the editor and
+on-screen feedback. Multiple decimal separators left the rate in place, and
+blank submission restored 1×. The slider sequence reached 1.69×, the clip
+stayed paused, and the player closed normally using its existing engine.
+Native Wayland and macOS input and matched IINA pixels remain open.
