@@ -9349,3 +9349,23 @@ isolated X11 and Wayland verified paused Next and Previous, playing Previous,
 backward repeat, and a seek past EOF with no next track. X11 ran with Pause
 When Open off, and Wayland ran with it on. Both used the same application
 build and existing Linux engine. Both exited normally through MPRIS Quit.
+
+### Playlist range selection after row changes (2026-11-30)
+
+The playlist keeps the Shift selection anchor by native entry ID. If that
+entry is removed or deselected, the next range starts at the nearest remaining
+selected entry. With no surviving selection, the first Shift selection sets
+the new anchor. Select All anchors at the focused row.
+
+The Windows workspace gate and locked application build passed. The new
+regressions cover removal and insertion around the anchor, shrinking a range,
+combined modifiers, Select All, and out-of-range indices. On a private Windows
+desktop, the sidebar and Music Mode retained independent selection and row
+activation. The test reused the pinned engine and closed normally.
+
+The locked Linux build and strict application Clippy passed. On isolated
+Wayland, Shift navigation rebuilt the range after a native removal of its
+anchor. A held clipboard paste let the range change before the folder scan
+returned. Releasing the scan preserved selection on the surviving entries.
+The next Shift+Home included the two new rows. The original file and paused
+position stayed the same, and the player exited normally.

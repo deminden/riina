@@ -1,0 +1,100 @@
+use super::{super::super::catalog::playlist, *};
+use riina_core::{Playback, PlaylistEntry};
+
+fn publish(app: &PlayerWindow, ids: &[i64]) {
+    let playlist = ids.iter().map(|&id| PlaylistEntry {
+        id,
+        filename: format!("clip-{id}.mkv"),
+        title: None,
+        current: id == 10,
+        playing: id == 10,
+    });
+    playlist::update(
+        app,
+        &Playback {
+            playlist: playlist.collect::<Vec<_>>().into(),
+            ..Playback::default()
+        },
+        &playlist::MetadataSnapshot::default(),
+    );
+}
+
+fn select(app: &PlayerWindow, index: i32, extend: bool, range: bool) {
+    app.global::<PlaylistInteraction>()
+        .invoke_select_row(index, extend, range);
+}
+
+fn assert_selection(app: &PlayerWindow, expected: &[&str]) {
+    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let tokens = app
+        .global::<PlaylistInteraction>()
+        .get_selected_playlist_tokens();
+    let selected = rows
+        .iter()
+        .filter(|row| row.selected)
+        .map(|row| row.token)
+        .collect::<Vec<_>>();
+    assert_eq!(
+        selected
+            .iter()
+            .map(SharedString::as_str)
+            .collect::<Vec<_>>(),
+        expected
+    );
+    let live_tokens: HashSet<_> = tokens.iter().collect();
+    assert_eq!(live_tokens, selected.into_iter().collect());
+}
+
+#[test]
+fn range_rebases_to_a_surviving_selected_row_after_a_playlist_refresh()
+-> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    Selection::install(&app);
+    publish(&app, &[10, 20, 30, 40, 50, 60]);
+    select(&app, 1, false, false);
+    select(&app, 3, false, true);
+    assert_selection(&app, &["20", "30", "40"]);
+
+    publish(&app, &[10, 30, 35, 40, 50, 60]);
+    assert_selection(&app, &["30", "40"]);
+    select(&app, 4, false, true);
+    assert_selection(&app, &["40", "50"]);
+    select(&app, 1, false, true);
+    assert_selection(&app, &["30", "35", "40"]);
+
+    // Another insertion can shift the saved anchor's index without changing its identity.
+    publish(&app, &[10, 25, 30, 35, 40, 50, 60]);
+    select(&app, 6, false, true);
+    select(&app, -1, false, false);
+    select(&app, 7, false, false);
+    assert_selection(&app, &["40", "50", "60"]);
+    Ok(())
+}
+
+#[test]
+fn shift_sets_a_new_anchor_and_select_all_reuses_the_focused_entry()
+-> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    let selection = Selection::install(&app);
+    publish(&app, &[10, 20, 30, 40, 50]);
+    select(&app, 2, false, true);
+    select(&app, 4, false, true);
+    assert_selection(&app, &["30", "40", "50"]);
+    select(&app, 2, true, false);
+    assert_selection(&app, &["40", "50"]);
+    select(&app, 0, true, true);
+    assert_selection(&app, &["10", "20", "30", "40", "50"]);
+
+    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    selection.select_all(&app, &rows, "30".into());
+    select(&app, 4, false, true);
+    assert_selection(&app, &["30", "40", "50"]);
+    app.global::<PlaylistInteraction>().invoke_clear_selection();
+    assert_selection(&app, &[]);
+    select(&app, 1, false, true);
+    select(&app, 3, false, true);
+    assert_selection(&app, &["20", "30", "40"]);
+    Ok(())
+}

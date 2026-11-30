@@ -64,11 +64,11 @@ fn parse_track_id(token: &str) -> Result<Option<i64>, std::num::ParseIntError> {
     }
 }
 
-pub(super) fn install_playlist_selection(app: &PlayerWindow, selected: &[String]) {
+pub(super) fn install_playlist_selection(app: &PlayerWindow, selected: &[slint::SharedString]) {
     let current = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
-    let selected: HashSet<&str> = selected.iter().map(String::as_str).collect();
+    let selected: HashSet<_> = selected.iter().collect();
     for (index, mut row) in current.iter().enumerate() {
-        let is_selected = selected.contains(row.token.as_str());
+        let is_selected = selected.contains(&row.token);
         if row.selected != is_selected {
             // Replacing the model also replaces the row that grabbed the pointer.
             row.selected = is_selected;

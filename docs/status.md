@@ -227,6 +227,9 @@ Implementation does not imply every state or platform is verified.
   Both playlist surfaces report which rows are selected. Remove acts on that
   selection even when the last clicked row was deselected. Reordering keeps
   keyboard focus on the same surviving item in the sidebar and Music Mode.
+  Shift selection follows its anchor's playlist entry through a reorder. If
+  that entry disappears, the next range uses the nearest surviving selected
+  row, or the new selection if all previous rows disappeared.
   When an edit follows a reorder, the worker resolves its row IDs against the
   confirmed native order so it acts on the intended items.
   Planning a selection move scans the playlist once. Sorting indexes the

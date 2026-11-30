@@ -1,7 +1,8 @@
 //! Playlist selection, context actions and drag ordering.
+mod selection;
+
 use super::catalog::{
-    install_playlist_selection, playlist_paste_anchor, selected_playlist_ids,
-    selected_playlist_paths, selected_playlist_rows,
+    playlist_paste_anchor, selected_playlist_ids, selected_playlist_paths, selected_playlist_rows,
 };
 use crate::{
     PlayerWindow,
@@ -11,15 +12,16 @@ use crate::{
 use riina_core::Command;
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerCatalogState, PlayerControlActions, PlayerMenuActions, PlaylistInteraction};
+use selection::Selection;
 use slint::{ComponentHandle, Model};
-use std::{cell::RefCell, collections::HashSet, rc::Rc};
+use std::{collections::HashSet, rc::Rc};
 
 pub(super) fn install(app: &PlayerWindow, command_sender: &CommandSender) {
     install_actions(app, command_sender);
     install_navigation(app, command_sender);
-    install_selection(app);
+    let selection = Selection::install(app);
     install_ordering(app, command_sender);
-    install_keyboard_editing(app, command_sender);
+    install_keyboard_editing(app, command_sender, selection);
     crate::platform::text_edit::install_player_menu(app);
 }
 
@@ -182,20 +184,25 @@ fn paste_playlist(
     super::playlist_drop::paste(app, sender, playlist_paste_anchor(app)?, paths)
 }
 
-fn install_keyboard_editing(app: &PlayerWindow, commands: &CommandSender) {
+fn install_keyboard_editing(
+    app: &PlayerWindow,
+    commands: &CommandSender,
+    selection: Rc<Selection>,
+) {
     let window = app.as_weak();
     let commands = commands.clone();
     app.global::<PlaylistInteraction>()
         .on_edit(move |edit, apply| {
-            window
-                .upgrade()
-                .is_some_and(|window| edit_focused_playlist(&window, &commands, edit, apply))
+            window.upgrade().is_some_and(|window| {
+                edit_focused_playlist(&window, &commands, &selection, edit, apply)
+            })
         });
 }
 
 fn edit_focused_playlist(
     app: &PlayerWindow,
     commands: &CommandSender,
+    selection: &Selection,
     edit: riina_ui::PlaylistEdit,
     apply: bool,
 ) -> bool {
@@ -224,14 +231,7 @@ fn edit_focused_playlist(
         }
         SelectAll => {
             if apply {
-                let tokens = rows.iter().map(|row| row.token).collect::<Vec<_>>();
-                install_playlist_selection(
-                    app,
-                    &tokens.iter().map(ToString::to_string).collect::<Vec<_>>(),
-                );
-                interaction.set_selected_playlist_tokens(slint::ModelRc::new(
-                    slint::VecModel::from(tokens),
-                ));
+                selection.select_all(app, &rows, focused);
             }
         }
         Cut | Copy | Remove => {
@@ -323,85 +323,6 @@ fn open_selected_browser_urls<'a>(
             "Could not open {failed} selected URLs in the browser"
         )),
     }
-}
-
-fn install_selection(app: &PlayerWindow) {
-    let playlist_selection_anchor = Rc::new(RefCell::new(None::<String>));
-    let selection_anchor = playlist_selection_anchor.clone();
-    let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_clear_playlist_selection(move || {
-            *playlist_selection_anchor.borrow_mut() = None;
-            if let Some(app) = weak.upgrade() {
-                install_playlist_selection(&app, &[]);
-            }
-        });
-    let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_select_playlist_row(move |index, extend, range| {
-            let Some(app) = weak.upgrade() else {
-                return slint::ModelRc::default();
-            };
-            let Ok(index) = usize::try_from(index) else {
-                return slint::ModelRc::default();
-            };
-            let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
-            let Some(clicked) = rows.row_data(index) else {
-                return app
-                    .global::<riina_ui::PlaylistInteraction>()
-                    .get_selected_playlist_tokens();
-            };
-            let clicked_token = clicked.token.to_string();
-            let previous = app
-                .global::<riina_ui::PlaylistInteraction>()
-                .get_selected_playlist_tokens()
-                .iter()
-                .map(|token| token.to_string())
-                .collect::<Vec<_>>();
-            let selected = if range {
-                let anchor = selection_anchor
-                    .borrow()
-                    .as_deref()
-                    .and_then(|anchor| {
-                        (0..rows.row_count()).find(|row| {
-                            rows.row_data(*row)
-                                .is_some_and(|entry| entry.token.as_str() == anchor)
-                        })
-                    })
-                    .unwrap_or(index);
-                let mut selected = if extend { previous } else { Vec::new() };
-                let previous_tokens = selected.iter().map(String::as_str).collect::<HashSet<_>>();
-                let mut added = Vec::new();
-                for row in anchor.min(index)..=anchor.max(index) {
-                    if let Some(entry) = rows.row_data(row)
-                        && !previous_tokens.contains(entry.token.as_str())
-                    {
-                        added.push(entry.token.to_string());
-                    }
-                }
-                selected.extend(added);
-                selected
-            } else if extend {
-                let mut selected = previous;
-                if let Some(position) = selected.iter().position(|token| token == &clicked_token) {
-                    selected.remove(position);
-                    if selection_anchor.borrow().as_deref() == Some(clicked_token.as_str()) {
-                        *selection_anchor.borrow_mut() = None;
-                    }
-                } else {
-                    selected.push(clicked_token.clone());
-                    *selection_anchor.borrow_mut() = Some(clicked_token.clone());
-                }
-                selected
-            } else {
-                *selection_anchor.borrow_mut() = Some(clicked_token.clone());
-                vec![clicked_token]
-            };
-            install_playlist_selection(&app, &selected);
-            slint::ModelRc::new(slint::VecModel::from(
-                selected.into_iter().map(Into::into).collect::<Vec<_>>(),
-            ))
-        });
 }
 
 fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
