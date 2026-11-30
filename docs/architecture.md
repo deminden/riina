@@ -295,10 +295,14 @@ send intents through the existing command path.
 Quick Settings timing controls keep a pointer draft inside the delay editor.
 Audio drags snap to 50 ms and subtitle drags snap to half-second ticks. Release
 sends one typed command to the selected lane. A lane change discards the old
-draft and cancels its drag. Keyboard and accessibility slider actions submit
-directly. The text editor owns ordinary input and lets Tab and Shift-Tab
-move between controls. Unhandled Control or Command shortcuts reach the
-player. A reset that disappears gives focus to its slider before dispatch.
+draft and cancels its drag. Consecutive keyboard and accessibility steps use
+the last requested target during a burst. Earlier observations can arrive
+without resetting it, including after a change of direction. The slider uses
+the native value again after inactivity, loss of focus or an observation
+outside the burst's range. The text editor owns ordinary input and lets Tab
+and Shift-Tab move between controls. Unhandled Control or Command shortcuts
+reach the player. A reset that disappears gives focus to its slider before
+dispatch.
 
 The track lists retain the focused engine ID across model changes. When it
 vanishes, focus clamps its former position to the remaining rows. A page keeps

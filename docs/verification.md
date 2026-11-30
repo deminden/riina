@@ -8090,3 +8090,17 @@ reversed direction. The rail moved horizontally and the pane, paused state and
 native aspect value stayed fixed. On X11, one observed preset moved 70 logical
 pixels and returned. Both players closed normally and reused the existing
 libmpv. Native macOS wheel delivery remains open for this change.
+
+### Rapid Quick Settings delay steps (2026-11-30)
+
+Audio and both subtitle delay sliders accumulate keyboard and accessibility
+steps while earlier playback updates arrive. The headless regression covers
+intermediate observations, a direction reversal, an external change and the
+end of a burst for all three sliders. The Windows workspace gate passed with
+91 widget scenarios, and strict Clippy passed for the final source.
+
+In private Windows and Linux X11 sessions, four Right presses followed by one
+Left reached 0.15 s for audio and 0.30 s for each subtitle lane. The secondary
+adjustment preserved the primary delay, and the fixture stayed paused. Both
+players reused the existing libmpv and closed normally. Native macOS remains
+open.

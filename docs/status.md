@@ -315,6 +315,8 @@ Implementation does not imply every state or platform is verified.
   supplies the nearest available row when a track disappears. Speed and delay
   resets return focus to their sliders. File and search actions can reveal
   their controls during a pane switch, and modified keys reach the player.
+  Audio and both subtitle delay sliders retain rapid steps while earlier
+  playback updates arrive, including when the step direction reverses.
 - **Subtitle color controls** use the shared AppKit panel on macOS in both
   Quick Settings and Settings. The portable popup opens with keyboard
   focus on its first channel and keeps changes applied before dismissal.

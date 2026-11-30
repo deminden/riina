@@ -30,7 +30,9 @@ export component QuickSettingsDelayEditor inherits HorizontalLayout {
     }
     public function focus-slider() { slider.take-focus(); }
     function apply-delay(value: float) {
-        root.set-delay(root.lane, root.lane == DelayLane.audio ? round(value * 20) / 20 : value);
+        let target = root.lane == DelayLane.audio ? round(value * 20) / 20 : value;
+        slider.reconcile-step-target(target);
+        root.set-delay(root.lane, target);
     }
 
     slider := PlayerSlider {
@@ -45,6 +47,7 @@ export component QuickSettingsDelayEditor inherits HorizontalLayout {
         hint: root.label;
         focus-entered(top, height) => { root.focus-entered(top, height); }
         commit-on-release: true;
+        accumulate-steps: true;
         neutral-mark: true;
         tick-count: 21;
         show-value-label: true;

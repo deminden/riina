@@ -28,6 +28,86 @@ fn drag_release(app: &PlayerWindow, position: LogicalPosition) {
 }
 
 #[test]
+fn delay_steps_accumulate_across_pending_and_intermediate_observations() {
+    let app = player(1);
+    let audio = app.global::<PlaybackAudioState>();
+    let subtitles = app.global::<PlaybackSubtitleState>();
+    subtitles.set_secondary_subtitle_delay_known(true);
+    let edits = Rc::new(RefCell::new(Vec::new()));
+    let recorded = edits.clone();
+    app.global::<PlayerSidebarActions>()
+        .on_set_delay(move |lane, value| recorded.borrow_mut().push((lane, value)));
+
+    for (pane, lane, name, step) in [
+        (1, DelayLane::Audio, "Audio delay", 0.05),
+        (2, DelayLane::PrimarySubtitle, "Subtitle delay", 0.1),
+        (
+            2,
+            DelayLane::SecondarySubtitle,
+            "Secondary subtitle delay",
+            0.1,
+        ),
+    ] {
+        app.global::<PlayerSidebarState>().set_sidebar(pane);
+        subtitles.set_edit_secondary_subtitle(lane == DelayLane::SecondarySubtitle);
+        let observe = |value| {
+            match lane {
+                DelayLane::Audio => audio.set_audio_delay(value),
+                DelayLane::PrimarySubtitle => subtitles.set_subtitle_delay(value),
+                DelayLane::SecondarySubtitle => subtitles.set_secondary_subtitle_delay(value),
+            }
+            flush();
+        };
+        observe(1.0);
+        let slider = field(&app, name);
+        focus(&app, &slider);
+        observe(0.0);
+        edits.borrow_mut().clear();
+
+        key(&app, Key::RightArrow);
+        key(&app, Key::RightArrow);
+        observe(step);
+        slider.invoke_accessible_increment_action();
+        flush();
+        slider.invoke_accessible_decrement_action();
+        flush();
+
+        let values = edits.take();
+        assert_eq!(values.len(), 4, "{name}");
+        for ((actual_lane, value), expected) in
+            values
+                .into_iter()
+                .zip([step, 2.0 * step, 3.0 * step, 2.0 * step])
+        {
+            assert_eq!(actual_lane, lane);
+            assert!(
+                (value - expected).abs() < 0.001,
+                "{name}: {value} != {expected}"
+            );
+        }
+
+        // Two older replies can arrive after a change of direction. One repeats
+        // the latest requested value but does not complete the sequence.
+        observe(2.0 * step);
+        observe(3.0 * step);
+        key(&app, Key::RightArrow);
+        let reversal = edits.take();
+        assert_eq!(reversal.len(), 1);
+        assert!((reversal[0].1 - 3.0 * step).abs() < 0.001);
+
+        observe(1.0);
+        key(&app, Key::LeftArrow);
+        i_slint_backend_testing::testing_backend::mock_elapsed_time(751);
+        flush();
+        key(&app, Key::RightArrow);
+        let values = edits.take();
+        assert_eq!(values.len(), 2);
+        assert!((values[0].1 - (1.0 - step)).abs() < 0.001);
+        assert!((values[1].1 - (1.0 + step)).abs() < 0.001);
+    }
+}
+
+#[test]
 fn audio_and_subtitle_delay_drags_preview_then_commit_once_with_lane_steps() {
     let app = player(1);
     let actions = app.global::<PlayerSidebarActions>();

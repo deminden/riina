@@ -48,6 +48,7 @@ export component PlayerSlider inherits Rectangle {
     in property <bool> scroll-override-enabled: false;
     in property <bool> scroll-disabled: false;
     in property <bool> commit-on-release: false;
+    in property <bool> accumulate-steps: false;
     in property <float> drag-step: step;
     out property <bool> is-dragging: false;
     out property <bool> keyboard-focused: focus.has-focus && !root.pointer-focused;
@@ -74,14 +75,18 @@ export component PlayerSlider inherits Rectangle {
     accessible-value-maximum: maximum;
     accessible-value-step: step;
     accessible-action-set-value(text) => {
-        if enabled && text.is-float() { changed(clamp(text.to-float(), minimum, maximum)); }
+        if enabled && text.is-float() { root.request-step-value(clamp(text.to-float(), minimum, maximum)); }
     }
-    accessible-action-increment => { if enabled { changed(min(maximum, value + step)); } }
-    accessible-action-decrement => { if enabled { changed(max(minimum, value - step)); } }
+    accessible-action-increment => { if enabled { root.adjust-by(step); } }
+    accessible-action-decrement => { if enabled { root.adjust-by(-step); } }
     private property <float> drag-value: 0;
     private property <bool> pointer-focused;
     private property <bool> drag-value-active: false;
     private property <bool> awaiting-native-commit: false;
+    private property <bool> awaiting-step: false;
+    private property <float> step-target;
+    private property <float> step-low;
+    private property <float> step-high;
     private property <bool> gesture-active: false;
     private property <float> display-value: drag-value-active ? drag-value : value;
     function set-gesture(active: bool) {
@@ -92,6 +97,7 @@ export component PlayerSlider inherits Rectangle {
     }
     public function take-focus() {
         if root.enabled {
+            root.awaiting-step = false;
             root.pointer-focused = false;
             focus.focus();
         }
@@ -100,7 +106,33 @@ export component PlayerSlider inherits Rectangle {
         root.set-gesture(false);
         root.is-dragging = false;
         root.awaiting-native-commit = false;
+        root.awaiting-step = false;
         root.drag-value-active = false;
+    }
+    function adjust-by(delta: float) {
+        let base = root.awaiting-step ? root.step-target
+            : root.accumulate-steps && root.awaiting-native-commit ? root.drag-value : root.value;
+        let next = base + delta;
+        root.request-step-value(delta > 0 ? min(root.maximum, next) : max(root.minimum, next));
+    }
+    function request-step-value(requested: float) {
+        if root.accumulate-steps {
+            if !root.awaiting-step {
+                root.step-low = root.display-value;
+                root.step-high = root.display-value;
+            }
+            root.awaiting-step = true;
+            root.reconcile-step-target(requested);
+            observation-timeout.restart();
+        }
+        root.changed(requested);
+    }
+    public function reconcile-step-target(value: float) {
+        if root.awaiting-step {
+            root.step-target = value;
+            root.step-low = min(root.step-low, value);
+            root.step-high = max(root.step-high, value);
+        }
     }
     changed enabled => { if !root.enabled { root.cancel-gesture(); } }
     function move-thumb(value: float) {
@@ -116,12 +148,19 @@ export component PlayerSlider inherits Rectangle {
             awaiting-native-commit = false;
             drag-value-active = false;
         }
+        // After a reversal an earlier reply can equal the latest target.
+        // Keep the cursor until quiet or an observation outside this sequence.
+        if root.awaiting-step && (root.value < root.step-low - 0.00001
+            || root.value > root.step-high + 0.00001) {
+            root.awaiting-step = false;
+        }
     }
-    Timer {
+    observation-timeout := Timer {
         interval: 750ms;
-        running: root.awaiting-native-commit;
+        running: root.awaiting-native-commit || root.awaiting-step;
         triggered => {
             root.awaiting-native-commit = false;
+            root.awaiting-step = false;
             root.drag-value-active = false;
         }
     }
@@ -206,12 +245,17 @@ export component PlayerSlider inherits Rectangle {
     if focus.has-focus : Rectangle { border-width: 1px; border-color: Theme.player-focus-accent; border-radius: 3px; background: transparent; }
     focus := FocusScope {
         focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
-        changed has-focus => { if !self.has-focus { root.pointer-focused = false; } }
+        changed has-focus => {
+            if !self.has-focus {
+                root.pointer-focused = false;
+                root.awaiting-step = false;
+            }
+        }
         enabled: root.enabled;
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
-            if event.text == Key.RightArrow { root.changed(min(root.maximum, root.value + root.step)); return accept; }
-            if event.text == Key.LeftArrow { root.changed(max(root.minimum, root.value - root.step)); return accept; }
+            if event.text == Key.RightArrow { root.adjust-by(root.step); return accept; }
+            if event.text == Key.LeftArrow { root.adjust-by(-root.step); return accept; }
             return reject;
         }
     }
@@ -230,6 +274,7 @@ export component PlayerSlider inherits Rectangle {
                 root.is-dragging = true;
                 root.set-gesture(true);
                 root.awaiting-native-commit = false;
+                root.awaiting-step = false;
                 focus.focus();
                 root.move-thumb(root.pointer-value);
             } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up && root.is-dragging {
