@@ -770,9 +770,11 @@ selection and identities needed for row and plugin commands. The in-player
 menu restores its previous focus on close.
 
 The player captures the playlist entry identities, filenames and selected
-indices when opening a menu in the sidebar or Music Mode. File and URL action
-availability comes from that selection. Copy URLs preserves the playlist
-order of supported stream URLs. The browser launcher receives eligible HTTP
+indices when opening a menu in the sidebar or Music Mode. A row action can
+continue after unrelated edits if its ordered selection still matches. Plugin
+actions keep the original index context. Clear and Paste require the original
+queue. File and URL action availability comes from the selection. Copy URLs
+preserves the playlist order of supported stream URLs. The browser launcher receives eligible HTTP
 and HTTPS URLs. Both commands apply when the selection also contains files.
 
 Desktop drop and playlist clipboard adapters normalize explicit stream URLs

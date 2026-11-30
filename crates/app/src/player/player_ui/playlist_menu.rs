@@ -129,7 +129,6 @@ struct Request {
     position: LogicalPosition,
     playlist: Vec<(SharedString, SharedString)>,
     selection: Vec<usize>,
-    row: Option<Row>,
 }
 
 pub(super) fn dismiss(app: &PlayerWindow) {
@@ -229,15 +228,10 @@ impl Request {
         let owner = MenuOwner::new(app, generation, origin)?;
         let rows = app.global::<PlayerCatalogState>().get_playlist();
         let playlist = rows.iter().map(|row| (row.token, row.path)).collect();
-        let (row, selection) = if token.is_empty() {
-            (None, Vec::new())
+        let selection = if token.is_empty() {
+            Vec::new()
         } else {
-            let (index, selection) = playlist_row_targets(app, &rows, &token)?;
-            let row = Row::new(
-                index,
-                selection.iter().filter_map(|&index| rows.row_data(index)),
-            );
-            (Some(row), selection)
+            playlist_row_targets(app, &rows, &token)?.1
         };
         Some(Self {
             owner,
@@ -245,7 +239,6 @@ impl Request {
             position,
             playlist,
             selection,
-            row,
         })
     }
 
@@ -254,16 +247,30 @@ impl Request {
     }
 
     fn current(&self, app: &PlayerWindow) -> bool {
+        if !self.owner.current(app) {
+            return false;
+        }
+        if self.token.is_empty() {
+            return true;
+        }
         let rows = app.global::<PlayerCatalogState>().get_playlist();
-        self.owner.current(app)
-            && self
-                .playlist
+        playlist_row_targets(app, &rows, &self.token).is_some_and(|(_, indices)| {
+            self.selection
                 .iter()
-                .cloned()
-                .eq(rows.iter().map(|row| (row.token, row.path)))
-            && (self.row.is_none()
-                || playlist_row_targets(app, &rows, &self.token)
-                    .is_some_and(|(_, selection)| selection == self.selection))
+                .filter_map(|&index| self.playlist.get(index).cloned())
+                .eq(indices
+                    .into_iter()
+                    .filter_map(|index| rows.row_data(index))
+                    .map(|row| (row.token, row.path)))
+        })
+    }
+
+    fn catalog_matches(&self, app: &PlayerWindow) -> bool {
+        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        self.playlist
+            .iter()
+            .cloned()
+            .eq(rows.iter().map(|row| (row.token, row.path)))
     }
 
     fn show(
@@ -275,6 +282,12 @@ impl Request {
         if !self.current(app) {
             return;
         }
+        // Plugin callbacks receive numeric indices from the original catalog.
+        let contributions = if contributions.is_empty() || self.catalog_matches(app) {
+            contributions
+        } else {
+            Vec::new()
+        };
         let entries = self.entries(app, contributions);
         let owner = app.as_weak();
         playlist_menu::popup(
@@ -293,6 +306,11 @@ impl Request {
     fn activate(&self, app: &PlayerWindow, host: Option<&PluginHostHandle>, action: Action) {
         // Window events and playlist edits may arrive while the menu is visible.
         if !self.current(app) {
+            return;
+        }
+        if matches!(action, Action::Plugin { .. } | Action::Player(4 | 8))
+            && !self.catalog_matches(app)
+        {
             return;
         }
         let actions = app.global::<PlayerMenuActions>();
@@ -321,15 +339,22 @@ impl Request {
     ) -> Vec<Entry<Action>> {
         let interaction = app.global::<PlaylistInteraction>();
         let text = app.global::<PlaylistMenuText>();
-        let mut entries = self.row.as_ref().map_or_else(Vec::new, |row| {
+        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let target = playlist_row_targets(app, &rows, &self.token).map(|(index, indices)| {
+            Row::new(
+                index,
+                indices.into_iter().filter_map(|index| rows.row_data(index)),
+            )
+        });
+        let mut entries = target.as_ref().map_or_else(Vec::new, |row| {
             let title = if self.selection.len() == 1 && !row.title.is_empty() {
                 row.title.clone()
             } else {
                 text.invoke_selected_items(i32::try_from(self.selection.len()).unwrap_or(i32::MAX))
             };
-            row.entries(app, &text, title, self.playlist.len())
+            row.entries(app, &text, title, rows.row_count())
         });
-        if self.owner.origin == PlaylistMenuOrigin::Sidebar && self.row.is_some() {
+        if self.owner.origin == PlaylistMenuOrigin::Sidebar && target.is_some() {
             let subtitles = interaction.invoke_subtitle_targets(self.token.clone());
             if subtitles.single || subtitles.matched > 0 {
                 section(&mut entries, text.invoke_subtitles(subtitles.matched));
@@ -349,7 +374,7 @@ impl Request {
                 ));
             }
         }
-        if let Some(row) = &self.row {
+        if let Some(row) = &target {
             row.append_external_actions(
                 &mut entries,
                 &text,
@@ -367,11 +392,7 @@ impl Request {
             }));
         }
         section(&mut entries, text.get_playlist());
-        let has_queued_items = app
-            .global::<PlayerCatalogState>()
-            .get_playlist()
-            .iter()
-            .any(|row| !row.playing);
+        let has_queued_items = rows.iter().any(|row| !row.playing);
         entries.extend(
             additions(&text)
                 .map(|(title, action)| item(title.as_str(), Action::Footer(action), true)),
@@ -644,6 +665,67 @@ mod tests {
         last.path = "rtsp://example.test/new".into();
         catalog.get_playlist().set_row_data(3, last);
         assert!(!stream.current(&app));
+        Ok(())
+    }
+
+    #[test]
+    fn menu_actions_follow_unchanged_targets_when_other_rows_move()
+    -> Result<(), slint::PlatformError> {
+        use std::{cell::RefCell, rc::Rc};
+
+        i_slint_backend_testing::init_no_event_loop();
+        for origin in [PlaylistMenuOrigin::Sidebar, PlaylistMenuOrigin::MusicMode] {
+            let app = PlayerWindow::new()?;
+            let sidebar = app.global::<PlayerSidebarState>();
+            sidebar.set_leading_sidebar(4);
+            let music = app.global::<PlayerMusicModeState>();
+            let compact = origin == PlaylistMenuOrigin::MusicMode;
+            music.set_music_mode(compact);
+            music.set_music_mode_show_playlist(compact);
+            let catalog = app.global::<PlayerCatalogState>();
+            let set_queue = |tokens: &[&str]| {
+                catalog.set_playlist(ModelRc::new(VecModel::from(
+                    tokens
+                        .iter()
+                        .map(|&token| crate::CatalogRow {
+                            token: token.into(),
+                            label: token.into(),
+                            path: format!("clip-{token}.avi").into(),
+                            ..Default::default()
+                        })
+                        .collect::<Vec<_>>(),
+                )));
+            };
+            set_queue(&["1", "2", "3"]);
+            app.global::<PlaylistInteraction>()
+                .set_selected_playlist_tokens(ModelRc::new(VecModel::from(
+                    ["2", "3"].map(SharedString::from).to_vec(),
+                )));
+            let request =
+                Request::new(&app, 0, origin, "2".into(), LogicalPosition::default()).unwrap();
+            assert_eq!(request.selection, [1, 2]);
+            assert!(request.catalog_matches(&app));
+
+            let received = Rc::new(RefCell::new(Vec::new()));
+            let callback = received.clone();
+            app.global::<PlayerMenuActions>()
+                .on_playlist_action(move |action, token| {
+                    callback.borrow_mut().push((action, token))
+                });
+
+            set_queue(&["2", "3", "1", "4"]);
+            assert!(!request.catalog_matches(&app));
+            assert!(request.current(&app));
+            request.activate(&app, None, Action::Player(13));
+            request.activate(&app, None, Action::Player(4));
+            request.activate(&app, None, Action::Player(8));
+            assert_eq!(*received.borrow(), [(13, "2".into())]);
+
+            set_queue(&["3", "2", "1", "4"]);
+            assert!(!request.current(&app));
+            request.activate(&app, None, Action::Player(1));
+            assert_eq!(received.borrow().len(), 1);
+        }
         Ok(())
     }
 

@@ -173,6 +173,8 @@ Implementation does not imply every state or platform is verified.
   keyboard focus on the same surviving item in the sidebar and Music Mode.
   When an edit follows a reorder, the worker resolves its row IDs against the
   confirmed native order so it acts on the intended items.
+  An open row menu keeps its actions when other entries move or arrive and
+  its selected entries still match.
   Holding an activation key sends a single action. Shift+F10 opens the focused row's
   menu, and plain F10 opens the application menu where it has that shortcut.
   Streams with a known duration keep that duration in their playlist rows

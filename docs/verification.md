@@ -8042,3 +8042,23 @@ around it while keeping it active. Playback advanced in both visible windows
 and each player exited normally. The linked directory contributed no entries.
 The Apple Silicon cross-check passed for all application targets. Native macOS
 playback remains unverified for this change.
+
+### Playlist row menus during queue updates (2026-11-30)
+
+An open playlist menu now compares selected entry IDs and paths in playlist
+order. Edits to other entries no longer invalidate row actions. Clear and Paste
+still require the captured queue. Plugin items use numeric row positions, so
+the menu drops their contributions if the captured queue has changed and
+rejects activation of stale plugin items.
+
+The Windows workspace gate passed. The new headless regression exercised
+Sidebar and Music Mode dispatch after a reorder and insertion, then rejected
+queue-dependent actions and an altered selection order.
+
+In a private X11 session, the accessible row order changed under an open native
+menu. Remove targeted the original item, and the active clip stayed paused.
+In the private Windows test, mpv applied the reorder under the open Win32 menu.
+The accessible row update was not observable while the native menu tracked
+input. The Remove action still removed only the original item while the active
+clip stayed paused. Both runs closed the exact test process. Live Music Mode and
+native macOS coverage remain open for this change.
