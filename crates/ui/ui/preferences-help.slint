@@ -1,0 +1,53 @@
+import { Theme } from "theme.slint";
+
+export enum PreferencesHelpTopic {
+    animations, tone-mapping, target-peak, tone-mapping-algorithm, tone-mapping-parameter,
+    audio-driver, audio-passthrough, replay-gain, gapless-audio,
+    subtitle-overrides, subtitle-border-style, open-subtitles, assrt,
+    cache-pause-initial, cache-pause-wait, cache-prefetch, cache-size, online-videos,
+    key-bindings, mpv-options,
+}
+
+export global PreferencesHelp {
+    callback open(PreferencesHelpTopic);
+    out property <string> open-error: @tr("Could not open help");
+}
+
+export component PreferenceHelpButton inherits FocusScope {
+    in property <PreferencesHelpTopic> topic;
+    in property <string> subject;
+    width: 24px;
+    height: 24px;
+    focus-on-click: false;
+    accessible-role: button;
+    accessible-label: @tr("Help with {0}", root.subject);
+    accessible-description: @tr("Opens documentation in your browser");
+    accessible-action-default => { PreferencesHelp.open(root.topic); }
+    key-pressed(event) => {
+        if event.text != Key.Return && event.text != " " { return reject; }
+        if !event.repeat { PreferencesHelp.open(root.topic); }
+        return accept;
+    }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        border-width: root.has-focus ? 2px : 0px;
+        border-color: Theme.settings-accent;
+        background: touch.pressed ? Theme.settings-action-surface(true, true)
+            : touch.has-hover ? Theme.settings-nav-hover : Theme.settings-switch-track(false);
+        Text {
+            text: "?";
+            font-size: 11px;
+            font-weight: 600;
+            color: Theme.settings-action-text(true);
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => { root.focus(); PreferencesHelp.open(root.topic); }
+    }
+}

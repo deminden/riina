@@ -3,6 +3,7 @@ mod changes;
 mod construction;
 mod folder;
 pub(crate) mod general_policy;
+mod help;
 mod key_bindings;
 mod live;
 mod music_mode;

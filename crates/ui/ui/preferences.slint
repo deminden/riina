@@ -325,7 +325,6 @@ export component PreferencesWindow inherits Window {
     callback settings-changed();
     callback native-subtitle-color-requested(SubtitleColorTarget, color);
     callback dismiss-native-subtitle-color();
-    callback open-assrt-token-page();
     callback toolbar-move(int, int);
     callback toolbar-drag-finished();
     callback toolbar-reset();
@@ -589,7 +588,6 @@ export component PreferencesWindow inherits Window {
         platform-macos: root.platform-macos;
         native-subtitle-color-requested(value1, value2) => { root.native-subtitle-color-requested(value1, value2); }
         subtitle-online-height: root.subtitle-online-height;
-        open-assrt-token-page => { root.open-assrt-token-page(); }
         add-subtitle-language-token(value1) => { root.add-subtitle-language-token(value1); }
         remove-subtitle-language-token(value1) => { root.remove-subtitle-language-token(value1); }
     }

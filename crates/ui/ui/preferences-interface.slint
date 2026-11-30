@@ -1,6 +1,7 @@
 import { MediaSettingsText } from "media-settings-text.slint";
 import { PreferenceSwitch, PreferenceActionButton, ToolbarPreferenceRow, PreferenceNumericInput, PreferenceChoiceRow, PreferenceRadioRow, PreferenceToggle, PreferenceDisclosure, PreferenceDetailRow } from "preferences-controls.slint";
 import { Theme } from "theme.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
 import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
 
 export component InterfacePreferencesPage inherits ScrollView {
@@ -558,6 +559,8 @@ export component InterfacePreferencesPage inherits ScrollView {
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
         Text { x: 0; y: 8px; text: @tr("Accessibility");
             font-weight: 600; font-size: 13px; color: Theme.settings-page-heading; }
+        PreferenceHelpButton { x: parent.width - 40px; y: 4px;
+            topic: animations; subject: @tr("Disable animations"); }
         PreferenceSwitch { x: 16px; y: 29px; width: parent.width - 32px;
             label: @tr("Disable animations"); checked <=> root.disable-animations;
             toggled => { root.settings-changed(); }

@@ -1,6 +1,7 @@
 import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceNumericInput, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
 import { LanguageTokenEditor } from "preferred-language-editor.slint";
 import { Theme } from "theme.slint";
+import { PreferenceHelpButton, PreferencesHelp, PreferencesHelpTopic } from "preferences-help.slint";
 import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { SubtitleColorWell } from "shared-controls.slint";
@@ -99,7 +100,6 @@ export component SubtitlesPreferencesPage inherits ScrollView {
     in property <bool> platform-macos;
     callback native-subtitle-color-requested(SubtitleColorTarget, color);
     in property <length> subtitle-online-height;
-    callback open-assrt-token-page();
     callback add-subtitle-language-token(string);
     callback remove-subtitle-language-token(int);
 
@@ -153,7 +153,10 @@ export component SubtitlesPreferencesPage inherits ScrollView {
         Text { x: 28px; y: root.subtitle-ass-y; text: @tr("ASS Subtitles"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: root.subtitle-ass-y + 26px; width: parent.width - 40px; height: 354px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-            Text { x: 14px; y: 12px; width: 150px; height: 26px; text: @tr("Override level"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
+            override-label := Text { x: 14px; y: 12px; width: parent.width - 222px; height: 26px; text: @tr("Override level");
+                font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; overflow: elide; }
+            PreferenceHelpButton { x: min(parent.width - 206px, override-label.x + override-label.preferred-width + 4px); y: 13px;
+                topic: subtitle-overrides; subject: @tr("Override level"); }
             OverrideLaneButton { x: parent.width - 178px; y: 12px; width: 80px; height: 26px; label: @tr("Primary"); accessible-label: @tr("Primary subtitles");
                 selected: SubtitleSettingsState.subtitle-ass-override-lane == 0; activated => { SubtitleSettingsState.subtitle-ass-override-lane = 0; }
             }
@@ -191,12 +194,14 @@ export component SubtitlesPreferencesPage inherits ScrollView {
             Text { x: 14px; y: 132px; width: 126px; height: 26px; text: @tr("Border Style");
                 font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             ComboBox {
-                x: 150px; y: 132px; width: parent.width - 164px; height: 26px;
+                x: 150px; y: 132px; width: parent.width - 194px; height: 26px;
                 accessible-label: @tr("Border Style");
                 model: [@tr("Outline and Shadow"), @tr("Opaque Box"), @tr("Background Box")];
                 current-index <=> SubtitleSettingsState.subtitle-border-style-index;
                 selected => { root.settings-changed(); }
             }
+            PreferenceHelpButton { x: parent.width - 38px; y: 133px;
+                topic: subtitle-border-style; subject: @tr("Border Style"); }
             Text { x: 14px; y: 172px; width: 70px; height: 24px; text: @tr("Border"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
             PreferenceNumericInput { x: 90px; y: 172px; width: 44px; height: 24px; label: @tr("Subtitle border size"); text <=> SubtitleSettingsState.subtitle-outline-size-text; accepted => { root.settings-changed(); } }
             Text { x: 166px; y: 172px; width: 74px; height: 24px; text: @tr("Color"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
@@ -242,7 +247,11 @@ export component SubtitlesPreferencesPage inherits ScrollView {
         Rectangle { x: 20px; y: root.subtitle-online-y + 26px; width: parent.width - 40px; height: root.subtitle-online-height;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             Text { x: 14px; y: 12px; width: 104px; height: 26px; text: @tr("Provider"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-            ComboBox { x: 130px; y: 12px; width: parent.width - 144px; height: 26px; accessible-label: @tr("Provider"); model: SubtitleSettingsState.open-subtitles-provider-options; current-index <=> SubtitleSettingsState.open-subtitles-provider-index; selected => { root.settings-changed(); } }
+            ComboBox { x: 130px; y: 12px;
+                width: parent.width - (SubtitleSettingsState.open-subtitles-provider-index == 0 ? 174px : 144px);
+                height: 26px; accessible-label: @tr("Provider"); model: SubtitleSettingsState.open-subtitles-provider-options; current-index <=> SubtitleSettingsState.open-subtitles-provider-index; selected => { root.settings-changed(); } }
+            if SubtitleSettingsState.open-subtitles-provider-index == 0 : PreferenceHelpButton {
+                x: parent.width - 38px; y: 13px; topic: open-subtitles; subject: @tr("OpenSubtitles API key"); }
             if SubtitleSettingsState.open-subtitles-provider-index < 2 : Rectangle { x: 14px; y: 48px; width: parent.width - 28px; height: 84px; background: transparent;
                 Text { x: 0px; y: 0px; width: parent.width; height: 18px; text: SubtitleSettingsState.open-subtitles-provider-index == 1 ? @tr("Assrt.net token") : @tr("OpenSubtitles API key"); font-size: 12px; color: Theme.settings-control-label; }
                 Rectangle { x: 0px; y: 22px; width: parent.width; height: 24px; background: Theme.settings-field-surface; border-width: 1px; border-color: Theme.settings-field-border; border-radius: 3px; clip: true;
@@ -255,7 +264,10 @@ export component SubtitlesPreferencesPage inherits ScrollView {
                 }
                 Text { x: 0px; y: 52px; width: parent.width; height: 30px; text: @tr("Stored in your system credential store."); font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
             }
-            if SubtitleSettingsState.open-subtitles-provider-index == 1 : PreferenceActionButton { x: 14px; y: 136px; width: 176px; label: @tr("Get an Assrt API token"); activated => { root.open-assrt-token-page(); } }
+            if SubtitleSettingsState.open-subtitles-provider-index == 1 : PreferenceActionButton {
+                x: 14px; y: 136px; width: 176px; label: @tr("Get an Assrt API token");
+                activated => { PreferencesHelp.open(PreferencesHelpTopic.assrt); }
+            }
             if SubtitleSettingsState.open-subtitles-provider-index == 2 : Text { x: 14px; y: 48px; width: parent.width - 28px; height: 54px; text: "Shooter.cn receives the local video path and sample hash when you search. Matching subtitles load automatically."; font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
             PreferenceSwitch { x: 14px; y: SubtitleSettingsState.open-subtitles-provider-index == 1 ? 168px : SubtitleSettingsState.open-subtitles-provider-index == 2 ? 116px : SubtitleSettingsState.open-subtitles-provider-index > 2 ? 50px : 136px; width: parent.width - 28px;
                 label: @tr("Search online subtitles automatically"); checked <=> SubtitleSettingsState.open-subtitles-auto-search; toggled => { root.settings-changed(); }

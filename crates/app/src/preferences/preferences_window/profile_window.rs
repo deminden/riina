@@ -23,13 +23,7 @@ pub(crate) fn connect_actions(
     open_log_viewer: impl Fn() + 'static,
 ) {
     let owner = Owner::new(window, app);
-    let assrt = owner.clone();
-    window.on_open_assrt_token_page(move || {
-        if let Err(error) = crate::platform::open_http_url_in_browser("https://2.assrt.net/api/doc")
-        {
-            assrt.report(format!("Could not open Assrt API instructions: {error}"));
-        }
-    });
+    super::help::connect(window);
     super::key_bindings::connect(window, &owner);
     super::folder::register(window, &owner);
     let color = owner.clone();

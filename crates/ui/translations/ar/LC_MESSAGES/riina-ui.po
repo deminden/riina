@@ -3122,3 +3122,12 @@ msgstr "خيارات حفظ السجل"
 
 msgid "Log Actions"
 msgstr "إجراءات السجل"
+
+msgid "Help with {0}"
+msgstr "مساعدة حول «{0}»"
+
+msgid "Opens documentation in your browser"
+msgstr "يفتح الوثائق في المتصفح"
+
+msgid "Could not open help"
+msgstr "تعذر فتح المساعدة"

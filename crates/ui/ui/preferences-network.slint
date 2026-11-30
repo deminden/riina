@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
 import { PreferenceSwitch, PreferenceNumericInput } from "preferences-controls.slint";
 import { ComboBox, ScrollView } from "std-widgets.slint";
 
@@ -56,23 +57,28 @@ export component NetworkPreferencesPage inherits ScrollView {
         Rectangle { x: 0; y: 40px; width: parent.width; height: 120px; background: transparent;
             border-width: 0px; border-color: Theme.settings-cache-field-border;
             PreferenceSwitch { x: 44px; y: 0; width: parent.width - 58px; height: 26px; wrap-label: true;
+                label-right-padding: 76px;
                 label: @tr("Buffer before starting playback");
                 enabled: NetworkSettingsState.network-cache-enabled;
                 checked <=> NetworkSettingsState.network-cache-pause-initial; toggled => { root.settings-changed(); }
             }
+            PreferenceHelpButton { x: parent.width - 86px; y: 0;
+                topic: cache-pause-initial; subject: @tr("Buffer before starting playback"); }
             Text { x: 44px; y: 28px; width: parent.width - 62px; height: 80px;
                 text: @tr("Enter buffering mode before playback starts. This can be useful to ensure playback starts smoothly, in exchange for waiting some time to prefetch and buffer network data.");
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
             }
         }
         Rectangle { x: 0; y: 160px; width: parent.width; height: 130px; background: transparent;
-            Text { x: 44px; y: 0; width: parent.width - 170px; height: 32px;
+            Text { x: 44px; y: 0; width: parent.width - 180px; height: 32px;
                 text: @tr("Seconds to buffer before restarting"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             PreferenceNumericInput { label: @tr("Seconds to buffer before restarting"); font-size: 12px; x: parent.width - 94px; y: 9px; width: 66px; height: 24px;
                 enabled: NetworkSettingsState.network-cache-enabled;
                 text <=> NetworkSettingsState.network-cache-pause-wait-text;
                 accepted => { root.settings-changed(); }
             }
+            PreferenceHelpButton { x: parent.width - 130px; y: 6px;
+                topic: cache-pause-wait; subject: @tr("Seconds to buffer before restarting"); }
             Text { x: 44px; y: 40px; width: parent.width - 62px; height: 64px;
                 text: @tr("Number of seconds the cache should have buffered before starting playback again if buffering mode was entered. Increase this setting if playback quickly reenters buffering mode.");
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
@@ -81,24 +87,28 @@ export component NetworkPreferencesPage inherits ScrollView {
                 text: @tr("Default: 1"); font-size: 11px; color: Theme.settings-section-heading; }
         }
         Rectangle { x: 0; y: 290px; width: parent.width; height: 56px; background: transparent;
-            Text { x: 44px; y: 0; width: parent.width - 170px; height: 30px;
+            Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
                 text: @tr("Seconds to prefetch"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             PreferenceNumericInput { label: @tr("Seconds to prefetch"); font-size: 12px; x: parent.width - 94px; y: 4px; width: 66px; height: 24px;
                 enabled: NetworkSettingsState.network-cache-enabled;
                 text <=> NetworkSettingsState.network-cache-prefetch-secs-text;
                 accepted => { root.settings-changed(); }
             }
+            PreferenceHelpButton { x: parent.width - 130px; y: 4px;
+                topic: cache-prefetch; subject: @tr("Seconds to prefetch"); }
             Text { x: 44px; y: 27px; width: parent.width - 62px; height: 20px;
                 text: @tr("Default: 36,000"); font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
         }
         Rectangle { x: 0; y: 346px; width: parent.width; height: 56px; background: transparent;
-            Text { x: 44px; y: 0; width: parent.width - 170px; height: 30px;
+            Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
                 text: @tr("Cache buffer size (KiB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             PreferenceNumericInput { label: @tr("Cache buffer size in KiB"); font-size: 12px; x: parent.width - 94px; y: 4px; width: 66px; height: 24px;
                 enabled: NetworkSettingsState.network-cache-enabled;
                 text <=> NetworkSettingsState.network-cache-size-kib-text;
                 accepted => { root.settings-changed(); }
             }
+            PreferenceHelpButton { x: parent.width - 130px; y: 4px;
+                topic: cache-size; subject: @tr("Cache buffer size (KiB)"); }
             Text { x: 44px; y: 27px; width: parent.width - 62px; height: 20px;
                 text: @tr("Default: 153,600"); font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
         }
@@ -189,8 +199,10 @@ export component NetworkPreferencesPage inherits ScrollView {
             Text { x: 12px; y: 90px; width: parent.width - 24px; height: 24px;
                 text: @tr("Search this folder at startup. Restart required.");
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-            Text { x: 12px; y: 119px; width: parent.width - 24px; height: 22px;
+            Text { x: 12px; y: 119px; width: parent.width - 52px; height: 22px;
                 text: @tr("Raw options"); font-size: 12px; color: Theme.settings-control-label; }
+            PreferenceHelpButton { x: parent.width - 36px; y: 115px;
+                topic: online-videos; subject: "yt-dlp"; }
             Rectangle { x: 12px; y: 141px; width: parent.width - 24px; height: 24px;
                 border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
                 TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;

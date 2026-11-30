@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
 import { AdvancedMpvOptionRow, PreferenceSwitch, PreferenceActionButton } from "preferences-controls.slint";
 import { AdvancedMpvOptionsEditor } from "preferences-mpv-options.slint";
 import { ComboBox, ScrollView } from "std-widgets.slint";
@@ -134,6 +135,8 @@ export component AdvancedPreferencesPage inherits ScrollView {
             }
         }
         Text { x: 28px; y: AdvancedSettingsState.options-y; text: @tr("Additional mpv options"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+        PreferenceHelpButton { x: parent.width - 44px; y: AdvancedSettingsState.options-y - 4px;
+            topic: mpv-options; subject: @tr("Additional mpv options"); }
         Text { x: 28px; y: AdvancedSettingsState.options-y + 22px; width: parent.width - 48px; height: 30px;
             text: @tr("Paste an option in key=value format to fill both fields automatically. Changes take effect after restarting Riina.");
             font-size: 10px; color: Theme.settings-card-description; wrap: word-wrap; }

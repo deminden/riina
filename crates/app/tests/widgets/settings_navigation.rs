@@ -1,8 +1,8 @@
 //! Exercise Settings and Welcome routes with headless window input.
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use riina_ui::{
-    GeneralSettingsState, PluginPreferencesRow, PreferencesWindow, UtilityAction,
-    VideoSettingsState, WelcomeWindow,
+    GeneralSettingsState, PluginPreferencesRow, PreferencesHelp, PreferencesHelpTopic,
+    PreferencesWindow, SubtitleSettingsState, UtilityAction, VideoSettingsState, WelcomeWindow,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, VecModel,
@@ -26,6 +26,87 @@ fn button(settings: &PreferencesWindow, label: &str) -> Result<ElementHandle, Bo
 fn select(settings: &PreferencesWindow, label: &str) -> Result<(), Box<dyn Error>> {
     button(settings, label)?.invoke_accessible_default_action();
     super::flush();
+    Ok(())
+}
+
+#[test]
+fn settings_help_dispatches_the_visible_topic_without_changing_preferences()
+-> Result<(), Box<dyn Error>> {
+    use PreferencesHelpTopic::*;
+
+    i_slint_backend_testing::init_no_event_loop();
+    let settings = PreferencesWindow::new()?;
+    slint::select_bundled_translation("en")?;
+    settings.set_disable_animations(true);
+    settings.window().set_size(LogicalSize::new(600.0, 4096.0));
+    settings
+        .global::<VideoSettingsState>()
+        .set_tone_mapping_expanded(true);
+    let requested = Rc::new(Cell::new((None, 0)));
+    let record = requested.clone();
+    settings.global::<PreferencesHelp>().on_open(move |topic| {
+        record.set((Some(topic), record.get().1 + 1));
+    });
+    let changes = Rc::new(Cell::new(0));
+    let record = changes.clone();
+    settings.on_settings_changed(move || record.set(record.get() + 1));
+    settings.show()?;
+
+    for (page, subject, topic) in [
+        (1, "Disable animations", Animations),
+        (2, "Tone Mapping", ToneMapping),
+        (2, "Target peak (nits)", TargetPeak),
+        (2, "Tone mapping algorithm", ToneMappingAlgorithm),
+        (2, "Tone-mapping parameter", ToneMappingParameter),
+        (3, "Audio driver", AudioDriver),
+        (3, "S/PDIF output", AudioPassthrough),
+        (3, "ReplayGain", ReplayGain),
+        (3, "Gapless playback", GaplessAudio),
+        (4, "Override level", SubtitleOverrides),
+        (4, "Border Style", SubtitleBorderStyle),
+        (4, "OpenSubtitles API key", OpenSubtitles),
+        (5, "Buffer before starting playback", CachePauseInitial),
+        (5, "Seconds to buffer before restarting", CachePauseWait),
+        (5, "Seconds to prefetch", CachePrefetch),
+        (5, "Cache buffer size (KiB)", CacheSize),
+        (5, "yt-dlp", OnlineVideos),
+        (7, "Key Bindings", KeyBindings),
+        (8, "Additional mpv options", MpvOptions),
+    ] {
+        settings.set_selected_pane(page);
+        super::flush();
+        let count = requested.get().1;
+        select(&settings, &format!("Help with {subject}"))?;
+        assert_eq!(requested.get(), (Some(topic), count + 1));
+    }
+
+    settings.set_selected_pane(4);
+    settings
+        .global::<SubtitleSettingsState>()
+        .set_open_subtitles_provider_index(1);
+    super::flush();
+    select(&settings, "Get an Assrt API token")?;
+    assert_eq!(requested.get(), (Some(Assrt), 20));
+    assert!(
+        ElementHandle::find_by_accessible_label(&settings, "Help with OpenSubtitles API key")
+            .next()
+            .is_none()
+    );
+
+    settings.set_selected_pane(7);
+    settings.window().set_size(LogicalSize::new(600.0, 620.0));
+    super::flush();
+    button(&settings, "Help with Key Bindings")?.mock_single_click(PointerEventButton::Left);
+    assert_eq!(requested.get(), (Some(KeyBindings), 21));
+    settings
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: " ".into() });
+    settings
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: " ".into() });
+    assert_eq!(requested.get(), (Some(KeyBindings), 22));
+    assert_eq!(changes.get(), 0);
+    settings.hide()?;
     Ok(())
 }
 

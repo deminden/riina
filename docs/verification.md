@@ -9539,3 +9539,34 @@ to the tail of an 8,192-row queue, opened the final duplicate by its distinct
 track ID, and sought to 1.000 seconds while the player stayed paused. Desktop
 Quit closed the exact player normally. Native macOS playback and desktop-media
 interaction stay open.
+
+### Browser help in Settings (2026-11-30)
+
+The seven Settings pages route their help actions by topic. The controls
+cover animations, HDR tone mapping and its inputs, audio drivers and
+S/PDIF, ReplayGain, gapless playback, subtitle rendering and provider
+setup, network caching and extraction, key bindings, and mpv options.
+The Assrt token button uses the same browser dispatch. [Pinned video help controls](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SettingsPageVideo.swift#L88-L113) [Pinned network help controls](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SettingsPageNetwork.swift#L45-L70)
+
+OpenSubtitles and Assrt help point to their current provider instructions.
+Network help opens the documentation for Riina's yt-dlp helper. The Audio
+driver help opens the CoreAudio section on macOS and the driver list on
+Windows and Linux. [OpenSubtitles instructions](https://opensubtitles.tawk.help/article/getting-started) [Assrt API documentation](https://secure.assrt.net/api/doc) [yt-dlp documentation](https://github.com/yt-dlp/yt-dlp#readme) [mpv audio drivers](https://mpv.io/manual/stable/#audio-output-drivers)
+
+The Settings interaction test exercises all 20 actions and verifies
+that dispatch leaves the preferences unchanged. It covers pointer and
+keyboard activation at the minimum window width and accessibility actions
+across the seven pages. Nine software-rendered Windows baselines changed
+in the help rows and their adjacent controls. The baseline comparisons
+cover Riina's rendering. Matched macOS visuals remain open.
+
+In an isolated Linux Wayland session, all 19 new controls sent the expected
+URL to a recording browser launcher. Paused playback and the Settings file
+were unchanged. Settings closed, then the original player exited normally.
+
+A private Windows run at 300% scaling exposed ten selected help controls
+as enabled UI Automation buttons with positive bounds and an Invoke action.
+Closing Settings preserved paused playback. The exact player closed normally.
+The Windows workspace gate, standalone visual suite, and locked Windows and
+Linux builds passed. Linux and Apple Silicon passed strict Clippy. Native
+macOS browser dispatch remains open.

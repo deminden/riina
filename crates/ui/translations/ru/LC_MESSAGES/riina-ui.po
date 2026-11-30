@@ -3116,3 +3116,12 @@ msgstr "Варианты сохранения журнала"
 
 msgid "Log Actions"
 msgstr "Действия с журналом"
+
+msgid "Help with {0}"
+msgstr "Справка по теме «{0}»"
+
+msgid "Opens documentation in your browser"
+msgstr "Открывает документацию в браузере"
+
+msgid "Could not open help"
+msgstr "Не удалось открыть справку"
