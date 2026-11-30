@@ -9813,3 +9813,27 @@ The Windows source gate, software-rendered visual tests and all 95
 native engine tests passed with the existing engine. Locked Windows
 and Linux application builds and strict Linux and Apple Silicon
 application checks passed.
+
+### Natural window sizing before output geometry settles (2026-11-30)
+
+The pinned player derives the window size from video display dimensions.
+Riina's Windows native renderer could publish the dimensions of its
+temporary viewport first. Tracing showed a 320 × 180 clip could reach
+startup sizing as 2747 × 1545. Riina now waits for decoded video
+parameters before applying natural size. Display-aspect consumers
+continue to use post-filter output geometry.
+[Pinned video display sizing](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L3070-L3098)
+
+A regression test delivers output and target geometry before the
+decoded source within one media generation. The first update leaves
+natural sizing pending. The decoded dimensions trigger one resize.
+On the Windows private desktop at 300% scaling, 12 launches of the
+same paused 320 × 180 clip settled to the same 891 × 699 outer frame.
+The cases included fresh profiles, a remembered origin and an
+off-screen origin. Each process closed normally.
+
+The Windows source gate, software-rendered visual tests and all 95
+native engine tests passed with the existing engine. The locked Linux
+build and strict Linux and Apple Silicon application checks passed.
+The rebuilt Linux app opened the expected paused clip after a Welcome
+file drop on both X11 and Wayland, then closed normally in each session.

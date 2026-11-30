@@ -172,17 +172,9 @@ fn window_video_geometry(state: &Playback) -> Option<(f32, f32, i32)> {
     if matches!(state.phase, Phase::Loading | Phase::Stopped | Phase::Failed) {
         return None;
     }
-    // libmpv can report its subtitle canvas as a video target for a song
-    // without artwork. Such a target cannot set the next main window size.
-    if state.video.is_none()
-        && !state
-            .tracks
-            .iter()
-            .any(|track| track.kind == riina_core::TrackKind::Video)
-    {
-        return None;
-    }
-    let video = state.window_size_video_parameters()?;
+    // The native output can report the existing viewport before the decoded
+    // dimensions arrive. Wait for the source before applying natural sizing.
+    let video = state.video.as_ref()?;
     let width = video.dw.filter(|size| *size > 0).unwrap_or(video.w);
     let height = video.dh.filter(|size| *size > 0).unwrap_or(video.h);
     if width == 0 || height == 0 {
@@ -780,10 +772,18 @@ mod window_video_geometry_tests {
         let mut state = Playback {
             generation: 2,
             phase: Phase::Playing,
+            video_output: Some(video(1920, 1080, None)),
+            video_target: Some(video(1920, 1080, None)),
+            tracks: vec![
+                serde_json::from_value(serde_json::json!({"id": 1, "type": "video"})).unwrap(),
+            ]
+            .into(),
             ..Playback::default()
         };
+        assert_eq!(window_video_geometry(&state), None);
         assert!(!media_geometry_requires_resize(Some(1), true, &state));
         state.video = Some(video(640, 480, None));
+        assert_eq!(window_video_geometry(&state), Some((640.0, 480.0, 90)));
         assert!(media_geometry_requires_resize(Some(2), true, &state));
         assert!(!media_geometry_requires_resize(Some(2), false, &state));
         state.phase = Phase::Loading;

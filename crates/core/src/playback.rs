@@ -466,15 +466,6 @@ impl Playback {
             .or(self.video_target.as_ref())
     }
 
-    /// Base natural window size on decoded source dimensions. In native VO
-    /// mode output dimensions can describe the current target window.
-    pub fn window_size_video_parameters(&self) -> Option<&VideoParameters> {
-        self.video
-            .as_ref()
-            .or(self.video_output.as_ref())
-            .or(self.video_target.as_ref())
-    }
-
     pub fn audio_status(&self) -> music_mode::AudioStatus {
         if self
             .playlist
@@ -701,18 +692,6 @@ mod display_video_parameters_tests {
             min_luma: None,
             signal_peak: None,
         }
-    }
-
-    #[test]
-    fn natural_window_size_uses_source_dimensions_before_vo_output() {
-        let playback = Playback {
-            video: Some(video(320, 180)),
-            video_target: Some(video(1920, 1080)),
-            video_output: Some(video(1920, 1080)),
-            ..Playback::default()
-        };
-        let natural = playback.window_size_video_parameters().unwrap();
-        assert_eq!((natural.w, natural.h), (320, 180));
     }
 
     #[test]
