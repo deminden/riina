@@ -999,7 +999,7 @@ fn matched_subtitles_only_load_into_the_active_generation() {
     let command = Command::AddMatchedSubtitles {
         generation: 4,
         paths: vec!["first.srt".into(), "second.ass".into()],
-        select_first: true,
+        selection: crate::subtitle_controls::MatchSelection::FirstIfUnselected,
     };
     let mut playback = Playback {
         generation: 4,

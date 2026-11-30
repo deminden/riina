@@ -1,6 +1,9 @@
 use super::{Command, CommandError, cmd, flag, set};
 use crate::{Phase, Playback, Track, TrackKind, valid_path};
-use crate::{media_reference::same_native_path, subtitle_controls};
+use crate::{
+    media_reference::same_native_path,
+    subtitle_controls::{self, MatchSelection},
+};
 
 impl Command {
     pub(super) fn subtitles_args(&self) -> Result<Vec<String>, CommandError> {
@@ -156,7 +159,7 @@ pub(super) fn load(state: &Playback, intent: &Command) -> Result<Vec<Vec<String>
         Command::AddMatchedSubtitles {
             generation,
             paths,
-            select_first,
+            selection,
         } if *generation == state.generation
             && matches!(
                 state.phase,
@@ -164,7 +167,15 @@ pub(super) fn load(state: &Playback, intent: &Command) -> Result<Vec<Vec<String>
             ) =>
         {
             let mut commands = add_without_selection(state, paths)?;
-            if let Some(path) = paths.first().filter(|_| *select_first) {
+            let select_first = match selection {
+                MatchSelection::First => true,
+                MatchSelection::Preserve => false,
+                MatchSelection::FirstIfUnselected => !state
+                    .tracks
+                    .iter()
+                    .any(|track| track.kind == TrackKind::Sub && track.is_primary_selected()),
+            };
+            if let Some(path) = paths.first().filter(|_| select_first) {
                 if let Some(track) = external_track(state, path) {
                     commands.push(set("sid", track.id.to_string()));
                 } else {

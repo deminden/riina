@@ -1250,6 +1250,10 @@ encoding menu uses the portable ordered encoding table for the mpv values.
 The player sets mpv's subtitle auto-load default at startup. Riina's matcher
 owns discovery mode, priority keywords and search paths. A successful Settings
 save projects those values into each open player and form for the same profile.
+Keyword priority orders the files returned by the matcher. The native player
+attaches those files to the requested media generation and selects the first
+match when the primary lane has no selection. A track already selected in the
+primary lane keeps its selection.
 Unrelated edits leave the decoder's subtitle options alone. Placement,
 language and encoding changes send only the required live commands. The
 text border style maps to libmpv's `sub-border-style` and applies to players

@@ -9132,3 +9132,24 @@ player closed normally. An earlier command-driven probe had compared the
 reported compositor frame with the restored client. The protocol trace
 showed that Sway replaced the commanded 960 × 540 configure with a
 960 × 600 configure before the client drew the requested size.
+
+### Automatic subtitle match priority (2026-11-30)
+
+Filename priority applies within the automatic discovery batch. Loading this
+batch selects its first match if the primary lane has no track. Changing the
+priority text leaves a manually selected track alone when the new candidates
+are attached. The batch is scoped to its media generation.
+
+The Windows workspace gate and 92 tests against the pinned libmpv passed.
+The native regression checks that the first match is selected and a later
+batch preserves an explicit choice. The headless settings regression changes
+priority while manually attached subtitles on a stream are present and checks
+that no selection command is sent. Apple Silicon application and test targets
+passed strict cross-Clippy.
+
+The locked Linux build passed an isolated native Wayland playback run. The
+player discovered two sidecars in the configured search directory and libmpv
+reported text from the priority track. After an explicit selection, adding
+an unrelated track with two priority keyword occurrences kept the selected
+track and its decoded text. The same video stayed paused and the player
+closed normally. Native macOS runtime remains unverified.

@@ -6,8 +6,8 @@ use crate::{
     subtitle_discovery::{AutoDiscovery, Readiness},
 };
 use riina_core::{
-    Command, Phase, Playback, PlaylistEntry, TrackKind,
-    subtitle_controls::{AutoLoadMode, AutoLoadPreferences},
+    Command, Phase, Playback, PlaylistEntry,
+    subtitle_controls::{AutoLoadMode, AutoLoadPreferences, MatchSelection},
     sync::lock,
 };
 use riina_mpv::CommandSender;
@@ -23,11 +23,6 @@ pub(super) fn install(
     folder_series: series::Cache,
 ) -> Rc<slint::Timer> {
     let subtitle_priority_timer = Rc::new(slint::Timer::default());
-    let priority_player = player.clone();
-    let priority_playback = latest_playback.clone();
-    let priority_state = Rc::new(RefCell::new(
-        crate::subtitle_priority::AutoPriority::default(),
-    ));
     let subtitles = RefCell::new(SubtitleDiscovery {
         last_loaded: None,
         automatic: AutoDiscovery::default(),
@@ -41,9 +36,7 @@ pub(super) fn install(
     ));
     let auto_folder_state = auto_folder_discovery.clone();
     let auto_folder_player = player.clone();
-    let auto_folder_playback = latest_playback.clone();
-    let priority_controller = priority_state.clone();
-    let priority_app = app.as_weak();
+    let discovery_app = app.as_weak();
     let settings_timer = Rc::downgrade(&subtitle_priority_timer);
     app.global::<riina_ui::PlayerPreferences>()
         .on_discovery_settings_changed(move || {
@@ -55,14 +48,14 @@ pub(super) fn install(
         slint::TimerMode::SingleShot,
         Duration::from_millis(120),
         move || {
-            let Some(app) = priority_app.upgrade() else {
+            let Some(app) = discovery_app.upgrade() else {
                 return;
             };
             let Ok(preferences) = crate::subtitle_auto_load_preferences::current_player(&app)
             else {
                 return;
             };
-            let state = lock(&priority_playback).clone();
+            let state = lock(&latest_playback).clone();
             let options = folder_options(&app);
             if (!options.series || state.explicit_playlist || state.playlist.is_empty())
                 && lock(&folder_series).take().is_some()
@@ -74,23 +67,12 @@ pub(super) fn install(
                     &app,
                     request,
                     state.clone(),
-                    auto_folder_playback.clone(),
+                    latest_playback.clone(),
                     auto_folder_player.clone(),
                     folder_series.clone(),
                 );
             }
             subtitles.borrow_mut().observe(&app, &state, &preferences);
-            let selected = priority_controller
-                .borrow_mut()
-                .observe(&state, &preferences);
-            if let Some(id) = selected
-                && let Err(error) = priority_player.send(Command::SelectTrack {
-                    kind: TrackKind::Sub,
-                    id: Some(id),
-                })
-            {
-                crate::diagnostics::report(&app, error);
-            }
         },
     );
     subtitle_priority_timer
@@ -195,7 +177,11 @@ impl SubtitleDiscovery {
             if let Err(error) = self.player.send(Command::AddMatchedSubtitles {
                 generation,
                 paths: paths.to_vec(),
-                select_first: batch == 0,
+                selection: if batch == 0 {
+                    MatchSelection::First
+                } else {
+                    MatchSelection::Preserve
+                },
             }) {
                 crate::diagnostics::report(app, error);
                 break;
@@ -205,12 +191,16 @@ impl SubtitleDiscovery {
 }
 
 fn load_automatic(app: &PlayerWindow, player: &CommandSender, generation: u64, paths: Vec<String>) {
+    // Discovery supplies priority order without ranking unrelated tracks.
     if !paths.is_empty()
-        && let Err(error) = player.send(Command::AddMatchedSubtitles {
+        && let Err(error) = player.send_for_media(
             generation,
-            paths,
-            select_first: false,
-        })
+            Command::AddMatchedSubtitles {
+                generation,
+                paths,
+                selection: MatchSelection::FirstIfUnselected,
+            },
+        )
     {
         crate::diagnostics::report(app, error);
     }
@@ -287,6 +277,61 @@ mod tests {
             .set_subtitle_auto_load_priority("test".into());
         i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         assert!(timer.running());
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(120));
+        assert!(!timer.running());
+        assert_eq!(
+            recording.commands.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn priority_edits_leave_manually_attached_stream_subtitles_alone()
+    -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        let (commands, recording) = CommandSender::recording(4);
+        let tracks = [
+            (1, "captions.en.srt", true),
+            (2, "captions.forced.en.srt", false),
+        ]
+        .into_iter()
+        .map(|(id, path, selected)| {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "type": "sub", "external": true,
+                "external-filename": path, "selected": selected,
+                "main-selection": selected.then_some(0)
+            }))
+            .unwrap()
+        })
+        .collect::<Vec<_>>();
+        let playback = crate::PlaybackStore::default();
+        *lock(&playback) = Arc::new(Playback {
+            generation: 2,
+            phase: Phase::Paused,
+            playlist: vec![PlaylistEntry {
+                id: 1,
+                filename: "https://example.invalid/movie.mkv".into(),
+                title: None,
+                current: true,
+                playing: true,
+            }]
+            .into(),
+            tracks: tracks.into(),
+            ..Playback::default()
+        });
+        let timer = install(
+            &app,
+            &commands,
+            playback,
+            Arc::default(),
+            Assignments::default(),
+            series::Cache::default(),
+        );
+        app.global::<PlayerPreferences>()
+            .set_subtitle_auto_load_priority("forced".into());
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(120));
         assert!(!timer.running());
         assert_eq!(

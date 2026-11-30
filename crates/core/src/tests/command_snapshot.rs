@@ -153,7 +153,7 @@ command_samples! {
     AddSubtitlesForMedia { generation: 0, paths: vec!["dialogue.srt".into(), "translation.srt".into()] };
     AddSubtitlesWithoutSelection[vec!["dialogue.srt".into(), "translation.srt".into()]];
     AddMatchedSubtitles {
-        generation: 0, paths: vec!["dialogue.srt".into(), "translation.srt".into()], select_first: true,
+        generation: 0, paths: vec!["dialogue.srt".into(), "translation.srt".into()], selection: crate::subtitle_controls::MatchSelection::First,
     };
     AddAudio["commentary.flac".into()];
     AddVideo["alternate.mkv".into()];

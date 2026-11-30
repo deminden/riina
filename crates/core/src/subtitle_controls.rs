@@ -48,6 +48,13 @@ pub struct AutoLoadPreferences {
     pub search_paths: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MatchSelection {
+    Preserve,
+    First,
+    FirstIfUnselected,
+}
+
 impl Default for AutoLoadPreferences {
     fn default() -> Self {
         Self {

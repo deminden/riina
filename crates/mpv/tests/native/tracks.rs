@@ -44,13 +44,77 @@ fn failed_manual_tracks_report_their_kind_without_replacing_media() {
         .send(Command::AddMatchedSubtitles {
             generation: next.generation,
             paths: vec![missing("automatic.srt")],
-            select_first: false,
+            selection: riina_core::subtitle_controls::MatchSelection::Preserve,
         })
         .unwrap();
     harness.send(Command::SubtitleDelay(0.25)).unwrap();
     let failed_match = harness.wait(|state| state.subtitle_delay.to_bits() == 0.25_f64.to_bits());
     assert!(failed_match.track_attachment_failure.is_none());
     assert_eq!(failed_match.error(), next.error());
+}
+
+#[test]
+#[ignore = "requires provisioned libmpv; verifies discovery priority and explicit subtitle choice"]
+fn matched_subtitle_order_preserves_an_explicit_track_selection() {
+    let root = fixture_root();
+    let scratch = riina_test_support::TempDir::new("subtitle-priority").unwrap();
+    let harness = Harness::with_options(&root, vec![("sub-auto".into(), "no".into())]).unwrap();
+    let media = root.join("tests/fixtures/moving-square.avi");
+    harness
+        .send(Command::Load(media.to_string_lossy().into_owned()))
+        .unwrap();
+    let media = harness.wait(|state| state.phase == Phase::Playing);
+    harness.send(Command::SetPaused(true)).unwrap();
+    harness.wait(|state| state.phase == Phase::Paused);
+
+    let subtitle = |name| {
+        let path = scratch.path().join(name);
+        std::fs::write(&path, "1\n00:00:00,000 --> 00:00:04,500\nCaption\n").unwrap();
+        path.to_string_lossy().into_owned()
+    };
+    let preferred = subtitle("Film.priority.srt");
+    let other = subtitle("Film.standard.srt");
+    let fresh = subtitle("Film.priority.additional.srt");
+    let track_id = |state: &Playback, path: &str| {
+        state.tracks.iter().find_map(|track| {
+            track
+                .external_filename
+                .as_deref()
+                .filter(|file| riina_core::media_reference::same_native_path(file, path))
+                .map(|_| track.id)
+        })
+    };
+    let load = |paths| {
+        harness
+            .send(Command::AddMatchedSubtitles {
+                generation: media.generation,
+                paths,
+                selection: riina_core::subtitle_controls::MatchSelection::FirstIfUnselected,
+            })
+            .unwrap();
+    };
+    load(vec![preferred.clone(), other.clone()]);
+    let loaded = harness.wait(|state| {
+        track_id(state, &preferred).is_some()
+            && track_id(state, &other).is_some()
+            && selected_track(state, TrackKind::Sub).is_some()
+    });
+    let primary = track_id(&loaded, &preferred);
+    assert_eq!(selected_track(&loaded, TrackKind::Sub), primary);
+
+    let manual = track_id(&loaded, &other);
+    harness
+        .send(Command::SelectTrack {
+            kind: TrackKind::Sub,
+            id: manual,
+        })
+        .unwrap();
+    harness.wait(|state| selected_track(state, TrackKind::Sub) == manual);
+    load(vec![fresh.clone()]);
+    let loaded = harness.wait(|state| track_id(state, &fresh).is_some());
+    assert_eq!(selected_track(&loaded, TrackKind::Sub), manual);
+    assert_eq!(loaded.generation, media.generation);
+    assert!(loaded.paused);
 }
 
 #[test]

@@ -257,7 +257,7 @@ pub enum Command {
     AddMatchedSubtitles {
         generation: u64,
         paths: Vec<String>,
-        select_first: bool,
+        selection: subtitle_controls::MatchSelection,
     },
     AddAudio(String),
     AddVideo(String),
