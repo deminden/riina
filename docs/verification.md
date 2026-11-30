@@ -8949,3 +8949,24 @@ order, while the desktop checks exercise the actual picker and clipboard.
 
 The locked Linux x64 application built and Apple Silicon application and test
 targets passed strict cross-Clippy. Native AppKit interaction remains open.
+
+### Automatic Music Mode preference and local playlist URLs (2026-11-30)
+
+The Windows workspace gate and all 91 native playback tests passed with
+the existing engine. The headless controller regression checks that a
+manual exit survives normal catalog updates and that changing the saved
+automatic-switch preference releases the override. Core tests cover raw
+local file URLs, including an uppercase scheme, and distinguish them
+from network audio.
+
+On a private Windows desktop and isolated Linux X11, an M3U8 file
+referenced a local audio file whose name contained spaces. Pinned libmpv
+decoded the URI before reporting the playlist entry. The player entered
+Music Mode automatically. Returning to the main player held through a
+paused seek. Turning automatic switching off and back on in Settings
+returned to Music Mode with the same playlist item, pause and position.
+Both test processes closed normally.
+
+The locked Linux x64 application built. Apple Silicon application and
+test targets passed strict cross-Clippy. Native AppKit interaction
+remains open.

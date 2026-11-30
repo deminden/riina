@@ -157,7 +157,9 @@ Implementation does not imply every state or platform is verified.
   A media session can render subtitles on an audio-only canvas without
   adding a video track. The canvas stays with the player when artwork rolls up.
 - **Automatic Music Mode:** the player gives each pending switch one
-  deadline. When video returns, it applies the saved resize policy after
+  deadline. Local audio in a saved playlist can enter Music Mode through a
+  file URL. Changing the automatic-switch setting clears the manual override.
+  When video returns, the player applies the saved resize policy after
   restoring the main frame, even if the decoder reported the size while
   the compact frame was still active.
 - **File opens:** the primary File commands follow the new-window preference,

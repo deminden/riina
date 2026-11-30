@@ -151,6 +151,20 @@ mod tests {
 
         mode.toggle_manually(&app);
         mode.observe(&audio);
+        assert!(!music.get_music_mode());
+        assert!(!mode.timer.running());
+
+        music.set_auto_switch_to_music_mode(false);
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        assert!(!mode.timer.running());
+        assert!(!music.get_music_mode());
+
+        music.set_auto_switch_to_music_mode(true);
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        assert!(mode.timer.running());
+        assert!(!music.get_music_mode());
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(300));
+        assert!(music.get_music_mode());
         assert!(!mode.timer.running());
         Ok(())
     }

@@ -504,6 +504,9 @@ explicit mpv force-window choice takes precedence on both paths.
 Automatic Music Mode uses the track catalog delivered to the UI. A
 pending switch owns a single deadline, which a new media generation or
 incompatible catalog replaces. Stable playback leaves no timer running.
+The catalog distinguishes local file URLs in imported playlists from
+stream protocols. Changing the saved automatic-switch preference releases
+the manual override and checks the current catalog with a fresh deadline.
 The window owner retains a decoded video's pending size through the
 compact-to-main handoff. It restores the main frame before applying the
 saved resize policy. A replacement item clears the old request, and a

@@ -469,7 +469,8 @@ impl Playback {
             .playlist
             .iter()
             .find(|entry| entry.current)
-            .is_some_and(|entry| entry.filename.contains("://"))
+            .and_then(|entry| crate::media_reference::mpv_url_scheme(&entry.filename))
+            .is_some_and(|scheme| !scheme.eq_ignore_ascii_case("file"))
         {
             return music_mode::AudioStatus::Video;
         }

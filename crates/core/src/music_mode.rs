@@ -47,9 +47,11 @@ impl State {
     }
 
     pub fn set_auto_switch(&mut self, enabled: bool) {
-        self.auto_switch = enabled;
-        if !enabled {
-            self.transition_candidate = None;
+        if self.auto_switch != enabled {
+            self.auto_switch = enabled;
+            // IINA releases the manual override when this preference changes.
+            self.manual_override = false;
+            self.reset_candidate();
         }
     }
 
@@ -255,20 +257,55 @@ mod tests {
     }
 
     #[test]
-    fn network_items_do_not_qualify_for_automatic_music_mode() {
-        let state = Playback {
-            tracks: vec![track(TrackKind::Audio, false)].into(),
-            playlist: vec![PlaylistEntry {
-                id: 1,
-                filename: "https://example.test/audio.mp3".into(),
-                title: None,
-                current: true,
-                playing: true,
-            }]
-            .into(),
-            ..Playback::default()
-        };
-        assert_eq!(state.audio_status(), AudioStatus::Video);
+    fn changing_the_preference_releases_a_manual_override() {
+        let start = Instant::now();
+        let settled = start + Duration::from_millis(300);
+        let mut state = State::new(false);
+        assert!(state.toggle_manually());
+        state.set_auto_switch(false);
+        assert_eq!(state.observe_at(AudioStatus::Video, false, start), None);
+        assert!(state.deadline().is_none());
+
+        state.set_auto_switch(true);
+        assert_eq!(state.observe_at(AudioStatus::Video, false, start), None);
+        assert_eq!(state.deadline(), Some(settled));
+        // A preference refresh with the same value keeps the pending transition.
+        state.set_auto_switch(true);
+        assert_eq!(
+            state.observe_at(AudioStatus::Video, false, settled),
+            Some(false)
+        );
+    }
+
+    #[test]
+    fn audio_detection_distinguishes_local_file_urls_from_streams() {
+        for (filename, status) in [
+            ("/home/listener/audio.mp3", AudioStatus::Audio),
+            ("file:///C:/Music/Track%2001.flac", AudioStatus::Audio),
+            (
+                "FILE://localhost/home/listener/audio.mp3",
+                AudioStatus::Audio,
+            ),
+            ("https://example.test/audio.mp3", AudioStatus::Video),
+            (
+                "smb://nas.example/music/Track%2001.flac",
+                AudioStatus::Video,
+            ),
+        ] {
+            let state = Playback {
+                tracks: vec![track(TrackKind::Audio, false)].into(),
+                playlist: vec![PlaylistEntry {
+                    id: 1,
+                    filename: filename.into(),
+                    title: None,
+                    current: true,
+                    playing: true,
+                }]
+                .into(),
+                ..Playback::default()
+            };
+            assert_eq!(state.audio_status(), status, "{filename}");
+        }
     }
 
     #[test]
