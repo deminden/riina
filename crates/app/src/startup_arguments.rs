@@ -189,18 +189,20 @@ impl StartupArguments {
 }
 
 fn available_media(media: &OsStr) -> bool {
+    // A permission or device error still belongs to the normal playback failure path.
+    let path_available = |path: &Path| path.try_exists().unwrap_or(true);
     if let Some(address) = media.to_str() {
         use riina_core::media_reference::{is_file_url_candidate, is_network_url_candidate};
 
         if is_file_url_candidate(address) {
-            return crate::file_selection::local_url_path(address).is_some();
+            return crate::file_selection::local_url_path(address)
+                .is_some_and(|path| path_available(Path::new(&path)));
         }
         if is_network_url_candidate(address) {
             return riina_core::stream_address::explicit_stream_url(address).is_some();
         }
     }
-    // A permission or device error still belongs to the normal playback failure path.
-    Path::new(media).try_exists().unwrap_or(true)
+    path_available(Path::new(media))
 }
 
 impl LaunchOptions {
@@ -466,25 +468,39 @@ mod tests {
             .replacen("file://", "FILE://localhost", 1);
         let folder_url = OsString::from(folder_url);
         let native = media_file(&directory, "second.mkv");
+        let missing = directory.path().join("Missing #3%20.mkv");
+        let missing_url = url::Url::from_file_path(missing)
+            .map_err(|()| "Could not make the missing fixture's file URL")?;
         for separate in [false, true] {
             let mut args = vec![
                 folder_url.clone(),
                 "file:///bad%00.mkv".into(),
                 native.clone(),
+                missing_url.as_str().into(),
+                "--pip".into(),
             ];
             if separate {
                 args.push("-w".into());
             }
-            let groups = StartupArguments::parse(args.into_iter(), || false)?
+            let players = StartupArguments::parse(args.into_iter(), || false)?
                 .players()
-                .map(|media| media.files)
                 .collect::<Vec<_>>();
-            let expected = if separate {
-                vec![vec![folder_url.clone()], vec![native.clone()]]
+            let (last, earlier) = players.split_last().unwrap();
+            assert_eq!(
+                last.launch.presentation,
+                Some(Presentation::PictureInPicture)
+            );
+            if separate {
+                let [first] = earlier else {
+                    panic!("Expected two windows");
+                };
+                assert_eq!(first.files.as_slice(), std::slice::from_ref(&folder_url));
+                assert_eq!(first.launch.presentation, None);
+                assert_eq!(last.files.as_slice(), std::slice::from_ref(&native));
             } else {
-                vec![vec![folder_url.clone(), native.clone()]]
-            };
-            assert_eq!(groups, expected);
+                assert!(earlier.is_empty());
+                assert_eq!(last.files, [folder_url.clone(), native.clone()]);
+            }
         }
         Ok(())
     }

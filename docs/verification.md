@@ -10162,3 +10162,27 @@ sign. The native playlist contained Episode 2, Episode 10 and the separate
 third file in that order. A shortcut to Episode 2 added no duplicate.
 The first episode was current and paused. The player closed normally.
 This run used command-line delivery of the shortcuts.
+
+### Startup presentation and missing file URLs (2026-11-30)
+
+The pinned launcher assigns Music Mode or Picture in Picture to the
+last player it opens. Riina now checks a decoded file URL for existence
+using the same rule as a native path before allocating startup players.
+If every argument is unavailable, the first request can still report
+its open error.
+[Pinned startup player selection](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/AppDelegate.swift#L390-L431)
+
+On a private Windows desktop, launching a playable file followed by a
+missing file URL with separate windows enabled initially left the
+playable file in its main window. The updated player opened that file
+paused in the requested Music Mode with automatic switching disabled.
+Exiting Music Mode kept the same file and pause state. A group containing
+only unavailable inputs reported one open error and shut down after
+dismissal.
+
+On a private Wayland desktop, a valid file URL followed by a missing
+native path and a missing file URL opened one paused item in Picture in
+Picture. Closing Picture in Picture preserved the item, playhead and
+pause state. The player closed normally. Windows workspace checks and
+all 95 tests against the existing Windows engine passed. The locked
+Linux build and Linux and Apple Silicon strict Clippy checks passed.

@@ -185,7 +185,9 @@ Implementation does not imply every state or platform is verified.
   A replacement request or a closing player cancels its folder scan.
   Explicit file URLs are decoded before folder discovery. A command-line
   group can mix them with native paths, including a folder URL or a URL
-  for a saved playlist.
+  for a saved playlist. With multiple startup inputs, missing file URLs
+  and missing native paths are filtered before assigning presentation
+  modes to the last player.
   Folder opens and playlist additions discover linked media under its displayed
   filename. Automatic sibling discovery keeps distinct linked titles in order.
   New windows open through the current application. A closing window stops
