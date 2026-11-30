@@ -23,19 +23,15 @@ const ERROR_OVERRIDES: &[(u16, &str)] = &[(
     "Shooter.cn rate limited this request. Try again later.",
 )];
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ResultRow {
-    pub(crate) id: u64,
-    pub(crate) description: String,
-    pub(crate) language: String,
-    pub(crate) extension: String,
-    pub(crate) download_url: String,
+#[derive(Debug)]
+pub(crate) struct Match {
+    position: usize,
+    extension: String,
+    url: Url,
 }
 
 #[derive(Deserialize)]
 struct ApiEntry {
-    #[serde(default, rename = "Desc")]
-    description: String,
     #[serde(default, rename = "Files")]
     files: Vec<ApiFile>,
 }
@@ -48,7 +44,7 @@ struct ApiFile {
     link: String,
 }
 
-pub(crate) fn search(media_path: &Path) -> Result<Vec<ResultRow>, String> {
+pub(crate) fn search(media_path: &Path) -> Result<Vec<Match>, String> {
     let path = media_path.to_str().ok_or_else(|| {
         "Shooter.cn search requires a local path representable as UTF-8.".to_owned()
     })?;
@@ -75,60 +71,62 @@ pub(crate) fn search(media_path: &Path) -> Result<Vec<ResultRow>, String> {
         .limit(MAX_API_BYTES)
         .read_to_vec()
         .map_err(|error| format!("Could not read Shooter.cn search results: {error}"))?;
+    decode_matches(&bytes)
+}
+
+fn decode_matches(bytes: &[u8]) -> Result<Vec<Match>, String> {
     if bytes == [0xff] || bytes.is_empty() {
         return Ok(Vec::new());
     }
-    let entries: Vec<ApiEntry> = serde_json::from_slice(&bytes)
+    let entries: Vec<ApiEntry> = serde_json::from_slice(bytes)
         .map_err(|error| format!("Shooter.cn returned invalid search data: {error}"))?;
     let mut rows = Vec::new();
     for (index, entry) in entries.into_iter().take(MAX_RESULTS).enumerate() {
-        let Some(file) = entry.files.into_iter().find(|file| {
-            is_supported_subtitle(&file.extension) && checked_download_url(&file.link).is_ok()
+        let Some((extension, url)) = entry.files.into_iter().find_map(|file| {
+            let extension = file.extension.trim_start_matches('.').to_ascii_lowercase();
+            if !is_supported_subtitle(&extension) {
+                return None;
+            }
+            Some((extension, checked_download_url(&file.link).ok()?))
         }) else {
             continue;
         };
-        let download_url = checked_download_url(&file.link)?;
-        let description = clean_text(&entry.description, 240);
-        rows.push(ResultRow {
-            id: index as u64 + 1,
-            description: if description.is_empty() {
-                format!("Shooter subtitle {}", index + 1)
-            } else {
-                description
-            },
-            language: "—".into(),
-            extension: file.extension.trim_start_matches('.').to_ascii_lowercase(),
-            download_url,
+        rows.push(Match {
+            position: index + 1,
+            extension,
+            url,
         });
     }
     Ok(rows)
 }
 
-pub(crate) fn download(
-    id: u64,
-    extension: &str,
-    download_url: &str,
-) -> Result<(String, Vec<u8>), String> {
-    let url = checked_download_url(download_url)?;
-    let mut response = agent()
-        .get(url.as_str())
-        .call()
-        .map_err(|error| format_api_error("Shooter.cn", "download", error, ERROR_OVERRIDES))?;
-    if response.status().is_redirection() {
-        return Err(
-            "Shooter.cn redirected the subtitle download; the redirect was not followed.".into(),
-        );
+impl Match {
+    pub(crate) fn file_name(&self) -> String {
+        format!("shooter-{}.{}", self.position, self.extension)
     }
-    let bytes = response
-        .body_mut()
-        .with_config()
-        .limit(MAX_SUBTITLE_BYTES)
-        .read_to_vec()
-        .map_err(|error| format!("Could not read the Shooter.cn subtitle: {error}"))?;
-    if bytes.is_empty() {
-        return Err("Shooter.cn returned an empty subtitle file.".into());
+
+    pub(crate) fn download(&self) -> Result<Vec<u8>, String> {
+        let mut response = agent()
+            .get(self.url.as_str())
+            .call()
+            .map_err(|error| format_api_error("Shooter.cn", "download", error, ERROR_OVERRIDES))?;
+        if response.status().is_redirection() {
+            return Err(
+                "Shooter.cn redirected the subtitle download; the redirect was not followed."
+                    .into(),
+            );
+        }
+        let bytes = response
+            .body_mut()
+            .with_config()
+            .limit(MAX_SUBTITLE_BYTES)
+            .read_to_vec()
+            .map_err(|error| format!("Could not read the Shooter.cn subtitle: {error}"))?;
+        if bytes.is_empty() {
+            return Err("Shooter.cn returned an empty subtitle file.".into());
+        }
+        Ok(bytes)
     }
-    Ok((format!("shooter-{id}.{extension}"), bytes))
 }
 
 #[expect(
@@ -173,7 +171,7 @@ fn agent() -> Agent {
     .new_agent()
 }
 
-fn checked_download_url(raw: &str) -> Result<String, String> {
+fn checked_download_url(raw: &str) -> Result<Url, String> {
     let url = Url::parse(raw)
         .map_err(|error| format!("Shooter.cn returned an invalid subtitle URL: {error}"))?;
     let host = url.host_str().unwrap_or_default();
@@ -184,30 +182,19 @@ fn checked_download_url(raw: &str) -> Result<String, String> {
     {
         return Err("Shooter.cn returned a download URL outside its secure service.".into());
     }
-    Ok(url.to_string())
+    Ok(url)
 }
 
 fn is_supported_subtitle(extension: &str) -> bool {
     matches!(
-        extension
-            .trim_start_matches('.')
-            .to_ascii_lowercase()
-            .as_str(),
+        extension,
         "srt" | "ass" | "ssa" | "vtt" | "sup" | "sub" | "idx"
     )
 }
 
-fn clean_text(value: &str, max_chars: usize) -> String {
-    value
-        .chars()
-        .filter(|character| !character.is_control())
-        .take(max_chars)
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
-    use super::{ApiEntry, checked_download_url, clean_text, is_supported_subtitle, shooter_hash};
+    use super::{checked_download_url, decode_matches, shooter_hash};
     use riina_test_support::TempDir;
 
     #[test]
@@ -215,32 +202,19 @@ mod tests {
         let json = br#"[
             {"Desc":"Release A","Files":[
                 {"Ext":"zip","Link":"https://www.shooter.cn/a.zip"},
-                {"Ext":"srt","Link":"https://dl.shooter.cn/a.srt"},
+                {"Ext":".SRT","Link":"https://dl.shooter.cn/a.srt"},
                 {"Ext":"ass","Link":"https://elsewhere.example/a.ass"}
             ]},
-            {"Desc":"unsafe","Files":[{"Ext":"srt","Link":"http://shooter.cn/a.srt"}]}
+            {"Desc":"unsafe","Files":[{"Ext":"srt","Link":"http://shooter.cn/a.srt"}]},
+            {"Files":[{"Ext":"ASS","Link":"https://dl.shooter.cn/b"}]}
         ]"#;
-        let entries: Vec<ApiEntry> = serde_json::from_slice(json).unwrap();
-        let rows = entries
-            .into_iter()
-            .enumerate()
-            .filter_map(|(index, entry)| {
-                let file = entry.files.into_iter().find(|file| {
-                    is_supported_subtitle(&file.extension)
-                        && checked_download_url(&file.link).is_ok()
-                })?;
-                Some((
-                    entry.description,
-                    file.extension,
-                    checked_download_url(&file.link).unwrap(),
-                    index,
-                ))
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(rows[0].0, "Release A");
-        assert_eq!(rows[0].1, "srt");
-        assert_eq!(rows[0].2, "https://dl.shooter.cn/a.srt");
+        let rows = decode_matches(json).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].file_name(), "shooter-1.srt");
+        assert_eq!(rows[0].url.as_str(), "https://dl.shooter.cn/a.srt");
+        assert_eq!(rows[1].file_name(), "shooter-3.ass");
+        assert_eq!(rows[1].url.as_str(), "https://dl.shooter.cn/b");
+        assert!(decode_matches(&[0xff]).unwrap().is_empty());
     }
 
     #[test]
@@ -266,11 +240,5 @@ mod tests {
         assert!(checked_download_url("http://www.shooter.cn/a.srt").is_err());
         assert!(checked_download_url("https://shooter.cn@attacker.example/a.srt").is_err());
         assert!(checked_download_url("https://attacker.example/a.srt").is_err());
-    }
-
-    #[test]
-    fn metadata_text_is_bounded_and_has_no_controls() {
-        assert_eq!(clean_text("A\nB\u{7}", 10), "AB");
-        assert_eq!(clean_text("abcdef", 3), "abc");
     }
 }

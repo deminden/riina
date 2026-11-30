@@ -33,7 +33,7 @@ const ERROR_OVERRIDES: &[(u16, &str)] = &[
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ResultRow {
-    pub(crate) provider: Provider,
+    provider: ChoiceProvider,
     pub(crate) file_id: u64,
     pub(crate) file_name: String,
     pub(crate) language: String,
@@ -41,9 +41,30 @@ pub(crate) struct ResultRow {
     pub(crate) year: Option<u16>,
     pub(crate) downloads: Option<u64>,
     pub(crate) rating: Option<f32>,
-    pub(crate) format: Option<String>,
     pub(crate) uploaded_at: Option<String>,
-    pub(crate) download_url: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ChoiceProvider {
+    OpenSubtitles,
+    Assrt,
+}
+
+impl ChoiceProvider {
+    fn for_provider(provider: Provider) -> Option<Self> {
+        match provider {
+            Provider::OpenSubtitles => Some(Self::OpenSubtitles),
+            Provider::Assrt => Some(Self::Assrt),
+            Provider::Shooter => None,
+        }
+    }
+
+    fn provider(self) -> Provider {
+        match self {
+            Self::OpenSubtitles => Provider::OpenSubtitles,
+            Self::Assrt => Provider::Assrt,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -138,7 +159,7 @@ pub(crate) fn search(
         .filter_map(|entry| {
             let file = entry.attributes.files.into_iter().next()?;
             Some(ResultRow {
-                provider: Provider::OpenSubtitles,
+                provider: ChoiceProvider::OpenSubtitles,
                 file_id: file.file_id,
                 file_name: file.file_name,
                 language: entry.attributes.language,
@@ -150,16 +171,14 @@ pub(crate) fn search(
                 year: entry.attributes.feature_details.year,
                 downloads: Some(entry.attributes.download_count),
                 rating: entry.attributes.ratings,
-                format: None,
                 uploaded_at: None,
-                download_url: None,
             })
         })
         .collect())
 }
 
 fn search_provider(
-    provider: Provider,
+    provider: ChoiceProvider,
     opensubtitles_key: &str,
     assrt_token: &str,
     media_path: &Path,
@@ -167,11 +186,11 @@ fn search_provider(
     languages: &str,
 ) -> Result<Vec<ResultRow>, String> {
     match provider {
-        Provider::OpenSubtitles => search(opensubtitles_key, media_path, title, languages),
-        Provider::Assrt => crate::assrt_subtitles::search(assrt_token, title).map(|rows| {
+        ChoiceProvider::OpenSubtitles => search(opensubtitles_key, media_path, title, languages),
+        ChoiceProvider::Assrt => crate::assrt_subtitles::search(assrt_token, title).map(|rows| {
             rows.into_iter()
                 .map(|row| ResultRow {
-                    provider: Provider::Assrt,
+                    provider: ChoiceProvider::Assrt,
                     file_id: row.id,
                     file_name: row.file_name,
                     language: row.language,
@@ -179,26 +198,7 @@ fn search_provider(
                     year: None,
                     downloads: None,
                     rating: None,
-                    format: None,
                     uploaded_at: (!row.upload_time.is_empty()).then_some(row.upload_time),
-                    download_url: None,
-                })
-                .collect()
-        }),
-        Provider::Shooter => crate::shooter_subtitles::search(media_path).map(|rows| {
-            rows.into_iter()
-                .map(|row| ResultRow {
-                    provider: Provider::Shooter,
-                    file_id: row.id,
-                    file_name: row.description,
-                    language: row.language,
-                    release: String::new(),
-                    year: None,
-                    downloads: None,
-                    rating: None,
-                    format: Some(row.extension),
-                    uploaded_at: None,
-                    download_url: Some(row.download_url),
                 })
                 .collect()
         }),

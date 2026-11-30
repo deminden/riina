@@ -2,7 +2,10 @@
 mod builtin_download;
 mod media;
 mod plugin_search;
-use super::{ResultRow, provider_from_index, provider_index, provider_name, search_provider};
+mod shooter;
+use super::{
+    ChoiceProvider, ResultRow, provider_from_index, provider_index, provider_name, search_provider,
+};
 use crate::{OnlineSubtitlesWindow, PlaybackStore, PlayerWindow, subtitle_discovery::Readiness};
 use media::Media;
 use riina_core::online_subtitles::{Provider, ResultSelection};
@@ -25,15 +28,17 @@ struct SearchContext {
     media: Media,
     media_path: PathBuf,
     languages: String,
-    provider: Provider,
+    provider: ChoiceProvider,
 }
 
-impl SearchContext {
-    fn for_media(
-        app: &PlayerWindow,
-        state: &riina_core::Playback,
-        preferred: Option<Provider>,
-    ) -> Result<(Self, String), &'static str> {
+struct Source {
+    media: Media,
+    path: PathBuf,
+    query: String,
+}
+
+impl Source {
+    fn for_media(app: &PlayerWindow, state: &riina_core::Playback) -> Result<Self, &'static str> {
         let no_media = "Open media before searching for subtitles";
         let media = Media::capture(app, state).ok_or(no_media)?;
         let current = state
@@ -60,16 +65,7 @@ impl SearchContext {
                 },
                 String::clone,
             );
-        let settings = app.global::<riina_ui::PlayerPreferences>();
-        let context = Self {
-            media,
-            media_path: path,
-            languages: settings.get_subtitle_preferred_languages().to_string(),
-            provider: preferred.unwrap_or_else(|| {
-                provider_from_index(settings.get_open_subtitles_provider_index())
-            }),
-        };
-        Ok((context, query))
+        Ok(Self { media, path, query })
     }
 }
 
@@ -140,11 +136,13 @@ pub(crate) struct SearchWindowGuard {
     window: Rc<RefCell<Option<OnlineSubtitlesWindow>>>,
     builtin: SearchState,
     plugin: Option<plugin_search::Search>,
+    shooter: shooter::Search,
     _automatic_search: Rc<Timer>,
 }
 
 impl Drop for SearchWindowGuard {
     fn drop(&mut self) {
+        self.shooter.cancel();
         if let Some(window) = self.window.borrow_mut().take() {
             self.builtin.retire(&window);
             let _ = window.hide();
@@ -164,6 +162,7 @@ pub(crate) fn connect_player(
 ) -> SearchWindowGuard {
     let window_slot = Rc::new(RefCell::new(None::<crate::OnlineSubtitlesWindow>));
     let search = SearchState::default();
+    let shooter = shooter::Search::default();
     let auto_search_request = Rc::new(Cell::new(false));
     let requested_provider = Rc::new(Cell::new(None::<Provider>));
     let plugin_search =
@@ -171,8 +170,10 @@ pub(crate) fn connect_player(
     if let Some(plugin) = plugin_search.clone() {
         let built_in = window_slot.clone();
         let search = search.clone();
+        let shooter = shooter.clone();
         app.global::<PlayerMenuActions>()
             .on_find_online_subtitles_with_plugin(move |key| {
+                shooter.cancel();
                 if let Some(window) = built_in.borrow().as_ref() {
                     search.retire(window);
                     _ = window.hide();
@@ -188,6 +189,7 @@ pub(crate) fn connect_player(
     let requested_provider_for_open = requested_provider.clone();
     let callback_search = search.clone();
     let callback_plugin = plugin_search.clone();
+    let callback_shooter = shooter.clone();
     app.global::<PlayerMenuActions>()
         .on_find_online_subtitles(move || {
             let should_search_after_open = auto_search_request_for_open.replace(false);
@@ -204,6 +206,7 @@ pub(crate) fn connect_player(
                     && crate::online_subtitles_preferences::plugin_label(&app, key.as_str())
                         .is_some()
                 {
+                    callback_shooter.cancel();
                     if let Some(window) = window_slot_callback.borrow().as_ref() {
                         search.retire(window);
                         _ = window.hide();
@@ -214,15 +217,32 @@ pub(crate) fn connect_player(
                 plugin.close();
             }
             let playback = riina_core::sync::lock(&playback_callback).clone();
-            let (context, query) =
-                match SearchContext::for_media(&app, &playback, requested_provider) {
-                    Ok(context) => context,
-                    Err(error) => {
-                        app.set_status(error.into());
-                        return;
-                    }
-                };
-            let provider = context.provider;
+            let source = match Source::for_media(&app, &playback) {
+                Ok(source) => source,
+                Err(error) => {
+                    app.set_status(error.into());
+                    return;
+                }
+            };
+            let preferences = app.global::<riina_ui::PlayerPreferences>();
+            let provider = requested_provider.unwrap_or_else(|| {
+                provider_from_index(preferences.get_open_subtitles_provider_index())
+            });
+            let Some(choice) = ChoiceProvider::for_provider(provider) else {
+                if let Some(window) = window_slot_callback.borrow().as_ref() {
+                    search.retire(window);
+                    let _ = window.hide();
+                }
+                callback_shooter.start(&app, source, &playback_callback, &sender);
+                return;
+            };
+            callback_shooter.cancel();
+            let context = SearchContext {
+                media: source.media,
+                media_path: source.path,
+                languages: preferences.get_subtitle_preferred_languages().to_string(),
+                provider: choice,
+            };
             let existing = window_slot_callback
                 .borrow()
                 .as_ref()
@@ -247,13 +267,11 @@ pub(crate) fn connect_player(
             };
             search.retire(&window);
             *search.context.borrow_mut() = Some(context);
-            window.set_query(query.into());
+            window.set_query(source.query.into());
             window.set_provider_index(provider_index(provider));
-            window.set_status_text(if provider == Provider::Shooter {
-                "Search Shooter.cn by the local video's sampled content hash.".into()
-            } else {
-                format!("Search {} by title or filename.", provider_name(provider)).into()
-            });
+            window.set_status_text(
+                format!("Search {} by title or filename.", provider_name(provider)).into(),
+            );
             if let Err(error) = crate::platform::show_window(&window) {
                 crate::diagnostics::report(
                     &app,
@@ -281,6 +299,7 @@ pub(crate) fn connect_player(
         window: window_slot,
         builtin: search,
         plugin: plugin_search,
+        shooter,
         _automatic_search: install_automatic_search(
             app,
             playback,
@@ -331,9 +350,10 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
             .get_assrt_token()
             .to_string();
         let provider = request.context.provider;
+        let provider_id = provider.provider();
         window.set_searching(true);
-        window.set_provider_index(provider_index(provider));
-        window.set_status_text(format!("Searching {}…", provider_name(provider)).into());
+        window.set_provider_index(provider_index(provider_id));
+        window.set_status_text(format!("Searching {}…", provider_name(provider_id)).into());
         window.set_selected_count(0);
         state.selection.borrow_mut().clear();
         riina_core::sync::lock(&state.rows).clear();
@@ -372,13 +392,13 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
                         window.set_status_text(if count == 0 {
                             format!(
                                 "No matching subtitles found on {}.",
-                                provider_name(provider)
+                                provider_name(provider_id)
                             )
                             .into()
                         } else {
                             format!(
                                 "{count} subtitle matches found on {}.",
-                                provider_name(provider)
+                                provider_name(provider_id)
                             )
                             .into()
                         });
@@ -470,14 +490,6 @@ fn install_auxiliary_actions(
             crate::diagnostics::report(&app, format!("Could not open Assrt.net: {error}"));
         }
     });
-    let weak_app = app.as_weak();
-    window.on_open_shooter_site(move || {
-        if let Some(app) = weak_app.upgrade()
-            && let Err(error) = crate::platform::open_http_url_in_browser("https://www.shooter.cn")
-        {
-            crate::diagnostics::report(&app, format!("Could not open Shooter.cn: {error}"));
-        }
-    });
 }
 
 fn install_automatic_search(
@@ -527,7 +539,10 @@ fn install_automatic_search(
                     .playlist
                     .iter()
                     .find(|entry| entry.current)
-                    .is_none_or(|entry| !plugin_available && entry.filename.contains("://"))
+                    .is_none_or(|entry| {
+                        !plugin_available
+                            && crate::file_actions::local_media_path(&entry.filename).is_none()
+                    })
                 || searched_generation.get() == Some(state.generation)
             {
                 *pending_for_tick.borrow_mut() = None;
@@ -616,7 +631,6 @@ fn ui_row(row: &ResultRow, selected: bool) -> crate::OnlineSubtitleRow {
             .map(|downloads| downloads.to_string())
             .unwrap_or_default()
             .into(),
-        format: row.format.clone().unwrap_or_default().into(),
         rating: row
             .uploaded_at
             .clone()

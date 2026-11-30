@@ -9420,3 +9420,27 @@ checks all three effective material switches, samples the solid screenshot
 preview background and verifies restoration. The Apple Silicon application
 and test targets passed strict cross-Clippy. A native macOS setting change,
 rendering and shutdown still need desktop verification.
+
+### Direct Shooter.cn subtitle matching (2026-11-30)
+
+Shooter.cn looks up the active local clip and downloads usable matches in
+provider order. Each match keeps its subtitle extension. The player queues
+the successful files for the requesting media and reports any failed
+downloads. OpenSubtitles and Assrt.net retain their result choosers.
+[Pinned IINA Shooter provider](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/ShooterSubtitle.swift)
+
+The Windows workspace gate and locked application build passed. The locked
+Linux application build and strict application Clippy also passed. The provider
+fixture covers filtered links and SRT/ASS filenames. The player regression
+checks duplicate requests, one attachment for successful results and stale
+completion after replacement. The existing pinned-engine test also attached
+a local subtitle and rejected an attachment addressed to the prior file.
+
+A private Windows desktop invoked the Shooter.cn menu on a synthetic short
+WAV and showed the local size error directly in the player. A second synthetic
+WAV reached the live service and showed its no-match feedback. A third run
+triggered the same feedback through automatic search after opening a
+64-second synthetic clip. OpenSubtitles opened its chooser in all three runs.
+All clips stayed paused, and the test processes closed normally. These runs
+reused the existing libmpv. A successful live match and download remain
+unverified, as does native macOS interaction.

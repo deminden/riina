@@ -457,7 +457,9 @@ Implementation does not imply every state or platform is verified.
   for that lane.
 - **Online subtitle downloads:** built-in and plugin providers keep results
   tied to the requesting media. Canceling or replacing a search retires its
-  pending replies. Save Downloaded Subtitle exports the selected cached
+  pending replies. Shooter.cn attaches its content matches directly with the
+  provider's subtitle format. OpenSubtitles and Assrt.net use a result chooser.
+  Save Downloaded Subtitle exports the selected cached
   subtitle under the provider's filename through an owned native dialog.
   The current player confirms the completed save even when optional
   playback messages are disabled.

@@ -1,8 +1,7 @@
 //! Download selected built-in results and commit one media-scoped attachment.
 use super::{Player, Request, SearchState};
 use crate::OnlineSubtitlesWindow;
-use crate::open_subtitles::{ResultRow, download, save_download};
-use riina_core::online_subtitles::Provider;
+use crate::open_subtitles::{ChoiceProvider, ResultRow, download, save_download};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
 
@@ -127,19 +126,8 @@ impl Downloads {
 
 fn download_row(row: &ResultRow, key: &str, token: &str) -> Result<String, String> {
     let (name, bytes) = match row.provider {
-        Provider::OpenSubtitles => download(key, row.file_id),
-        Provider::Assrt => crate::assrt_subtitles::download(token, row.file_id),
-        Provider::Shooter => {
-            let url = row
-                .download_url
-                .as_deref()
-                .ok_or("Shooter.cn result has no download link")?;
-            crate::shooter_subtitles::download(
-                row.file_id,
-                row.release.trim_start_matches('.'),
-                url,
-            )
-        }
+        ChoiceProvider::OpenSubtitles => download(key, row.file_id),
+        ChoiceProvider::Assrt => crate::assrt_subtitles::download(token, row.file_id),
     }?;
     save_download(&name, &bytes)?
         .into_os_string()
@@ -176,7 +164,7 @@ mod tests {
             media: Media::capture(&app, &playback).unwrap(),
             media_path: "episode.mkv".into(),
             languages: String::new(),
-            provider: Provider::OpenSubtitles,
+            provider: ChoiceProvider::OpenSubtitles,
         });
         let request = search.request().unwrap();
         let (sender, engine) = CommandSender::recording(4);

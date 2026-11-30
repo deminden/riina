@@ -1017,6 +1017,14 @@ when the media changes. Explicit rejections use the alert and the native
 diagnostic log. Rejected automatic matches stay in the diagnostic log.
 Selections go through the owning player's media-scoped command channel.
 
+Shooter.cn searches local content and downloads its matches in one background
+job. The provider parser retains the validated download address and format for
+each match. Repeating the action for the same media shares the pending job.
+Switching providers, replacing the media or closing the player retires its
+result. The UI queues successful files as one attachment for the requesting
+media. OpenSubtitles, Assrt.net and plugin result lists keep their chooser
+paths. [Pinned IINA provider flow](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OnlineSubtitle.swift#L145-L157)
+
 ### Plugin input
 
 Player realms register normalized keys and video-surface mouse events. Each
