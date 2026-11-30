@@ -458,6 +458,9 @@ can hide its controller while Music Mode keeps the title and timeline mounted.
 Pointer tracking covers the artwork and control strip and stops at the catalog.
 Keyboard focus can reveal compact actions independently. Linux projects the
 same live player menu through a compact button and F10.
+The compact metadata owns its scrolling timers. A player activation can replay
+finished text, using the same native focus event that retargets History and
+Inspector. Windows also routes activation from the framed video owner.
 
 The compact volume button keeps its place when the slider and level expand.
 The regular scroll dispatcher opens the inline readout only when an artwork

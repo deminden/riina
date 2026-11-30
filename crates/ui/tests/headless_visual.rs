@@ -12,7 +12,10 @@ use slint::{
 };
 use std::{cell::Cell, error::Error, path::PathBuf, rc::Rc, time::Duration};
 
-struct OffscreenPlatform;
+#[derive(Default)]
+struct OffscreenPlatform {
+    time: Rc<Cell<Duration>>,
+}
 
 impl Platform for OffscreenPlatform {
     fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
@@ -20,7 +23,7 @@ impl Platform for OffscreenPlatform {
     }
 
     fn duration_since_start(&self) -> Duration {
-        Duration::ZERO
+        self.time.get()
     }
 }
 
@@ -305,7 +308,7 @@ fn test_picture() -> Image {
 
 #[test]
 fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
-    slint::platform::set_platform(Box::new(OffscreenPlatform))?;
+    slint::platform::set_platform(Box::new(OffscreenPlatform::default()))?;
     let mut baselines = Baselines::windows()?;
     player_frames(&mut baselines)?;
     player_overlay_frames(&mut baselines)?;
@@ -313,6 +316,69 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
     settings_frames(&mut baselines)?;
     settings_overlay_frames(&mut baselines)?;
     baselines.finish();
+    Ok(())
+}
+
+#[test]
+fn music_metadata_finishes_a_pass_and_replays_on_activation() -> Result<(), Box<dyn Error>> {
+    let time = Rc::new(Cell::new(Duration::ZERO));
+    slint::platform::set_platform(Box::new(OffscreenPlatform { time: time.clone() }))?;
+    let player = player(PlaybackState::Paused, true, (0, 0), Layout::MusicResting)?;
+    player
+        .global::<riina_ui::PlayerPreferences>()
+        .set_disable_animations(false);
+    let music = player.global::<riina_ui::PlayerMusicModeState>();
+    music.set_music_mode_show_album_art(false);
+    music.set_music_title("A long recording title that must scroll beyond the player width".into());
+    music.set_music_artist("An overflowing artist name followed by the rest of the credits".into());
+    let window = player.window();
+    let width = 300;
+    window.set_size(PhysicalSize::new(width, 90));
+    slint::platform::update_timers_and_animations();
+
+    let rows = || -> Result<Vec<u8>, PlatformError> {
+        let snapshot = window.take_snapshot()?;
+        let stride = width as usize * 4;
+        Ok(snapshot.as_bytes()[14 * stride..52 * stride].to_vec())
+    };
+    let advance = |ticks| {
+        for _ in 0..ticks {
+            time.set(time.get() + Duration::from_millis(30));
+            slint::platform::update_timers_and_animations();
+        }
+    };
+    let start = rows()?;
+    advance(6);
+    assert_eq!(rows()?, start, "show the beginning before scrolling");
+    advance(30);
+    assert_ne!(
+        rows()?,
+        start,
+        "long metadata scrolls in the compact player"
+    );
+    window.dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(150.0, 30.0),
+    });
+    advance(8);
+    window.dispatch_event(WindowEvent::PointerExited);
+    advance(7);
+    assert_ne!(rows()?, start, "revealing metadata keeps its current pass");
+    advance(800);
+    assert_eq!(rows()?, start, "completion restores the beginning");
+    advance(30);
+    assert_eq!(rows()?, start, "a completed pass does not loop");
+
+    player.invoke_player_activated();
+    advance(6);
+    assert_eq!(rows()?, start, "activation preserves the initial pause");
+    advance(30);
+    assert_ne!(rows()?, start, "activation starts another pass");
+
+    player
+        .global::<riina_ui::PlayerAppearance>()
+        .set_system_reduce_motion(true);
+    advance(30);
+    assert_eq!(rows()?, start, "reduced motion returns to stationary text");
     Ok(())
 }
 

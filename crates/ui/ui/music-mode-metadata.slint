@@ -7,9 +7,11 @@ component ScrollingMusicLabel inherits Rectangle {
     in property <color> text-color;
     in property <length> font-size;
     in property <int> font-weight: 400;
-    in property <bool> reading;
+    in property <bool> controls-visible;
+    in property <bool> motion-enabled;
+    in property <int> activation-revision;
     private property <int> delay-ticks;
-    private property <bool> finished;
+    private property <bool> scroll-requested: true;
     private property <length> offset;
     private property <length> repeat-distance: first.preferred-width + root.font-size * 1.25;
     private property <bool> overflowing: first.preferred-width > root.width;
@@ -17,22 +19,29 @@ component ScrollingMusicLabel inherits Rectangle {
     clip: true;
     function reset() {
         root.delay-ticks = 0;
-        root.finished = false;
         root.offset = 0px;
     }
-    changed reading => { root.reset(); }
-    changed caption => { root.reset(); }
-    changed width => { root.reset(); }
+    function restart() {
+        root.reset();
+        root.scroll-requested = true;
+    }
+    changed caption => { root.restart(); }
+    changed width => { root.restart(); }
+    changed motion-enabled => { root.restart(); }
+    changed activation-revision => { root.scroll-requested = true; }
+    changed controls-visible => {
+        if !root.controls-visible { root.scroll-requested = true; }
+    }
 
-    // Read the beginning once, then make one pass at the MiniPlayer's pace.
+    // Repeat requests during an active pass leave its position alone.
     Timer {
         interval: 30ms;
-        running: root.reading && root.overflowing && !root.finished;
+        running: root.motion-enabled && root.overflowing && root.scroll-requested;
         triggered => {
             if root.delay-ticks < 7 { root.delay-ticks += 1; }
             else if root.offset + 1px >= root.repeat-distance {
-                root.offset = 0px;
-                root.finished = true;
+                root.scroll-requested = false;
+                root.reset();
             } else { root.offset += 1px; }
         }
     }
@@ -54,11 +63,12 @@ component ScrollingMusicLabel inherits Rectangle {
 export component MusicModeMetadata inherits Rectangle {
     in property <string> title;
     in property <bool> controls-visible;
+    in property <int> activation-revision;
     private property <string> artist: PlayerMusicModeState.music-artist;
     private property <string> album: PlayerMusicModeState.music-album;
     private property <string> subtitle: artist == "" ? album : album == "" ? artist : artist + " - " + album;
-    private property <bool> reading: !root.controls-visible
-        && !PlayerAppearance.animations-disabled && !PlayerAppearance.system-reduce-motion;
+    private property <bool> motion-enabled: !PlayerAppearance.animations-disabled
+        && !PlayerAppearance.system-reduce-motion;
 
     opacity: root.controls-visible ? 0 : 1;
     animate opacity { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-content-fade-duration; }
@@ -69,13 +79,17 @@ export component MusicModeMetadata inherits Rectangle {
         text-color: Theme.music-mode-title-text(PlayerAppearance.dark-theme);
         font-size: 13px;
         font-weight: 700;
-        reading: root.reading;
+        controls-visible: root.controls-visible;
+        motion-enabled: root.motion-enabled;
+        activation-revision: root.activation-revision;
     }
     if root.subtitle != "" : ScrollingMusicLabel {
         x: 24px; y: 36px; width: max(0px, parent.width - 48px); height: 16px;
         caption: root.subtitle;
         text-color: Theme.music-mode-metadata-text(PlayerAppearance.dark-theme);
         font-size: 11px;
-        reading: root.reading;
+        controls-visible: root.controls-visible;
+        motion-enabled: root.motion-enabled;
+        activation-revision: root.activation-revision;
     }
 }

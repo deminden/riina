@@ -249,6 +249,12 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback window-mode-confirmed(PlayerWindowMode, bool);
     callback history-player-activated();
     callback inspector-player-activated();
+    private property <int> music-mode-activation-revision;
+    public function player-activated() {
+        root.history-player-activated();
+        root.inspector-player-activated();
+        if root.music-mode { root.music-mode-activation-revision += 1; }
+    }
     in-out property <bool> player-manager-ready: false;
     callback open-player-requested([string], string, float, bool);
     callback music-mode-changed();
@@ -708,6 +714,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             paused: root.paused;
             title: PlayerMusicModeState.music-title == ""
                 ? root.media-title : PlayerMusicModeState.music-title;
+            activation-revision: root.music-mode-activation-revision;
             preview-anchor-changed(anchor) => { root.track-timeline-preview(anchor); }
             volume-limit: root.volume-limit;
             sampled-video: PlayerRenderedVideo.video-blurred-frame;

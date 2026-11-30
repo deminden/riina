@@ -8741,3 +8741,27 @@ Each player loaded Episode 2, Episode 10 and Third in that order, starting
 paused. A separate Linux launch opened an M3U8 through a `file:/` URL and
 played its two entries in playlist order. All test players closed normally.
 Native macOS playback remains unverified for this batch.
+
+### Music Mode metadata scrolling and focus (2026-11-30)
+
+Pinned IINA starts a pass for overflowing metadata when titles update, the
+compact window becomes main or the transport fades away. A pass returns to
+the beginning and stays there until requested again. Riina now preserves an
+in-progress pass behind transport and routes activation through the normal
+player focus callback, including the framed Windows owner.
+
+The Windows workspace and standalone software-rendered UI suites passed.
+The time-controlled Music Mode test checks the opening pause, scrolling,
+transport reveal, completion, a second pass on activation and stationary
+text with reduced motion. The established player and Settings baselines
+also passed. All 91 native null-output tests passed with the existing
+Windows libmpv.
+
+The locked Linux x64 debug application built and ran in an isolated X11
+session with libmpv 2.5.0. The 300-point compact window began a pass for a
+long audio title, returned to stationary text, stayed still after focus
+moved to another window and scrolled again after focus returned. The
+same audio remained paused throughout and the player closed normally.
+Apple Silicon application and test targets passed strict cross-Clippy.
+Interactive Windows and macOS focus checks and matched IINA pixels
+remain unverified for this change.

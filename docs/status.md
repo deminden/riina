@@ -142,7 +142,10 @@ Implementation does not imply every state or platform is verified.
   artwork choices save to the profile. Dragging changes the current player.
 - **Music Mode controls:** the title and timeline remain visible when the
   player is idle, including with the catalog open. Hovering over artwork or
-  controls reveals transport. Keyboard focus reveals the focused group of
+  controls reveals transport. Long metadata scrolls once per request. A pass
+  continues behind transport, and returning focus to the player can start a
+  fresh pass. Reduced motion keeps the text stationary.
+  Keyboard focus reveals the focused group of
   actions. Volume expands from the same button with a slider and numeric
   readout. Scrolling the artwork shows that readout when the gesture changes
   volume. Touchpad volume feedback follows the gesture even when the first
