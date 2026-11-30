@@ -5344,6 +5344,7 @@ dependencies = [
 name = "riina-core"
 version = "0.5.1"
 dependencies = [
+ "icu_normalizer",
  "proptest",
  "regex",
  "riina-test-support",

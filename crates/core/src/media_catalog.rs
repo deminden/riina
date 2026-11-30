@@ -1,7 +1,7 @@
 //! Owned track, chapter and playlist observations from the playback engine.
 use crate::track_labels;
 use serde::{Deserialize, Serialize};
-use std::borrow::Cow;
+use std::{borrow::Cow, path::Path};
 
 /// Playlist identity captured before an operation that completes asynchronously.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -139,4 +139,18 @@ pub struct PlaylistEntry {
     pub current: bool,
     #[serde(default)]
     pub playing: bool,
+}
+
+impl PlaylistEntry {
+    pub fn display_name(&self) -> &str {
+        self.title.as_deref().unwrap_or_else(|| {
+            if self.filename.contains("://") {
+                return &self.filename;
+            }
+            Path::new(&self.filename)
+                .file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or(&self.filename)
+        })
+    }
 }

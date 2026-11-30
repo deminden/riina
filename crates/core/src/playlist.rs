@@ -1,5 +1,6 @@
 //! Deterministic playlist ordering for the sidebar sorting actions.
-use std::{collections::HashSet, path::Path};
+use icu_normalizer::ComposingNormalizerBorrowed;
+use std::collections::HashSet;
 
 use crate::PlaylistEntry;
 mod file_reference;
@@ -120,33 +121,28 @@ impl PlaylistSort {
 }
 
 pub fn sorted_ids(entries: &[PlaylistEntry], sort: PlaylistSort) -> Vec<i64> {
-    let mut ordered = entries.iter().collect::<Vec<_>>();
-    ordered.sort_by(|left, right| {
-        let ordering = if sort.by_path() {
-            left.filename.cmp(&right.filename)
-        } else {
-            display_name(left).cmp(&display_name(right))
-        };
+    // Swift compares strings in canonical Unicode order. Normalize only the
+    // sort key so mpv still receives the observed filename and entry identity.
+    let normalizer = ComposingNormalizerBorrowed::new_nfc();
+    let mut ordered = entries
+        .iter()
+        .map(|entry| {
+            let key = if sort.by_path() {
+                &entry.filename
+            } else {
+                entry.display_name()
+            };
+            (normalizer.normalize(key), entry.id)
+        })
+        .collect::<Vec<_>>();
+    ordered.sort_by(|(left, _), (right, _)| {
         if sort.descending() {
-            ordering.reverse()
+            right.cmp(left)
         } else {
-            ordering
+            left.cmp(right)
         }
     });
-    ordered.into_iter().map(|entry| entry.id).collect()
-}
-
-fn display_name(entry: &PlaylistEntry) -> String {
-    if let Some(title) = entry.title.as_deref() {
-        return title.to_owned();
-    }
-    if entry.filename.contains("://") {
-        return entry.filename.clone();
-    }
-    Path::new(&entry.filename).file_name().map_or_else(
-        || entry.filename.clone(),
-        |name| name.to_string_lossy().into_owned(),
-    )
+    ordered.into_iter().map(|(_, id)| id).collect()
 }
 
 #[cfg(test)]
@@ -219,6 +215,31 @@ mod tests {
             sorted_ids(&entries(), PlaylistSort::PathDescending),
             [3, 1, 2, 4]
         );
+    }
+
+    #[test]
+    fn filename_and_path_sorts_keep_equivalent_unicode_keys_together() {
+        let titles = [
+            entry(1, "videos/a.mkv", Some("Cafe\u{301}")),
+            entry(2, "videos/Cafeteria.mkv", None),
+            entry(3, "videos/b.mkv", Some("Café")),
+        ];
+        assert_eq!(
+            sorted_ids(&titles, PlaylistSort::FilenameAscending),
+            [2, 1, 3]
+        );
+        assert_eq!(
+            sorted_ids(&titles, PlaylistSort::FilenameDescending),
+            [1, 3, 2]
+        );
+
+        let paths = [
+            entry(1, "Cafe\u{301}/clip.mkv", None),
+            entry(2, "Cafeteria/clip.mkv", None),
+            entry(3, "Café/clip.mkv", None),
+        ];
+        assert_eq!(sorted_ids(&paths, PlaylistSort::PathAscending), [2, 1, 3]);
+        assert_eq!(sorted_ids(&paths, PlaylistSort::PathDescending), [1, 3, 2]);
     }
 
     #[test]

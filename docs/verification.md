@@ -7969,3 +7969,20 @@ the existing History window when files disappeared and returned. The AT-SPI
 tree exposed the saved progress only after the file returned. Return rechecked
 the file and reused the same player while the row still showed it as missing.
 The application exited normally. Native macOS interaction remains open.
+
+### Playlist Unicode sort order (2026-11-30)
+
+IINA compares the observed title or filename for filename sorts and the full
+reference for path sorts. Riina follows Swift's canonical Unicode comparison
+for both. [Swift 6.2 string comparison](https://github.com/swiftlang/swift/blob/swift-6.2-RELEASE/stdlib/public/core/StringComparison.swift)
+
+Entries with equal comparison keys retain their prior order in either
+direction. The playlist and the sorter share the same title and filename
+fallback.
+
+All 23 focused Windows core tests, 14 Windows native playlist tests and strict
+Windows workspace Clippy passed. The new null-output regression also passed
+against the existing Linux libmpv.
+It checks descending filename order and ascending path order for composed and
+decomposed spellings. The engine retained both original filenames, the current
+entry ID, the playback generation and the paused state.

@@ -156,6 +156,8 @@ Implementation does not imply every state or platform is verified.
 - **Playlist editing:** the sidebar and Music Mode share the playlist
   controls. Add opens the file and URL choices, with a separate folder choice
   on Windows and Linux. Sort opens the four filename and path orders.
+  Both sort fields compare canonically equivalent Unicode spellings together
+  while retaining each row's recorded path and position among equal keys.
   The row menu shows the selected filename or item count and groups the
   available commands under headings. Sort and row menus localize built-in
   labels in English, Russian and Arabic. The same languages cover playlist

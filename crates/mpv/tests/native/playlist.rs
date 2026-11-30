@@ -58,6 +58,55 @@ fn confirmed_playlist_insertion_selects_the_new_native_entry() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; verifies playlist sorting and current entry identity"]
+fn playlist_sort_compares_unicode_keys_without_changing_native_filenames() {
+    use riina_core::playlist::PlaylistSort;
+
+    let root = fixture_root();
+    let directory = riina_test_support::TempDir::new("native-playlist-unicode-sort").unwrap();
+    let fixture = root.join("tests/fixtures/moving-square.avi");
+    let path = |name| directory.path().join(name);
+    let current = path("Cafeteria.avi");
+    std::fs::copy(fixture, &current).unwrap();
+    let paths = [current, path("Cafe\u{301}.avi"), path("Café.avi")]
+        .map(|path| path.into_os_string().into_string().unwrap());
+    let harness = Harness::start(&root).unwrap();
+    harness.send(Command::SetPauseWhenOpen(true)).unwrap();
+    harness.send(Command::OpenPlaylist(paths.to_vec())).unwrap();
+    let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 3);
+    let entries = opened.playlist.as_ref();
+    let ids = |state: &Playback| {
+        state
+            .playlist
+            .iter()
+            .map(|entry| entry.id)
+            .collect::<Vec<_>>()
+    };
+    let active = entries[0].id;
+    let first_order = ids(&opened);
+    let reverse_order = [entries[1].id, entries[2].id, active];
+
+    harness
+        .send(Command::SortPlaylist(PlaylistSort::FilenameDescending))
+        .unwrap();
+    let descending = harness.wait(|state| ids(state) == reverse_order);
+    assert_eq!(descending.active_playlist_entry, Some(active));
+    assert_eq!(descending.generation, opened.generation);
+    assert!(descending.paused);
+    assert_eq!(descending.playlist[0].filename, paths[1]);
+    assert_eq!(descending.playlist[1].filename, paths[2]);
+
+    harness
+        .send(Command::SortPlaylist(PlaylistSort::PathAscending))
+        .unwrap();
+    let ascending = harness.wait(|state| ids(state) == first_order);
+    assert_eq!(ascending.active_playlist_entry, Some(active));
+    assert_eq!(ascending.generation, opened.generation);
+    assert!(ascending.paused);
+    assert_eq!(ascending.error(), None);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies media-scoped chapter actions"]
 fn chapter_actions_resume_and_only_menu_selection_confirms() {
     let root = fixture_root();

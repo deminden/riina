@@ -9,7 +9,7 @@ use riina_ui::{PlayerMenuActions, PlaylistDurationLabels, PlaylistInteraction};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::{
     collections::{HashMap, HashSet},
-    path::{Path, PathBuf},
+    path::Path,
     rc::Rc,
     sync::Arc,
     time::Duration,
@@ -56,16 +56,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
         .iter()
         .map(|entry| {
             let token = SharedString::from(entry.id.to_string());
-            let file_label = entry.title.clone().unwrap_or_else(|| {
-                if entry.filename.contains("://") {
-                    entry.filename.clone()
-                } else {
-                    PathBuf::from(&entry.filename).file_name().map_or_else(
-                        || entry.filename.clone(),
-                        |name| name.to_string_lossy().into_owned(),
-                    )
-                }
-            });
+            let file_label = entry.display_name();
             let tags = tags.get(entry.filename.as_str());
             let duration = observed_duration.filter(|_| entry.playing).or_else(|| {
                 durations::Source::from_filename(&entry.filename)
@@ -79,7 +70,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
                 .series
                 .as_ref()
                 .filter(|_| tags.is_none())
-                .and_then(|series| series.split_title(&entry.filename, &file_label))
+                .and_then(|series| series.split_title(&entry.filename, file_label))
                 .unwrap_or_default();
             let series_expanded = !prefix.is_empty()
                 && expanded
@@ -94,7 +85,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
                 series_prefix: prefix.into(),
                 episode_label: episode.into(),
                 label: tags
-                    .map_or(file_label, |metadata| metadata.title.clone())
+                    .map_or(file_label, |metadata| metadata.title.as_str())
                     .into(),
                 detail: tags
                     .map_or_else(String::new, |metadata| metadata.artist.clone())
