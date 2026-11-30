@@ -8668,3 +8668,24 @@ archive. Choosing Play from blank outline space loaded the original two
 selected clips in outline order. The player closed normally.
 
 The native macOS menu interaction remains unverified.
+
+### Quick Settings shortcuts while editing a number (2026-11-30)
+
+The Windows workspace checks and all 91 native tests passed with the
+existing libmpv. The widget regression held a speed draft while F10 reached
+the player on release and Ctrl+Alt+8 invoked a configured shortcut.
+Ctrl+A still selected the draft, a synthetic AltGr event inserted text,
+and Escape restored the observed value. The check runs in the existing
+widget suite. Apple Silicon application and test targets passed strict
+cross-Clippy.
+
+On an isolated Windows desktop, F10 opened the native menu from the speed
+field. Dismissing the menu kept the 2.25 draft while playback remained
+paused at 1×. Escape in the field restored the observed value. The player
+closed normally.
+
+An isolated Linux X11 run used Ctrl+Alt+8 from a custom key profile to
+change mpv volume to 47 while focus stayed in the speed field. The
+uncommitted 2.25 draft and the paused clip stayed in place. Escape
+restored the observed value, and the process closed normally. Native
+macOS input and physical AltGr keyboard layouts remain unverified.

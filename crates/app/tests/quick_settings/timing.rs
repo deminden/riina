@@ -274,6 +274,71 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs() {
 }
 
 #[test]
+fn numeric_editors_pass_the_menu_key_and_unused_control_alt_chords() {
+    let app = player(6);
+    app.set_native_video(true);
+    let actions = Rc::new(RefCell::new(Vec::new()));
+    let controls = app.global::<PlayerControlActions>();
+    let observed = actions.clone();
+    controls.on_open_application_menu(move || observed.borrow_mut().push("menu"));
+    let observed = actions.clone();
+    controls.on_dispatch_key_binding(move |text, control, alt, shift, meta, repeat| {
+        if text == "8" && control && alt && !shift && !meta && !repeat {
+            observed.borrow_mut().push("profile");
+            return true;
+        }
+        false
+    });
+
+    let input = field(&app, "Custom playback speed");
+    focus(&app, &input);
+    input.set_accessible_value("2.25");
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::F10.into(),
+    });
+    assert!(actions.borrow().is_empty());
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::F10.into(),
+    });
+    assert_eq!(actions.take(), ["menu"]);
+
+    for modifier in [Key::Control, Key::Alt] {
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: modifier.into(),
+        });
+    }
+    key(&app, "8");
+    for modifier in [Key::Alt, Key::Control] {
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: modifier.into(),
+        });
+    }
+    assert_eq!(actions.take(), ["profile"]);
+    assert_eq!(input.accessible_value().as_deref(), Some("2.25"));
+
+    // Ctrl+A still selects the editor's draft. A separate AltGr key can
+    // enter text without executing the Ctrl+Alt profile binding.
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Control.into(),
+    });
+    key(&app, "a");
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Control.into(),
+    });
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::AltGr.into(),
+    });
+    key(&app, "8");
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::AltGr.into(),
+    });
+    assert!(actions.borrow().is_empty());
+    assert_eq!(input.accessible_value().as_deref(), Some("8"));
+    key(&app, Key::Escape);
+    assert_eq!(input.accessible_value().as_deref(), Some("1"));
+}
+
+#[test]
 fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
     let app = player(6);
     let timeline = app.global::<PlaybackTimelineState>();

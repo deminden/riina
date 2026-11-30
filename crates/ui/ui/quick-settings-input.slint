@@ -34,10 +34,10 @@ export component QuickSettingsInput inherits Rectangle {
         root.dirty = false;
         input.text = root.observed-value;
     }
-    pure function command-shortcut(event: KeyEvent) -> bool {
-        // Preserve Alt/AltGr text entry. The text widget handles its own
-        // shortcuts before a remaining Control or Command chord can bubble.
-        return event.modifiers.meta || (event.modifiers.control && !event.modifiers.alt);
+    pure function player-shortcut(event: KeyEvent) -> bool {
+        // Slint resolves AltGr text input before the editor and this focus scope.
+        // Only chords the editor has declined reach the player's shortcut handler.
+        return event.text == Key.F10 || event.modifiers.meta || event.modifiers.control;
     }
     // Playback observations must not overwrite an unfinished edit. Cancelling
     // restores the latest observation; switching subtitle lanes discards it.
@@ -51,10 +51,10 @@ export component QuickSettingsInput inherits Rectangle {
         // Plain input stays in the editor even if the text widget declines it.
         focus-on-tab-navigation: false;
         key-pressed(event) => {
-            return event.text == Key.Tab || event.text == Key.Backtab || root.command-shortcut(event) ? reject : accept;
+            return event.text == Key.Tab || event.text == Key.Backtab || root.player-shortcut(event) ? reject : accept;
         }
         key-released(event) => {
-            return event.text == Key.Alt || event.text == Key.AltGr || root.command-shortcut(event) ? reject : accept;
+            return event.text == Key.Alt || event.text == Key.AltGr || root.player-shortcut(event) ? reject : accept;
         }
         input := TextInput {
             x: root.horizontal-inset; width: parent.width - 2 * root.horizontal-inset; height: parent.height;

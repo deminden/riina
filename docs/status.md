@@ -382,8 +382,9 @@ Implementation does not imply every state or platform is verified.
 - **Subtitle color controls** use the shared AppKit panel on macOS in both
   Quick Settings and Settings. The portable popup opens with keyboard
   focus on its first channel and keeps changes applied before dismissal.
-  Numeric sidebar edits retain their draft when a Control or Command
-  shortcut reaches the player.
+  Numeric sidebar edits keep text entry and editing shortcuts in the field.
+  F10 and unused Control or Command chords can reach the player while a
+  draft is open.
 - **Subtitle chooser menus:** the Subtitles panel's Load Subtitle split
   button lists nearby files, including unmatched files from configured
   search paths. The controller's optional subtitle button also lists loaded
