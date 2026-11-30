@@ -24,6 +24,24 @@ fn unknown_time_is_not_zero() {
 }
 
 #[test]
+fn elapsed_timeline_reaches_known_duration_when_mpv_retains_the_last_frame() {
+    let mut state = Playback {
+        phase: Phase::Paused,
+        position: Some(4.958),
+        duration: Some(5.0),
+        ..Playback::default()
+    };
+    assert_eq!(state.timeline_position(), Some(4.958));
+    state.phase = Phase::Ended;
+    assert_eq!(state.timeline_position(), Some(5.0));
+    assert_eq!(state.position, Some(4.958));
+    state.duration = None;
+    assert_eq!(state.timeline_position(), Some(4.958));
+    state.position = None;
+    assert_eq!(state.timeline_position(), None);
+}
+
+#[test]
 fn subtitle_style_eligibility_combines_both_selected_lanes() {
     for (tracks, text_controls, ass_warning) in [
         ("[]", true, false),

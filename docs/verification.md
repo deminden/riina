@@ -9167,3 +9167,28 @@ the priority match and kept a subsequent manual selection when another track
 was added. A launch with primary None still attached both files. Choosing
 the preferred file in the secondary lane produced its decoded text while
 primary None and pause were preserved. Both players closed normally.
+
+### Timeline end-of-file and compact clock spacing (2026-11-30)
+
+IINA v1.5.0 uses the known duration for the elapsed position at end of file
+and constrains both Music Mode clocks to equal widths. Riina now uses one
+timeline position for the playhead, elapsed readout and Jump To draft.
+The test suite covers a retained final frame, an unknown duration, and
+hours and millisecond labels on opposite sides of the compact timeline.
+
+The Windows workspace gate and all 92 native playback tests passed with the
+existing libmpv. A private Windows desktop used UI Automation to measure
+equal clock bounds and a centered seek slider with millisecond precision.
+When the engine reported `time-pos` at 4.960378 seconds for a five-second
+fixture, the Music Mode playhead and elapsed label reached 5.000 seconds.
+Returning to the main player kept the retained file, and the test player
+closed normally. A private desktop window capture returned black and was
+discarded as visual evidence. Apple Silicon strict cross-Clippy passed.
+
+The locked Linux build played the REF-22 sample GIF on native Wayland and
+captured the 300 × 259 Music Mode client. The seek track sat 72.5 points
+below the artwork, compared with 72.75 points at the inferred reference
+scale. At EOF the elapsed label and end clock showed `00:10`, and the
+playhead reached the right edge while the decoder reported 9.75 seconds.
+The player closed normally. The reference image shows a different end
+clock value and differs in materials, typography and corners.

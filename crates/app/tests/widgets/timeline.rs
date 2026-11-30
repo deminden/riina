@@ -1,6 +1,29 @@
 use super::*;
 
 #[test]
+fn music_mode_clocks_keep_equal_space_for_longer_time_labels() {
+    let app = player(0);
+    app.window().set_size(LogicalSize::new(300.0, 259.0));
+    app.global::<PlayerMusicModeState>().set_music_mode(true);
+    app.global::<PlayerPreferences>()
+        .set_control_show_remaining_time(true);
+    let timeline = app.global::<PlaybackTimelineState>();
+    timeline.set_seekable(true);
+    timeline.set_duration(7_200.0);
+    for (elapsed, remaining) in [("00:25.123", "-1:59:34.877"), ("1:55:12.432", "-04:47.568")] {
+        timeline.set_position_label(elapsed.into());
+        timeline.set_duration_label(remaining.into());
+        flush();
+        let played = field(&app, &format!("Elapsed time: {elapsed}"));
+        let remaining = field(&app, &format!("Remaining time: {remaining}"));
+        assert!((played.size().width - remaining.size().width).abs() < 0.1);
+        let slider = field(&app, "Playback position");
+        let center = slider.absolute_position().x + slider.size().width / 2.0;
+        assert!((center - 150.0).abs() < 0.1);
+    }
+}
+
+#[test]
 fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
     let app = player(0);
     let timeline = app.global::<PlaybackTimelineState>();

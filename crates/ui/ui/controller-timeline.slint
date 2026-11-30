@@ -30,6 +30,8 @@ export component ControllerTimeline inherits HorizontalLayout {
         adaptive-thumbnail: root.adaptive-thumbnail,
     };
     private property <length> clock-width: music-mode ? 32px : small ? 34px : 46px;
+    private property <length> clock-minimum: root.music-mode
+        ? max(root.clock-width, max(elapsed.caption-width, ending.caption-width)) : root.clock-width;
     private property <length> clock-font-size: small ? 10px : 11px;
     private property <bool> control-bar-dragging: PlayerControlsState.control-bar-dragging;
     changed control-bar-dragging => {
@@ -40,9 +42,9 @@ export component ControllerTimeline inherits HorizontalLayout {
     padding-right: root.inline-inset;
     spacing: root.item-gap;
     vertical-stretch: 0;
-    ControllerTimeLabel {
+    elapsed := ControllerTimeLabel {
         visible: root.show-clocks;
-        minimum-clock-width: root.clock-width;
+        minimum-clock-width: root.clock-minimum;
         horizontal-alignment: root.music-mode ? right : center;
         caption: PlaybackTimelineState.position-label;
         font-size: root.clock-font-size;
@@ -88,10 +90,10 @@ export component ControllerTimeline inherits HorizontalLayout {
         preview-requested(value) => { PlayerControlActions.timeline-hovered(value); }
         preview-dismissed => { PlayerControlActions.timeline-hovered(-1); }
     }
-    ControllerTimeLabel {
+    ending := ControllerTimeLabel {
         visible: root.show-clocks;
         end-label: true;
-        minimum-clock-width: root.clock-width;
+        minimum-clock-width: root.clock-minimum;
         horizontal-alignment: root.music-mode ? left : center;
         caption: PlaybackTimelineState.duration-label;
         font-size: root.clock-font-size;

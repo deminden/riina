@@ -454,7 +454,7 @@ fn refresh_key_binding_form(player: &PlayerPreferences, settings: &KeyBindings) 
 pub(super) fn update_labels(app: &PlayerWindow, state: &Playback) {
     let options = osc_preferences::player_controller_options(app);
     let timeline = app.global::<PlaybackTimelineState>();
-    timeline.set_position_label(options.elapsed_label(state.position).into());
+    timeline.set_position_label(options.elapsed_label(state.timeline_position()).into());
     timeline.set_duration_label(options.end_label(state).into());
 }
 

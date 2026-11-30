@@ -9,9 +9,10 @@ export component ControllerTimeLabel inherits FocusScope {
     in property <length> minimum-clock-width;
     in property <length> font-size;
     in property <TextHorizontalAlignment> horizontal-alignment: center;
+    out property <length> caption-width: label.preferred-width;
 
     min-width: minimum-clock-width;
-    preferred-width: max(minimum-clock-width, label.preferred-width);
+    preferred-width: max(minimum-clock-width, caption-width);
     horizontal-stretch: 0;
     accessible-role: button;
     accessible-label: !end-label ? @tr("Elapsed time: {}", caption)

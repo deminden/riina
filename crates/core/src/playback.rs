@@ -524,6 +524,20 @@ impl Playback {
                 .duration
                 .is_some_and(|duration| duration.is_finite() && duration > 0.0)
     }
+
+    pub fn timeline_position(&self) -> Option<f64> {
+        let duration = self
+            .duration
+            .filter(|time| time.is_finite() && *time >= 0.0);
+        if self.phase == Phase::Ended && duration.is_some() {
+            // mpv leaves time-pos at the start of the last displayed frame.
+            return duration;
+        }
+        self.position
+            .filter(|time| time.is_finite())
+            .map(|time| time.clamp(0.0, duration.unwrap_or(f64::MAX)))
+    }
+
     pub fn confirmed_stop(&self, request: u32) -> bool {
         self.stopped_by == Some(request)
             && self.idle_active

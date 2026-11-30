@@ -3,7 +3,7 @@ use crate::{
     NativeVideoHost, PlayerWindow,
     ui_dialogs::{self, Purpose, TrackFile},
 };
-use riina_core::{Command, Phase, Playback, TrackKind, osc_preferences::TimePrecision, sync::lock};
+use riina_core::{Command, Playback, TrackKind, osc_preferences::TimePrecision, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerDialogState, PlayerMenuActions, TrackAttachmentError};
 use slint::ComponentHandle;
@@ -99,19 +99,11 @@ fn media_is_active(state: &Playback) -> bool {
 }
 
 fn jump_draft(state: &Playback) -> String {
-    let duration = state
-        .duration
-        .filter(|time| time.is_finite() && *time >= 0.0);
-    let position = if state.phase == Phase::Ended {
-        duration.or(state.position)
-    } else {
-        state.position
-    };
-    let Some(position) = position.filter(|time| time.is_finite()) else {
-        return String::new();
-    };
-    let position = position.clamp(0.0, duration.unwrap_or(f64::MAX));
-    TimePrecision::Milliseconds.elapsed_label(Some(position))
+    state
+        .timeline_position()
+        .map_or_else(String::new, |position| {
+            TimePrecision::Milliseconds.elapsed_label(Some(position))
+        })
 }
 
 pub(super) fn update_track_attachment_error(
