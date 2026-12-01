@@ -765,8 +765,9 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   frame and finish a complete preview cache.
 - **Live Text:** paused video can be analyzed locally using Windows OCR,
   macOS Vision, or the installed Tesseract 5 runtime on Linux. The overlay
-  clears when playback or presentation changes. It supports text selection
-  in the Linux and macOS player, and one-click region copying on Windows.
+  clears when playback or presentation changes. Recognized text supports
+  selecting and copying a word, phrase, or line on all three platforms.
+  An active text selection keeps the playback controls out of the way.
 
 - The remaining video contrast loss came from the native controls window's DWM
   frame tint. Full frame extension now leaves the underlying video unchanged;

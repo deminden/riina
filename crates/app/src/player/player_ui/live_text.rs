@@ -32,9 +32,6 @@ pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services:
     app.global::<riina_ui::PlayerRenderedVideo>()
         .set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
     app.set_live_text_available(false);
-    if text_recognition::SELECTABLE {
-        app.set_live_text_selectable(true);
-    }
     if use_system_services && text_recognition::SUPPORTED {
         let weak = app.as_weak();
         let probe = text_recognition::check_availability(move |available| {
@@ -53,14 +50,6 @@ pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services:
 }
 
 pub(super) fn install_actions(app: &PlayerWindow, prefs_path: &Path) {
-    let clipboard_parent = app.as_weak();
-    app.on_copy_live_text(move |text| {
-        if let Err(error) = crate::platform::clipboard::copy_text(text.as_str())
-            && let Some(app) = clipboard_parent.upgrade()
-        {
-            crate::diagnostics::report(&app, format!("Could not copy recognized text: {error}"));
-        }
-    });
     let live_text_parent = app.as_weak();
     let live_text_path = prefs_path.to_owned();
     app.global::<PlayerMenuActions>()
@@ -133,6 +122,88 @@ mod tests {
             recording.commands.try_recv(),
             Err(std::sync::mpsc::TryRecvError::Empty)
         );
+        Ok(())
+    }
+
+    #[test]
+    fn copying_a_selected_word_hides_the_controller_until_the_selection_clears()
+    -> Result<(), slint::PlatformError> {
+        use i_slint_backend_testing::ElementHandle;
+        use slint::{
+            PhysicalSize, SharedString,
+            platform::{Clipboard, Key, PointerEventButton, WindowEvent},
+            private_unstable_api::re_exports::WindowInner,
+        };
+
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        let view = app.window();
+        view.set_size(PhysicalSize::new(900, 600));
+        app.set_loaded(true);
+        app.set_paused(true);
+        app.set_live_text_enabled(true);
+        app.set_live_text_available(true);
+        app.set_live_text_frame_paused(true);
+        let rendering = app.global::<riina_ui::PlayerRenderedVideo>();
+        rendering.set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(vec![
+            riina_ui::LiveTextRegion {
+                text: "Riina media playback".into(),
+                x: 0.2,
+                y: 0.3,
+                width: 0.6,
+                height: 0.08,
+            },
+        ])));
+        app.show()?;
+        let update = || i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        let controller_exists = || {
+            ElementHandle::find_by_element_id(&app, "PlayerWindow::osc-bar")
+                .next()
+                .is_some()
+        };
+        let press = |text: SharedString| {
+            view.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            view.dispatch_event(WindowEvent::KeyReleased { text });
+        };
+        let hold = |key: Key, action: &dyn Fn()| {
+            view.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+            action();
+            view.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+            update();
+        };
+        update();
+        assert!(controller_exists());
+        ElementHandle::find_by_accessible_label(&app, "Riina media playback")
+            .next()
+            .expect("recognized line")
+            .mock_single_click(PointerEventButton::Left);
+        press(Key::Home.into());
+        hold(Key::Shift, &|| {
+            for _ in 0..5 {
+                press(Key::RightArrow.into());
+            }
+        });
+        assert!(!controller_exists());
+        hold(
+            if cfg!(target_os = "macos") {
+                Key::Meta
+            } else {
+                Key::Control
+            },
+            &|| press("c".into()),
+        );
+        let context = WindowInner::from_pub(view).context();
+        assert_eq!(
+            context
+                .platform()
+                .clipboard_text(Clipboard::DefaultClipboard)
+                .as_deref(),
+            Some("Riina")
+        );
+        rendering.set_live_text_regions(slint::ModelRc::default());
+        update();
+        assert!(controller_exists());
+        app.hide()?;
         Ok(())
     }
 

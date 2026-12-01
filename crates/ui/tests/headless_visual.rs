@@ -631,7 +631,6 @@ fn player_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>
             window.set_live_text_enabled(true);
             window.set_live_text_available(true);
             window.set_live_text_frame_paused(true);
-            window.set_live_text_selectable(true);
             window
                 .global::<riina_ui::PlayerRenderedVideo>()
                 .set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(vec![

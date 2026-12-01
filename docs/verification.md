@@ -10766,3 +10766,37 @@ desktop capture. macOS runtime coverage remains open.
 
 - Linux application SHA-256 `a6484eabc88d8ec3fe5bae79e8adf88c6749ee15be4d8b318eb1a850cfe14247`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Selectable Live Text on Windows (2026-12-01)
+
+The pinned IINA player hides its controls during active Live Text
+selection. Riina uses the same read-only text controls across its three
+platforms. The selection owns keyboard focus, hides the playback controller
+and title row, and supports Copy and Select All in its context menu.
+Replacing the analyzed frame clears the selection.
+[Pinned IINA Live Text](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/LiveTextSupport.swift#L77-L91)
+
+The headless application regression selected the first five characters of a
+recognized line, copied them through the clipboard, and verified that clearing
+the overlay brought back the playback controller. The software-rendered
+Live Text baseline and Windows workspace gate passed. Apple Silicon strict
+Clippy passed.
+
+On a private Windows desktop, UI Automation selected and read just the
+word `Riina` and a pointer drag selected part of the same line. A paused
+seek replaced the old recognized line with the new one. The player exited
+normally. The native context menu opened during a separate probe. Selecting
+a command from it remains unverified on that desktop.
+
+- Windows application SHA-256 `3756d89a6c5f78ab6a8df995ff66b757178b38fbfb8dc24ebe4ff9294398a03b`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+A locked Linux application build passed. On isolated X11, the accessibility
+tree located both recognized lines. Keyboard Copy returned the full line and
+the selected first word before and after the paused seek. Selection started
+from an exposed part of the recognized text when the floating controller
+overlapped the line. The player resumed and exited normally. Native macOS
+interaction and matched appearance remain open.
+
+- Linux application SHA-256 `4c61067dedaf19f0eb3e8771fff8c6ef412a5f8ad94ad6a19ef6fc545d645b15`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

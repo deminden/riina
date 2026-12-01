@@ -235,14 +235,12 @@ export component PlayerWindow inherits PlayerMenuWindow {
     changed live-text-enabled => { PlayerMenuActions.video-menu-changed(); root.toolbar-settings-changed(); }
     in-out property <bool> live-text-available: false;
     changed live-text-available => { PlayerMenuActions.video-menu-changed(); root.toolbar-settings-changed(); }
-    in property <bool> live-text-selectable: false;
     in property <bool> live-text-frame-paused: false;
     out property <bool> observe-live-text: live-text-enabled && live-text-available && loaded
         && live-text-frame-paused && !crop-editing && !music-mode && !picture-in-picture-active;
     callback live-text-frame-changed();
     callback live-text-observation-changed(bool);
     changed observe-live-text => { root.live-text-observation-changed(root.observe-live-text); }
-    callback copy-live-text(string);
     private property <bool> music-mode: PlayerMusicModeState.music-mode;
     private property <bool> compact-frame-active;
     private property <bool> media-resize-pending;
@@ -511,7 +509,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         open-compact-menu => { root.open-player-menu(-1, 28, 24); }
         width: root.width;
         height: root.menu-content-height;
-        VideoSurface {
+        video-surface := VideoSurface {
             width: parent.width; height: parent.height;
             native-video: root.native-video;
             video-inset-leading: viewport.video-inset-leading;
@@ -523,13 +521,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
             video-width: root.video-width;
             video-height: root.video-height;
             live-text-enabled: root.observe-live-text;
-            paused: root.paused;
-            live-text-selectable: root.live-text-selectable;
-            copy-live-text(text) => { root.copy-live-text(text); }
             restore-player-focus => { keys.focus(); }
         }
 
-        if root.show-player-title-row && PlayerControlsState.controls-rendered && loaded && !crop-editing && !music-mode : PlayerTitleBar {
+        if root.show-player-title-row && PlayerControlsState.controls-rendered && loaded
+            && !crop-editing && !music-mode && !video-surface.live-text-selected : PlayerTitleBar {
             clip: true;
             x: viewport.macos-sidebar-leading-inset;
             width: max(0px, parent.width - viewport.macos-sidebar-leading-inset - viewport.macos-sidebar-trailing-inset);
@@ -667,7 +663,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
                 }
             }
         }
-        if !music-mode && PlayerControlsState.controls-rendered && loaded && !crop-editing : osc-bar := PlayerController {
+        if !music-mode && PlayerControlsState.controls-rendered && loaded
+            && !crop-editing && !video-surface.live-text-selected : osc-bar := PlayerController {
             geometry: {
                 window-width: root.width,
                 window-height: root.menu-content-height,
@@ -839,7 +836,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
         // A sidebar stays interactive when only the transport tray disappears.
         // Moving focus here would discard a delay/speed edit after the idle timeout.
-        if !music-mode && !PlaylistPluginPopupState.shown && !PlayerControlsState.controls-visible
+        if !music-mode && !PlaylistPluginPopupState.shown && !PlayerControlsState.controls-visible && !video-surface.live-text-focused
             && !PlayerDialogState.dialog-open && PlayerSidebarState.sidebar == 0 && PlayerSidebarState.leading-sidebar == 0 {
             keys.focus();
         }

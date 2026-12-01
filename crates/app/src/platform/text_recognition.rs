@@ -17,7 +17,6 @@ pub(crate) const SUPPORTED: bool = cfg!(any(
     target_os = "windows",
     target_os = "macos"
 ));
-pub(crate) const SELECTABLE: bool = cfg!(any(target_os = "linux", target_os = "macos"));
 
 #[derive(Clone, Default)]
 pub(crate) struct Cancellation(Arc<AtomicBool>);
