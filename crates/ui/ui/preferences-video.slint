@@ -1,3 +1,4 @@
+import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
@@ -68,19 +69,19 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
             hardware-decoder-label := Text { x: 16px; y: 56px; text: @tr("Hardware decoder");
                 font-size: 11px; color: Theme.settings-control-label; }
             PreferenceOptionCard { x: 36px; y: 78px; width: parent.width - 56px;
-                title: VideoSettingsState.hardware-decoder-choices[0]; description: @tr("Disable hardware decoding.");
+                title: VideoSettingsState.hardware-decoder-choices[0]; description: SettingsHelpText.decoder-off;
                 selected: VideoSettingsState.hardware-decoder-index == 0;
                 activated => { VideoSettingsState.hardware-decoder-index = 0; root.settings-changed(); }
             }
             PreferenceOptionCard { x: 36px; y: 136px; width: parent.width - 56px;
                 title: VideoSettingsState.hardware-decoder-choices[1];
-                description: @tr("Enable hardware decoding. However, most of the video filters won't work properly.");
+                description: SettingsHelpText.decoder-auto;
                 selected: VideoSettingsState.hardware-decoder-index == 1;
                 activated => { VideoSettingsState.hardware-decoder-index = 1; root.settings-changed(); }
             }
             hardware-decoder-control := PreferenceOptionCard { x: 36px; y: 194px; width: parent.width - 56px;
                 title: VideoSettingsState.hardware-decoder-choices[2];
-                description: @tr("Enable hardware decoding. It will consume double the memory but work with video filters.");
+                description: SettingsHelpText.decoder-copy;
                 selected: VideoSettingsState.hardware-decoder-index == 2;
                 activated => { VideoSettingsState.hardware-decoder-index = 2; root.settings-changed(); }
             }
@@ -95,7 +96,7 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
             }
             if root.force-dedicated-gpu-available : Text {
                 x: 16px; y: 296px; width: parent.width - 32px; height: 34px;
-                text: @tr("Use the highest-performance adapter for native video. Restart Riina to apply.");
+                text: SettingsHelpText.dedicated-gpu;
                 font-size: 9px; color: Theme.settings-section-heading; wrap: word-wrap;
             }
         }
@@ -110,7 +111,7 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
                     toggled => { root.settings-changed(); }
                 }
                 Text { x: 16px; y: 32px; width: parent.width - 32px; height: 26px;
-                    text: @tr("Show a text-selection overlay when video is paused.");
+                    text: SettingsHelpText.live-text;
                     font-size: 9px; color: Theme.settings-section-heading; wrap: word-wrap; }
             }
         }
@@ -125,7 +126,7 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
                 toggled => { root.settings-changed(); }
             }
             Text { x: 36px; y: 38px; width: parent.width - 52px; height: 38px;
-                text: @tr("Load the current display profile to transform video RGB to screen output. (Only for SDR mode)");
+                text: SettingsHelpText.icc-profile;
                 font-size: 9px; color: Theme.settings-section-heading; wrap: word-wrap;
             }
         }
@@ -139,7 +140,7 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
                 toggled => { root.settings-changed(); }
             }
             Text { x: 36px; y: 38px; width: parent.width - 52px; height: 38px;
-                text: @tr("Enable HDR mode by default when playing HDR videos.");
+                text: SettingsHelpText.hdr-default;
                 font-size: 9px; color: Theme.settings-section-heading; wrap: word-wrap;
             }
         }
@@ -156,7 +157,7 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
             PreferenceHelpButton { x: parent.width - 36px; y: 8px;
                 topic: tone-mapping; subject: @tr("Tone Mapping"); }
             Text { x: 20px; y: 41px; width: parent.width - 40px; height: 22px;
-                text: @tr("Map high dynamic range video for the display.");
+                text: SettingsHelpText.tone-mapping;
                 font-size: 9px; color: Theme.settings-section-heading; wrap: word-wrap; }
             PreferenceDisclosure { x: 24px; y: 62px;
                 width: parent.width - 48px;
@@ -211,7 +212,7 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
                     accepted => { root.settings-changed(); }
                 }
                 Text { x: 116px; y: 154px; width: parent.width - 132px; height: 32px;
-                    text: @tr("Uses the selected algorithm's parameter.");
+                    text: SettingsHelpText.tone-parameter;
                     font-size: 9px; color: Theme.settings-section-heading; vertical-alignment: center; wrap: word-wrap; }
             }
         }

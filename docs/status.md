@@ -464,6 +464,10 @@ Implementation does not imply every state or platform is verified.
   Nested results show their immediate parent, and a matching parent appears
   before its children. The result list includes the OSD suppression and
   subtitle auto-load Advanced disclosure rows themselves.
+  Search also finds controls by the help text displayed on their pages and
+  by the current list of audio output devices. Individual passthrough codec
+  switches and subtitle color, shadow, blur, spacing, letterbox and scaling
+  settings have their own results and outlines.
   Search finds controls by the localized choices they offer, including mouse
   actions, window sizes, subtitle encodings and tone-mapping algorithms.
   A single click previews the control with the list open. Double-click or

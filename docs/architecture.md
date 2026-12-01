@@ -1272,8 +1272,11 @@ Settings search indexes localized control titles and aliases separately from
 navigation. It reads choice labels from the models already displayed by the
 controls, including catalogs projected after the window opens. A multi-word
 choice match can use the control title and a single option. The results list
-groups controls by page and section. Parent relationships follow control
-identity within the section and their captions use the same localization table
+also matches the help text shown on each page. The pages and the search index
+use the same localized strings. The index normalizes descriptions once and
+matches each description separately. Results group controls by page and section.
+Parent relationships follow control identity within the section, and their
+captions use the same localization table
 as result titles. Each result model supplies the row bounds used for painting,
 pointer input and keyboard reveal. The results list keeps the selected item in
 view while the search field owns keyboard input.

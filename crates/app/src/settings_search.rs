@@ -3,7 +3,10 @@ use crate::{
     GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, SubtitleSettingsState,
     VideoSettingsState,
 };
-use riina_ui::{SettingsSearchChoiceGroup, SettingsSearchChoices, layout_settings_search_results};
+use riina_ui::{
+    SettingsHelpEntry, SettingsHelpText, SettingsSearchChoiceGroup, SettingsSearchChoices,
+    layout_settings_search_results,
+};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -47,6 +50,7 @@ struct IndexedEntry {
     row: PreferencesSearchResult,
     titles: String,
     searchable: String,
+    descriptions: Vec<String>,
 }
 
 impl IndexedEntry {
@@ -54,16 +58,29 @@ impl IndexedEntry {
         if terms.iter().all(|term| self.searchable.contains(term)) {
             return true;
         }
-        groups.iter().flat_map(|group| group.iter()).any(|label| {
-            let choice = label.to_lowercase();
+        let matches_alternative = |text: &str| {
             terms
                 .iter()
-                .all(|term| self.titles.contains(term) || choice.contains(term))
-        })
+                .all(|term| self.titles.contains(term) || text.contains(term))
+        };
+        self.descriptions
+            .iter()
+            .any(|text| matches_alternative(text))
+            || groups
+                .iter()
+                .flat_map(|group| group.iter())
+                .any(|label| matches_alternative(&label.to_lowercase()))
     }
 }
 
-fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
+fn build_index(labels: &SearchLabels, help: &[SettingsHelpEntry]) -> Vec<IndexedEntry> {
+    let mut descriptions = BTreeMap::<_, Vec<_>>::new();
+    for entry in help {
+        descriptions
+            .entry((entry.page_index, entry.target.as_str()))
+            .or_default()
+            .push(entry.description.to_lowercase());
+    }
     let mut index = ENTRIES
         .iter()
         .enumerate()
@@ -87,7 +104,6 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
                 "Subtitle matching mode" => "Auto load",
                 "Priority keywords" => "Filename priority keywords",
                 "Search paths" => "Also search these directories",
-                "Shadow and other styles" => "Other styles",
                 "Subtitle provider" => "Provider",
                 "Automatic subtitle search" => "Search online subtitles automatically",
                 "Preferred language" => "Preferred languages",
@@ -113,6 +129,9 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
                 // Page and section labels organize results. Titles and aliases match queries.
                 searchable: format!("{titles} {}", source.terms.to_lowercase()),
                 titles,
+                descriptions: descriptions
+                    .remove(&(source.page_index, source.title))
+                    .unwrap_or_default(),
             };
             let order = (
                 source.page_index,
@@ -225,7 +244,12 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         .iter()
         .map(|caption| (caption.source.to_string(), caption.localized))
         .collect::<SearchLabels>();
-    let index = build_index(&labels);
+    let help = window
+        .global::<SettingsHelpText>()
+        .get_entries()
+        .iter()
+        .collect::<Vec<_>>();
+    let index = build_index(&labels, &help);
     let weak = window.as_weak();
     window.on_search_query_changed(move |query| {
         if let Some(window) = weak.upgrade() {
@@ -479,7 +503,7 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
                 .global::<crate::SubtitleSettingsState>()
                 .set_subtitle_auto_load_advanced_expanded(true);
         }
-        if title == "Shadow and other styles" {
+        if matches!(title, "Other styles" | "Blur" | "Font spacing") {
             window
                 .global::<crate::SubtitleSettingsState>()
                 .set_subtitle_text_advanced_expanded(true);

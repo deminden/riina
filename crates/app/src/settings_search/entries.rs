@@ -65,8 +65,10 @@ impl Entry {
                 "Tone Mapping"
             }
             (2, "Color and HDR", "Override tone-mapping parameter") => "Tone mapping algorithm",
+            (3, "Hardware", "AC-3" | "DTS" | "DTS-HD" | "E-AC-3" | "TrueHD") => "S/PDIF output",
             (3, "Volume", "ReplayGain preamp (dB)" | "Prevent clipping") => "ReplayGain",
             (4, "Auto Load", "Priority keywords" | "Search paths") => "Advanced",
+            (4, "Text Subtitles", "Blur" | "Font spacing") => "Other styles",
             (4, "Online Subtitles", "Assrt.net token" | "OpenSubtitles API key") => {
                 "Subtitle provider"
             }
@@ -643,7 +645,42 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Audio",
         section: "Hardware",
         title: "S/PDIF output",
-        terms: "spdif digital passthrough ac3 eac3 dts truehd",
+        terms: "spdif digital passthrough codecs",
+    },
+    Entry {
+        page_index: 3,
+        page: "Audio",
+        section: "Hardware",
+        title: "AC-3",
+        terms: "spdif passthrough ac3 dolby digital codec",
+    },
+    Entry {
+        page_index: 3,
+        page: "Audio",
+        section: "Hardware",
+        title: "DTS",
+        terms: "spdif passthrough digital audio codec",
+    },
+    Entry {
+        page_index: 3,
+        page: "Audio",
+        section: "Hardware",
+        title: "DTS-HD",
+        terms: "spdif passthrough dtshd high definition codec",
+    },
+    Entry {
+        page_index: 3,
+        page: "Audio",
+        section: "Hardware",
+        title: "E-AC-3",
+        terms: "spdif passthrough eac3 dolby digital plus codec",
+    },
+    Entry {
+        page_index: 3,
+        page: "Audio",
+        section: "Hardware",
+        title: "TrueHD",
+        terms: "spdif passthrough true hd dolby lossless codec",
     },
     Entry {
         page_index: 3,
@@ -741,7 +778,14 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Subtitles",
         section: "Text Subtitles",
         title: "Font and size",
-        terms: "choose bold italic color background",
+        terms: "choose bold italic typeface",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Text Subtitles",
+        title: "Color",
+        terms: "subtitle text foreground background palette opacity",
     },
     Entry {
         page_index: 4,
@@ -761,8 +805,29 @@ pub(super) const ENTRIES: &[Entry] = &[
         page_index: 4,
         page: "Subtitles",
         section: "Text Subtitles",
-        title: "Shadow and other styles",
-        terms: "offset blur spacing advanced",
+        title: "Shadow",
+        terms: "subtitle offset shadow color",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Text Subtitles",
+        title: "Other styles",
+        terms: "subtitle advanced style effects",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Text Subtitles",
+        title: "Blur",
+        terms: "subtitle smooth soften edges",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Text Subtitles",
+        title: "Font spacing",
+        terms: "subtitle character spacing tracking",
     },
     Entry {
         page_index: 4,
@@ -776,7 +841,21 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Subtitles",
         section: "Position",
         title: "Vertical position",
-        terms: "letterboxes fullscreen window scaling",
+        terms: "vertical subtitle position percent",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Position",
+        title: "Display subtitles in fullscreen letterboxes",
+        terms: "subtitle black bars letterbox",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Position",
+        title: "Scale subtitles with window size",
+        terms: "subtitle resizing window scaling",
     },
     Entry {
         page_index: 4,

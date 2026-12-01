@@ -1,3 +1,4 @@
+import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceNumericInput, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
 import { LanguageTokenEditor } from "preferred-language-editor.slint";
@@ -99,7 +100,6 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
     in property <bool> mica-backdrop-enabled;
     in property <length> subtitle-autoload-height;
     callback settings-changed();
-    in property <[string]> subtitle-override-descriptions;
     callback choose-subtitle-override(int);
     in property <length> subtitle-text-height;
     callback choose-subtitle-font();
@@ -154,7 +154,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                     x: min(priority-keywords-label.x, priority-keywords-control.x); y: min(priority-keywords-label.y, priority-keywords-control.y);
                     width: max(priority-keywords-label.x + priority-keywords-label.width, priority-keywords-control.x + priority-keywords-control.width) - self.x;
                     height: max(priority-keywords-label.y + priority-keywords-label.height, priority-keywords-control.y + priority-keywords-control.height) - self.y; }
-                Text { x: 0px; y: 58px; width: parent.width; height: 20px; text: @tr("Comma-separated strings, in priority order."); font-size: 10px; color: Theme.settings-section-heading; }
+                Text { x: 0px; y: 58px; width: parent.width; height: 20px; text: SettingsHelpText.subtitle-priority; font-size: 10px; color: Theme.settings-section-heading; }
                 search-paths-label := Text { x: 0px; y: 84px; width: parent.width; height: 18px; text: @tr("Also search these directories"); font-size: 12px; color: Theme.settings-control-label; }
                 search-paths-control := Rectangle { x: 0px; y: 106px; width: parent.width; height: 24px; border-width: 1px; border-color: Theme.settings-field-border; border-radius: 3px; background: Theme.settings-field-surface; clip: true;
                     TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
@@ -187,7 +187,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 height: max(override-label.y + override-label.height, override-level-control.y + override-level-control.height) - self.y; }
             for option[index] in SubtitleSettingsState.subtitle-ass-choices : PreferenceOptionCard {
                 x: 14px; y: 54px + index * 58px; width: parent.width - 28px;
-                title: option; description: root.subtitle-override-descriptions[index];
+                title: option; description: SettingsHelpText.ass-descriptions[index];
                 selected: (SubtitleSettingsState.subtitle-ass-override-lane == 0 ? SubtitleSettingsState.subtitle-ass-override-primary-index : SubtitleSettingsState.subtitle-ass-override-secondary-index) == index;
                 activated => { root.choose-subtitle-override(index); }
             }
@@ -207,16 +207,18 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 x: min(font-and-size-label.x, font-and-size-control.x); y: min(font-and-size-label.y, font-and-size-control.y);
                 width: font-picker.x + font-picker.width - self.x;
                 height: max(font-and-size-label.y + font-and-size-label.height, font-and-size-control.y + font-and-size-control.height) - self.y; }
-            Text { x: 14px; y: 92px; width: 70px; height: 24px; text: @tr("Color"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
+            color-label := Text { x: 14px; y: 92px; width: 70px; height: 24px; text: @tr("Color"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
             SubtitleColorWell { x: 90px; y: 92px; observed-color: SubtitleSettingsState.subtitle-text-color; hint: @tr("Subtitle text color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.text;
                 native-color-requested(target, color) => { root.native-subtitle-color-requested(target, color); }
                 edited(value) => { SubtitleSettingsState.subtitle-text-color = value; root.settings-changed(); }
             }
             Text { x: 150px; y: 92px; width: 100px; height: 24px; text: @tr("Background"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-            SubtitleColorWell { x: parent.width - 54px; y: 92px; observed-color: SubtitleSettingsState.subtitle-background-color; hint: @tr("Subtitle background color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.background;
+            background-color-well := SubtitleColorWell { x: parent.width - 54px; y: 92px; observed-color: SubtitleSettingsState.subtitle-background-color; hint: @tr("Subtitle background color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.background;
                 native-color-requested(target, color) => { root.native-subtitle-color-requested(target, color); }
                 edited(value) => { SubtitleSettingsState.subtitle-background-color = value; SubtitleSettingsState.subtitle-shadow-color = value; root.settings-changed(); }
             }
+            SettingsSearchAnchor { target: "Color"; x: color-label.x; y: color-label.y;
+                width: background-color-well.x + background-color-well.width - self.x; height: color-label.height; }
             border-style-label := Text { x: 14px; y: 132px; width: 126px; height: 26px; text: @tr("Border Style");
                 font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             border-style-control := ComboBox {
@@ -243,21 +245,28 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 native-color-requested(target, color) => { root.native-subtitle-color-requested(target, color); }
                 edited(value) => { SubtitleSettingsState.subtitle-outline-color = value; root.settings-changed(); }
             }
-            Text { x: 14px; y: 212px; width: 70px; height: 24px; text: @tr("Shadow"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
+            shadow-label := Text { x: 14px; y: 212px; width: 70px; height: 24px; text: @tr("Shadow"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
             PreferenceNumericInput { x: 90px; y: 212px; width: 44px; height: 24px; label: @tr("Subtitle shadow offset"); text <=> SubtitleSettingsState.subtitle-shadow-offset-text; accepted => { root.settings-changed(); } }
             Text { x: 166px; y: 212px; width: 74px; height: 24px; text: @tr("Color"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-            SubtitleColorWell { x: parent.width - 54px; y: 212px; observed-color: SubtitleSettingsState.subtitle-shadow-color; hint: @tr("Subtitle shadow color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.background;
+            shadow-color-well := SubtitleColorWell { x: parent.width - 54px; y: 212px; observed-color: SubtitleSettingsState.subtitle-shadow-color; hint: @tr("Subtitle shadow color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.background;
                 native-color-requested(target, color) => { root.native-subtitle-color-requested(target, color); }
                 edited(value) => { SubtitleSettingsState.subtitle-shadow-color = value; SubtitleSettingsState.subtitle-background-color = value; root.settings-changed(); }
             }
-            GeneralDisclosureRow { x: 0px; y: 244px; width: parent.width; label: @tr("Other styles"); search-key: "Shadow and other styles"; expanded: SubtitleSettingsState.subtitle-text-advanced-expanded;
+            SettingsSearchAnchor { target: "Shadow"; x: shadow-label.x; y: shadow-label.y;
+                width: shadow-color-well.x + shadow-color-well.width - self.x; height: shadow-label.height; }
+            GeneralDisclosureRow { x: 0px; y: 244px; width: parent.width; label: @tr("Other styles"); search-key: "Other styles";
+                expanded: SubtitleSettingsState.subtitle-text-advanced-expanded;
                 activated => { SubtitleSettingsState.subtitle-text-advanced-expanded = !SubtitleSettingsState.subtitle-text-advanced-expanded; }
             }
             if SubtitleSettingsState.subtitle-text-advanced-expanded : Rectangle { x: 14px; y: 288px; width: parent.width - 28px; height: 26px; background: transparent;
-                Text { x: 0px; y: 0px; width: 40px; height: 24px; text: @tr("Blur"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-                PreferenceNumericInput { x: 44px; y: 0px; width: 44px; height: 24px; label: @tr("Subtitle blur"); text <=> SubtitleSettingsState.subtitle-blur-text; accepted => { root.settings-changed(); } }
-                Text { x: 108px; y: 0px; width: 100px; height: 24px; text: @tr("Font spacing"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-                PreferenceNumericInput { x: parent.width - 56px; y: 0px; width: 56px; height: 24px; label: @tr("Subtitle font spacing"); text <=> SubtitleSettingsState.subtitle-spacing-text; accepted => { root.settings-changed(); } }
+                blur-label := Text { x: 0px; y: 0px; width: 40px; height: 24px; text: @tr("Blur"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
+                blur-input := PreferenceNumericInput { x: 44px; y: 0px; width: 44px; height: 24px; label: @tr("Subtitle blur"); text <=> SubtitleSettingsState.subtitle-blur-text; accepted => { root.settings-changed(); } }
+                SettingsSearchAnchor { target: "Blur"; x: blur-label.x; y: blur-label.y;
+                    width: blur-input.x + blur-input.width - self.x; height: blur-input.height; }
+                spacing-label := Text { x: 108px; y: 0px; width: 100px; height: 24px; text: @tr("Font spacing"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
+                spacing-input := PreferenceNumericInput { x: parent.width - 56px; y: 0px; width: 56px; height: 24px; label: @tr("Subtitle font spacing"); text <=> SubtitleSettingsState.subtitle-spacing-text; accepted => { root.settings-changed(); } }
+                SettingsSearchAnchor { target: "Font spacing"; x: spacing-label.x; y: spacing-label.y;
+                    width: spacing-input.x + spacing-input.width - self.x; height: spacing-input.height; }
             }
         }
         Text { x: 28px; y: root.subtitle-position-y; text: @tr("Position"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
@@ -282,8 +291,12 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 width: max(vertical-position-label.x + vertical-position-label.width, vertical-position-control.x + vertical-position-control.width) - self.x;
                 height: max(vertical-position-label.y + vertical-position-label.height, vertical-position-control.y + vertical-position-control.height) - self.y; }
             Text { x: 250px; y: 132px; width: 24px; height: 24px; text: "%"; font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-            PreferenceSwitch { x: 14px; y: 168px; width: parent.width - 28px; wrap-label: true; label: @tr("Display subtitles in fullscreen letterboxes"); checked <=> SubtitleSettingsState.subtitle-display-in-letterbox; toggled => { root.settings-changed(); } }
-            PreferenceSwitch { x: 14px; y: 204px; width: parent.width - 28px; wrap-label: true; label: @tr("Scale subtitles with window size"); checked <=> SubtitleSettingsState.subtitle-scale-with-window; toggled => { root.settings-changed(); } }
+            PreferenceSwitch { x: 14px; y: 168px; width: parent.width - 28px; wrap-label: true;
+                label: @tr("Display subtitles in fullscreen letterboxes"); search-key: "Display subtitles in fullscreen letterboxes";
+                checked <=> SubtitleSettingsState.subtitle-display-in-letterbox; toggled => { root.settings-changed(); } }
+            PreferenceSwitch { x: 14px; y: 204px; width: parent.width - 28px; wrap-label: true;
+                label: @tr("Scale subtitles with window size"); search-key: "Scale subtitles with window size";
+                checked <=> SubtitleSettingsState.subtitle-scale-with-window; toggled => { root.settings-changed(); } }
         }
         Text { x: 28px; y: root.subtitle-online-y; text: @tr("Online Subtitles"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: root.subtitle-online-y + 26px; width: parent.width - 40px; height: root.subtitle-online-height;

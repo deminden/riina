@@ -11286,3 +11286,42 @@ The Windows source gate, locked workspace build, standalone software pixel
 comparison and all 100 pinned libmpv tests passed. The popup baseline shows
 both result heights in one group. Apple Silicon cross-target Clippy passed.
 Native macOS testing and a matched IINA search-popup capture remain open.
+
+### Searching Settings help and individual controls (2026-12-01)
+
+Settings search indexes 25 visible descriptions for 19 controls on six
+pages. The descriptions come from the same localized strings used by the
+Settings pages. A query can combine a control name with terms from one of
+its descriptions. Terms from different descriptions do not combine into a
+match. The search also reads the current audio output device choices.
+
+Each of the five passthrough codec switches is indexed beneath S/PDIF
+output. Subtitle color and shadow have separate targets, as do the blur and
+font-spacing fields under Other styles and both position switches. The
+outline regression exercises all 127 targets in a 600 × 480 Settings window.
+
+A private Windows desktop at 300% scale also found the cache restart field
+from “reenters buffering.” The decoder description and the DTS-HD and font
+spacing searches all reached their controls. UI Automation confirmed that
+DTS-HD stayed off and spacing stayed at zero. The player exited normally.
+
+- Windows application SHA-256 `7cdd558e78ac82334702f2d86d5d0ed58694bd25e248533c9ae2dd9c0548d536`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+Isolated Linux X11 and native Wayland sessions used the locked x64 build.
+Searching for “double the memory,” “dts hd,” and “font spacing” revealed
+the decoder options, the DTS-HD switch and the spacing field. The captures
+showed the DTS-HD switch unchecked and font spacing at zero after reveal.
+Both sessions exited normally.
+
+- Linux application SHA-256 `910c61502041f122b507ffaed60f9e5180cd198b1832b708e412f51447e796b6`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Windows source gate, locked workspace build, standalone pixel suite,
+and all 100 pinned libmpv tests passed. Apple Silicon cross-target Clippy
+passed. Native macOS testing remains open.
+
+REF-13c shows one swatch in IINA's Color row and a separate Shadow swatch.
+Riina also shows a Background swatch in the Color row that shares the Shadow
+value. The search target covers the current Color row. Matched subtitle
+styling and position layouts remain open.

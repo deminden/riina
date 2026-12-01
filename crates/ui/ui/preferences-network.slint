@@ -1,3 +1,4 @@
+import { SettingsHelpText } from "settings-help-text.slint";
 import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { PreferenceSwitch, PreferenceNumericInput } from "preferences-controls.slint";
@@ -68,7 +69,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
             PreferenceHelpButton { x: parent.width - 86px; y: 0;
                 topic: cache-pause-initial; subject: @tr("Buffer before starting playback"); }
             Text { x: 44px; y: 28px; width: parent.width - 62px; height: 80px;
-                text: @tr("Enter buffering mode before playback starts. This can be useful to ensure playback starts smoothly, in exchange for waiting some time to prefetch and buffer network data.");
+                text: SettingsHelpText.buffer-initial;
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
             }
         }
@@ -85,7 +86,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
             SettingsSearchAnchor { x: wait-label.x; y: wait-label.y; width: parent.width - self.x - 12px;
                 height: wait-label.height; target: wait-label.text; }
             Text { x: 44px; y: 40px; width: parent.width - 62px; height: 64px;
-                text: @tr("Number of seconds the cache should have buffered before starting playback again if buffering mode was entered. Increase this setting if playback quickly reenters buffering mode.");
+                text: SettingsHelpText.buffer-restart;
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
             }
             Text { x: 44px; y: 108px; width: parent.width - 62px; height: 18px;
@@ -165,7 +166,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
         SettingsSearchAnchor { x: proxy-label.x; y: proxy-label.y; width: parent.width - self.x - 12px;
             height: proxy-label.height; target: proxy-label.text; }
         Text { x: 108px; y: 108px; width: parent.width - 122px; height: 30px;
-            text: @tr("Enter a proxy URL, such as http://proxy.example:8080.");
+            text: SettingsHelpText.proxy-url;
             font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
         transport-label := Text { x: 12px; y: 146px; width: 94px; height: 24px; text: @tr("RTSP transport");
             font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
@@ -214,7 +215,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
             SettingsSearchAnchor { x: extractor-label.x; y: extractor-label.y; width: extractor-field.width;
                 height: extractor-field.y + extractor-field.height - self.y; target: extractor-label.text; }
             Text { x: 12px; y: 90px; width: parent.width - 24px; height: 24px;
-                text: @tr("Search this folder at startup. Restart required.");
+                text: SettingsHelpText.extractor-path;
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
             options-label := Text { x: 12px; y: 119px; width: parent.width - 52px; height: 22px;
                 text: @tr("Raw options"); font-size: 12px; color: Theme.settings-control-label; }

@@ -394,6 +394,17 @@ fn search_finds_localized_and_live_choice_labels_without_changing_values()
     video.set_tone_mapping_algorithm_options(ModelRc::default());
     assert!(titles(&window, query).is_empty());
 
+    let audio = window.global::<riina_ui::AudioSettingsState>();
+    audio.set_audio_device_options(ModelRc::new(VecModel::from(vec![
+        "fixture desk speakers".into(),
+    ])));
+    assert_eq!(
+        titles(&window, "fixture desk speakers"),
+        ["Preferred audio device"]
+    );
+    audio.set_audio_device_options(ModelRc::default());
+    assert!(titles(&window, "fixture desk speakers").is_empty());
+
     slint::select_bundled_translation("ru")?;
     let localized = PreferencesWindow::new()?;
     connect(&localized);
@@ -411,8 +422,70 @@ fn search_finds_localized_and_live_choice_labels_without_changing_values()
 }
 
 #[test]
+fn search_finds_settings_by_visible_localized_help() -> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    let results = |query: &str| {
+        window.invoke_search_query_changed(query.into());
+        window
+            .get_search_results()
+            .iter()
+            .filter(|row| !row.is_header)
+            .collect::<Vec<_>>()
+    };
+    connect(&window);
+    let help = window.global::<SettingsHelpText>();
+    for item in help.get_entries().iter() {
+        assert!(
+            ENTRIES.iter().any(|entry| {
+                entry.page_index == item.page_index && entry.title == item.target.as_str()
+            }),
+            "Help text has no search target: {}",
+            item.target
+        );
+    }
+    for (query, expected) in [
+        ("hardware decoder double the memory", "Hardware decoder"),
+        ("ASS tags and styling", "Override level"),
+        (
+            "reenters buffering mode",
+            "Seconds to buffer before restarting",
+        ),
+        ("key=value format", "Additional mpv options"),
+        (
+            "do not show this message again",
+            "Restore Suppressed Alerts",
+        ),
+    ] {
+        let rows = results(query);
+        assert_eq!(rows.len(), 1, "{query}");
+        assert_eq!(rows[0].title, expected);
+    }
+    assert!(results("double the memory most of the video filters").is_empty());
+    assert!(results("highest-performance adapter").is_empty());
+    window.set_force_dedicated_gpu_available(true);
+    assert_eq!(
+        results("highest-performance adapter")[0].title,
+        "Force dedicated GPU"
+    );
+
+    slint::select_bundled_translation("ru")?;
+    connect(&window);
+    let translated = help.get_buffer_restart();
+    let localized_rows = results(translated.as_str());
+    slint::select_bundled_translation("en")?;
+    assert!(!translated.contains("reenters buffering mode"));
+    assert_eq!(localized_rows.len(), 1);
+    assert_eq!(
+        ENTRIES[usize::try_from(localized_rows[0].target)?].title,
+        "Seconds to buffer before restarting"
+    );
+    Ok(())
+}
+
+#[test]
 fn subtitle_search_exposes_only_the_active_provider_credential() {
-    let index = build_index(&SearchLabels::new());
+    let index = build_index(&SearchLabels::new(), &[]);
     for (provider, query, credential) in [
         (0, "api key", Some("OpenSubtitles API key")),
         (1, "assrt token", Some("Assrt.net token")),
@@ -437,7 +510,7 @@ fn subtitle_search_exposes_only_the_active_provider_credential() {
 fn results_for_query(query: &str) -> Vec<PreferencesSearchResult> {
     localized_results_for_query(
         query,
-        &build_index(&SearchLabels::new()),
+        &build_index(&SearchLabels::new(), &[]),
         SearchCapabilities {
             platform_macos: true,
             live_text_available: true,
@@ -528,7 +601,7 @@ fn launch_action_is_searchable_in_general_behavior() {
 
 #[test]
 fn general_search_exposes_portable_playback_policies() {
-    let index = build_index(&SearchLabels::new());
+    let index = build_index(&SearchLabels::new(), &[]);
     let macos = SearchCapabilities {
         platform_macos: true,
         ..Default::default()
@@ -559,7 +632,7 @@ fn general_search_exposes_portable_playback_policies() {
 
 #[test]
 fn dedicated_gpu_search_follows_the_native_renderer() {
-    let index = build_index(&SearchLabels::new());
+    let index = build_index(&SearchLabels::new(), &[]);
     assert!(
         localized_results_for_query("dedicated GPU", &index, SearchCapabilities::default(), &[])
             .is_empty()
@@ -928,7 +1001,13 @@ fn utility_actions_are_searchable_on_their_reference_page() {
 fn subtitle_results_include_online_controls_in_section_order() {
     let subtitle_items = results_for_query("subtitle")
         .into_iter()
-        .filter(|result| !result.is_header && result.page_index == 4)
+        .filter(|result| {
+            result.page_index == 4
+                && matches!(
+                    result.section_name.as_str(),
+                    "Auto Load" | "Online Subtitles"
+                )
+        })
         .map(|result| result.title.to_string())
         .collect::<Vec<_>>();
     assert_eq!(

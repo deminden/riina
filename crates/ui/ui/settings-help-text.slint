@@ -1,0 +1,95 @@
+export struct SettingsHelpEntry {
+    page-index: int,
+    target: string,
+    description: string,
+}
+
+export global SettingsHelpText {
+    // Search and the pages read the same localized text.
+    out property <string> decoder-off:
+        @tr("Disable hardware decoding.");
+    out property <string> decoder-auto:
+        @tr("Enable hardware decoding. However, most of the video filters won't work properly.");
+    out property <string> decoder-copy:
+        @tr("Enable hardware decoding. It will consume double the memory but work with video filters.");
+    out property <string> dedicated-gpu:
+        @tr("Use the highest-performance adapter for native video. Restart Riina to apply.");
+    out property <string> live-text:
+        @tr("Show a text-selection overlay when video is paused.");
+    out property <string> icc-profile:
+        @tr("Load the current display profile to transform video RGB to screen output. (Only for SDR mode)");
+    out property <string> hdr-default:
+        @tr("Enable HDR mode by default when playing HDR videos.");
+    out property <string> tone-mapping:
+        @tr("Map high dynamic range video for the display.");
+    out property <string> tone-parameter:
+        @tr("Uses the selected algorithm's parameter.");
+    out property <string> audio-languages:
+        @tr("Comma-separated language codes, in preference order.");
+    out property <string> subtitle-priority:
+        @tr("Comma-separated strings, in priority order.");
+    out property <string> buffer-initial:
+        @tr("Enter buffering mode before playback starts. This can be useful to ensure playback starts smoothly, in exchange for waiting some time to prefetch and buffer network data.");
+    out property <string> buffer-restart:
+        @tr("Number of seconds the cache should have buffered before starting playback again if buffering mode was entered. Increase this setting if playback quickly reenters buffering mode.");
+    out property <string> proxy-url:
+        @tr("Enter a proxy URL, such as http://proxy.example:8080.");
+    out property <string> extractor-path:
+        @tr("Search this folder at startup. Restart required.");
+    out property <string> mpv-options:
+        @tr("Paste an option in key=value format to fill both fields automatically. Changes take effect after restarting Riina.");
+    out property <string> restore-alerts:
+        @tr("Restore alerts hidden with ‘Do not show this message again’.");
+    out property <string> clear-progress:
+        @tr("Delete all files in the \"watch later\" folder. These files contain all saved playback progress and settings applied during playback.");
+    out property <string> clear-history:
+        @tr("Delete all playback histories and entries in \"Open Recent\".");
+    out property <string> browser-extensions:
+        @tr("Send a link or the current webpage to the player.");
+    out property <string> ass-preserve:
+        @tr("Render subtitle scripts without overriding their styles.");
+    out property <string> ass-style:
+        @tr("Apply all style settings from this section.");
+    out property <string> ass-scale:
+        @tr("Apply subtitle scale together with these style settings.");
+    out property <string> ass-override:
+        @tr("Apply all subtitle styles.");
+    out property <string> ass-strip:
+        @tr("Remove ASS tags and styling from the subtitle.");
+
+    out property <[string]> ass-descriptions: [
+        root.ass-preserve,
+        root.ass-style,
+        root.ass-scale,
+        root.ass-override,
+        root.ass-strip,
+    ];
+
+    out property <[SettingsHelpEntry]> entries: [
+        { page-index: 2, target: "Hardware decoder", description: root.decoder-off },
+        { page-index: 2, target: "Hardware decoder", description: root.decoder-auto },
+        { page-index: 2, target: "Hardware decoder", description: root.decoder-copy },
+        { page-index: 2, target: "Force dedicated GPU", description: root.dedicated-gpu },
+        { page-index: 2, target: "Live Text", description: root.live-text },
+        { page-index: 2, target: "Load ICC profile", description: root.icc-profile },
+        { page-index: 2, target: "Enable HDR mode", description: root.hdr-default },
+        { page-index: 2, target: "Tone Mapping", description: root.tone-mapping },
+        { page-index: 2, target: "Override tone-mapping parameter", description: root.tone-parameter },
+        { page-index: 3, target: "Preferred audio languages", description: root.audio-languages },
+        { page-index: 4, target: "Priority keywords", description: root.subtitle-priority },
+        { page-index: 5, target: "Buffer before starting playback", description: root.buffer-initial },
+        { page-index: 5, target: "Seconds to buffer before restarting", description: root.buffer-restart },
+        { page-index: 5, target: "HTTP proxy", description: root.proxy-url },
+        { page-index: 5, target: "Custom youtube-dl path", description: root.extractor-path },
+        { page-index: 8, target: "Additional mpv options", description: root.mpv-options },
+        { page-index: 10, target: "Restore Suppressed Alerts", description: root.restore-alerts },
+        { page-index: 10, target: "Clear Saved Playback Progress", description: root.clear-progress },
+        { page-index: 10, target: "Clear Playback History", description: root.clear-history },
+        { page-index: 10, target: "Get Browser Extensions for Riina", description: root.browser-extensions },
+        { page-index: 4, target: "Override level", description: root.ass-preserve },
+        { page-index: 4, target: "Override level", description: root.ass-style },
+        { page-index: 4, target: "Override level", description: root.ass-scale },
+        { page-index: 4, target: "Override level", description: root.ass-override },
+        { page-index: 4, target: "Override level", description: root.ass-strip },
+    ];
+}

@@ -1,3 +1,4 @@
+import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
@@ -61,7 +62,7 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             UtilitiesActionRow { width: parent.width; height: parent.height;
                 icon: @image-url("../../../assets/icons/resume-history.svg"); title: @tr("Restore Suppressed Alerts"); search-key: "Restore Suppressed Alerts";
-                description: @tr("Restore alerts hidden with ‘Do not show this message again’.");
+                description: SettingsHelpText.restore-alerts;
                 activated => { root.utility-requested(UtilityAction.restore-alerts); }
             }
         }
@@ -70,12 +71,12 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             UtilitiesActionRow { y: 0px; width: parent.width; height: 87px;
                 icon: @image-url("../../../assets/icons/resume-history.svg"); title: @tr("Clear Saved Playback Progress"); search-key: "Clear Saved Playback Progress";
-                description: @tr("Delete all files in the \"watch later\" folder. These files contain all saved playback progress and settings applied during playback.");
+                description: SettingsHelpText.clear-progress;
                 trash: true; activated => { root.utility-requested(UtilityAction.clear-progress); }
             }
             UtilitiesActionRow { y: 87px; width: parent.width; height: 74px;
                 icon: @image-url("../../../assets/icons/playlist.svg"); title: @tr("Clear Playback History"); search-key: "Clear Playback History";
-                description: @tr("Delete all playback histories and entries in \"Open Recent\".");
+                description: SettingsHelpText.clear-history;
                 trash: true;
                 activated => { root.utility-requested(UtilityAction.clear-history); }
             }
@@ -95,7 +96,7 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
             Text { x: 47px; y: 12px; width: parent.width - 63px; height: 20px;
                 text: @tr("Get Browser Extensions for Riina"); font-size: 12px; color: Theme.settings-card-title; }
             Text { x: 47px; y: 34px; width: parent.width - 63px; height: 34px;
-                text: @tr("Send a link or the current webpage to the player."); font-size: 10px; color: Theme.settings-card-description; wrap: word-wrap; }
+                text: SettingsHelpText.browser-extensions; font-size: 10px; color: Theme.settings-card-description; wrap: word-wrap; }
             HorizontalLayout { x: 47px; y: 76px; spacing: 8px; alignment: start;
                 if UtilitySettingsState.utilities-safari-available : PreferenceActionButton {
                     label: @tr("Safari");

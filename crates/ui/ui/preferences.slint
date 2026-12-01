@@ -292,13 +292,6 @@ export component PreferencesWindow inherits Window {
     private property <length> subtitle-online-height: SubtitleSettingsState.open-subtitles-provider-index > 2 ? 156px : SubtitleSettingsState.open-subtitles-provider-index == 1 ? 276px : SubtitleSettingsState.open-subtitles-provider-index == 2 ? 224px : 244px;
     private property <length> subtitle-other-y: subtitle-online-y + 26px + subtitle-online-height + 20px;
     private property <length> subtitle-content-height: max(subtitle-other-y + 214px, root.height + subtitle-other-y - 16px);
-    private property <[string]> subtitle-override-descriptions: [
-        @tr("Render subtitle scripts without overriding their styles."),
-        @tr("Apply all style settings from this section."),
-        @tr("Apply subtitle scale together with these style settings."),
-        @tr("Apply all subtitle styles."),
-        @tr("Remove ASS tags and styling from the subtitle.")
-    ];
     pure function subtitle-section-y(section: int) -> length {
         return section == 1 ? subtitle-ass-y : section == 2 ? subtitle-text-y : section == 3 ? subtitle-position-y : section == 4 ? subtitle-online-y : section == 5 ? subtitle-other-y : 52px;
     }
@@ -656,7 +649,6 @@ export component PreferencesWindow inherits Window {
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         subtitle-autoload-height: root.subtitle-autoload-height;
         settings-changed => { root.settings-changed(); }
-        subtitle-override-descriptions: root.subtitle-override-descriptions;
         choose-subtitle-override(value) => { root.choose-subtitle-override(value); }
         subtitle-text-height: root.subtitle-text-height;
         choose-subtitle-font => { root.choose-subtitle-font(); }
