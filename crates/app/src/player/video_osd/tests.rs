@@ -312,7 +312,7 @@ fn feedback_consumes_each_observation_independently_of_catalog_updates() {
 
 #[test]
 fn pause_resume_messages_follow_confirmed_playback_state_and_can_be_suppressed() {
-    let mut feedback = VideoOsd::new(false, false);
+    let mut feedback = VideoOsd::new(false, false, Default::default());
     let mut state = loaded();
     assert_eq!(feedback.observe(&state), None);
     state.paused = true;

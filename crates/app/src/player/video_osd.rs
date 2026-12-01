@@ -1,6 +1,7 @@
 //! Native-value feedback and reference-defined requested aspect feedback.
 mod observations;
 
+use crate::platform::language::TrackLabels;
 use observations::changed_all;
 use riina_core::{FilterChange, Phase, Playback};
 use slint::ComponentHandle;
@@ -155,15 +156,21 @@ pub(crate) struct VideoOsd {
     disable_speed: bool,
     disable_pause_resume: bool,
     volume_limit: f64,
+    track_labels: TrackLabels,
     pending: VecDeque<Message>,
 }
 
 impl VideoOsd {
-    pub(crate) fn new(disable_speed: bool, disable_pause_resume: bool) -> Self {
+    pub(crate) fn new(
+        disable_speed: bool,
+        disable_pause_resume: bool,
+        track_labels: TrackLabels,
+    ) -> Self {
         Self {
             disable_speed,
             disable_pause_resume,
             volume_limit: 100.0,
+            track_labels,
             ..Default::default()
         }
     }
@@ -217,7 +224,7 @@ impl VideoOsd {
             self.pending.clear();
             Vec::new()
         } else {
-            changed_all(self.previous.as_ref(), state)
+            changed_all(self.previous.as_ref(), state, &self.track_labels)
         };
         if let Some(previous) = &self.previous
             && observations::same_playback(previous, state)
@@ -315,7 +322,7 @@ impl VideoOsd {
 
 #[cfg(test)]
 fn changed(previous: Option<&Playback>, state: &Playback) -> Option<Message> {
-    observations::changed_one(previous, state)
+    observations::changed_one(previous, state, &TrackLabels::default())
 }
 
 #[cfg(test)]

@@ -2,7 +2,9 @@
 
 pub(crate) mod history_time;
 mod names;
+mod track_labels;
 pub(crate) use names::LanguageNames;
+pub(crate) use track_labels::TrackLabels;
 
 #[cfg(target_os = "windows")]
 pub(crate) fn current_locale_identifier() -> Option<String> {

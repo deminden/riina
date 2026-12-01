@@ -30,7 +30,15 @@ fn playback_observation_releases_history_before_waiting_for_recent_media() {
             .into(),
             ..Playback::default()
         };
-        observe_playback(&playback, &worker_recent, &worker_history, true, 1, true)
+        observe_playback(
+            &playback,
+            &worker_recent,
+            &worker_history,
+            true,
+            1,
+            true,
+            &TrackLabels::default(),
+        )
     });
     let deadline = Instant::now() + Duration::from_secs(3);
     let mut history_available = false;
@@ -158,7 +166,12 @@ fn playback_snapshots_supply_core_status_and_chapters() {
         title: "Recorded document".into(),
         position: 0.0,
     }];
-    files.set_player_context(player_file_context(&playback, &documents, &[]));
+    files.set_player_context(player_file_context(
+        &playback,
+        &documents,
+        &[],
+        &TrackLabels::default(),
+    ));
     let version = files.core_version().unwrap();
     assert_eq!(version["iina"], env!("CARGO_PKG_VERSION"));
     assert!(
@@ -211,45 +224,30 @@ fn playback_snapshots_supply_core_status_and_chapters() {
         files.core_status_property("audio.muted").unwrap(),
         Some(serde_json::json!(true))
     );
+    let audio_track = serde_json::json!({
+        "id": 4,
+        "title": "Commentary",
+        "formattedTitle": "#4 [English] Commentary (aac, 2ch, 48kHz, Default)",
+        "lang": "en",
+        "codec": "aac",
+        "isDefault": true,
+        "isForced": false,
+        "isSelected": true,
+        "isExternal": false,
+        "demuxW": null,
+        "demuxH": null,
+        "demuxChannelCount": 2,
+        "demuxChannels": "stereo",
+        "demuxSamplerate": 48000,
+        "demuxFPS": null,
+    });
     assert_eq!(
         files.core_status_property("audio.currentTrack").unwrap(),
-        Some(serde_json::json!({
-            "id": 4,
-            "title": "Commentary",
-            "formattedTitle": "#4 [English] Commentary (aac, 2ch, 48kHz, Default)",
-            "lang": "en",
-            "codec": "aac",
-            "isDefault": true,
-            "isForced": false,
-            "isSelected": true,
-            "isExternal": false,
-            "demuxW": null,
-            "demuxH": null,
-            "demuxChannelCount": 2,
-            "demuxChannels": "stereo",
-            "demuxSamplerate": 48000,
-            "demuxFPS": null,
-        }))
+        Some(audio_track.clone())
     );
     assert_eq!(
         files.core_status_property("audio.tracks").unwrap(),
-        Some(serde_json::json!([{
-            "id": 4,
-            "title": "Commentary",
-            "formattedTitle": "#4 [English] Commentary (aac, 2ch, 48kHz, Default)",
-            "lang": "en",
-            "codec": "aac",
-            "isDefault": true,
-            "isForced": false,
-            "isSelected": true,
-            "isExternal": false,
-            "demuxW": null,
-            "demuxH": null,
-            "demuxChannelCount": 2,
-            "demuxChannels": "stereo",
-            "demuxSamplerate": 48000,
-            "demuxFPS": null,
-        }]))
+        Some(serde_json::json!([audio_track]))
     );
     assert_eq!(
         files.core_chapters().unwrap(),
@@ -265,7 +263,12 @@ fn plugin_track_ids_distinguish_disabled_tracks_from_an_unopened_player() {
             phase,
             ..Playback::default()
         };
-        files.set_player_context(player_file_context(&playback, &[], &[]));
+        files.set_player_context(player_file_context(
+            &playback,
+            &[],
+            &[],
+            &TrackLabels::default(),
+        ));
         for property in ["audio.id", "subtitle.id", "subtitle.secondID", "video.id"] {
             assert_eq!(
                 files.core_status_property(property).unwrap(),

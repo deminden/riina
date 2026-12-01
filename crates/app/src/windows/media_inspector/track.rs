@@ -1,4 +1,5 @@
 //! Present the active catalog without changing the player's selected tracks.
+use crate::platform::language::TrackLabels;
 use riina_core::{Track, TrackKind};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -26,13 +27,13 @@ pub(super) fn ordered(tracks: &[Track]) -> Vec<(usize, &Track)> {
     displayed
 }
 
-pub(super) fn label(track: &Track) -> String {
-    let kind = match track.kind {
-        TrackKind::Video => "Video",
-        TrackKind::Audio => "Audio",
-        TrackKind::Sub => "Subtitle",
-    };
-    format!("{kind} {} — {}", track.id, track.display_name())
+pub(super) fn label(track: &Track, labels: &TrackLabels) -> String {
+    format!(
+        "{} {} — {}",
+        labels.kind(track.kind),
+        track.id,
+        labels.title(track)
+    )
 }
 
 pub(super) fn details(track: &Track) -> Vec<(&'static str, Option<String>)> {

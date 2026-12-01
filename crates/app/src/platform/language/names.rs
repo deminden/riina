@@ -34,10 +34,14 @@ impl LanguageNames {
         }
     }
 
-    pub(crate) fn track_title(&self, track: &riina_core::Track) -> String {
+    pub(crate) fn track_title(
+        &self,
+        track: &riina_core::Track,
+        labels: &super::TrackLabels,
+    ) -> String {
         let language =
             self.display_name(track.lang.as_deref().filter(|language| *language != "und"));
-        let title = track.display_name();
+        let title = labels.title(track);
         if language.is_empty() {
             format!("#{} {title}", track.id)
         } else if title.is_empty() {

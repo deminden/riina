@@ -3152,3 +3152,18 @@ msgstr "المزيد من إعدادات الواجهة"
 
 msgid "You can change more interface options in the player's Layout sidebar."
 msgstr "يمكنك تغيير المزيد من خيارات الواجهة في لوحة «التخطيط» الجانبية في المشغّل."
+
+msgid "No Title"
+msgstr "بلا عنوان"
+
+msgid "Second Subtitle"
+msgstr "الترجمة الثانية"
+
+msgid "Subtitles menu"
+msgstr "قائمة الترجمة"
+
+msgid "No subtitles loaded"
+msgstr "لم تُحمّل أي ترجمة"
+
+msgid "No external subtitles found"
+msgstr "لم يُعثر على ترجمة خارجية"

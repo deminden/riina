@@ -3146,3 +3146,18 @@ msgstr "Дополнительные настройки интерфейса"
 
 msgid "You can change more interface options in the player's Layout sidebar."
 msgstr "Другие настройки интерфейса доступны в разделе «Компоновка» на боковой панели плеера."
+
+msgid "No Title"
+msgstr "Без названия"
+
+msgid "Second Subtitle"
+msgstr "Вторые субтитры"
+
+msgid "Subtitles menu"
+msgstr "Меню субтитров"
+
+msgid "No subtitles loaded"
+msgstr "Субтитры не загружены"
+
+msgid "No external subtitles found"
+msgstr "Внешние субтитры не найдены"

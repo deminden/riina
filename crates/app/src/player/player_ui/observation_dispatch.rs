@@ -84,7 +84,11 @@ pub(super) fn prepare_observation(app: &PlayerWindow, inputs: Inputs<'_>) -> Pre
     }
     let crop_editor = Editor::default();
     let observed_crop_editor = crop_editor.clone();
-    let mut video_osd = VideoOsd::new(prefs.disable_osd_speed, prefs.disable_osd_pause_resume);
+    let mut video_osd = VideoOsd::new(
+        prefs.disable_osd_speed,
+        prefs.disable_osd_pause_resume,
+        history.track_labels.clone(),
+    );
     video_osd.set_volume_limit(prefs.volume_limit());
     let observer_state = UiObserverState::new(
         video_osd,
@@ -167,6 +171,7 @@ pub(super) struct HistoryObservation {
     pub(super) last_plugin_context: Mutex<PluginPlayerFileContext>,
     pub(super) watch_later_directory: PathBuf,
     pub(super) watch_later_revision: AtomicU64,
+    pub(super) track_labels: crate::platform::language::TrackLabels,
 }
 
 impl HistoryObservation {
@@ -178,6 +183,7 @@ impl HistoryObservation {
             self.record_history.load(Ordering::Acquire),
             self.session_id,
             self.plugin.is_some(),
+            &self.track_labels,
         );
         if self
             .watch_later_revision

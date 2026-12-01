@@ -623,7 +623,7 @@ mod tests {
 
     fn state(app: &crate::PlayerWindow) -> UiObserverState {
         UiObserverState::new(
-            VideoOsd::new(false, false),
+            VideoOsd::new(false, false, Default::default()),
             Default::default(),
             crate::automatic_music_mode::Controller::install(app, true),
             Rc::default(),

@@ -3,6 +3,7 @@ import { ScrollView } from "std-widgets.slint";
 import { CatalogRow } from "catalog-row.slint";
 import { PlayerSidebarActions } from "player-sidebar-actions.slint";
 import { MiddleElidedLabel } from "player-tooltip.slint";
+import { TrackText } from "track-text.slint";
 
 // One keyboard owner survives asynchronous track observations. Selection remains
 // engine-owned; moving focus never paints an unconfirmed track as active.
@@ -94,7 +95,7 @@ export component QuickSettingsTrackList inherits Rectangle {
         VerticalLayout { width: parent.width; spacing: 1px;
             for row[index] in root.tracks : Rectangle {
                 property <string> track-caption: row.token == "no" && row.label == "<None>"
-                    ? @tr("<None>") : row.label;
+                    ? TrackText.none : row.label;
                 height: 26px; background: transparent;
                 accessible-role: list-item;
                 accessible-label: root.describe-track(self.track-caption);

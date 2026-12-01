@@ -2,6 +2,7 @@
 use super::{observation_dispatch::HistoryObservation, recent_activity::RecentActivity};
 use crate::{
     PlaybackStore, PlayerWindow,
+    platform::language::TrackLabels,
     playback_history::{self, PlaybackHistoryState},
     playback_history_store, playback_history_window,
     plugin_host::PluginHostHandle,
@@ -53,6 +54,7 @@ impl LoadedHistory {
         prefs_path: &Path,
         prefs: &Preferences,
         recent_documents: RecentDocuments,
+        track_labels: TrackLabels,
     ) -> Tracking {
         let session_id = playback_history::next_history_session_id();
         let watch_later_directory = prefs_path.with_file_name("watch-later");
@@ -68,6 +70,7 @@ impl LoadedHistory {
             recent_documents,
             session_id,
             watch_later_directory,
+            track_labels,
         }
     }
 }
@@ -80,6 +83,7 @@ pub(super) struct Tracking {
     recent_documents: RecentDocuments,
     session_id: u64,
     watch_later_directory: PathBuf,
+    track_labels: TrackLabels,
 }
 
 impl Tracking {
@@ -93,6 +97,7 @@ impl Tracking {
             last_plugin_context: Default::default(),
             watch_later_directory: self.watch_later_directory.clone(),
             watch_later_revision: Default::default(),
+            track_labels: self.track_labels.clone(),
         }
     }
 
@@ -113,12 +118,14 @@ impl Tracking {
         playback_history_window::HistorySync,
     ) {
         let recent_documents = self.recent_documents.clone();
+        let track_labels = self.track_labels.clone();
         let sync = Arc::new(move |history: &[Entry]| {
             sync_plugin(
                 plugin.as_ref(),
                 &latest_playback,
                 &recent_documents,
                 history,
+                &track_labels,
             )
         });
         (
@@ -161,6 +168,7 @@ fn sync_plugin(
     latest_playback: &PlaybackStore,
     recent_documents: &RecentDocuments,
     history: &[Entry],
+    track_labels: &TrackLabels,
 ) -> Result<(), String> {
     let Some(plugin) = plugin else {
         return Ok(());
@@ -175,6 +183,7 @@ fn sync_plugin(
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner),
         history,
+        track_labels,
     );
     plugin.update_player_file_context(context)
 }

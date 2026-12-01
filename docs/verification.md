@@ -10734,3 +10734,35 @@ this workflow remain open on Linux and macOS.
 
 - Windows application SHA-256 `07ebb89b575817cddffed4615b94b490ccb88392e9cc3d177d812305bfe15cdd`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Localized track captions (2026-12-01)
+
+The pinned track formatter supplies localized **No Title** and **Default**
+captions and keeps the metadata title and codec. Riina uses the same
+bundled captions for the track lists, subtitle popup, feedback, and plugin
+descriptions. The worker receives owned captions from the player at
+startup. Track lists share one row projection including the translated
+None row. A media-supplied title stays unchanged.
+[Pinned IINA track formatting](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MPVTrack.swift#L93-L144)
+
+The Windows workspace gate, software-rendered visual baselines, and 13
+native subtitle tests passed. The localized catalog regression projects
+English, Russian and Arabic rows into both subtitle lanes and checks the
+selected IDs and plugin metadata. Apple Silicon strict Clippy passed.
+On a private Windows desktop, the English native Video Track menu and
+Quick Settings accessibility tree reported the same track caption for a
+decoded, paused clip. The player exited normally.
+
+- Windows application SHA-256 `91976339b89d19cbf8aae21cdcc0c705a4a995bad160b9d1796b423013c878e1`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+A locked Linux application build passed. In private X11 sessions, AT-SPI
+reported the expected Russian and Arabic video-track captions and the
+localized None row. The plugin API returned the same caption with a
+language prefix and a null raw title. Both sessions decoded the paused
+clip and exited normally. Pointer selection and matched visual comparison
+remain open for these sessions because the panel was outside the virtual
+desktop capture. macOS runtime coverage remains open.
+
+- Linux application SHA-256 `a6484eabc88d8ec3fe5bae79e8adf88c6749ee15be4d8b318eb1a850cfe14247`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

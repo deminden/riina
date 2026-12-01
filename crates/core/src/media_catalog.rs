@@ -75,6 +75,10 @@ impl Track {
     }
 
     pub fn display_name(&self) -> String {
+        self.display_name_with_labels("No Title", "Default")
+    }
+
+    pub fn display_name_with_labels(&self, untitled: &str, default_track: &str) -> String {
         // MPVTrack.readableString excludes the language in the sidebar; the UI
         // displays it separately. Preserve title and codec/channel/rate metadata.
         let mut info = self.codec.iter().cloned().collect::<Vec<_>>();
@@ -100,9 +104,9 @@ impl Track {
             TrackKind::Sub => {}
         }
         if self.is_default {
-            info.push("Default".into());
+            info.push(default_track.into());
         }
-        let title = self.title.as_deref().unwrap_or("No Title");
+        let title = self.title.as_deref().unwrap_or(untitled);
         if info.is_empty() {
             title.into()
         } else if title.is_empty() {

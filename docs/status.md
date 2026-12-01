@@ -127,6 +127,10 @@ Implementation does not imply every state or platform is verified.
   captions, and accessible descriptions in Layout, Video, Audio, and Subtitles.
   Track titles, user-named equalizer profiles, and the preset values sent to
   playback retain their original text.
+- **Localized track captions** use the same bundled strings in Quick Settings,
+  native track menus, the controller subtitle menu, track-change messages,
+  the Inspector's track list, and plugin track descriptions. The catalogs
+  retain engine track IDs and keep the two subtitle selections independent.
 - **Chapter metadata and timeline:** the active chapter follows the native
   playhead. Music Mode and desktop media controls for audio use the chapter's
   title and performer when available. The timeline shows the hovered chapter

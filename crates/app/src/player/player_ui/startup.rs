@@ -556,7 +556,12 @@ pub(super) fn prepare(
         resume_revision: Rc::new(Cell::new(resume_revision)),
         activity,
     };
-    let history = history.start_tracking(&prefs_path, &prefs, recent.activity.documents().clone());
+    let history = history.start_tracking(
+        &prefs_path,
+        &prefs,
+        recent.activity.documents().clone(),
+        crate::platform::language::TrackLabels::from_ui(app.global::<riina_ui::TrackText>()),
+    );
     history.install_recording_action(app);
     recent
         .activity

@@ -150,12 +150,14 @@ impl Selection {
         sender: CommandSender,
         playback: PlaybackStore,
     ) {
-        let entries = entries(state, &files, self.source);
+        let labels =
+            crate::platform::language::TrackLabels::from_ui(app.global::<riina_ui::TrackText>());
+        let entries = entries(state, &files, self.source, &labels);
         let weak = app.as_weak();
         playlist_menu::popup(
             app,
             self.position,
-            "Subtitles menu",
+            &labels.subtitle_menu,
             entries,
             move |action| {
                 let Some(app) = weak.upgrade() else { return };
@@ -193,7 +195,12 @@ impl Action {
     }
 }
 
-fn entries(state: &Playback, files: &MenuFiles, source: SubtitleMenuSource) -> Vec<Entry<Action>> {
+fn entries(
+    state: &Playback,
+    files: &MenuFiles,
+    source: SubtitleMenuSource,
+    labels: &crate::platform::language::TrackLabels,
+) -> Vec<Entry<Action>> {
     let subtitles = || {
         state
             .tracks
@@ -203,18 +210,18 @@ fn entries(state: &Playback, files: &MenuFiles, source: SubtitleMenuSource) -> V
     let mut entries = Vec::new();
     if source == SubtitleMenuSource::Controller {
         if subtitles().next().is_none() {
-            entries.push(disabled("No subtitles loaded"));
+            entries.push(disabled(&labels.no_subtitles_loaded));
         } else {
             let languages = crate::platform::language::LanguageNames::current();
             entries.push(item(
-                "<None>".to_owned(),
+                labels.none.clone(),
                 Action::Select(None),
                 true,
                 Some(!subtitles().any(riina_core::Track::is_primary_selected)),
             ));
             entries.extend(subtitles().map(|track| {
                 item(
-                    languages.track_title(track),
+                    languages.track_title(track, labels),
                     Action::Select(Some(track.id)),
                     true,
                     Some(track.is_primary_selected()),
@@ -248,7 +255,7 @@ fn entries(state: &Playback, files: &MenuFiles, source: SubtitleMenuSource) -> V
     }
     entries.extend(files.all.iter().filter_map(|path| external(path)));
     if entries.len() == start {
-        entries.push(disabled("No external subtitles found"));
+        entries.push(disabled(&labels.no_external_subtitles));
     }
     entries
 }
@@ -289,7 +296,8 @@ mod tests {
             related: vec!["sub/episode.srt".into()],
             all: vec!["sub/episode.srt".into(), "extra.ass".into()],
         };
-        let sidebar = entries(&state, &files, SubtitleMenuSource::Sidebar);
+        let labels = crate::platform::language::TrackLabels::default();
+        let sidebar = entries(&state, &files, SubtitleMenuSource::Sidebar, &labels);
         assert!(matches!(
             &sidebar[0],
             Entry::Item {
@@ -300,7 +308,7 @@ mod tests {
             } if path == "sub/episode.srt"
         ));
         assert!(matches!(sidebar[1], Entry::Separator));
-        let controller = entries(&state, &files, SubtitleMenuSource::Controller);
+        let controller = entries(&state, &files, SubtitleMenuSource::Controller, &labels);
         assert!(matches!(
             controller[0],
             Entry::Item {

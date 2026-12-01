@@ -1,6 +1,6 @@
 //! Owned plugin snapshots keep history persistence outside the JavaScript host.
 use crate::{
-    platform::language::LanguageNames,
+    platform::language::{LanguageNames, TrackLabels},
     playback_history::{PlaybackHistoryState, playback_media_url},
     plugin_files::PluginPlayerFileContext,
 };
@@ -19,6 +19,7 @@ pub(crate) fn observe_playback(
     record_history: bool,
     session_id: u64,
     needs_plugin_context: bool,
+    track_labels: &TrackLabels,
 ) -> (Option<PluginPlayerFileContext>, Option<String>) {
     // History actions also refresh plugin snapshots. Release history before
     // acquiring recent media so those two paths cannot invert their locks.
@@ -39,13 +40,14 @@ pub(crate) fn observe_playback(
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner),
             &entries,
+            track_labels,
         )
     });
     (context, error)
 }
 
 impl PluginPlayerFileContext {
-    fn from_playback(playback: &Playback) -> Self {
+    fn from_playback(playback: &Playback, track_labels: &TrackLabels) -> Self {
         let current_media = playback
             .playlist
             .current()
@@ -73,8 +75,13 @@ impl PluginPlayerFileContext {
             .as_deref()
             .is_some_and(riina_core::media_reference::is_network_url_candidate);
         let languages = OnceCell::new();
-        let serialize =
-            |track: &Track| track_to_json(track, languages.get_or_init(LanguageNames::current));
+        let serialize = |track: &Track| {
+            track_to_json(
+                track,
+                languages.get_or_init(LanguageNames::current),
+                track_labels,
+            )
+        };
         let tracks = |kind| {
             playback
                 .tracks
@@ -178,11 +185,15 @@ fn selected_track(playback: &Playback, kind: TrackKind, lane: i64) -> Option<&Tr
     })
 }
 
-fn track_to_json(track: &Track, languages: &LanguageNames) -> serde_json::Value {
+fn track_to_json(
+    track: &Track,
+    languages: &LanguageNames,
+    labels: &TrackLabels,
+) -> serde_json::Value {
     serde_json::json!({
         "id": track.id,
         "title": track.title,
-        "formattedTitle": languages.track_title(track),
+        "formattedTitle": languages.track_title(track, labels),
         "lang": track.lang,
         "codec": track.codec,
         "isDefault": track.is_default,
@@ -208,8 +219,9 @@ pub(crate) fn player_file_context(
     playback: &Playback,
     recent_documents: &[riina_core::RecentMedia],
     history: &[riina_core::playback_history::Entry],
+    track_labels: &TrackLabels,
 ) -> PluginPlayerFileContext {
-    PluginPlayerFileContext::from_playback(playback)
+    PluginPlayerFileContext::from_playback(playback, track_labels)
         .with_playlist(playback)
         .with_media_generation(playback.generation)
         .with_media_phase(playback.phase)

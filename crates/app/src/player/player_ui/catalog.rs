@@ -1,7 +1,10 @@
 //! Playlist, track and audio-device models follow native observations.
 use super::{PlayerContext, bind, playlist_actions};
-use crate::{CatalogRow, CatalogSelection, MenuCatalogRow, PlayerWindow};
-use riina_core::{Command, Playback, TrackKind};
+use crate::{
+    CatalogRow, CatalogSelection, MenuCatalogRow, PlayerWindow,
+    platform::language::{LanguageNames, TrackLabels},
+};
+use riina_core::{Command, Playback, Track, TrackKind};
 use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, Model};
 use std::collections::HashSet;
@@ -215,35 +218,10 @@ fn update_tracks(app: &PlayerWindow, state: &Playback) {
         .set_audio_device_menu_rows(slint::ModelRc::new(slint::VecModel::from(
             audio_device_menu_rows(state),
         )));
-    let languages = crate::platform::language::LanguageNames::current();
+    let languages = LanguageNames::current();
+    let labels = TrackLabels::from_ui(app.global::<riina_ui::TrackText>());
     for kind in [TrackKind::Video, TrackKind::Audio, TrackKind::Sub] {
-        let tracks: Vec<_> = state
-            .tracks
-            .iter()
-            .filter(|track| track.kind == kind)
-            .collect();
-        let mut rows = vec![CatalogRow {
-            token: "no".into(),
-            label: "<None>".into(),
-            detail: "".into(),
-            path: "".into(),
-            language: "".into(),
-            selected: !tracks.iter().any(|track| track.is_primary_selected()),
-            playing: false,
-            ..CatalogRow::default()
-        }];
-        rows.extend(tracks.into_iter().map(|track| CatalogRow {
-            token: track.id.to_string().into(),
-            label: track.display_name().into(),
-            detail: "".into(),
-            path: "".into(),
-            language: languages.display_name(track.lang.as_deref()).into(),
-            selected: track.is_primary_selected(),
-            playing: false,
-            ..CatalogRow::default()
-        }));
-        let selected_index = rows.iter().position(|row| row.selected).unwrap_or(0) as i32;
-        let model = slint::ModelRc::new(slint::VecModel::from(rows));
+        let (model, selected_index) = track_rows(&state.tracks, kind, 0, &languages, &labels);
         match kind {
             TrackKind::Video => {
                 let video = app.global::<riina_ui::PlaybackVideoState>();
@@ -264,42 +242,104 @@ fn update_tracks(app: &PlayerWindow, state: &Playback) {
             }
         }
     }
-    let subtitle_tracks: Vec<_> = state
-        .tracks
-        .iter()
-        .filter(|t| t.kind == TrackKind::Sub)
-        .collect();
-    let secondary_selected =
-        |track: &&riina_core::Track| track.selected && track.main_selection == Some(1);
-    let mut secondary_rows = vec![CatalogRow {
+    let (model, selected_index) = track_rows(&state.tracks, TrackKind::Sub, 1, &languages, &labels);
+    let subtitle = app.global::<riina_ui::PlaybackSubtitleState>();
+    subtitle.set_secondary_subtitle_track_selected_index(selected_index);
+    subtitle.set_secondary_subtitle_tracks(model);
+}
+
+fn track_rows(
+    tracks: &[Track],
+    kind: TrackKind,
+    lane: i64,
+    languages: &LanguageNames,
+    labels: &TrackLabels,
+) -> (slint::ModelRc<CatalogRow>, i32) {
+    let mut rows = vec![CatalogRow {
         token: "no".into(),
-        label: "<None>".into(),
-        detail: "".into(),
-        path: "".into(),
-        language: "".into(),
-        selected: !subtitle_tracks.iter().any(secondary_selected),
-        playing: false,
+        label: labels.none.as_str().into(),
         ..CatalogRow::default()
     }];
-    secondary_rows.extend(subtitle_tracks.into_iter().map(|track| CatalogRow {
-        token: track.id.to_string().into(),
-        label: track.display_name().into(),
-        detail: "".into(),
-        path: "".into(),
-        language: languages.display_name(track.lang.as_deref()).into(),
-        selected: track.selected && track.main_selection == Some(1),
-        playing: false,
-        ..CatalogRow::default()
-    }));
-    app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_secondary_subtitle_track_selected_index(
-            secondary_rows
-                .iter()
-                .position(|row| row.selected)
-                .unwrap_or(0) as i32,
-        );
-    app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_secondary_subtitle_tracks(slint::ModelRc::new(slint::VecModel::from(secondary_rows)));
+    rows.extend(
+        tracks
+            .iter()
+            .filter(|track| track.kind == kind)
+            .map(|track| CatalogRow {
+                token: track.id.to_string().into(),
+                label: labels.title(track).into(),
+                language: languages.display_name(track.lang.as_deref()).into(),
+                selected: track.selected && track.main_selection == Some(lane),
+                ..CatalogRow::default()
+            }),
+    );
+    let selected_index = rows.iter().position(|row| row.selected).unwrap_or(0);
+    rows[0].selected = selected_index == 0;
+    (
+        slint::ModelRc::new(slint::VecModel::from(rows)),
+        selected_index as i32,
+    )
+}
+
+#[cfg(test)]
+#[test]
+fn localized_tracks_keep_caption_and_selection_in_both_subtitle_lanes()
+-> Result<(), Box<dyn std::error::Error>> {
+    use riina_ui::PlaybackSubtitleState;
+    use serde_json::json;
+
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    let track_title = "Original — 日本語";
+    let state = Playback {
+        phase: riina_core::Phase::Paused,
+        tracks: vec![
+            serde_json::from_value(json!({
+                "id": 3, "type": "sub", "codec": "subrip", "default": true,
+                "selected": true, "main-selection": 0
+            }))?,
+            serde_json::from_value(json!({
+                "id": 7, "type": "sub", "title": track_title,
+                "selected": true, "main-selection": 1
+            }))?,
+        ]
+        .into(),
+        ..Playback::default()
+    };
+    let files = crate::plugin_files::PluginFiles::temporary("org.example.localized-tracks");
+    for (locale, none, untitled) in [
+        ("en", "<None>", "No Title (subrip, Default)"),
+        ("ru", "<Нет>", "Без названия (subrip, По умолчанию)"),
+        ("ar", "<بلا مسار>", "بلا عنوان (subrip, افتراضي)"),
+    ] {
+        slint::select_bundled_translation(locale)?;
+        update_tracks(&app, &state);
+        let subtitles = app.global::<PlaybackSubtitleState>();
+        let primary = subtitles.get_subtitle_tracks();
+        let secondary = subtitles.get_secondary_subtitle_tracks();
+        for rows in [&primary, &secondary] {
+            assert_eq!(rows.row_data(0).unwrap().label, none);
+            assert_eq!(rows.row_data(1).unwrap().label, untitled);
+            assert_eq!(rows.row_data(2).unwrap().label, track_title);
+        }
+        assert!(primary.row_data(1).unwrap().selected);
+        assert!(!secondary.row_data(1).unwrap().selected);
+        assert!(!primary.row_data(2).unwrap().selected);
+        assert!(secondary.row_data(2).unwrap().selected);
+
+        let labels = TrackLabels::from_ui(app.global::<riina_ui::TrackText>());
+        files.set_player_context(crate::plugin_snapshot::player_file_context(
+            &state,
+            &[],
+            &[],
+            &labels,
+        ));
+        let tracks = files.core_status_property("subtitle.tracks")?.unwrap();
+        assert_eq!(tracks[0]["formattedTitle"], format!("#3 {untitled}"));
+        assert!(tracks[0]["title"].is_null());
+        assert_eq!(tracks[1]["title"], track_title);
+    }
+    slint::select_bundled_translation("en")?;
+    Ok(())
 }
 
 pub(super) fn install_track_cycles(app: &PlayerWindow, context: &PlayerContext) {

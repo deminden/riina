@@ -426,9 +426,12 @@ impl Catalog {
             });
             let index = choice.or_else(|| (!ordered.is_empty()).then_some(0));
             self.order = ordered.iter().map(|(index, _)| *index).collect();
+            let track_labels = crate::platform::language::TrackLabels::from_ui(
+                window.global::<riina_ui::TrackText>(),
+            );
             let labels = ordered
                 .iter()
-                .map(|(_, track)| track::label(track).into())
+                .map(|(_, track)| track::label(track, &track_labels).into())
                 .collect();
             set_rows_if_changed(&window.get_tracks(), labels, |model| {
                 window.set_tracks(model)

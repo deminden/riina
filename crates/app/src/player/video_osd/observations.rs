@@ -1,14 +1,19 @@
 //! Turn confirmed native changes into ordered feedback.
 use super::{Kind, Message};
+use crate::platform::language::{LanguageNames, TrackLabels};
 use riina_core::{Phase, Playback, crop::VideoFilter, video_filters::QUICK_LUT_LABEL};
 
-pub(super) fn changed_all(previous: Option<&Playback>, state: &Playback) -> Vec<Message> {
+pub(super) fn changed_all(
+    previous: Option<&Playback>,
+    state: &Playback,
+    track_labels: &TrackLabels,
+) -> Vec<Message> {
     let Some(previous) = previous else {
         return Vec::new();
     };
     let mut baseline = previous.clone();
     let mut messages = Vec::new();
-    while let Some(message) = changed_one(Some(&baseline), state) {
+    while let Some(message) = changed_one(Some(&baseline), state, track_labels) {
         advance_baseline(&mut baseline, state, &message.kind);
         messages.push(message);
     }
@@ -91,7 +96,11 @@ fn advance_baseline(baseline: &mut Playback, state: &Playback, kind: &Kind) {
     }
 }
 
-pub(super) fn changed_one(previous: Option<&Playback>, state: &Playback) -> Option<Message> {
+pub(super) fn changed_one(
+    previous: Option<&Playback>,
+    state: &Playback,
+    track_labels: &TrackLabels,
+) -> Option<Message> {
     let previous = previous?;
     if !same_playback(previous, state) {
         return None;
@@ -104,7 +113,7 @@ pub(super) fn changed_one(previous: Option<&Playback>, state: &Playback) -> Opti
     picture_feedback(previous, state)
         .or_else(|| loop_feedback(previous, state))
         .or_else(|| timing_feedback(previous, state))
-        .or_else(|| track_feedback(previous, state))
+        .or_else(|| track_feedback(previous, state, track_labels))
 }
 
 pub(super) fn same_playback(previous: &Playback, state: &Playback) -> bool {
@@ -360,20 +369,29 @@ fn timing_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     None
 }
 
-fn track_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
-    for (kind, secondary, label) in [
-        (riina_core::TrackKind::Audio, false, "Audio"),
-        (riina_core::TrackKind::Video, false, "Video"),
-        (riina_core::TrackKind::Sub, false, "Subtitle"),
-        (riina_core::TrackKind::Sub, true, "Second Subtitle"),
+fn track_feedback(previous: &Playback, state: &Playback, labels: &TrackLabels) -> Option<Message> {
+    for (kind, secondary) in [
+        (riina_core::TrackKind::Audio, false),
+        (riina_core::TrackKind::Video, false),
+        (riina_core::TrackKind::Sub, false),
+        (riina_core::TrackKind::Sub, true),
     ] {
         let old = selected_track(previous, kind, secondary);
         let current = selected_track(state, kind, secondary);
         if old.map(|track| track.id) != current.map(|track| track.id) {
-            let languages = crate::platform::language::LanguageNames::current();
+            let label = if secondary {
+                labels.secondary_subtitle.as_str()
+            } else {
+                labels.kind(kind)
+            };
+            // The synthetic no-track choice uses ID zero.
+            let title = current.map_or_else(
+                || format!("#0 {}", labels.none),
+                |track| LanguageNames::current().track_title(track, labels),
+            );
             return Some(Message {
                 kind: Kind::Track,
-                text: format!("{label}: {}", readable_track_title(current, &languages)),
+                text: format!("{label}: {title}"),
                 detail: String::new(),
                 progress: None,
             });
@@ -484,15 +502,4 @@ fn selected_track(
                 !secondary && track.selected
             }
     })
-}
-
-fn readable_track_title(
-    track: Option<&riina_core::Track>,
-    languages: &crate::platform::language::LanguageNames,
-) -> String {
-    let Some(track) = track else {
-        // IINA represents the no-track choice as the synthetic track #0.
-        return "#0 <None>".into();
-    };
-    languages.track_title(track)
 }
