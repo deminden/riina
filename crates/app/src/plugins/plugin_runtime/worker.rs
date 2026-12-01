@@ -2,7 +2,7 @@
 use super::{
     AvailablePermissions, GlobalApiMode, MAX_RUNTIME_MEMORY, MAX_STACK_BYTES, PluginWorkerHost,
     RuntimeCommand, UiEffect, console,
-    core_api::install_plugin_core_api,
+    core_api::{EVENT_MEDIA_GENERATION, install_plugin_core_api, record_osd},
     developer, events,
     file_api::install_plugin_file_api,
     input,
@@ -153,14 +153,16 @@ fn initialize_realm(
     } = host;
     let globals = ctx.globals();
     let api = Object::new(ctx.clone())?;
+    let player_scope = global_api_mode.is_none();
 
     console::install(&api, &events, developer)?;
     if permissions.show_osd {
         let osd_events = events.clone();
+        let osd_files = player_scope.then(|| file_system.clone());
         api.set(
             "showOSD",
             Func::from(move |message: String| {
-                record(&osd_events, UiEffect::ShowOsd(message));
+                record_osd(&osd_events, osd_files.as_ref(), message);
             }),
         )?;
     }
@@ -217,6 +219,7 @@ fn initialize_realm(
         file_system.clone(),
         permissions,
         network.allowed_domains.clone(),
+        player_scope,
     )?;
     if global_api_mode != Some(GlobalApiMode::Controller) {
         input::install(&api, input)?;
@@ -395,10 +398,6 @@ fn run_callbacks(
                 ),
                 "message callback",
             ),
-            Some(RuntimeCommand::DeliverPlayerEvent(name, data)) => (
-                event_script(&name, data.as_deref()),
-                "player event callback",
-            ),
             Some(RuntimeCommand::DeliverNetworkResult(id, result)) => (
                 network_result_script("__riinaDeliverHttp", id, result),
                 "HTTP response callback",
@@ -422,6 +421,7 @@ fn run_callbacks(
                 | RuntimeCommand::DeliverStandaloneMessage(..)
                 | RuntimeCommand::DeliverMpvHook(..)
                 | RuntimeCommand::DeliverWebSocket(_)
+                | RuntimeCommand::DeliverPlayerEvent(..)
                 | RuntimeCommand::DeliverWindowModeEvent(..)
                 | RuntimeCommand::RunSubtitleProvider(_)),
             ) => {
@@ -429,6 +429,7 @@ fn run_callbacks(
                 let (label, evaluated) = dispatch_typed_callback(context, services, command);
                 let interrupted =
                     finish_turn(runtime, execution, events, developer, label, evaluated);
+                EVENT_MEDIA_GENERATION.set(None);
                 super::core_api::EVENT_WINDOW_MODES.set(None);
                 if interrupted {
                     break;
@@ -450,6 +451,13 @@ fn dispatch_typed_callback(
     command: RuntimeCommand,
 ) -> (&'static str, Result<(), String>) {
     match command {
+        RuntimeCommand::DeliverPlayerEvent(name, data, generation) => {
+            EVENT_MEDIA_GENERATION.set(generation);
+            (
+                "player event callback",
+                evaluate_callback(context, event_script(&name, data.as_deref())),
+            )
+        }
         RuntimeCommand::DeliverWindowModeEvent(name, active, modes) => {
             super::core_api::EVENT_WINDOW_MODES.set(Some(modes));
             let script = event_script(name, Some(&active.into()));

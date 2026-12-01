@@ -174,6 +174,16 @@ fn feedback_cards_leave_the_accessibility_tree_when_the_fade_finishes() {
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(550));
     flush();
     assert_eq!(visible(), [false; 3]);
+
+    app.set_loaded(false);
+    app.global::<PlayerPreferences>()
+        .set_disable_animations(true);
+    state.set_video_osd_visible(true);
+    flush();
+    assert_eq!(visible(), [false; 3]);
+    state.set_video_osd_external(true);
+    flush();
+    assert_eq!(visible(), [true, false, false]);
 }
 
 #[test]

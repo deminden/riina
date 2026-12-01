@@ -1061,10 +1061,14 @@ fn plugin_osd_keeps_the_package_display_name() -> Result<(), Box<dyn std::error:
         PluginHostMessage::ShowOsd {
             message,
             plugin_name,
-        } => Some((message, plugin_name)),
+            media_generation,
+        } => Some((message, plugin_name, media_generation)),
         _ => None,
     });
-    assert_eq!(displayed, ("Ready".into(), "Examples & tools".into()));
+    assert_eq!(
+        displayed,
+        ("Ready".into(), "Examples & tools".into(), Some(0))
+    );
     Ok(())
 }
 

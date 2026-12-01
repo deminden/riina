@@ -152,6 +152,13 @@ impl PluginFiles {
             .is_ok_and(|context| context.is_media_generation(generation))
     }
 
+    pub(crate) fn media_generation(&self) -> Option<u64> {
+        self.player_context
+            .lock()
+            .ok()
+            .map(|context| context.media_generation())
+    }
+
     pub(crate) fn core_status_property(
         &self,
         name: &str,

@@ -544,12 +544,6 @@ pub(super) fn prepare(
         }
     };
     let plugin_host_handle = plugin_host.as_ref().map(PluginHost::handle);
-    let plugin_ui = plugins::install(
-        app,
-        native,
-        plugin_host_handle.clone(),
-        &startup.application.plugins,
-    );
     live_text::initialize(app, prefs.live_text_enabled, use_system_services);
     hdr_output::initialize_display(app, &prefs, native);
     let recent = SessionRecents {
@@ -596,6 +590,14 @@ pub(super) fn prepare(
                     native: native.map(platform::NativePresentation::host),
                 }),
         },
+    );
+    let plugin_ui = plugins::install(
+        app,
+        native,
+        plugin_host_handle.clone(),
+        &startup.application.plugins,
+        projection.latest_playback.clone(),
+        observation.feedback_video_osd.clone(),
     );
     Ok(PreparedStartup {
         observation,

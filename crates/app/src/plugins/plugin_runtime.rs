@@ -84,7 +84,10 @@ pub enum HostEvent {
 #[derive(Debug, Clone, PartialEq)]
 pub enum UiEffect {
     Log(String),
-    ShowOsd(String),
+    ShowOsd {
+        message: String,
+        media_generation: Option<u64>,
+    },
     ShowAlert(String),
     CoreCommand(Command),
     SetUiVisibility(bool),
@@ -104,7 +107,7 @@ enum RuntimeCommand {
     },
     ActivatePlaylistMenuItem(u64, String),
     DeliverPluginMessage(String, serde_json::Value, Option<String>),
-    DeliverPlayerEvent(String, Option<Arc<serde_json::Value>>),
+    DeliverPlayerEvent(String, Option<Arc<serde_json::Value>>, Option<u64>),
     DeliverWindowModeEvent(&'static str, bool, crate::plugin_files::WindowModes),
     DeliverStandaloneMessage(u64, String, serde_json::Value),
     DeliverInput(input::Request),
@@ -522,7 +525,11 @@ impl PluginRuntimeSession {
             }
         }
         self.commands
-            .try_send(RuntimeCommand::DeliverPlayerEvent(name.into(), data))
+            .try_send(RuntimeCommand::DeliverPlayerEvent(
+                name.into(),
+                data,
+                self.file_system.media_generation(),
+            ))
             .map_err(player_event_queue_error)
     }
 

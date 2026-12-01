@@ -4,11 +4,12 @@ use super::{
     plugin_sidebar_tab_added, plugin_sidebar_tab_removed, select_plugin_sidebar_tab, window,
 };
 use crate::{
-    NativeVideoHost, PlayerWindow, platform,
+    NativeVideoHost, PlaybackStore, PlayerWindow, platform,
+    player::presentation::playback_osd_allowed,
     plugin_host::{PluginHostHandle, PluginHostMessage},
     video_osd,
 };
-use riina_core::{Command, plugin_sidebar::PluginSidebarEffect, sync::lock};
+use riina_core::{Command, Phase, Playback, plugin_sidebar::PluginSidebarEffect, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::{PlaybackFeedbackText, PlayerCropState, PlayerOsdState};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
@@ -20,6 +21,8 @@ use std::{
 
 pub(super) struct PluginEffects {
     pub(super) commands: Arc<Mutex<Option<CommandSender>>>,
+    pub(super) playback: PlaybackStore,
+    pub(super) feedback: Rc<RefCell<video_osd::VideoOsd>>,
     pub(super) window_host: Option<slint::Weak<NativeVideoHost>>,
     pub(super) overlay: platform::PluginOverlayDelivery,
     pub(super) sidebar: Rc<RefCell<platform::PluginSidebarPresenter>>,
@@ -94,7 +97,18 @@ impl PluginEffects {
             PluginHostMessage::ShowOsd {
                 message,
                 plugin_name,
-            } => show_osd(app, message, plugin_name),
+                media_generation,
+            } => {
+                let state = lock(&self.playback).clone();
+                show_osd(
+                    app,
+                    &state,
+                    &self.feedback,
+                    media_generation,
+                    message,
+                    plugin_name,
+                );
+            }
             PluginHostMessage::ShowAlert(title, text) => {
                 rfd::MessageDialog::new()
                     .set_title(title)
@@ -207,9 +221,21 @@ impl PluginEffects {
     }
 }
 
-fn show_osd(app: &PlayerWindow, message: String, plugin_name: String) {
+fn show_osd(
+    app: &PlayerWindow,
+    state: &Playback,
+    feedback: &RefCell<video_osd::VideoOsd>,
+    media_generation: Option<u64>,
+    message: String,
+    plugin_name: String,
+) {
     let osd = app.global::<PlayerOsdState>();
-    if !app.get_loaded()
+    if !(state.phase == Phase::Loading || state.phase.has_loaded_file())
+        || state.engine_shutdown
+        || state.error().is_some()
+        || media_generation.is_some_and(|generation| generation != state.generation)
+        || crate::player::surface::is_parked(app)
+        || !playback_osd_allowed(app)
         || app.global::<PlayerCropState>().get_crop_editing()
         || osd.get_screenshot_preview_visible()
         || (osd.get_video_osd_visible() && osd.get_video_osd_required())
@@ -219,12 +245,13 @@ fn show_osd(app: &PlayerWindow, message: String, plugin_name: String) {
     let detail = app
         .global::<PlaybackFeedbackText>()
         .invoke_from_plugin(plugin_name.into());
+    feedback.borrow_mut().external_generation = Some(state.generation);
     video_osd::present(
         app,
         message,
         detail,
         None,
-        video_osd::Visibility::Normal,
+        video_osd::Visibility::External,
         video_osd::CaptionLayout::Wrap,
     );
 }
@@ -247,24 +274,43 @@ mod tests {
         app.global::<riina_ui::PlayerControlActions>()
             .on_show_video_osd(move || observed.set(observed.get() + 1));
 
-        show_osd(&app, "Opening".into(), "Examples & tools".into());
+        let feedback = RefCell::new(video_osd::VideoOsd::default());
+        let show = |phase, generation, message: &str| {
+            let state = Playback {
+                phase,
+                generation: 9,
+                ..Playback::default()
+            };
+            show_osd(
+                &app,
+                &state,
+                &feedback,
+                generation,
+                message.into(),
+                "Examples & tools".into(),
+            );
+        };
+
+        show(Phase::Stopped, Some(9), "Idle");
+        show(Phase::Loading, Some(8), "Old file");
         assert_eq!(presentations.get(), 0);
-        app.set_loaded(true);
-        show_osd(&app, "Ready".into(), "Examples & tools".into());
-        assert_eq!(osd.get_video_osd_text(), "Ready");
+        show(Phase::Loading, Some(9), "Opening");
+        assert_eq!(osd.get_video_osd_text(), "Opening");
         assert_eq!(osd.get_video_osd_detail(), "From plugin Examples & tools");
+        assert!(osd.get_video_osd_external());
+        assert_eq!(feedback.borrow().external_generation, Some(9));
         assert_eq!(presentations.get(), 1);
 
         osd.set_screenshot_preview_visible(true);
-        show_osd(&app, "Another message".into(), "Examples & tools".into());
+        show(Phase::Paused, Some(9), "Another message");
         osd.set_screenshot_preview_visible(false);
         osd.set_video_osd_visible(true);
         osd.set_video_osd_required(true);
-        show_osd(&app, "Another message".into(), "Examples & tools".into());
+        show(Phase::Paused, Some(9), "Another message");
         osd.set_video_osd_visible(false);
         preferences.set_osd_enabled(false);
-        show_osd(&app, "Disabled message".into(), "Examples & tools".into());
-        assert_eq!(osd.get_video_osd_text(), "Ready");
+        show(Phase::Loading, Some(9), "Disabled message");
+        assert_eq!(osd.get_video_osd_text(), "Opening");
         assert_eq!(presentations.get(), 1);
         Ok(())
     }

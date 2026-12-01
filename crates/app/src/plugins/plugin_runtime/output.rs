@@ -166,9 +166,9 @@ pub(super) fn sidebar_js_error(message: String) -> rquickjs::Error {
 fn host_event_size(event: &HostEvent) -> usize {
     match event {
         HostEvent::Ui(effect) => match effect {
-            UiEffect::Log(message) | UiEffect::ShowOsd(message) | UiEffect::ShowAlert(message) => {
-                message.len()
-            }
+            UiEffect::Log(message)
+            | UiEffect::ShowOsd { message, .. }
+            | UiEffect::ShowAlert(message) => message.len(),
             UiEffect::CoreCommand(command) => format!("{command:?}").len(),
             UiEffect::SetUiVisibility(_) => 1,
             UiEffect::WindowAction(action) => format!("{action:?}").len(),
@@ -209,7 +209,9 @@ pub(super) fn record(events: &Mutex<Vec<HostEvent>>, mut effect: UiEffect) {
         return;
     }
     match &mut effect {
-        UiEffect::Log(message) | UiEffect::ShowOsd(message) | UiEffect::ShowAlert(message) => {
+        UiEffect::Log(message)
+        | UiEffect::ShowOsd { message, .. }
+        | UiEffect::ShowAlert(message) => {
             truncate_message(message);
         }
         UiEffect::CoreCommand(_) | UiEffect::SetUiVisibility(_) | UiEffect::WindowAction(_) => {}
@@ -239,14 +241,18 @@ mod tests {
         let maximum = "界".repeat(MAX_MESSAGE_CHARS);
         record(&events, UiEffect::Log(format!("{maximum}尾")));
         record(&events, UiEffect::SetUiVisibility(true));
-        record(&events, UiEffect::ShowOsd("now playing".into()));
+        let osd = UiEffect::ShowOsd {
+            message: "now playing".into(),
+            media_generation: Some(3),
+        };
+        record(&events, osd.clone());
 
         assert_eq!(
             *riina_core::sync::lock(&events),
             [
                 HostEvent::Ui(UiEffect::Log(maximum)),
                 HostEvent::Ui(UiEffect::SetUiVisibility(true)),
-                HostEvent::Ui(UiEffect::ShowOsd("now playing".into())),
+                HostEvent::Ui(osd),
             ]
         );
     }

@@ -45,6 +45,9 @@ subtitle-save confirmations use the same catalog.
 Plugin messages enter the playback notification path with the manifest display
 name as their attribution. They follow the player's notification setting and
 timeout. A visible capture preview or required playback message keeps its place.
+Playback event callbacks and their microtasks attach messages to the file that
+caused the event. The player can show that message while the file opens and
+retires it if playback stops or moves to another file.
 Setting feedback wraps when its value would otherwise be hidden. The playback
 controller and the feedback layer share the viewport's controller position.
 When a wrapped card intersects the transport, the feedback layer uses the

@@ -52,6 +52,7 @@ pub(crate) struct Message {
 
 pub(crate) enum Visibility {
     Normal,
+    External,
     KeepStopped,
     Required,
 }
@@ -81,6 +82,7 @@ pub(crate) fn present(
     osd.set_video_osd_detail(detail.into());
     osd.set_video_osd_progress(progress.unwrap_or(-1.0));
     osd.set_video_osd_required(matches!(visibility, Visibility::Required));
+    osd.set_video_osd_external(matches!(visibility, Visibility::External));
     app.global::<riina_ui::PlayerControlActions>()
         .invoke_show_video_osd();
 }
@@ -169,6 +171,7 @@ pub(crate) fn file_start_message(title: &str, enabled: bool, disabled: bool) -> 
 
 #[derive(Default)]
 pub(crate) struct VideoOsd {
+    pub(in crate::player) external_generation: Option<u64>,
     previous: Option<Playback>,
     disable_speed: bool,
     disable_pause_resume: bool,

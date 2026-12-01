@@ -12,6 +12,8 @@ thread_local! {
     // Each realm has its own worker. The callback and its microtasks read the
     // modes at the confirmed transition even if the host has since moved on.
     pub(super) static EVENT_WINDOW_MODES: Cell<Option<WindowModes>> = const { Cell::new(None) };
+    // A queued playback callback can run after the player advances to another file.
+    pub(super) static EVENT_MEDIA_GENERATION: Cell<Option<u64>> = const { Cell::new(None) };
 }
 
 pub(super) fn install_plugin_core_api<'js>(
@@ -21,9 +23,25 @@ pub(super) fn install_plugin_core_api<'js>(
     files: PluginFiles,
     permissions: AvailablePermissions,
     allowed_domains: Vec<String>,
+    player_scope: bool,
 ) -> rquickjs::Result<()> {
     let core_api = Object::new(ctx.clone())?;
     install_transport(&core_api, &events, &files, permissions, &allowed_domains)?;
+    let osd_files = player_scope.then(|| files.clone());
+    let osd_events = events.clone();
+    let osd_permitted = permissions.show_osd;
+    core_api.set(
+        "osd",
+        Func::from(move |message: String| -> rquickjs::Result<()> {
+            if !osd_permitted {
+                return Err(core_js_error(
+                    "core.osd requires the show-osd permission".into(),
+                ));
+            }
+            record_osd(&osd_events, osd_files.as_ref(), message);
+            Ok(())
+        }),
+    )?;
     install_status_readers(&core_api, &files)?;
     install_track_actions(&core_api, &events, &files, permissions, &allowed_domains)?;
     install_catalog_readers(&core_api, &files)?;
@@ -31,6 +49,31 @@ pub(super) fn install_plugin_core_api<'js>(
     iina_api.set("core", core_api)?;
     ctx.eval::<(), _>(include_str!("core_api.js"))?;
     Ok(())
+}
+
+pub(super) fn record_osd(
+    events: &Mutex<Vec<HostEvent>>,
+    files: Option<&PluginFiles>,
+    message: String,
+) {
+    let media_generation = if let Some(files) = files {
+        let Some(generation) = EVENT_MEDIA_GENERATION
+            .get()
+            .or_else(|| files.media_generation())
+        else {
+            return;
+        };
+        Some(generation)
+    } else {
+        None
+    };
+    record(
+        events,
+        UiEffect::ShowOsd {
+            message,
+            media_generation,
+        },
+    );
 }
 
 fn install_transport(
@@ -55,20 +98,6 @@ fn install_transport(
             )
             .map_err(core_js_error)?;
             record(&open_events, UiEffect::CoreCommand(Command::Load(path)));
-            Ok(())
-        }),
-    )?;
-    let osd_events = events.clone();
-    let osd_permitted = permissions.show_osd;
-    core_api.set(
-        "osd",
-        Func::from(move |message: String| -> rquickjs::Result<()> {
-            if !osd_permitted {
-                return Err(core_js_error(
-                    "core.osd requires the show-osd permission".into(),
-                ));
-            }
-            record(&osd_events, UiEffect::ShowOsd(message));
             Ok(())
         }),
     )?;

@@ -98,7 +98,7 @@ export component PlayerFeedbackLayer inherits Rectangle {
         media-title: root.media-title;
     }
     playback-osd := PlaybackOsd {
-        visible: root.loaded && self.opacity > 0;
+        visible: (root.loaded || PlayerOsdState.video-osd-external) && self.opacity > 0;
         material: root.osd-material;
         viewport-width: parent.width;
         viewport-height: parent.height;

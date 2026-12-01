@@ -48,7 +48,10 @@ fn exposes_only_the_host_apis_requested_and_granted_by_the_plugin() {
         events,
         [
             HostEvent::Ui(UiEffect::Log("ready".into())),
-            HostEvent::Ui(UiEffect::ShowOsd("Loaded".into())),
+            HostEvent::Ui(UiEffect::ShowOsd {
+                message: "Loaded".into(),
+                media_generation: Some(0),
+            }),
             HostEvent::Ui(UiEffect::ShowAlert("Notice".into())),
             HostEvent::Console(console::Message {
                 level: crate::diagnostics::Level::Warning,
@@ -976,6 +979,37 @@ fn plugin_menu_snapshot_and_action_callback_reach_the_host() {
     assert!(session.drain_events().unwrap().iter().any(
         |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "checked")
     ));
+}
+
+#[test]
+fn queued_playback_callback_keeps_its_media_generation_through_microtasks() {
+    let permissions = ["show-osd".to_owned()];
+    let session = PluginRuntimeSession::start_entry(
+        "iina.event.on('iina.file-started', () => Promise.resolve().then(() => iina.core.osd('Opening')));",
+        "org.example.playback-notification",
+        &permissions,
+        &permissions,
+    )
+    .unwrap();
+    session
+        .update_player_file_context(PluginPlayerFileContext::default().with_media_generation(12));
+    session
+        .commands
+        .try_send(RuntimeCommand::DeliverPlayerEvent(
+            "iina.file-started".into(),
+            None,
+            Some(11),
+        ))
+        .unwrap();
+    session.deliver_event("iina.file-started", None).unwrap();
+    session.flush_events(Duration::from_secs(1)).unwrap();
+    assert_eq!(
+        session.drain_events().unwrap(),
+        [11, 12].map(|generation| HostEvent::Ui(UiEffect::ShowOsd {
+            message: "Opening".into(),
+            media_generation: Some(generation),
+        }))
+    );
 }
 
 #[test]

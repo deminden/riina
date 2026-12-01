@@ -148,6 +148,10 @@ impl PluginPlayerFileContext {
         self.media_generation == generation
     }
 
+    pub(super) fn media_generation(&self) -> u64 {
+        self.media_generation
+    }
+
     pub(crate) fn with_media_phase(mut self, phase: Phase) -> Self {
         self.phase = phase;
         self

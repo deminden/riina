@@ -75,6 +75,8 @@ pub(super) fn install(
     native: Option<&platform::NativePresentation>,
     plugin_host_handle: Option<crate::plugin_host::PluginHostHandle>,
     application_plugins: &ApplicationPlugins,
+    playback: crate::PlaybackStore,
+    feedback: Rc<RefCell<crate::video_osd::VideoOsd>>,
 ) -> InstalledPluginUi {
     let menu_observation =
         platform::PluginMenuObservation::install(app, plugin_host_handle.as_ref());
@@ -170,6 +172,8 @@ pub(super) fn install(
         let weak = app.as_weak();
         let effects = PluginEffects {
             commands: plugin_command_sender.clone(),
+            playback,
+            feedback,
             window_host,
             overlay: presenters.overlay_delivery(native, handle),
             sidebar: presenters.sidebar.clone(),
@@ -598,7 +602,14 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(1));
         }
-        let installed = install(&app, None, Some(handle), &ApplicationPlugins::default());
+        let installed = install(
+            &app,
+            None,
+            Some(handle),
+            &ApplicationPlugins::default(),
+            Default::default(),
+            Default::default(),
+        );
         let timer = installed.plugin_host_timer.as_ref().unwrap();
         assert_eq!(timer.interval(), PLUGIN_UI_INTERVAL);
         i_slint_backend_testing::mock_elapsed_time(PLUGIN_UI_INTERVAL);

@@ -51,6 +51,7 @@ pub(crate) enum PluginHostMessage {
     ShowOsd {
         message: String,
         plugin_name: String,
+        media_generation: Option<u64>,
     },
     ShowAlert(String, String),
     Status(String),
@@ -1179,9 +1180,13 @@ fn player_plugin_session<'a>(
 fn host_message(identifier: &str, display_name: &str, effect: UiEffect) -> PluginHostMessage {
     match effect {
         UiEffect::Log(message) => PluginHostMessage::Log(format!("{identifier}: {message}")),
-        UiEffect::ShowOsd(message) => PluginHostMessage::ShowOsd {
+        UiEffect::ShowOsd {
+            message,
+            media_generation,
+        } => PluginHostMessage::ShowOsd {
             message,
             plugin_name: display_name.to_owned(),
+            media_generation,
         },
         UiEffect::ShowAlert(message) => {
             PluginHostMessage::ShowAlert(identifier.to_owned(), message)

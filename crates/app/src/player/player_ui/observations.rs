@@ -271,13 +271,26 @@ fn update_feedback(
     let player_preferences = app.global::<riina_ui::PlayerPreferences>();
     let osd = app.global::<riina_ui::PlayerOsdState>();
     let keep_stopped_feedback = app.get_video_osd_request_feedback();
-    if displayed.is_none_or(|old| old.generation != state.generation)
-        || matches!(state.phase, Phase::Loading | Phase::Failed)
+    let generation_changed = displayed.is_none_or(|old| old.generation != state.generation);
+    let external = osd.get_video_osd_external();
+    let external_generation = if external {
+        last_video.borrow().external_generation
+    } else {
+        None
+    };
+    if external_generation.is_some_and(|generation| generation > state.generation) {
+        // The plugin host can receive the incoming file before the UI projects it.
+        return;
+    }
+    let keep_external = external_generation == Some(state.generation);
+    if (!keep_external && (external || generation_changed || state.phase == Phase::Loading))
+        || state.phase == Phase::Failed
         || (state.phase == Phase::Stopped && !keep_stopped_feedback)
         || (state.error().is_some() && !keep_stopped_feedback)
     {
         osd.set_video_osd_visible(false);
         osd.set_video_osd_required(false);
+        osd.set_video_osd_external(false);
         app.set_video_osd_request_feedback(false);
     }
     match last_seek.observe_with_suppression(state, player_preferences.get_disable_osd_seek()) {
@@ -393,6 +406,10 @@ fn notify_current_media(
 fn notify_media_loaded(app: &PlayerWindow, state: &Playback) {
     app.global::<riina_ui::PlayerControlActions>()
         .invoke_activity();
+    let osd = app.global::<riina_ui::PlayerOsdState>();
+    if osd.get_video_osd_external() && osd.get_video_osd_visible() {
+        return;
+    }
     if let Some(message) = crate::video_osd::file_start_message(
         &state.title,
         playback_osd_allowed(app),
@@ -609,5 +626,50 @@ fn update_hdr_source(app: &PlayerWindow, state: &Playback, first_loaded: bool) {
         app.invoke_reset_hdr_output();
     } else if hdr_source_changed {
         app.invoke_refresh_hdr_output();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn external_feedback_survives_its_own_loading_snapshots_and_retires_on_replacement()
+    -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        let osd = app.global::<riina_ui::PlayerOsdState>();
+        let mut seek = seek_osd::SeekOsd::default();
+        let mut feedback = crate::video_osd::VideoOsd::default();
+        feedback.external_generation = Some(2);
+        let feedback = std::cell::RefCell::new(feedback);
+        osd.set_video_osd_external(true);
+        osd.set_video_osd_visible(true);
+        osd.set_video_osd_text("Opening stream".into());
+
+        let mut state = Playback {
+            generation: 1,
+            ..Playback::default()
+        };
+        update_feedback(&app, &state, None, &mut seek, &feedback);
+        assert!(osd.get_video_osd_visible());
+
+        state.phase = Phase::Loading;
+        state.generation = 2;
+        update_feedback(&app, &state, None, &mut seek, &feedback);
+        update_feedback(&app, &state, Some(&state), &mut seek, &feedback);
+        assert!(osd.get_video_osd_visible());
+
+        state.phase = Phase::Paused;
+        state.title = "Example media".into();
+        notify_media_loaded(&app, &state);
+        assert_eq!(osd.get_video_osd_text(), "Opening stream");
+
+        state.phase = Phase::Loading;
+        state.generation = 3;
+        update_feedback(&app, &state, None, &mut seek, &feedback);
+        assert!(!osd.get_video_osd_external());
+        assert!(!osd.get_video_osd_visible());
+        Ok(())
     }
 }
