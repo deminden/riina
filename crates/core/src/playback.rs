@@ -1,8 +1,8 @@
 //! Observed playback state; the backend remains the only playback clock.
 use crate::{
     CapturedFrame, Chapter, EngineNotices, LoopMode, PlaylistEntry, Track, TrackKind,
-    audio_preferences, crop, music_mode, playlist::PlaylistSnapshot, subtitle_color,
-    video_controls,
+    audio_preferences, crop, crop_geometry::DisplayRect, music_mode, playlist::PlaylistSnapshot,
+    subtitle_color, video_controls,
 };
 use serde::Deserialize;
 use std::{
@@ -187,6 +187,8 @@ pub struct Playback {
     pub video: Option<VideoParameters>,
     pub video_target: Option<VideoParameters>,
     pub video_output: Option<VideoParameters>,
+    /// Full picture placement as fractions of the native output surface.
+    pub video_picture: Option<DisplayRect>,
     pub video_filters: Option<Vec<crop::VideoFilter>>,
     pub audio_filters: Option<Vec<crop::VideoFilter>>,
     pub video_aspect_override: Option<f64>,

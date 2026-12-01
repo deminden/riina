@@ -1,6 +1,29 @@
 //! Native presentation margins, independent of physical pixels and DPI.
 use crate::crop_geometry::DisplayRect;
 
+/// Convert observed output pixels to the full picture rectangle in viewport fractions.
+/// Signed margins keep the source coordinates of parts outside the visible viewport.
+pub fn observed_picture(
+    (width, height): (u32, u32),
+    (left, right): (i32, i32),
+    (top, bottom): (i32, i32),
+) -> Option<DisplayRect> {
+    let (width, height) = (f64::from(width), f64::from(height));
+    let (left, right) = (f64::from(left), f64::from(right));
+    let (top, bottom) = (f64::from(top), f64::from(bottom));
+    let picture_width = width - left - right;
+    let picture_height = height - top - bottom;
+    if width == 0.0 || height == 0.0 || picture_width <= 0.0 || picture_height <= 0.0 {
+        return None;
+    }
+    Some(DisplayRect {
+        x: left / width,
+        y: top / height,
+        width: picture_width / width,
+        height: picture_height / height,
+    })
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ViewportError;
 
@@ -65,6 +88,22 @@ impl Viewport {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn observed_picture_keeps_cropped_source_coordinates() {
+        assert_eq!(
+            observed_picture((720, 200), (122, -193), (-31, -32)),
+            Some(DisplayRect {
+                x: 122.0 / 720.0,
+                y: -31.0 / 200.0,
+                width: 791.0 / 720.0,
+                height: 263.0 / 200.0,
+            })
+        );
+        assert!(observed_picture((0, 900), (0, 0), (0, 0)).is_none());
+        assert!(observed_picture((640, 360), (320, 320), (0, 0)).is_none());
+    }
+
     #[test]
     fn margins_use_full_window_and_reset_all_edges() {
         let picture = DisplayRect {

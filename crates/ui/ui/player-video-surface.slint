@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { PlayerCropState } from "player-crop-state.slint";
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
-import { PlayerRenderedVideo } from "player-rendered-video.slint";
+import { PlayerRenderedVideo, VideoPicture } from "player-rendered-video.slint";
 import { PlayerLiveText } from "player-live-text.slint";
 import { PlayerVideoInput } from "player-video-input.slint";
 
@@ -21,6 +21,17 @@ export component VideoSurface inherits Rectangle {
     out property <bool> live-text-focused: live-text.text-focused;
     out property <bool> live-text-selected: live-text.text-selected;
     callback restore-player-focus();
+
+    private property <length> fitted-width: root.video-display-aspect-ratio > 0
+        ? min(root.render-width, root.render-height * root.video-display-aspect-ratio) : root.render-width;
+    private property <length> fitted-height: root.video-display-aspect-ratio > 0
+        ? min(root.render-height, root.render-width / root.video-display-aspect-ratio) : root.render-height;
+    private property <VideoPicture> fitted-picture: {
+        x: (1 - root.fitted-width / max(1px, root.render-width)) / 2,
+        y: (1 - root.fitted-height / max(1px, root.render-height)) / 2,
+        width: root.fitted-width / max(1px, root.render-width),
+        height: root.fitted-height / max(1px, root.render-height),
+    };
 
     if PlayerCropState.crop-editing && !native-video : Rectangle {
         x: video-inset-leading + PlayerCropState.crop-picture-x * 1px; y: video-inset-top + PlayerCropState.crop-picture-y * 1px;
@@ -66,13 +77,10 @@ export component VideoSurface inherits Rectangle {
         restore-player-focus => { root.restore-player-focus(); }
     }
     live-text := PlayerLiveText {
-        // Recognition coordinates describe the picture inside any letterbox or pillarbox bars.
-        x: root.video-inset-leading + (root.render-width - self.width) / 2;
-        y: root.video-inset-top + (root.render-height - self.height) / 2;
-        width: root.video-display-aspect-ratio > 0
-            ? min(root.render-width, root.render-height * root.video-display-aspect-ratio) : root.render-width;
-        height: root.video-display-aspect-ratio > 0
-            ? min(root.render-height, root.render-width / root.video-display-aspect-ratio) : root.render-height;
+        x: root.video-inset-leading; y: root.video-inset-top;
+        width: root.render-width; height: root.render-height;
+        picture: PlayerRenderedVideo.live-text-picture.width > 0
+            ? PlayerRenderedVideo.live-text-picture : root.fitted-picture;
         active: root.live-text-enabled;
         regions: PlayerRenderedVideo.live-text-regions;
         restore-player-focus => { root.restore-player-focus(); }

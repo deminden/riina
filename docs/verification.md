@@ -10873,3 +10873,35 @@ native macOS interaction remain open.
 
 - Linux application SHA-256 `9f9cd5b93979e1e4475f6202026e07355956a644cb5a001206a81717cded98f6`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Live Text and native picture placement (2026-12-01)
+
+The player uses the video output's signed margins to map recognized text
+onto the full transformed picture. Negative margins retain the location of
+the cropped source pixels. The viewport clips the highlight and input, and
+the overlay retires a selection when its region moves entirely out of view.
+The centered fit remains the fallback while output dimensions are unavailable.
+[mpv picture placement](https://github.com/mpv-player/mpv/blob/v0.41.0/video/out/aspect.c)
+
+The workspace gate, strict Clippy, locked Windows workspace build and all 100
+native playback tests passed. The geometry test covers signed margins and invalid
+dimensions. The headless player test moves an active selection using the native
+picture geometry, and the player and Settings pixel baseline passed. A locked
+Linux application build and Apple Silicon cross-target Clippy passed.
+
+In the Windows desktop probe, the recognized line moved 172 pixels with the
+paused picture. UI Automation and pointer selection, Escape, clicking outside
+the recognized text, and a paused seek passed. The exact test process exited.
+
+- Windows application SHA-256 `eeada2bf0485eed09ba8e72114f14631b24f7247b49abf83d27f67cf0ac61a62`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+In an isolated X11 desktop, AT-SPI bounds tracked pan, zoom with signed
+margins, stretch and restored centering within three pixels. A fully cropped
+line left the accessibility tree. Clipboard reads returned the expected text
+before and after stretch. The 1280 × 800 desktop captures showed the selected
+word still aligned with the video during pan and zoom. The exact test process
+exited normally. Wayland and native macOS picture placement remain open.
+
+- Linux application SHA-256 `e8cea8f43c4063c9775615a33c27e09fbf093114b8b9fd81e6351ce7513d35bd`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

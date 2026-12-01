@@ -2,7 +2,7 @@
 use crate::{PlayerWindow, platform::text_recognition};
 use riina_core::{Phase, Playback, Preferences};
 use riina_mpv::CommandSender;
-use riina_ui::PlayerMenuActions;
+use riina_ui::{PlayerMenuActions, PlayerRenderedVideo, VideoPicture};
 use slint::ComponentHandle;
 use std::{path::Path, rc::Rc};
 
@@ -10,6 +10,16 @@ mod capture;
 mod sampling;
 
 pub(super) fn observe(app: &PlayerWindow, previous: Option<&Playback>, state: &Playback) {
+    if previous.is_none_or(|old| old.video_picture != state.video_picture) {
+        let picture = state.video_picture.map(|rect| VideoPicture {
+            x: rect.x as f32,
+            y: rect.y as f32,
+            width: rect.width as f32,
+            height: rect.height as f32,
+        });
+        app.global::<PlayerRenderedVideo>()
+            .set_live_text_picture(picture.unwrap_or_default());
+    }
     let eligible = can_sample(state);
     app.set_live_text_frame_paused(eligible);
     if eligible
@@ -29,7 +39,7 @@ fn can_sample(state: &Playback) -> bool {
 
 pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services: bool) {
     app.set_live_text_enabled(enabled);
-    app.global::<riina_ui::PlayerRenderedVideo>()
+    app.global::<PlayerRenderedVideo>()
         .set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
     app.set_live_text_available(false);
     if use_system_services && text_recognition::SUPPORTED {
@@ -188,13 +198,13 @@ mod tests {
             assert!(!controller_exists());
         };
         update();
-        let original_top = recognized_line().absolute_position().y;
+        let original = recognized_line().absolute_position();
         app.set_video_display_aspect_ratio(4.0);
         update();
         let excluded_bars = app.get_render_height() - app.get_render_width() / 4.0;
         assert!(excluded_bars > 0.0);
         assert!(
-            (recognized_line().absolute_position().y - original_top - excluded_bars * 0.2).abs()
+            (recognized_line().absolute_position().y - original.y - excluded_bars * 0.2).abs()
                 < 1.0
         );
         assert!(controller_exists());
@@ -207,6 +217,18 @@ mod tests {
             },
             &|| press("c".into()),
         );
+
+        rendering.set_live_text_picture(VideoPicture {
+            x: -0.10,
+            y: 0.0,
+            width: 1.25,
+            height: 1.0,
+        });
+        update();
+        let moved = recognized_line().absolute_position();
+        assert!((moved.x - original.x + app.get_render_width() * 0.05).abs() < 1.0);
+        assert!((moved.y - original.y).abs() < 1.0);
+        assert!(!controller_exists());
         let context = WindowInner::from_pub(view).context();
         assert_eq!(
             context

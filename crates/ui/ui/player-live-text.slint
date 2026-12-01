@@ -1,15 +1,17 @@
 import { PlayerControlActions } from "player-control-actions.slint";
-import { LiveTextRegion } from "player-rendered-video.slint";
+import { LiveTextRegion, VideoPicture } from "player-rendered-video.slint";
 import { Theme } from "theme.slint";
 
 export component PlayerLiveText inherits Rectangle {
     in property <bool> active;
     in property <[LiveTextRegion]> regions;
+    in property <VideoPicture> picture;
     out property <bool> text-focused: root.active && root.focused-region >= 0;
     out property <bool> text-selected: root.text-focused && root.focused-selection;
     private property <int> focused-region: -1;
     private property <bool> focused-selection: false;
     private property <int> selection-clear-revision: 0;
+    clip: true;
 
     changed regions => { root.focused-region = -1; root.focused-selection = false; }
     changed active => { root.focused-region = -1; root.focused-selection = false; }
@@ -34,10 +36,15 @@ export component PlayerLiveText inherits Rectangle {
     }
 
     for region[index] in (root.active ? root.regions : []) : Rectangle {
-        x: region.x * root.width;
-        y: region.y * root.height;
-        width: max(1px, region.width * root.width);
-        height: max(1px, region.height * root.height);
+        x: (root.picture.x + region.x * root.picture.width) * root.width;
+        y: (root.picture.y + region.y * root.picture.height) * root.height;
+        width: max(1px, region.width * root.picture.width * root.width);
+        height: max(1px, region.height * root.picture.height * root.height);
+        visible: self.x + self.width > 0px && self.y + self.height > 0px
+            && self.x < root.width && self.y < root.height;
+        changed visible => {
+            if !self.visible && root.focused-region == index { root.dismiss-selection(); }
+        }
         border-width: 1px;
         border-color: Theme.live-text-region-outline;
         background: Theme.live-text-region-fill;

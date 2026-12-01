@@ -5,6 +5,16 @@ use std::ffi::CStr;
 #[cfg(test)]
 use std::ffi::CString;
 
+fn picture_from_osd(value: &serde_json::Value) -> Option<riina_core::crop_geometry::DisplayRect> {
+    let dimension = |name| u32::try_from(value.get(name)?.as_u64()?).ok();
+    let margin = |name| i32::try_from(value.get(name)?.as_i64()?).ok();
+    riina_core::video_viewport::observed_picture(
+        (dimension("w")?, dimension("h")?),
+        (margin("ml")?, margin("mr")?),
+        (margin("mt")?, margin("mb")?),
+    )
+}
+
 pub(super) fn decode_audio_devices(
     value: serde_json::Value,
 ) -> Result<Vec<riina_core::audio_preferences::OutputDevice>, String> {
@@ -623,6 +633,16 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         }
     ),
     property!(
+        c"osd-dimensions",
+        Node,
+        |state, value| {
+            state.video_picture = picture_from_osd(&value);
+        },
+        |state| {
+            state.video_picture = None;
+        }
+    ),
+    property!(
         c"brightness",
         Integer,
         |state, value| {
@@ -1087,6 +1107,9 @@ mod observer_table_tests {
                     json!({"w": 320, "h": 180})
                 }
                 b"video-frame-info" => json!({"interlaced": true}),
+                b"osd-dimensions" => {
+                    json!({"w": 720, "h": 200, "ml": 61, "mr": -20, "mt": 0, "mb": 0})
+                }
                 b"metadata" => json!({"artist": "Test artist"}),
                 b"vf" | b"af" => json!([]),
                 _ => panic!("Provide a node sample for {:?}", row.name),
