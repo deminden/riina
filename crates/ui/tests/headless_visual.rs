@@ -767,6 +767,16 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
                 PhysicalSize::new(600, 480),
             )?;
         }
+        if name == "control" {
+            window.window().set_size(PhysicalSize::new(600, 480));
+            slint::platform::update_timers_and_animations();
+            window.invoke_reveal_control_section(3);
+            baselines.verify(
+                "settings-control-seek",
+                window.window(),
+                PhysicalSize::new(600, 480),
+            )?;
+        }
         if name == "audio" {
             let audio = window.global::<riina_ui::AudioSettingsState>();
             audio.set_audio_spdif_expanded(true);

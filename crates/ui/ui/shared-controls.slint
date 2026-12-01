@@ -47,6 +47,8 @@ export component PlayerSlider inherits Rectangle {
     in property <string> hint;
     in property <bool> neutral-mark: false;
     in property <int> tick-count: 0;
+    in property <length> tick-offset: 2px;
+    in property <color> tick-color: Theme.timeline-loop-range(root.dark-theme);
     in property <bool> show-value-label: false;
     in property <bool> value-label-above-control: false;
     in property <string> value-label: "";
@@ -254,8 +256,8 @@ export component PlayerSlider inherits Rectangle {
     for tick-index in root.tick-count : Rectangle {
         visible: root.tick-count > 1;
         x: track-inset - 1px + track-width * ((tick-index * 1.0) / (root.tick-count - 1));
-        y: track-center-y + 2px; width: 2px; height: 2px; border-radius: 1px;
-        background: Theme.timeline-loop-range(root.dark-theme);
+        y: track-center-y + root.tick-offset; width: 2px; height: 2px; border-radius: 1px;
+        background: root.tick-color;
     }
     // Chapter ticks reveal the underlying track through both progress fills,
     // matching the reference's one-pixel cutouts without changing seek math.
