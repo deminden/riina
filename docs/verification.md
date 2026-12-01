@@ -11729,3 +11729,23 @@ IINA comparison remain open.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `94428b60275388dffd32f573d90b8c1dd1de08394a720861d9b327903eb0edc2`
 - Linux Lua-enabled libmpv SHA-256 `4b4c5d73705aab8628c89653e0000eb68d774a5290ff93efc0ca1222f1e0fd87`
+
+### Control choices and seek sensitivity (2026-12-01)
+
+The double-click menu offers IINA's six actions. Middle-click retains all
+seven actions. The form translates each filtered index back to the same
+playback action when saving and reading the setting. The Control search
+uses the corresponding option list for each click.
+
+The Control page follows the Trackpad and Mouse grouping in REF-15a and
+REF-15c. The lower card has the seek description and three sliders that
+use four discrete settings. The narrow screenshot keeps all three sliders
+in view when search reveals the sensitivity group.
+
+All 111 Windows interaction tests passed. The four Windows software visual
+tests passed after the Control frame updates and the asset provenance check.
+The matched macOS rendering, gesture hardware, and first-click behavior
+remain separate acceptance work.
+
+- [Control page at 750 × 670](../tests/visual/headless/windows/settings-control.png)
+- [Seek controls at 600 × 480](../tests/visual/headless/windows/settings-control-seek.png)
