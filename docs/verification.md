@@ -11677,3 +11677,19 @@ The 600 × 480 Windows software frame shows the full restart explanation.
 Resizing from 750 × 670 while viewing Connection changed eight scrollbar
 pixels in its 600 × 480 comparison. The existing wide Network frame
 matched. [Narrow Cache frame](../tests/visual/headless/windows/settings-network-cache.png)
+
+The combined revision passed the full Windows source gate and the locked
+workspace build. On a private Windows desktop at 300%, both paused players
+adopted the 2.5-second wait, kept prefetch at 41 and 42 seconds respectively,
+and closed normally. Reopening Settings from the second player showed the
+saved wait.
+
+The locked Linux x86-64 application build passed. Isolated X11 and native
+Wayland sessions each confirmed the same two-player cache edit. The
+600 × 480 Settings captures show the whole buffer-wait explanation and
+the default value. Both sessions exited normally.
+
+- Windows application SHA-256 `3900fc3e65fcf6927e9b556b3e4cab2f338b427545cd34703a1a16f72743e5d0`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `b0de0ecd5e5ebd049f626db3d28eb09449816f58c73bfe9ca443b7a39c241bb2`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
