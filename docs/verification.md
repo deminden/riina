@@ -7922,6 +7922,25 @@ frame dimensions. Review compared prior and new renders and their pixel
 differences. The preset rail measures fixed chevrons so scroll animations
 can change direction without re-entering layout.
 
+### 0.5.1 Windows release (2026-11-27)
+
+The published Windows installer and portable ZIP use source
+`3113ad0a140a878f3a80570707465e88cb453897`. The release workflow passed readiness,
+packaging and exact extracted package verification. It reused the verified
+native engine. Its playback and lifecycle tests passed, and the installer
+verification confirmed that the installed payload matches the portable payload.
+The hosted software-graphics smoke passed, along with same-version reinstall,
+profile preservation, shortcuts and uninstall. [Release workflow](https://github.com/deminden/riina/actions/runs/46049295083)
+[Package audit](https://github.com/deminden/riina/releases/download/v0.5.1/RELEASE-VERIFICATION.json)
+[Installer smoke](https://github.com/deminden/riina/releases/download/v0.5.1/INSTALLER-SMOKE.json)
+
+The published checksum file matches the asset digests reported by GitHub.
+[Published checksums](https://github.com/deminden/riina/releases/download/v0.5.1/SHA256SUMS.txt)
+
+- Installer SHA-256 `38856ffc86ed5593b27bc9f511c3cc4d616f1735411117acdfdd3bb36b0fdbbc`
+- Portable ZIP SHA-256 `780b2559ff77b4cde3e821b3e98466922717c50e264c9f34f18580dab59326a2`
+- Packaged libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
+
 ### Playlist subtitle picker (2026-11-30)
 
 The pinned IINA opens a multiple-selection dialog in the selected playlist

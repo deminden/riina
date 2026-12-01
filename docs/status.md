@@ -6,6 +6,15 @@ Reference **IINA v1.5.0** at `fbcff4df7183b335880396af0655f6bb89d46442`.
 Riina is a functioning media player. Full feature, behavior and visual parity
 remain active goals; the [requirement inventory](parity.csv) is incomplete.
 
+## Current Windows release
+
+Riina 0.5.1 was published on November 27, 2026, from `3113ad0a140a`. It includes
+a Windows 11 x64 installer and portable ZIP. The release checks covered the
+extracted package and tagged source, native playback, installation, reinstall,
+profile preservation, and uninstall. The build reused the verified engine
+with the Matroska field-order fix. [Release downloads](https://github.com/deminden/riina/releases/tag/v0.5.1)
+[Exact-package verification](verification.md#051-windows-release-2026-11-27)
+
 ## Platforms
 
 | Platform | State |
@@ -899,7 +908,7 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   public API. Auto seeks retain their per-file timing decision, disabled plugin
   menu ancestors suppress child actions, and invalid native clock values clear
   stale timestamps. Native shutdown is reserved for the final player owner.
-  These changes are local; the published release remains 4.2.0. See
+  The published release was 4.2.0 at the time of this review. See
   [verification](verification.md#local-review-2026-10-22) for checked scope.
 - Refreshed 4.2.0 provides a current-user Windows installer and a portable ZIP,
   with the same application and playback engine. Install/reinstall, shortcuts,
@@ -980,7 +989,7 @@ now has real temporary-filesystem regressions for ordering, exclusions and stale
 Control bindings from the framed host share the existing dispatch route; native-
 menu-only accelerators from every focus owner remain separate work.
 
-Only Windows was available for desktop checks. The refreshed source includes the
+Only Windows was available for this release's desktop checks. The refreshed source includes the
 Linux GUI dependency and macOS alias-path repairs described in
 [port development](port-development.md). Full-application source checks and native
 desktop acceptance remain separate. Native macOS/Linux playback, physical audio/HDR,
@@ -994,7 +1003,7 @@ The workflow batch passed build, formatting, strict Clippy, 656 workspace tests
 smoke. The record separates native engine checks, GUI candidates and remaining
 artwork underlay/clipping, focus, shortcut and visual-comparison gaps.
 
-## Previous release
+## Earlier releases
 
 The [4.1.0 notes](release-notes/4.1.0.md) and
 [release record](../tests/visual/windows-release-4.1.0-2026-10-19.json) retain the
@@ -1004,10 +1013,9 @@ The original portable-only 4.2.0 release is superseded; its
 [historical record](../tests/visual/windows-release-4.2.0-2026-10-20.json)
 retains source `5910648`, old hashes and the gaps found in that package.
 
-## Verification summary
+## Refreshed 4.2.0 verification summary
 
-**[Refreshed 4.2.0](https://github.com/deminden/riina/releases/tag/v4.2.0) is published.**
-Its [release record](../tests/visual/windows-release-4.2.0-refresh-2026-10-20.json)
+The [release record](../tests/visual/windows-release-4.2.0-refresh-2026-10-20.json)
 identifies source `2e9aa46`, both download hashes and the unchanged engine reused
 from 4.1.0. The user explicitly requested replacement of the earlier 4.2.0 assets
 and tag; both source identities are retained in the record.
