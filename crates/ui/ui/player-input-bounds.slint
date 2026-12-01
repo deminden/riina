@@ -9,7 +9,11 @@ export struct PlayerInputBounds {
 // window-space geometry without creating an input surface of its own.
 export component PlayerInputBoundsProbe inherits Rectangle {
     in property <bool> active;
+    callback updated(PlayerInputBounds);
     out property <PlayerInputBounds> bounds: root.active
         ? { x: self.absolute-position.x, y: self.absolute-position.y, width: self.width, height: self.height }
         : { x: 0px, y: 0px, width: 0px, height: 0px };
+
+    init => { root.updated(root.bounds); }
+    changed bounds => { root.updated(root.bounds); }
 }

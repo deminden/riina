@@ -67,8 +67,8 @@ fn activation_click_query_uses_the_visible_video_area() {
 
     let hits_video = |x, y| app.invoke_is_video_first_click_target(x, y);
     assert!(hits_video(560.0, 350.0));
-    assert!(!hits_video(560.0, 10.0));
-    assert!(!hits_video(560.0, 695.0));
+    assert!(!hits_video(560.0, 10.0), "the title bar owns this point");
+    assert!(!hits_video(560.0, 695.0), "the controller owns this point");
     assert!(!hits_video(-1.0, 350.0));
 
     controls.set_controls_visible(false);
@@ -76,11 +76,14 @@ fn activation_click_query_uses_the_visible_video_area() {
     app.global::<PlayerLayoutState>()
         .set_always_show_on_top_icon(true);
     flush();
-    assert!(!hits_video(1098.0, 12.0));
+    assert!(
+        !hits_video(1098.0, 12.0),
+        "the floating pin owns this point"
+    );
     let sidebars = app.global::<PlayerSidebarState>();
     sidebars.set_leading_sidebar(4);
     flush();
-    assert!(!hits_video(40.0, 350.0));
+    assert!(!hits_video(40.0, 350.0), "the sidebar owns this point");
     assert!(hits_video(560.0, 350.0));
     app.global::<PlayerDialogState>().set_dialog_open(true);
     assert!(!hits_video(560.0, 350.0));
@@ -93,7 +96,7 @@ fn activation_click_query_uses_the_visible_video_area() {
     music.set_music_mode_show_album_art(true);
     flush();
     assert!(hits_video(560.0, 200.0));
-    assert!(!hits_video(15.0, 15.0));
+    assert!(!hits_video(15.0, 15.0), "Music Mode actions own this point");
     assert!(!hits_video(560.0, 650.0));
     music.set_music_mode_show_album_art(false);
     assert!(!hits_video(560.0, 200.0));

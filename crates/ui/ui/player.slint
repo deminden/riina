@@ -538,7 +538,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
 
         if root.show-player-title-row && PlayerControlsState.controls-rendered && loaded
-            && !crop-editing && !music-mode && !video-surface.live-text-selected : PlayerTitleBar {
+            && !crop-editing && !music-mode && !video-surface.live-text-selected : title-bar := PlayerTitleBar {
             clip: true;
             x: viewport.macos-sidebar-leading-inset;
             width: max(0px, parent.width - viewport.macos-sidebar-leading-inset - viewport.macos-sidebar-trailing-inset);
@@ -562,7 +562,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             PlayerInputBoundsProbe {
                 active: PlayerAppearance.platform-macos && PlayerControlsState.controls-visible;
                 width: parent.width; height: parent.height;
-                changed bounds => { root.title-input-bounds = self.bounds; }
+                updated(bounds) => { root.title-input-bounds = bounds; }
             }
         }
         if (!controls-visible || !loaded) && !crop-editing && !fullscreen &&
@@ -575,7 +575,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             PlayerInputBoundsProbe {
                 active: PlayerAppearance.platform-macos;
                 width: parent.width; height: parent.height;
-                changed bounds => { root.pin-input-bounds = self.bounds; }
+                updated(bounds) => { root.pin-input-bounds = bounds; }
             }
         }
         for side in [0, 1] : sidebar-frame := PlayerSidebarFrame {
@@ -598,9 +598,9 @@ export component PlayerWindow inherits PlayerMenuWindow {
             PlayerInputBoundsProbe {
                 active: PlayerAppearance.platform-macos && sidebar-frame.visible;
                 width: parent.width; height: parent.height;
-                changed bounds => {
-                    if side == 0 { root.leading-sidebar-input-bounds = self.bounds; }
-                    else { root.trailing-sidebar-input-bounds = self.bounds; }
+                updated(bounds) => {
+                    if side == 0 { root.leading-sidebar-input-bounds = bounds; }
+                    else { root.trailing-sidebar-input-bounds = bounds; }
                 }
             }
             scroll-memory := SidebarScrollMemory {}
@@ -699,7 +699,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             PlayerInputBoundsProbe {
                 active: PlayerAppearance.platform-macos && PlayerControlsState.controls-visible;
                 width: parent.width; height: parent.height;
-                changed bounds => { root.controller-input-bounds = self.bounds; }
+                updated(bounds) => { root.controller-input-bounds = bounds; }
             }
             geometry: {
                 window-width: root.width,
@@ -779,7 +779,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             PlayerInputBoundsProbe {
                 active: PlayerAppearance.platform-macos;
                 width: parent.input-width; height: parent.height;
-                changed bounds => { root.music-actions-input-bounds = self.bounds; }
+                updated(bounds) => { root.music-actions-input-bounds = bounds; }
             }
         }
         TimelinePreview {
