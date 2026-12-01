@@ -10546,3 +10546,30 @@ Each Linux player closed normally.
 The locked Windows and Linux builds, Windows workspace gate, and all 98
 native tests passed with the existing libmpv. Strict application Clippy passed
 on Linux and Apple Silicon. Native macOS placement remains open.
+
+### Live Audio Settings (2026-12-01)
+
+IINA observes saved audio decoder threads, preferred languages, compressed
+pass-through codecs, ReplayGain and gapless mode and writes the changed
+options to mpv. Riina uses the same native option mapping at startup and when
+Settings changes. The player-owned form sends the changed options while
+saving, restores them if the save fails, and publishes successful edits to
+other open players using that profile. On macOS, the application-owned
+Settings form publishes a successful save to all players using the profile.
+If a peer queue is full, a later edit replaces the unsent value for the same
+setting and preserves pending edits to other settings.
+[IINA audio preference bindings](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MPVController.swift#L395-L444)
+[IINA preference observer](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MPVController.swift#L1719-L1755)
+
+The Windows Settings smoke test toggled AC-3 on and off during paused PCM
+playback. The saved profile and libmpv agreed after both edits. The path,
+paused position and launch-time decoder-thread override stayed the same.
+Settings and the player closed normally on the isolated desktop.
+
+The Windows workspace gate and all 98 native tests passed. The updated audio
+test also passed on Linux with null audio, checking all five preference
+groups, empty codec and language lists, and preservation of earlier settings
+when editing another option. The locked Windows and Linux application builds
+and strict application Clippy on Linux and Apple Silicon passed with the
+existing libmpv builds. Native macOS Settings interaction, gapless transitions
+on audible output and compressed pass-through on a receiver remain open.

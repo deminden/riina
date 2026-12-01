@@ -64,9 +64,7 @@ pub(super) fn create(
         decoder_player.clone(),
         model.clone(),
         move |edit| {
-            if let Some(options) = edit.replay_gain {
-                profile.publish_replay_gain(options);
-            }
+            profile.publish_audio(edit.audio);
             if let Some(enabled) = edit.always_float_on_top {
                 profile.publish_always_float_on_top(enabled);
             }

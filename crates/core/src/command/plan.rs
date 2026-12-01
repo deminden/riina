@@ -27,7 +27,7 @@ impl Command {
                 .map_err(CommandError::InputBinding)?,
             Self::MpvScriptKeys { keys, .. } => key_bindings::script_keypresses(keys)?,
             Self::AudioEqualizer(gains) => vec![audio::equalizer(gains)?],
-            Self::SetReplayGain(options) => audio::replay_gain(*options)?,
+            Self::SetAudioOptions(options) => audio::options(options)?,
             Self::SubtitleLetterboxMargins(enabled) => {
                 let value = flag(*enabled);
                 vec![

@@ -1,5 +1,5 @@
 use super::{Command, CommandError, cmd, flag, set};
-use crate::{audio_equalizer, audio_preferences::ReplayGainOptions};
+use crate::{audio_equalizer, audio_preferences::LiveOption};
 
 impl Command {
     pub(super) fn audio_args(&self) -> Result<Vec<String>, CommandError> {
@@ -43,13 +43,13 @@ pub(super) fn equalizer(gains: &[f64; 10]) -> Result<Vec<String>, CommandError> 
     })
 }
 
-pub(super) fn replay_gain(options: ReplayGainOptions) -> Result<Vec<Vec<String>>, CommandError> {
-    options.validate().map_err(CommandError::Preference)?;
-    Ok(options
-        .engine_values()
-        .into_iter()
-        .map(|(key, value)| set(key, value))
-        .collect())
+pub(super) fn options(options: &[LiveOption]) -> Result<Vec<Vec<String>>, CommandError> {
+    let mut commands = Vec::new();
+    for option in options {
+        let values = option.engine_values().map_err(CommandError::Preference)?;
+        commands.extend(values.into_iter().map(|(key, value)| set(key, value)));
+    }
+    Ok(commands)
 }
 
 pub(super) fn adjust_volume(delta: f64, boost: bool) -> Result<Vec<Vec<String>>, CommandError> {

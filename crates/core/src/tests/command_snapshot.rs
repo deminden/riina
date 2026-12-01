@@ -48,7 +48,11 @@ command_samples! {
     Volume[64.0];
     RestoreVolume[64.0];
     AudioDevice["auto".into()];
-    SetReplayGain[audio_preferences::ReplayGainOptions::default()];
+    SetAudioOptions[audio_preferences::Settings {
+        audio_threads: 4, preferred_languages: "eng,ja".into(),
+        spdif: vec![audio_preferences::SpdifCodec::Dts, audio_preferences::SpdifCodec::Ac3],
+        ..audio_preferences::Settings::default()
+    }.live_options().into()];
     AdjustVolume { delta: 50.0, boost: true };
     SetVolumeBoost[true];
     ToggleMute;

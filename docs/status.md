@@ -102,12 +102,14 @@ Implementation does not imply every state or platform is verified.
   from the old gesture stays scoped to its original media.
   The visible title row and the space around the main controller sliders
   absorb wheel input. The sliders retain their own seek and volume actions.
-- **Audio startup and ReplayGain:** a new player uses the configured initial
+- **Audio startup and live settings:** a new player uses the configured initial
   volume when enabled and the saved volume otherwise. An explicit launch
   volume takes precedence, within the active 100% or 200% limit. A deliberate
   volume change is available to new players while the current one remains
-  open. ReplayGain mode, preamp, clipping and fallback edits apply to all
-  open players using the saved profile.
+  open. Decoder threads, preferred languages, compressed pass-through codecs,
+  gapless mode and ReplayGain edits reach open players using the same profile.
+  Each save sends the affected setting groups. The engine applies each option
+  when it next uses that setting.
 - **Audio devices:** an unavailable saved device opens with automatic device
   selection and remains saved for a future launch. During playback, device
   removal falls back to Automatic. Core Audio and AVFoundation use the same

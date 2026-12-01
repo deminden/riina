@@ -33,7 +33,9 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
         .unwrap();
     let owner = Rc::new(ApplicationSettings::default());
     let commits = Rc::new(Cell::new(0));
-    let gain = riina_core::audio_preferences::ReplayGain::Album;
+    use riina_core::audio_preferences::{Gapless, ReplayGain, ReplayGainOptions};
+
+    let gain = ReplayGain::Album;
     let counter = commits.clone();
     let window = owner
         .create(
@@ -43,7 +45,16 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
             || Ok(0),
             move |changes| {
                 assert!(changes.controller.is_none());
-                assert_eq!(changes.replay_gain.unwrap().mode, gain);
+                assert_eq!(
+                    changes.audio,
+                    [
+                        LiveOption::ReplayGain(ReplayGainOptions {
+                            mode: gain,
+                            ..Default::default()
+                        }),
+                        LiveOption::Gapless(Gapless::Strong),
+                    ]
+                );
                 assert_eq!(changes.subtitle_font.as_deref(), Some("Serif"));
                 assert_eq!(
                     changes.key_bindings.unwrap().current_profile,
@@ -74,9 +85,9 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     general.set_show_preview(false);
     general.set_pause_when_open(true);
     window.set_video_threads_text("8".into());
-    window
-        .global::<riina_ui::AudioSettingsState>()
-        .set_audio_replay_gain_index(2);
+    let audio = window.global::<riina_ui::AudioSettingsState>();
+    audio.set_audio_replay_gain_index(2);
+    audio.set_audio_gapless_index(2);
     window.set_appearance_index(ThemeMaterial::Dark.index());
     let subtitles = window.global::<crate::SubtitleSettingsState>();
     subtitles.set_subtitle_font("Serif".into());
@@ -96,6 +107,7 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     assert!(saved.pause_when_open);
     assert_eq!(saved.video_threads, 8);
     assert_eq!(saved.audio.replay_gain_options().mode, gain);
+    assert_eq!(saved.audio.gapless, Gapless::Strong);
     assert!(!saved.screenshot.show_preview);
     assert!(saved.screenshot.destinations.copy_to_clipboard);
     assert_eq!(saved.screenshot.encoding, original.screenshot.encoding);

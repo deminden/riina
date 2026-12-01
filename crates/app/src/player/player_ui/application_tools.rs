@@ -45,9 +45,7 @@ impl ApplicationServices {
             if let Some(controller) = changes.controller {
                 profile.publish_players(&profile_path, controller);
             }
-            if let Some(gain) = changes.replay_gain {
-                profile.adopt_application_gain(&profile_path, gain);
-            }
+            profile.adopt_application_audio(&profile_path, &changes.audio);
             if let Some(enabled) = changes.always_float_on_top {
                 profile.publish_always_float_on_top(&profile_path, enabled);
             }

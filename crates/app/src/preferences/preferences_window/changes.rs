@@ -12,12 +12,12 @@ use super::{
 use crate::{PlayerWindow, PreferencesWindow, preferences::model::PreferenceModel};
 #[cfg(test)]
 use riina_core::Command;
-use riina_core::audio_preferences::ReplayGainOptions;
+use riina_core::audio_preferences::LiveOption;
 use riina_core::subtitle_controls::{AutoLoadPreferences, BorderStyle};
 use slint::ComponentHandle;
 
 pub(super) struct CommittedEdit<'a> {
-    pub(super) replay_gain: Option<ReplayGainOptions>,
+    pub(super) audio: &'a [LiveOption],
     pub(super) always_float_on_top: Option<bool>,
     pub(super) subtitle_font: Option<&'a str>,
     pub(super) subtitle_border_style: Option<BorderStyle>,
@@ -161,7 +161,7 @@ fn connect_with_credentials(
             Ok(()) => {
                 let current = model.snapshot();
                 committed_edit(CommittedEdit {
-                    replay_gain: playback.committed_replay_gain(&playback_changes),
+                    audio: playback.committed_audio(&playback_changes),
                     always_float_on_top: (saved.always_float_on_top != current.always_float_on_top)
                         .then_some(current.always_float_on_top),
                     subtitle_font: (saved.subtitle_font != applied_subtitles.font)

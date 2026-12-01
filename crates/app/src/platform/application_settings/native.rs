@@ -2,9 +2,7 @@
 mod fields;
 use crate::preferences_window::profile_window;
 use crate::{PreferencesWindow, windows::close_observer::CloseObserver};
-use riina_core::{
-    Preferences, audio_preferences::ReplayGainOptions, osc_preferences::ControllerOptions,
-};
+use riina_core::{Preferences, audio_preferences::LiveOption, osc_preferences::ControllerOptions};
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     cell::RefCell,
@@ -20,7 +18,7 @@ pub(crate) struct ApplicationSettings {
 
 pub(crate) struct ProfileChanges {
     pub(crate) controller: Option<ControllerOptions>,
-    pub(crate) replay_gain: Option<ReplayGainOptions>,
+    pub(crate) audio: Vec<LiveOption>,
     #[cfg(target_os = "macos")]
     pub(crate) always_float_on_top: Option<bool>,
     pub(crate) subtitle_font: Option<String>,
@@ -118,10 +116,9 @@ impl Profile {
             }
         };
         let options = edit.control_bar.controller;
-        let gain = edit.audio.replay_gain_options();
         committed(ProfileChanges {
             controller: (options != self.displayed.control_bar.controller).then_some(options),
-            replay_gain: (gain != self.displayed.audio.replay_gain_options()).then_some(gain),
+            audio: edit.audio.live_changes(&self.displayed.audio),
             #[cfg(target_os = "macos")]
             always_float_on_top: (edit.always_float_on_top != self.displayed.always_float_on_top)
                 .then_some(edit.always_float_on_top),

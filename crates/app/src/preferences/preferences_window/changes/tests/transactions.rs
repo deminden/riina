@@ -7,7 +7,7 @@ struct Transaction {
     player: Harness,
     window: PreferencesWindow,
     profile: TestPath,
-    committed_gain: std::rc::Rc<std::cell::Cell<Option<ReplayGainOptions>>>,
+    committed_audio: std::rc::Rc<std::cell::RefCell<Vec<LiveOption>>>,
 }
 
 impl Transaction {
@@ -32,8 +32,8 @@ impl Transaction {
             })
             .unwrap();
         refresh(&window, &player.app);
-        let committed_gain = std::rc::Rc::new(std::cell::Cell::new(None));
-        let published = committed_gain.clone();
+        let committed_audio = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let published = committed_audio.clone();
         connect_with_credentials(
             &player.app,
             &window,
@@ -41,16 +41,14 @@ impl Transaction {
             player.session.preference_model.clone(),
             credentials,
             move |edit| {
-                if let Some(options) = edit.replay_gain {
-                    published.set(Some(options));
-                }
+                published.replace(edit.audio.to_vec());
             },
         );
         Self {
             player,
             window,
             profile,
-            committed_gain,
+            committed_audio,
         }
     }
 
@@ -187,8 +185,8 @@ fn subtitle_border_style_reaches_the_decoder_and_rolls_back_an_unsaved_edit() {
 }
 
 #[test]
-fn replay_gain_edits_reach_the_live_decoder_and_persist_without_a_restart() {
-    use riina_core::audio_preferences::{ReplayGain, ReplayGainOptions};
+fn audio_edits_reach_the_live_decoder_and_persist_without_a_restart() {
+    use riina_core::audio_preferences::{Gapless, ReplayGain, ReplayGainOptions, SpdifCodec};
 
     let transaction = Transaction::new();
     let form = transaction.window.global::<riina_ui::AudioSettingsState>();
@@ -196,44 +194,70 @@ fn replay_gain_edits_reach_the_live_decoder_and_persist_without_a_restart() {
     form.set_audio_replay_gain_preamp_text("-2.5".into());
     form.set_audio_replay_gain_clip(true);
     form.set_audio_replay_gain_fallback_text("-4".into());
-    let selected = ReplayGainOptions {
-        mode: ReplayGain::Album,
-        preamp: -2.5,
-        clip: true,
-        fallback: -4.0,
-    };
-    assert_eq!(transaction.apply(), [Command::SetReplayGain(selected)]);
-    assert_eq!(transaction.committed_gain.get(), Some(selected));
+    form.set_audio_threads_text("3".into());
+    form.set_audio_preferred_languages("ger,eng".into());
+    form.set_audio_spdif_eac3(true);
+    form.set_audio_gapless_index(2);
+    let selected = vec![
+        LiveOption::DecoderThreads(3),
+        LiveOption::PreferredLanguages("ger,eng".into()),
+        LiveOption::Passthrough(vec![SpdifCodec::Eac3]),
+        LiveOption::ReplayGain(ReplayGainOptions {
+            mode: ReplayGain::Album,
+            preamp: -2.5,
+            clip: true,
+            fallback: -4.0,
+        }),
+        LiveOption::Gapless(Gapless::Strong),
+    ];
     assert_eq!(
-        transaction.profile.read().audio.replay_gain_options(),
+        transaction.apply(),
+        [Command::SetAudioOptions(selected.clone())]
+    );
+    assert_eq!(*transaction.committed_audio.borrow(), selected);
+    assert_eq!(
+        transaction
+            .profile
+            .read()
+            .audio
+            .live_changes(&Preferences::default().audio),
         selected
     );
     assert!(!transaction.player.app.get_status().contains("restart"));
+    assert!(transaction.apply().is_empty());
 }
 
 #[test]
-fn replay_gain_save_failure_restores_the_decoder_and_form() {
-    use riina_core::audio_preferences::{ReplayGain, ReplayGainOptions};
+fn audio_save_failure_restores_the_changed_options_and_form() {
+    use riina_core::audio_preferences::{Gapless, ReplayGain, ReplayGainOptions};
 
     let transaction = Transaction::new();
     let previous = transaction.profile.read().audio.replay_gain_options();
     let form = transaction.window.global::<riina_ui::AudioSettingsState>();
     form.set_audio_replay_gain_index(1);
+    form.set_audio_gapless_index(0);
     std::fs::remove_file(&transaction.profile.file).unwrap();
     std::fs::create_dir(&transaction.profile.file).unwrap();
 
     assert_eq!(
         transaction.apply(),
         [
-            Command::SetReplayGain(ReplayGainOptions {
-                mode: ReplayGain::Track,
-                ..previous
-            }),
-            Command::SetReplayGain(previous)
+            Command::SetAudioOptions(vec![
+                LiveOption::ReplayGain(ReplayGainOptions {
+                    mode: ReplayGain::Track,
+                    ..previous
+                }),
+                LiveOption::Gapless(Gapless::Disabled),
+            ]),
+            Command::SetAudioOptions(vec![
+                LiveOption::ReplayGain(previous),
+                LiveOption::Gapless(Gapless::Weak),
+            ]),
         ]
     );
     assert_eq!(form.get_audio_replay_gain_index(), 0);
-    assert_eq!(transaction.committed_gain.get(), None);
+    assert_eq!(form.get_audio_gapless_index(), 1);
+    assert!(transaction.committed_audio.borrow().is_empty());
     assert!(transaction.profile.file.is_dir());
 }
 
@@ -534,14 +558,21 @@ fn advanced_edits_report_that_the_player_must_restart() {
 }
 
 #[test]
-fn audio_engine_edits_report_that_the_player_must_restart() {
+fn audio_driver_edits_report_that_the_player_must_restart() {
+    use riina_core::audio_preferences::Driver;
+
     let transaction = Transaction::new();
+    let (index, selected) = Driver::choices_for_current_platform()
+        .iter()
+        .enumerate()
+        .find(|(_, driver)| **driver != Driver::platform_default())
+        .unwrap();
     transaction
         .window
         .global::<crate::AudioSettingsState>()
-        .set_audio_threads_text("3".into());
+        .set_audio_driver_index(index as i32);
     assert!(transaction.apply().is_empty());
-    assert_eq!(transaction.profile.read().audio.audio_threads, 3);
+    assert_eq!(&transaction.profile.read().audio.driver, selected);
     assert_eq!(
         transaction.player.app.get_status(),
         "Audio engine preferences apply after restarting Riina"
@@ -888,7 +919,12 @@ fn saving_a_session_retains_committed_preferences_without_storing_startup_volume
         .global::<crate::AudioSettingsState>()
         .set_audio_threads_text("3".into());
     transaction.window.set_thumbnail_preview_enabled(false);
-    assert!(transaction.apply().is_empty());
+    assert_eq!(
+        transaction.apply(),
+        [Command::SetAudioOptions(vec![LiveOption::DecoderThreads(
+            3
+        )])]
+    );
     transaction
         .player
         .app

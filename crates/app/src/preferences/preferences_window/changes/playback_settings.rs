@@ -17,7 +17,8 @@ pub(super) struct Draft {
     cache: Cache,
     network: Connection,
     audio: audio_preferences::Settings,
-    previous_replay_gain: audio_preferences::ReplayGainOptions,
+    previous_audio: audio_preferences::Settings,
+    audio_edits: Vec<audio_preferences::LiveOption>,
     tone_mapping: hdr_preferences::Settings,
     pub(super) previous_tone_mapping: hdr_preferences::Settings,
     tone_mapping_changed: bool,
@@ -30,7 +31,7 @@ pub(super) struct Draft {
     key_bindings: key_bindings::Settings,
     advanced: advanced_preferences::Settings,
     advanced_changed: bool,
-    audio_changed: bool,
+    audio_restart_required: bool,
     previous_online_videos: OnlineVideos,
     online_videos: OnlineVideos,
 }
@@ -40,7 +41,7 @@ pub(super) struct Applied {
     end_policy: bool,
     tone_mapping: bool,
     video_threads: bool,
-    replay_gain: bool,
+    audio: bool,
 }
 
 impl Draft {
@@ -110,7 +111,8 @@ impl Draft {
             window,
         )?;
         let advanced_changed = advanced.needs_restart(&baseline.advanced);
-        let audio_changed = audio.needs_restart(&baseline.audio);
+        let audio_restart_required = audio.needs_restart(&baseline.audio);
+        let audio_edits = audio.live_changes(&saved.audio);
         let previous_online_videos = read_or_refresh(
             crate::network_ytdl_preferences::current_player(app),
             app,
@@ -123,7 +125,8 @@ impl Draft {
             cache,
             network,
             audio,
-            previous_replay_gain: saved.audio.replay_gain_options(),
+            previous_audio: saved.audio.clone(),
+            audio_edits,
             tone_mapping,
             previous_tone_mapping,
             tone_mapping_changed,
@@ -136,25 +139,24 @@ impl Draft {
             key_bindings,
             advanced,
             advanced_changed,
-            audio_changed,
+            audio_restart_required,
             previous_online_videos,
             online_videos,
         })
     }
 
-    pub(super) fn committed_replay_gain(
-        &self,
-        applied: &Applied,
-    ) -> Option<audio_preferences::ReplayGainOptions> {
-        applied
-            .replay_gain
-            .then(|| self.audio.replay_gain_options())
+    pub(super) fn committed_audio(&self, applied: &Applied) -> &[audio_preferences::LiveOption] {
+        if applied.audio {
+            &self.audio_edits
+        } else {
+            &[]
+        }
     }
 
     pub(super) fn restart_notice(&self) -> Option<&'static str> {
         if self.advanced_changed {
             Some("Advanced settings apply after restarting Riina")
-        } else if self.audio_changed {
+        } else if self.audio_restart_required {
             Some("Audio engine preferences apply after restarting Riina")
         } else if self.force_dedicated_gpu_changed {
             Some("The GPU preference applies after restarting Riina")
@@ -194,10 +196,9 @@ impl Draft {
             sender.send(Command::VideoThreads(self.video_threads))?;
             applied.video_threads = true;
         }
-        let gain = self.audio.replay_gain_options();
-        if gain != self.previous_replay_gain {
-            sender.send(Command::SetReplayGain(gain))?;
-            applied.replay_gain = true;
+        if !self.audio_edits.is_empty() {
+            sender.send(Command::SetAudioOptions(self.audio_edits.clone()))?;
+            applied.audio = true;
         }
         Ok(())
     }
@@ -223,13 +224,13 @@ impl Draft {
         general: &general::Draft,
         applied: &Applied,
     ) {
-        if applied.replay_gain {
-            crate::preferences::restore_playback(
-                sender,
-                Command::SetReplayGain(self.previous_replay_gain),
-            );
+        let previous = self.previous_audio.live_changes(&self.audio);
+        for option in &previous {
+            crate::audio_preferences::install_live_option(window, option);
         }
-        crate::audio_preferences::install_replay_gain(window, self.previous_replay_gain);
+        if applied.audio {
+            crate::preferences::restore_playback(sender, Command::SetAudioOptions(previous));
+        }
         if applied.end_policy {
             crate::preferences::restore_playback(
                 sender,

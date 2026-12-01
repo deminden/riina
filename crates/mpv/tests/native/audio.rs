@@ -93,9 +93,11 @@ fn missing_preferred_device_keeps_automatic_audio_before_first_playback() {
 }
 
 #[test]
-#[ignore = "requires provisioned libmpv; verifies live ReplayGain values during paused playback"]
-fn replay_gain_changes_all_options_without_reloading_playback() {
-    use riina_core::audio_preferences::{ReplayGain, ReplayGainOptions};
+#[ignore = "requires provisioned libmpv; verifies live audio options during paused playback"]
+fn audio_options_change_without_reloading_paused_playback() {
+    use riina_core::audio_preferences::{
+        Gapless, LiveOption, ReplayGain, ReplayGainOptions, SpdifCodec,
+    };
 
     let root = fixture_root();
     let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
@@ -128,12 +130,18 @@ fn replay_gain_changes_all_options_without_reloading_playback() {
             .unwrap();
     }
     harness
-        .send(Command::SetReplayGain(ReplayGainOptions {
-            mode: ReplayGain::Album,
-            preamp: -2.5,
-            clip: true,
-            fallback: -4.0,
-        }))
+        .send(Command::SetAudioOptions(vec![
+            LiveOption::DecoderThreads(4),
+            LiveOption::PreferredLanguages("ger,eng".into()),
+            LiveOption::Passthrough(vec![SpdifCodec::Dts, SpdifCodec::Ac3]),
+            LiveOption::ReplayGain(ReplayGainOptions {
+                mode: ReplayGain::Album,
+                preamp: -2.5,
+                clip: true,
+                fallback: -4.0,
+            }),
+            LiveOption::Gapless(Gapless::Strong),
+        ]))
         .unwrap();
     let applied = harness.wait(|state| {
         state.error().is_some()
@@ -146,6 +154,35 @@ fn replay_gain_changes_all_options_without_reloading_playback() {
     assert_eq!(applied.generation, loaded.generation);
     assert_eq!(applied.position, loaded.position);
     assert_eq!(applied.volume, loaded.volume);
+
+    let commands = harness.player.command_sender();
+    let check = |name, expected: &str| {
+        let value = commands
+            .read_mpv_property(
+                name,
+                riina_mpv::MpvPropertyFormat::Text,
+                std::time::Instant::now() + std::time::Duration::from_secs(2),
+            )
+            .unwrap();
+        assert_eq!(value, expected, "{name}");
+    };
+    check("ad-lavc-threads", "4");
+    check("audio-spdif", "ac3,dts");
+    check("alang", "ger,eng");
+    check("gapless-audio", "yes");
+    harness
+        .send(Command::SetAudioOptions(vec![
+            LiveOption::PreferredLanguages(String::new()),
+            LiveOption::Passthrough(Vec::new()),
+            LiveOption::Gapless(Gapless::Disabled),
+        ]))
+        .unwrap();
+    check("alang", "");
+    check("audio-spdif", "");
+    check("gapless-audio", "no");
+    check("ad-lavc-threads", "4");
+    check("replaygain", "album");
+    check("pause", "yes");
 }
 
 #[test]

@@ -1,10 +1,11 @@
 //! Share live playback preferences among players using the same profile.
+mod audio;
 
 use super::{PlayerContext, volume_preference::VolumePreference};
 use crate::{PlayerWindow, PreferencesWindow, key_binding_preferences, osc_preferences};
 use riina_core::{
     Command, Playback, Preferences,
-    audio_preferences::ReplayGainOptions,
+    audio_preferences::LiveOption,
     key_bindings::Settings as KeyBindings,
     osc_preferences::{ControllerOptions, TimePrecision},
     subtitle_controls::{AutoLoadPreferences, BorderStyle},
@@ -30,7 +31,8 @@ pub(super) struct ProfilePlayback {
 struct PlayerPreferences {
     context: PlayerContext,
     form: RefCell<slint::Weak<PreferencesWindow>>,
-    retry_gain: slint::Timer,
+    pending_audio: RefCell<Vec<LiveOption>>,
+    retry_audio: slint::Timer,
     retry_font: slint::Timer,
     retry_border_style: slint::Timer,
 }
@@ -71,33 +73,6 @@ impl PlayerPreferences {
             Err(error) => self.context.report(error),
         }
     }
-
-    fn apply_gain(self: &Rc<Self>, options: ReplayGainOptions) {
-        self.retry_gain.stop();
-        if self.context.app().is_none() {
-            return;
-        }
-        match self
-            .context
-            .commands()
-            .send(Command::SetReplayGain(options))
-        {
-            Ok(()) => {}
-            Err(riina_mpv::EngineError::QueueFull) => {
-                let player = Rc::downgrade(self);
-                self.retry_gain.start(
-                    slint::TimerMode::SingleShot,
-                    Duration::from_millis(50),
-                    move || {
-                        if let Some(player) = player.upgrade() {
-                            player.apply_gain(options);
-                        }
-                    },
-                );
-            }
-            Err(error) => self.context.report(error),
-        }
-    }
 }
 
 #[derive(Clone)]
@@ -116,15 +91,6 @@ impl ProfilePlaybackBinding {
     pub(crate) fn publish_key_bindings(&self, settings: &KeyBindings) {
         self.profile
             .publish_key_bindings(self.player.context.preferences_path(), settings);
-    }
-
-    pub(crate) fn publish_replay_gain(&self, options: ReplayGainOptions) {
-        self.player.retry_gain.stop();
-        self.profile.publish_replay_gain(
-            self.player.context.preferences_path(),
-            Some(&self.player),
-            options,
-        );
     }
 
     pub(crate) fn publish_always_float_on_top(&self, enabled: bool) {
@@ -277,7 +243,8 @@ impl ProfilePlayback {
         let player = Rc::new(PlayerPreferences {
             context: context.clone(),
             form: RefCell::default(),
-            retry_gain: slint::Timer::default(),
+            pending_audio: RefCell::default(),
+            retry_audio: slint::Timer::default(),
             retry_font: slint::Timer::default(),
             retry_border_style: slint::Timer::default(),
         });
@@ -314,32 +281,6 @@ impl ProfilePlayback {
             }
         });
         binding
-    }
-
-    #[cfg(target_os = "macos")]
-    pub(super) fn adopt_application_gain(&self, path: &Path, options: ReplayGainOptions) {
-        self.publish_replay_gain(path, None, options);
-    }
-
-    fn publish_replay_gain(
-        &self,
-        path: &Path,
-        source: Option<&Rc<PlayerPreferences>>,
-        options: ReplayGainOptions,
-    ) {
-        self.for_each_player(path, |player, _| {
-            if source.is_some_and(|source| Rc::ptr_eq(source, player)) {
-                return;
-            }
-            player
-                .context
-                .preferences()
-                .adopt_committed(|saved| saved.audio.set_replay_gain_options(options));
-            if let Some(form) = player.form.borrow().upgrade() {
-                crate::audio_preferences::install_replay_gain(&form, options);
-            }
-            player.apply_gain(options);
-        });
     }
 
     #[cfg(target_os = "macos")]
@@ -571,9 +512,52 @@ mod tests {
     }
 
     #[test]
+    fn queued_audio_updates_keep_unrelated_values_and_replace_older_edits()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use riina_core::audio_preferences::Gapless;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let directory = riina_test_support::TempDir::new("profile-audio-retry")?;
+        let path = directory.path().join("shared.json");
+        let profiles = Rc::new(ProfilePlayback::default());
+        let (_source, _source_engine, _source_model, source, _source_form) =
+            attach(&profiles, &path)?;
+        let (_peer, peer_engine, peer_model, peer, _peer_form) = attach(&profiles, &path)?;
+        let commands = peer.player.context.commands();
+        for _ in 0..8 {
+            commands.send(Command::ToggleMute)?;
+        }
+        source.publish_audio(&[
+            LiveOption::DecoderThreads(4),
+            LiveOption::Gapless(Gapless::Strong),
+        ]);
+        source.publish_audio(&[LiveOption::Gapless(Gapless::Disabled)]);
+        assert_eq!(peer_engine.commands.try_iter().count(), 8);
+
+        // A successful local edit must supersede its unsent peer value.
+        commands.send(Command::SetAudioOptions(vec![LiveOption::DecoderThreads(
+            8,
+        )]))?;
+        peer.publish_audio(&[LiveOption::DecoderThreads(8)]);
+        peer.player.apply_pending_audio();
+        assert_eq!(
+            peer_engine.commands.try_iter().collect::<Vec<_>>(),
+            [
+                Command::SetAudioOptions(vec![LiveOption::DecoderThreads(8)]),
+                Command::SetAudioOptions(vec![LiveOption::Gapless(Gapless::Disabled)]),
+            ]
+        );
+        assert_eq!(peer_model.snapshot().audio.gapless, Gapless::Disabled);
+        Ok(())
+    }
+
+    #[test]
     fn audio_and_subtitle_defaults_reach_peer_players_and_forms_on_the_same_profile()
     -> Result<(), Box<dyn std::error::Error>> {
-        use riina_core::{audio_preferences::ReplayGain, subtitle_controls::AutoLoadMode};
+        use riina_core::{
+            audio_preferences::{Gapless, ReplayGain, ReplayGainOptions},
+            subtitle_controls::AutoLoadMode,
+        };
         use std::sync::mpsc::TryRecvError;
 
         i_slint_backend_testing::init_no_event_loop();
@@ -593,19 +577,29 @@ mod tests {
             preamp: -2.5,
             ..previous
         };
-        selected.audio.set_replay_gain_options(options);
+        let edits = [
+            LiveOption::PreferredLanguages("ja,eng".into()),
+            LiveOption::ReplayGain(options),
+            LiveOption::Gapless(Gapless::Strong),
+        ];
+        for edit in &edits {
+            edit.apply_to(&mut selected.audio);
+        }
         source_model.save(selected)?;
-        source.publish_replay_gain(options);
+        source.publish_audio(&edits);
 
         assert_eq!(source_engine.commands.try_recv(), Err(TryRecvError::Empty));
         assert_eq!(
             peer_engine.commands.try_recv(),
-            Ok(Command::SetReplayGain(options))
+            Ok(Command::SetAudioOptions(edits.to_vec()))
         );
         assert_eq!(peer_model.snapshot().audio.replay_gain_options(), options);
+        assert_eq!(peer_model.snapshot().audio.gapless, Gapless::Strong);
         let audio = peer_form.global::<riina_ui::AudioSettingsState>();
         assert_eq!(audio.get_audio_replay_gain_index(), 2);
         assert_eq!(audio.get_audio_replay_gain_preamp_text(), "-2.5");
+        assert_eq!(audio.get_audio_preferred_languages(), "ja,eng");
+        assert_eq!(audio.get_audio_gapless_index(), 2);
         assert_eq!(other_engine.commands.try_recv(), Err(TryRecvError::Empty));
         assert_eq!(other_model.snapshot().audio.replay_gain_options(), previous);
 

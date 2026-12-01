@@ -1,4 +1,7 @@
 //! Shared audio preferences that map to documented libmpv options.
+mod live;
+pub use live::LiveOption;
+
 use crate::PreferenceError;
 
 use serde::{Deserialize, Serialize};
@@ -43,12 +46,7 @@ impl Default for Settings {
 
 impl Settings {
     pub fn validate(&self) -> Result<(), PreferenceError> {
-        if self.audio_threads > 16 {
-            return Err(PreferenceError::new(
-                "audio",
-                "Audio threads must be between 0 and 16",
-            ));
-        }
+        live::validate_threads(self.audio_threads)?;
         if self.initial_volume > 1000 {
             return Err(PreferenceError::new(
                 "audio",
@@ -60,10 +58,7 @@ impl Settings {
             || self.device_description.contains('\0')
             || self.preferred_languages.contains('\0')
         {
-            return Err(PreferenceError::new(
-                "audio",
-                "Audio preferences cannot contain a NUL character",
-            ));
+            return Err(live::invalid_text());
         }
         Ok(())
     }
@@ -72,17 +67,15 @@ impl Settings {
     /// leave a partially configured player during startup.
     pub fn engine_options(&self) -> Result<Vec<(String, String)>, PreferenceError> {
         self.validate()?;
-        let mut options = vec![
-            ("ad-lavc-threads".into(), self.audio_threads.to_string()),
-            ("alang".into(), self.preferred_languages.clone()),
-            ("audio-spdif".into(), self.spdif_value()),
-        ];
-        options.extend(
-            self.replay_gain_options()
-                .engine_values()
-                .map(|(key, value)| (key.into(), value)),
-        );
-        options.push(("gapless-audio".into(), self.gapless.native_value().into()));
+        let mut options = Vec::new();
+        for option in self.live_options() {
+            options.extend(
+                option
+                    .engine_values()?
+                    .into_iter()
+                    .map(|(key, value)| (key.into(), value)),
+            );
+        }
         if self.driver != Driver::Default {
             options.push(("ao".into(), self.driver.native_value().into()));
         }
@@ -93,15 +86,6 @@ impl Settings {
             options.push(("volume".into(), self.initial_volume.to_string()));
         }
         Ok(options)
-    }
-
-    pub fn spdif_value(&self) -> String {
-        SpdifCodec::ALL
-            .into_iter()
-            .filter(|codec| self.spdif.contains(codec))
-            .map(SpdifCodec::native_value)
-            .collect::<Vec<_>>()
-            .join(",")
     }
 
     pub fn replay_gain_options(&self) -> ReplayGainOptions {
@@ -342,7 +326,7 @@ mod tests {
         assert!(!settings.initial_volume_enabled);
         assert_eq!(settings.replay_gain, ReplayGain::Off);
         assert_eq!(settings.gapless, Gapless::Weak);
-        assert_eq!(settings.spdif_value(), "");
+        assert!(settings.spdif.is_empty());
     }
 
     #[test]

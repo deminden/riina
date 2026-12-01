@@ -3,12 +3,12 @@
 use super::model::{PreferenceSection, SectionError};
 use crate::{AudioSettingsState, PreferencesWindow};
 use riina_core::audio_preferences::{
-    Driver, Gapless, OutputDevice, ReplayGain, ReplayGainOptions, Settings, SpdifCodec,
-    device_alias,
+    Driver, Gapless, LiveOption, OutputDevice, ReplayGain, Settings, SpdifCodec, device_alias,
 };
 use slint::{ComponentHandle, Model};
 
 const REPLAY_GAIN_MODES: [ReplayGain; 3] = [ReplayGain::Off, ReplayGain::Track, ReplayGain::Album];
+const GAPLESS_MODES: [Gapless; 3] = [Gapless::Disabled, Gapless::Weak, Gapless::Strong];
 
 impl PreferenceSection for Settings {
     fn get(all: &riina_core::Preferences) -> Self {
@@ -38,9 +38,11 @@ impl PreferenceSection for Settings {
     }
 
     fn needs_restart(&self, previous: &Self) -> bool {
-        let mut selected = self.clone();
-        selected.set_replay_gain_options(previous.replay_gain_options());
-        &selected != previous
+        self.driver != previous.driver
+            || self.device != previous.device
+            || self.device_description != previous.device_description
+            || self.initial_volume_enabled != previous.initial_volume_enabled
+            || self.initial_volume != previous.initial_volume
     }
 }
 
@@ -61,7 +63,6 @@ fn selected<T: Copy>(items: &[T], index: i32, label: &str) -> Result<T, String> 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settings, String> {
     let audio = window.global::<AudioSettingsState>();
     let drivers = Driver::choices_for_current_platform();
-    let gapless = [Gapless::Disabled, Gapless::Weak, Gapless::Strong];
     let device_index = usize::try_from(audio.get_audio_device_index())
         .map_err(|_| "Invalid audio device selection".to_owned())?;
     let device = audio
@@ -108,7 +109,7 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settin
             "ReplayGain fallback",
         )?,
         gapless: selected(
-            &gapless,
+            &GAPLESS_MODES,
             audio.get_audio_gapless_index(),
             "gapless playback",
         )?,
@@ -171,7 +172,6 @@ fn install_driver(window: &PreferencesWindow, preferences: &Settings) {
     let default_caption = window
         .global::<riina_ui::MediaSettingsText>()
         .get_system_default();
-    audio.set_audio_threads_text(preferences.audio_threads.to_string().into());
     audio.set_audio_driver_options(slint::ModelRc::new(slint::VecModel::from(
         drivers
             .iter()
@@ -192,38 +192,52 @@ fn install_driver(window: &PreferencesWindow, preferences: &Settings) {
 fn install_output_options(window: &PreferencesWindow, preferences: &Settings) {
     let audio = window.global::<AudioSettingsState>();
     let text = window.global::<riina_ui::MediaSettingsText>();
-    let gapless = [Gapless::Disabled, Gapless::Weak, Gapless::Strong];
-    audio.set_audio_spdif_ac3(preferences.spdif.contains(&SpdifCodec::Ac3));
-    audio.set_audio_spdif_dts(preferences.spdif.contains(&SpdifCodec::Dts));
-    audio.set_audio_spdif_dts_hd(preferences.spdif.contains(&SpdifCodec::DtsHd));
-    audio.set_audio_spdif_eac3(preferences.spdif.contains(&SpdifCodec::Eac3));
-    audio.set_audio_spdif_truehd(preferences.spdif.contains(&SpdifCodec::TrueHd));
     audio.set_audio_initial_volume_enabled(preferences.initial_volume_enabled);
     audio.set_audio_initial_volume_text(preferences.initial_volume.to_string().into());
     audio.set_audio_replay_gain_options(text.get_replay_gain_options());
-    install_replay_gain(window, preferences.replay_gain_options());
-    audio.set_audio_gapless_index(
-        gapless
-            .iter()
-            .position(|value| *value == preferences.gapless)
-            .unwrap_or(1) as i32,
-    );
     audio.set_audio_gapless_options(text.get_gapless_options());
-    audio.set_audio_preferred_languages(preferences.preferred_languages.clone().into());
-    crate::language_token_preferences::install_audio(window, &preferences.preferred_languages);
+    for option in preferences.live_options() {
+        install_live_option(window, &option);
+    }
 }
 
-pub(crate) fn install_replay_gain(window: &PreferencesWindow, options: ReplayGainOptions) {
+pub(crate) fn install_live_option(window: &PreferencesWindow, option: &LiveOption) {
     let audio = window.global::<AudioSettingsState>();
-    audio.set_audio_replay_gain_index(
-        REPLAY_GAIN_MODES
-            .iter()
-            .position(|mode| *mode == options.mode)
-            .unwrap_or(0) as i32,
-    );
-    audio.set_audio_replay_gain_preamp_text(options.preamp.to_string().into());
-    audio.set_audio_replay_gain_clip(options.clip);
-    audio.set_audio_replay_gain_fallback_text(options.fallback.to_string().into());
+    match option {
+        LiveOption::DecoderThreads(threads) => {
+            audio.set_audio_threads_text(threads.to_string().into());
+        }
+        LiveOption::PreferredLanguages(languages) => {
+            audio.set_audio_preferred_languages(languages.as_str().into());
+            crate::language_token_preferences::install_audio(window, languages);
+        }
+        LiveOption::Passthrough(codecs) => {
+            audio.set_audio_spdif_ac3(codecs.contains(&SpdifCodec::Ac3));
+            audio.set_audio_spdif_dts(codecs.contains(&SpdifCodec::Dts));
+            audio.set_audio_spdif_dts_hd(codecs.contains(&SpdifCodec::DtsHd));
+            audio.set_audio_spdif_eac3(codecs.contains(&SpdifCodec::Eac3));
+            audio.set_audio_spdif_truehd(codecs.contains(&SpdifCodec::TrueHd));
+        }
+        LiveOption::ReplayGain(options) => {
+            audio.set_audio_replay_gain_index(
+                REPLAY_GAIN_MODES
+                    .iter()
+                    .position(|mode| *mode == options.mode)
+                    .unwrap_or(0) as i32,
+            );
+            audio.set_audio_replay_gain_preamp_text(options.preamp.to_string().into());
+            audio.set_audio_replay_gain_clip(options.clip);
+            audio.set_audio_replay_gain_fallback_text(options.fallback.to_string().into());
+        }
+        LiveOption::Gapless(mode) => {
+            audio.set_audio_gapless_index(
+                GAPLESS_MODES
+                    .iter()
+                    .position(|value| value == mode)
+                    .unwrap_or(1) as i32,
+            );
+        }
+    }
 }
 
 pub(crate) fn install_devices(
