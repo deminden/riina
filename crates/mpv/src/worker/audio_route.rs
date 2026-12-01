@@ -108,9 +108,13 @@ impl Watch {
             .audio_output
             .as_deref()
             .and_then(|driver| device_alias(selected, driver))
-            && has(&alias)
         {
-            return Some(alias);
+            if has(&alias) {
+                return Some(alias);
+            }
+            if self.was_listed {
+                return Some("auto".into());
+            }
         }
         // An advanced mpv address is permitted even if its driver can't enumerate it.
         (self.was_listed && !present).then(|| "auto".into())
@@ -167,6 +171,25 @@ mod tests {
         assert_eq!(watch.observe(&state, true), None);
         assert_eq!(watch.observe(&state, false), None);
         state.audio_device = Some("alsa/dmix:unlisted".into());
+        assert_eq!(watch.observe(&state, false), None);
+    }
+
+    #[test]
+    fn apple_driver_without_an_equivalent_uses_automatic_once_for_a_known_device() {
+        let mut state = Playback {
+            phase: Phase::Paused,
+            audio_device: Some("coreaudio/usb".into()),
+            audio_output: Some("coreaudio".into()),
+            audio_devices: devices(&["auto", "coreaudio/usb", "avfoundation/other"]),
+            ..Playback::default()
+        };
+        let mut watch = Watch::default();
+        assert_eq!(watch.observe(&state, false), None);
+        state.audio_output = Some("avfoundation".into());
+        assert_eq!(watch.observe(&state, false).as_deref(), Some("auto"));
+        assert_eq!(watch.observe(&state, false), None);
+
+        state.audio_device = Some("coreaudio/unlisted".into());
         assert_eq!(watch.observe(&state, false), None);
     }
 }

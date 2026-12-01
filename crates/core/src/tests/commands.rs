@@ -715,6 +715,45 @@ fn preferred_audio_device_uses_each_engine_catalog_and_falls_back_when_missing()
 }
 
 #[test]
+fn live_audio_driver_plan_changes_the_backend_and_preserves_a_paused_position() {
+    use audio_preferences::{Driver, LiveOption, OutputDevice};
+
+    let mut state = Playback {
+        phase: Phase::Paused,
+        position: Some(12.5),
+        seekable: true,
+        audio_device: Some("coreaudio/temporary".into()),
+        audio_output: Some("coreaudio".into()),
+        ..Playback::default()
+    };
+    let switch = |driver, state: &Playback| {
+        Command::SetAudioOptions(vec![LiveOption::OutputDriver {
+            driver,
+            preferred_device: OutputDevice {
+                name: "avfoundation/saved".into(),
+                description: "Saved speakers".into(),
+            },
+        }])
+        .plan(state)
+        .unwrap()
+        .commands
+    };
+    assert_eq!(
+        switch(Driver::AvFoundation, &state),
+        [
+            vec!["set", "ao", "avfoundation"],
+            vec!["no-osd", "seek", "12.5", "absolute+exact"],
+        ]
+    );
+    state.seekable = false;
+    assert_eq!(
+        switch(Driver::CoreAudio, &state),
+        [["set", "ao", "coreaudio"]]
+    );
+    assert_eq!(switch(Driver::Default, &state), [["set", "ao", ""]]);
+}
+
+#[test]
 fn subtitle_menu_scale_factors_remain_distinct_from_additive_bindings() {
     for (factor, value) in [(1.1, "1.1"), (0.9, "0.9")] {
         assert_eq!(

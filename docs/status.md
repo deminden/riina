@@ -114,10 +114,11 @@ Implementation does not imply every state or platform is verified.
   players using that profile and a compatible driver. The picker filters
   endpoints by the selected driver. An unavailable preferred device stays
   visible as missing in Settings while playback uses Automatic. A disappearing
-  device can fall back to Automatic without rewriting the profile. Core Audio
-  and AVFoundation use the same endpoint after a driver change when libmpv lists
-  both names. macOS application Settings can discover devices before opening
-  playback through a background libmpv client.
+  device can fall back to Automatic without rewriting the profile. On macOS,
+  changing the output driver in Settings updates open players. Core Audio
+  and AVFoundation keep the current endpoint when libmpv lists its counterpart.
+  Application Settings can discover devices before opening playback through a
+  background libmpv client.
 - **Preferred languages:** Audio and Subtitle Settings suggest language codes
   from English names and alternate names. The list omits codes already saved
   in the current field. Arrow keys and Return or a mouse click add a code in

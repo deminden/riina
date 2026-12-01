@@ -1,4 +1,4 @@
-use super::{Gapless, OutputDevice, ReplayGainOptions, Settings, SpdifCodec};
+use super::{Driver, Gapless, OutputDevice, ReplayGainOptions, Settings, SpdifCodec};
 use crate::PreferenceError;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -9,6 +9,10 @@ pub enum LiveOption {
     ReplayGain(ReplayGainOptions),
     Gapless(Gapless),
     PreferredDevice(OutputDevice),
+    OutputDriver {
+        driver: Driver,
+        preferred_device: OutputDevice,
+    },
 }
 
 impl Settings {
@@ -19,11 +23,18 @@ impl Settings {
         }
     }
 
-    pub fn preferred_device_edit(&self, previous: &Self) -> Option<OutputDevice> {
-        // A driver edit can migrate the saved endpoint for the next launch.
-        // That migration must not reroute a player using the old driver.
-        (self.driver == previous.driver && self.device != previous.device)
-            .then(|| self.preferred_device())
+    pub fn output_edit(&self, previous: &Self) -> Option<LiveOption> {
+        if self.driver != previous.driver {
+            return self
+                .driver
+                .applies_live()
+                .then(|| LiveOption::OutputDriver {
+                    driver: self.driver,
+                    preferred_device: self.preferred_device(),
+                });
+        }
+        (self.device != previous.device)
+            .then(|| LiveOption::PreferredDevice(self.preferred_device()))
     }
 
     pub fn live_changes(&self, previous: &Self) -> Vec<LiveOption> {
@@ -57,6 +68,14 @@ impl LiveOption {
             Self::Passthrough(codecs) => target.spdif.clone_from(codecs),
             Self::ReplayGain(gain) => target.set_replay_gain_options(*gain),
             Self::Gapless(mode) => target.gapless = *mode,
+            Self::OutputDriver {
+                driver,
+                preferred_device: device,
+            } => {
+                target.driver = *driver;
+                target.device.clone_from(&device.name);
+                target.device_description.clone_from(&device.description);
+            }
             Self::PreferredDevice(device) => {
                 target.device.clone_from(&device.name);
                 target.device_description.clone_from(&device.description);
@@ -89,6 +108,15 @@ impl LiveOption {
             }
             Self::Gapless(mode) => ("gapless-audio", mode.native_value().into()),
             Self::PreferredDevice(device) => ("audio-device", device.name.clone()),
+            Self::OutputDriver { driver, .. } => (
+                "ao",
+                if *driver == Driver::Default {
+                    // Clearing the driver's list restores mpv's automatic selection.
+                    String::new()
+                } else {
+                    driver.native_value().into()
+                },
+            ),
         };
         Ok(vec![setting])
     }

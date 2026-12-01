@@ -61,29 +61,40 @@ pub(super) fn options(
         }
         let values = option.engine_values().map_err(CommandError::Preference)?;
         commands.extend(values.into_iter().map(|(key, value)| set(key, value)));
+        if matches!(option, LiveOption::OutputDriver { .. }) && state.audio_output.is_some() {
+            commands.extend(paused_frame_refresh(state));
+        }
     }
     Ok(commands)
 }
 
 pub(super) fn device_commands(device: Vec<String>, state: &Playback) -> Vec<Vec<String>> {
-    let refresh_frame = cfg!(target_os = "windows")
-        && state.audio_output.as_deref() == Some("wasapi")
-        && state.audio_device.as_ref() != device.get(2)
-        && state.phase == Phase::Paused
-        && state.seekable;
+    let reopen_output = match state.audio_output.as_deref() {
+        Some("wasapi") => cfg!(target_os = "windows"),
+        Some("coreaudio" | "avfoundation") => cfg!(target_os = "macos"),
+        _ => false,
+    };
+    let refresh_frame = reopen_output && state.audio_device.as_ref() != device.get(2);
     let mut commands = vec![device];
-    if refresh_frame && let Some(position) = state.position.filter(|position| position.is_finite())
-    {
-        // A paused WASAPI route change can drop the output without scheduling
-        // the decoder refresh that feeds its replacement.
-        commands.push(vec![
-            "no-osd".into(),
-            "seek".into(),
-            position.to_string(),
-            "absolute+exact".into(),
-        ]);
+    if refresh_frame {
+        commands.extend(paused_frame_refresh(state));
     }
     commands
+}
+
+fn paused_frame_refresh(state: &Playback) -> Option<Vec<String>> {
+    if state.phase != Phase::Paused || !state.seekable {
+        return None;
+    }
+    // Audio output can close during a route change while the paused decoder
+    // has no new frame to feed its replacement.
+    let position = state.position.filter(|position| position.is_finite())?;
+    Some(vec![
+        "no-osd".into(),
+        "seek".into(),
+        position.to_string(),
+        "absolute+exact".into(),
+    ])
 }
 
 fn preferred_device(name: &str, state: &Playback) -> Result<Vec<String>, CommandError> {

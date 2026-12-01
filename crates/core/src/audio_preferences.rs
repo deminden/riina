@@ -179,6 +179,11 @@ pub enum Driver {
 }
 
 impl Driver {
+    pub fn applies_live(self) -> bool {
+        cfg!(target_os = "macos")
+            && matches!(self, Self::Default | Self::CoreAudio | Self::AvFoundation)
+    }
+
     pub fn accepts_device(self, name: &str) -> bool {
         self == Self::Default
             || name == "auto"

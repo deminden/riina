@@ -549,7 +549,7 @@ mod tests {
         Arc::make_mut(&mut context.playback().lock().unwrap()).audio_devices =
             Arc::new(vec![device.clone()]);
 
-        source.publish_preferred_device(device.clone());
+        source.publish_audio_output(LiveOption::PreferredDevice(device.clone()));
         let expected = Command::SetAudioOptions(vec![LiveOption::PreferredDevice(device.clone())]);
         assert_eq!(source_engine.commands.try_recv(), Ok(expected.clone()));
         assert_eq!(peer_engine.commands.try_recv(), Ok(expected));
@@ -572,6 +572,48 @@ mod tests {
         assert_eq!(
             other_model.snapshot().audio.preferred_device(),
             peer_default
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_new_audio_driver_supersedes_unsent_choices_for_the_interim_driver()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let directory = riina_test_support::TempDir::new("profile-output-switch")?;
+        let path = directory.path().join("shared.json");
+        let profiles = Rc::new(ProfilePlayback::default());
+        let (_source, _, _, source, _source_form) = attach(&profiles, &path)?;
+        let (_peer, peer_engine, peer_model, peer, _peer_form) = attach(&profiles, &path)?;
+        let commands = peer.player.context.commands();
+        for _ in 0..8 {
+            commands.send(Command::ToggleMute)?;
+        }
+        let preferred = |driver| riina_core::audio_preferences::OutputDevice {
+            name: format!("{driver}/speaker"),
+            description: "Fixture speakers".into(),
+        };
+        source.publish_audio_output(LiveOption::OutputDriver {
+            driver: Driver::AvFoundation,
+            preferred_device: preferred("avfoundation"),
+        });
+        source.publish_audio_output(LiveOption::PreferredDevice(preferred("avfoundation")));
+        let final_output = LiveOption::OutputDriver {
+            driver: Driver::CoreAudio,
+            preferred_device: preferred("coreaudio"),
+        };
+        source.publish_audio_output(final_output.clone());
+        assert_eq!(peer_engine.commands.try_iter().count(), 8);
+
+        peer.player.apply_pending_audio();
+        assert_eq!(
+            peer_engine.commands.try_iter().collect::<Vec<_>>(),
+            [Command::SetAudioOptions(vec![final_output])]
+        );
+        assert_eq!(peer_model.snapshot().audio.driver, Driver::CoreAudio);
+        assert_eq!(
+            peer_model.snapshot().audio.preferred_device(),
+            preferred("coreaudio")
         );
         Ok(())
     }

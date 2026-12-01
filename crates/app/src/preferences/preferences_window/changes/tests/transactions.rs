@@ -42,7 +42,7 @@ impl Transaction {
             credentials,
             move |edit| {
                 let mut audio = edit.audio.to_vec();
-                audio.extend(edit.preferred_audio_device.map(LiveOption::PreferredDevice));
+                audio.extend(edit.audio_output);
                 published.replace(audio);
             },
         );
@@ -231,7 +231,7 @@ fn audio_edits_reach_the_live_decoder_and_persist_without_a_restart() {
 
 #[test]
 fn preferred_device_is_published_only_after_commit_and_ignores_catalog_refreshes() {
-    use riina_core::audio_preferences::Driver;
+    use riina_core::audio_preferences::{Driver, OutputDevice};
 
     let transaction = Transaction::new();
     let device = OutputDevice {
@@ -601,7 +601,7 @@ fn advanced_edits_report_that_the_player_must_restart() {
 }
 
 #[test]
-fn audio_driver_edits_report_that_the_player_must_restart() {
+fn audio_driver_edits_follow_the_platform_live_setting() {
     use riina_core::audio_preferences::Driver;
 
     let transaction = Transaction::new();
@@ -616,10 +616,23 @@ fn audio_driver_edits_report_that_the_player_must_restart() {
         .set_audio_driver_index(index as i32);
     assert!(transaction.apply().is_empty());
     assert_eq!(&transaction.profile.read().audio.driver, selected);
-    assert_eq!(
-        transaction.player.app.get_status(),
-        "Audio engine preferences apply after restarting Riina"
-    );
+    if selected.applies_live() {
+        let preferred_device = transaction.profile.read().audio.preferred_device();
+        assert_eq!(
+            *transaction.committed_audio.borrow(),
+            [LiveOption::OutputDriver {
+                driver: *selected,
+                preferred_device,
+            }]
+        );
+        assert!(!transaction.player.app.get_status().contains("restart"));
+    } else {
+        assert!(transaction.committed_audio.borrow().is_empty());
+        assert_eq!(
+            transaction.player.app.get_status(),
+            "Audio engine preferences apply after restarting Riina"
+        );
+    }
 }
 
 #[test]

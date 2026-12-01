@@ -65,8 +65,8 @@ pub(super) fn create(
         model.clone(),
         move |edit| {
             profile.publish_audio(edit.audio);
-            if let Some(device) = edit.preferred_audio_device {
-                profile.publish_preferred_device(device);
+            if let Some(output) = edit.audio_output {
+                profile.publish_audio_output(output);
             }
             if let Some(enabled) = edit.always_float_on_top {
                 profile.publish_always_float_on_top(enabled);

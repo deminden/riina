@@ -219,10 +219,13 @@ Settings retains the saved endpoint as a missing row when the live list
 changes or the selected driver cannot use it. It keeps the full enumerated
 list for resolving Apple aliases when the driver selection changes. An
 explicit selection commits the profile before publishing it to open
-players using a compatible startup driver. Each worker resolves the saved
-endpoint against its own list and falls back to Automatic when unavailable.
-On Windows, a changed route on a paused, seekable WASAPI player refreshes the
-decoder at the same position so the new output opens while playback stays paused.
+players using a compatible driver. Each worker resolves the saved endpoint
+against its own list and falls back to Automatic when unavailable. On macOS,
+the committed driver reaches libmpv's audio output option. Once libmpv reports
+the new output, the worker migrates the session's current endpoint using
+its native counterpart. The saved preference is preserved if that counterpart
+is missing. A paused, seekable route change can refresh the decoder at the
+same position so the new output opens while playback stays paused.
 macOS application Settings normally reads the open players' native catalogs.
 Before a player is ready, it can read device observations through a separate
 libmpv client with no media or presentation. Settings owns that background

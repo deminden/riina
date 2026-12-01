@@ -35,7 +35,7 @@ impl PreferenceSection for Settings {
     }
 
     fn needs_restart(&self, previous: &Self) -> bool {
-        self.driver != previous.driver
+        (self.driver != previous.driver && !self.driver.applies_live())
             || self.initial_volume_enabled != previous.initial_volume_enabled
             || self.initial_volume != previous.initial_volume
     }
@@ -131,12 +131,17 @@ fn install_driver(window: &PreferencesWindow, preferences: &Settings) {
             })
             .collect::<Vec<slint::SharedString>>(),
     )));
-    audio.set_audio_driver_index(
-        drivers
-            .iter()
-            .position(|driver| *driver == preferences.driver)
-            .unwrap_or(0) as i32,
-    );
+    select_driver(window, preferences.driver);
+}
+
+fn select_driver(window: &PreferencesWindow, driver: Driver) {
+    let index = Driver::choices_for_current_platform()
+        .iter()
+        .position(|candidate| *candidate == driver)
+        .unwrap_or(0);
+    window
+        .global::<AudioSettingsState>()
+        .set_audio_driver_index(index as i32);
 }
 
 fn install_output_options(window: &PreferencesWindow, preferences: &Settings) {
@@ -188,6 +193,13 @@ pub(crate) fn install_live_option(window: &PreferencesWindow, option: &LiveOptio
             );
         }
         LiveOption::PreferredDevice(device) => select_device(window, &device.name),
+        LiveOption::OutputDriver {
+            driver,
+            preferred_device,
+        } => {
+            select_driver(window, *driver);
+            devices::restore_selection(window, preferred_device);
+        }
     }
 }
 

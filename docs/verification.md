@@ -10629,3 +10629,28 @@ application Clippy passed. Both binaries have ARM64 Mach-O headers and
 declare macOS 13.0 as their minimum. The Windows cross-link used the SDK
 wrapper and embedded an SDK 15.5 marker. Native Settings interaction and
 hardware device changes on macOS remain open.
+
+### Live macOS audio driver changes (2026-12-01)
+
+IINA observes its Core Audio and AVFoundation preference and updates
+the native output driver. When libmpv reports a changed output, IINA tries
+the corresponding device on that driver. Riina publishes the driver
+change after saving Settings. The worker uses the observed output to
+resolve the session's current endpoint and falls back to Automatic for
+a previously listed endpoint with no counterpart. That recovery leaves
+the saved preference intact. A newer driver edit replaces unsent
+device choices made for an interim driver.
+[IINA driver binding](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MPVController.swift#L575-L580)
+[IINA endpoint migration](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2307-L2333)
+[Pinned mpv audio output options](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/audio/out/ao.c#L127-L153)
+
+An isolated Windows engine smoke test applied the native driver option
+and a same-position exact seek during a paused PCM clip. The engine
+switched from WASAPI to null output and back through automatic driver
+selection while the paused position and file remained stable. The
+player closed normally. This exercised the native reload sequence.
+
+The Windows workspace gate and all 100 native tests passed. The focused
+native driver-option test passed on Linux, and strict application Clippy
+passed for Apple Silicon. Core Audio and AVFoundation handoff on a real
+macOS device remains open.

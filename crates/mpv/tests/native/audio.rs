@@ -30,6 +30,40 @@ fn idle_audio_catalog_publishes_native_devices_and_stops_when_cancelled() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; changes the native audio driver list before loading media"]
+fn native_audio_driver_changes_reset_to_automatic_without_a_media_load() {
+    use riina_core::audio_preferences::{Driver, LiveOption, Settings};
+
+    let root = fixture_root();
+    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let commands = harness.player.command_sender();
+    let read = || {
+        commands
+            .read_mpv_property(
+                "ao",
+                riina_mpv::MpvPropertyFormat::Text,
+                std::time::Instant::now() + std::time::Duration::from_secs(2),
+            )
+            .unwrap()
+    };
+    let switch = |driver| {
+        harness
+            .send(Command::SetAudioOptions(vec![LiveOption::OutputDriver {
+                driver,
+                preferred_device: Settings::default().preferred_device(),
+            }]))
+            .unwrap();
+    };
+    assert_eq!(read(), "null");
+    if cfg!(target_os = "windows") {
+        switch(Driver::Wasapi);
+        assert_eq!(read(), "wasapi");
+    }
+    switch(Driver::Default);
+    assert_eq!(read(), "");
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; observes audio chapter metadata through native playback"]
 fn chapter_metadata_follows_the_playhead_and_clears_on_replacement() {
     let root = fixture_root();

@@ -15,13 +15,13 @@ use crate::{
 };
 #[cfg(test)]
 use riina_core::Command;
-use riina_core::audio_preferences::{LiveOption, OutputDevice};
+use riina_core::audio_preferences::LiveOption;
 use riina_core::subtitle_controls::{AutoLoadPreferences, BorderStyle};
 use slint::ComponentHandle;
 
 pub(super) struct CommittedEdit<'a> {
     pub(super) audio: &'a [LiveOption],
-    pub(super) preferred_audio_device: Option<OutputDevice>,
+    pub(super) audio_output: Option<LiveOption>,
     pub(super) always_float_on_top: Option<bool>,
     pub(super) subtitle_font: Option<&'a str>,
     pub(super) subtitle_border_style: Option<BorderStyle>,
@@ -39,7 +39,7 @@ impl<'a> CommittedEdit<'a> {
     ) -> Self {
         Self {
             audio,
-            preferred_audio_device: current.audio.preferred_device_edit(&previous.audio),
+            audio_output: current.audio.output_edit(&previous.audio),
             always_float_on_top: (previous.always_float_on_top != current.always_float_on_top)
                 .then_some(current.always_float_on_top),
             subtitle_font: (previous.subtitle_font != applied_font).then_some(applied_font),

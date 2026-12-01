@@ -125,11 +125,7 @@ impl Profile {
         };
         let options = edit.control_bar.controller;
         let mut audio = edit.audio.live_changes(&self.displayed.audio);
-        audio.extend(
-            edit.audio
-                .preferred_device_edit(&self.displayed.audio)
-                .map(LiveOption::PreferredDevice),
-        );
+        audio.extend(edit.audio.output_edit(&self.displayed.audio));
         committed(ProfileChanges {
             controller: (options != self.displayed.control_bar.controller).then_some(options),
             audio,
