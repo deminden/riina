@@ -11714,14 +11714,15 @@ decoded and played. Both Windows instances closed normally.
 
 All four Windows software visual tests passed, including the narrow
 Online Videos and Connection comparisons. The locked Linux x86-64 app
-build passed. On isolated X11 at 600 × 480, Settings search revealed the
-same controls and saved both values. After restart the helper received
-the raw option and supplied the loopback video. The video was visible
-and its playhead advanced. Both players closed normally. A separate
-Linux null-output probe exercised the same engine and helper.
+build passed. In isolated X11 and native Wayland sessions at 600 × 480,
+Settings search revealed the same controls and saved both values. After
+restart the helper received the raw option and supplied the loopback
+video. The video was visible and its playhead advanced. Both instances
+in each session closed normally. A separate Linux null-output probe
+exercised the same engine and helper.
 
-Native Wayland and macOS interaction for this workflow, external service
-compatibility, and a matched IINA comparison remain open.
+Native macOS interaction, external service compatibility, and a matched
+IINA comparison remain open.
 
 - [Narrow Online Videos frame](../tests/visual/headless/windows/settings-network-online-videos.png)
 - Windows application SHA-256 `f05180ce90b74e50aa41e9f8b5275afe4f37756529d534c26fabe85fdea69c0a`
