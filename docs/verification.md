@@ -12376,3 +12376,12 @@ the tree, and the same paused player exited normally.
 
 - Windows application SHA-256 `897085a5c087e8aedbf08384536eea3011cdea1987eb9be07fcddddc38a6b10d`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux build from `474ac04e` repeated the check on isolated Wayland.
+The global entry initialized and the player entry displayed its attributed
+notice while the loopback fixture withheld the body. AT-SPI exposed the
+notice through decoding and replaced it with the next file's notice. The
+process closed normally with the retained engine.
+
+- Linux application SHA-256 `e3551b2ecc7849acfc7055237c1d6e9736c2bddca6638a54a14d51dd8b207f50`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
