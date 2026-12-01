@@ -617,7 +617,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Video",
         section: "Color and HDR",
         title: "Override tone-mapping parameter",
-        terms: "hdr tone mapping parameter",
+        terms: "hdr tone mapping parameter tuning",
     },
     Entry {
         page_index: 3,

@@ -3239,3 +3239,27 @@ msgstr "Включайте только форматы, поддерживаем
 
 msgid "Restart Riina to apply audio driver changes."
 msgstr "Перезапустите Riina, чтобы применить смену аудиодрайвера."
+
+msgid "Increase video decoding threads"
+msgstr "Увеличить число потоков декодирования видео"
+
+msgid "Decrease video decoding threads"
+msgstr "Уменьшить число потоков декодирования видео"
+
+msgid "Enable tone mapping"
+msgstr "Включить тональное отображение"
+
+msgid "Tuning parameter"
+msgstr "Параметр настройки"
+
+msgid "Target peak"
+msgstr "Пиковая яркость"
+
+msgid "nits"
+msgstr "нит"
+
+msgid "Use the detected display brightness or enter an override from 10 to 10,000 nits."
+msgstr "Используйте определённую яркость дисплея или задайте значение от 10 до 10 000 нит."
+
+msgid "Choose how HDR brightness is mapped to the display."
+msgstr "Выберите, как яркость HDR будет преобразована для дисплея."

@@ -1,5 +1,6 @@
 use super::*;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, testing_backend::mock_elapsed_time};
+use riina_ui::VideoSettingsState;
 use slint::{
     LogicalSize, SharedString,
     platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
@@ -413,6 +414,72 @@ fn audio_search_reveals_codecs_without_changing_their_settings()
     update_timers_and_animations();
     clipping.mock_single_click(PointerEventButton::Left);
     assert!(audio.get_audio_replay_gain_clip());
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn narrow_video_settings_navigate_and_keep_tone_mapping_details_visible()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.set_selected_pane(2);
+    crate::preferences::preferences_window::profile_window::connect_video_controls(&window);
+    window.show()?;
+    let find = |name| ElementHandle::find_by_accessible_label(&window, name).next();
+    assert!(find("Live Text").is_none());
+    let up = find("Increase video decoding threads").ok_or("Missing increase button")?;
+    let down = find("Decrease video decoding threads").ok_or("Missing decrease button")?;
+    up.invoke_accessible_default_action();
+    assert_eq!(window.get_video_threads_text(), "1");
+    down.invoke_accessible_default_action();
+    down.invoke_accessible_default_action();
+    assert_eq!(window.get_video_threads_text(), "0");
+    window.set_video_threads_text("2147483647".into());
+    up.invoke_accessible_default_action();
+    assert_eq!(window.get_video_threads_text(), "2147483647");
+    down.invoke_accessible_default_action();
+    assert_eq!(window.get_video_threads_text(), "2147483646");
+
+    window.set_live_text_available(true);
+    update_timers_and_animations();
+    find("Live Text")
+        .ok_or("Missing Live Text route")?
+        .invoke_accessible_default_action();
+    assert_eq!(window.get_selected_video_section(), 1);
+    find("Color and HDR")
+        .ok_or("Missing Color and HDR route")?
+        .invoke_accessible_default_action();
+    assert_eq!(window.get_selected_video_section(), 2);
+    update_timers_and_animations();
+
+    let field = find("Target peak (nits)").ok_or("Missing target peak field")?;
+    let peak = find("Override target peak").ok_or("Missing target peak switch")?;
+    let vertical_center =
+        |control: &ElementHandle| control.absolute_position().y + control.size().height / 2.0;
+    assert!((vertical_center(&field) - vertical_center(&peak)).abs() <= 1.0);
+    assert!(field.absolute_position().x + field.size().width <= 600.0);
+    let master = find("Tone Mapping").ok_or("Missing tone mapping switch")?;
+    let parameter = find("Override tone-mapping parameter").ok_or("Missing tuning switch")?;
+    let video = window.global::<VideoSettingsState>();
+    master.invoke_accessible_default_action();
+    assert!(!video.get_tone_mapping_enabled());
+    peak.invoke_accessible_default_action();
+    parameter.invoke_accessible_default_action();
+    assert!(!video.get_tone_mapping_target_peak_enabled());
+    assert!(!video.get_tone_mapping_param_enabled());
+    assert!(find("Tone mapping algorithm").is_some());
+
+    master.invoke_accessible_default_action();
+    peak.invoke_accessible_default_action();
+    parameter.invoke_accessible_default_action();
+    assert!(video.get_tone_mapping_target_peak_enabled());
+    assert!(video.get_tone_mapping_param_enabled());
+    find("Decoding")
+        .ok_or("Missing Decoding route")?
+        .invoke_accessible_default_action();
+    assert_eq!(window.get_selected_video_section(), 0);
     window.hide()?;
     Ok(())
 }
@@ -912,7 +979,6 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
         .window()
         .set_size(slint::LogicalSize::new(600.0, 480.0));
     window.show()?;
-    let video = window.global::<VideoSettingsState>();
 
     for (locale, suppression, peak, languages) in [
         (
@@ -934,7 +1000,6 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
         assert_eq!(window.get_search_results().row_count(), 2);
         window.set_live_text_available(locale == "ru");
         window.set_osd_suppression_expanded(false);
-        video.set_tone_mapping_expanded(false);
 
         for (query, page) in [(suppression, 1), (peak, 2), (languages, 3)] {
             window.invoke_search_query_changed(query.into());
@@ -954,10 +1019,12 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
                     assert_eq!(window.get_selected_interface_section(), 3);
                 }
                 2 => {
-                    assert!(video.get_tone_mapping_expanded());
-                    let card_top =
-                        video.get_video_scroll_position() + window.get_video_tone_mapping_card_y();
-                    assert!((62.0..=66.0).contains(&card_top));
+                    assert_eq!(window.get_selected_video_section(), 2);
+                    assert!(
+                        ElementHandle::find_by_accessible_label(&window, row.title.as_str())
+                            .next()
+                            .is_some()
+                    );
                 }
                 _ => assert_eq!(window.get_selected_audio_section(), 2),
             }

@@ -1,0 +1,45 @@
+import { PreferenceSwitch } from "preferences-controls.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { Theme } from "theme.slint";
+
+export component VideoSettingsCard inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.settings-card-border;
+    background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+}
+
+export component VideoSettingsLabel inherits Text {
+    font-size: 13px;
+    color: Theme.settings-control-label;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component VideoSettingsNote inherits Text {
+    font-size: 11px;
+    color: Theme.settings-section-heading;
+    wrap: word-wrap;
+}
+
+export component VideoSettingsDivider inherits Rectangle {
+    height: 1px;
+    background: Theme.settings-card-border;
+}
+
+export component VideoSettingsSwitchCard inherits VideoSettingsCard {
+    in property <string> label;
+    in property <string> search-key;
+    in property <string> description;
+    in-out property <bool> checked;
+    callback toggled();
+    height: 78px;
+
+    PreferenceSwitch { x: 14px; y: 5px; width: root.width - 28px; height: 30px;
+        label: root.label; search-key: ""; checked <=> root.checked;
+        wrap-label: true; toggled => { root.toggled(); } }
+    VideoSettingsNote { x: 14px; y: 37px; width: root.width - 28px; height: root.height - 42px;
+        text: root.description; }
+    SettingsSearchAnchor { target: root.search-key; x: 8px; y: 4px; width: root.width - 16px; height: root.height - 8px; }
+}

@@ -1,4 +1,4 @@
-import { PreferenceActionButton, PreferenceNumericInput, PreferenceSwitch, GeneralDisclosureRow } from "preferences-controls.slint";
+import { PreferenceActionButton, PreferenceNumericInput, PreferenceStepButtons, PreferenceSwitch, GeneralDisclosureRow } from "preferences-controls.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
@@ -198,11 +198,10 @@ export component SubtitlePositionSettings inherits VerticalLayout {
                 label: @tr("Vertical position"); search-key: "Vertical position"; separator: false;
                 PreferenceNumericInput { width: 64px; height: 24px; label: @tr("Subtitle vertical position percent");
                     text <=> SubtitleSettingsState.subtitle-position-text; accepted => { root.settings-changed(); } }
-                VerticalLayout { width: 20px; spacing: 2px;
-                    PreferenceActionButton { width: 20px; height: 12px; label: "˄";
-                        accessible-label: @tr("Increase subtitle vertical position"); activated => { root.step-position(1); } }
-                    PreferenceActionButton { width: 20px; height: 12px; label: "˅";
-                        accessible-label: @tr("Decrease subtitle vertical position"); activated => { root.step-position(-1); } }
+                PreferenceStepButtons {
+                    increase-label: @tr("Increase subtitle vertical position");
+                    decrease-label: @tr("Decrease subtitle vertical position");
+                    stepped(delta) => { root.step-position(delta); }
                 }
                 SubtitleSettingCaption { text: "%"; }
             }

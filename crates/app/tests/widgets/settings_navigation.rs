@@ -94,9 +94,6 @@ fn settings_help_dispatches_the_visible_topic_without_changing_preferences()
     slint::select_bundled_translation("en")?;
     settings.set_disable_animations(true);
     settings.window().set_size(LogicalSize::new(600.0, 4096.0));
-    settings
-        .global::<VideoSettingsState>()
-        .set_tone_mapping_expanded(true);
     let requested = Rc::new(Cell::new((None, 0)));
     let record = requested.clone();
     settings.global::<PreferencesHelp>().on_open(move |topic| {
@@ -371,14 +368,11 @@ fn video_form_changes_are_scoped_to_one_settings_window() -> Result<(), Box<dyn 
     let second = PreferencesWindow::new()?;
 
     let first_video = first.global::<VideoSettingsState>();
-    first_video.set_tone_mapping_expanded(true);
     first_video.set_tone_mapping_enabled(false);
     first_video.set_video_scroll_position(-100.0);
 
     let second_video = second.global::<VideoSettingsState>();
-    assert!(first_video.get_tone_mapping_expanded());
     assert!(!first_video.get_tone_mapping_enabled());
-    assert!(!second_video.get_tone_mapping_expanded());
     assert!(second_video.get_tone_mapping_enabled());
     assert_eq!(second_video.get_video_scroll_position(), 0.0);
     Ok(())

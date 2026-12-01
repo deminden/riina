@@ -3245,3 +3245,27 @@ msgstr "فعّل الصيغ التي يدعمها جهاز الاستقبال ف
 
 msgid "Restart Riina to apply audio driver changes."
 msgstr "أعد تشغيل Riina لتطبيق تغييرات برنامج تشغيل الصوت."
+
+msgid "Increase video decoding threads"
+msgstr "زيادة عدد خيوط فك ترميز الفيديو"
+
+msgid "Decrease video decoding threads"
+msgstr "تقليل عدد خيوط فك ترميز الفيديو"
+
+msgid "Enable tone mapping"
+msgstr "تفعيل تعيين درجات السطوع"
+
+msgid "Tuning parameter"
+msgstr "مَعلمة الضبط"
+
+msgid "Target peak"
+msgstr "ذروة السطوع"
+
+msgid "nits"
+msgstr "نت"
+
+msgid "Use the detected display brightness or enter an override from 10 to 10,000 nits."
+msgstr "استخدم سطوع الشاشة المكتشف أو أدخل قيمة من 10 إلى 10,000 نت."
+
+msgid "Choose how HDR brightness is mapped to the display."
+msgstr "اختر كيفية تحويل سطوع HDR للعرض على الشاشة."

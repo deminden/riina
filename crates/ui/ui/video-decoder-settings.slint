@@ -1,0 +1,48 @@
+import { PreferenceNumericInput, PreferenceOptionCard, PreferenceStepButtons, PreferenceSwitch } from "preferences-controls.slint";
+import { SettingsHelpText } from "settings-help-text.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { VideoSettingsCard, VideoSettingsDivider, VideoSettingsLabel, VideoSettingsNote } from "video-settings-controls.slint";
+import { VideoSettingsState } from "video-settings-state.slint";
+
+export component VideoDecoderSettings inherits VideoSettingsCard {
+    in property <bool> force-dedicated-gpu-available;
+    callback threads-stepped(int);
+    callback settings-changed();
+
+    VideoSettingsLabel { x: 14px; y: 7px; width: root.width - 135px; height: 26px; text: @tr("Number of threads"); }
+    PreferenceNumericInput { x: root.width - 116px; y: 9px; width: 76px; height: 24px;
+        label: @tr("Video decoding threads"); font-size: 12px;
+        text <=> VideoSettingsState.video-threads-text; accepted => { root.settings-changed(); } }
+    PreferenceStepButtons { x: root.width - 34px; y: 8px;
+        increase-label: @tr("Increase video decoding threads"); decrease-label: @tr("Decrease video decoding threads");
+        stepped(delta) => { root.threads-stepped(delta); } }
+    VideoSettingsNote { x: 14px; y: 37px; width: root.width - 28px; height: 17px; text: @tr("Default: 0 (Auto)"); }
+    SettingsSearchAnchor { target: "Number of threads"; x: 8px; y: 4px; width: root.width - 16px; height: 51px; }
+    VideoSettingsDivider { x: 14px; y: 59px; width: root.width - 14px; }
+
+    VideoSettingsLabel { x: 14px; y: 63px; width: root.width - 28px; height: 26px; text: @tr("Hardware decoder"); }
+    SettingsSearchAnchor { target: "Hardware decoder"; x: 8px; y: 63px; width: root.width - 16px; height: 185px; }
+    for choice[index] in VideoSettingsState.hardware-decoder-choices : PreferenceOptionCard {
+        x: 14px; y: index == 0 ? 93px : 137px + (index - 1) * 56px;
+        width: root.width - 28px; height: index == 0 ? 40px : 52px;
+        title: choice; description: SettingsHelpText.decoder-descriptions[index];
+        selected: VideoSettingsState.hardware-decoder-index == index;
+        activated => {
+            if VideoSettingsState.hardware-decoder-index != index {
+                VideoSettingsState.hardware-decoder-index = index;
+                root.settings-changed();
+            }
+        }
+    }
+
+    if root.force-dedicated-gpu-available : VideoSettingsDivider { x: 14px; y: 252px; width: root.width - 14px; }
+    if root.force-dedicated-gpu-available : PreferenceSwitch {
+        x: 14px; y: 257px; width: root.width - 28px; height: 30px;
+        label: @tr("Force dedicated GPU"); search-key: "Force dedicated GPU";
+        wrap-label: true; checked <=> VideoSettingsState.force-dedicated-gpu;
+        toggled => { root.settings-changed(); }
+    }
+    if root.force-dedicated-gpu-available : VideoSettingsNote {
+        x: 14px; y: 289px; width: root.width - 28px; height: 37px; text: SettingsHelpText.dedicated-gpu;
+    }
+}

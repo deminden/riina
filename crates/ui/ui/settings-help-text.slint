@@ -24,6 +24,10 @@ export global SettingsHelpText {
         @tr("Map high dynamic range video for the display.");
     out property <string> tone-parameter:
         @tr("Uses the selected algorithm's parameter.");
+    out property <string> tone-target-peak:
+        @tr("Use the detected display brightness or enter an override from 10 to 10,000 nits.");
+    out property <string> tone-algorithm:
+        @tr("Choose how HDR brightness is mapped to the display.");
     out property <string> audio-languages:
         @tr("Comma-separated language codes, in preference order.");
     out property <string> replaygain:
@@ -81,6 +85,7 @@ export global SettingsHelpText {
         root.ass-override,
         root.ass-strip,
     ];
+    out property <[string]> decoder-descriptions: [root.decoder-off, root.decoder-auto, root.decoder-copy];
 
     out property <[SettingsHelpEntry]> entries: [
         { page-index: 2, target: "Hardware decoder", description: root.decoder-off },
@@ -91,6 +96,8 @@ export global SettingsHelpText {
         { page-index: 2, target: "Load ICC profile", description: root.icc-profile },
         { page-index: 2, target: "Enable HDR mode", description: root.hdr-default },
         { page-index: 2, target: "Tone Mapping", description: root.tone-mapping },
+        { page-index: 2, target: "Override target peak", description: root.tone-target-peak },
+        { page-index: 2, target: "Tone mapping algorithm", description: root.tone-algorithm },
         { page-index: 2, target: "Override tone-mapping parameter", description: root.tone-parameter },
         { page-index: 3, target: "Preferred audio languages", description: root.audio-languages },
         { page-index: 3, target: "ReplayGain", description: root.replaygain },

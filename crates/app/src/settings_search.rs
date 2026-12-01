@@ -1,7 +1,6 @@
 //! Search only controls currently represented in the Settings UI.
 use crate::{
     GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, SubtitleSettingsState,
-    VideoSettingsState,
 };
 use riina_ui::{
     SettingsHelpEntry, SettingsHelpText, SettingsSearchChoiceGroup, SettingsSearchChoices,
@@ -481,26 +480,11 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
         window.set_interface_scroll_position(target);
     }
     if page == 2 {
-        let video = window.global::<VideoSettingsState>();
-        let target = match title {
-            "Number of threads" => 52.0,
-            "Hardware decoder" => 125.0,
-            "Force dedicated GPU" => window.get_video_dedicated_gpu_y(),
-            "Live Text" => window.get_video_live_text_y(),
-            "Load ICC profile" => window.get_video_color_card_y(),
-            "Enable HDR mode" => window.get_video_hdr_card_y(),
-            _ => window.get_video_tone_mapping_card_y(),
-        };
-        if matches!(
-            title,
-            "Tone Mapping"
-                | "Override target peak"
-                | "Tone mapping algorithm"
-                | "Override tone-mapping parameter"
-        ) {
-            video.set_tone_mapping_expanded(true);
-        }
-        window.invoke_reveal_video_setting(target);
+        window.invoke_reveal_video_section(match section {
+            "Live Text" => 1,
+            "Color and HDR" => 2,
+            _ => 0,
+        });
     }
     if page == 4 {
         if section == "Auto Load" && matches!(title, "Priority keywords" | "Search paths") {

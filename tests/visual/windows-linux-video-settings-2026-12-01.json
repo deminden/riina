@@ -1,0 +1,73 @@
+{
+  "date": "2026-12-01",
+  "source_base_revision": "7f4b59b5b32bbe90dc7c8819401c69e6c0147d0e",
+  "source_files_sha256": {
+    "crates/app/src/preferences/preferences_window/profile_window.rs": "e54b6fbd9a211d45af5a4160eb6c0457da51ffb145f689eb6874717eae33f964",
+    "crates/app/src/settings_search.rs": "29aea2e7a0b460f5ed7ca4e394e85a13fc2c2843165970905dfc486bf29a08a7",
+    "crates/app/src/settings_search/entries.rs": "b804d39dad6f75989fe70dacb4fac5c30a98dc1ef5bcd3f802a88f0318a1a51a",
+    "crates/app/src/settings_search/tests.rs": "fe9f220c089e5944c66af92d42b8a94628563f1ed29932cbe0c5f255d400c48d",
+    "crates/app/tests/widgets/settings_navigation.rs": "5f84c792457264fe2e78e80024979a361d8e50ff89043fdbdeafff2ef19c5ec5",
+    "crates/ui/tests/headless_visual.rs": "002bd7c9a205ec66634dff42ccb34aacc8311cbbbd0604efa58ee29b3e355573",
+    "crates/ui/translations/ar/LC_MESSAGES/riina-ui.po": "a53b549970a173b97aa79f2eacdefc17fe397894a23f2c8eba5cca49a64266f9",
+    "crates/ui/translations/ru/LC_MESSAGES/riina-ui.po": "80915d08f76aee3cebe4b5a2757d05d6d8ab374d9d85f67e5345fb4243a3504e",
+    "crates/ui/ui/preferences-controls.slint": "4d370f834428496618b55b9b33b96d9c3b1eeaef1ecf1e26735530fe8f348d11",
+    "crates/ui/ui/preferences-navigation.slint": "80630cfdbd4ac362be4db61e812e63ac9e7d38f1dcf3cb324937c12ec216da4a",
+    "crates/ui/ui/preferences-video.slint": "11ba3e47a1221b4ce74141558afbf30a5d88d759bd775254ca00fbf032a52805",
+    "crates/ui/ui/preferences.slint": "2b0df7d9121ee13830c61a5c2aa8f785401a915f348932e0737cbb08f5ec53e2",
+    "crates/ui/ui/settings-help-text.slint": "2566c8e38068367a343038ad82a3acb6a4090f9026efb568320e652e23200257",
+    "crates/ui/ui/settings-search-choices.slint": "6bb619708f25a6d78efe2e20b5383033fe6a0ffaa37fb22dce38083fb36aee37",
+    "crates/ui/ui/subtitle-style-settings.slint": "bb1ae16b89bdb0ddf5596f7006ec9a06a2fbcb430b7a61b82c26f91dbb3a170d",
+    "crates/ui/ui/video-decoder-settings.slint": "3aa253401f1ea1d976fdd75bb250b22ac977cb4a2c08f35acf4b8095f0ec9dec",
+    "crates/ui/ui/video-settings-controls.slint": "2ffc9fc268e40880984bd328e223653fbc5ea44dd7d27091adbf69c8447e4911",
+    "crates/ui/ui/video-settings-state.slint": "cbf0b1175fbc0551e0dab1d4c6e61b5f7f534e4bb5d6dec8a685a7dd1ac0702d",
+    "crates/ui/ui/video-tone-mapping-settings.slint": "115c245ecbbe8e9852399adb9983814e80122f9d3ee094d5f229201a4ed98924",
+    "scripts/check-settings-navigation.py": "9992a0801e19b9cb86cd2a2457cb4522d61e4398bb3255e96bcd998d6e48f4bd"
+  },
+  "reference": {
+    "iina_revision": "fbcff4df7183b335880396af0655f6bb89d46442",
+    "capture_ids": [
+      "REF-11a-preferences-video-decoding",
+      "REF-11b-preferences-video-live-text",
+      "REF-11c-preferences-video-color-hdr-top",
+      "REF-11d-preferences-video-color-hdr-detail"
+    ],
+    "reference_scale": "unrecorded"
+  },
+  "windows": {
+    "executable_sha256": "605c48ccd8290b354fa52e6f1bfdec4f1a2170df7e177b8e1da3be186e18065f",
+    "libmpv_sha256": "a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3",
+    "private_desktop_scale_percent": 300,
+    "checks": [
+      "decoder stepper save and restore",
+      "target peak edit to 850 nits and preserve across tone-mapping disable and enable",
+      "search by brightness help"
+    ],
+    "shutdown": "normal"
+  },
+  "linux": {
+    "executable_sha256": "200d22a3ac3aa73c0dac11dc06e8221369f88d0e3a24300ef8574f74e358d8b9",
+    "libmpv_sha256": "84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb",
+    "sessions": [
+      "X11",
+      "native Wayland"
+    ],
+    "settings_logical_size": [
+      600,
+      480
+    ],
+    "checks": [
+      "decoder-thread option changed to 1 and restored",
+      "target peak changed between 400 and automatic while the same fixture stayed paused",
+      "search by brightness help"
+    ],
+    "shutdown": "normal in both sessions"
+  },
+  "software_frames_sha256": {
+    "tests/visual/headless/windows/settings-video.png": "df2dd0ebf54902c34b69b5b55299514d4457f3768bf8878d9db01fbceb41ee57",
+    "tests/visual/headless/windows/settings-video-color.png": "1afe99ae04650a00aac4fa0a2c24b496730886b2a885d6dcaf9be97e8a6dcfb9"
+  },
+  "limits": [
+    "Software layout and scoped desktop behavior only.",
+    "Native macOS, matched pixels and physical HDR luminance remain open."
+  ]
+}

@@ -1,0 +1,71 @@
+import { PreferenceNumericInput, PreferenceSwitch } from "preferences-controls.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
+import { SettingsHelpText } from "settings-help-text.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { VideoSettingsCard, VideoSettingsDivider, VideoSettingsLabel, VideoSettingsNote } from "video-settings-controls.slint";
+import { VideoSettingsState } from "video-settings-state.slint";
+import { ComboBox } from "std-widgets.slint";
+
+export component VideoToneMappingSettings inherits VideoSettingsCard {
+    callback settings-changed();
+    private property <bool> mapping-enabled: VideoSettingsState.tone-mapping-enabled;
+
+    PreferenceSwitch {
+        x: 14px; y: 5px; width: root.width - 28px; height: 30px;
+        label: @tr("Enable tone mapping"); accessible-label: @tr("Tone Mapping"); search-key: "Tone Mapping";
+        label-right-padding: self.width - 132px; wrap-label: true;
+        checked <=> VideoSettingsState.tone-mapping-enabled; toggled => { root.settings-changed(); }
+    }
+    PreferenceHelpButton { x: min(root.width - 82px, 153px); y: 8px; topic: tone-mapping; subject: @tr("Tone Mapping"); }
+    VideoSettingsNote { x: 14px; y: 38px; width: root.width - 28px; height: 28px; text: SettingsHelpText.tone-mapping; }
+    VideoSettingsDivider { x: 14px; y: 69px; width: root.width - 14px; }
+
+    PreferenceSwitch {
+        x: 24px; y: 75px; width: root.width - 38px; height: 34px;
+        label: @tr("Target peak"); accessible-label: @tr("Override target peak"); search-key: "Override target peak";
+        wrap-label: true; label-right-padding: self.width - 78px;
+        checked <=> VideoSettingsState.tone-mapping-target-peak-enabled;
+        enabled: root.mapping-enabled;
+        toggled => { root.settings-changed(); }
+    }
+    PreferenceHelpButton { x: 106px; y: 80px; topic: target-peak; subject: @tr("Target peak (nits)"); }
+    PreferenceNumericInput {
+        x: root.width - 160px; y: 80px; width: 63px; height: 24px;
+        label: @tr("Target peak (nits)"); font-size: 12px;
+        text <=> VideoSettingsState.tone-mapping-target-peak-text;
+        enabled: root.mapping-enabled && VideoSettingsState.tone-mapping-target-peak-enabled;
+        accepted => { root.settings-changed(); }
+    }
+    VideoSettingsLabel { x: root.width - 93px; y: 80px; width: 34px; height: 24px; text: @tr("nits"); font-size: 11px; }
+    VideoSettingsNote { x: 24px; y: 115px; width: root.width - 38px; height: 39px; text: SettingsHelpText.tone-target-peak; }
+    VideoSettingsDivider { x: 24px; y: 159px; width: root.width - 24px; }
+
+    VideoSettingsLabel { x: 24px; y: 168px; width: 75px; height: 26px; text: @tr("Algorithm"); }
+    PreferenceHelpButton { x: 101px; y: 169px; topic: tone-mapping-algorithm; subject: @tr("Tone mapping algorithm"); }
+    ComboBox {
+        x: 142px; y: 168px; width: root.width - 156px; height: 26px;
+        accessible-label: @tr("Tone mapping algorithm"); model: VideoSettingsState.tone-mapping-algorithm-options;
+        current-index <=> VideoSettingsState.tone-mapping-algorithm-index;
+        enabled: root.mapping-enabled; selected => { root.settings-changed(); }
+    }
+    VideoSettingsNote { x: 24px; y: 200px; width: root.width - 38px; height: 28px; text: SettingsHelpText.tone-algorithm; }
+    SettingsSearchAnchor { target: "Tone mapping algorithm"; x: 18px; y: 163px; width: root.width - 26px; height: 67px; }
+    VideoSettingsDivider { x: 24px; y: 232px; width: root.width - 24px; }
+
+    PreferenceSwitch {
+        x: 34px; y: 238px; width: root.width - 48px; height: 34px;
+        label: @tr("Tuning parameter"); accessible-label: @tr("Override tone-mapping parameter"); search-key: "Override tone-mapping parameter";
+        wrap-label: true; label-right-padding: self.width - 106px;
+        checked <=> VideoSettingsState.tone-mapping-param-enabled;
+        enabled: root.mapping-enabled; toggled => { root.settings-changed(); }
+    }
+    PreferenceHelpButton { x: 146px; y: 243px; topic: tone-mapping-parameter; subject: @tr("Tone-mapping parameter"); }
+    PreferenceNumericInput {
+        x: root.width - 128px; y: 243px; width: 70px; height: 24px;
+        label: @tr("Tone-mapping parameter"); font-size: 12px;
+        text <=> VideoSettingsState.tone-mapping-param-text;
+        enabled: root.mapping-enabled && VideoSettingsState.tone-mapping-param-enabled;
+        accepted => { root.settings-changed(); }
+    }
+    VideoSettingsNote { x: 34px; y: 278px; width: root.width - 48px; height: 43px; text: SettingsHelpText.tone-parameter; }
+}

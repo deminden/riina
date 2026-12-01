@@ -457,6 +457,10 @@ Implementation does not imply every state or platform is verified.
   rail anywhere in its scrolling area, including over Custom Aspect. The
   **Subtitles** page displays the engine's current font size and border
   width, including values outside the preset lists.
+- **Video Settings:** The sidebar links to Decoding, available Live Text and
+  Color and HDR. Decoder threads can be entered or stepped. Tone-mapping
+  controls stay visible when the master switch is off, and the target peak and
+  tuning parameter keep their stored overrides when disabled.
 - **Force dedicated GPU:** Video Settings can prefer the highest-performance
   Windows adapter for native D3D11 video after restart. The setting is off by
   default. An explicit D3D11 adapter or software renderer choice takes priority.

@@ -76,6 +76,8 @@ export component PreferencesNavigation inherits Rectangle {
     in-out property <int> selected-interface-section;
     in property <int> selected-subtitle-section;
     in property <int> selected-audio-section;
+    in property <int> selected-video-section;
+    in property <bool> live-text-available;
     in property <int> selected-network-section;
     in-out property <length> general-scroll-position;
     in-out property <length> interface-scroll-position;
@@ -93,12 +95,14 @@ export component PreferencesNavigation inherits Rectangle {
     callback search-selection-moved(int);
     callback search-selection-activated();
     callback reveal-audio-section(int);
+    callback reveal-video-section(int);
     callback reveal-subtitle-section(int);
     callback reveal-network-section(int);
 
     private property <length> navigation-extra-height:
         root.selected-pane == 0 ? 96px :
         root.selected-pane == 1 ? 168px :
+        root.selected-pane == 2 ? (root.live-text-available ? 72px : 48px) :
         root.selected-pane == 4 ? 144px :
         (root.selected-pane == 3 || root.selected-pane == 5) ? 72px : 0px;
     private property <length> navigation-content-height: 408px + navigation-extra-height;
@@ -166,7 +170,16 @@ export component PreferencesNavigation inherits Rectangle {
                 activated => { root.selected-interface-section = 6; root.interface-scroll-position = root.interface-accessibility-target; } }
             PreferenceNavItem { x: 10px; y: root.navigation-row-y(2); width: 180px; label: @tr("Video");
                 icon: @image-url("../../../assets/icons/video-page.svg");
-                selected: root.selected-pane == 2; activated => { root.selected-pane = 2; } }
+                selected: root.selected-pane == 2; activated => { root.selected-pane = 2; root.reveal-video-section(0); } }
+            if root.selected-pane == 2 : Rectangle { x: 24px; y: 112px; width: 2px;
+                height: root.navigation-extra-height - 6px; background: Theme.settings-nav-branch; }
+            if root.selected-pane == 2 : PreferenceSubNavItem { x: 32px; y: 108px; width: 158px; label: @tr("Decoding");
+                selected: root.selected-video-section == 0; activated => { root.reveal-video-section(0); } }
+            if root.selected-pane == 2 && root.live-text-available : PreferenceSubNavItem { x: 32px; y: 132px; width: 158px; label: @tr("Live Text");
+                selected: root.selected-video-section == 1; activated => { root.reveal-video-section(1); } }
+            if root.selected-pane == 2 : PreferenceSubNavItem { x: 32px; y: root.live-text-available ? 156px : 132px;
+                width: 158px; label: @tr("Color and HDR");
+                selected: root.selected-video-section == 2; activated => { root.reveal-video-section(2); } }
             PreferenceNavItem { x: 10px; y: root.navigation-row-y(3); width: 180px; label: @tr("Audio");
                 icon: @image-url("../../../assets/icons/audio-page.svg");
                 selected: root.selected-pane == 3; activated => { root.selected-pane = 3; root.reveal-audio-section(0); } }

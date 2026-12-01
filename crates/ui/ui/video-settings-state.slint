@@ -1,0 +1,17 @@
+export global VideoSettingsState {
+    out property <[string]> hardware-decoder-choices: [@tr("Disabled"), @tr("Auto"), @tr("Auto (Copy)")];
+    in-out property <length> video-scroll-position: 0px;
+    in-out property <string> video-threads-text: "0";
+    in-out property <int> hardware-decoder-index: 1;
+    in-out property <bool> force-dedicated-gpu: false;
+    in-out property <bool> live-text-enabled: false;
+    in-out property <bool> load-icc-profile: true;
+    in-out property <bool> default-hdr-mode-enabled: true;
+    in-out property <bool> tone-mapping-enabled: true;
+    in-out property <bool> tone-mapping-target-peak-enabled: false;
+    in-out property <string> tone-mapping-target-peak-text: "400";
+    in-out property <[string]> tone-mapping-algorithm-options: [];
+    in-out property <int> tone-mapping-algorithm-index: 0;
+    in-out property <bool> tone-mapping-param-enabled: false;
+    in-out property <string> tone-mapping-param-text: "1";
+}

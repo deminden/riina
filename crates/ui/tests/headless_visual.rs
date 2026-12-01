@@ -710,6 +710,16 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
         let window = PreferencesWindow::new()?;
         window.set_disable_animations(true);
         window.set_selected_pane(index as i32);
+        if name == "video" {
+            window.set_live_text_available(true);
+            window
+                .global::<riina_ui::VideoSettingsState>()
+                .set_tone_mapping_algorithm_options(
+                    window
+                        .global::<riina_ui::MediaSettingsText>()
+                        .get_tone_mapping_algorithms(),
+                );
+        }
         if name == "audio" {
             let audio = window.global::<riina_ui::AudioSettingsState>();
             let media = window.global::<riina_ui::MediaSettingsText>();
@@ -729,6 +739,14 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
             window.window(),
             PhysicalSize::new(750, 670),
         )?;
+        if name == "video" {
+            window.invoke_reveal_video_section(2);
+            baselines.verify(
+                "settings-video-color",
+                window.window(),
+                PhysicalSize::new(600, 480),
+            )?;
+        }
         if name == "audio" {
             let audio = window.global::<riina_ui::AudioSettingsState>();
             audio.set_audio_spdif_expanded(true);

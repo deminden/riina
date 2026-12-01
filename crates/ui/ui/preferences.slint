@@ -26,8 +26,9 @@ import { AudioVolumeLayout } from "audio-volume-settings.slint";
 import { AudioPreferencesPage } from "preferences-audio.slint";
 import { AudioHardwareLayout } from "audio-hardware-settings.slint";
 export { AudioSettingsState } from "audio-settings-state.slint";
-import { VideoPreferencesPage, VideoSettingsState } from "preferences-video.slint";
-export { VideoSettingsState } from "preferences-video.slint";
+import { VideoPreferencesPage, VideoSettingsLayout } from "preferences-video.slint";
+import { VideoSettingsState } from "video-settings-state.slint";
+export { VideoSettingsState } from "video-settings-state.slint";
 import { BrowserExtension, UtilityAction, UtilityActionDialog, UtilitySettingsState, UtilitiesPreferencesPage, DefaultAppDialog } from "preferences-utilities.slint";
 export { BrowserExtension, UtilityAction, UtilitySettingsState } from "preferences-utilities.slint";
 import { PreferencesNavigation } from "preferences-navigation.slint";
@@ -328,6 +329,7 @@ export component PreferencesWindow inherits Window {
     in-out property <bool> load-icc-profile <=> VideoSettingsState.load-icc-profile;
     in-out property <bool> default-hdr-mode-enabled <=> VideoSettingsState.default-hdr-mode-enabled;
     in-out property <string> video-threads-text <=> VideoSettingsState.video-threads-text;
+    callback step-video-threads(int);
     callback key-binding-profile-selected(string);
     callback key-binding-row-selected(int);
     callback key-binding-settings-changed();
@@ -351,16 +353,24 @@ export component PreferencesWindow inherits Window {
     in-out property <bool> live-text-enabled <=> VideoSettingsState.live-text-enabled;
     in property <bool> live-text-available: false;
     in property <bool> force-dedicated-gpu-available: false;
-    private property <length> video-decoding-extra-height: force-dedicated-gpu-available ? 60px : 0px;
-    out property <length> video-dedicated-gpu-y: 344px;
-    out property <length> video-live-text-y: 378px + video-decoding-extra-height;
-    out property <length> video-color-card-y: (live-text-available ? 516px : 402px) + video-decoding-extra-height;
-    out property <length> video-hdr-card-y: video-color-card-y + (platform-macos ? 100px : 0px);
-    out property <length> video-tone-mapping-card-y: video-hdr-card-y + 100px;
-    private property <length> video-content-height:
-        video-tone-mapping-card-y + (VideoSettingsState.tone-mapping-expanded ? 418px : 158px);
-    public function reveal-video-setting(target: length) {
-        VideoSettingsState.video-scroll-position = max(16px - target, min(0px, root.height - video-content-height));
+    private property <length> video-decoding-height: VideoSettingsLayout.decoding-height
+        + (force-dedicated-gpu-available ? VideoSettingsLayout.dedicated-gpu-height : 0px);
+    private property <length> video-live-text-y: VideoSettingsLayout.decoding-top + video-decoding-height
+        + VideoSettingsLayout.section-gap;
+    private property <length> video-color-heading-y: video-live-text-y + (live-text-available
+        ? VideoSettingsLayout.heading-height + VideoSettingsLayout.switch-card-height + VideoSettingsLayout.section-gap : 0px);
+    private property <length> video-hdr-card-y: video-color-heading-y + VideoSettingsLayout.heading-height
+        + (platform-macos ? VideoSettingsLayout.switch-card-height + VideoSettingsLayout.card-gap : 0px);
+    private property <length> video-tone-mapping-card-y: video-hdr-card-y
+        + VideoSettingsLayout.switch-card-height + VideoSettingsLayout.card-gap;
+    private property <length> video-content-height: max(
+        video-tone-mapping-card-y + VideoSettingsLayout.tone-mapping-height + VideoSettingsLayout.section-gap,
+        root.height + video-color-heading-y - 16px);
+    out property <int> selected-video-section: VideoSettingsState.video-scroll-position <= 16px - video-color-heading-y ? 2
+        : live-text-available && VideoSettingsState.video-scroll-position <= 16px - video-live-text-y ? 1 : 0;
+    public function reveal-video-section(section: int) {
+        VideoSettingsState.video-scroll-position = section == 2 ? 16px - video-color-heading-y
+            : section == 1 && live-text-available ? 16px - video-live-text-y : 0px;
     }
     in property <[PluginPreferencesRow]> plugin-rows: [];
     in-out property <bool> plugin-information-open;
@@ -480,6 +490,8 @@ export component PreferencesWindow inherits Window {
         selected-interface-section <=> root.selected-interface-section;
         selected-subtitle-section: root.selected-subtitle-section;
         selected-audio-section: root.selected-audio-section;
+        selected-video-section: root.selected-video-section;
+        live-text-available: root.live-text-available;
         selected-network-section: root.selected-network-section;
         general-scroll-position <=> root.general-scroll-position;
         interface-scroll-position <=> root.interface-scroll-position;
@@ -497,6 +509,7 @@ export component PreferencesWindow inherits Window {
         search-selection-moved(direction) => { root.search-selection-moved(direction); }
         search-selection-activated => { root.search-selection-activated(); }
         reveal-audio-section(section) => { root.reveal-audio-section(section); }
+        reveal-video-section(section) => { root.reveal-video-section(section); }
         reveal-subtitle-section(section) => { root.reveal-subtitle-section(section); }
         reveal-network-section(section) => { root.reveal-network-section(section); }
     }
@@ -633,14 +646,14 @@ export component PreferencesWindow inherits Window {
         platform-macos: root.platform-macos;
         live-text-available: root.live-text-available;
         force-dedicated-gpu-available: root.force-dedicated-gpu-available;
-        decoding-extra-height: root.video-decoding-extra-height;
-        dedicated-gpu-y: root.video-dedicated-gpu-y;
+        decoding-height: root.video-decoding-height;
         live-text-y: root.video-live-text-y;
-        color-card-y: root.video-color-card-y;
+        color-heading-y: root.video-color-heading-y;
         hdr-card-y: root.video-hdr-card-y;
         tone-mapping-card-y: root.video-tone-mapping-card-y;
         video-content-height: root.video-content-height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
+        threads-stepped(delta) => { root.step-video-threads(delta); }
         settings-changed => { root.settings-changed(); }
     }
 

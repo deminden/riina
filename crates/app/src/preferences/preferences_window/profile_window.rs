@@ -16,6 +16,21 @@ pub(crate) fn video_threads(window: &PreferencesWindow) -> Result<u32, &'static 
         .ok_or("Video decoder threads must be between 0 and 2,147,483,647")
 }
 
+pub(crate) fn connect_video_controls(window: &PreferencesWindow) {
+    let weak = window.as_weak();
+    window.on_step_video_threads(move |delta| {
+        let Some(window) = weak.upgrade() else { return };
+        let Ok(current) = video_threads(&window) else {
+            return;
+        };
+        let adjusted = current.saturating_add_signed(delta).min(i32::MAX as u32);
+        if adjusted != current {
+            window.set_video_threads_text(adjusted.to_string().into());
+            window.invoke_settings_changed();
+        }
+    });
+}
+
 pub(crate) fn connect_actions(
     window: &PreferencesWindow,
     app: Option<&PlayerWindow>,
@@ -23,6 +38,7 @@ pub(crate) fn connect_actions(
     open_log_viewer: impl Fn() + 'static,
 ) {
     let owner = Owner::new(window, app);
+    connect_video_controls(window);
     super::help::connect(window);
     super::key_bindings::connect(window, &owner);
     super::folder::register(window, &owner);

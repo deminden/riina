@@ -11464,3 +11464,56 @@ language field. Both players exited normally.
 
 Matched typography and materials, native macOS interaction, and audible
 gapless transitions on physical output devices remain open.
+
+### Video Settings navigation, decoder and tone mapping (2026-12-01)
+
+REF-11a through REF-11d informed the row grouping and section order.
+The sidebar and search route to Decoding, Live Text where available, and
+Color and HDR through one scroll page. Search outlines the requested control
+within that section.
+
+The decoder thread field steps through the integer range supported by
+libmpv, including zero for automatic selection. It uses the same validated
+save path as typing a value. The hardware decoder choices follow the pinned
+option order. The platform-specific dedicated GPU and ICC rows keep their
+existing visibility rules.
+
+The pinned IINA Video page uses always-visible tone-mapping detail rows.
+The target peak and tuning parameter now pair their fields with their
+override switches. Switching tone mapping off leaves the details in place
+and disables their controls. Switching it back on restores saved overrides.
+
+All 33 focused Windows Settings tests passed. The narrow widget test checks
+the section routes, both bounds of the thread stepper, the target peak field's
+row alignment, and dependent controls while tone mapping is off and on.
+The Windows software frames cover Decoding and Live Text at 750 × 670 and
+the complete Color and HDR controls at 600 × 480.
+
+The full Windows source gate, locked workspace build and all 100 pinned
+libmpv tests passed. A private Windows desktop at 300% scale stepped the
+decoder threads from automatic to one and back. The target peak field
+saved 850 nits. Turning tone mapping off prevented edits to the dependent
+switch, and turning it on preserved the override. Search by brightness
+help revealed the peak control. The player exited normally.
+
+- Windows application SHA-256 `605c48ccd8290b354fa52e6f1bfdec4f1a2170df7e177b8e1da3be186e18065f`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+Strict Apple Silicon cross-target Clippy passed for the app and its test
+targets.
+
+The locked Linux x64 build ran in isolated X11 and native Wayland sessions.
+At 600 × 480, both found the decoder stepper through search, sent one thread
+and then automatic to libmpv, and revealed the Color and HDR controls.
+Both set the target peak to 400 nits, observed libmpv return to automatic
+when tone mapping was off, and restored 400 nits by turning it on. Search
+reached the target peak by its brightness description, and both players
+closed normally with the same fixture still paused.
+
+- Linux application SHA-256 `200d22a3ac3aa73c0dac11dc06e8221369f88d0e3a24300ef8574f74e358d8b9`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The [source and visual evidence record](../tests/visual/windows-linux-video-settings-2026-12-01.json)
+links these checks to REF-11a through REF-11d. Exact typography, the pinned
+header and nested help states, native macOS interaction, and physical HDR
+luminance remain open.

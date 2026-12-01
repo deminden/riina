@@ -18,6 +18,9 @@ AUDIO_VOLUME_SOURCE = (ROOT / "crates/ui/ui/audio-volume-settings.slint").read_t
 AUDIO_HARDWARE_SOURCE = (ROOT / "crates/ui/ui/audio-hardware-settings.slint").read_text(encoding="utf-8")
 ADVANCED_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-advanced.slint").read_text(encoding="utf-8"))
 VIDEO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-video.slint").read_text(encoding="utf-8"))
+VIDEO_DECODER_SOURCE = source_labels((ROOT / "crates/ui/ui/video-decoder-settings.slint").read_text(encoding="utf-8"))
+VIDEO_TONE_SOURCE = source_labels((ROOT / "crates/ui/ui/video-tone-mapping-settings.slint").read_text(encoding="utf-8"))
+VIDEO_STATE_SOURCE = (ROOT / "crates/ui/ui/video-settings-state.slint").read_text(encoding="utf-8")
 GENERAL_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-general.slint").read_text(encoding="utf-8"))
 INTERFACE_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-interface.slint").read_text(encoding="utf-8"))
 SUBTITLES_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-subtitles.slint").read_text(encoding="utf-8"))
@@ -267,19 +270,24 @@ def main():
     assert "content-y <=> VideoSettingsState.video-scroll-position" in video, (
         "Video Settings search results must scroll to their selected section"
     )
-    assert "window.invoke_reveal_video_setting" in SEARCH_SOURCE
-    assert "root.height - video-content-height" in SOURCE
+    assert "window.invoke_reveal_video_section" in SEARCH_SOURCE and all(
+        f"root.reveal-video-section({index})" in NAV_SOURCE for index in range(3)
+    ), "Video navigation and settings search must use the same section routes"
+    assert "root.height + video-color-heading-y - 16px" in SOURCE
     for label in ["Decoding", "Number of threads", "Hardware decoder", "Color and HDR"]:
-        assert f'text: "{label}"' in video, f"Video preferences are missing {label!r}"
-    assert 'label: "Tone Mapping"' in video, "Video preferences are missing tone mapping"
+        assert f'text: "{label}"' in video + VIDEO_DECODER_SOURCE, f"Video preferences are missing {label!r}"
+    assert 'label: "Enable tone mapping"' in VIDEO_TONE_SOURCE
+    assert "if VideoSettingsState.tone-mapping-enabled" not in VIDEO_TONE_SOURCE, (
+        "Tone mapping details should remain visible when their controls are disabled"
+    )
     for prop in [
         "tone-mapping-enabled", "tone-mapping-target-peak-enabled",
         "tone-mapping-target-peak-text", "tone-mapping-algorithm-index",
         "tone-mapping-param-enabled", "tone-mapping-param-text",
     ]:
-        assert f"<=> VideoSettingsState.{prop}" in video, f"Video tone mapping is not bound to {prop}"
-        assert re.search(rf"in-out property <[^>]+> {prop}:", video), f"Missing Video Settings state for {prop}"
-    assert 'model: VideoSettingsState.tone-mapping-algorithm-options;' in video, (
+        assert f"<=> VideoSettingsState.{prop}" in VIDEO_TONE_SOURCE, f"Video tone mapping is not bound to {prop}"
+        assert re.search(rf"in-out property <[^>]+> {prop}:", VIDEO_STATE_SOURCE), f"Missing Video Settings state for {prop}"
+    assert 'model: VideoSettingsState.tone-mapping-algorithm-options;' in VIDEO_TONE_SOURCE, (
         "Tone-mapping algorithm choices must preserve the reference order"
     )
     section_routes = re.findall(
