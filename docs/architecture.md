@@ -1272,7 +1272,11 @@ Settings search indexes localized control titles and aliases separately from
 navigation. It reads choice labels from the models already displayed by the
 controls, including catalogs projected after the window opens. A multi-word
 choice match can use the control title and a single option. The results list
-keeps the selected item in view while the search field owns keyboard input.
+groups controls by page and section. Parent relationships follow control
+identity within the section and their captions use the same localization table
+as result titles. Each result model supplies the row bounds used for painting,
+pointer input and keyboard reveal. The results list keeps the selected item in
+view while the search field owns keyboard input.
 The Settings window observes outside presses in
 logical coordinates and lets them reach the normal input handler. The result
 popup can close while the field retains its query. A delayed focus check verifies

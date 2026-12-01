@@ -469,6 +469,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             toggled => { root.settings-changed(); }
         }
         PreferenceDisclosure { x: 36px; y: 40px; label: @tr("Suppress messages for:");
+            search-key: "Suppress messages for:";
             expanded: root.osd-suppression-expanded;
             toggled => { root.osd-suppression-expanded = !root.osd-suppression-expanded; }
         }

@@ -138,7 +138,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 width: max(subtitle-matching-mode-label.x + subtitle-matching-mode-label.width, subtitle-matching-mode-control.x + subtitle-matching-mode-control.width) - self.x;
                 height: max(subtitle-matching-mode-label.y + subtitle-matching-mode-label.height, subtitle-matching-mode-control.y + subtitle-matching-mode-control.height) - self.y; }
             Rectangle { x: 14px; y: 40px; width: parent.width - 28px; height: 1px; background: Theme.settings-card-border; }
-            GeneralDisclosureRow { x: 0px; y: 41px; width: parent.width; label: @tr("Advanced");
+            GeneralDisclosureRow { x: 0px; y: 41px; width: parent.width; label: @tr("Advanced"); search-key: "Advanced";
                 expanded: SubtitleSettingsState.subtitle-auto-load-advanced-expanded;
                 activated => { SubtitleSettingsState.subtitle-auto-load-advanced-expanded = !SubtitleSettingsState.subtitle-auto-load-advanced-expanded; }
             }

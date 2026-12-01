@@ -9,9 +9,12 @@ export struct PreferencesSearchResult {
     page-index: int,
     page-name: string,
     section-name: string,
+    parent-name: string,
     title: string,
     is-header: bool,
     icon: image,
+    row-top: length,
+    row-height: length,
 }
 
 component SearchHitRegion inherits Rectangle {
@@ -77,11 +80,10 @@ component PreferenceSearchGroupHeader inherits Rectangle {
     in property <string> title;
     in property <image> icon;
     width: 340px;
-    height: 38px;
     accessible-role: none;
 
-    Image { x: 8px; y: 10px; width: 16px; height: 16px; source: root.icon; }
-    Text { x: 32px; y: 0px; width: parent.width - 40px; height: parent.height;
+    Image { x: 8px; y: parent.height - 24px; width: 16px; height: 16px; source: root.icon; }
+    Text { x: 32px; y: parent.height - 26px; width: parent.width - 40px; height: 20px;
         text: root.title; font-size: 13px; font-weight: 700;
         color: Theme.settings-search-utility-text; vertical-alignment: center; }
 }
@@ -92,21 +94,51 @@ component PreferenceSearchResultRow inherits Rectangle {
     callback previewed();
     callback confirmed();
     width: 340px;
-    height: 38px;
+    private property <bool> nested: !root.result.parent-name.is-empty;
     background: selected ? Theme.settings-search-result-selection : touch.has-hover ? Theme.settings-search-result-hover : transparent;
     accessible-role: button;
     accessible-label: root.result.page-name + " " + root.result.section-name + " " + root.result.title;
+    accessible-description: root.result.parent-name;
     accessible-action-default => { root.confirmed(); }
 
-    Text {
-        x: 32px; y: 2px; width: parent.width - 40px; height: 17px;
-        text: root.result.title; font-size: 13px; color: Theme.settings-primary-label;
-        vertical-alignment: center; overflow: elide;
+    section := Rectangle {
+        x: 8px; y: root.nested ? 6px : 4px;
+        width: min(132px, section-label.preferred-width + 8px); height: 15px;
+        border-radius: 3px; background: Theme.settings-search-utility-text;
+        section-label := Text {
+            x: 4px; width: parent.width - 8px; height: parent.height;
+            text: root.result.section-name.is-empty ? root.result.page-name : root.result.section-name;
+            font-size: 10px; color: Theme.settings-search-popover-surface;
+            vertical-alignment: center; overflow: elide;
+            accessible-role: none;
+        }
     }
     Text {
-        x: 32px; y: 19px; width: parent.width - 40px; height: 15px;
-        text: root.result.section-name; font-size: 11px; color: Theme.settings-search-secondary-text;
+        x: section.x + section.width + 4px; y: section.y;
+        width: parent.width - self.x - 8px; height: section.height;
+        text: root.nested ? root.result.parent-name : root.result.title;
+        font-size: root.nested ? 11px : 13px;
+        color: root.nested ? Theme.settings-search-secondary-text : Theme.settings-primary-label;
         vertical-alignment: center; overflow: elide;
+        accessible-role: none;
+    }
+    if root.nested : Path {
+        x: 12px; y: 26px; width: 12px; height: 11px;
+        viewbox-width: 12; viewbox-height: 11;
+        stroke: Theme.settings-search-secondary-text; stroke-width: 1px;
+        accessible-role: none;
+        MoveTo { x: 2; y: 1; }
+        LineTo { x: 2; y: 7; }
+        LineTo { x: 10; y: 7; }
+        MoveTo { x: 7; y: 4; }
+        LineTo { x: 10; y: 7; }
+        LineTo { x: 7; y: 10; }
+    }
+    if root.nested : Text {
+        x: 27px; y: 23px; width: parent.width - 35px; height: 17px;
+        text: root.result.title; font-size: 13px; color: Theme.settings-primary-label;
+        vertical-alignment: center; overflow: elide;
+        accessible-role: none;
     }
     touch := TouchArea {
         clicked => { root.previewed(); }
@@ -120,12 +152,14 @@ component PreferenceSearchResultCell inherits Rectangle {
     callback previewed();
     callback confirmed();
     width: 340px;
-    height: 38px;
+    height: root.result.row-height;
 
     if root.result.is-header : PreferenceSearchGroupHeader {
+        height: root.height;
         title: root.result.page-name; icon: root.result.icon;
     }
     if !root.result.is-header : PreferenceSearchResultRow {
+        height: root.height;
         result: root.result;
         selected: root.selected;
         previewed => { root.previewed(); }
@@ -140,15 +174,21 @@ export component PreferenceSearchPopup inherits SearchHitRegion {
     callback confirmed(int);
 
     width: 340px;
-    private property <length> row-height: 38px;
-    height: min(400px, max(120px, root.results.length * root.row-height));
+    private property <length> result-extent: max(120px, root.measure-results());
+    height: min(400px, root.result-extent);
     border-radius: 8px; border-width: 1px; border-color: Theme.settings-search-popover-border;
     background: Theme.settings-search-popover-surface;
+    pure function measure-results() -> length {
+        if root.results.length == 0 { return 0px; }
+        let last = root.results[root.results.length - 1];
+        return last.row-top + last.row-height + 8px;
+    }
     function reveal-selection() {
-        if root.selected-index >= 0 {
+        if root.selected-index >= 0 && root.selected-index < root.results.length {
+            let row = root.results[root.selected-index];
             results-view.content-y = ScrollReveal.offset(results-view.content-y,
-                root.selected-index * root.row-height + results-view.content-y,
-                root.row-height, results-view.visible-height, results-view.content-height);
+                row.row-top + results-view.content-y,
+                row.row-height, results-view.visible-height, results-view.content-height);
         }
     }
     changed selected-index => { root.reveal-selection(); }
@@ -156,7 +196,7 @@ export component PreferenceSearchPopup inherits SearchHitRegion {
 
     results-view := ScrollView {
         width: parent.width; height: parent.height;
-        content-height: max(120px, root.results.length * root.row-height);
+        content-height: root.result-extent;
         content-width: self.visible-width;
         horizontal-scrollbar-policy: always-off;
         if root.results.length == 0 : Text {
@@ -164,14 +204,12 @@ export component PreferenceSearchPopup inherits SearchHitRegion {
             text: @tr("No Results"); font-size: 13px; color: Theme.settings-search-secondary-text;
             horizontal-alignment: center; vertical-alignment: center;
         }
-        if root.results.length > 0 : VerticalLayout {
-            width: parent.width; spacing: 0px;
-            for result[index] in root.results : PreferenceSearchResultCell {
-                result: result;
-                selected: root.selected-index == index;
-                previewed => { root.previewed(index); }
-                confirmed => { root.confirmed(result.target); }
-            }
+        for result[index] in root.results : PreferenceSearchResultCell {
+            y: result.row-top;
+            result: result;
+            selected: root.selected-index == index;
+            previewed => { root.previewed(index); }
+            confirmed => { root.confirmed(result.target); }
         }
     }
 }

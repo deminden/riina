@@ -4,6 +4,7 @@
 use i_slint_renderer_software::{MinimalSoftwareWindow, RepaintBufferType};
 use riina_ui::{
     CatalogRow, LiveTextRegion, PlayerWindow, PreferencesSearchResult, PreferencesWindow,
+    layout_settings_search_results,
 };
 use slint::{
     ComponentHandle, Image, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel,
@@ -724,23 +725,36 @@ fn settings_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Erro
     type OverlaySetup = fn(&PreferencesWindow);
     let cases: [(&str, i32, OverlaySetup); 6] = [
         ("settings-search-popup", 0, |window| {
-            window.set_search_query("volume".into());
-            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(vec![
+            window.set_search_query("replaygain".into());
+            let mut rows = vec![
                 PreferencesSearchResult {
                     page_index: 3,
                     page_name: "Audio".into(),
-                    title: "Volume".into(),
                     is_header: true,
+                    icon: Image::load_from_svg_data(include_bytes!(
+                        "../../../assets/icons/audio-page.svg"
+                    ))
+                    .unwrap_or_default(),
                     ..Default::default()
                 },
                 PreferencesSearchResult {
                     page_index: 3,
                     page_name: "Audio".into(),
                     section_name: "Volume".into(),
-                    title: "Initial volume".into(),
+                    title: "ReplayGain".into(),
                     ..Default::default()
                 },
-            ])));
+                PreferencesSearchResult {
+                    page_index: 3,
+                    page_name: "Audio".into(),
+                    section_name: "Volume".into(),
+                    parent_name: "ReplayGain".into(),
+                    title: "ReplayGain preamp (dB)".into(),
+                    ..Default::default()
+                },
+            ];
+            layout_settings_search_results(&mut rows);
+            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(rows)));
         }),
         ("settings-key-mapping-dialog", 7, |window| {
             window

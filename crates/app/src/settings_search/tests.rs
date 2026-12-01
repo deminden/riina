@@ -32,17 +32,38 @@ fn keyboard_scrolls_the_result_list_and_escape_dismisses_it()
     let results = window.get_search_results();
     let last = results.row_count() - 1;
     assert!(last > 20, "The search should require a scroll in the popup");
+    let assert_row_visible = |row: &PreferencesSearchResult| {
+        let label = format!("{} {} {}", row.page_name, row.section_name, row.title);
+        let rendered = ElementHandle::find_by_accessible_label(&window, &label)
+            .find(|row| row.accessible_role() == Some(AccessibleRole::Button))
+            .ok_or("Missing rendered result")?;
+        let top = rendered.absolute_position().y;
+        let height = rendered.size().height;
+        assert!((height - row.row_height).abs() < 0.1, "{label}");
+        assert!(top >= 47.5 && top + height <= 448.5, "{label} at {top}");
+        Ok::<(), Box<dyn std::error::Error>>(())
+    };
+    let mut checked_nested_row = false;
     for _ in 0..=last {
         press(&window, Key::DownArrow.into());
+        if !checked_nested_row {
+            let selected = usize::try_from(window.get_selected_search_index())?;
+            let row = results
+                .row_data(selected)
+                .ok_or("Missing selected result")?;
+            if !row.parent_name.is_empty() && row.row_top > 400.0 {
+                assert_row_visible(&row)?;
+                checked_nested_row = true;
+            }
+        }
     }
+    assert!(
+        checked_nested_row,
+        "Expected a nested result beyond the first view"
+    );
     assert_eq!(window.get_selected_search_index(), i32::try_from(last)?);
     let row = results.row_data(last).ok_or("Missing last result")?;
-    let label = format!("{} {} {}", row.page_name, row.section_name, row.title);
-    let last_row = ElementHandle::find_by_accessible_label(&window, &label)
-        .find(|row| row.accessible_role() == Some(AccessibleRole::Button))
-        .ok_or("Missing rendered last result")?;
-    assert!((48.0..=448.0).contains(&last_row.absolute_position().y));
-    assert!(last_row.absolute_position().y + last_row.size().height <= 448.5);
+    assert_row_visible(&row)?;
 
     for _ in 0..=last {
         press(&window, Key::UpArrow.into());
@@ -437,6 +458,28 @@ fn item_results(query: &str) -> Vec<PreferencesSearchResult> {
 }
 
 #[test]
+fn nested_search_results_follow_their_matching_ancestors() {
+    let results = item_results("tone mapping");
+    let path = results
+        .iter()
+        .map(|row| (row.title.as_str(), row.parent_name.as_str()))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        path,
+        [
+            ("Tone Mapping", ""),
+            ("Override target peak", "Tone Mapping"),
+            ("Tone mapping algorithm", "Tone Mapping"),
+            ("Override tone-mapping parameter", "Tone mapping algorithm"),
+        ]
+    );
+
+    let child_only = item_results("bt2390");
+    assert_eq!(child_only.len(), 1);
+    assert_eq!(child_only[0].parent_name, "Tone Mapping");
+}
+
+#[test]
 fn search_matches_case_insensitive_substrings_in_multiple_words() {
     let results = item_results("BOOST　200;");
     assert_eq!(results.len(), 1);
@@ -648,6 +691,8 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
             assert_eq!(window.get_selected_pane(), page);
             match page {
                 1 => {
+                    assert!(!row.parent_name.is_empty());
+                    assert_ne!(row.parent_name, "Suppress messages for:");
                     assert!(window.get_osd_suppression_expanded());
                     assert_eq!(window.get_selected_interface_section(), 3);
                 }
@@ -889,11 +934,12 @@ fn subtitle_results_include_online_controls_in_section_order() {
     assert_eq!(
         subtitle_items,
         [
+            "Advanced",
             "Search paths",
             "Subtitle matching mode",
             "Automatic subtitle search",
-            "OpenSubtitles API key",
             "Subtitle provider",
+            "OpenSubtitles API key",
         ]
     );
     let assrt_items = results_for_query("assrt")
@@ -901,7 +947,7 @@ fn subtitle_results_include_online_controls_in_section_order() {
         .filter(|result| !result.is_header && result.page_index == 4)
         .map(|result| result.title.to_string())
         .collect::<Vec<_>>();
-    assert_eq!(assrt_items, ["Assrt.net token", "Subtitle provider"]);
+    assert_eq!(assrt_items, ["Subtitle provider", "Assrt.net token"]);
     let shooter_items = results_for_query("shooter")
         .into_iter()
         .filter(|result| !result.is_header && result.page_index == 4)

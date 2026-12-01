@@ -461,6 +461,9 @@ Implementation does not imply every state or platform is verified.
   Windows adapter for native D3D11 video after restart. The setting is off by
   default. An explicit D3D11 adapter or software renderer choice takes priority.
 - **Settings search:** the results list scrolls to the keyboard selection.
+  Nested results show their immediate parent, and a matching parent appears
+  before its children. The result list includes the OSD suppression and
+  subtitle auto-load Advanced disclosure rows themselves.
   Search finds controls by the localized choices they offer, including mouse
   actions, window sizes, subtitle encodings and tone-mapping algorithms.
   A single click previews the control with the list open. Double-click or

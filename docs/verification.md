@@ -11247,3 +11247,42 @@ Both sessions kept the test media paused and exited normally.
 The Windows source gate, strict workspace Clippy, locked workspace build,
 standalone visual suite and 100 pinned libmpv tests passed. Apple Silicon
 cross-target Clippy passed. Native macOS testing remains open.
+
+### Settings search result hierarchy (2026-12-01)
+
+The result list shows the immediate parent of a nested control. If several
+levels match, their results appear in ancestor order. A child can also match
+by itself and still shows its parent. The section badge uses the localized
+section or page title. The OSD suppression and subtitle auto-load Advanced
+disclosures are selectable results. Selecting a child opens the relevant
+disclosure and reveals the control without changing its value.
+
+The result layout uses logical heights of 38 for page headings, 25 for
+standalone controls and 46 for nested controls, based on the pinned Settings
+window. The keyboard regression navigates past the first viewport and checks
+that the full selected result is visible. The search suite also checks the
+three levels of tone-mapping results, localized parent captions and the
+outline for all 116 index entries in a 600 × 480 window.
+
+A private Windows desktop at 300% scale confirmed the order and relative
+heights of all four tone-mapping rows. Windows UI Automation reported the
+algorithm as the parameter's parent. Double-clicking the parameter or the
+OSD Seek result closed the results and revealed its control. The player
+exited normally.
+
+- Windows application SHA-256 `482e21a450a76b17f3b9ace6ffdd10ceb97fabcefc85d1f0f101fb1da237f31e`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+After the locked Linux x64 build, isolated X11 and native Wayland sessions
+confirmed the same row order, adjacent bounds and double-click reveal for
+the tone-mapping parameter and OSD Seek. Full-desktop captures showed badges,
+parent captions and inset arrows on both backends. Both sessions kept the
+fixture paused and exited normally.
+
+- Linux application SHA-256 `546af4befe4a56aaa12d58a4fa9342b22d797924c34a7011bce50b8393b79188`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Windows source gate, locked workspace build, standalone software pixel
+comparison and all 100 pinned libmpv tests passed. The popup baseline shows
+both result heights in one group. Apple Silicon cross-target Clippy passed.
+Native macOS testing and a matched IINA search-popup capture remain open.

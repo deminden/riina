@@ -9,6 +9,83 @@ pub(super) struct Entry {
     pub(super) terms: &'static str,
 }
 
+impl Entry {
+    /// Resolve within a page and section so repeated labels keep their own parent.
+    pub(super) fn parent_title(&self, title: &str) -> Option<&'static str> {
+        Some(match (self.page_index, self.section, title) {
+            (0, "Behavior", "Pause" | "Enter fullscreen") => "When media is opened",
+            (0, "Behavior", "Show playlist in Music Mode" | "Show album artwork in Music Mode") => {
+                "Automatically switch to Music Mode"
+            }
+            (
+                0,
+                "Behavior",
+                "Play when entering fullscreen"
+                | "Pause when leaving fullscreen"
+                | "Window becomes inactive/active"
+                | "Minimized/un-minimized"
+                | "Pause when machine goes to sleep",
+            ) => "Pause/resume when",
+            (
+                0,
+                "Behavior",
+                "Group media in playlist when opening multiple files at once"
+                | "Allow opening the same file in multiple windows",
+            ) => "Always open media in new window",
+            (0, "Behavior", "Allow screen saver for audio playback") => "Prevent screen saver",
+            (0, "Behavior", "Update check interval" | "Receive beta updates") => {
+                "Check for updates automatically"
+            }
+            (0, "History", "Track all played files in \"Open Recent\" menu") => {
+                "Enable \"Open Recent\" menu"
+            }
+            (0, "Playlist", "Only in Music Mode") => {
+                "Show artist and track name for audio files when available"
+            }
+            (1, "On-Screen Controller", "Base remaining time on playback speed") => {
+                "Show remaining time instead of total duration"
+            }
+            (
+                1,
+                "On-Screen Display",
+                "Suppress file-start messages"
+                | "Suppress pause and resume messages"
+                | "Suppress seek messages"
+                | "Suppress speed messages",
+            ) => "Suppress messages for:",
+            (
+                1,
+                "Thumbnail Preview",
+                "Maximum cache size"
+                | "Generate previews for files on remote volumes"
+                | "Thumbnail width",
+            ) => "Enable thumbnail preview",
+            (1, "Picture-in-Picture", "Only for video files") => "Toggle by minimizing the window",
+            (2, "Color and HDR", "Override target peak" | "Tone mapping algorithm") => {
+                "Tone Mapping"
+            }
+            (2, "Color and HDR", "Override tone-mapping parameter") => "Tone mapping algorithm",
+            (3, "Volume", "ReplayGain preamp (dB)" | "Prevent clipping") => "ReplayGain",
+            (4, "Auto Load", "Priority keywords" | "Search paths") => "Advanced",
+            (4, "Online Subtitles", "Assrt.net token" | "OpenSubtitles API key") => {
+                "Subtitle provider"
+            }
+            (
+                5,
+                "Cache",
+                "Buffer before starting playback"
+                | "Seconds to buffer before restarting"
+                | "Seconds to prefetch"
+                | "Cache buffer size (KiB)",
+            ) => "Prefetch and buffer network data",
+            (5, "Online Videos (yt-dlp)", "Custom youtube-dl path" | "Raw options") => {
+                "Enable mpv's youtube-dl script"
+            }
+            _ => return None,
+        })
+    }
+}
+
 const fn general(section: &'static str, title: &'static str, terms: &'static str) -> Entry {
     Entry {
         page_index: 0,
@@ -348,6 +425,13 @@ pub(super) const ENTRIES: &[Entry] = &[
         page_index: 1,
         page: "Interface",
         section: "On-Screen Display",
+        title: "Suppress messages for:",
+        terms: "osd suppress messages",
+    },
+    Entry {
+        page_index: 1,
+        page: "Interface",
+        section: "On-Screen Display",
         title: "Suppress file-start messages",
         terms: "overlay file start notification",
     },
@@ -623,6 +707,13 @@ pub(super) const ENTRIES: &[Entry] = &[
         section: "Auto Load",
         title: "Subtitle matching mode",
         terms: "disabled filename intelligent auto load",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Auto Load",
+        title: "Advanced",
+        terms: "subtitle auto load",
     },
     Entry {
         page_index: 4,

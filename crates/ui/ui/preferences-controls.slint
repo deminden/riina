@@ -450,6 +450,7 @@ export component PreferenceSensitivityRow inherits Rectangle {
 }
 
 export component PreferenceDisclosure inherits FocusScope {
+    in property <string> search-key;
     in property <string> label;
     in property <bool> expanded: false;
     callback toggled();
@@ -483,6 +484,7 @@ export component PreferenceDisclosure inherits FocusScope {
             return reject;
         }
     }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component PreferenceDetailRow inherits FocusScope {

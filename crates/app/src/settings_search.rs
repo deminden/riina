@@ -3,7 +3,7 @@ use crate::{
     GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, SubtitleSettingsState,
     VideoSettingsState,
 };
-use riina_ui::{SettingsSearchChoiceGroup, SettingsSearchChoices};
+use riina_ui::{SettingsSearchChoiceGroup, SettingsSearchChoices, layout_settings_search_results};
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -69,6 +69,13 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
         .enumerate()
         .map(|(target, source)| {
             let title = translated(labels, source.title);
+            let parent = source.parent_title(source.title);
+            let mut sort_path =
+                std::iter::successors(Some(source.title), |&title| source.parent_title(title))
+                    .map(|title| translated(labels, title).to_lowercase())
+                    .collect::<Vec<_>>();
+            // The shorter path sorts first when a group and its descendants match.
+            sort_path.reverse();
             let visible_label = match source.title {
                 "Platform Materials" => "Translucent Surfaces",
                 "Preferred audio languages" => "Preferred languages",
@@ -92,30 +99,31 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
                 translated(labels, visible_label)
             )
             .to_lowercase();
-            IndexedEntry {
+            let item = IndexedEntry {
                 source,
                 row: PreferencesSearchResult {
                     target: target as i32,
                     page_index: source.page_index,
                     page_name: translated(labels, source.page).into(),
                     section_name: translated(labels, source.section).into(),
+                    parent_name: parent.map_or("", |title| translated(labels, title)).into(),
                     title: title.into(),
                     ..Default::default()
                 },
                 // Page and section labels organize results. Titles and aliases match queries.
                 searchable: format!("{titles} {}", source.terms.to_lowercase()),
                 titles,
-            }
+            };
+            let order = (
+                source.page_index,
+                item.row.section_name.to_lowercase(),
+                sort_path,
+            );
+            (order, item)
         })
         .collect::<Vec<_>>();
-    index.sort_by_cached_key(|item| {
-        (
-            item.row.page_index,
-            item.row.section_name.to_lowercase(),
-            item.row.title.to_lowercase(),
-        )
-    });
-    index
+    index.sort_by(|(left, _), (right, _)| left.cmp(right));
+    index.into_iter().map(|(_, item)| item).collect()
 }
 
 #[derive(Clone, Copy, Default)]
@@ -205,6 +213,7 @@ fn localized_results_for_query(
         }
         results.push(item.row.clone());
     }
+    layout_settings_search_results(&mut results);
     results
 }
 
@@ -465,7 +474,7 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
         window.invoke_reveal_video_setting(target);
     }
     if page == 4 {
-        if section == "Auto Load" && title != "Subtitle matching mode" {
+        if section == "Auto Load" && matches!(title, "Priority keywords" | "Search paths") {
             window
                 .global::<crate::SubtitleSettingsState>()
                 .set_subtitle_auto_load_advanced_expanded(true);
