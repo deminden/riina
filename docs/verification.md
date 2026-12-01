@@ -11861,3 +11861,16 @@ shared save-dialog callers.
 
 - Windows application SHA-256 `c3ed38f66ff6a6b8ebfcd74142c852d2a65f09e561b2e776796b2451739cd3d0`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x86-64 build passed. An isolated X11 session used file
+chooser portal responses for the config folder and both log exports. The
+folder selection saved a path containing spaces and left its switch off.
+The Log Viewer opened at the newest entry. Scrolling up kept the older
+viewport in place during an append, and Follow Latest revealed the next
+append. Save All included the oldest seeded record and its late append.
+Save Filtered wrote exactly the three matching records, including the
+record appended while choosing its destination. Playback stayed paused
+and the player closed normally.
+
+- Linux application SHA-256 `8ce742dba88ee6ca11c30ec4a78077da058c658e97000bcf879bb483b3beda67`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
