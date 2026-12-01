@@ -47,6 +47,7 @@ fn save_current_playlist(
         name: "playlist.m3u8".into(),
         filter: "M3U8 playlist",
         extension: "m3u8".into(),
+        alternate_extensions: &[],
     };
     platform::save_file_dialog(app, host, file, move |app, destination| {
         let path = match destination {

@@ -13,6 +13,7 @@ pub(crate) mod about_versions;
 mod active_poll;
 pub(crate) mod application_lifecycle;
 pub(crate) mod application_settings;
+pub(crate) mod auxiliary_dialogs;
 pub(crate) mod browser_activation;
 pub(crate) mod clipboard;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
@@ -21,7 +22,6 @@ pub(crate) mod display_blackout;
 pub(crate) mod file_associations;
 pub(crate) mod file_move;
 mod file_reveal;
-pub(crate) mod folder_dialog;
 #[cfg(any(windows, target_os = "macos"))]
 pub(crate) mod font_picker_window;
 pub(crate) mod fullscreen_window;

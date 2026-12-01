@@ -64,14 +64,7 @@ pub(crate) fn save_file_dialog(
         app,
         None,
         move |owner| async move {
-            Ok(rfd::AsyncFileDialog::new()
-                .set_parent(owner.as_ref())
-                .set_title(file.title)
-                .set_file_name(file.name)
-                .add_filter(file.filter, &[file.extension])
-                .save_file()
-                .await
-                .map(|file| file.path().to_path_buf()))
+            Ok(super::super::auxiliary_dialogs::save_destination(&owner, file).await)
         },
         complete,
     );

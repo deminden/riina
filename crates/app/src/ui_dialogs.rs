@@ -24,6 +24,13 @@ pub(crate) struct SaveFile {
     pub(crate) name: String,
     pub(crate) filter: &'static str,
     pub(crate) extension: String,
+    pub(crate) alternate_extensions: &'static [&'static str],
+}
+
+impl SaveFile {
+    pub(crate) fn extensions(&self) -> impl Iterator<Item = &str> {
+        std::iter::once(self.extension.as_str()).chain(self.alternate_extensions.iter().copied())
+    }
 }
 
 pub(crate) fn open(

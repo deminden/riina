@@ -54,6 +54,7 @@ pub(crate) fn save_downloaded_subtitle(
             name,
             filter: "Subtitle",
             extension,
+            alternate_extensions: &[],
         },
         move |app, chosen| match chosen {
             Ok(Some(destination)) => export(app, path, destination, playback, generation),

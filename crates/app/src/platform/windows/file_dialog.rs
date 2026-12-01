@@ -49,7 +49,7 @@ impl DialogOwner {
     }
 }
 
-pub(super) fn window_enabled(window: &Window) -> bool {
+pub(in crate::platform) fn window_enabled(window: &Window) -> bool {
     let Ok(handle) = window.window_handle() else {
         return false;
     };
@@ -158,7 +158,12 @@ pub(crate) fn save_destination(
     let title = wide_string(file.title);
     let name = wide_string(&file.name);
     let filter = wide_string(file.filter);
-    let pattern = wide_string(&format!("*.{}", file.extension));
+    let patterns = file
+        .extensions()
+        .map(|extension| format!("*.{extension}"))
+        .collect::<Vec<_>>()
+        .join(";");
+    let pattern = wide_string(&patterns);
     let extension = wide_string(&file.extension);
     // SAFETY: the owner and the thread's apartment outlive the shell dialog.
     // The terminated UTF-16 buffers live through configuration and Show.

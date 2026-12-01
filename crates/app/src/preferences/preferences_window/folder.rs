@@ -54,19 +54,21 @@ fn chooser(
                 }
             };
             let complete = report.clone();
-            if let Err(error) = crate::platform::folder_dialog::pick(native, title, move |result| {
-                drop(dialog);
-                match result {
-                    Ok(Some(path)) => {
-                        if let Some(window) = weak.upgrade() {
-                            select(&window, path);
-                            window.invoke_settings_changed();
+            if let Err(error) =
+                crate::platform::auxiliary_dialogs::pick_folder(native, title, move |result| {
+                    drop(dialog);
+                    match result {
+                        Ok(Some(path)) => {
+                            if let Some(window) = weak.upgrade() {
+                                select(&window, path);
+                                window.invoke_settings_changed();
+                            }
                         }
+                        Ok(None) => {}
+                        Err(error) => complete.report(error),
                     }
-                    Ok(None) => {}
-                    Err(error) => complete.report(error),
-                }
-            }) {
+                })
+            {
                 report.report(error);
             }
         });

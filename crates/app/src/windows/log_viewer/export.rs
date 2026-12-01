@@ -1,5 +1,6 @@
 //! Save the viewer's log records at the point the destination is confirmed.
 use super::{LogViewerWindow, View};
+use crate::{platform, ui_dialogs::SaveFile};
 use riina_ui::LogExportScope;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, path::Path, rc::Rc};
@@ -34,41 +35,47 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
         if let Err(error) = slint::spawn_local(async move {
             let Some(window) = weak.upgrade() else { return };
             let choice = async {
-                let owner = window.window().winit_window().await?;
-                Ok::<_, slint::PlatformError>(
-                    rfd::AsyncFileDialog::new()
-                        .set_title(title)
-                        .set_file_name(filename)
-                        .add_filter("Log file", &["log", "txt"])
-                        .set_parent(owner.as_ref())
-                        .save_file()
-                        .await,
+                let owner = window
+                    .window()
+                    .winit_window()
+                    .await
+                    .map_err(|error| error.to_string())?;
+                platform::auxiliary_dialogs::save_file(
+                    owner,
+                    SaveFile {
+                        title,
+                        name: filename.into(),
+                        filter: "Log file",
+                        extension: "log".into(),
+                        alternate_extensions: &["txt"],
+                    },
                 )
+                .await
             }
             .await;
 
             match choice {
-                Ok(Some(file)) => {
+                Ok(Some(path)) => {
                     let snapshot = confirmed_records(&mut view.borrow_mut(), &window, scope);
                     if snapshot.is_empty() {
                         window.set_save_in_progress(false);
                         window.set_feedback_text("There are no log entries to save".into());
                         return;
                     }
-                    let path = file.path().to_path_buf();
                     let weak = window.as_weak();
                     if let Err(error) =
                         crate::background::spawn_named("riina-log-export", move || {
                             let result = if is_source(&path, &sources) {
                                 Err("Choose a file outside the active logs".into())
                             } else {
-                                crate::platform::save_preferences(&path, &snapshot)
+                                platform::save_preferences(&path, &snapshot)
+                                    .map(|()| format!("{saved} · {}", path.display()))
                                     .map_err(|error| error.to_string())
                             };
                             let _ = crate::background::to_ui(weak, move |window| {
                                 window.set_save_in_progress(false);
                                 match result {
-                                    Ok(()) => window.set_feedback_text(saved.into()),
+                                    Ok(message) => window.set_feedback_text(message.into()),
                                     Err(error) => report(&window, &error),
                                 }
                             });
