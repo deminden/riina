@@ -3218,3 +3218,12 @@ msgstr "آخر تحديث: {0}"
 
 msgid "Visit the plugin’s website for installation instructions."
 msgstr "تجد تعليمات التثبيت على موقع الإضافة."
+
+msgid "Choose which compressed audio formats to send directly to your receiver."
+msgstr "اختر صيغ الصوت المضغوط التي تريد إرسالها مباشرةً إلى جهاز الاستقبال."
+
+msgid "Enable only formats your receiver supports. Playback may fail to start otherwise. HDMI can also carry decoded multichannel audio."
+msgstr "فعّل الصيغ التي يدعمها جهاز الاستقبال فقط. قد يتعذر بدء التشغيل خلاف ذلك. يمكن لـ HDMI أيضاً نقل الصوت متعدد القنوات بعد فك ترميزه."
+
+msgid "Restart Riina to apply audio driver changes."
+msgstr "أعد تشغيل Riina لتطبيق تغييرات برنامج تشغيل الصوت."

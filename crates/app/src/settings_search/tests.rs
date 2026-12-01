@@ -342,6 +342,81 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
 }
 
 #[test]
+fn audio_search_reveals_codecs_without_changing_their_settings()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.set_selected_pane(3);
+    connect(&window);
+    window.show()?;
+    let audio = window.global::<crate::AudioSettingsState>();
+    let changed = Rc::new(Cell::new(0));
+    let observed = changed.clone();
+    window.on_settings_changed(move || observed.set(observed.get() + 1));
+    let find = |name| ElementHandle::find_by_accessible_label(&window, name).next();
+    let driver = find("Audio driver").ok_or("Missing driver selector")?;
+    let device = find("Preferred audio device").ok_or("Missing device selector")?;
+    assert!(driver.absolute_position().y + driver.size().height < device.absolute_position().y);
+    let search = |query: &str, title: &str| {
+        window.invoke_search_query_changed(query.into());
+        let row = window
+            .get_search_results()
+            .iter()
+            .find(|row| row.title == title && !row.is_header)
+            .ok_or("Missing Audio result")?;
+        window.invoke_search_result_activated(row.target);
+        update_timers_and_animations();
+        let _ = ElementHandle::find_by_element_id(&window, "SettingsSearchOutline::ring").count();
+        mock_elapsed_time(8);
+        update_timers_and_animations();
+        Ok::<(), Box<dyn std::error::Error>>(())
+    };
+
+    window.invoke_reveal_audio_section(1);
+    let collapsed_volume = window.get_audio_scroll_position();
+    search("receiver supports", "S/PDIF output")?;
+    assert!(!audio.get_audio_spdif_expanded());
+    assert!(find("DTS-HD").is_none());
+    search("dts hd", "DTS-HD")?;
+    assert!(audio.get_audio_spdif_expanded());
+    assert!(!audio.get_audio_spdif_dts_hd());
+    assert_eq!(changed.get(), 0);
+
+    find("DTS-HD")
+        .ok_or("Missing codec switch")?
+        .invoke_accessible_default_action();
+    assert!(audio.get_audio_spdif_dts_hd());
+    assert_eq!(changed.get(), 1);
+    window.invoke_reveal_audio_section(1);
+    assert!(window.get_audio_scroll_position() < collapsed_volume - 100.0);
+    window.invoke_reveal_audio_section(0);
+    find("S/PDIF output")
+        .ok_or("Missing codec disclosure")?
+        .invoke_accessible_default_action();
+    update_timers_and_animations();
+    assert!(!audio.get_audio_spdif_expanded());
+    assert!(find("DTS-HD").is_none());
+    assert!(audio.get_audio_spdif_dts_hd());
+    assert_eq!(changed.get(), 1);
+    window.invoke_reveal_audio_section(1);
+    assert!((window.get_audio_scroll_position() - collapsed_volume).abs() < 0.1);
+    let clipping = find("Prevent clipping").ok_or("Missing ReplayGain clipping control")?;
+    clipping.mock_single_click(PointerEventButton::Left);
+    assert!(!audio.get_audio_replay_gain_clip());
+    audio.set_audio_replay_gain_index(1);
+    update_timers_and_animations();
+    clipping.mock_single_click(PointerEventButton::Left);
+    assert!(audio.get_audio_replay_gain_clip());
+    audio.set_audio_replay_gain_index(0);
+    update_timers_and_animations();
+    clipping.mock_single_click(PointerEventButton::Left);
+    assert!(audio.get_audio_replay_gain_clip());
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
 fn subtitle_settings_keep_related_fields_together_and_step_position()
 -> Result<(), Box<dyn std::error::Error>> {
     i_slint_backend_testing::init_no_event_loop();

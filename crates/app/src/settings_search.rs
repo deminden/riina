@@ -338,6 +338,11 @@ fn reveal_target(window: &PreferencesWindow, target: i32) -> bool {
         (1, "On-Screen Display", "Auto hide after") => "OSD auto hide".into(),
         _ => entry.title.into(),
     };
+    if entry.parent_title(entry.title) == Some("S/PDIF output") {
+        window
+            .global::<crate::AudioSettingsState>()
+            .set_audio_spdif_expanded(true);
+    }
     reveal_result_section(window, entry.page_index, entry.section, entry.title);
     window.invoke_highlight_settings_search_row(entry.page_index, key);
     true

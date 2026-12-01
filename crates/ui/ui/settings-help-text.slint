@@ -26,6 +26,10 @@ export global SettingsHelpText {
         @tr("Uses the selected algorithm's parameter.");
     out property <string> audio-languages:
         @tr("Comma-separated language codes, in preference order.");
+    out property <string> passthrough-codecs:
+        @tr("Choose which compressed audio formats to send directly to your receiver.");
+    out property <string> passthrough-warning:
+        @tr("Enable only formats your receiver supports. Playback may fail to start otherwise. HDMI can also carry decoded multichannel audio.");
     out property <string> subtitle-priority:
         @tr("Comma-separated strings, in priority order.");
     out property <string> buffer-initial:
@@ -76,6 +80,8 @@ export global SettingsHelpText {
         { page-index: 2, target: "Tone Mapping", description: root.tone-mapping },
         { page-index: 2, target: "Override tone-mapping parameter", description: root.tone-parameter },
         { page-index: 3, target: "Preferred audio languages", description: root.audio-languages },
+        { page-index: 3, target: "S/PDIF output", description: root.passthrough-codecs },
+        { page-index: 3, target: "S/PDIF output", description: root.passthrough-warning },
         { page-index: 4, target: "Priority keywords", description: root.subtitle-priority },
         { page-index: 5, target: "Buffer before starting playback", description: root.buffer-initial },
         { page-index: 5, target: "Seconds to buffer before restarting", description: root.buffer-restart },

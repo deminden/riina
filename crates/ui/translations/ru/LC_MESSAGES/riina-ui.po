@@ -3212,3 +3212,12 @@ msgstr "Обновлено: {0}"
 
 msgid "Visit the plugin’s website for installation instructions."
 msgstr "Инструкции по установке доступны на сайте плагина."
+
+msgid "Choose which compressed audio formats to send directly to your receiver."
+msgstr "Выберите форматы сжатого звука для передачи напрямую на ресивер."
+
+msgid "Enable only formats your receiver supports. Playback may fail to start otherwise. HDMI can also carry decoded multichannel audio."
+msgstr "Включайте только форматы, поддерживаемые ресивером. Иначе воспроизведение может не начаться. HDMI также передаёт декодированный многоканальный звук."
+
+msgid "Restart Riina to apply audio driver changes."
+msgstr "Перезапустите Riina, чтобы применить смену аудиодрайвера."

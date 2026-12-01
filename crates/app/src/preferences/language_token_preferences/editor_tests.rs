@@ -34,7 +34,8 @@ fn audio_and_subtitle_suggestions_keep_focus_and_commit_to_their_own_preferences
     let settings = PreferencesWindow::new()?;
     connect(&settings);
     settings.set_disable_animations(true);
-    settings.window().set_size(LogicalSize::new(650.0, 480.0));
+    let viewport = LogicalSize::new(650.0, 480.0);
+    settings.window().set_size(viewport);
     settings.show()?;
     apply_audio(&settings, "eng,deu".into());
     apply_subtitle(&settings, "eng".into());
@@ -60,7 +61,11 @@ fn audio_and_subtitle_suggestions_keep_focus_and_commit_to_their_own_preferences
     key(&settings, Key::Return.into());
     assert_eq!(audio.get_audio_preferred_languages(), "eng,deu,jpn,jap");
 
-    settings.set_audio_scroll_position(-310.0);
+    // Keep the editor visible while leaving less room below than the suggestion list needs.
+    let target_top = viewport.height - editor.size().height - 64.0;
+    settings.set_audio_scroll_position(
+        settings.get_audio_scroll_position() + target_top - editor.absolute_position().y,
+    );
     type_text(&settings, "s");
     let list =
         find(&settings, "Preferred language suggestions").ok_or("Missing suggestion list")?;

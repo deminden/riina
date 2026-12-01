@@ -1,0 +1,29 @@
+export global AudioSettingsState {
+    in-out property <string> audio-threads-text: "0";
+    in-out property <int> audio-driver-index: 0;
+    in property <[string]> audio-driver-options;
+    in-out property <int> audio-device-index: 0;
+    in property <[string]> audio-device-options;
+    in property <[string]> audio-device-names;
+    in property <[string]> audio-device-descriptions;
+    in property <[string]> available-audio-device-names;
+    in property <[string]> available-audio-device-descriptions;
+    in property <int> audio-device-list-driver-index: -1;
+    in-out property <bool> audio-spdif-expanded: false;
+    in-out property <bool> audio-spdif-ac3: false;
+    in-out property <bool> audio-spdif-dts: false;
+    in-out property <bool> audio-spdif-dts-hd: false;
+    in-out property <bool> audio-spdif-eac3: false;
+    in-out property <bool> audio-spdif-truehd: false;
+    in-out property <bool> audio-initial-volume-enabled: false;
+    in-out property <string> audio-initial-volume-text: "100";
+    in-out property <int> audio-replay-gain-index: 0;
+    in property <[string]> audio-replay-gain-options;
+    in-out property <string> audio-replay-gain-preamp-text: "0";
+    in-out property <bool> audio-replay-gain-clip: false;
+    in-out property <string> audio-replay-gain-fallback-text: "0";
+    in-out property <int> audio-gapless-index: 1;
+    in property <[string]> audio-gapless-options;
+    in-out property <string> audio-preferred-languages: "";
+    in property <[string]> audio-language-tokens;
+}

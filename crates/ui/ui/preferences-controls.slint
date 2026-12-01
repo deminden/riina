@@ -337,14 +337,17 @@ export component GeneralDisclosureRow inherits FocusScope {
     in property <string> search-key: root.label;
     in property <string> label;
     in property <bool> expanded: false;
+    in property <bool> show-indicator: true;
     callback activated();
     height: 40px;
     accessible-role: button;
     accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: expanded;
     accessible-action-default => { root.activated(); }
     Text { x: 12px; y: 0; width: parent.width - 44px; height: parent.height;
         text: root.label; font-size: 13px; color: Theme.settings-control-label; vertical-alignment: center; }
-    Text { x: parent.width - 31px; y: 0; width: 16px; height: parent.height;
+    if root.show-indicator : Text { x: parent.width - 31px; y: 0; width: 16px; height: parent.height;
         text: root.expanded ? "⌄" : "›"; font-size: 18px; color: Theme.settings-disclosure-indicator;
         horizontal-alignment: center; vertical-alignment: center; }
     if root.has-focus : Rectangle { width: parent.width; height: parent.height;

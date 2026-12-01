@@ -21,7 +21,8 @@ export { AdvancedSettingsState } from "preferences-advanced.slint";
 import { ControlPreferencesPage } from "preferences-control.slint";
 export { ControlSettingsState } from "preferences-control.slint";
 import { AudioPreferencesPage } from "preferences-audio.slint";
-export { AudioSettingsState } from "preferences-audio.slint";
+import { AudioHardwareLayout } from "audio-hardware-settings.slint";
+export { AudioSettingsState } from "audio-settings-state.slint";
 import { VideoPreferencesPage, VideoSettingsState } from "preferences-video.slint";
 export { VideoSettingsState } from "preferences-video.slint";
 import { BrowserExtension, UtilityAction, UtilityActionDialog, UtilitySettingsState, UtilitiesPreferencesPage, DefaultAppDialog } from "preferences-utilities.slint";
@@ -224,9 +225,9 @@ export component PreferencesWindow inherits Window {
 
     in-out property <int> selected-audio-section: 0;
     in-out property <length> audio-scroll-position: 0px;
-    private property <length> audio-volume-title-y: 340px;
-    private property <length> audio-other-title-y: 640px;
-    private property <length> audio-content-height: max(930px, root.height + audio-other-title-y - 16px);
+    private property <length> audio-volume-title-y: AudioHardwareLayout.top + AudioHardwareLayout.height + 24px;
+    private property <length> audio-other-title-y: audio-volume-title-y + 300px;
+    private property <length> audio-content-height: max(audio-other-title-y + 270px, root.height + audio-other-title-y - 16px);
     public function reveal-audio-section(section: int) {
         root.selected-audio-section = section;
         root.audio-scroll-position = section == 1 ? 16px - audio-volume-title-y : section == 2 ? 16px - audio-other-title-y : 0px;
@@ -663,6 +664,8 @@ export component PreferencesWindow inherits Window {
         x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
         audio-content-height: root.audio-content-height;
         audio-scroll-position <=> root.audio-scroll-position;
+        selected-audio-section <=> root.selected-audio-section;
+        platform-macos: root.platform-macos;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         settings-changed => { root.settings-changed(); }
         audio-volume-title-y: root.audio-volume-title-y;

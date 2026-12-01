@@ -1,3 +1,5 @@
+import { AudioSettingsState } from "audio-settings-state.slint";
+import { AudioHardwareSettings, AudioHardwareLayout } from "audio-hardware-settings.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
@@ -6,44 +8,18 @@ import { PreferenceNumericInput } from "preferences-controls.slint";
 import { LanguageTokenEditor } from "preferred-language-editor.slint";
 import { CheckBox, ComboBox } from "std-widgets.slint";
 
-export global AudioSettingsState {
-    in-out property <string> audio-threads-text: "0";
-    in-out property <int> audio-driver-index: 0;
-    in property <[string]> audio-driver-options;
-    in-out property <int> audio-device-index: 0;
-    in property <[string]> audio-device-options;
-    in property <[string]> audio-device-names;
-    in property <[string]> audio-device-descriptions;
-    in property <[string]> available-audio-device-names;
-    in property <[string]> available-audio-device-descriptions;
-    in property <int> audio-device-list-driver-index: -1;
-    in-out property <bool> audio-spdif-ac3: false;
-    in-out property <bool> audio-spdif-dts: false;
-    in-out property <bool> audio-spdif-dts-hd: false;
-    in-out property <bool> audio-spdif-eac3: false;
-    in-out property <bool> audio-spdif-truehd: false;
-    in-out property <bool> audio-initial-volume-enabled: false;
-    in-out property <string> audio-initial-volume-text: "100";
-    in-out property <int> audio-replay-gain-index: 0;
-    in property <[string]> audio-replay-gain-options;
-    in-out property <string> audio-replay-gain-preamp-text: "0";
-    in-out property <bool> audio-replay-gain-clip: false;
-    in-out property <string> audio-replay-gain-fallback-text: "0";
-    in-out property <int> audio-gapless-index: 1;
-    in property <[string]> audio-gapless-options;
-    in-out property <string> audio-preferred-languages: "";
-    in property <[string]> audio-language-tokens;
-}
-
 export component AudioPreferencesPage inherits SettingsSearchScrollView {
     search-page: 3;
     in property <length> audio-content-height;
     in-out property <length> audio-scroll-position;
+    in-out property <int> selected-audio-section;
+    in property <bool> platform-macos;
     in property <bool> mica-backdrop-enabled;
     callback settings-changed();
     in property <length> audio-volume-title-y;
     in-out property <bool> volume-boost;
     in property <length> audio-other-title-y;
+    private property <bool> replaygain-active: AudioSettingsState.audio-replay-gain-index > 0;
     callback add-audio-language-token(string);
     callback remove-audio-language-token(int);
 
@@ -51,59 +27,20 @@ export component AudioPreferencesPage inherits SettingsSearchScrollView {
     content-width: self.visible-width;
     content-y <=> root.audio-scroll-position;
     horizontal-scrollbar-policy: always-off;
+    changed content-y => {
+        if root.audio-scroll-position <= 16px - root.audio-other-title-y { root.selected-audio-section = 2; }
+        else if root.audio-scroll-position <= 16px - root.audio-volume-title-y { root.selected-audio-section = 1; }
+        else { root.selected-audio-section = 0; }
+    }
     Rectangle { width: parent.width; height: root.audio-content-height;
     background: Theme.settings-content-surface(root.mica-backdrop-enabled);
     Text { x: 28px; y: 16px; text: @tr("Audio"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
     Text { x: 28px; y: 50px; text: @tr("Hardware"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-    Rectangle {
-        x: 20px; y: 76px; width: parent.width - 40px; height: 240px;
-        border-radius: 12px; border-width: 1px; border-color: Theme.settings-audio-card-border; background: Theme.settings-audio-card-surface(root.mica-backdrop-enabled);
-        audio-decoding-threads-label := Text { x: 14px; y: 8px; width: 150px; height: 26px; text: @tr("Number of threads"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        audio-decoding-threads-control := PreferenceNumericInput { label: @tr("Audio decoding threads"); font-size: 12px; x: 250px; y: 9px; width: 70px; height: 24px; text <=> AudioSettingsState.audio-threads-text; accepted => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Audio decoding threads";
-            x: min(audio-decoding-threads-label.x, audio-decoding-threads-control.x); y: min(audio-decoding-threads-label.y, audio-decoding-threads-control.y);
-            width: max(audio-decoding-threads-label.x + audio-decoding-threads-label.width, audio-decoding-threads-control.x + audio-decoding-threads-control.width) - self.x;
-            height: max(audio-decoding-threads-label.y + audio-decoding-threads-label.height, audio-decoding-threads-control.y + audio-decoding-threads-control.height) - self.y; }
-        Text { x: 176px; y: 32px; width: parent.width - 194px; height: 16px; text: @tr("Default: 0 (Auto)"); font-size: 10px; color: Theme.settings-section-heading; vertical-alignment: center; }
-        audio-driver-label := Text { x: 14px; y: 54px; width: 150px; height: 26px; text: @tr("Audio driver"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        audio-driver-control := ComboBox { x: 176px; y: 54px; width: parent.width - 224px; height: 25px;
-            accessible-label: @tr("Audio driver");
-            model: AudioSettingsState.audio-driver-options; current-index <=> AudioSettingsState.audio-driver-index; selected => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Audio driver";
-            x: min(audio-driver-label.x, audio-driver-control.x); y: min(audio-driver-label.y, audio-driver-control.y);
-            width: max(audio-driver-label.x + audio-driver-label.width, audio-driver-control.x + audio-driver-control.width) - self.x;
-            height: max(audio-driver-label.y + audio-driver-label.height, audio-driver-control.y + audio-driver-control.height) - self.y; }
-        PreferenceHelpButton { x: parent.width - 42px; y: 54px;
-            topic: audio-driver; subject: @tr("Audio driver"); }
-        preferred-audio-device-label := Text { x: 14px; y: 90px; width: 150px; height: 26px; text: @tr("Preferred audio device"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        preferred-audio-device-control := ComboBox { x: 176px; y: 90px; width: parent.width - 194px; height: 25px;
-            accessible-label: @tr("Preferred audio device");
-            model: AudioSettingsState.audio-device-options; current-index <=> AudioSettingsState.audio-device-index; selected => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Preferred audio device";
-            x: min(preferred-audio-device-label.x, preferred-audio-device-control.x); y: min(preferred-audio-device-label.y, preferred-audio-device-control.y);
-            width: max(preferred-audio-device-label.x + preferred-audio-device-label.width, preferred-audio-device-control.x + preferred-audio-device-control.width) - self.x;
-            height: max(preferred-audio-device-label.y + preferred-audio-device-label.height, preferred-audio-device-control.y + preferred-audio-device-control.height) - self.y; }
-        spdif := Text { x: 14px; y: 130px; text: @tr("S/PDIF output"); font-size: 12px; font-weight: 600; color: Theme.settings-control-label; }
-        PreferenceHelpButton { x: min(parent.width - 42px, spdif.x + spdif.preferred-width + 4px); y: 125px;
-            topic: audio-passthrough; subject: @tr("S/PDIF output"); }
-        ac3-output := CheckBox { x: 14px; y: 158px; text: "AC-3"; checked <=> AudioSettingsState.audio-spdif-ac3; toggled => { root.settings-changed(); } }
-        dts-output := CheckBox { x: 104px; y: 158px; text: "DTS"; checked <=> AudioSettingsState.audio-spdif-dts; toggled => { root.settings-changed(); } }
-        dts-hd-output := CheckBox { x: 194px; y: 158px; text: "DTS-HD"; checked <=> AudioSettingsState.audio-spdif-dts-hd; toggled => { root.settings-changed(); } }
-        eac3-output := CheckBox { x: 14px; y: 188px; text: "E-AC-3"; checked <=> AudioSettingsState.audio-spdif-eac3; toggled => { root.settings-changed(); } }
-        truehd-output := CheckBox { x: 104px; y: 188px; text: "TrueHD"; checked <=> AudioSettingsState.audio-spdif-truehd; toggled => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "S/PDIF output";
-            x: spdif.x; y: spdif.y; width: dts-hd-output.x + dts-hd-output.width - self.x;
-            height: truehd-output.y + truehd-output.height - self.y; }
-        SettingsSearchAnchor { target: ac3-output.text; x: ac3-output.x; y: ac3-output.y;
-            width: ac3-output.width; height: ac3-output.height; }
-        SettingsSearchAnchor { target: dts-output.text; x: dts-output.x; y: dts-output.y;
-            width: dts-output.width; height: dts-output.height; }
-        SettingsSearchAnchor { target: dts-hd-output.text; x: dts-hd-output.x; y: dts-hd-output.y;
-            width: dts-hd-output.width; height: dts-hd-output.height; }
-        SettingsSearchAnchor { target: eac3-output.text; x: eac3-output.x; y: eac3-output.y;
-            width: eac3-output.width; height: eac3-output.height; }
-        SettingsSearchAnchor { target: truehd-output.text; x: truehd-output.x; y: truehd-output.y;
-            width: truehd-output.width; height: truehd-output.height; }
+    AudioHardwareSettings {
+        x: 20px; y: AudioHardwareLayout.top; width: parent.width - 40px;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        platform-macos: root.platform-macos;
+        settings-changed => { root.settings-changed(); }
     }
     Text { x: 28px; y: root.audio-volume-title-y; text: @tr("Volume"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
     Rectangle {
@@ -130,12 +67,13 @@ export component AudioPreferencesPage inherits SettingsSearchScrollView {
         PreferenceHelpButton { x: parent.width - 42px; y: 86px;
             topic: replay-gain; subject: "ReplayGain"; }
         replaygain-preamp-db-label := Text { x: 14px; y: 121px; width: 150px; height: 32px; text: @tr("ReplayGain preamp (dB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-        replaygain-preamp-db-control := PreferenceNumericInput { label: @tr("ReplayGain preamp in decibels"); font-size: 12px; x: 176px; y: 125px; width: 68px; height: 24px; text <=> AudioSettingsState.audio-replay-gain-preamp-text; accepted => { root.settings-changed(); } }
+        replaygain-preamp-db-control := PreferenceNumericInput { label: @tr("ReplayGain preamp in decibels"); font-size: 12px; x: 176px; y: 125px; width: 68px; height: 24px; enabled: root.replaygain-active;
+            text <=> AudioSettingsState.audio-replay-gain-preamp-text; accepted => { root.settings-changed(); } }
         SettingsSearchAnchor { target: "ReplayGain preamp (dB)";
             x: min(replaygain-preamp-db-label.x, replaygain-preamp-db-control.x); y: min(replaygain-preamp-db-label.y, replaygain-preamp-db-control.y);
             width: max(replaygain-preamp-db-label.x + replaygain-preamp-db-label.width, replaygain-preamp-db-control.x + replaygain-preamp-db-control.width) - self.x;
             height: max(replaygain-preamp-db-label.y + replaygain-preamp-db-label.height, replaygain-preamp-db-control.y + replaygain-preamp-db-control.height) - self.y; }
-        prevent-clipping-row := CheckBox { x: 14px; y: 158px; height: 24px; text: @tr("Prevent clipping"); checked <=> AudioSettingsState.audio-replay-gain-clip; toggled => { root.settings-changed(); } }
+        prevent-clipping-row := CheckBox { x: 14px; y: 158px; height: 24px; text: @tr("Prevent clipping"); enabled: root.replaygain-active; checked <=> AudioSettingsState.audio-replay-gain-clip; toggled => { root.settings-changed(); } }
         SettingsSearchAnchor { target: "Prevent clipping"; x: prevent-clipping-row.x; y: prevent-clipping-row.y;
             width: prevent-clipping-row.width; height: prevent-clipping-row.height; }
         replaygain-fallback-db-label := Text { x: 14px; y: 194px; width: 150px; height: 38px; text: @tr("ReplayGain fallback (dB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }

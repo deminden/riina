@@ -115,16 +115,16 @@ pub struct ReplayGainOptions {
 
 impl ReplayGainOptions {
     pub(crate) fn validate(self) -> Result<(), PreferenceError> {
-        if !(-15.0..=15.0).contains(&self.preamp) {
+        if !(-150.0..=150.0).contains(&self.preamp) {
             return Err(PreferenceError::new(
                 "audio",
-                "ReplayGain preamp must be between -15 and 15 dB",
+                "ReplayGain preamp must be between -150 and 150 dB",
             ));
         }
-        if !(-20.0..=6.0).contains(&self.fallback) {
+        if !(-200.0..=60.0).contains(&self.fallback) {
             return Err(PreferenceError::new(
                 "audio",
-                "ReplayGain fallback must be between -20 and 6 dB",
+                "ReplayGain fallback must be between -200 and 60 dB",
             ));
         }
         Ok(())
@@ -395,6 +395,26 @@ mod tests {
     }
 
     #[test]
+    fn replay_gain_ranges_round_trip_at_the_pinned_limits() {
+        for (preamp, fallback) in [(-150.0, -200.0), (150.0, 60.0)] {
+            let configured = Settings {
+                replay_gain_preamp: preamp,
+                replay_gain_fallback: fallback,
+                ..Settings::default()
+            };
+            let saved = serde_json::to_string(&configured).unwrap();
+            let restored: Settings = serde_json::from_str(&saved).unwrap();
+            assert_eq!(restored, configured);
+            assert!(restored.engine_options().is_ok());
+            assert!(
+                LiveOption::ReplayGain(restored.replay_gain_options())
+                    .engine_values()
+                    .is_ok()
+            );
+        }
+    }
+
+    #[test]
     fn invalid_audio_preferences_are_rejected_before_startup() {
         for invalid in [
             Settings {
@@ -406,11 +426,15 @@ mod tests {
                 ..Settings::default()
             },
             Settings {
-                replay_gain_preamp: 15.01,
+                replay_gain_preamp: 150.01,
                 ..Settings::default()
             },
             Settings {
                 replay_gain_fallback: f64::NAN,
+                ..Settings::default()
+            },
+            Settings {
+                replay_gain_fallback: -200.01,
                 ..Settings::default()
             },
             Settings {

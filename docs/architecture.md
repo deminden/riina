@@ -1292,6 +1292,12 @@ view to reveal the selected control's measured bounds after its disclosures lay 
 The outline follows that control and observes the motion preference. Interface
 uses distinct targets for the controller and OSD auto-hide settings.
 
+Audio Hardware and the Audio scroll routes share one height model. S/PDIF
+expansion is view state. Searching for a codec opens that view before its
+anchor is revealed. Codec edits still go through the portable audio settings
+transaction. The preferred-device model keeps the saved endpoint alongside
+the current driver-compatible device list.
+
 Subtitle text and position panels share a row layout. The text disclosure's
 height and the position cards' combined height also determine where the
 following scroll sections begin. The Settings and Quick Settings color

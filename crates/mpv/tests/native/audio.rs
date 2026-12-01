@@ -183,9 +183,9 @@ fn audio_options_change_without_reloading_paused_playback() {
     });
     let properties = [
         ("replaygain", serde_json::json!("album")),
-        ("replaygain-preamp", serde_json::json!(-2.5)),
+        ("replaygain-preamp", serde_json::json!(-25.5)),
         ("replaygain-clip", serde_json::json!(true)),
-        ("replaygain-fallback", serde_json::json!(-4.0)),
+        ("replaygain-fallback", serde_json::json!(-40.0)),
     ];
     for (name, _) in &properties {
         harness
@@ -199,9 +199,9 @@ fn audio_options_change_without_reloading_paused_playback() {
             LiveOption::Passthrough(vec![SpdifCodec::Dts, SpdifCodec::Ac3]),
             LiveOption::ReplayGain(ReplayGainOptions {
                 mode: ReplayGain::Album,
-                preamp: -2.5,
+                preamp: -25.5,
                 clip: true,
-                fallback: -4.0,
+                fallback: -40.0,
             }),
             LiveOption::Gapless(Gapless::Strong),
         ]))

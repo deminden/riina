@@ -11368,3 +11368,49 @@ Full-desktop captures showed the grouped controls and their search outlines.
 The Windows source gate, locked workspace build, standalone pixel tests and
 all 100 pinned libmpv tests passed. Apple Silicon cross-target Clippy passed.
 Matched typography, glyphs and native macOS runtime remain open.
+
+### Audio hardware disclosure and ReplayGain limits (2026-12-01)
+
+REF-12a shows decoding and output in separate cards, a wide preferred-device
+selector and a collapsed S/PDIF summary. The Audio page now uses that
+structure. The receiver warning and description stay visible when the
+disclosure is closed. Search indexes both descriptions and opens the
+disclosure for individual codecs. The later section headings move with the
+Hardware card, and collapsing the disclosure preserves the codec settings.
+
+The pinned IINA and libmpv ranges are −150 to 150 dB for ReplayGain preamp
+and −200 to 60 dB for fallback. Riina previously accepted a smaller range.
+The portable validator now accepts the source limits for stored values and
+live changes. The Audio form disables the preamp and clipping controls
+while ReplayGain is off and leaves fallback available.
+
+The compact Settings regression checks the driver and device bounds,
+opens the disclosure through search, edits a codec and preserves that
+edit across collapse. It also checks the Volume scroll target and
+ReplayGain clipping availability. Two 750 × 670 software snapshots cover
+the collapsed and expanded hardware layouts.
+
+The locked Linux x64 build ran in isolated X11 and native Wayland sessions.
+Both confirmed the separate driver and device control bounds at 600 × 480.
+Searching for “receiver supports” revealed the closed summary. Searching
+for “dts hd” opened the group and outlined the switch. Libmpv reported
+DTS-HD after it was selected, retained it across collapse and reopen, and
+cleared it after the switch was restored. The paused players exited normally.
+
+- Linux application SHA-256 `f69507043768ceebc06b1a3f4c1b8be600f47a828b4516be7cd1f018ed846736`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+A private Windows desktop at 300% scale confirmed the separate bounds,
+the closed summary and the codec search reveal. Selecting DTS-HD, collapsing,
+and reopening kept it selected. The control was restored and the player
+exited normally.
+
+- Windows application SHA-256 `69f10cea8e0afcf57d034dfe06cf02ec5e2f07b87a990f9ce29b1faa946b6dc9`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The Windows source gate, locked build, standalone pixel tests and all 100
+pinned libmpv tests passed. The native audio regression applies −25.5 dB
+preamp and −40 dB fallback while retaining the same paused media, position
+and volume. Apple Silicon cross-target Clippy passed. Native macOS runtime,
+the driver chooser's visual comparison, and passthrough with a physical
+receiver remain open.

@@ -14,6 +14,7 @@ CONTROLS_SOURCE = (ROOT / "crates/ui/ui/preferences-controls.slint").read_text(e
 UTILITIES_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-utilities.slint").read_text(encoding="utf-8"))
 THEME_SOURCE = (ROOT / "crates/ui/ui/theme.slint").read_text(encoding="utf-8")
 AUDIO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-audio.slint").read_text(encoding="utf-8"))
+AUDIO_HARDWARE_SOURCE = (ROOT / "crates/ui/ui/audio-hardware-settings.slint").read_text(encoding="utf-8")
 ADVANCED_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-advanced.slint").read_text(encoding="utf-8"))
 VIDEO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-video.slint").read_text(encoding="utf-8"))
 GENERAL_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-general.slint").read_text(encoding="utf-8"))
@@ -407,6 +408,14 @@ def main():
         and "height: root.audio-content-height;" in audio_body
         and "root.height + audio-other-title-y - 16px" in SOURCE
     ), "Jumping to Other must retain a full viewport of Audio background"
+    assert (
+        "audio-volume-title-y: AudioHardwareLayout.top + AudioHardwareLayout.height" in SOURCE
+        and "height: AudioHardwareLayout.height" in AUDIO_HARDWARE_SOURCE
+        and re.search(
+            r"outputs-height:[^;]*AudioSettingsState\.audio-spdif-expanded",
+            AUDIO_HARDWARE_SOURCE,
+        )
+    ), "Expanding passthrough must move the Audio section headings and their reveal targets"
     assert "if root.selected-pane == 8 : AdvancedPreferencesPage" in SOURCE
     assert "Allow volume boost" not in ADVANCED_SOURCE, (
         "The volume control must not be hidden under Advanced"

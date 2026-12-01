@@ -710,12 +710,32 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
         let window = PreferencesWindow::new()?;
         window.set_disable_animations(true);
         window.set_selected_pane(index as i32);
+        if name == "audio" {
+            let audio = window.global::<riina_ui::AudioSettingsState>();
+            audio.set_audio_driver_options(slint::ModelRc::new(slint::VecModel::from(vec![
+                "System Default".into(),
+                "WASAPI".into(),
+            ])));
+            audio.set_audio_device_options(slint::ModelRc::new(slint::VecModel::from(vec![
+                "[Autoselect device] auto".into(),
+            ])));
+        }
         window.show()?;
         baselines.verify(
             &format!("settings-{name}"),
             window.window(),
             PhysicalSize::new(750, 670),
         )?;
+        if name == "audio" {
+            window
+                .global::<riina_ui::AudioSettingsState>()
+                .set_audio_spdif_expanded(true);
+            baselines.verify(
+                "settings-audio-passthrough",
+                window.window(),
+                PhysicalSize::new(750, 670),
+            )?;
+        }
         if name == "subtitles" {
             window
                 .global::<riina_ui::SubtitleSettingsState>()
