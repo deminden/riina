@@ -94,6 +94,9 @@ Implementation does not imply every state or platform is verified.
   Speed, each step starts from the preceding native rate. The gesture rounds
   each step to three decimal places and limits it to 0.05–4×, including when
   a custom speed outside that range was active.
+- **Control settings:** A successful save updates the other open players using
+  that profile. The edit carries only the changed pointer or scroll fields.
+  The seek type and the three sensitivity settings stay in the same card.
 - **Touchpad seeking:** a seek gesture over the video or timeline temporarily
   pauses seekable media that was playing. A zero-motion start can wait for
   the first movement to determine the axis. Ending, cancelling, or moving

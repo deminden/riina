@@ -11756,3 +11756,14 @@ remain separate acceptance work.
 - [Seek controls at 600 × 480](../tests/visual/headless/windows/settings-control-seek.png)
 - Windows application SHA-256 `ede7c7f25487d8cc3ad6a57f4828b16aa7e0f0f88358410e115bb04deb823c6a`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Saved Control changes in open players (2026-12-01)
+
+IINA reads the shared pointer and scroll preferences when processing
+input. A saved Riina edit now updates the live controls and the Settings
+form of each player using that profile. Each edit carries the fields
+that changed. The profile path selects the receiving players.
+
+Strict Apple Silicon cross-target Clippy passed for the app and its test
+targets. This covers the application-owned Settings commit path. Native
+macOS input and multi-player interaction still need a desktop check.
