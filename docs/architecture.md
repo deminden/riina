@@ -193,6 +193,13 @@ separately from temporary volume restoration. The profile keeps the newest
 acknowledgement and saves it after a short idle interval or when a player
 closes. Individual window saves leave this field under profile ownership.
 
+The profile distributes changed connection fields after a successful save.
+Open forms keep unrelated drafts. Engines receive only user-agent and RTSP
+transport changes. A busy engine retries the latest queued value for each
+setting. An empty user agent is saved for future engines and leaves the
+running engine's effective value in place, as in the pinned IINA observer.
+The proxy stays in the startup configuration.
+
 Screenshot completions retain their playback generation and sequence across
 the UI handoff. Background decoding shares one result between the preview
 and native clipboard. PNG, JPEG and WebP use the Rust image decoder. JPEG XL

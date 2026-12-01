@@ -35,17 +35,28 @@ fn cancelled_stream_before_native_load_retires_the_empty_player() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies HTTP media playback from a local server"]
 fn http_url_opens_and_plays_a_local_media_fixture() {
+    use riina_core::network_preferences::{LiveConnection, RtspTransport};
+    use riina_mpv::MpvPropertyFormat;
+
     let target = "/S%C3%A9ance%20%E7%89%87%20%7B50%25%7D.avi?sig=A%2fb+Z";
+    let user_agent = "Riina loopback fixture";
     let root = fixture_root();
     let fixture = std::fs::read(root.join("tests/fixtures/moving-square.avi")).unwrap();
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
     let (stop, stopping) = mpsc::channel();
+    let request = ExpectedRequest { target, user_agent };
     let server =
-        std::thread::spawn(move || serve_http_fixture(listener, fixture, stopping, Some(target)));
+        std::thread::spawn(move || serve_http_fixture(listener, fixture, stopping, Some(request)));
 
     let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    harness
+        .send(Command::NetworkConnection(LiveConnection {
+            user_agent: Some(user_agent.into()),
+            rtsp_transport: Some(RtspTransport::Udp),
+        }))
+        .unwrap();
     let input = format!("{address}/Séance 片 {{50%}}.avi?sig=A%2fb+Z");
     let url = riina_core::stream_address::stream_address(&input).unwrap();
     harness.send(Command::Load(url.url.into_owned())).unwrap();
@@ -71,6 +82,24 @@ fn http_url_opens_and_plays_a_local_media_fixture() {
             .iter()
             .any(|track| track.kind == TrackKind::Audio && track.selected)
     );
+    harness
+        .send(Command::NetworkConnection(LiveConnection {
+            user_agent: Some(String::new()),
+            ..LiveConnection::default()
+        }))
+        .unwrap();
+    for (property, expected) in [("user-agent", user_agent), ("rtsp-transport", "udp")] {
+        let value = harness
+            .player
+            .command_sender()
+            .read_mpv_property(
+                property,
+                MpvPropertyFormat::Text,
+                Instant::now() + Duration::from_secs(2),
+            )
+            .unwrap();
+        assert_eq!(value.as_str(), Some(expected));
+    }
     drop(harness);
     stop.send(()).unwrap();
     server.join().unwrap().unwrap();
@@ -216,6 +245,12 @@ fn stream_open_tracks_authentication_failure_and_cancellation() {
     server.join().unwrap().unwrap();
 }
 
+#[derive(Clone, Copy)]
+struct ExpectedRequest {
+    target: &'static str,
+    user_agent: &'static str,
+}
+
 #[expect(
     clippy::expect_used,
     reason = "Failed fixture responses must be visible to the native test"
@@ -224,7 +259,7 @@ fn serve_http_fixture(
     listener: TcpListener,
     fixture: Vec<u8>,
     stopping: mpsc::Receiver<()>,
-    expected_target: Option<&'static str>,
+    expected: Option<ExpectedRequest>,
 ) -> std::io::Result<()> {
     let deadline = Instant::now() + Duration::from_secs(12);
     let fixture = std::sync::Arc::new(fixture);
@@ -243,7 +278,7 @@ fn serve_http_fixture(
                 // is still buffered. A blocked writer must not block acceptance.
                 let fixture = fixture.clone();
                 connections.push(std::thread::spawn(move || {
-                    write_http_fixture(stream, &fixture, expected_target)
+                    write_http_fixture(stream, &fixture, expected)
                 }));
             }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
@@ -279,7 +314,7 @@ fn serve_http_fixture(
 fn write_http_fixture(
     stream: TcpStream,
     fixture: &[u8],
-    expected_target: Option<&str>,
+    expected: Option<ExpectedRequest>,
 ) -> std::io::Result<()> {
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
@@ -291,8 +326,8 @@ fn write_http_fixture(
         .nth(1)
         .unwrap_or_default()
         .to_owned();
-    if let Some(expected) = expected_target
-        && path != expected
+    if let Some(expected) = expected
+        && path != expected.target
     {
         request.get_mut().write_all(
             b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
@@ -303,6 +338,7 @@ fn write_http_fixture(
     }
     let mut range = None;
     let mut authorized = false;
+    let mut user_agent_matches = expected.is_none();
     loop {
         line.clear();
         if request.read_line(&mut line)? == 0 || line == "\r\n" {
@@ -314,6 +350,12 @@ fn write_http_fixture(
             authorized = value.trim() == "Basic c3RyZWFtOnNlY3JldA==";
         }
         if let Some((name, value)) = line.split_once(':')
+            && name.eq_ignore_ascii_case("user-agent")
+            && let Some(expected) = expected
+        {
+            user_agent_matches = value.trim() == expected.user_agent;
+        }
+        if let Some((name, value)) = line.split_once(':')
             && name.eq_ignore_ascii_case("range")
             && let Some(value) = value.trim().strip_prefix("bytes=")
             && let Some((start, end)) = value.split_once('-')
@@ -322,6 +364,11 @@ fn write_http_fixture(
             let end = end.parse::<usize>().unwrap_or(fixture.len() - 1);
             range = Some((start, end.min(fixture.len() - 1)));
         }
+    }
+    if !user_agent_matches {
+        return Err(std::io::Error::other(
+            "Unexpected User-Agent on the HTTP fixture request",
+        ));
     }
     if path == "/auth.avi" && !authorized {
         return request.get_mut().write_all(

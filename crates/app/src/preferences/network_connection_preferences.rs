@@ -4,7 +4,58 @@ use slint::ComponentHandle;
 use super::model::{PreferenceSection, SectionError};
 use crate::PreferencesWindow;
 use riina_core::Preferences;
-use riina_core::network_preferences::{Connection, RtspTransport};
+use riina_core::network_preferences::{Connection, LiveConnection, RtspTransport};
+
+pub(crate) struct ConnectionEdit {
+    user_agent: Option<String>,
+    http_proxy: Option<String>,
+    rtsp_transport: Option<RtspTransport>,
+}
+
+impl ConnectionEdit {
+    pub(crate) fn between(previous: &Connection, current: &Connection) -> Option<Self> {
+        (previous != current).then(|| Self {
+            user_agent: (previous.user_agent != current.user_agent)
+                .then(|| current.user_agent.clone()),
+            http_proxy: (previous.http_proxy != current.http_proxy)
+                .then(|| current.http_proxy.clone()),
+            rtsp_transport: (previous.rtsp_transport != current.rtsp_transport)
+                .then_some(current.rtsp_transport),
+        })
+    }
+
+    pub(crate) fn adopt(&self, saved: &mut Connection) {
+        if let Some(agent) = &self.user_agent {
+            saved.user_agent.clone_from(agent);
+        }
+        if let Some(proxy) = &self.http_proxy {
+            saved.http_proxy.clone_from(proxy);
+        }
+        if let Some(transport) = self.rtsp_transport {
+            saved.rtsp_transport = transport;
+        }
+    }
+
+    pub(crate) fn update_form(&self, window: &PreferencesWindow) {
+        let form = window.global::<crate::NetworkSettingsState>();
+        if let Some(agent) = &self.user_agent {
+            form.set_network_user_agent(agent.as_str().into());
+        }
+        if let Some(proxy) = &self.http_proxy {
+            form.set_network_http_proxy(proxy.as_str().into());
+        }
+        if let Some(transport) = self.rtsp_transport {
+            form.set_network_rtsp_transport_index(transport_index(transport));
+        }
+    }
+
+    pub(crate) fn live(&self) -> LiveConnection {
+        LiveConnection {
+            user_agent: self.user_agent.clone().filter(|value| !value.is_empty()),
+            rtsp_transport: self.rtsp_transport,
+        }
+    }
+}
 
 impl PreferenceSection for Connection {
     fn get(all: &Preferences) -> Self {
@@ -34,13 +85,9 @@ pub(crate) fn transport_index(transport: RtspTransport) -> i32 {
 }
 
 pub(crate) fn transport(index: i32) -> Option<RtspTransport> {
-    match index {
-        0 => Some(RtspTransport::Lavf),
-        1 => Some(RtspTransport::Tcp),
-        2 => Some(RtspTransport::Udp),
-        3 => Some(RtspTransport::Http),
-        _ => None,
-    }
+    RtspTransport::ALL
+        .get(usize::try_from(index).ok()?)
+        .copied()
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Connection, String> {
@@ -60,12 +107,6 @@ pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &Co
     form.set_network_user_agent(preferences.user_agent.clone().into());
     form.set_network_http_proxy(preferences.http_proxy.clone().into());
     form.set_network_rtsp_transport_index(transport_index(preferences.rtsp_transport));
-    form.set_network_rtsp_transport_options(slint::ModelRc::new(slint::VecModel::from(
-        vec!["lavf", "tcp", "udp", "http"]
-            .into_iter()
-            .map(Into::into)
-            .collect::<Vec<slint::SharedString>>(),
-    )));
 }
 
 #[cfg(test)]

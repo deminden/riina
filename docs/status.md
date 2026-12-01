@@ -332,6 +332,11 @@ Implementation does not imply every state or platform is verified.
 - **Linux desktop opens:** Utilities can register Riina for the selected media
   types. The launcher forwards a file manager's selection to the running
   application. A cold launch uses the same grouping and window preferences.
+- **Network connection settings:** The User agent and HTTP proxy fields use
+  full-width rows. Saved user-agent and RTSP transport edits reach open
+  players using the same profile. Clearing the user agent leaves its
+  effective value in the current engine and restores the default in a new
+  engine. The HTTP proxy is read at engine startup.
 - **Stream feedback:** the player shows when it is opening a stream, buffering
   or seeking. Network Settings controls the buffering and seeking indicators
   independently. The card shows cache fill during a native cache pause and

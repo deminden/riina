@@ -8,6 +8,8 @@ struct Transaction {
     window: PreferencesWindow,
     profile: TestPath,
     committed_audio: std::rc::Rc<std::cell::RefCell<Vec<LiveOption>>>,
+    committed_connection:
+        std::rc::Rc<std::cell::RefCell<Vec<riina_core::network_preferences::LiveConnection>>>,
 }
 
 impl Transaction {
@@ -34,6 +36,8 @@ impl Transaction {
         refresh(&window, &player.app);
         let committed_audio = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
         let published = committed_audio.clone();
+        let committed_connection = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        let published_connection = committed_connection.clone();
         connect_with_credentials(
             &player.app,
             &window,
@@ -44,6 +48,9 @@ impl Transaction {
                 let mut audio = edit.audio.to_vec();
                 audio.extend(edit.audio_output);
                 published.replace(audio);
+                if let Some(connection) = edit.connection {
+                    published_connection.borrow_mut().push(connection.live());
+                }
             },
         );
         Self {
@@ -51,6 +58,7 @@ impl Transaction {
             window,
             profile,
             committed_audio,
+            committed_connection,
         }
     }
 
@@ -76,6 +84,42 @@ impl Transaction {
         assert_eq!(queued.len(), 64);
         queued
     }
+}
+
+#[test]
+fn connection_edit_is_published_after_save_and_restored_after_a_failed_write() {
+    use riina_core::network_preferences::{LiveConnection, RtspTransport};
+    let transaction = Transaction::new();
+    let form = transaction.window.global::<crate::NetworkSettingsState>();
+    form.set_network_user_agent("Riina local fixture".into());
+    form.set_network_rtsp_transport_index(2);
+    assert!(transaction.apply().is_empty());
+    let committed = transaction.profile.read().network;
+    assert_eq!(committed.user_agent, "Riina local fixture");
+    assert_eq!(committed.rtsp_transport, RtspTransport::Udp);
+    assert_eq!(
+        transaction.committed_connection.borrow().as_slice(),
+        &[LiveConnection {
+            user_agent: Some(committed.user_agent.clone()),
+            rtsp_transport: Some(RtspTransport::Udp),
+        }]
+    );
+    assert!(
+        !transaction
+            .player
+            .app
+            .get_status()
+            .contains("restarting Riina")
+    );
+
+    std::fs::remove_file(&transaction.profile.file).unwrap();
+    std::fs::create_dir(&transaction.profile.file).unwrap();
+    form.set_network_rtsp_transport_index(3);
+    form.set_network_user_agent("Uncommitted".into());
+    assert!(transaction.apply().is_empty());
+    assert_eq!(transaction.committed_connection.borrow().len(), 1);
+    assert_eq!(form.get_network_user_agent(), "Riina local fixture");
+    assert_eq!(form.get_network_rtsp_transport_index(), 2);
 }
 
 #[test]

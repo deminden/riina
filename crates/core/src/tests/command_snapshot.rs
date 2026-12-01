@@ -121,6 +121,10 @@ command_samples! {
     SubtitlePreferredLanguages["eng,fra".into()];
     SubtitleEncoding["SHIFT-JIS".into()];
     NetworkCache[network_preferences::Cache::default()];
+    NetworkConnection[network_preferences::LiveConnection {
+        user_agent: Some("Riina fixture agent".into()),
+        rtsp_transport: Some(network_preferences::RtspTransport::Udp),
+    }];
     NetworkOnlineVideos[network_preferences::OnlineVideos::default()];
     VideoEqualizer { option: video_controls::Equalizer::Brightness, value: 12 };
     PlaylistNext;

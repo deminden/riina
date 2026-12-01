@@ -747,6 +747,14 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
                 PhysicalSize::new(600, 480),
             )?;
         }
+        if name == "network" {
+            window.invoke_reveal_network_section(1);
+            baselines.verify(
+                "settings-network-connection",
+                window.window(),
+                PhysicalSize::new(600, 480),
+            )?;
+        }
         if name == "audio" {
             let audio = window.global::<riina_ui::AudioSettingsState>();
             audio.set_audio_spdif_expanded(true);

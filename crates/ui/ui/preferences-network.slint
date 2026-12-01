@@ -2,7 +2,7 @@ import { SettingsHelpText } from "settings-help-text.slint";
 import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { PreferenceSwitch, PreferenceNumericInput } from "preferences-controls.slint";
-import { ComboBox } from "std-widgets.slint";
+import { NetworkConnectionSettings } from "network-connection-settings.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 
 export global NetworkSettingsState {
@@ -16,7 +16,7 @@ export global NetworkSettingsState {
     in-out property <string> network-user-agent: "";
     in-out property <string> network-http-proxy: "";
     in-out property <int> network-rtsp-transport-index: 1;
-    in property <[string]> network-rtsp-transport-options: ["lavf", "tcp", "udp", "http"];
+    in property <[string]> network-rtsp-transport-options: ["lavf", "TCP", "UDP", "HTTP"];
     in-out property <bool> network-ytdl-enabled: true;
     in-out property <bool> network-ytdl-ui-enabled: true;
     in property <bool> network-ytdl-plugin-active: false;
@@ -138,49 +138,14 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
         }
     }
     Text { x: 28px; y: root.network-connection-y; text: @tr("Network"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-    Rectangle {
-        x: 20px; y: root.network-connection-y + 26px; width: parent.width - 40px; height: 205px;
-        border-radius: 12px; border-width: 1px; border-color: Theme.settings-network-card-border; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
-        agent-label := Text { x: 12px; y: 44px; width: 94px; height: 24px; text: @tr("User agent");
-            font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        Rectangle { x: 108px; y: 44px; width: parent.width - 122px; height: 24px;
-            border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
-            TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-                accessible-label: @tr("User agent");
-                text <=> NetworkSettingsState.network-user-agent; font-size: 11px; color: Theme.settings-page-heading;
-                accepted => { root.settings-changed(); }
-            }
-        }
-        SettingsSearchAnchor { x: agent-label.x; y: agent-label.y; width: parent.width - self.x - 12px;
-            height: agent-label.height; target: agent-label.text; }
-        proxy-label := Text { x: 12px; y: 82px; width: 94px; height: 24px; text: @tr("HTTP proxy");
-            font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        Rectangle { x: 108px; y: 82px; width: parent.width - 122px; height: 24px;
-            border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
-            TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-                accessible-label: @tr("HTTP proxy");
-                text <=> NetworkSettingsState.network-http-proxy; font-size: 11px; color: Theme.settings-page-heading;
-                accepted => { root.settings-changed(); }
-            }
-        }
-        SettingsSearchAnchor { x: proxy-label.x; y: proxy-label.y; width: parent.width - self.x - 12px;
-            height: proxy-label.height; target: proxy-label.text; }
-        Text { x: 108px; y: 108px; width: parent.width - 122px; height: 30px;
-            text: SettingsHelpText.proxy-url;
-            font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-        transport-label := Text { x: 12px; y: 146px; width: 94px; height: 24px; text: @tr("RTSP transport");
-            font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        ComboBox { x: 108px; y: 146px; width: parent.width - 122px; height: 25px;
-            accessible-label: @tr("RTSP transport");
-            model: NetworkSettingsState.network-rtsp-transport-options;
-            current-index <=> NetworkSettingsState.network-rtsp-transport-index;
-            selected => { root.settings-changed(); }
-        }
-        SettingsSearchAnchor { x: transport-label.x; y: transport-label.y; width: parent.width - self.x - 12px;
-            height: transport-label.height; target: transport-label.text; }
-        Text { x: 108px; y: 175px; width: parent.width - 122px; height: 27px;
-            text: @tr("Changes take effect after restarting riina.");
-            font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
+    NetworkConnectionSettings {
+        x: 20px; y: root.network-connection-y + 26px; width: parent.width - 40px;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        user-agent <=> NetworkSettingsState.network-user-agent;
+        http-proxy <=> NetworkSettingsState.network-http-proxy;
+        rtsp-index <=> NetworkSettingsState.network-rtsp-transport-index;
+        rtsp-options: NetworkSettingsState.network-rtsp-transport-options;
+        settings-changed => { root.settings-changed(); }
     }
     Text { x: 28px; y: root.network-online-y; text: @tr("Online Videos (yt-dlp)"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: root.network-online-y + 26px; width: parent.width - 40px; height: 90px;

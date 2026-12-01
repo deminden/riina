@@ -185,12 +185,7 @@ impl Default for Connection {
 
 impl Connection {
     pub fn validate(&self) -> Result<(), PreferenceError> {
-        if self.user_agent.contains('\0') {
-            return Err(PreferenceError::new(
-                "network",
-                "User agent cannot contain a NUL character",
-            ));
-        }
+        validate_user_agent(&self.user_agent)?;
         if self.http_proxy.contains('\0') {
             return Err(PreferenceError::new(
                 "network",
@@ -215,6 +210,42 @@ impl Connection {
             self.rtsp_transport.native_value().into(),
         ));
         Ok(options)
+    }
+}
+
+fn validate_user_agent(value: &str) -> Result<(), PreferenceError> {
+    if value.contains('\0') {
+        return Err(PreferenceError::new(
+            "network",
+            "User agent cannot contain a NUL character",
+        ));
+    }
+    Ok(())
+}
+
+/// Network values libmpv can apply to an open engine.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LiveConnection {
+    pub user_agent: Option<String>,
+    pub rtsp_transport: Option<RtspTransport>,
+}
+
+impl LiveConnection {
+    pub fn commands(&self) -> Result<Vec<Vec<String>>, PreferenceError> {
+        let mut commands = Vec::with_capacity(2);
+        // IINA leaves an open engine's current agent in place when the field is cleared.
+        if let Some(agent) = self.user_agent.as_deref().filter(|value| !value.is_empty()) {
+            validate_user_agent(agent)?;
+            commands.push(vec!["set".into(), "user-agent".into(), agent.into()]);
+        }
+        if let Some(transport) = self.rtsp_transport {
+            commands.push(vec![
+                "set".into(),
+                "rtsp-transport".into(),
+                transport.native_value().into(),
+            ]);
+        }
+        Ok(commands)
     }
 }
 

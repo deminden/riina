@@ -1911,8 +1911,11 @@ msgstr "Введите URL прокси, например http://proxy.example:8
 msgid "RTSP transport"
 msgstr "Режим RTSP"
 
-msgid "Changes take effect after restarting riina."
-msgstr "Изменения вступят в силу после перезапуска riina."
+msgid "Restart Riina to apply HTTP proxy changes."
+msgstr "Перезапустите Riina, чтобы применить изменения HTTP-прокси."
+
+msgid "Transport RTSP stream through"
+msgstr "Транспорт для потока RTSP"
 
 msgid "The Online Media plugin is enabled"
 msgstr "Дополнение «Онлайн-медиа» включено"

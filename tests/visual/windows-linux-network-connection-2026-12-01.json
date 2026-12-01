@@ -1,0 +1,77 @@
+{
+  "date": "2026-12-01",
+  "source_base_revision": "fe70e869c96bfa4449399cad682ceea8494db168",
+  "source_files_sha256": {
+    "crates/app/src/platform/application_settings/native.rs": "2fd54b40759c187bb96298524aebaae1cb83e6253c808552101c007d921689aa",
+    "crates/app/src/platform/application_settings/native/tests.rs": "dfa4774e955b961d9fcd9af6f2f387c73e6d2f8483927d9bb8f5424f27e5f3ad",
+    "crates/app/src/player/player_ui/application_tools.rs": "3a82c736921bcc00af1bed1c649fc515911984317dc339c462d0e6160959220d",
+    "crates/app/src/player/player_ui/profile_playback.rs": "ec6dc551be3f4f5adf56dc4620b3e931a08e93e7eb36f24822c06d9352e728e6",
+    "crates/app/src/player/player_ui/profile_playback/connection.rs": "5d1ab89aae57533343f1c34c54733d1cbb5fc954a9341e87ee3938e46b20f689",
+    "crates/app/src/preferences/network_connection_preferences.rs": "607942b6983f158cbc1bb97c0c05e980a476d51ce244fd6ea6c2510d404c7187",
+    "crates/app/src/preferences/preferences_window/changes.rs": "b266c0061d1fbaef53fd6d7b2fc50e7d801d1155b564561a0fbdb5448aa8fb98",
+    "crates/app/src/preferences/preferences_window/changes/playback_settings.rs": "4e506051bae38a051cc70e93e6d3ca88b6ac23de5a0e79f42dbe2fd7a617c62c",
+    "crates/app/src/preferences/preferences_window/changes/tests/transactions.rs": "95505d952c69bfb008ecd5a7e6706ddb8924a24eff7787de5627e63a57a6a1a7",
+    "crates/app/src/preferences/preferences_window/construction.rs": "bada606e322f6d3627b35aed023f599b8fac4f7b4090ecd20fa497041c84d81a",
+    "crates/core/src/command/arguments.rs": "2aaa7d9f3bfd6e1278768ba5331efeacd339bae06b2ea5501cf617c58c3819b6",
+    "crates/core/src/command/mod.rs": "7af01b9c82de2d410fa103350d60763c29bff654ec3ec230b351d0905b6e41f3",
+    "crates/core/src/command/plan.rs": "dce17b2b931cf9eff690e323d4ac79413ca942aec45b2fd539327a217682c373",
+    "crates/core/src/network_preferences.rs": "981d7d9246bf5ea2e8f902595f398ac37517483aa421999df8d537d0ecb8d94a",
+    "crates/core/src/tests/command_snapshot.rs": "477be7bd82969a99f7025f39ed9216d752f9ec39022cd3d5847abeb66ee7e587",
+    "crates/core/src/tests/fixtures/command-plans.jsonl": "d6caaf30dde26394d4becdcd10308602b65cd308c70e62082cc386b5b1c81449",
+    "crates/mpv/tests/native/network.rs": "9c58e897965b570f9afbefe6992b70149dc0887d4dc6cf0abe9abeb1b406b7fa",
+    "crates/ui/tests/headless_visual.rs": "88a345648fffe17328dc1af3fd510ae32ccda0634cc13cb91e2a69526e5bde52",
+    "crates/ui/translations/ar/LC_MESSAGES/riina-ui.po": "e384ef712dab6cac9c3d530a94296f908eb056169911e0124f6a996b2d3b14d0",
+    "crates/ui/translations/ru/LC_MESSAGES/riina-ui.po": "df78e86a757d1e2e8ec340ff73258c533ae51e25f964906232585c45da14b1b1",
+    "crates/ui/ui/network-connection-settings.slint": "602ca4eb691821e4d05842dd127bf52b2e2404794ccd8d0aa81ebc7b30778eb4",
+    "crates/ui/ui/preferences-network.slint": "e27f12e48d510004dba8163ddebdd94d1ed9e9ef29d98486da5b1d70820b6669",
+    "crates/ui/ui/preferences.slint": "39df8c56751bb3e9b1d7a687707d3bafab10390f52611d3a12045f765c6c7c79",
+    "crates/ui/ui/settings-help-text.slint": "05acd0831d9ff970a8887552585bba64a56a6bc2bf01220ceded614a45a5cf5c"
+  },
+  "reference": {
+    "iina_revision": "fbcff4df7183b335880396af0655f6bb89d46442",
+    "capture_ids": [
+      "REF-14b-preferences-network-connection"
+    ],
+    "reference_scale": "unrecorded"
+  },
+  "windows": {
+    "executable_sha256": "0b13752e207a5a239fb50167bfbfa4647eb590334b8111b0148a183284d75781",
+    "libmpv_sha256": "a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3",
+    "private_desktop_scale_percent": 300,
+    "checks": [
+      "full-width connection fields and independent saved values",
+      "proxy restart help search",
+      "local HTTP fixture checks the exact User-Agent on the request",
+      "idle-client RTSP fixture checks TCP and UDP SETUP offers",
+      "idle-client startup proxy routes a loopback media file",
+      "restarted application uses its saved loopback proxy"
+    ],
+    "shutdown": "normal"
+  },
+  "linux": {
+    "executable_sha256": "0ff99fb55cb84cf7b3de410a28c39d6db0f2c8893ee66f4e2cc858aedbe444be",
+    "libmpv_sha256": "84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb",
+    "sessions": [
+      "X11",
+      "native Wayland"
+    ],
+    "settings_logical_size": [
+      600,
+      480
+    ],
+    "checks": [
+      "live User-Agent and RTSP values",
+      "cleared User-Agent saved with current effective value retained",
+      "paused fixture unchanged"
+    ],
+    "shutdown": "normal in both sessions"
+  },
+  "software_frames_sha256": {
+    "tests/visual/headless/windows/settings-network-connection.png": "c6667e2e502c3878937dbb0b07c727efe14287f0b1db86b41f134672831b7714",
+    "tests/visual/headless/windows/settings-network.png": "08bcd3455926d071220e9c0de1e3402bfd1262978558de7c24324aa51651657a"
+  },
+  "limits": [
+    "Software layout and scoped desktop behavior only.",
+    "Authenticated proxy use, RTSP media delivery, native macOS and matched pixels remain open."
+  ]
+}

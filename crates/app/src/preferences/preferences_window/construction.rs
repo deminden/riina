@@ -68,6 +68,9 @@ pub(super) fn create(
             if let Some(output) = edit.audio_output {
                 profile.publish_audio_output(output);
             }
+            if let Some(connection) = edit.connection {
+                profile.publish_connection(&connection);
+            }
             if let Some(enabled) = edit.always_float_on_top {
                 profile.publish_always_float_on_top(enabled);
             }

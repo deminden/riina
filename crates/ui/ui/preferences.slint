@@ -6,6 +6,7 @@ import { PluginStoreDialog } from "preferences-plugin-store.slint";
 import { PluginInformation, PluginInformationAction, PluginInformationDialog } from "preferences-plugin-information.slint";
 export { PluginInformation, PluginInformationAction } from "preferences-plugin-information.slint";
 import { KeyBindingsPreferencesPage } from "preferences-key-binding-page.slint";
+import { NetworkConnectionLayout } from "network-connection-settings.slint";
 import { NetworkPreferencesPage } from "preferences-network.slint";
 export { NetworkSettingsState } from "preferences-network.slint";
 import { SubtitlesPreferencesPage } from "preferences-subtitles.slint";
@@ -183,7 +184,7 @@ export component PreferencesWindow inherits Window {
     in-out property <int> selected-network-section: 0;
     in-out property <length> network-scroll-position: 0px;
     private property <length> network-connection-y: 588px;
-    private property <length> network-online-y: network-connection-y + 259px;
+    private property <length> network-online-y: network-connection-y + 26px + NetworkConnectionLayout.height + 28px;
     private property <length> network-content-height: max(network-online-y + 390px, root.height + network-online-y - 16px);
     public function reveal-network-section(section: int) {
         root.reveal-network-setting(section, 0px);

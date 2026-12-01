@@ -1914,8 +1914,11 @@ msgstr "أدخل عنوان الوكيل، مثل http://proxy.example:8080."
 msgid "RTSP transport"
 msgstr "نقل RTSP"
 
-msgid "Changes take effect after restarting riina."
-msgstr "تسري التغييرات بعد إعادة تشغيل riina."
+msgid "Restart Riina to apply HTTP proxy changes."
+msgstr "أعد تشغيل Riina لتطبيق تغييرات وكيل HTTP."
+
+msgid "Transport RTSP stream through"
+msgstr "بروتوكول نقل بث RTSP"
 
 msgid "The Online Media plugin is enabled"
 msgstr "إضافة الوسائط عبر الإنترنت مفعّلة"

@@ -1,6 +1,9 @@
 use super::*;
 use riina_core::{
-    ActionAfterLaunch, ThemeMaterial, screenshot::Format, subtitle_controls::AssOverrideLevel,
+    ActionAfterLaunch, ThemeMaterial,
+    network_preferences::{LiveConnection, RtspTransport},
+    screenshot::Format,
+    subtitle_controls::AssOverrideLevel,
 };
 use riina_ui::{GeneralSettingsState, KeyBindingSettingsState, NetworkSettingsState};
 use std::cell::Cell;
@@ -57,6 +60,13 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
                 );
                 assert_eq!(changes.subtitle_font.as_deref(), Some("Serif"));
                 assert_eq!(
+                    changes.connection.unwrap().live(),
+                    LiveConnection {
+                        user_agent: Some("Application Settings test".into()),
+                        rtsp_transport: Some(RtspTransport::Udp),
+                    }
+                );
+                assert_eq!(
                     changes.key_bindings.unwrap().current_profile,
                     "Movist Default"
                 );
@@ -77,6 +87,7 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
         latest.record_recent_files = false;
         latest.advanced.logging_enabled = true;
         latest.screenshot.destinations.copy_to_clipboard = true;
+        latest.network.http_proxy = "http://127.0.0.1:8123".into();
         Ok(())
     })
     .unwrap();
@@ -88,6 +99,9 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     let audio = window.global::<riina_ui::AudioSettingsState>();
     audio.set_audio_replay_gain_index(2);
     audio.set_audio_gapless_index(2);
+    let network = window.global::<NetworkSettingsState>();
+    network.set_network_user_agent("Application Settings test".into());
+    network.set_network_rtsp_transport_index(2);
     window.set_appearance_index(ThemeMaterial::Dark.index());
     let subtitles = window.global::<crate::SubtitleSettingsState>();
     subtitles.set_subtitle_font("Serif".into());
@@ -108,6 +122,9 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     assert_eq!(saved.video_threads, 8);
     assert_eq!(saved.audio.replay_gain_options().mode, gain);
     assert_eq!(saved.audio.gapless, Gapless::Strong);
+    assert_eq!(saved.network.user_agent, "Application Settings test");
+    assert_eq!(saved.network.rtsp_transport, RtspTransport::Udp);
+    assert_eq!(saved.network.http_proxy, "http://127.0.0.1:8123");
     assert!(!saved.screenshot.show_preview);
     assert!(saved.screenshot.destinations.copy_to_clipboard);
     assert_eq!(saved.screenshot.encoding, original.screenshot.encoding);

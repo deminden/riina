@@ -128,6 +128,7 @@ impl Command {
                 | Self::VideoViewport(_)
                 | Self::AudioEqualizer(_)
                 | Self::SetAudioOptions(_)
+                | Self::NetworkConnection(_)
                 | Self::VideoReflection { .. }
                 | Self::EnterCrop(_)
                 | Self::ExitCrop { .. }

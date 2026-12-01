@@ -11517,3 +11517,64 @@ The [source and visual evidence record](../tests/visual/windows-linux-video-sett
 links these checks to REF-11a through REF-11d. Exact typography, the pinned
 header and nested help states, native macOS interaction, and physical HDR
 luminance remain open.
+
+### Network connection settings and live edits (2026-12-01)
+
+REF-14b shows the user agent and proxy in separate, full-width rows and the
+RTSP selector at the right. The restart notice belongs to the proxy field.
+Search uses the same canonical anchors in translated layouts.
+
+Pinned IINA observes changes to the user agent and RTSP transport for open
+engines. Riina publishes those changes after saving the profile. A blank
+user agent leaves the running engine's effective value in place. A new
+engine reads the blank preference and uses its default. Proxy changes are
+saved for engine startup.
+
+The Windows workspace library tests passed. The connection transaction
+regression verifies publication after saving and restores both fields after
+a failed write. The profile test checks delivery to the originating and
+peer engines, profile isolation, and retry after a full queue. A newer
+agent supersedes the earlier pending value while transport and unrelated
+form drafts are retained.
+
+A separate idle-client probe of the pinned Windows engine used a loopback
+RTSP fixture. The engine offered `RTP/AVP/TCP` and `RTP/AVP/UDP` in SETUP
+for their corresponding live settings. The fixture stopped before media
+delivery.
+
+A second isolated libmpv session used a startup HTTP proxy on loopback.
+The proxy received the absolute request URL and returned the five-second
+media fixture. This checks engine startup and proxy routing. The desktop
+probe checks saving the proxy preference separately.
+
+The Windows software frames cover the initial Network page and the
+connection section at 600 × 480. Strict Apple Silicon cross-target Clippy
+passed for the app and its test targets.
+
+The full Windows source gate and all 100 pinned libmpv tests passed. The
+local HTTP media test verifies the exact header sent after the live
+User-Agent command, confirms the UDP transport option, and confirms that
+clearing the agent leaves the running engine's header in place.
+
+The locked Windows workspace build passed. A private desktop at 300%
+scale confirmed the two full-width fields, saved and cleared the user
+agent, selected UDP, and saved the proxy. Its restart text led to the
+proxy field through search. After closing that player, a second private
+instance opened the local media through the proxy from the saved profile.
+Both instances exited normally.
+
+- Windows application SHA-256 `0b13752e207a5a239fb50167bfbfa4647eb590334b8111b0148a183284d75781`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build ran in isolated X11 and native Wayland sessions.
+At 600 × 480, both revealed the user-agent and transport controls through
+search and updated the open engine to the test agent and UDP. Clearing
+the field saved a blank user agent while libmpv retained its effective
+value. The same fixture stayed paused and both players exited normally.
+
+- Linux application SHA-256 `0ff99fb55cb84cf7b3de410a28c39d6db0f2c8893ee66f4e2cc858aedbe444be`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The [source and visual evidence record](../tests/visual/windows-linux-network-connection-2026-12-01.json)
+links these checks to REF-14b. Authenticated proxy use, RTSP media delivery,
+native macOS interaction, and matched visual details remain open.

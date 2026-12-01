@@ -55,6 +55,8 @@ export global SettingsHelpText {
         @tr("Number of seconds the cache should have buffered before starting playback again if buffering mode was entered. Increase this setting if playback quickly reenters buffering mode.");
     out property <string> proxy-url:
         @tr("Enter a proxy URL, such as http://proxy.example:8080.");
+    out property <string> proxy-restart:
+        @tr("Restart Riina to apply HTTP proxy changes.");
     out property <string> extractor-path:
         @tr("Search this folder at startup. Restart required.");
     out property <string> mpv-options:
@@ -112,6 +114,7 @@ export global SettingsHelpText {
         { page-index: 5, target: "Buffer before starting playback", description: root.buffer-initial },
         { page-index: 5, target: "Seconds to buffer before restarting", description: root.buffer-restart },
         { page-index: 5, target: "HTTP proxy", description: root.proxy-url },
+        { page-index: 5, target: "HTTP proxy", description: root.proxy-restart },
         { page-index: 5, target: "Custom youtube-dl path", description: root.extractor-path },
         { page-index: 8, target: "Additional mpv options", description: root.mpv-options },
         { page-index: 10, target: "Restore Suppressed Alerts", description: root.restore-alerts },

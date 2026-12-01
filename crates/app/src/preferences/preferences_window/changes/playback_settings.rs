@@ -32,6 +32,7 @@ pub(super) struct Draft {
     advanced: advanced_preferences::Settings,
     advanced_changed: bool,
     audio_restart_required: bool,
+    proxy_restart_required: bool,
     previous_online_videos: OnlineVideos,
     online_videos: OnlineVideos,
 }
@@ -58,11 +59,7 @@ impl Draft {
             window,
         )?;
         let cache = read_or_refresh(model.read_section::<Cache>(window), app, window)?;
-        let network = read_or_refresh(
-            Connection::read_window(window).map_err(SectionError::into_message),
-            app,
-            window,
-        )?;
+        let network = read_or_refresh(model.read_section::<Connection>(window), app, window)?;
         let audio = read_or_refresh(
             model.read_section::<audio_preferences::Settings>(window),
             app,
@@ -112,6 +109,7 @@ impl Draft {
         )?;
         let advanced_changed = advanced.needs_restart(&baseline.advanced);
         let audio_restart_required = audio.needs_restart(&baseline.audio);
+        let proxy_restart_required = network.http_proxy != baseline.network.http_proxy;
         let audio_edits = audio.live_changes(&saved.audio);
         let previous_online_videos = read_or_refresh(
             crate::network_ytdl_preferences::current_player(app),
@@ -140,6 +138,7 @@ impl Draft {
             advanced,
             advanced_changed,
             audio_restart_required,
+            proxy_restart_required,
             previous_online_videos,
             online_videos,
         })
@@ -158,6 +157,8 @@ impl Draft {
             Some("Advanced settings apply after restarting Riina")
         } else if self.audio_restart_required {
             Some("Audio engine preferences apply after restarting Riina")
+        } else if self.proxy_restart_required {
+            Some("The HTTP proxy applies after restarting Riina")
         } else if self.force_dedicated_gpu_changed {
             Some("The GPU preference applies after restarting Riina")
         } else {

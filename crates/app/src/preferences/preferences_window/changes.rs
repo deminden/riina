@@ -11,7 +11,10 @@ use super::{
 };
 use crate::{
     PlayerWindow, PreferencesWindow,
-    preferences::model::{PreferenceModel, PreferenceSection},
+    preferences::{
+        model::{PreferenceModel, PreferenceSection},
+        network_connection_preferences::ConnectionEdit,
+    },
 };
 #[cfg(test)]
 use riina_core::Command;
@@ -22,6 +25,7 @@ use slint::ComponentHandle;
 pub(super) struct CommittedEdit<'a> {
     pub(super) audio: &'a [LiveOption],
     pub(super) audio_output: Option<LiveOption>,
+    pub(super) connection: Option<ConnectionEdit>,
     pub(super) always_float_on_top: Option<bool>,
     pub(super) subtitle_font: Option<&'a str>,
     pub(super) subtitle_border_style: Option<BorderStyle>,
@@ -40,6 +44,7 @@ impl<'a> CommittedEdit<'a> {
         Self {
             audio,
             audio_output: current.audio.output_edit(&previous.audio),
+            connection: ConnectionEdit::between(&previous.network, &current.network),
             always_float_on_top: (previous.always_float_on_top != current.always_float_on_top)
                 .then_some(current.always_float_on_top),
             subtitle_font: (previous.subtitle_font != applied_font).then_some(applied_font),
@@ -214,6 +219,7 @@ fn connect_with_credentials(
             }
             Err(error) => {
                 general::install_open_policy(&window, &saved);
+                saved.network.write_window(&window);
                 window
                     .global::<crate::VideoSettingsState>()
                     .set_force_dedicated_gpu(saved.force_dedicated_gpu);

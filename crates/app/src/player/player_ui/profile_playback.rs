@@ -1,5 +1,6 @@
 //! Share live playback preferences among players using the same profile.
 mod audio;
+mod connection;
 
 use super::{PlayerContext, volume_preference::VolumePreference};
 use crate::{PlayerWindow, PreferencesWindow, key_binding_preferences, osc_preferences};
@@ -7,6 +8,7 @@ use riina_core::{
     Command, Playback, Preferences,
     audio_preferences::{Driver, LiveOption},
     key_bindings::Settings as KeyBindings,
+    network_preferences::LiveConnection,
     osc_preferences::{ControllerOptions, TimePrecision},
     subtitle_controls::{AutoLoadPreferences, BorderStyle},
     video_controls::HardwareDecoder,
@@ -34,6 +36,8 @@ struct PlayerPreferences {
     startup_audio_driver: Driver,
     pending_audio: RefCell<Vec<LiveOption>>,
     retry_audio: slint::Timer,
+    pending_connection: RefCell<LiveConnection>,
+    retry_connection: slint::Timer,
     retry_font: slint::Timer,
     retry_border_style: slint::Timer,
 }
@@ -247,6 +251,8 @@ impl ProfilePlayback {
             startup_audio_driver: context.preferences().snapshot().audio.driver,
             pending_audio: RefCell::default(),
             retry_audio: slint::Timer::default(),
+            pending_connection: RefCell::default(),
+            retry_connection: slint::Timer::default(),
             retry_font: slint::Timer::default(),
             retry_border_style: slint::Timer::default(),
         });
@@ -442,7 +448,7 @@ mod tests {
     use crate::preferences::model::PreferenceModel;
     use std::sync::{Arc, Mutex};
 
-    type TestPlayer = (
+    pub(super) type TestPlayer = (
         PlayerWindow,
         riina_mpv::RecordingEngine,
         PreferenceModel,
@@ -450,7 +456,7 @@ mod tests {
         PreferencesWindow,
     );
 
-    fn attach(
+    pub(super) fn attach(
         profiles: &Rc<ProfilePlayback>,
         path: &Path,
     ) -> Result<TestPlayer, slint::PlatformError> {

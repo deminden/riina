@@ -191,6 +191,7 @@ pub enum Command {
     SubtitleMarginY(f64),
     SubtitlePreferredLanguages(String),
     SubtitleEncoding(String),
+    NetworkConnection(network_preferences::LiveConnection),
     NetworkCache(network_preferences::Cache),
     NetworkOnlineVideos(network_preferences::OnlineVideos),
     VideoEqualizer {

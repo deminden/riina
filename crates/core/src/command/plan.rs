@@ -43,6 +43,9 @@ impl Command {
             Self::ControllerSpeed { speed, resume } => {
                 playback::controller_speed(state, *speed, *resume)?
             }
+            Self::NetworkConnection(settings) => {
+                settings.commands().map_err(CommandError::Preference)?
+            }
             Self::NetworkCache(preferences) => {
                 preferences.commands().map_err(CommandError::Preference)?
             }

@@ -47,6 +47,9 @@ impl ApplicationServices {
                 profile.publish_players(&profile_path, controller);
             }
             profile.adopt_application_audio(&profile_path, &changes.audio);
+            if let Some(connection) = changes.connection {
+                profile.publish_connection(&profile_path, &connection);
+            }
             if let Some(enabled) = changes.always_float_on_top {
                 profile.publish_always_float_on_top(&profile_path, enabled);
             }
