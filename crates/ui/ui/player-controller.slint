@@ -207,9 +207,10 @@ export component PlayerController inherits Rectangle {
                     width: 116px; height: root.layout.osc-row-height; spacing: 4px;
                     Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; height: root.layout.osc-row-height;
                         icon: PlaybackAudioState.muted ? @image-url("../../../assets/icons/muted.svg") : @image-url("../../../assets/icons/volume.svg");
-                        hint: "Mute"; activated => { PlayerMenuActions.toggle-mute(); } }
+                        hint: PlaybackAudioState.muted ? @tr("Unmute") : @tr("Mute");
+                        activated => { PlayerMenuActions.toggle-mute(); } }
                     PlayerSlider { dark-theme: PlayerAppearance.dark-theme; width: 82px; height: root.layout.osc-row-height;
-                        minimum: 0; maximum: root.audio.volume-limit; value: PlaybackAudioState.volume; hint: "Volume";
+                        minimum: 0; maximum: root.audio.volume-limit; value: PlaybackAudioState.volume; hint: @tr("Volume");
                         scroll-override-enabled: !root.audio.control-disable-volume-slider-scrolling;
                         scroll-disabled: root.audio.control-disable-volume-slider-scrolling;
                         scroll-request(delta-x, delta-y) => { PlayerControlActions.volume-scroll-action-request(delta-x, delta-y); }
@@ -233,7 +234,8 @@ export component PlayerController inherits Rectangle {
                     // its SVG center. Balance its optical weight without
                     // moving the hit target or the symmetric pause bars.
                     icon-optical-offset-x: root.paused ? 2.5px : 0px;
-                    icon: root.paused ? @image-url("../../../assets/icons/osc-play.svg") : @image-url("../../../assets/icons/osc-pause.svg"); hint: root.paused ? "Play" : "Pause";
+                    icon: root.paused ? @image-url("../../../assets/icons/osc-play.svg") : @image-url("../../../assets/icons/osc-pause.svg");
+                    hint: root.paused ? @tr("Play") : @tr("Pause");
                     activated => { PlayerMenuActions.toggle-pause(); } }
                 if root.layout.transport-neighbor-actions-fit : ControllerArrow {
                     accent-color: PlayerAppearance.interactive-accent-color;

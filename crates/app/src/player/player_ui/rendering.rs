@@ -242,7 +242,6 @@ fn project_blur(
         && app.get_loaded()
         && (osd.get_video_osd_visible()
             || osd.get_seek_osd_visible()
-            || !osd.get_plugin_osd_message().is_empty()
             || (app.get_fullscreen()
                 && app
                     .global::<riina_ui::PlayerControlsState>()

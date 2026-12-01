@@ -12250,3 +12250,17 @@ number before the unit. The ordering still needs a native check on that build.
 
 - Linux application SHA-256 `83f1ba48302cb1261b4c5f0b38ad262a73252767f5b8ec82904d7dce3a304c0c`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Plugin playback messages and accessible controls (2026-12-01)
+
+The Windows workspace gate passed strict Clippy and 1,334 Rust tests, with
+115 ignored. The plugin host passed the manifest display name through the
+notification route and reported the missing permission to JavaScript. The
+player test preserved capture previews and required playback messages. The
+widget regression activated Russian Mute and Arabic Unmute and checked
+the Arabic transport actions in Music Mode.
+
+The reviewed Windows software image moved the plugin message off the transport
+and onto the normal playback card with its attribution. All 27,486 changed
+pixels were inside the old and new card bounds. The refreshed image passed
+the full software comparison with the other baselines.

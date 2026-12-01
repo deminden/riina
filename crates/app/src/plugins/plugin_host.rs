@@ -48,7 +48,10 @@ pub(crate) struct PlayerPluginRoute {
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum PluginHostMessage {
     Log(String),
-    ShowOsd(String),
+    ShowOsd {
+        message: String,
+        plugin_name: String,
+    },
     ShowAlert(String, String),
     Status(String),
     PlayerCommand(Command),
@@ -964,6 +967,8 @@ fn pump_session_events(
     plugin_directories: &BTreeMap<String, PluginDirectory>,
 ) {
     for (key, session) in sessions {
+        let directory = plugin_directories.get(&key.identifier);
+        let display_name = directory.map_or(key.identifier.as_str(), |plugin| plugin.name.as_str());
         for property in session.take_mpv_property_observation_requests() {
             record(messages, PluginHostMessage::ObserveMpvProperty(property));
         }
@@ -987,7 +992,7 @@ fn pump_session_events(
                 }
                 HostEvent::CreatePluginPlayer(_, _) => {}
                 HostEvent::Overlay(effect) => {
-                    if let Some(plugin_directory) = plugin_directories.get(&key.identifier) {
+                    if let Some(plugin_directory) = directory {
                         record(
                             messages,
                             PluginHostMessage::Overlay {
@@ -1002,7 +1007,7 @@ fn pump_session_events(
                     }
                 }
                 HostEvent::Sidebar(effect) => {
-                    if let Some(plugin_directory) = plugin_directories.get(&key.identifier) {
+                    if let Some(plugin_directory) = directory {
                         record(
                             messages,
                             PluginHostMessage::Sidebar {
@@ -1021,16 +1026,18 @@ fn pump_session_events(
                         messages,
                         PluginHostMessage::PluginMenuUpdated {
                             plugin_identifier: key.identifier.clone(),
-                            plugin_name: plugin_directories.get(&key.identifier).map_or_else(
-                                || key.identifier.clone(),
-                                |plugin| plugin.name.clone(),
-                            ),
+                            plugin_name: display_name.to_owned(),
                             global: false,
                             items,
                         },
                     );
                 }
-                HostEvent::Ui(effect) => record(messages, host_message(&key.identifier, effect)),
+                HostEvent::Ui(effect) => {
+                    record(
+                        messages,
+                        host_message(&key.identifier, display_name, effect),
+                    );
+                }
                 HostEvent::Console(message) => {
                     let component = format!("plugin/{}", key.identifier);
                     crate::diagnostics::log(message.level, &component, &message.text);
@@ -1169,12 +1176,15 @@ fn player_plugin_session<'a>(
         .filter(|session| session.realm == route.realm)
 }
 
-fn host_message(plugin_name: &str, effect: UiEffect) -> PluginHostMessage {
+fn host_message(identifier: &str, display_name: &str, effect: UiEffect) -> PluginHostMessage {
     match effect {
-        UiEffect::Log(message) => PluginHostMessage::Log(format!("{plugin_name}: {message}")),
-        UiEffect::ShowOsd(message) => PluginHostMessage::ShowOsd(message),
+        UiEffect::Log(message) => PluginHostMessage::Log(format!("{identifier}: {message}")),
+        UiEffect::ShowOsd(message) => PluginHostMessage::ShowOsd {
+            message,
+            plugin_name: display_name.to_owned(),
+        },
         UiEffect::ShowAlert(message) => {
-            PluginHostMessage::ShowAlert(plugin_name.to_owned(), message)
+            PluginHostMessage::ShowAlert(identifier.to_owned(), message)
         }
         UiEffect::CoreCommand(command) => PluginHostMessage::PlayerCommand(command),
         UiEffect::SetUiVisibility(visible) => PluginHostMessage::SetUiVisibility(visible),

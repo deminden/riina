@@ -104,28 +104,6 @@ export component SeekOsd inherits Rectangle {
         background: root.progress-color; border-radius: 1px; }
 }
 
-export component PluginOsd inherits Rectangle {
-    in property <OsdMaterial> material;
-    in property <bool> native-video;
-    private property <color> surface: Theme.plugin-osd-surface(root.native-video, root.material.active);
-
-    clip: true;
-    height: 40px;
-    border-radius: 8px;
-    background: root.material.opaque-background ? root.surface.with-alpha(1) : root.surface;
-    border-width: 1px; border-color: Theme.plugin-osd-border;
-    if root.material.active : OsdVideoSample {
-        material: root.material;
-        card-x: parent.x;
-        card-y: parent.y;
-    }
-    Text {
-        x: 14px; y: 5px; width: parent.width - 28px; height: parent.height - 10px;
-        text: PlayerOsdState.plugin-osd-message; color: Theme.osd-primary-text; font-size: 13px;
-        vertical-alignment: center; overflow: elide;
-    }
-}
-
 export component FullscreenInfoOsd inherits Rectangle {
     in property <OsdMaterial> material;
     in property <string> media-title;

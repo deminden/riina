@@ -3438,3 +3438,18 @@ msgstr "تحرير"
 
 msgid "REVEAL"
 msgstr "إظهار"
+
+msgid "From plugin {}"
+msgstr "من الإضافة {}"
+
+msgid "Playback position"
+msgstr "موضع التشغيل"
+
+msgid "Open file"
+msgstr "فتح ملف"
+
+msgid "Video settings"
+msgstr "إعدادات الفيديو"
+
+msgid "Subtitle tracks"
+msgstr "مسارات الترجمة"

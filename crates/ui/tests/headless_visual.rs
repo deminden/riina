@@ -667,9 +667,10 @@ fn player_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>
                 .set_video_osd_visible(true);
         }),
         ("player-plugin-osd", |window| {
-            window
-                .global::<riina_ui::PlayerOsdState>()
-                .set_plugin_osd_message("Plugin message".into());
+            let osd = window.global::<riina_ui::PlayerOsdState>();
+            osd.set_video_osd_text("Plugin message".into());
+            osd.set_video_osd_detail("From plugin Examples & tools".into());
+            osd.set_video_osd_visible(true);
         }),
         ("player-fullscreen-info", |window| {
             window.set_fullscreen(true);

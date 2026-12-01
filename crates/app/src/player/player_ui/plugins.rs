@@ -32,14 +32,12 @@ pub(super) struct InstalledPluginUi {
     dialog_owner: Option<platform::plugin_dialogs::OwnerRegistration>,
     pub(super) pointer: Option<PointerInput>,
     pub(super) plugin_host_timer: Option<Rc<slint::Timer>>,
-    pub(super) plugin_osd_timer: Option<Rc<slint::Timer>>,
     pub(super) plugin_command_sender: Arc<std::sync::Mutex<Option<riina_mpv::CommandSender>>>,
 }
 
 pub(super) struct RuntimeSession {
     _host: Option<crate::plugin_host::PluginHost>,
     _host_timer: Option<Rc<slint::Timer>>,
-    _osd_timer: Option<Rc<slint::Timer>>,
     _standalone: Option<Rc<RefCell<platform::plugin_standalone::Presenter>>>,
     _developer_tools: Option<Rc<RefCell<developer::Presenter>>>,
     _dialog_owner: Option<platform::plugin_dialogs::OwnerRegistration>,
@@ -64,7 +62,6 @@ impl InstalledPluginUi {
             RuntimeSession {
                 _host: host,
                 _host_timer: self.plugin_host_timer,
-                _osd_timer: self.plugin_osd_timer,
                 _standalone: self.standalone,
                 _developer_tools: self.developer_tools,
                 _dialog_owner: self.dialog_owner,
@@ -116,11 +113,6 @@ pub(super) fn install(
                 presenter.borrow_mut().select(Some(identifier));
             });
     }
-    let plugin_osd_timer = plugin_host_handle
-        .as_ref()
-        .map(|_| Rc::new(slint::Timer::default()));
-    let plugin_osd_timer_weak = plugin_osd_timer.as_ref().map(Rc::downgrade);
-    let plugin_osd_generation = Rc::new(Cell::new(0_u64));
     let standalone = plugin_host_handle.as_ref().map(|handle| {
         let presenter = Rc::new(RefCell::new(platform::plugin_standalone::Presenter::new(
             handle.ui.windows.clone(),
@@ -179,8 +171,6 @@ pub(super) fn install(
         let effects = PluginEffects {
             commands: plugin_command_sender.clone(),
             window_host,
-            osd_timer: plugin_osd_timer_weak.clone(),
-            osd_generation: plugin_osd_generation.clone(),
             overlay: presenters.overlay_delivery(native, handle),
             sidebar: presenters.sidebar.clone(),
             sidebar_host,
@@ -225,7 +215,6 @@ pub(super) fn install(
         dialog_owner,
         pointer,
         plugin_host_timer,
-        plugin_osd_timer,
         plugin_command_sender,
     }
 }

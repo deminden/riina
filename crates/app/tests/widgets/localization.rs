@@ -255,3 +255,49 @@ fn quick_settings_translate_controls_and_keep_playback_values()
     app.hide()?;
     Ok(())
 }
+
+#[test]
+fn player_controls_translate_current_actions_in_both_modes()
+-> Result<(), Box<dyn std::error::Error>> {
+    use riina_ui::{
+        PlaybackAudioState, PlaybackTimelineState, PlayerControlsState, PlayerMenuActions,
+        PlayerMusicModeState,
+    };
+
+    let app = super::player(0);
+    let audio = app.global::<PlaybackAudioState>();
+    let timeline = app.global::<PlaybackTimelineState>();
+    audio.set_has_active_audio_track(true);
+    timeline.set_duration(100.0);
+    timeline.set_seekable(true);
+    app.set_paused(true);
+    app.global::<PlayerControlsState>()
+        .set_controls_visible(true);
+    let mute_calls = Rc::new(Cell::new(0));
+    let observed = mute_calls.clone();
+    app.global::<PlayerMenuActions>()
+        .on_toggle_mute(move || observed.set(observed.get() + 1));
+
+    select_bundled_translation("ru")?;
+    super::flush();
+    assert!(super::field(&app, "Позиция воспроизведения").size().width > 0.0);
+    assert!(super::field(&app, "Воспроизвести").size().width > 0.0);
+    super::field(&app, "Отключить звук").invoke_accessible_default_action();
+    assert_eq!(mute_calls.get(), 1);
+
+    audio.set_muted(true);
+    select_bundled_translation("ar")?;
+    super::flush();
+    assert!(super::field(&app, "موضع التشغيل").size().width > 0.0);
+    super::field(&app, "إلغاء كتم الصوت").invoke_accessible_default_action();
+    assert_eq!(mute_calls.get(), 2);
+
+    app.global::<PlayerMusicModeState>().set_music_mode(true);
+    super::flush();
+    assert!(super::field(&app, "الوسائط السابقة").size().width > 0.0);
+    assert!(super::field(&app, "الوسائط التالية").size().width > 0.0);
+    assert!(super::field(&app, "تشغيل").size().width > 0.0);
+    select_bundled_translation("en")?;
+    app.hide()?;
+    Ok(())
+}

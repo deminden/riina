@@ -77,7 +77,7 @@ export component ControllerTimeline inherits HorizontalLayout {
         maximum: root.has-range ? PlaybackTimelineState.duration : 1;
         value: root.has-range ? PlaybackTimelineState.position : 0;
         enabled: root.has-range && PlaybackTimelineState.seekable;
-        hint: "Playback position";
+        hint: @tr("Playback position");
         gesture(active) => {
             let was-tracking = PlayerControlsState.control-bar-dragging;
             PlayerControlsState.control-bar-dragging = active;

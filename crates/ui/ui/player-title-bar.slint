@@ -38,7 +38,7 @@ export component PlayerTitleBar inherits Rectangle {
         changed has-hover => { root.hover-changed(self.has-hover); }
         HorizontalLayout { width: parent.width; height: parent.height;
             padding-left: 12px; padding-right: 12px;
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/add.svg"); hint: "Open file"; enabled: root.engine-ready; activated => { root.open-file(); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/add.svg"); hint: @tr("Open file"); enabled: root.engine-ready; activated => { root.open-file(); } }
             MiddleElidedLabel {
                 text: root.media-title;
                 text-color: Theme.title-bar-text(PlayerAppearance.dark-theme);
@@ -51,12 +51,12 @@ export component PlayerTitleBar inherits Rectangle {
                 pinned: PlayerLayoutState.window-on-top;
                 changed(value) => { PlayerLayoutState.set-window-on-top(value); }
             }
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/video.svg"); hint: "Video settings"; activated => { root.toggle-settings-pane(6); } }
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/audio.svg"); hint: "Audio tracks"; activated => { root.toggle-settings-pane(1); } }
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; label: "CC"; hint: "Subtitle tracks"; activated => { root.toggle-settings-pane(2); } }
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/chapters.svg"); hint: "Chapters"; activated => { root.toggle-playlist-pane(3); } }
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/playlist.svg"); hint: "Playlist"; activated => { root.toggle-playlist-pane(4); } }
-            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/fullscreen.svg"); hint: "Fullscreen"; activated => { root.toggle-fullscreen(); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/video.svg"); hint: @tr("Video settings"); activated => { root.toggle-settings-pane(6); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/audio.svg"); hint: @tr("Audio tracks"); activated => { root.toggle-settings-pane(1); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; label: "CC"; hint: @tr("Subtitle tracks"); activated => { root.toggle-settings-pane(2); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/chapters.svg"); hint: @tr("Chapters"); activated => { root.toggle-playlist-pane(3); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/playlist.svg"); hint: @tr("Playlist"); activated => { root.toggle-playlist-pane(4); } }
+            Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/fullscreen.svg"); hint: @tr("Fullscreen"); activated => { root.toggle-fullscreen(); } }
         }
     }
 }

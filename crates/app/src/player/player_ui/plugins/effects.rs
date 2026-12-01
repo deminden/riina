@@ -6,22 +6,21 @@ use super::{
 use crate::{
     NativeVideoHost, PlayerWindow, platform,
     plugin_host::{PluginHostHandle, PluginHostMessage},
+    video_osd,
 };
 use riina_core::{Command, plugin_sidebar::PluginSidebarEffect, sync::lock};
 use riina_mpv::CommandSender;
-use slint::{ComponentHandle, Timer, TimerMode, winit_030::WinitWindowAccessor};
+use riina_ui::{PlaybackFeedbackText, PlayerCropState, PlayerOsdState};
+use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
-    cell::{Cell, RefCell},
-    rc::{Rc, Weak},
+    cell::RefCell,
+    rc::Rc,
     sync::{Arc, Mutex},
-    time::Duration,
 };
 
 pub(super) struct PluginEffects {
     pub(super) commands: Arc<Mutex<Option<CommandSender>>>,
     pub(super) window_host: Option<slint::Weak<NativeVideoHost>>,
-    pub(super) osd_timer: Option<Weak<Timer>>,
-    pub(super) osd_generation: Rc<Cell<u64>>,
     pub(super) overlay: platform::PluginOverlayDelivery,
     pub(super) sidebar: Rc<RefCell<platform::PluginSidebarPresenter>>,
     pub(super) sidebar_host: PluginHostHandle,
@@ -92,7 +91,10 @@ impl PluginEffects {
                     window::apply(&app, host.as_ref(), action);
                 });
             }
-            PluginHostMessage::ShowOsd(text) => self.show_osd(app, text),
+            PluginHostMessage::ShowOsd {
+                message,
+                plugin_name,
+            } => show_osd(app, message, plugin_name),
             PluginHostMessage::ShowAlert(title, text) => {
                 rfd::MessageDialog::new()
                     .set_title(title)
@@ -152,31 +154,6 @@ impl PluginEffects {
         }
     }
 
-    fn show_osd(&self, app: &PlayerWindow, text: String) {
-        if app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
-        {
-            return;
-        }
-        let generation = self.osd_generation.get().wrapping_add(1);
-        self.osd_generation.set(generation);
-        app.global::<riina_ui::PlayerOsdState>()
-            .set_plugin_osd_message(text.into());
-        if let Some(timer) = self.osd_timer.as_ref().and_then(Weak::upgrade) {
-            let weak = app.as_weak();
-            let current = self.osd_generation.clone();
-            timer.start(TimerMode::SingleShot, Duration::from_secs(3), move || {
-                if current.get() == generation
-                    && let Some(app) = weak.upgrade()
-                {
-                    app.global::<riina_ui::PlayerOsdState>()
-                        .set_plugin_osd_message("".into());
-                }
-            });
-        }
-    }
-
     fn present_sidebar(&self, app: &PlayerWindow, message: PluginHostMessage) {
         if let PluginHostMessage::Sidebar { route, effect, .. } = &message {
             match effect {
@@ -227,5 +204,68 @@ impl PluginEffects {
         self.sidebar
             .borrow_mut()
             .update(platform::PluginSidebarPresenter::viewport(app), selected);
+    }
+}
+
+fn show_osd(app: &PlayerWindow, message: String, plugin_name: String) {
+    let osd = app.global::<PlayerOsdState>();
+    if !app.get_loaded()
+        || app.global::<PlayerCropState>().get_crop_editing()
+        || osd.get_screenshot_preview_visible()
+        || (osd.get_video_osd_visible() && osd.get_video_osd_required())
+    {
+        return;
+    }
+    let detail = app
+        .global::<PlaybackFeedbackText>()
+        .invoke_from_plugin(plugin_name.into());
+    video_osd::present(
+        app,
+        message,
+        detail,
+        None,
+        video_osd::Visibility::Normal,
+        video_osd::CaptionLayout::Wrap,
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn plugin_feedback_uses_the_player_osd_and_retains_its_name()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        slint::select_bundled_translation("en")?;
+        let osd = app.global::<PlayerOsdState>();
+        let preferences = app.global::<riina_ui::PlayerPreferences>();
+        let presentations = Rc::new(Cell::new(0));
+        let observed = presentations.clone();
+        app.global::<riina_ui::PlayerControlActions>()
+            .on_show_video_osd(move || observed.set(observed.get() + 1));
+
+        show_osd(&app, "Opening".into(), "Examples & tools".into());
+        assert_eq!(presentations.get(), 0);
+        app.set_loaded(true);
+        show_osd(&app, "Ready".into(), "Examples & tools".into());
+        assert_eq!(osd.get_video_osd_text(), "Ready");
+        assert_eq!(osd.get_video_osd_detail(), "From plugin Examples & tools");
+        assert_eq!(presentations.get(), 1);
+
+        osd.set_screenshot_preview_visible(true);
+        show_osd(&app, "Another message".into(), "Examples & tools".into());
+        osd.set_screenshot_preview_visible(false);
+        osd.set_video_osd_visible(true);
+        osd.set_video_osd_required(true);
+        show_osd(&app, "Another message".into(), "Examples & tools".into());
+        osd.set_video_osd_visible(false);
+        preferences.set_osd_enabled(false);
+        show_osd(&app, "Disabled message".into(), "Examples & tools".into());
+        assert_eq!(osd.get_video_osd_text(), "Ready");
+        assert_eq!(presentations.get(), 1);
+        Ok(())
     }
 }

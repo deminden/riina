@@ -62,10 +62,14 @@ fn install_transport(
     let osd_permitted = permissions.show_osd;
     core_api.set(
         "osd",
-        Func::from(move |message: String| {
-            if osd_permitted {
-                record(&osd_events, UiEffect::ShowOsd(message));
+        Func::from(move |message: String| -> rquickjs::Result<()> {
+            if !osd_permitted {
+                return Err(core_js_error(
+                    "core.osd requires the show-osd permission".into(),
+                ));
             }
+            record(&osd_events, UiEffect::ShowOsd(message));
+            Ok(())
         }),
     )?;
     for (name, command) in [

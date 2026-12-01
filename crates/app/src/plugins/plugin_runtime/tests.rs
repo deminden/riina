@@ -65,6 +65,15 @@ fn exposes_only_the_host_apis_requested_and_granted_by_the_plugin() {
         )
         .is_err()
     );
+    let denied = execute_entry(
+        r#"try { iina.core.osd('not declared'); }
+        catch (error) { iina.log(String(error).includes('show-osd') ? 'denied' : 'wrong error'); }"#,
+        "org.example.player-tools",
+        &[],
+        &[],
+    )
+    .unwrap();
+    assert_eq!(denied, [HostEvent::Ui(UiEffect::Log("denied".into()))]);
 }
 
 #[test]

@@ -618,7 +618,7 @@ impl Coordinator {
                     }
                     HostEvent::Ui(effect) => {
                         if let Some(port) = players.last() {
-                            port.publish(host_message(&entry.name, effect));
+                            port.publish(host_message(&entry.name, &entry.name, effect));
                         } else {
                             crate::platform::plugin_application::present_without_player(
                                 &self.ui.dialogs,

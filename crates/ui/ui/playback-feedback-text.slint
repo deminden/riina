@@ -20,6 +20,9 @@ export global PlaybackFeedbackText {
 
     public pure function volume(value: string) -> string { return @tr("Volume: {}", value); }
     public pure function speed(value: string) -> string { return @tr("Speed: {}x", value); }
+    public pure function from-plugin(name: string) -> string {
+        return @tr("From plugin {}", name);
+    }
     public pure function aspect(value: string) -> string {
         return @tr("Aspect Ratio: {}", value == "Default" ? @tr("Default") : value);
     }

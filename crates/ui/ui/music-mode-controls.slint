@@ -24,7 +24,7 @@ export component MusicModeControls inherits Rectangle {
         visible: !root.volume-open; enabled: !root.volume-open;
         icon-size: 28px; dark-theme: root.dark-theme; accent-color: root.accent-color;
         icon: @image-url("../../../assets/icons/skip-previous.svg");
-        hint: "Previous media"; activated => { root.previous-requested(); }
+        hint: @tr("Previous media"); activated => { root.previous-requested(); }
     }
     transport := Tool {
         x: root.play-left; width: 28px; height: 28px;
@@ -32,14 +32,14 @@ export component MusicModeControls inherits Rectangle {
         icon-size: 28px; icon-optical-offset-x: root.paused ? 2.916667px : 0px;
         dark-theme: root.dark-theme; accent-color: root.accent-color;
         icon: root.paused ? @image-url("../../../assets/icons/osc-play.svg") : @image-url("../../../assets/icons/osc-pause.svg");
-        hint: root.paused ? "Play" : "Pause"; activated => { root.pause-requested(); }
+        hint: root.paused ? @tr("Play") : @tr("Pause"); activated => { root.pause-requested(); }
     }
     next := Tool {
         x: root.play-left + 48px; width: 28px; height: 28px;
         visible: !root.volume-open; enabled: !root.volume-open;
         icon-size: 28px; dark-theme: root.dark-theme; accent-color: root.accent-color;
         icon: @image-url("../../../assets/icons/skip-next.svg");
-        hint: "Next media"; activated => { root.next-requested(); }
+        hint: @tr("Next media"); activated => { root.next-requested(); }
     }
     catalog := Tool {
         x: root.play-left + 96px; y: 5px; width: 18px; height: 18px;

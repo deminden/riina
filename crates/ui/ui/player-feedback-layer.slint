@@ -5,7 +5,7 @@ import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlayerOsdState } from "player-osd-state.slint";
 import { ScreenshotPreview } from "screenshot-preview.slint";
-import { FullscreenInfoOsd, OsdMaterial, PlaybackOsd, PluginOsd, SeekOsd, StreamActivityOsd } from "player-osd.slint";
+import { FullscreenInfoOsd, OsdMaterial, PlaybackOsd, SeekOsd, StreamActivityOsd } from "player-osd.slint";
 import { PlayerRenderedVideo } from "player-rendered-video.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerPreferences } from "player-preferences.slint";
@@ -80,14 +80,6 @@ export component PlayerFeedbackLayer inherits Rectangle {
         width: clamp(parent.width - 16px, 0px, 190px);
         material: root.osd-material;
         reduce-motion: PlayerAppearance.animations-disabled;
-    }
-    if !PlayerOsdState.plugin-osd-message.is-empty && !PlayerCropState.crop-editing : PluginOsd {
-        x: (parent.width - self.width) / 2;
-        y: max(8px,
-            parent.height - (PlayerMusicModeState.music-mode ? PlayerMusicModeState.displayed-catalog-height : 0px) - 112px);
-        width: min(420px, parent.width - 32px);
-        material: root.osd-material;
-        native-video: root.native-video;
     }
     if status != "" || startup-status != "" : Text { x: 16px; y: parent.height - 27px; width: parent.width - 32px;
         text: startup-status == "" ? status : startup-status;

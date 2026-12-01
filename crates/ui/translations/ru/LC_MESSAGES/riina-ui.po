@@ -3432,3 +3432,18 @@ msgstr "ИЗМЕНИТЬ"
 
 msgid "REVEAL"
 msgstr "ПОКАЗАТЬ"
+
+msgid "From plugin {}"
+msgstr "От плагина {}"
+
+msgid "Playback position"
+msgstr "Позиция воспроизведения"
+
+msgid "Open file"
+msgstr "Открыть файл"
+
+msgid "Video settings"
+msgstr "Настройки видео"
+
+msgid "Subtitle tracks"
+msgstr "Дорожки субтитров"

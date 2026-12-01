@@ -1,8 +1,6 @@
 //! Publish presentation changes at the point where the player commits them.
 use crate::PlayerWindow;
-use riina_ui::{
-    PlayerControlActions, PlayerMusicModeState, PlayerOsdState, PlayerPreferences, PlayerWindowMode,
-};
+use riina_ui::{PlayerControlActions, PlayerMusicModeState, PlayerPreferences, PlayerWindowMode};
 use slint::ComponentHandle;
 
 pub(crate) fn set_music_mode(app: &PlayerWindow, active: bool) {
@@ -15,8 +13,6 @@ pub(crate) fn set_music_mode(app: &PlayerWindow, active: bool) {
             // Retire the main player's queued feedback before Music Mode can
             // produce its own inline readout.
             app.invoke_osd_enabled_changed(false);
-            app.global::<PlayerOsdState>()
-                .set_plugin_osd_message("".into());
         }
         app.invoke_window_mode_confirmed(PlayerWindowMode::MusicMode, active);
     }
@@ -47,8 +43,6 @@ mod tests {
         let app = PlayerWindow::new()?;
         let preferences = app.global::<PlayerPreferences>();
         preferences.set_osd_enabled(true);
-        let plugin = app.global::<PlayerOsdState>();
-        plugin.set_plugin_osd_message("Active plugin message".into());
         let retired = Rc::new(Cell::new(false));
         let observed = retired.clone();
         app.on_osd_enabled_changed(move |enabled| observed.set(!enabled));
@@ -57,7 +51,6 @@ mod tests {
         set_music_mode(&app, true);
         assert!(retired.get());
         assert!(!playback_osd_allowed(&app));
-        assert!(plugin.get_plugin_osd_message().is_empty());
         assert!(preferences.get_osd_enabled());
         set_music_mode(&app, false);
         assert!(playback_osd_allowed(&app));

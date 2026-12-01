@@ -1026,9 +1026,46 @@ fn plugin_events_preserve_native_order_and_distinguish_reload_from_a_file_load()
 #[test]
 fn core_ui_visibility_messages_reach_the_player_ui() {
     assert_eq!(
-        host_message("plugin", UiEffect::SetUiVisibility(true)),
+        host_message("plugin", "Plugin", UiEffect::SetUiVisibility(true)),
         PluginHostMessage::SetUiVisibility(true)
     );
+}
+
+#[test]
+fn plugin_osd_keeps_the_package_display_name() -> Result<(), Box<dyn std::error::Error>> {
+    let scratch = TempDir::new("plugin-osd-attribution")?;
+    let root = scratch.path();
+    let identifier = "org.example.feedback";
+    let package = root.join("Plugins/org.example.feedback.iinaplugin");
+    fs::create_dir_all(&package)?;
+    let manifest = serde_json::json!({
+        "name": "Examples & tools",
+        "identifier": identifier,
+        "version": "1.0.0",
+        "author": {"name": "Test"},
+        "entry": "main.js",
+        "permissions": ["show-osd"],
+    });
+    fs::write(package.join("Info.json"), manifest.to_string())?;
+    fs::write(package.join("main.js"), "iina.core.osd('Ready');")?;
+    fs::write(
+        root.join("plugin-enabled.json"),
+        r#"["org.example.feedback"]"#,
+    )?;
+    fs::write(
+        root.join("plugin-permissions.json"),
+        r#"{"org.example.feedback":["show-osd"]}"#,
+    )?;
+    let host = PluginHost::start(&root.join("preferences.json"), &[], &[])?;
+    let displayed = wait_for_host_message(&host.handle(), |message| match message {
+        PluginHostMessage::ShowOsd {
+            message,
+            plugin_name,
+        } => Some((message, plugin_name)),
+        _ => None,
+    });
+    assert_eq!(displayed, ("Ready".into(), "Examples & tools".into()));
+    Ok(())
 }
 
 #[test]
