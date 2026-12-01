@@ -11693,3 +11693,38 @@ the default value. Both sessions exited normally.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `b0de0ecd5e5ebd049f626db3d28eb09449816f58c73bfe9ca443b7a39c241bb2`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Online Videos settings and helper restart (2026-12-01)
+
+The built-in extractor switch shows the saved value. The Online Media
+plugin takes precedence when enabled, and the engine keeps its built-in
+extractor off in that state. Raw arguments still publish to the engine.
+The helper folder is applied before engine startup. The profile tests
+cover plugin precedence, restarting for a folder change, and recovery
+from an invalid folder path without discarding unrelated preferences.
+
+The Online Videos revision passed the full Windows source gate and the
+locked app build. At 300% scale on a private Windows desktop, Settings
+search revealed both fields, the switch, and its help button. The switch
+disabled both fields and restored them when re-enabled. Restarting
+Riina read the saved folder, selected
+the helper from a directory containing spaces, and passed the saved raw
+option. The helper returned a 12-second loopback video, which the app
+decoded and played. Both Windows instances closed normally.
+
+All four Windows software visual tests passed, including the narrow
+Online Videos and Connection comparisons. The locked Linux x86-64 app
+build passed. On isolated X11 at 600 × 480, Settings search revealed the
+same controls and saved both values. After restart the helper received
+the raw option and supplied the loopback video. The video was visible
+and its playhead advanced. Both players closed normally. A separate
+Linux null-output probe exercised the same engine and helper.
+
+Native Wayland and macOS interaction for this workflow, external service
+compatibility, and a matched IINA comparison remain open.
+
+- [Narrow Online Videos frame](../tests/visual/headless/windows/settings-network-online-videos.png)
+- Windows application SHA-256 `f05180ce90b74e50aa41e9f8b5275afe4f37756529d534c26fabe85fdea69c0a`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `94428b60275388dffd32f573d90b8c1dd1de08394a720861d9b327903eb0edc2`
+- Linux Lua-enabled libmpv SHA-256 `4b4c5d73705aab8628c89653e0000eb68d774a5290ff93efc0ca1222f1e0fd87`
