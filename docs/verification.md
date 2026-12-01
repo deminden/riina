@@ -12309,3 +12309,13 @@ normally.
 
 - Windows application SHA-256 `533727f0d67f3e89a7da12853b89cec21a7b62c01ad22bce94103ae5c8d85337`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+A locked Linux build from `51412c4b`, with the same production sources,
+repeated the notification on an isolated Wayland desktop. AT-SPI exposed the
+message and its attribution while the card was visible. Both left the
+accessibility tree after the timeout and fade, and the notification pixels
+cleared. The clip stayed paused at 9.75 seconds and the process exited normally.
+The native engine was reused.
+
+- Linux application SHA-256 `423ee019fff6259a0ae190871c7055d301670d19bd7b63e4d71c507d94327475`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
