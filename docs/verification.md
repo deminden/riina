@@ -12385,3 +12385,26 @@ process closed normally with the retained engine.
 
 - Linux application SHA-256 `e3551b2ecc7849acfc7055237c1d6e9736c2bddca6638a54a14d51dd8b207f50`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Music Mode volume button wheel input (2026-12-01)
+
+The focused Windows gate passed strict Clippy, all 119 player and Settings
+widget tests, and all four software-rendered comparisons. The new regression
+sent wheel input to both player modes. The timeline and volume slider consumed
+input with their prevention settings enabled. The compact volume button
+still changed volume with the slider open or closed.
+
+The locked Wayland build from `c739805a` exercised both settings in separate
+profiles. With slider wheel input allowed, volume went from 53 to 59 and the
+playhead from 2 to 5 seconds in both modes. With prevention enabled, the wheel
+kept those values at 53 and 2, and clicks still changed both sliders. The
+Music Mode Volume and Mute buttons changed volume with either setting. The
+compact button's wheel input kept the slider closed. Both instances retained
+the same paused clip and exited normally.
+
+The private Windows desktop exposed the timeline and Music Mode return
+action. The volume controls could not be located in the probe, so the native
+Windows volume outcome remains open.
+
+- Linux application SHA-256 `6163b72efe132bd179171b9533f8da153b2bb6bcfba4e93727971ac6982c79af`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
