@@ -12143,6 +12143,7 @@ before and after the playlist prompt and numeric field. While focused, each
 field accepted its text shortcut as input. The widget check also exercised a
 modified command while the numeric draft stayed open. The screenshot action
 bounds and software-rendered player and Settings comparisons passed.
+All 101 pinned Windows native engine tests passed using the existing DLL.
 
 - Linux application SHA-256 `2157e9efe0e5609a9ded855cd6b31f5da68e1ee31e5dacf2f83ea512614ed78c`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
@@ -12169,3 +12170,17 @@ size. A horizontal scan at y=500 found each pane's leading edge at x=2220 on
 Wayland and x=2208 in its reference, about six logical points apart. The
 Layout click retained the Video pane. The pane checks used the floating
 controller's Quick Settings button and the process exited normally.
+
+### Timeline thumbnail source switches and cache reuse (2026-12-01)
+
+The locked Linux build at `f08772b6` opened two synthetic clips in an
+isolated Wayland playlist. Hovering over the paused first clip showed its
+orange thumbnail. Next Media switched to the second clip, where the preview
+showed the green frame while the main video kept its red opening frame.
+Previous Media returned to the first clip and refreshed the existing cache
+manifest timestamp while preserving its bytes. Each hover kept the main
+playhead at 0.0 seconds, and the process closed normally.
+
+The 320-point captures also showed the ordinary playback notification sitting
+above part of the preview. The pinned window adds the preview after passive
+feedback and suppresses it when the pointer lies over the feedback card.
