@@ -12040,5 +12040,14 @@ width and fits on one line after widening. At 285 × 160, the playlist URL
 prompt kept its buttons within the window, displayed the error in Russian,
 cleared the message on edit, and accepted keyboard cancellation and submission.
 Separate Russian and Arabic software renders showed the prompt, its error,
-and both actions at the same size. Native playlist input remains to be checked
-on this source.
+and both actions at the same size.
+
+A private Windows desktop used the native playlist Add menu and entered a
+malformed address through UI Automation. The field exposed the validation
+message through FullDescription and the paused playlist kept its only entry.
+Cancel closed the prompt. Reopening it and submitting the test URL appended
+that exact reference while keeping the original clip paused. The test player
+closed normally.
+
+- Windows application SHA-256 `cf405e4cf13ab59ca717efe0d522a06d2e555abe82c3eed958019534b3d59aa2`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
