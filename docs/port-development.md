@@ -133,9 +133,15 @@ assemble the development bundle with
 `python3 scripts/package-macos-app.py target/debug/riina /path/to/Riina.app`.
 The packager checks that `riina` and `riina-cli` are executable macOS Mach-O
 images with matching architecture slices before compiling the Dock menu.
-Application CI checks that the bundle includes the runner's architecture.
+It reads the linked macOS deployment requirement from both executables and
+records the higher requirement for each architecture. A universal bundle also
+records the lowest of those requirements as its overall minimum. Application
+CI checks the minimum version metadata, reads the bundled Riina icon with the
+macOS image tools and verifies the runner's architecture. Native
+testing establishes which macOS versions can run the app and play media.
 [Mach-O executable headers](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h)
 [Universal binary format](https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/fat.h)
+[Launch Services version keys](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/LaunchServicesKeys.html)
 The selected Xcode tools compile its Dock menu resource with `xcrun ibtool`.
 On macOS, open the bundle and check **Open…** and **Open URL…** from the Dock
 while Riina is in the background and again with a player active. Cancel each

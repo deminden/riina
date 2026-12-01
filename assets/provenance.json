@@ -1,6 +1,13 @@
 {
   "assets": [
     {
+      "path": "assets/branding/macos/Riina.icns",
+      "author": "deminden and riina contributors",
+      "license": "MIT (brand artwork)",
+      "origin": "Original Riina macOS application icon rasterized from assets/branding/svg/riina-app-icon-dark.svg with librsvg and Cairo at standard and Retina sizes",
+      "sha256": "ebcfe87a70583358cd6166268419896001a74a08a90f8a0694f1fcc374078119"
+    },
+    {
       "path": "assets/branding/social/riina-github-social.png",
       "author": "deminden and riina contributors",
       "license": "MIT (brand artwork); SIL OFL 1.1 notice in assets/branding/source/fonts/Inter-OFL.txt",

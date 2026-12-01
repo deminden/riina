@@ -11,7 +11,7 @@ remain active goals; the [requirement inventory](parity.csv) is incomplete.
 | Platform | State |
 |---|---|
 | Windows 11 x64 | Supported application target; native D3D11 video is the default |
-| macOS | Application port in development; full build, visible playback and lifecycle acceptance remain open |
+| macOS | Apple Silicon app and launcher cross-linked. Native bundle, visible playback and lifecycle acceptance remain open |
 | Linux | Application port in development; full desktop playback and lifecycle acceptance remain open |
 | Other Windows versions and ARM64 | Not verified |
 

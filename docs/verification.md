@@ -10465,3 +10465,23 @@ These are mode and lifecycle checks.
 The locked Windows and Linux builds, Windows workspace gate and all 97
 native tests passed with the existing libmpv. Strict Clippy passed on Linux
 and Apple Silicon. Native macOS fullscreen remains open.
+
+### Apple Silicon cross-link and bundle resources (2026-12-01)
+
+The locked build of `riina` and `riina-cli` at `b048dece` cross-linked on
+Windows with Zig 0.15.2 and macOS 26.0 SDK link stubs. Both outputs were
+identified as arm64 Mach-O executables, and their dynamic load commands
+referred to system libraries and frameworks. Both headers declare a macOS
+13.0.0 deployment target. Zig stamped a 15.5 SDK field after Rust reported
+that `xcrun` was unavailable on the host. This evidence covers linking.
+
+The bundle packager reads the minimum version from both binaries and records
+the result in `Info.plist`. It derived `13.0.0` from the linked pair. The
+packager reached the Dock menu compiler on Windows and removed its staging
+directory after `xcrun` failed to start. Fixture tests cover assembled
+metadata and resources, different minimum versions across the binaries and
+architectures, and both universal Mach-O table encodings. The separate icon
+inspection decoded all ten standard and Retina images. The packaging suite
+passed 83 checks with two skipped.
+The hosted macOS bundle step, Dock and Finder display, and native playback
+and shutdown still need verification.

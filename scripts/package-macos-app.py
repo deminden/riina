@@ -21,6 +21,7 @@ MANIFEST = ROOT / "config" / "default-file-types.csv"
 OPEN_EXTENSIONS = ROOT / "config" / "macos-open-extensions.csv"
 BROWSER_EXTENSION = ROOT / "browser" / "open-in-riina"
 DOCK_MENU = ROOT / "packaging" / "macos" / "RiinaDockMenu.xib"
+APP_ICON = ROOT / "assets" / "branding" / "macos" / "Riina.icns"
 PLUGIN_PACKAGE_UTI = "io.iina.iinaplgz"
 CATEGORY_PARENT = {
     "video": "public.movie",
@@ -32,7 +33,7 @@ MACH_HEADER = struct.Struct("<8I")
 MACH_O_64 = 0xFEEDFACF
 MACH_EXECUTABLE = 2
 MACOS = 1
-SUPPORTED_CPUS = {0x01000007, 0x0100000C}  # x86_64 and arm64
+ARCHITECTURES = {0x01000007: "x86_64", 0x0100000C: "arm64"}
 UNIVERSAL_TABLES = {
     b"\xca\xfe\xba\xbe": struct.Struct(">5I"),
     b"\xca\xfe\xba\xbf": struct.Struct(">IIQQII"),
@@ -41,18 +42,19 @@ MINIMUM_VERSION_PLATFORMS = {0x24: MACOS, 0x25: 2, 0x2F: 3, 0x30: 4}
 BUILD_VERSION = 0x32
 
 
-def executable_slice(stream: BinaryIO, offset: int, size: int) -> tuple[int, int]:
+def executable_slice(stream: BinaryIO, offset: int, size: int) -> tuple[tuple[int, int], int]:
     stream.seek(offset)
     magic, cpu, subtype, file_type, count, command_size, _, _ = MACH_HEADER.unpack(
         stream.read(MACH_HEADER.size)
     )
-    if magic != MACH_O_64 or file_type != MACH_EXECUTABLE or cpu not in SUPPORTED_CPUS:
+    if magic != MACH_O_64 or file_type != MACH_EXECUTABLE or cpu not in ARCHITECTURES:
         raise ValueError("expected a 64-bit macOS executable")
     if count > command_size // 8 or MACH_HEADER.size + command_size > size:
         raise ValueError("invalid Mach-O load command size")
 
     end = offset + MACH_HEADER.size + command_size
     platforms = set()
+    minimum = 0
     for _ in range(count):
         start = stream.tell()
         command, length = struct.unpack("<2I", stream.read(8))
@@ -61,42 +63,69 @@ def executable_slice(stream: BinaryIO, offset: int, size: int) -> tuple[int, int
         if command == BUILD_VERSION:
             if length < 24:
                 raise ValueError("incomplete Mach-O build version")
-            platforms.add(struct.unpack("<I", stream.read(4))[0])
+            platform, version = struct.unpack("<2I", stream.read(8))
+            platforms.add(platform)
+            minimum = max(minimum, version)
         elif command in MINIMUM_VERSION_PLATFORMS:
             if length < 16:
                 raise ValueError("incomplete Mach-O minimum version")
             platforms.add(MINIMUM_VERSION_PLATFORMS[command])
+            minimum = max(minimum, struct.unpack("<I", stream.read(4))[0])
         stream.seek(start + length)
     if stream.tell() != end or platforms != {MACOS}:
         raise ValueError("expected a Mach-O image linked for macOS")
-    return cpu, subtype
+    if minimum == 0:
+        raise ValueError("missing Mach-O minimum macOS version")
+    return (cpu, subtype), minimum
 
 
-def executable_targets(path: Path) -> set[tuple[int, int]]:
+def executable_deployment(path: Path) -> dict[tuple[int, int], int]:
     try:
         size = path.stat().st_size
         with path.open("rb") as stream:
             table = UNIVERSAL_TABLES.get(stream.read(4))
             if table is None:
-                return {executable_slice(stream, 0, size)}
+                target, minimum = executable_slice(stream, 0, size)
+                return {target: minimum}
             count = struct.unpack(">I", stream.read(4))[0]
             table_end = 8 + count * table.size
-            if not 1 <= count <= len(SUPPORTED_CPUS) or table_end > size:
+            if not 1 <= count <= len(ARCHITECTURES) or table_end > size:
                 raise ValueError("invalid universal Mach-O table")
             entries = [table.unpack(stream.read(table.size)) for _ in range(count)]
-            targets = set()
+            targets = {}
             previous_end = table_end
             for cpu, subtype, offset, length, *_ in sorted(entries, key=lambda entry: entry[2]):
                 if offset < previous_end or length < MACH_HEADER.size or offset + length > size:
                     raise ValueError("invalid universal Mach-O slice bounds")
-                target = executable_slice(stream, offset, length)
+                target, minimum = executable_slice(stream, offset, length)
                 if target != (cpu, subtype) or any(existing[0] == cpu for existing in targets):
                     raise ValueError("invalid universal Mach-O architecture entry")
-                targets.add(target)
+                targets[target] = minimum
                 previous_end = offset + length
             return targets
     except (ValueError, struct.error) as error:
         raise ValueError(f"{path.name} is not a supported macOS executable: {error}") from error
+
+
+def macos_version(value: int) -> str:
+    return f"{value >> 16}.{(value >> 8) & 0xFF}.{value & 0xFF}"
+
+
+def deployment_metadata(application: Path, launcher: Path) -> dict:
+    app_versions = executable_deployment(application)
+    cli_versions = executable_deployment(launcher)
+    if app_versions.keys() != cli_versions.keys():
+        raise ValueError("riina and riina-cli must have matching macOS architectures")
+    minimums = {
+        ARCHITECTURES[target[0]]: max(app_version, cli_versions[target])
+        for target, app_version in app_versions.items()
+    }
+    metadata = {"LSMinimumSystemVersion": macos_version(min(minimums.values()))}
+    if len(minimums) > 1:
+        metadata["LSMinimumSystemVersionByArchitecture"] = {
+            architecture: macos_version(version) for architecture, version in minimums.items()
+        }
+    return metadata
 
 
 def file_types() -> list[tuple[str, str, list[str]]]:
@@ -178,6 +207,7 @@ def make_info_plist(
         "AppleDockMenu": DOCK_MENU.stem,
         "CFBundleDevelopmentRegion": "en",
         "CFBundleExecutable": "riina",
+        "CFBundleIconFile": APP_ICON.name,
         "CFBundleIdentifier": "org.riina.player",
         "CFBundleInfoDictionaryVersion": "6.0",
         "CFBundleName": "Riina",
@@ -237,19 +267,19 @@ def package_bundle(executable: Path, destination: Path, browser_links: bool) -> 
         for binary in (app_copy, cli_copy):
             if os.name == "posix" and not os.access(binary, os.X_OK):
                 raise ValueError(f"{binary.name} must have executable permissions")
-        if executable_targets(app_copy) != executable_targets(cli_copy):
-            raise ValueError("riina and riina-cli must have matching macOS architectures")
+        info = make_info_plist(version, records, extensions_by_category, browser_links)
+        info.update(deployment_metadata(app_copy, cli_copy))
         shutil.copytree(BROWSER_EXTENSION, resources / "browser-extension")
+        shutil.copyfile(APP_ICON, resources / APP_ICON.name)
         nib = resources / DOCK_MENU.with_suffix(".nib").name
-        subprocess.run(["xcrun", "ibtool", "--compile", nib, DOCK_MENU], check=True)
+        try:
+            subprocess.run(["xcrun", "ibtool", "--compile", nib, DOCK_MENU], check=True)
+        except FileNotFoundError as error:
+            raise ValueError("xcrun is required to compile the macOS Dock menu") from error
         if not nib.exists():
             raise ValueError("Interface Builder did not generate the Dock menu")
         with (contents / "Info.plist").open("wb") as output:
-            plistlib.dump(
-                make_info_plist(version, records, extensions_by_category, browser_links),
-                output,
-                sort_keys=False,
-            )
+            plistlib.dump(info, output, sort_keys=False)
         staged_bundle.rename(destination)
     finally:
         shutil.rmtree(staging, ignore_errors=True)

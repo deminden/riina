@@ -76,7 +76,10 @@ if a logo lacks contrast on the actual surface.
 ## Default app treatment
 
 Use the charcoal rounded tile with a white symbol as the default Windows app
-icon, matching the selected concept's application example. The teal-tile version
+icon. The macOS bundle uses the same artwork in `macos/Riina.icns`. To update it,
+render `svg/riina-app-icon-dark.svg` into an `.iconset` at 16, 32, 128, 256 and
+512 points at both standard and double resolution, then build it with
+`iconutil -c icns`. The teal-tile version
 is an included alternative, and the unplated teal symbol is suitable where a
 platform surface benefits from a free-standing silhouette.
 

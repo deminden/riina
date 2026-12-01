@@ -21,8 +21,11 @@ ARM64 = (0x0100000C, 0)
 X86_64 = (0x01000007, 3)
 
 
-def macho(target, *, platform=1, file_type=2):
-    version = struct.pack("<6I", 0x32, 24, platform, 0x0E0000, 0x1A0000, 0)
+def macho(target, *, platform=1, file_type=2, minimum=0x0E0000, legacy=False):
+    if legacy:
+        version = struct.pack("<4I", 0x24, 16, minimum, 0x1A0000)
+    else:
+        version = struct.pack("<6I", 0x32, 24, platform, minimum, 0x1A0000, 0)
     return struct.pack("<8I", 0xFEEDFACF, *target, file_type, 1, len(version), 0, 0) + version
 
 
@@ -55,6 +58,8 @@ class ApplicationPortsTests(unittest.TestCase):
         self.assertEqual(bundle["if"], "runner.os == 'macOS'")
         self.assertIn("package-macos-app.py", bundle["run"])
         self.assertIn("plutil -lint", bundle["run"])
+        self.assertIn("plutil -extract LSMinimumSystemVersion raw -expect string", bundle["run"])
+        self.assertIn('sips -s format png "$RUNNER_TEMP/Riina.app/Contents/Resources/Riina.icns"', bundle["run"])
         self.assertIn('-verify_arch "$(uname -m)"', bundle["run"])
 
     def test_packager_includes_the_dock_menu_and_optional_browser_link_registration(self):
@@ -67,7 +72,7 @@ class ApplicationPortsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             executable = binary(root / "riina", macho(ARM64) + b"application fixture")
-            launcher = binary(root / "riina-cli", macho(ARM64) + b"terminal fixture")
+            launcher = binary(root / "riina-cli", macho(ARM64, minimum=0x0E0201) + b"terminal fixture")
             extension = ROOT / "browser" / "open-in-riina"
             for opt_in in (False, True):
                 with self.subTest(browser_links=opt_in):
@@ -82,6 +87,13 @@ class ApplicationPortsTests(unittest.TestCase):
                     with (contents / "Info.plist").open("rb") as info:
                         metadata = plistlib.load(info)
                     self.assertEqual(metadata["AppleDockMenu"], "RiinaDockMenu")
+                    self.assertEqual(metadata["LSMinimumSystemVersion"], "14.2.1")
+                    self.assertNotIn("LSMinimumSystemVersionByArchitecture", metadata)
+                    self.assertEqual(metadata["CFBundleIconFile"], "Riina.icns")
+                    self.assertEqual(
+                        (contents / "Resources" / metadata["CFBundleIconFile"]).read_bytes(),
+                        macos_bundle.APP_ICON.read_bytes(),
+                    )
                     self.assertEqual(
                         (contents / "Resources/RiinaDockMenu.nib").read_bytes(),
                         b"compiled Dock menu fixture",
@@ -119,6 +131,7 @@ class ApplicationPortsTests(unittest.TestCase):
             (macho(ARM64, platform=2), "linked for macOS"),
             (macho(ARM64, file_type=6), "64-bit macOS executable"),
             (macho(ARM64)[:-1], "load command size"),
+            (macho(ARM64, minimum=0), "missing Mach-O minimum macOS version"),
             (b"MZ" + bytes(60), "64-bit macOS executable"),
         ]
         with tempfile.TemporaryDirectory() as temporary:
@@ -140,10 +153,21 @@ class ApplicationPortsTests(unittest.TestCase):
                         macos_bundle.package_bundle(executable, bundle, False)
                 ibtool.assert_not_called()
 
-    def test_universal_executables_validate_the_platform_and_architecture_of_every_slice(self):
-        arm, intel = macho(ARM64), macho(X86_64)
+    def test_packager_removes_staging_when_xcode_tools_are_unavailable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            executable = binary(root / "riina", macho(ARM64))
+            launcher = binary(root / "riina-cli", macho(ARM64))
+            with patch.object(macos_bundle.subprocess, "run", side_effect=FileNotFoundError):
+                with self.assertRaisesRegex(ValueError, "xcrun is required"):
+                    macos_bundle.package_bundle(executable, root / "Riina.app", False)
+            self.assertEqual(set(root.iterdir()), {executable, launcher})
+
+    def test_universal_executables_validate_every_slice_and_report_each_minimum(self):
+        arm, intel = macho(ARM64, minimum=0x0E0000), macho(X86_64, minimum=0x0D0200)
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "universal"
+            launcher = Path(temporary) / "launcher"
             for magic, record, final_fields in [
                 (0xCAFEBABE, struct.Struct(">5I"), (3,)),
                 (0xCAFEBABF, struct.Struct(">IIQQII"), (3, 0)),
@@ -155,15 +179,29 @@ class ApplicationPortsTests(unittest.TestCase):
                     arm_record = record.pack(*ARM64, arm_start, len(arm), *final_fields)
                     intel_record = record.pack(*X86_64, intel_start, len(intel), *final_fields)
                     # Table entries need not follow the order of the slices on disk.
-                    binary(path, header + intel_record + arm_record + arm + intel)
-                    self.assertEqual(macos_bundle.executable_targets(path), {ARM64, X86_64})
+                    table = header + intel_record + arm_record
+                    binary(path, table + arm + intel)
+                    binary(launcher, table + macho(ARM64, minimum=0x0E0201)
+                           + macho(X86_64, minimum=0x0D0000))
+                    self.assertEqual(macos_bundle.deployment_metadata(path, launcher), {
+                        "LSMinimumSystemVersion": "13.2.0",
+                        "LSMinimumSystemVersionByArchitecture": {
+                            "arm64": "14.2.1",
+                            "x86_64": "13.2.0",
+                        },
+                    })
                     binary(path, header + intel_record + arm_record + arm + macho(X86_64, platform=7))
                     with self.assertRaisesRegex(ValueError, "linked for macOS"):
-                        macos_bundle.executable_targets(path)
+                        macos_bundle.executable_deployment(path)
                     overlapping = record.pack(*X86_64, arm_start, len(intel), *final_fields)
                     binary(path, header + arm_record + overlapping + arm + intel)
                     with self.assertRaisesRegex(ValueError, "slice bounds"):
-                        macos_bundle.executable_targets(path)
+                        macos_bundle.executable_deployment(path)
+
+    def test_executable_deployment_reads_legacy_macos_version_command(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = binary(Path(temporary) / "riina", macho(X86_64, minimum=0x0A0F07, legacy=True))
+            self.assertEqual(macos_bundle.executable_deployment(path), {X86_64: 0x0A0F07})
 
     def test_apple_dock_menu_connects_the_application_to_two_launch_actions(self):
         dock_menu = ET.parse(macos_bundle.DOCK_MENU).getroot()

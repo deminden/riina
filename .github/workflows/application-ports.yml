@@ -46,6 +46,8 @@ jobs:
         run: |
           python3 scripts/package-macos-app.py target/debug/riina "$RUNNER_TEMP/Riina.app"
           plutil -lint "$RUNNER_TEMP/Riina.app/Contents/Info.plist"
+          plutil -extract LSMinimumSystemVersion raw -expect string "$RUNNER_TEMP/Riina.app/Contents/Info.plist"
+          sips -s format png "$RUNNER_TEMP/Riina.app/Contents/Resources/Riina.icns" --out "$RUNNER_TEMP/riina-app-icon.png"
           xcrun lipo "$RUNNER_TEMP/Riina.app/Contents/MacOS/riina" -verify_arch "$(uname -m)"
           "$RUNNER_TEMP/Riina.app/Contents/MacOS/riina-cli" --help
       - name: Preserve compiler outputs

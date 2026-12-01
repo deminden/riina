@@ -59,9 +59,9 @@ and Windows watch-later path identity. See the dated workflow record in
 implementation changes as complete acceptance.
 
 Windows 11 x64 is the supported release target. Isolated Linux desktop sessions
-cover specific application playback and lifecycle workflows. macOS cross-checks
-compile the full application's source. See [verification](verification.md) for
-the tested scope. Physical HDR, pass-through audio and other display and DPI
+cover specific application playback and lifecycle workflows. The Apple Silicon
+cross-build links the application and launcher. See [verification](verification.md)
+for the tested scope. Physical HDR, pass-through audio and other display and DPI
 combinations still need equipment.
 
 ## Work order
