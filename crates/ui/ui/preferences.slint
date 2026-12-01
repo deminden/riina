@@ -205,9 +205,14 @@ export component PreferencesWindow inherits Window {
     private property <length> control-mouse-y: 174px;
     private property <length> control-scroll-y: 420px;
     private property <length> control-sensitivity-y: 518px;
+    private property <length> control-visible-top: -root.control-scroll-position;
+    out property <int> selected-control-section:
+        control-visible-top <= 40px ? 0 :
+        control-visible-top + root.height >= control-content-height - 40px ||
+            control-visible-top + root.height / 3 >= control-mouse-y ? 1 : 0;
     public function reveal-control-section(section: int) {
         let heading = section == 1 ? control-mouse-y : section == 2 ? control-scroll-y : section == 3 ? control-sensitivity-y : 16px;
-        root.control-scroll-position = max(min(0px, root.height - control-content-height), 16px - heading);
+        root.control-scroll-position = root.page-scroll-target(root.control-content-height, heading);
     }
 
     in-out property <length> key-binding-scroll-position: 0px;
@@ -500,6 +505,7 @@ export component PreferencesWindow inherits Window {
         selected-video-section: root.selected-video-section;
         live-text-available: root.live-text-available;
         selected-network-section: root.selected-network-section;
+        selected-control-section: root.selected-control-section;
         general-scroll-position <=> root.general-scroll-position;
         interface-scroll-position <=> root.interface-scroll-position;
         general-history-target: root.general-history-target;
@@ -519,6 +525,7 @@ export component PreferencesWindow inherits Window {
         reveal-video-section(section) => { root.reveal-video-section(section); }
         reveal-subtitle-section(section) => { root.reveal-subtitle-section(section); }
         reveal-network-section(section) => { root.reveal-network-section(section); }
+        reveal-control-section(section) => { root.reveal-control-section(section); }
     }
     if root.selected-pane == 0 : GeneralPreferencesPage {
         platform-macos: root.platform-macos;

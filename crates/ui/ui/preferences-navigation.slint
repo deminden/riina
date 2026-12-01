@@ -79,6 +79,7 @@ export component PreferencesNavigation inherits Rectangle {
     in property <int> selected-video-section;
     in property <bool> live-text-available;
     in property <int> selected-network-section;
+    in property <int> selected-control-section;
     in-out property <length> general-scroll-position;
     in-out property <length> interface-scroll-position;
     in property <length> general-history-target;
@@ -98,12 +99,14 @@ export component PreferencesNavigation inherits Rectangle {
     callback reveal-video-section(int);
     callback reveal-subtitle-section(int);
     callback reveal-network-section(int);
+    callback reveal-control-section(int);
 
     private property <length> navigation-extra-height:
         root.selected-pane == 0 ? 96px :
         root.selected-pane == 1 ? 168px :
         root.selected-pane == 2 ? (root.live-text-available ? 72px : 48px) :
         root.selected-pane == 4 ? 144px :
+        root.selected-pane == 6 ? 48px :
         (root.selected-pane == 3 || root.selected-pane == 5) ? 72px : 0px;
     private property <length> navigation-content-height: 408px + navigation-extra-height;
     pure function navigation-row-y(page: int) -> length {
@@ -230,7 +233,21 @@ export component PreferencesNavigation inherits Rectangle {
                 activated => { root.selected-pane = 3; root.reveal-audio-section(2); } }
             PreferenceNavItem { x: 10px; y: root.navigation-row-y(6); width: 180px; label: @tr("Control");
                 icon: @image-url("../../../assets/icons/control.svg");
-                selected: root.selected-pane == 6; activated => { root.selected-pane = 6; } }
+                selected: root.selected-pane == 6; activated => { root.selected-pane = 6; root.reveal-control-section(0); } }
+            if root.selected-pane == 6 : Rectangle {
+                x: 24px; y: root.navigation-row-y(6) + 40px; width: 2px; height: 42px;
+                background: Theme.settings-nav-branch;
+            }
+            if root.selected-pane == 6 : PreferenceSubNavItem {
+                x: 32px; y: root.navigation-row-y(6) + 36px; width: 158px;
+                label: @tr("Trackpad"); selected: root.selected-control-section == 0;
+                activated => { root.reveal-control-section(0); }
+            }
+            if root.selected-pane == 6 : PreferenceSubNavItem {
+                x: 32px; y: root.navigation-row-y(6) + 60px; width: 158px;
+                label: @tr("Mouse"); selected: root.selected-control-section == 1;
+                activated => { root.reveal-control-section(1); }
+            }
             PreferenceNavItem { x: 10px; y: root.navigation-row-y(7); width: 180px; label: @tr("Key Bindings");
                 icon: @image-url("../../../assets/icons/keybindings.svg");
                 selected: root.selected-pane == 7; activated => { root.selected-pane = 7; } }

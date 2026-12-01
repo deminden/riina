@@ -41,6 +41,46 @@ fn press_key(settings: &PreferencesWindow, key: Key) {
 }
 
 #[test]
+fn control_sidebar_tracks_scrolling_and_reveals_both_sections() -> Result<(), Box<dyn Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let settings = PreferencesWindow::new()?;
+    slint::select_bundled_translation("en")?;
+    settings.window().set_size(LogicalSize::new(600.0, 480.0));
+    settings.show()?;
+    super::flush();
+
+    select(&settings, "Control")?;
+    assert_eq!(
+        button(&settings, "Trackpad")?.accessible_checked(),
+        Some(true)
+    );
+    settings.set_control_scroll_position(-64.0);
+    super::flush();
+    assert_eq!(button(&settings, "Mouse")?.accessible_checked(), Some(true));
+    select(&settings, "Trackpad")?;
+    assert_eq!(settings.get_control_scroll_position(), 0.0);
+    select(&settings, "Mouse")?;
+    assert_eq!(settings.get_control_scroll_position(), -158.0);
+    settings.invoke_reveal_control_section(3);
+    super::flush();
+    assert_eq!(button(&settings, "Mouse")?.accessible_checked(), Some(true));
+    assert_eq!(settings.get_control_scroll_position(), -246.0);
+
+    settings.window().set_size(LogicalSize::new(750.0, 670.0));
+    super::flush();
+    select(&settings, "Mouse")?;
+    assert_eq!(settings.get_control_scroll_position(), -56.0);
+    assert_eq!(button(&settings, "Mouse")?.accessible_checked(), Some(true));
+    select(&settings, "Trackpad")?;
+    assert_eq!(
+        button(&settings, "Trackpad")?.accessible_checked(),
+        Some(true)
+    );
+    settings.hide()?;
+    Ok(())
+}
+
+#[test]
 fn interface_help_stays_anchored_and_dismisses_transiently() -> Result<(), Box<dyn Error>> {
     const LABEL: &str = "More interface settings";
     i_slint_backend_testing::init_no_event_loop();
