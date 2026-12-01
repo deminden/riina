@@ -40,6 +40,8 @@ impl LanguageNames {
         let title = track.display_name();
         if language.is_empty() {
             format!("#{} {title}", track.id)
+        } else if title.is_empty() {
+            format!("#{} [{language}]", track.id)
         } else {
             format!("#{} [{language}] {title}", track.id)
         }

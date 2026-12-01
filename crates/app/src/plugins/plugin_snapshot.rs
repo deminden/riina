@@ -1,10 +1,12 @@
 //! Owned plugin snapshots keep history persistence outside the JavaScript host.
 use crate::{
+    platform::language::LanguageNames,
     playback_history::{PlaybackHistoryState, playback_media_url},
     plugin_files::PluginPlayerFileContext,
 };
-use riina_core::{Phase, Playback, TrackKind};
+use riina_core::{Phase, Playback, Track, TrackKind};
 use std::{
+    cell::OnceCell,
     collections::BTreeMap,
     path::{Path, PathBuf},
     sync::Mutex,
@@ -70,6 +72,19 @@ impl PluginPlayerFileContext {
         let is_network_resource = current_media
             .as_deref()
             .is_some_and(riina_core::media_reference::is_network_url_candidate);
+        let languages = OnceCell::new();
+        let serialize =
+            |track: &Track| track_to_json(track, languages.get_or_init(LanguageNames::current));
+        let tracks = |kind| {
+            playback
+                .tracks
+                .iter()
+                .filter(|track| track.kind == kind)
+                .map(serialize)
+                .collect::<serde_json::Value>()
+        };
+        let current_track =
+            |kind| selected_track(playback, kind, 0).map_or(serde_json::Value::Null, serialize);
         let properties = BTreeMap::from([
             ("paused".into(), serde_json::json!(playback.paused)),
             (
@@ -109,14 +124,8 @@ impl PluginPlayerFileContext {
             ),
             ("audio.volume".into(), serde_json::json!(playback.volume)),
             ("audio.muted".into(), serde_json::json!(playback.muted)),
-            (
-                "audio.tracks".into(),
-                serialized_tracks(playback, TrackKind::Audio),
-            ),
-            (
-                "audio.currentTrack".into(),
-                current_track(playback, TrackKind::Audio, 0),
-            ),
+            ("audio.tracks".into(), tracks(TrackKind::Audio)),
+            ("audio.currentTrack".into(), current_track(TrackKind::Audio)),
             (
                 "subtitle.id".into(),
                 selected_track_id(playback, TrackKind::Sub, 0),
@@ -129,26 +138,17 @@ impl PluginPlayerFileContext {
                 "subtitle.delay".into(),
                 serde_json::json!(playback.subtitle_delay),
             ),
-            (
-                "subtitle.tracks".into(),
-                serialized_tracks(playback, TrackKind::Sub),
-            ),
+            ("subtitle.tracks".into(), tracks(TrackKind::Sub)),
             (
                 "subtitle.currentTrack".into(),
-                current_track(playback, TrackKind::Sub, 0),
+                current_track(TrackKind::Sub),
             ),
             (
                 "video.id".into(),
                 selected_track_id(playback, TrackKind::Video, 0),
             ),
-            (
-                "video.tracks".into(),
-                serialized_tracks(playback, TrackKind::Video),
-            ),
-            (
-                "video.currentTrack".into(),
-                current_track(playback, TrackKind::Video, 0),
-            ),
+            ("video.tracks".into(), tracks(TrackKind::Video)),
+            ("video.currentTrack".into(), current_track(TrackKind::Video)),
         ]);
         let chapters = playback
             .chapters
@@ -165,36 +165,24 @@ impl PluginPlayerFileContext {
 }
 
 fn selected_track_id(playback: &Playback, kind: TrackKind, lane: i64) -> serde_json::Value {
-    selected_track(playback, kind, lane)
-        .map_or(serde_json::Value::Null, |track| serde_json::json!(track.id))
+    let id = selected_track(playback, kind, lane)
+        .map(|track| track.id)
+        // IINA's integer track getter leaves zero when mpv reports "no".
+        .or_else(|| playback.phase.has_loaded_file().then_some(0));
+    serde_json::json!(id)
 }
 
-fn current_track(playback: &Playback, kind: TrackKind, lane: i64) -> serde_json::Value {
-    selected_track(playback, kind, lane).map_or(serde_json::Value::Null, track_to_json)
-}
-
-fn selected_track(playback: &Playback, kind: TrackKind, lane: i64) -> Option<&riina_core::Track> {
+fn selected_track(playback: &Playback, kind: TrackKind, lane: i64) -> Option<&Track> {
     playback.tracks.iter().find(|track| {
         track.kind == kind && track.selected && track.main_selection.unwrap_or(0) == lane
     })
 }
 
-fn serialized_tracks(playback: &Playback, kind: TrackKind) -> serde_json::Value {
-    serde_json::Value::Array(
-        playback
-            .tracks
-            .iter()
-            .filter(|track| track.kind == kind)
-            .map(track_to_json)
-            .collect(),
-    )
-}
-
-fn track_to_json(track: &riina_core::Track) -> serde_json::Value {
+fn track_to_json(track: &Track, languages: &LanguageNames) -> serde_json::Value {
     serde_json::json!({
         "id": track.id,
         "title": track.title,
-        "formattedTitle": formatted_track_title(track),
+        "formattedTitle": languages.track_title(track),
         "lang": track.lang,
         "codec": track.codec,
         "isDefault": track.is_default,
@@ -208,57 +196,6 @@ fn track_to_json(track: &riina_core::Track) -> serde_json::Value {
         "demuxSamplerate": track.sample_rate,
         "demuxFPS": track.frame_rate,
     })
-}
-
-fn formatted_track_title(track: &riina_core::Track) -> String {
-    let language = track
-        .lang
-        .as_deref()
-        .filter(|language| *language != "und")
-        .map(|language| {
-            crate::platform::language::LanguageNames::current().display_name(Some(language))
-        })
-        .filter(|language| !language.is_empty())
-        .map_or_else(String::new, |language| format!("[{language}] "));
-    let mut details = track.codec.iter().cloned().collect::<Vec<_>>();
-    match track.kind {
-        TrackKind::Video => {
-            if let Some((width, height)) = track.width.zip(track.height) {
-                details.push(format!("{width}×{height}"));
-            }
-            if let Some(rate) = track.frame_rate {
-                details.push(format!("{}fps", track_number(rate)));
-            }
-        }
-        TrackKind::Audio => {
-            if let Some(channels) = track.channels {
-                details.push(format!("{channels}ch"));
-            }
-            if let Some(rate) = track.sample_rate {
-                details.push(format!("{}kHz", track_number(rate as f64 / 1000.0)));
-            }
-        }
-        TrackKind::Sub => {}
-    }
-    if track.is_default {
-        details.push("Default".into());
-    }
-    let title = track.title.as_deref().unwrap_or("No Title");
-    let details = if details.is_empty() {
-        String::new()
-    } else {
-        format!(" ({})", details.join(", "))
-    };
-    format!("#{} {language}{title}{details}", track.id)
-}
-
-fn track_number(value: f64) -> String {
-    let rounded = (value * 1000.0).round() / 1000.0;
-    if rounded == 0.0 {
-        "0".into()
-    } else {
-        rounded.to_string()
-    }
 }
 
 fn finite_json(value: Option<f64>) -> serde_json::Value {

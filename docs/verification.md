@@ -10704,3 +10704,33 @@ workflow on macOS and Linux remain open.
 
 - Windows application SHA-256 `344406848927911a5b9bf2e57b90706d0be4e9bfed155ee0fb6eeb8643a89594`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Plugin track selection and disabled IDs (2026-12-01)
+
+The pinned IINA core proxies forward numeric track IDs, and its own
+subtitle menu uses zero for None. A direct test of the pinned Windows
+libmpv confirmed that writing integer zero to each track property selects
+`no`. When the property has that choice value, the integer read leaves
+IINA's zero-initialized value in place. Riina maps zero to a typed
+deselection for audio, video and both subtitle lanes. Before media loads
+the proxy can still report null. Track metadata titles reuse the format
+used by the player. [Pinned IINA core proxies](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/JavascriptAPICore.swift#L175-L190)
+[Pinned IINA subtitle selection](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2728-L2736)
+[Pinned IINA integer property reader](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MPVController.swift#L872-L876)
+
+A plugin on a private Windows desktop selected two embedded subtitle
+tracks on a paused clip. It cleared each lane independently and
+confirmed that the other lane remained selected. It cleared and
+restored audio, then cleared video. The plugin
+observed zero for each inactive ID, a null current track where the API
+has that object, and a final reading of 0.75 seconds with the same media
+still paused. The test player exited normally.
+
+The Windows workspace gate and all 100 native tests passed. Seventeen
+focused Linux application tests and strict Apple Silicon application
+Clippy passed. The direct libmpv checks selected, disabled and restored
+all four track roles on Windows and Linux. Desktop plugin checks for
+this workflow remain open on Linux and macOS.
+
+- Windows application SHA-256 `07ebb89b575817cddffed4615b94b490ccb88392e9cc3d177d812305bfe15cdd`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

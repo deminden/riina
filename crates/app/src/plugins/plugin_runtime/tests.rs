@@ -472,7 +472,22 @@ fn core_window_proxy_exposes_window_state_and_typed_mutations() {
 #[test]
 fn core_track_apis_emit_typed_commands() {
     let events = execute_entry(
-        "iina.core.audio.id = 4; iina.core.audio.id = null; iina.core.audio.delay = 0.25; iina.core.audio.volume = 125; iina.core.audio.muted = true; iina.core.subtitle.id = 5; iina.core.subtitle.secondID = 6; iina.core.subtitle.secondID = null; iina.core.subtitle.delay = -0.5; iina.core.video.id = 7;",
+        r#"
+        iina.core.audio.id = 4;
+        iina.core.audio.id = null;
+        iina.core.audio.id = 0;
+        iina.core.audio.delay = 0.25;
+        iina.core.audio.volume = 125;
+        iina.core.audio.muted = true;
+        iina.core.subtitle.id = 5;
+        iina.core.subtitle.id = 0;
+        iina.core.subtitle.secondID = 6;
+        iina.core.subtitle.secondID = null;
+        iina.core.subtitle.secondID = 0;
+        iina.core.subtitle.delay = -0.5;
+        iina.core.video.id = 7;
+        iina.core.video.id = 0;
+        "#,
         "org.example.core-track-api",
         &[],
         &[],
@@ -485,6 +500,10 @@ fn core_track_apis_emit_typed_commands() {
                 kind: riina_core::TrackKind::Audio,
                 id: Some(4),
             })),
+            HostEvent::Ui(UiEffect::CoreCommand(Command::SelectTrack {
+                kind: riina_core::TrackKind::Audio,
+                id: None,
+            })),
             HostEvent::Ui(UiEffect::CoreCommand(Command::AudioDelay(0.25))),
             HostEvent::Ui(UiEffect::CoreCommand(Command::Volume(125.0))),
             HostEvent::Ui(UiEffect::CoreCommand(Command::SetMuted(true))),
@@ -492,16 +511,38 @@ fn core_track_apis_emit_typed_commands() {
                 kind: riina_core::TrackKind::Sub,
                 id: Some(5),
             })),
+            HostEvent::Ui(UiEffect::CoreCommand(Command::SelectTrack {
+                kind: riina_core::TrackKind::Sub,
+                id: None,
+            })),
             HostEvent::Ui(UiEffect::CoreCommand(Command::SelectSecondarySubtitle(
                 Some(6)
+            ))),
+            HostEvent::Ui(UiEffect::CoreCommand(Command::SelectSecondarySubtitle(
+                None
             ))),
             HostEvent::Ui(UiEffect::CoreCommand(Command::SubtitleDelay(-0.5))),
             HostEvent::Ui(UiEffect::CoreCommand(Command::SelectTrack {
                 kind: riina_core::TrackKind::Video,
                 id: Some(7),
             })),
+            HostEvent::Ui(UiEffect::CoreCommand(Command::SelectTrack {
+                kind: riina_core::TrackKind::Video,
+                id: None,
+            })),
         ]
     );
+    for invalid in ["-1", "1.5"] {
+        assert!(
+            execute_entry(
+                &format!("iina.core.subtitle.secondID = {invalid};"),
+                "org.example.core-track-api",
+                &[],
+                &[],
+            )
+            .is_err()
+        );
+    }
     assert!(
         execute_entry(
             "iina.core.audio.volume = 201;",

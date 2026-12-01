@@ -256,3 +256,26 @@ fn playback_snapshots_supply_core_status_and_chapters() {
         [serde_json::json!({"title":"Opening", "start":0.0})]
     );
 }
+
+#[test]
+fn plugin_track_ids_distinguish_disabled_tracks_from_an_unopened_player() {
+    let files = PluginFiles::temporary("org.example.snapshot-no-track");
+    for (phase, expected) in [(Phase::Stopped, None), (Phase::Paused, Some(0))] {
+        let playback = Playback {
+            phase,
+            ..Playback::default()
+        };
+        files.set_player_context(player_file_context(&playback, &[], &[]));
+        for property in ["audio.id", "subtitle.id", "subtitle.secondID", "video.id"] {
+            assert_eq!(
+                files.core_status_property(property).unwrap(),
+                Some(serde_json::json!(expected)),
+                "{property}"
+            );
+        }
+        assert_eq!(
+            files.core_status_property("subtitle.currentTrack").unwrap(),
+            Some(serde_json::Value::Null)
+        );
+    }
+}

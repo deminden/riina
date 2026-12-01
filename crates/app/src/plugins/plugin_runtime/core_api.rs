@@ -212,11 +212,9 @@ fn install_track_actions(
                         id: json_track_id(value)?,
                     }),
                     ("subtitle.secondID", serde_json::Value::Null) => None,
-                    ("subtitle.secondID", value) => Some(Command::SelectSecondarySubtitle(Some(
-                        json_track_id(value)?.ok_or_else(|| {
-                            core_js_error("Subtitle track id must be an integer".into())
-                        })?,
-                    ))),
+                    ("subtitle.secondID", value) => {
+                        Some(Command::SelectSecondarySubtitle(json_track_id(value)?))
+                    }
                     ("subtitle.delay", value) => Some(Command::SubtitleDelay(json_finite_number(
                         value,
                         "Subtitle delay",
@@ -357,9 +355,10 @@ fn install_window_actions(
 fn json_track_id(value: serde_json::Value) -> rquickjs::Result<Option<i64>> {
     value
         .as_i64()
-        .filter(|id| *id > 0)
-        .map(Some)
-        .ok_or_else(|| core_js_error("Track id must be a positive integer".into()))
+        .filter(|id| *id >= 0)
+        // The plugin API uses zero for no track. Typed playback commands use None.
+        .map(|id| (id > 0).then_some(id))
+        .ok_or_else(|| core_js_error("Track id must be a non-negative integer".into()))
 }
 
 fn json_finite_number(value: serde_json::Value, label: &str) -> rquickjs::Result<f64> {

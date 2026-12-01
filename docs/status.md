@@ -673,6 +673,11 @@ Implementation does not imply every state or platform is verified.
 - **Plugin files and native values:** plugins can move files and directory trees
   across volumes without overwriting a destination. Native mpv binary properties
   reach JavaScript as arrays of unsigned numbers within a bounded reply.
+- **Plugin track selection:** the core audio, video and subtitle APIs use
+  ID zero to disable a track. The primary and secondary subtitle selections
+  remain independent. Once media loads, inactive lanes report zero and an
+  absent current track reports null. Plugin track titles share the player's
+  language and demux metadata formatting.
 - **Plugin network and file selection:** XML-RPC preserves dates, byte views and
   struct member names. Faults and HTTP errors reach the caller with distinct
   rejection values. File reveal uses native item selection, and the player and
