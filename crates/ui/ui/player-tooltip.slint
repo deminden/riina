@@ -1,5 +1,9 @@
 import { Palette } from "std-widgets.slint";
-import { PlayerSidebarActions } from "player-sidebar-actions.slint";
+
+export global CaptionText {
+    pure callback fit(string, length, length, int) -> string;
+    fit(caption, _, _, _) => { return caption; }
+}
 
 export component PlayerTooltip inherits Rectangle {
     in property <string> message;
@@ -33,7 +37,11 @@ export component CatalogLabel inherits Text {
 export component MiddleElidedLabel inherits Rectangle {
     in property <string> text;
     in property <color> text-color;
+    in property <length> font-size: 12px;
+    in property <int> font-weight: 0;
+    in property <TextHorizontalAlignment> horizontal-alignment: left;
     in property <bool> show-tooltip: true;
+    in property <bool> tooltip-only-when-elided: false;
     min-width: 0px;
     preferred-height: caption.preferred-height;
     accessible-role: none;
@@ -42,11 +50,14 @@ export component MiddleElidedLabel inherits Rectangle {
         x: 0px;
         width: root.width;
         height: root.height;
-        text: PlayerSidebarActions.fit-catalog-caption(root.text, root.width, self.font-size);
+        text: CaptionText.fit(root.text, root.width, root.font-size, root.font-weight);
         tooltip-text: root.text;
-        show-tooltip: root.show-tooltip;
+        show-tooltip: root.show-tooltip && (!root.tooltip-only-when-elided
+            || self.text != root.text || self.preferred-width > self.width);
         accessible-role: none;
         color: root.text-color;
-        font-size: 12px;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        horizontal-alignment: root.horizontal-alignment;
     }
 }

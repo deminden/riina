@@ -63,6 +63,9 @@ type OpenHost = Option<slint::Weak<NativeVideoHost>>;
 type WelcomeRequests = Arc<Mutex<Option<PendingWelcomeOpen>>>;
 
 pub(super) fn install(app: &PlayerWindow, context: Context<'_>) {
+    if let Some(welcome) = context.welcome {
+        riina_ui::bind_caption_text(welcome);
+    }
     install_resume_preference(
         app,
         context.commands,

@@ -11917,3 +11917,26 @@ the headless activation test. The test lays out the conditional overlays
 before it checks video, the title and controller, the floating pin, a
 sidebar, a modal dialog, and visible or hidden Music Mode artwork. Native
 background-window input and focus behavior still need a macOS desktop run.
+
+### Long captions in playback, Welcome and History (2026-12-01)
+
+The player title, playback feedback, Welcome and Playback History share the
+caption fitter used by the playlist and track selectors. Long titles keep
+both ends, including filename suffixes where space permits. History still
+offers the full title on hover. Playback feedback sizes its card from the
+original message before shortening the displayed text.
+
+The Windows workspace gate passed 1,329 Rust tests. The grouped checks
+cover a 2,048-entry History outline, its full-title tooltip, grapheme-aware
+fitting in three windows, and stable feedback width with a long detail line.
+Software renders confirmed the ellipsis in Welcome, both History widths,
+the player title, and the two lines of playback feedback.
+
+The isolated Windows app exposed the full Resume and recent-file captions
+to UI Automation. Invoking Resume opened the selected file paused. History
+exposed the full title before and after narrowing, and the player closed
+normally. The native window captures showed frame chrome alone. Native
+caption rendering and matched IINA comparisons remain open.
+
+- Windows application SHA-256 `39f1458f4ae2e5207fc4aa523af753b17487a1caadb8f8e6b44d44c81a412174`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

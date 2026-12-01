@@ -33,6 +33,12 @@ transport, audio and subtitle controls, media actions, plugins and rendering.
 `PlayerContext` shares weak window access, the command sender and state needed
 by UI callbacks. It does not own the native player.
 
+The player, Welcome and Playback History bind the same caption fitter to their
+own windows. It measures the displayed font at the window's scale and keeps
+whole graphemes on either side of the ellipsis. Row actions still use the full
+name and media identity. Playback feedback sizes its card from the original
+message so shortening the displayed text cannot change the card's width.
+
 `riina-core::Command::plan` routes intents to the playback, seek, audio, video,
 filter, subtitle, playlist, track, capture, network and screenshot modules.
 Command, preference and plugin-manifest errors retain their structured data

@@ -3,7 +3,8 @@
 
 use i_slint_renderer_software::{MinimalSoftwareWindow, RepaintBufferType};
 use riina_ui::{
-    CatalogRow, LiveTextRegion, PlayerWindow, PreferencesSearchResult, PreferencesWindow,
+    CaptionText, CatalogRow, LiveTextRegion, PlaybackHistoryWindow, PlayerWindow,
+    PreferencesSearchResult, PreferencesWindow, WelcomeWindow, bind_caption_text,
     layout_settings_search_results,
 };
 use slint::{
@@ -156,7 +157,7 @@ fn player(
     layout: Layout,
 ) -> Result<PlayerWindow, PlatformError> {
     let window = PlayerWindow::new()?;
-    riina_ui::bind_catalog_text(&window);
+    bind_caption_text(&window);
     riina_ui::bind_playlist_viewports(&window);
     window
         .global::<riina_ui::PlayerAppearance>()
@@ -322,20 +323,35 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
 }
 
 #[test]
-fn narrow_catalog_labels_keep_both_ends_and_whole_graphemes() -> Result<(), Box<dyn Error>> {
+fn narrow_media_captions_keep_both_ends_and_whole_graphemes() -> Result<(), Box<dyn Error>> {
     slint::platform::set_platform(Box::new(OffscreenPlatform::default()))?;
     let player = player(PlaybackState::Paused, true, (0, 0), Layout::Standard)?;
-    let catalog = player.global::<riina_ui::PlayerSidebarActions>();
+    let welcome = WelcomeWindow::new()?;
+    let history = PlaybackHistoryWindow::new()?;
+    bind_caption_text(&welcome);
+    bind_caption_text(&history);
+    welcome.show()?;
+    history.show()?;
     let caption = "First 👩🏽‍🚀 chapter with wide WWW glyphs and Cafe\u{301} Finale";
-    let fit = |text: &str, width| catalog.invoke_fit_catalog_caption(text.into(), width, 12.);
+    for captions in [
+        player.global::<CaptionText>(),
+        welcome.global::<CaptionText>(),
+        history.global::<CaptionText>(),
+    ] {
+        check_caption_fitting(&captions, caption)?;
+    }
+    Ok(())
+}
 
+fn check_caption_fitting(captions: &CaptionText<'_>, caption: &str) -> Result<(), Box<dyn Error>> {
+    let fit = |text: &str, width| captions.invoke_fit(text.into(), width, 12., 400);
     assert_eq!(fit(caption, 1000.).as_str(), caption);
     assert!(fit(caption, 1.).is_empty());
     for width in [95., 127., 180., 240.] {
         let shortened = fit(caption, width);
         let (prefix, suffix) = shortened
             .split_once('…')
-            .expect("caption should be shortened");
+            .ok_or("caption should be shortened")?;
         assert!(prefix.starts_with("First"));
         assert!(suffix.ends_with("Finale"));
         assert!(caption.starts_with(prefix) && caption.ends_with(suffix));

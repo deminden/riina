@@ -5,6 +5,7 @@ import { PlayerRenderedVideo } from "player-rendered-video.slint";
 import { Theme } from "theme.slint";
 import { TopmostPin } from "player-chrome-controls.slint";
 import { Tool } from "player-tool.slint";
+import { MiddleElidedLabel } from "player-tooltip.slint";
 
 export component PlayerTitleBar inherits Rectangle {
     in property <bool> native-video;
@@ -38,8 +39,13 @@ export component PlayerTitleBar inherits Rectangle {
         HorizontalLayout { width: parent.width; height: parent.height;
             padding-left: 12px; padding-right: 12px;
             Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/add.svg"); hint: "Open file"; enabled: root.engine-ready; activated => { root.open-file(); } }
-            Text { text: root.media-title; color: Theme.title-bar-text(PlayerAppearance.dark-theme); font-size: 12px;
-                horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
+            MiddleElidedLabel {
+                text: root.media-title;
+                text-color: Theme.title-bar-text(PlayerAppearance.dark-theme);
+                horizontal-alignment: center;
+                horizontal-stretch: 1;
+                show-tooltip: false;
+            }
             if PlayerLayoutState.window-on-top || PlayerLayoutState.always-show-on-top-icon : TopmostPin {
                 dark-theme: PlayerAppearance.dark-theme;
                 pinned: PlayerLayoutState.window-on-top;

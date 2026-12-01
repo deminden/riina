@@ -109,6 +109,33 @@ fn activation_click_query_uses_the_visible_video_area() {
 }
 
 #[test]
+fn playback_feedback_fits_long_detail_without_shrinking_the_card() {
+    let app = player(0);
+    let window = app.window();
+    window.set_size(LogicalSize::new(420.0, 300.0));
+    app.global::<CaptionText>().on_fit(|caption, _, _, _| {
+        if caption.len() > 80 {
+            "Beginning…End".into()
+        } else {
+            caption
+        }
+    });
+    let feedback = app.global::<PlayerOsdState>();
+    feedback.set_video_osd_visible(true);
+    feedback.set_video_osd_text("Chapter 2".into());
+    feedback.set_video_osd_detail("Long diagnostic text ".repeat(12).into());
+
+    let card = ElementHandle::find_by_element_id(&app, "PlaybackOsd::root")
+        .next()
+        .expect("Loaded player must show a feedback card");
+    let full_width = card.size().width;
+    assert!((card.absolute_position().x + full_width - 420.0).abs() <= 1.0);
+
+    feedback.set_video_osd_detail("Short detail".into());
+    assert!(card.size().width < full_width);
+}
+
+#[test]
 fn sidebar_and_controller_open_the_subtitle_chooser_without_cycling_tracks() {
     let app = player(2);
     let menus = Rc::new(RefCell::new(Vec::new()));

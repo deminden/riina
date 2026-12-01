@@ -2,6 +2,7 @@ import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { ApplicationMenuText } from "application-menu-text.slint";
+import { MiddleElidedLabel } from "player-tooltip.slint";
 
 export struct RecentMediaRow { token: string, title: string, position-label: string }
 
@@ -50,8 +51,12 @@ component RecentMediaEntry inherits Rectangle {
     accessible-action-default => { activated(); }
     HorizontalLayout {
         padding-left: 8px; padding-right: 8px; spacing: 8px;
-        Text { text: root.label; color: Theme.welcome-history-title; font-size: 12px;
-            vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        MiddleElidedLabel {
+            text: root.label;
+            text-color: Theme.welcome-history-title;
+            horizontal-stretch: 1;
+            show-tooltip: false;
+        }
     }
     touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
     focus := FocusScope {
@@ -85,8 +90,12 @@ component ResumeMediaEntry inherits Rectangle {
             width: 16px; height: 16px; }
         Text { text: @tr("Resume"); color: Theme.welcome-history-title; font-size: 12px;
             vertical-alignment: center; }
-        Text { text: root.media-title; color: Theme.welcome-history-title; font-size: 12px;
-            vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+        MiddleElidedLabel {
+            text: root.media-title;
+            text-color: Theme.welcome-history-title;
+            horizontal-stretch: 1;
+            show-tooltip: false;
+        }
         Text { text: root.position-label; color: Theme.welcome-history-detail; font-size: 11px;
             vertical-alignment: center; }
     }

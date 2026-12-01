@@ -1,7 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { AuxiliaryPalette } from "shared-controls.slint";
-import { CatalogLabel } from "player-tooltip.slint";
+import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.slint";
 
 export struct PlaybackHistoryRow {
@@ -133,10 +133,17 @@ export component HistoryOutline inherits ListView {
         }
         if !row.is-group : VerticalLayout {
             x: 40px; y: 5px; width: root.progress-left - 50px; height: 36px; spacing: 1px;
-            CatalogLabel { text: row.label; color: Theme.history-media-title(row.available);
-                font-size: 12px; show-tooltip: self.preferred-width > self.width; }
-            if row.detail != "" : CatalogLabel { text: row.detail; color: Theme.history-secondary-text; font-size: 10px;
-                show-tooltip: self.preferred-width > self.width; }
+            MiddleElidedLabel {
+                text: row.label;
+                text-color: Theme.history-media-title(row.available);
+                tooltip-only-when-elided: true;
+            }
+            if row.detail != "" : MiddleElidedLabel {
+                text: row.detail;
+                text-color: Theme.history-secondary-text;
+                font-size: 10px;
+                tooltip-only-when-elided: true;
+            }
         }
     }
 }

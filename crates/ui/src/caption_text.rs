@@ -1,27 +1,30 @@
-use crate::{PlayerSidebarActions, PlayerWindow};
+use crate::CaptionText;
 use i_slint_core::textlayout::sharedparley;
 use slint::private_unstable_api::re_exports::{
     ItemRc, LogicalLength, SimpleText, TextWrap, WindowInner,
 };
-use slint::{ComponentHandle, SharedString};
+use slint::{ComponentHandle, Global, SharedString};
 use std::pin::pin;
 use unicode_segmentation::UnicodeSegmentation;
 
 const ELLIPSIS: &str = "…";
 
-/// Fit catalog captions to the width left by the row's other controls.
-pub fn bind_catalog_text(player: &PlayerWindow) {
-    let player_ref = player.as_weak();
-    player
-        .global::<PlayerSidebarActions>()
-        .on_fit_catalog_caption(move |caption, width, font_size| {
-            let Some(player) = player_ref.upgrade() else {
+/// Fit media captions using the owning window's font and scale.
+pub fn bind_caption_text<T: ComponentHandle + 'static>(component: &T)
+where
+    for<'a> CaptionText<'a>: Global<'a, T>,
+{
+    let weak = component.as_weak();
+    component
+        .global::<CaptionText>()
+        .on_fit(move |caption, width, font_size, font_weight| {
+            let Some(component) = weak.upgrade() else {
                 return caption;
             };
             if caption.is_empty() || width <= 0. {
                 return SharedString::default();
             }
-            let window = WindowInner::from_pub(player.window());
+            let window = WindowInner::from_pub(component.window());
             let Some(component) = window.try_component() else {
                 return caption;
             };
@@ -29,6 +32,7 @@ pub fn bind_catalog_text(player: &PlayerWindow) {
             let adapter = window.window_adapter();
             let text = pin!(SimpleText::default());
             text.font_size.set(LogicalLength::new(font_size));
+            text.font_weight.set(font_weight);
             let measure = |value: &str| {
                 text.text.set(value.into());
                 // The measurement uses the window's font and scale. The scratch

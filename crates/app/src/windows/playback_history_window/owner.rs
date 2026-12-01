@@ -353,6 +353,7 @@ impl ApplicationHistory {
         } else {
             let window = PlaybackHistoryWindow::new()?;
             crate::appearance_preferences::install_system_typography(&window);
+            riina_ui::bind_caption_text(&window);
             let layout = Layout::load(&archive.preferences_path);
             layout.restore_columns(&window);
             *self.layout.borrow_mut() = Some(layout);
