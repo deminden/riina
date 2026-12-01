@@ -1,4 +1,5 @@
-use super::{Event, Key, Position, ROUTES, Route, lookup, payload, queue};
+use super::{Event, Key, Position, ROUTES, Route, lookup, queue};
+use crate::platform::macos::pasteboard;
 use objc2::{
     ffi::object_setClass,
     rc::Weak,
@@ -29,7 +30,7 @@ impl Attachment {
         unsafe { AnyObject::set_class(view, class) };
         let key = Key::new(view);
         ROUTES.with_borrow_mut(|routes| routes.insert(key.view, (key, Rc::downgrade(route))));
-        view.registerForDraggedTypes(&NSArray::from_slice(&payload::types()));
+        view.registerForDraggedTypes(&NSArray::from_slice(&pasteboard::types()));
         Some(Self {
             key,
             view: Weak::new(view),
@@ -124,7 +125,7 @@ extern "C-unwind" fn entered(view: &NSView, _: Sel, info: &DragInfo) -> NSDragOp
     let Some((key, route)) = lookup(view) else {
         return NSDragOperation::None;
     };
-    let paths = payload::read(&info.draggingPasteboard());
+    let paths = pasteboard::read_drop(&info.draggingPasteboard());
     route.accepts_drag.set(!paths.is_empty());
     if !paths.is_empty()
         && let Some(position) = Position::new(view, info.draggingLocation())
@@ -172,7 +173,7 @@ extern "C-unwind" fn perform(view: &NSView, _: Sel, info: &DragInfo) -> Bool {
         return Bool::NO;
     };
     route.accepts_drag.set(false);
-    let paths = payload::read(&info.draggingPasteboard());
+    let paths = pasteboard::read_drop(&info.draggingPasteboard());
     if !paths.is_empty()
         && let Some(position) = Position::new(view, info.draggingLocation())
     {

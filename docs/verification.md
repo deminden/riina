@@ -10654,3 +10654,26 @@ The Windows workspace gate and all 100 native tests passed. The focused
 native driver-option test passed on Linux, and strict application Clippy
 passed for Apple Silicon. Core Audio and AVFoundation handoff on a real
 macOS device remains open.
+
+### macOS playlist pasteboard transfer (2026-12-01)
+
+IINA writes an ordered filename array for playlist selections. That array
+can include stream addresses. Riina uses one AppKit reader for clipboard
+paste and desktop drop. It retains ordered file and stream URL items when
+the filename array represents fewer entries. It also reads complete filename
+arrays and AppKit's single-URL representation. Riina's own playlist copy
+continues to supply URL items, a filename array and plain text.
+[Pinned IINA playlist clipboard behavior](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SidebarPlaylistPane.swift#L441-L482)
+[AppKit pasteboard items](https://developer.apple.com/documentation/appkit/nspasteboarditem)
+[AppKit legacy file and URL formats](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/DragandDrop/Tasks/DraggingFiles.html)
+
+The Windows workspace gate and 13 focused native subtitle regressions
+passed. The latter include reopening an edited external subtitle and
+reloading both selected tracks after an encoding change.
+
+The Apple Silicon app, launcher and application test binary cross-linked.
+Strict application Clippy passed for all Apple Silicon targets. The
+AppKit tests use private pasteboards for mixed file and stream items, a
+local-only filename array, repeated entries, and a single legacy URL.
+Running those tests and exercising Finder and Edit menu delivery still
+require a macOS desktop.

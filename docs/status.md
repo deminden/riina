@@ -306,6 +306,10 @@ Implementation does not imply every state or platform is verified.
   clipboard manager retained the copied files after Riina exited. Edit menu
   commands follow the focused playlist row or text editor on the shared and
   Windows native menu paths.
+  macOS playlist paste and desktop drops share the AppKit reader for ordered
+  file and stream URL items. A filename list with fewer entries gives way to
+  the fuller selection. Both workflows also accept the legacy single-URL
+  pasteboard format.
 - **Open URL:** one dialog serves the File menu, Welcome and the windowless
   macOS application menu. It previews the default HTTP scheme, offers HTTP
   authentication and can stop a pending load. Stop Loading closes the playback

@@ -1,6 +1,5 @@
 //! Route AppKit drags through the live Slint window that receives them.
 mod destination;
-mod payload;
 
 use super::view::{content_view, top_left_point};
 use crate::platform::desktop_drop::{Hover, OpenDrop};
