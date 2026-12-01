@@ -49,7 +49,16 @@ space above or below it and reduces card padding in compact windows.
 
 Jump to and Add URL share the same inline text prompt. Their callers own
 validation and dispatch, while the prompt owns focus traversal, compact layout
-and the accessible error description.
+and the accessible error description. Slint dispatches menu accelerators before
+the focused item, so the live player menu suspends them while a dialog owns
+input. Menu snapshots retain the active profile's shortcut labels.
+Quick Settings numeric fields give text input priority over profile shortcuts
+without an app-command modifier. Modified commands remain available from the
+focused field.
+
+Screenshot previews size their thumbnail within the player viewport. They
+measure translated file-action labels before choosing a row or stack. The
+active capture owns the file path and exposes the actions when a file exists.
 
 `riina-core::Command::plan` routes intents to the playback, seek, audio, video,
 filter, subtitle, playlist, track, capture, network and screenshot modules.

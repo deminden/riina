@@ -31,7 +31,7 @@ export struct SavedFilterMenuRow {
     shortcut-key: string,
     shortcut-modifiers: int,
 }
-export struct MenuShortcutRow { shortcut: keys }
+export struct MenuShortcutRow { shortcut: keys, has-command-modifier: bool }
 
 // The native video window owns OS-level menus while the shared chrome provides controls.
 export component NativeVideoHost inherits Window {

@@ -1,6 +1,7 @@
 import { ApplicationMenuText } from "application-menu-text.slint";
 import { PlaybackMenuText } from "playback-menu-text.slint";
 import { LinuxPlayerMenuStrip } from "linux-player-menu-strip.slint";
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
@@ -68,7 +69,13 @@ export component PlayerMenuWindow inherits Window {
 
     function menu-shortcut(index: int) -> keys {
         if index < 0 || index >= root.menu-value-menu-shortcuts.length { return @keys(); }
-        return root.player-shortcut(root.menu-value-menu-shortcuts[index].shortcut);
+        let binding = root.menu-value-menu-shortcuts[index];
+        // Printable profile bindings must reach the focused editor before a menu action.
+        if !root.menu-value-snapshot-shortcuts && PlayerSidebarState.quick-settings-visible
+            && PlayerSidebarState.quick-settings-input-focused && !binding.has-command-modifier {
+            return @keys();
+        }
+        return root.player-shortcut(binding.shortcut);
     }
 
     // Slint dispatches menu-bar shortcuts before visiting the focused item.
@@ -81,8 +88,9 @@ export component PlayerMenuWindow inherits Window {
             (PlayerSidebarState.visible-catalog-pane == 3 && PlayerSidebarState.chapter-rows-focused
                 && root.catalog-navigation-key(shortcut)) ||
             (!root.menu-value-snapshot-shortcuts &&
-                (PlayerSidebarState.quick-settings-visible || PlayerSidebarState.visible-catalog-pane != 0)
-                && root.panel-navigation-key(shortcut))
+                (PlayerDialogState.dialog-open ||
+                    ((PlayerSidebarState.quick-settings-visible || PlayerSidebarState.visible-catalog-pane != 0)
+                        && root.panel-navigation-key(shortcut))))
             ? @keys() : shortcut;
     }
 

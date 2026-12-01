@@ -175,7 +175,9 @@ pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandS
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::key_binding_preferences::{Bindings, install_bindings};
     use i_slint_backend_testing::ElementHandle;
+    use riina_core::key_bindings::{Settings, parse};
     use slint::{LogicalSize, SharedString, platform::WindowEvent};
 
     #[test]
@@ -185,9 +187,23 @@ mod tests {
 
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
+        app.set_native_video(false);
         slint::select_bundled_translation("ru")?;
         let (sender, engine) = CommandSender::recording(4);
         install_playlist_url(&app, &sender);
+        app.set_loaded(true);
+        app.set_reflection_known(true);
+        let bindings = Rc::new(Bindings::new(parse("#@iina m toggle-mirror\n")?));
+        install_bindings(
+            &app,
+            &Settings::default(),
+            bindings,
+            crate::PlaybackStore::default(),
+        );
+        let mirrors = Rc::new(Cell::new(0));
+        let actions = mirrors.clone();
+        app.global::<PlayerMenuActions>()
+            .on_toggle_video_reflection(move |_| actions.set(actions.get() + 1));
         app.window().set_size(LogicalSize::new(285.0, 160.0));
         app.show()?;
         let menu = app.global::<PlayerMenuActions>();
@@ -197,28 +213,38 @@ mod tests {
                 .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
             app.window()
                 .dispatch_event(WindowEvent::KeyReleased { text });
+            slint::platform::update_timers_and_animations();
         };
 
+        press("m".into());
+        assert_eq!(mirrors.get(), 1);
         menu.invoke_open_playlist_url_dialog();
+        slint::platform::update_timers_and_animations();
+        assert!(dialog.get_dialog_open());
         let add = ElementHandle::find_by_accessible_label(&app, "Добавить")
             .next()
             .ok_or("Missing localized Add button")?;
         assert!(add.absolute_position().y + add.size().height <= 160.0);
-        dialog.set_url_dialog_draft("bad address".into());
+        for character in "bad address".chars() {
+            press(character.to_string().into());
+        }
         press(Key::Return.into());
         assert_eq!(
             dialog.get_url_dialog_error(),
             "Введите действительный URL потока"
         );
         assert!(dialog.get_url_dialog_visible());
-        press("x".into());
+        press("m".into());
+        assert_eq!(dialog.get_url_dialog_draft(), "bad addressm");
         assert!(dialog.get_url_dialog_error().is_empty());
+        assert_eq!(mirrors.get(), 1);
         press(Key::Tab.into());
         press(Key::Return.into());
         assert!(!dialog.get_url_dialog_visible());
         assert!(engine.commands.try_recv().is_err());
 
         menu.invoke_open_playlist_url_dialog();
+        slint::platform::update_timers_and_animations();
         dialog.set_url_dialog_draft("https://example.test/clip.mp4".into());
         press(Key::Tab.into());
         press(Key::Tab.into());
@@ -228,6 +254,8 @@ mod tests {
             engine.commands.try_recv()?,
             Command::AppendFiles(vec!["https://example.test/clip.mp4".into()])
         );
+        press("m".into());
+        assert_eq!(mirrors.get(), 2);
         slint::select_bundled_translation("en")?;
         app.hide()?;
         Ok(())

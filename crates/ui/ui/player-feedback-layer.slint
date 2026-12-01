@@ -95,7 +95,9 @@ export component PlayerFeedbackLayer inherits Rectangle {
         osd-fade-duration: root.osd-fade-duration;
     }
     if loaded && !PlayerCropState.crop-editing : ScreenshotPreview {
-        x: Theme.playback-osd-left; y: Theme.playback-osd-top;
+        x: Theme.playback-osd-left;
+        y: root.compact-viewport ? min(Theme.playback-osd-top, root.title-row-height + Theme.playback-osd-left)
+            : Theme.playback-osd-top;
         opaque-background: !PlayerAppearance.system-materials-enabled;
         active: PlayerOsdState.screenshot-preview-visible && PlayerPreferences.osd-enabled;
         opacity: PlayerOsdState.screenshot-preview-visible && PlayerPreferences.osd-enabled ? 1 : 0;
@@ -104,6 +106,8 @@ export component PlayerFeedbackLayer inherits Rectangle {
         has-file: PlayerOsdState.screenshot-preview-path != "";
         image-width: PlayerOsdState.screenshot-preview-width * 1px;
         image-height: PlayerOsdState.screenshot-preview-height * 1px;
+        available-width: max(0px, parent.width - self.x - Theme.playback-osd-left);
+        available-height: max(0px, parent.height - self.y - Theme.playback-osd-left);
         delete-capture => { root.screenshot-preview-action(0); }
         edit-capture => { root.screenshot-preview-action(1); }
         reveal-capture => { root.screenshot-preview-action(2); }

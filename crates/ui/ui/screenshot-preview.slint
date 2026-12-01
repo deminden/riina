@@ -2,12 +2,13 @@ import { Theme } from "theme.slint";
 component CaptureAction inherits Rectangle {
     in property <string> label;
     callback activated();
+    out property <length> label-width: caption.preferred-width;
     height: 16px;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { root.activated(); }
     background: touch.has-hover ? Theme.screenshot-action-hover : transparent;
-    Text { text: root.label; color: white; font-size: 13px; font-weight: 700;
+    caption := Text { text: root.label; width: root.width; overflow: elide; color: white; font-size: 13px; font-weight: 700;
         horizontal-alignment: center; vertical-alignment: center; }
     if focus.has-focus : Rectangle { border-width: 1px; border-color: Theme.player-focus-accent; background: transparent; }
     touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
@@ -24,31 +25,73 @@ export component ScreenshotPreview inherits Rectangle {
     in property <image> capture;
     in property <length> image-width;
     in property <length> image-height;
+    in property <length> available-width;
+    in property <length> available-height;
     in property <bool> has-file: true;
     in property <bool> active: true;
     in property <bool> opaque-background;
     callback delete-capture();
     callback edit-capture();
     callback reveal-capture();
-    width: max(header.preferred-width, image-width) + 32px;
-    height: image-height + (has-file ? 85px : 57px);
+
+    private property <length> delete-width: max(54px, delete-action.label-width + 4px);
+    private property <length> edit-width: max(35px, edit-action.label-width + 4px);
+    private property <length> reveal-width: max(56px, reveal-action.label-width + 4px);
+    private property <bool> compact-width: root.available-width < 332px;
+    private property <length> horizontal-inset: root.compact-width ? 8px : 16px;
+    private property <length> action-gap: root.compact-width ? 6px : 12px;
+    private property <length> action-width: root.delete-width + root.edit-width + root.reveal-width + 2 * root.action-gap;
+    private property <length> inner-width: max(0px, root.width - 2 * root.horizontal-inset);
+    private property <bool> stack-actions: root.action-width > root.inner-width;
+    private property <length> action-height: root.stack-actions ? 56px : 16px;
+    private property <bool> compact-height: root.available-height < 150px;
+    private property <length> action-inset: root.compact-height ? 6px : 12px;
+    private property <length> footer-height: root.has-file ? root.action-height + root.action-inset + 8px : 8px;
+    private property <length> image-top: max(root.compact-height ? 36px : 49px,
+        header.y + header.preferred-height + (root.compact-height ? 4px : 8px));
+    private property <float> image-scale: min(1, root.inner-width / max(1px, root.image-width),
+        max(0px, root.available-height - root.image-top - root.footer-height) / max(1px, root.image-height));
+
+    width: min(root.available-width,
+        max(header.preferred-width, root.image-width, root.has-file ? root.action-width : 0px) + 2 * root.horizontal-inset);
+    height: root.image-top + preview.height + root.footer-height;
     border-radius: 14px;
     background: root.opaque-background
         ? Theme.screenshot-preview-surface.with-alpha(1) : Theme.screenshot-preview-surface;
-    header := Text { x: 16px; y: 8px; text: "Screenshot Captured";
-        color: white; font-size: 20px; font-weight: 600; }
-    // Accessory constraints: 8 above the image, 36 below, three 16-point
-    // actions with 12-point gaps. Material colors still need capture calibration.
-    Rectangle { x: 16px; y: 49px; width: root.image-width; height: root.image-height;
+
+    header := Text {
+        x: root.horizontal-inset; y: 8px; width: root.inner-width;
+        text: @tr("Screenshot Captured"); wrap: word-wrap;
+        color: white; font-size: 20px; font-weight: 600;
+    }
+    preview := Rectangle {
+        x: root.horizontal-inset; y: root.image-top;
+        width: root.image-width * root.image-scale; height: root.image-height * root.image-scale;
         border-radius: 4px; clip: true;
         Image { width: parent.width; height: parent.height; source: root.capture; image-fit: contain; }
         Rectangle { width: parent.width; height: parent.height; background: transparent;
             border-radius: 4px; border-width: 1px; border-color: Theme.screenshot-image-border; }
     }
-    if active && has-file : CaptureAction { x: 16px; y: root.image-height + 61px; width: 54px; label: "DELETE";
-        activated => { root.delete-capture(); } }
-    if active && has-file : CaptureAction { x: 82px; y: root.image-height + 61px; width: 35px; label: "EDIT";
-        activated => { root.edit-capture(); } }
-    if active && has-file : CaptureAction { x: 129px; y: root.image-height + 61px; width: 56px; label: "REVEAL";
-        activated => { root.reveal-capture(); } }
+
+    actions := Rectangle {
+        visible: root.active && root.has-file;
+        x: root.horizontal-inset; y: preview.y + preview.height + root.action-inset;
+        width: root.inner-width; height: root.action-height;
+        delete-action := CaptureAction {
+            x: 0px; y: 0px; width: root.stack-actions ? parent.width : root.delete-width;
+            label: @tr("DELETE"); activated => { root.delete-capture(); }
+        }
+        edit-action := CaptureAction {
+            x: root.stack-actions ? 0px : root.delete-width + root.action-gap;
+            y: root.stack-actions ? 20px : 0px;
+            width: root.stack-actions ? parent.width : root.edit-width;
+            label: @tr("EDIT"); activated => { root.edit-capture(); }
+        }
+        reveal-action := CaptureAction {
+            x: root.stack-actions ? 0px : root.delete-width + root.edit-width + 2 * root.action-gap;
+            y: root.stack-actions ? 40px : 0px;
+            width: root.stack-actions ? parent.width : root.reveal-width;
+            label: @tr("REVEAL"); activated => { root.reveal-capture(); }
+        }
+    }
 }

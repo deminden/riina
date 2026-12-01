@@ -139,6 +139,8 @@ Implementation does not imply every state or platform is verified.
   captions, and accessible descriptions in Layout, Video, Audio, and Subtitles.
   Track titles, user-named equalizer profiles, and the preset values sent to
   playback retain their original text.
+  Numeric fields take priority over plain profile shortcuts while focused.
+  Modified commands such as window resizing still reach the player.
 - **Localized track captions** use the same bundled strings in Quick Settings,
   native track menus, the controller subtitle menu, track-change messages,
   the Inspector's track list, and plugin track descriptions. The catalogs
@@ -166,6 +168,8 @@ Implementation does not imply every state or platform is verified.
   capture's media and file actions appear only when a file was saved. A
   clipboard-only capture shows the image without file actions and removes the
   temporary encoded image after decoding.
+  The heading and actions use the selected language. Narrow players reduce
+  spacing and fit the thumbnail above the action row or stack.
 - **Music Mode catalog:** the compact player opens Playlist and Chapters in
   the same panel. The toolbar remembers the active tab, and both lists keep
   their scroll positions when switching between the main and compact player.

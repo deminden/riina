@@ -3423,3 +3423,12 @@ msgstr "Введите URL медиа, которое нужно добавит�
 msgctxt "playlist URL"
 msgid "Add"
 msgstr "Добавить"
+
+msgid "DELETE"
+msgstr "УДАЛИТЬ"
+
+msgid "EDIT"
+msgstr "ИЗМЕНИТЬ"
+
+msgid "REVEAL"
+msgstr "ПОКАЗАТЬ"

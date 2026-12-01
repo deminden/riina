@@ -3429,3 +3429,12 @@ msgstr "أدخل رابط الوسائط الذي تريد إضافته إلى �
 msgctxt "playlist URL"
 msgid "Add"
 msgstr "إضافة"
+
+msgid "DELETE"
+msgstr "حذف"
+
+msgid "EDIT"
+msgstr "تحرير"
+
+msgid "REVEAL"
+msgstr "إظهار"

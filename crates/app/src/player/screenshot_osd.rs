@@ -44,4 +44,49 @@ mod tests {
         assert_eq!(preview_size(100, 200), (100.0, 200.0));
         assert_eq!(preview_size(0, 10), (300.0, 200.0));
     }
+
+    #[test]
+    fn narrow_preview_keeps_translated_capture_actions_in_the_viewport()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use i_slint_backend_testing::ElementHandle;
+        use riina_ui::PlayerOsdState;
+        use slint::{ComponentHandle, LogicalSize};
+        use std::{cell::Cell, rc::Rc};
+
+        i_slint_backend_testing::init_no_event_loop();
+        let app = crate::PlayerWindow::new()?;
+        app.set_loaded(true);
+        app.set_show_player_title_row(false);
+        app.window().set_size(LogicalSize::new(220.0, 190.0));
+        app.show()?;
+
+        let osd = app.global::<PlayerOsdState>();
+        osd.set_screenshot_preview_path("capture.png".into());
+        osd.set_screenshot_preview_width(300.0);
+        osd.set_screenshot_preview_height(169.0);
+        osd.set_screenshot_preview_visible(true);
+        let invoked = Rc::new(Cell::new(None));
+        let target = invoked.clone();
+        app.on_screenshot_preview_action(move |action| target.set(Some(action)));
+        for (locale, captions) in [
+            ("ru", ["УДАЛИТЬ", "ИЗМЕНИТЬ", "ПОКАЗАТЬ"]),
+            ("ar", ["حذف", "تحرير", "إظهار"]),
+        ] {
+            slint::select_bundled_translation(locale)?;
+            for (index, label) in (0..).zip(captions) {
+                let button = ElementHandle::find_by_accessible_label(&app, label)
+                    .next()
+                    .ok_or("Missing capture action")?;
+                let origin = button.absolute_position();
+                let size = button.size();
+                assert!(origin.x >= 0.0 && origin.y >= 0.0);
+                assert!(origin.x + size.width <= 220.0 && origin.y + size.height <= 190.0);
+                button.invoke_accessible_default_action();
+                assert_eq!(invoked.take(), Some(index));
+            }
+        }
+        slint::select_bundled_translation("en")?;
+        app.hide()?;
+        Ok(())
+    }
 }

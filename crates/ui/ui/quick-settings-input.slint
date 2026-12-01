@@ -1,3 +1,4 @@
+import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { Theme } from "theme.slint";
 // Shared edit lifecycle for sidebar playback fields.
 export component QuickSettingsInput inherits Rectangle {
@@ -76,6 +77,7 @@ export component QuickSettingsInput inherits Rectangle {
             }
             edited => { root.dirty = true; }
             changed has-focus => {
+                PlayerSidebarState.quick-settings-input-focused = self.has-focus;
                 if self.has-focus {
                     root.focus-entered(root.absolute-position.y, root.height);
                     if !root.dirty { self.text = root.observed-value; }

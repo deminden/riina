@@ -12073,3 +12073,99 @@ languages. The playlist confirmed the truncated address.
 
 - Linux application SHA-256 `1b687d1d89a8e301a717a0cdbc36f427c7841575efffb0356af7a340f59dc55e`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Typing into localized playlist prompts (2026-12-01)
+
+The locked Linux x64 build at `5f68e94b` accepted the full test URL in Russian
+and Arabic on native Wayland with XWayland disabled. The active input profile
+bound `m` to Mirror. After an invalid entry, Escape closed the prompt and
+preserved the paused clip. Reopening the prompt and typing the URL followed
+by Tab and Return appended `http://127.0.0.1:9/localized-prompt` exactly in
+both languages. The original media remained paused.
+
+- Linux application SHA-256 `b7bd7c6f6f26fcd96486b0a3e0f16478a387dacfbc9bf0a7e2bb9953b4a99ddb`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Native slider wheel preferences (2026-12-01)
+
+Two isolated profiles ran on the same locked Linux build and paused fixture
+with XWayland disabled. The probe found the main player's volume and timeline
+sliders through AT-SPI and sent wheel input at their centers. With default
+settings it changed the volume from 53 to 59 and the position from 2 to 5
+seconds. With both slider wheel preferences disabled, the same gestures kept
+the values at 53 and 2. Pointer clicks still changed both sliders, the clip
+remained paused, and each exact test process closed normally.
+
+### Localized screenshot preview actions (2026-12-01)
+
+The same Linux build captured a PNG from the paused video using the player
+shortcut. At 320 × 180 the preview showed its localized heading and exposed
+all three actions through AT-SPI. The Russian actions stacked and left a small
+thumbnail. The Arabic actions fit on one row and left a larger thumbnail.
+Each isolated Wayland process closed normally.
+
+### Quick Settings shortcut collision (2026-12-01)
+
+The same Wayland build exposed the custom speed field through AT-SPI and
+reported it as the focused entry. With `2` bound to Mirror, typing `1,25`
+applied the native mirror filter and sent a speed of `1,5` to the engine.
+The modified profile shortcut Ctrl+9 still resized the player from 920 to
+320 points with the entry focused. The fixture remained paused.
+
+### Native Wayland A-B loop marker drag (2026-12-01)
+
+The same locked Linux build and paused clip ran on native Wayland with
+XWayland disabled. The loop marker sliders and main playhead were located
+through AT-SPI. Dragging B from the shared A/B position at 3.6 seconds took
+it through the 1-second playhead to 0.470 seconds in the main player and
+0.466 in Music Mode. A, the playhead, and the pause state stayed in place.
+When A, B and the playhead overlapped, dragging moved the playhead to about
+2.2 seconds and left both loop endpoints at 1 second in both modes. The app
+returned from Music Mode and the exact process closed normally.
+
+### Quick Settings text ownership and compact preview spacing (2026-12-01)
+
+On the locked Linux build at `f08772b6`, typing `1,25` into the Russian speed
+field sent 1.25× to the engine and left the filter chain empty. Ctrl+9 still
+resized the player from 920 to 320 points with the field focused. The fixture
+stayed paused and the process exited normally.
+
+In the 320 × 180 Russian screenshot test, Delete, Edit and Reveal fit in
+one row. Their native accessibility bounds were 77, 87 and 85 points wide.
+The saved image remained a complete PNG. The desktop capture showed the
+larger thumbnail and all three action labels, and the process exited normally.
+The Arabic preview also exposed the three actions in one row, saved a complete
+PNG and closed normally after the check.
+
+The full Windows workspace gate passed, including strict Clippy and 1,329
+Rust tests. The shared player regressions exercised active menu accelerators
+before and after the playlist prompt and numeric field. While focused, each
+field accepted its text shortcut as input. The widget check also exercised a
+modified command while the numeric draft stayed open. The screenshot action
+bounds and software-rendered player and Settings comparisons passed.
+
+- Linux application SHA-256 `2157e9efe0e5609a9ded855cd6b31f5da68e1ee31e5dacf2f83ea512614ed78c`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Floating controller reference replay on Wayland (2026-12-01)
+
+The same build opened the REF-20 test GIF on a 2940 × 1898 Wayland output
+at 2× and displayed its final green frame, paused at 9.75 seconds. The
+floating controller and both `00:10` clocks were visible. A preliminary
+black capture was discarded. [Pinned reference state](visual-reference-audit.md#capture-map)
+
+At the center of the controller body, the threshold scan measured a
+horizontal span of 1010–1930 pixels in the reference and 1010–1928 on
+Wayland. Its vertical span at x=1150 was 1554–1716 and 1560–1714. A single
+flat-frame sample gave about 73% of the adjacent video's linear-sRGB
+luminance in the reference and 22% on Wayland. The video color also differed
+between display pipelines. The Linux client menu occupied 40 points at the
+top of the fullscreen viewport. The REF-20 image shows the video area
+without an application menu there. Material, menu presentation and glyph
+rendering remain open.
+
+Separate Video, Audio and Subtitles captures kept the same frame and output
+size. A horizontal scan at y=500 found each pane's leading edge at x=2220 on
+Wayland and x=2208 in its reference, about six logical points apart. The
+Layout click retained the Video pane. The pane checks used the floating
+controller's Quick Settings button and the process exited normally.

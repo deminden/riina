@@ -259,8 +259,24 @@ fn timing_fields_handle_accessibility_and_keep_playback_keys_out_of_text_edits()
 }
 
 #[test]
-fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs() {
+fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
+-> Result<(), Box<dyn std::error::Error>> {
+    // The shared menu projects Mirror from the same row as the native menu.
+    const MIRROR_SHORTCUT: usize = 58;
     let app = player(6);
+    app.set_native_video(false);
+    app.set_reflection_known(true);
+    let mut bindings = vec![MenuShortcutRow::default(); MIRROR_SHORTCUT + 1];
+    bindings[MIRROR_SHORTCUT].shortcut = slint::Keys::from_parts(["2"])?;
+    app.set_menu_shortcuts(slint::ModelRc::new(slint::VecModel::from(bindings)));
+    let mirrors = Rc::new(Cell::new(0));
+    let observed = mirrors.clone();
+    app.global::<PlayerMenuActions>()
+        .on_toggle_video_reflection(move |_| observed.set(observed.get() + 1));
+    flush();
+    key(&app, "2");
+    assert_eq!(mirrors.get(), 1);
+
     let screenshots = Rc::new(Cell::new(0));
     let observed = screenshots.clone();
     app.global::<PlayerMenuActions>()
@@ -275,6 +291,10 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs() {
     let input = field(&app, "Custom playback speed");
     focus(&app, &input);
     input.set_accessible_value("2.25");
+    move_caret_to_end(&app);
+    key(&app, "2");
+    assert_eq!(input.accessible_value().as_deref(), Some("2.252"));
+    assert_eq!(mirrors.get(), 1);
     for modifier in [Key::Control, Key::Shift] {
         app.window().dispatch_event(WindowEvent::KeyPressed {
             text: modifier.into(),
@@ -288,10 +308,13 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs() {
     }
     assert_eq!(screenshots.get(), 1);
     assert_eq!(edits.get(), 0);
-    assert_eq!(input.accessible_value().as_deref(), Some("2.25"));
+    assert_eq!(input.accessible_value().as_deref(), Some("2.252"));
     key(&app, Key::Escape);
     assert_eq!(input.accessible_value().as_deref(), Some("1"));
     assert_eq!(edits.get(), 0);
+    key(&app, "2");
+    assert_eq!(mirrors.get(), 2);
+    Ok(())
 }
 
 #[test]

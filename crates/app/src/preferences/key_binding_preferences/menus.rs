@@ -84,7 +84,13 @@ pub(crate) fn menu_shortcut_rows(mappings: &Bindings) -> Vec<MenuShortcutRow> {
                 })
                 .find_map(|mapping| shortcut_keys(&mapping.key))
                 .unwrap_or_default();
-            MenuShortcutRow { shortcut }
+            let has_command_modifier = shortcut
+                .to_parts()
+                .any(|part| matches!(part, "Control" | "Alt" | "Meta"));
+            MenuShortcutRow {
+                shortcut,
+                has_command_modifier,
+            }
         })
         .collect()
 }
