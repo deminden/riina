@@ -1,0 +1,80 @@
+import { PlayerControlActions } from "player-control-actions.slint";
+import { LiveTextRegion } from "player-rendered-video.slint";
+import { Theme } from "theme.slint";
+
+export component PlayerLiveText inherits Rectangle {
+    in property <bool> active;
+    in property <[LiveTextRegion]> regions;
+    out property <bool> text-focused: root.active && root.focused-region >= 0;
+    out property <bool> text-selected: root.text-focused && root.focused-selection;
+    private property <int> focused-region: -1;
+    private property <bool> focused-selection: false;
+    private property <int> selection-clear-revision: 0;
+
+    changed regions => { root.focused-region = -1; root.focused-selection = false; }
+    changed active => { root.focused-region = -1; root.focused-selection = false; }
+    callback restore-player-focus();
+
+    public function dismiss-selection() -> bool {
+        if !root.text-focused { return false; }
+        root.selection-clear-revision += 1;
+        root.restore-player-focus();
+        PlayerControlActions.activity();
+        return true;
+    }
+
+    function update-text-focus(index: int, focused: bool, selected: bool) {
+        if focused {
+            root.focused-region = index;
+            root.focused-selection = selected;
+        } else if root.focused-region == index {
+            root.focused-region = -1;
+            root.focused-selection = false;
+        }
+    }
+
+    for region[index] in (root.active ? root.regions : []) : Rectangle {
+        x: region.x * root.width;
+        y: region.y * root.height;
+        width: max(1px, region.width * root.width);
+        height: max(1px, region.height * root.height);
+        border-width: 1px;
+        border-color: Theme.live-text-region-outline;
+        background: Theme.live-text-region-fill;
+
+        measure := Text { visible: false; text: region.text; font-size: 20px; }
+        ContextMenuArea {
+            Menu {
+                MenuItem { title: @tr("Copy"); enabled: recognized.has-selection;
+                    activated => { recognized.copy(); } }
+                MenuItem { title: @tr("Select All");
+                    activated => { recognized.focus(); recognized.select-all(); } }
+            }
+        }
+        recognized := TextInput {
+            x: 0px; y: 0px; width: parent.width; height: parent.height;
+            text: region.text; single-line: true; read-only: true;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            // Some renderers skip the selection background with a fully transparent text brush.
+            // Keep the brush effectively invisible while letting the source video supply the glyphs.
+            font-size: max(1px, min(parent.height * 1.4, parent.width / max(1px, measure.preferred-width) * 20px));
+            color: self.has-selection ? #ffffff01 : transparent;
+            selection-foreground-color: transparent;
+            selection-background-color: Theme.live-text-selection;
+            accessible-label: region.text;
+            accessible-action-set-selection-offsets(anchor, focus) => { self.set-selection-offsets(anchor, focus); }
+            changed has-focus => { root.update-text-focus(index, self.has-focus, self.has-selection); }
+            changed has-selection => { root.update-text-focus(index, self.has-focus, self.has-selection); }
+            property <int> clear-revision: root.selection-clear-revision;
+            changed clear-revision => { self.clear-selection(); }
+            key-pressed(event) => {
+                if event.text != Key.Escape || event.modifiers.control || event.modifiers.alt
+                    || event.modifiers.meta || event.modifiers.shift { return reject; }
+                PlayerControlActions.held-control-key = event.text;
+                root.dismiss-selection();
+                return accept;
+            }
+        }
+    }
+}

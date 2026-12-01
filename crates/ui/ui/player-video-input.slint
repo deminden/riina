@@ -6,6 +6,7 @@ import { PlayerSidebarState } from "player-sidebar-state.slint";
 
 export component PlayerVideoInput inherits TouchArea {
     callback restore-player-focus();
+    callback dismiss-text-selection() -> bool;
     private property <bool> clicked-on-release;
     private property <bool> double-clicked-on-release;
 
@@ -16,6 +17,7 @@ export component PlayerVideoInput inherits TouchArea {
 
     function perform-left-click(single: bool, double: bool) {
         if !single { return; }
+        if root.dismiss-text-selection() { return; }
         PlayerControlActions.activity();
         PlayerControlActions.single-click-action(PlayerPreferences.control-single-click-index);
         if PlayerSidebarState.sidebar != 0 || PlayerSidebarState.leading-sidebar != 0 {

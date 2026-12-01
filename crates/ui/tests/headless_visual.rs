@@ -651,8 +651,42 @@ fn player_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>
             .set_video_blurred_frame(test_picture());
         setup(&window);
         baselines.verify(name, window.window(), PhysicalSize::new(1000, 640))?;
+        if name == "player-live-text" {
+            live_text_selection_is_visible(window.window())?;
+        }
         window.hide()?;
     }
+    Ok(())
+}
+
+fn live_text_selection_is_visible(window: &Window) -> Result<(), PlatformError> {
+    use slint::platform::{Key, PointerEventButton};
+
+    let before = window.take_snapshot()?;
+    let position = LogicalPosition::new(390.0, 256.0);
+    window.dispatch_event(WindowEvent::PointerPressed {
+        position,
+        button: PointerEventButton::Left,
+    });
+    window.dispatch_event(WindowEvent::PointerReleased {
+        position,
+        button: PointerEventButton::Left,
+    });
+    window.dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Control.into(),
+    });
+    window.dispatch_event(WindowEvent::KeyPressed { text: "a".into() });
+    window.dispatch_event(WindowEvent::KeyReleased { text: "a".into() });
+    window.dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Control.into(),
+    });
+    slint::platform::update_timers_and_animations();
+    let selected = window.take_snapshot()?;
+    let pixel = ((256 * before.width() + 390) * 4) as usize;
+    assert!(
+        selected.as_bytes()[pixel + 2] > before.as_bytes()[pixel + 2].saturating_add(24),
+        "expected a visible blue selection within the Live Text region"
+    );
     Ok(())
 }
 

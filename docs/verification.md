@@ -10828,3 +10828,48 @@ Mode. The process exited normally.
 
 - Windows application SHA-256 `cf3163b1d0e96b0e95c2d3817d744ce74b44b55ba63ac24789dfd418a11ebbb3`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Live Text selection and dismissal (2026-12-01)
+
+The selectable overlay maps recognition bounds to the fitted picture and
+fits the text metrics to those bounds. The source video supplies the visible
+glyphs and the overlay adds a translucent selection highlight. Escape or a
+click elsewhere on the video returns keyboard focus to the player and
+refreshes the playback controls while preserving the current playback state.
+
+Seven Windows Live Text regressions passed. The selection regression
+verified copying a substring, dismissing it with Escape and an outside
+click, restoring the controller, and clearing the overlay after a frame
+replacement. It also checks the position of a recognized line when
+letterboxing reduces the picture height.
+
+In the updated 1000 × 640 software-rendered baseline, the pixel changes
+were confined to the former duplicate lettering inside the text region.
+The software-rendered visual tests also checked that selecting text paints
+a visible highlight. The Windows workspace gate, locked workspace build,
+all 100 native tests, and strict Apple Silicon Clippy passed.
+
+On a private Windows desktop, UI Automation and a pointer drag both
+selected part of a recognized line. Escape and a click beside the line
+cleared the selection while playback stayed paused. A paused seek replaced
+the recognized line. The application exited normally. Native context-menu
+activation remains unverified on that desktop.
+
+- Windows application SHA-256 `5afe1f134084e856cb9a6b1e41021b9c4ffd63e8846fe6e3e26245c7fdc53064`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+A locked Linux application build passed. On isolated X11, Escape and a
+click beside the selected word cleared the range while the video stayed
+paused. The pointer opened the context menu and selected the whole line.
+A subsequent paused seek replaced the overlay. Pointer selection and
+clipboard reads confirmed both the full replacement line and its first
+word. The application exited normally. The replacement line's AT-SPI
+lookup after the menu remains unverified.
+
+The 1280 × 800 desktop captures confirmed a translucent selection over the
+original lettering. The recognized box followed the picture inside the
+engine's reported 60-pixel side margins. Advanced video positioning and
+native macOS interaction remain open.
+
+- Linux application SHA-256 `9f9cd5b93979e1e4475f6202026e07355956a644cb5a001206a81717cded98f6`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

@@ -126,14 +126,15 @@ mod tests {
     }
 
     #[test]
-    fn copying_a_selected_word_hides_the_controller_until_the_selection_clears()
+    fn copying_a_word_and_dismissing_the_selection_restores_player_controls()
     -> Result<(), slint::PlatformError> {
         use i_slint_backend_testing::ElementHandle;
         use slint::{
-            PhysicalSize, SharedString,
+            LogicalPosition, PhysicalSize, SharedString,
             platform::{Clipboard, Key, PointerEventButton, WindowEvent},
             private_unstable_api::re_exports::WindowInner,
         };
+        use std::{cell::Cell, rc::Rc};
 
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
@@ -171,19 +172,33 @@ mod tests {
             view.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
             update();
         };
+        let recognized_line = || {
+            ElementHandle::find_by_accessible_label(&app, "Riina media playback")
+                .next()
+                .expect("recognized line")
+        };
+        let select_word = || {
+            recognized_line().mock_single_click(PointerEventButton::Left);
+            press(Key::Home.into());
+            hold(Key::Shift, &|| {
+                for _ in 0..5 {
+                    press(Key::RightArrow.into());
+                }
+            });
+            assert!(!controller_exists());
+        };
         update();
+        let original_top = recognized_line().absolute_position().y;
+        app.set_video_display_aspect_ratio(4.0);
+        update();
+        let excluded_bars = app.get_render_height() - app.get_render_width() / 4.0;
+        assert!(excluded_bars > 0.0);
+        assert!(
+            (recognized_line().absolute_position().y - original_top - excluded_bars * 0.2).abs()
+                < 1.0
+        );
         assert!(controller_exists());
-        ElementHandle::find_by_accessible_label(&app, "Riina media playback")
-            .next()
-            .expect("recognized line")
-            .mock_single_click(PointerEventButton::Left);
-        press(Key::Home.into());
-        hold(Key::Shift, &|| {
-            for _ in 0..5 {
-                press(Key::RightArrow.into());
-            }
-        });
-        assert!(!controller_exists());
+        select_word();
         hold(
             if cfg!(target_os = "macos") {
                 Key::Meta
@@ -200,6 +215,39 @@ mod tests {
                 .as_deref(),
             Some("Riina")
         );
+
+        let player_actions = app.global::<riina_ui::PlayerControlActions>();
+        let playback_key = Rc::new(Cell::new(false));
+        let received_key = playback_key.clone();
+        player_actions.on_dispatch_key_binding(move |key, _, _, _, _, _| {
+            if key.as_str() == SharedString::from(Key::Escape).as_str() {
+                received_key.set(true);
+            }
+            false
+        });
+        press(Key::Escape.into());
+        update();
+        assert!(controller_exists());
+        assert!(!playback_key.get());
+
+        select_word();
+        let playback_click = Rc::new(Cell::new(false));
+        let received_click = playback_click.clone();
+        player_actions.on_single_click_action(move |_| received_click.set(true));
+        let position = LogicalPosition::new(24.0, 160.0);
+        view.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        view.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+        update();
+        assert!(controller_exists());
+        assert!(!playback_click.get());
+
+        select_word();
         rendering.set_live_text_regions(slint::ModelRc::default());
         update();
         assert!(controller_exists());

@@ -769,7 +769,10 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   macOS Vision, or the installed Tesseract 5 runtime on Linux. The overlay
   clears when playback or presentation changes. Recognized text supports
   selecting and copying a word, phrase, or line on all three platforms.
-  An active text selection keeps the playback controls out of the way.
+  The selection highlight preserves the video's original lettering and
+  follows the fitted picture. The playback controls stay out of the way
+  while text is selected. Escape or a click elsewhere on the video clears
+  the selection and returns focus to the player.
 
 - The remaining video contrast loss came from the native controls window's DWM
   frame tint. Full frame extension now leaves the underlying video unchanged;
