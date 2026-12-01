@@ -47,5 +47,22 @@
   },
   "limits": [
     "Scoped cache option checks. Broader stream timing conditions, simultaneous players, native macOS and exact reference visuals are still open."
-  ]
+  ],
+  "linux": {
+    "executable_sha256": "49655da978142581a84eb40dac33ac8822496f0e1cab843b79759cab377ac823",
+    "libmpv_sha256": "84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb",
+    "sessions": [
+      "X11",
+      "native Wayland"
+    ],
+    "settings_logical_size": [
+      600,
+      480
+    ],
+    "checks": [
+      "Running libmpv options and saved profile matched all three stepper edits.",
+      "Fractional KiB was rejected. The seeking indicator remained independent while caching was off.",
+      "The paused fixture and both player sessions closed normally."
+    ]
+  }
 }

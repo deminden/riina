@@ -11619,6 +11619,14 @@ exited normally.
 The Windows software comparison separately covers the initial Network
 page at 750 × 670 and the revealed connection section at 600 × 480.
 
+The Linux x86-64 build passed in isolated X11 and native Wayland sessions
+with a 600 × 480 Settings window. Search reached each cache field. The
+steppers updated libmpv, a fractional KiB value was rejected, and the
+seeking indicator remained editable with caching off. Both paused
+fixtures closed normally. At this width, the last line of the restart
+explanation was partly clipped. The Apple Silicon cross-target
+Clippy check passed.
+
 The [source and visual evidence record](../tests/visual/network-cache-2026-12-01.json)
 links these checks to REF-14a. Broader stream timing, cache changes across
 simultaneous players, native macOS and matched interface details remain
