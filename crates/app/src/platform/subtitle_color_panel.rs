@@ -80,10 +80,7 @@ mod native {
                 let subtitles = window.global::<SubtitleSettingsState>();
                 match target {
                     SubtitleColorTarget::Text => subtitles.set_subtitle_text_color(value),
-                    SubtitleColorTarget::Background => {
-                        subtitles.set_subtitle_background_color(value);
-                        subtitles.set_subtitle_shadow_color(value);
-                    }
+                    SubtitleColorTarget::Shadow => subtitles.set_subtitle_shadow_color(value),
                     SubtitleColorTarget::Outline => subtitles.set_subtitle_outline_color(value),
                 }
                 window.invoke_settings_changed();

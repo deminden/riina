@@ -2,7 +2,7 @@ import { GeneralSettingsState } from "preferences-general.slint";
 import { InterfaceSettingsChoices } from "preferences-interface.slint";
 import { VideoSettingsState } from "preferences-video.slint";
 import { AudioSettingsState } from "preferences-audio.slint";
-import { SubtitleSettingsState } from "preferences-subtitles.slint";
+import { SubtitleSettingsState } from "subtitle-settings-state.slint";
 import { NetworkSettingsState } from "preferences-network.slint";
 import { ControlSettingsState } from "preferences-control.slint";
 import { AdvancedSettingsState } from "preferences-advanced.slint";
@@ -41,11 +41,11 @@ export global SettingsSearchChoices {
         { page-index: 4, target: "Override level", labels: SubtitleSettingsState.subtitle-ass-choices },
         { page-index: 4, target: "Border Style", labels: SubtitleSettingsState.subtitle-border-style-choices },
         {
-            page-index: 4, target: "Alignment and margins",
+            page-index: 4, target: "Align",
             labels: SubtitleSettingsState.subtitle-horizontal-alignment-choices,
         },
         {
-            page-index: 4, target: "Alignment and margins",
+            page-index: 4, target: "Align",
             labels: SubtitleSettingsState.subtitle-vertical-alignment-choices,
         },
         { page-index: 4, target: "Subtitle provider", labels: SubtitleSettingsState.open-subtitles-provider-options },

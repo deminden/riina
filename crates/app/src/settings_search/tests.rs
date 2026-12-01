@@ -342,6 +342,62 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
 }
 
 #[test]
+fn subtitle_settings_keep_related_fields_together_and_step_position()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.set_selected_pane(4);
+    window.show()?;
+    let field = |label: &str| {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .next()
+            .ok_or_else(|| format!("Missing subtitle control {label}"))
+    };
+    let same_row = |left: &str, right: &str| -> Result<(), Box<dyn std::error::Error>> {
+        let left = field(left)?;
+        let right = field(right)?;
+        let start = left.absolute_position();
+        let end = right.absolute_position();
+        assert!((start.y - end.y).abs() <= 2.0);
+        assert!(start.x + left.size().width <= end.x + 0.5);
+        assert!(end.x + right.size().width <= 600.0);
+        Ok(())
+    };
+    window.invoke_reveal_subtitle_section(2);
+    update_timers_and_animations();
+    same_row("Choose subtitle font", "Bold")?;
+    same_row("Bold", "Italic")?;
+    assert!(field("Subtitle background color").is_err());
+    assert_eq!(
+        ElementHandle::find_by_accessible_label(&window, "Subtitle shadow color").count(),
+        1
+    );
+    let subtitles = window.global::<SubtitleSettingsState>();
+    field("Bold")?.invoke_accessible_default_action();
+    assert!(subtitles.get_subtitle_bold());
+    assert!(!subtitles.get_subtitle_italic());
+
+    window.invoke_reveal_subtitle_section(3);
+    update_timers_and_animations();
+    same_row("Horizontal alignment", "Vertical alignment")?;
+    same_row("Horizontal subtitle margin", "Vertical subtitle margin")?;
+    let increase = field("Increase subtitle vertical position")?;
+    let decrease = field("Decrease subtitle vertical position")?;
+    subtitles.set_subtitle_position_text("149".into());
+    increase.invoke_accessible_default_action();
+    increase.invoke_accessible_default_action();
+    assert_eq!(subtitles.get_subtitle_position_text(), "150");
+    decrease.invoke_accessible_default_action();
+    assert_eq!(subtitles.get_subtitle_position_text(), "149");
+    subtitles.set_subtitle_position_text("0".into());
+    decrease.invoke_accessible_default_action();
+    assert_eq!(subtitles.get_subtitle_position_text(), "0");
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
 fn search_finds_localized_and_live_choice_labels_without_changing_values()
 -> Result<(), Box<dyn std::error::Error>> {
     i_slint_backend_testing::init_no_event_loop();

@@ -1785,8 +1785,20 @@ msgstr "المحاذاة أفقيًا"
 msgid "Vertical alignment"
 msgstr "المحاذاة عموديًا"
 
-msgid "Alignment and margins"
-msgstr "المحاذاة والهوامش"
+msgid "Align"
+msgstr "المحاذاة"
+
+msgid "Margin"
+msgstr "الهامش"
+
+msgid "Offset"
+msgstr "الإزاحة"
+
+msgid "Increase subtitle vertical position"
+msgstr "زيادة الموضع الرأسي للترجمة"
+
+msgid "Decrease subtitle vertical position"
+msgstr "تقليل الموضع الرأسي للترجمة"
 
 msgid "Margin X"
 msgstr "هامش X"
@@ -1931,9 +1943,6 @@ msgstr "حجم خط الترجمة"
 
 msgid "Subtitle text color"
 msgstr "لون نص الترجمة"
-
-msgid "Subtitle background color"
-msgstr "لون خلفية الترجمة"
 
 msgid "Subtitle border size"
 msgstr "سماكة حدود الترجمة"

@@ -22,7 +22,7 @@ fn invalid_sections_reset_independently_and_preserve_every_other_value() {
         ("controls", "false"),
         ("key_bindings", "false"),
         ("liquid_glass", "false"),
-        ("subtitle_position", r#"{"position":101}"#),
+        ("subtitle_position", r#"{"position":151}"#),
         ("subtitle_other", r#"{"default_encoding":"bad"}"#),
         ("subtitle_auto_load", r#"{"search_paths":"bad\u0000"}"#),
         ("online_subtitles", r#"{"auto_search_threshold_minutes":0}"#),

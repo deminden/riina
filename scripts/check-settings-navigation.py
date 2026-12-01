@@ -19,6 +19,9 @@ VIDEO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-video.slint").rea
 GENERAL_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-general.slint").read_text(encoding="utf-8"))
 INTERFACE_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-interface.slint").read_text(encoding="utf-8"))
 SUBTITLES_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-subtitles.slint").read_text(encoding="utf-8"))
+SUBTITLE_STYLE_SOURCE = source_labels(
+    (ROOT / "crates/ui/ui/subtitle-style-settings.slint").read_text(encoding="utf-8")
+)
 NETWORK_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-network.slint").read_text(encoding="utf-8"))
 PLAYER_SOURCE = (ROOT / "crates/ui/ui/player.slint").read_text(encoding="utf-8")
 PLAYER_CHROME_SOURCE = (ROOT / "crates/ui/ui/player-chrome-controls.slint").read_text(encoding="utf-8")
@@ -113,13 +116,24 @@ def main():
     )
     assert all(token in SOURCE for token in (
         "78px + subtitle-autoload-height + 20px",
-        "subtitle-text-y + 26px + subtitle-text-height + 20px",
+        "subtitle-text-y + 26px + SubtitleSettingsLayout.text-height + 20px",
+        "subtitle-position-y + 26px + SubtitleSettingsLayout.position-height + 20px",
         "subtitle-online-y + 26px + subtitle-online-height + 20px",
         "root.height + subtitle-other-y - 16px",
     )), "Expanded subtitle sections and provider variants must move later anchors and retain a full viewport"
+    assert all(token in SUBTITLE_STYLE_SOURCE for token in (
+        "height: SubtitleSettingsLayout.text-height",
+        "height: SubtitleSettingsLayout.position-height",
+        'accessible-label: "Choose subtitle font"',
+        "root.choose-font();",
+    )), "Subtitle cards must share heights with their reveal routes and retain the font action"
+    assert re.search(
+        r"text-height:[^;]*SubtitleSettingsState\.subtitle-text-advanced-expanded",
+        SUBTITLE_STYLE_SOURCE,
+    ), "Expanding other subtitle styles must update the text card height"
     assert all(token in subtitle_body for token in (
         'accessible-label: "Primary subtitles"', 'accessible-label: "Secondary subtitles"',
-        'accessible-label: "Choose subtitle font"', 'root.choose-subtitle-font();',
+        'choose-font => { root.choose-subtitle-font(); }',
         'root.choose-subtitle-override(index);', 'root.add-subtitle-language-token(entry);',
         'root.remove-subtitle-language-token(index);',
     )), "Subtitle layout changes must retain lane, font and language actions"

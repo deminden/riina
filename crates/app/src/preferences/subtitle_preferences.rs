@@ -83,8 +83,6 @@ pub(crate) fn install_style(
     player_preferences.set_subtitle_text_preference_color(style_color_to_ui(style.text_color));
     player_preferences.set_subtitle_bold_preference(style.bold);
     player_preferences.set_subtitle_italic_preference(style.italic);
-    player_preferences
-        .set_subtitle_background_preference_color(style_color_to_ui(style.shadow_color));
     player_preferences.set_subtitle_outline_size_preference(style.outline_size as f32);
     player_preferences.set_subtitle_border_style_index(style.border_style.index());
     player_preferences
@@ -160,7 +158,6 @@ pub(crate) fn install_window_style(
     subtitles.set_subtitle_text_color(style_color_to_ui(style.text_color));
     subtitles.set_subtitle_bold(style.bold);
     subtitles.set_subtitle_italic(style.italic);
-    subtitles.set_subtitle_background_color(style_color_to_ui(style.shadow_color));
     subtitles.set_subtitle_outline_size_text(format_number(style.outline_size as f32));
     subtitles.set_subtitle_outline_color(style_color_to_ui(style.outline_color));
     subtitles.set_subtitle_shadow_offset_text(format_number(style.shadow_offset as f32));

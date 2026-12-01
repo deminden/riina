@@ -8,8 +8,10 @@ export { PluginInformation, PluginInformationAction } from "preferences-plugin-i
 import { KeyBindingsPreferencesPage } from "preferences-key-binding-page.slint";
 import { NetworkPreferencesPage } from "preferences-network.slint";
 export { NetworkSettingsState } from "preferences-network.slint";
-import { SubtitleSettingsState, SubtitlesPreferencesPage } from "preferences-subtitles.slint";
-export { SubtitleSettingsState } from "preferences-subtitles.slint";
+import { SubtitlesPreferencesPage } from "preferences-subtitles.slint";
+import { SubtitleSettingsState } from "subtitle-settings-state.slint";
+import { SubtitleSettingsLayout } from "subtitle-style-settings.slint";
+export { SubtitleSettingsState } from "subtitle-settings-state.slint";
 import { InterfacePreferencesPage } from "preferences-interface.slint";
 import { InterfacePreferencesHeader } from "preferences-interface-header.slint";
 import { GeneralSettingsState, GeneralPreferencesPage } from "preferences-general.slint";
@@ -286,9 +288,8 @@ export component PreferencesWindow inherits Window {
     private property <length> subtitle-autoload-height: SubtitleSettingsState.subtitle-auto-load-advanced-expanded ? 240px : 82px;
     private property <length> subtitle-ass-y: 78px + subtitle-autoload-height + 20px;
     private property <length> subtitle-text-y: subtitle-ass-y + 400px;
-    private property <length> subtitle-text-height: SubtitleSettingsState.subtitle-text-advanced-expanded ? 328px : 284px;
-    private property <length> subtitle-position-y: subtitle-text-y + 26px + subtitle-text-height + 20px;
-    private property <length> subtitle-online-y: subtitle-position-y + 294px;
+    private property <length> subtitle-position-y: subtitle-text-y + 26px + SubtitleSettingsLayout.text-height + 20px;
+    private property <length> subtitle-online-y: subtitle-position-y + 26px + SubtitleSettingsLayout.position-height + 20px;
     private property <length> subtitle-online-height: SubtitleSettingsState.open-subtitles-provider-index > 2 ? 156px : SubtitleSettingsState.open-subtitles-provider-index == 1 ? 276px : SubtitleSettingsState.open-subtitles-provider-index == 2 ? 224px : 244px;
     private property <length> subtitle-other-y: subtitle-online-y + 26px + subtitle-online-height + 20px;
     private property <length> subtitle-content-height: max(subtitle-other-y + 214px, root.height + subtitle-other-y - 16px);
@@ -650,7 +651,6 @@ export component PreferencesWindow inherits Window {
         subtitle-autoload-height: root.subtitle-autoload-height;
         settings-changed => { root.settings-changed(); }
         choose-subtitle-override(value) => { root.choose-subtitle-override(value); }
-        subtitle-text-height: root.subtitle-text-height;
         choose-subtitle-font => { root.choose-subtitle-font(); }
         platform-macos: root.platform-macos;
         native-subtitle-color-requested(value1, value2) => { root.native-subtitle-color-requested(value1, value2); }

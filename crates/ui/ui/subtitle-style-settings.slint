@@ -1,0 +1,223 @@
+import { PreferenceActionButton, PreferenceNumericInput, PreferenceSwitch, GeneralDisclosureRow } from "preferences-controls.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { SubtitleColorTarget } from "subtitle-color-target.slint";
+import { SubtitleColorWell } from "shared-controls.slint";
+import { SubtitleSettingsState } from "subtitle-settings-state.slint";
+import { Theme } from "theme.slint";
+import { ComboBox } from "std-widgets.slint";
+
+export global SubtitleSettingsLayout {
+    out property <length> row-height: 40px;
+    out property <length> switch-height: 42px;
+    out property <length> card-spacing: 16px;
+    out property <length> text-height: 6 * self.row-height
+        + (SubtitleSettingsState.subtitle-text-advanced-expanded ? 44px : 0px);
+    out property <length> position-height: 3 * self.row-height + 2 * (self.card-spacing + self.switch-height);
+    public pure function caption-width(width: length) -> length {
+        return min(112px, width * 0.30);
+    }
+}
+
+component SubtitleSettingsCard inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    border-width: 1px;
+    border-color: Theme.settings-card-border;
+    border-radius: 12px;
+    background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+}
+
+component SubtitleSettingCaption inherits Text {
+    font-size: 13px;
+    color: Theme.settings-control-label;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component SubtitleSettingsRow inherits Rectangle {
+    in property <string> label;
+    in property <string> search-key;
+    in property <bool> separator: true;
+    height: SubtitleSettingsLayout.row-height;
+    caption := SubtitleSettingCaption {
+        x: 14px; width: SubtitleSettingsLayout.caption-width(root.width); height: parent.height;
+        text: root.label;
+    }
+    HorizontalLayout {
+        x: caption.x + caption.width + 8px; y: (parent.height - self.height) / 2;
+        width: parent.width - self.x - 10px; height: 26px; spacing: 6px; alignment: end;
+        @children
+    }
+    if root.separator : Rectangle {
+        x: 14px; y: parent.height - 1px; width: parent.width - 14px; height: 1px;
+        background: Theme.settings-card-border;
+    }
+    SettingsSearchAnchor { target: root.search-key; x: 8px; y: 3px; width: parent.width - 16px; height: parent.height - 6px; }
+}
+
+component SubtitleFontStyleButton inherits PreferenceActionButton {
+    in-out property <bool> checked;
+    callback toggled();
+    width: 30px;
+    height: 24px;
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    border-color: root.has-focus || root.checked ? Theme.settings-accent : Theme.settings-action-border;
+    activated => { root.checked = !root.checked; root.toggled(); }
+}
+
+component SubtitleRowColorWell inherits SubtitleColorWell {
+    width: 54px;
+    height: 24px;
+}
+
+export component SubtitleTextSettings inherits SubtitleSettingsCard {
+    in property <bool> platform-macos;
+    callback choose-font();
+    callback native-color-requested(SubtitleColorTarget, color);
+    callback settings-changed();
+    height: SubtitleSettingsLayout.text-height;
+
+    VerticalLayout {
+        SubtitleSettingsRow {
+            label: @tr("Font"); search-key: "Font and size";
+            PreferenceActionButton { width: max(56px, root.width - SubtitleSettingsLayout.caption-width(root.width) - 158px);
+                label: SubtitleSettingsState.subtitle-font; accessible-label: @tr("Choose subtitle font");
+                activated => { root.choose-font(); } }
+            PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle font size");
+                text <=> SubtitleSettingsState.subtitle-font-size-text; accepted => { root.settings-changed(); } }
+            SubtitleFontStyleButton { label: "B"; accessible-label: @tr("Bold");
+                checked <=> SubtitleSettingsState.subtitle-bold; toggled => { root.settings-changed(); } }
+            SubtitleFontStyleButton { label: "I"; accessible-label: @tr("Italic");
+                checked <=> SubtitleSettingsState.subtitle-italic; toggled => { root.settings-changed(); } }
+        }
+        SubtitleSettingsRow {
+            label: @tr("Color"); search-key: "Color";
+            SubtitleRowColorWell { observed-color: SubtitleSettingsState.subtitle-text-color;
+                hint: @tr("Subtitle text color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.text;
+                native-color-requested(target, value) => { root.native-color-requested(target, value); }
+                edited(value) => { SubtitleSettingsState.subtitle-text-color = value; root.settings-changed(); } }
+        }
+        SubtitleSettingsRow {
+            label: @tr("Border Style"); search-key: "Border Style";
+            PreferenceHelpButton { topic: subtitle-border-style; subject: @tr("Border Style"); }
+            ComboBox { width: 170px; height: 26px;
+                accessible-label: @tr("Border Style"); model: SubtitleSettingsState.subtitle-border-style-choices;
+                current-index <=> SubtitleSettingsState.subtitle-border-style-index; selected => { root.settings-changed(); } }
+        }
+        SubtitleSettingsRow {
+            label: @tr("Border"); search-key: "Border";
+            SubtitleSettingCaption { text: @tr("Size"); font-size: 11px; }
+            PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle border size");
+                text <=> SubtitleSettingsState.subtitle-outline-size-text; accepted => { root.settings-changed(); } }
+            SubtitleSettingCaption { text: @tr("Color"); font-size: 11px; }
+            SubtitleRowColorWell { observed-color: SubtitleSettingsState.subtitle-outline-color;
+                hint: @tr("Subtitle border color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.outline;
+                native-color-requested(target, value) => { root.native-color-requested(target, value); }
+                edited(value) => { SubtitleSettingsState.subtitle-outline-color = value; root.settings-changed(); } }
+        }
+        SubtitleSettingsRow {
+            label: @tr("Shadow"); search-key: "Shadow";
+            SubtitleSettingCaption { text: @tr("Offset"); font-size: 11px; }
+            PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle shadow offset");
+                text <=> SubtitleSettingsState.subtitle-shadow-offset-text; accepted => { root.settings-changed(); } }
+            SubtitleSettingCaption { text: @tr("Color"); font-size: 11px; }
+            SubtitleRowColorWell { observed-color: SubtitleSettingsState.subtitle-shadow-color;
+                hint: @tr("Subtitle shadow color"); native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.shadow;
+                native-color-requested(target, value) => { root.native-color-requested(target, value); }
+                edited(value) => { SubtitleSettingsState.subtitle-shadow-color = value; root.settings-changed(); } }
+        }
+        GeneralDisclosureRow {
+            label: @tr("Other styles"); search-key: "Other styles";
+            expanded: SubtitleSettingsState.subtitle-text-advanced-expanded;
+            activated => { SubtitleSettingsState.subtitle-text-advanced-expanded = !self.expanded; }
+        }
+        if SubtitleSettingsState.subtitle-text-advanced-expanded : HorizontalLayout {
+            height: 44px; padding-left: 14px; padding-right: 10px; spacing: 12px;
+            Rectangle { horizontal-stretch: 1;
+                HorizontalLayout { y: (parent.height - self.height) / 2; height: 24px; spacing: 6px;
+                    SubtitleSettingCaption { text: @tr("Blur"); horizontal-stretch: 1; }
+                    PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle blur");
+                        text <=> SubtitleSettingsState.subtitle-blur-text; accepted => { root.settings-changed(); } }
+                }
+                SettingsSearchAnchor { target: "Blur"; width: parent.width; height: parent.height; }
+            }
+            Rectangle { horizontal-stretch: 1;
+                HorizontalLayout { y: (parent.height - self.height) / 2; height: 24px; spacing: 6px;
+                    SubtitleSettingCaption { text: @tr("Font spacing"); horizontal-stretch: 1; }
+                    PreferenceNumericInput { width: 54px; height: 24px; label: @tr("Subtitle font spacing");
+                        text <=> SubtitleSettingsState.subtitle-spacing-text; accepted => { root.settings-changed(); } }
+                }
+                SettingsSearchAnchor { target: "Font spacing"; width: parent.width; height: parent.height; }
+            }
+        }
+    }
+}
+
+export component SubtitlePositionSettings inherits VerticalLayout {
+    in property <bool> mica-backdrop-enabled;
+    callback settings-changed();
+    height: SubtitleSettingsLayout.position-height;
+    spacing: SubtitleSettingsLayout.card-spacing;
+
+    function step-position(delta: int) {
+        let value = SubtitleSettingsState.subtitle-position-text;
+        if value.is-float() {
+            let position = clamp(round(value.to-float()) + delta, 0, 150);
+            SubtitleSettingsState.subtitle-position-text = "\{position}";
+            root.settings-changed();
+        }
+    }
+
+    SubtitleSettingsCard {
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        height: 3 * SubtitleSettingsLayout.row-height;
+        VerticalLayout {
+            SubtitleSettingsRow {
+                label: @tr("Align"); search-key: "Align";
+                SubtitleSettingCaption { text: "X"; font-size: 11px; }
+                ComboBox { width: 88px; height: 26px;
+                    accessible-label: @tr("Horizontal alignment"); model: SubtitleSettingsState.subtitle-horizontal-alignment-choices;
+                    current-index <=> SubtitleSettingsState.subtitle-align-x-index; selected => { root.settings-changed(); } }
+                SubtitleSettingCaption { text: "Y"; font-size: 11px; }
+                ComboBox { width: 88px; height: 26px;
+                    accessible-label: @tr("Vertical alignment"); model: SubtitleSettingsState.subtitle-vertical-alignment-choices;
+                    current-index <=> SubtitleSettingsState.subtitle-align-y-index; selected => { root.settings-changed(); } }
+            }
+            SubtitleSettingsRow {
+                label: @tr("Margin"); search-key: "Margin";
+                SubtitleSettingCaption { text: "X"; font-size: 11px; }
+                PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Horizontal subtitle margin");
+                    text <=> SubtitleSettingsState.subtitle-margin-x-text; accepted => { root.settings-changed(); } }
+                SubtitleSettingCaption { text: "Y"; font-size: 11px; }
+                PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Vertical subtitle margin");
+                    text <=> SubtitleSettingsState.subtitle-margin-y-text; accepted => { root.settings-changed(); } }
+            }
+            SubtitleSettingsRow {
+                label: @tr("Vertical position"); search-key: "Vertical position"; separator: false;
+                PreferenceNumericInput { width: 64px; height: 24px; label: @tr("Subtitle vertical position percent");
+                    text <=> SubtitleSettingsState.subtitle-position-text; accepted => { root.settings-changed(); } }
+                VerticalLayout { width: 20px; spacing: 2px;
+                    PreferenceActionButton { width: 20px; height: 12px; label: "˄";
+                        accessible-label: @tr("Increase subtitle vertical position"); activated => { root.step-position(1); } }
+                    PreferenceActionButton { width: 20px; height: 12px; label: "˅";
+                        accessible-label: @tr("Decrease subtitle vertical position"); activated => { root.step-position(-1); } }
+                }
+                SubtitleSettingCaption { text: "%"; }
+            }
+        }
+    }
+    SubtitleSettingsCard {
+        height: SubtitleSettingsLayout.switch-height; mica-backdrop-enabled: root.mica-backdrop-enabled;
+        PreferenceSwitch { x: 14px; width: parent.width - 24px; height: parent.height; wrap-label: true;
+            label: @tr("Scale subtitles with window size"); search-key: "Scale subtitles with window size";
+            checked <=> SubtitleSettingsState.subtitle-scale-with-window; toggled => { root.settings-changed(); } }
+    }
+    SubtitleSettingsCard {
+        height: SubtitleSettingsLayout.switch-height; mica-backdrop-enabled: root.mica-backdrop-enabled;
+        PreferenceSwitch { x: 14px; width: parent.width - 24px; height: parent.height; wrap-label: true;
+            label: @tr("Display subtitles in fullscreen letterboxes"); search-key: "Display subtitles in fullscreen letterboxes";
+            checked <=> SubtitleSettingsState.subtitle-display-in-letterbox; toggled => { root.settings-changed(); } }
+    }
+}

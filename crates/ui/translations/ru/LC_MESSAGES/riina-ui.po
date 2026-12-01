@@ -1782,8 +1782,20 @@ msgstr "Выравнивание по горизонтали"
 msgid "Vertical alignment"
 msgstr "Выравнивание по вертикали"
 
-msgid "Alignment and margins"
-msgstr "Выравнивание и отступы"
+msgid "Align"
+msgstr "Выравнивание"
+
+msgid "Margin"
+msgstr "Поля"
+
+msgid "Offset"
+msgstr "Смещение"
+
+msgid "Increase subtitle vertical position"
+msgstr "Увеличить вертикальную позицию субтитров"
+
+msgid "Decrease subtitle vertical position"
+msgstr "Уменьшить вертикальную позицию субтитров"
 
 msgid "Margin X"
 msgstr "Отступ X"
@@ -1928,9 +1940,6 @@ msgstr "Размер шрифта субтитров"
 
 msgid "Subtitle text color"
 msgstr "Цвет текста субтитров"
-
-msgid "Subtitle background color"
-msgstr "Цвет фона субтитров"
 
 msgid "Subtitle border size"
 msgstr "Толщина контура субтитров"

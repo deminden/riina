@@ -785,7 +785,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Subtitles",
         section: "Text Subtitles",
         title: "Color",
-        terms: "subtitle text foreground background palette opacity",
+        terms: "subtitle text foreground palette opacity",
     },
     Entry {
         page_index: 4,
@@ -806,7 +806,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Subtitles",
         section: "Text Subtitles",
         title: "Shadow",
-        terms: "subtitle offset shadow color",
+        terms: "subtitle offset shadow color background",
     },
     Entry {
         page_index: 4,
@@ -833,8 +833,15 @@ pub(super) const ENTRIES: &[Entry] = &[
         page_index: 4,
         page: "Subtitles",
         section: "Position",
-        title: "Alignment and margins",
+        title: "Align",
         terms: "left center right top bottom x y",
+    },
+    Entry {
+        page_index: 4,
+        page: "Subtitles",
+        section: "Position",
+        title: "Margin",
+        terms: "subtitle margins horizontal vertical x y",
     },
     Entry {
         page_index: 4,

@@ -477,6 +477,9 @@ Implementation does not imply every state or platform is verified.
   any required disclosure, scrolls the target into view and briefly outlines
   its control or group. Subtitle credential results follow the selected
   provider. An action button requires its own separate click.
+- **Subtitle Settings:** Font, size, bold and italic fit on one row. Color,
+  Border and Shadow each have one swatch. Align and Margin expose separate
+  X/Y pairs, and the vertical position stepper uses the 0–150 range.
 - **Quick Settings focus:** Screen readers can select categories and
   subtitle timing lanes as tabs. Audio, Video and both subtitle selectors keep the
   focused track by its engine ID when the list changes. Its former position

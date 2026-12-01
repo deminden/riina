@@ -625,7 +625,7 @@ fn subtitle_position_preferences_keep_source_defaults_and_round_trip() {
         subtitle_position: PositionPreferences {
             horizontal: HorizontalAlignment::Right,
             vertical: VerticalAlignment::Top,
-            position: 84.25,
+            position: 124.25,
             display_in_letterbox: false,
             scale_with_window: false,
             margin_x: 31.5,
@@ -637,7 +637,7 @@ fn subtitle_position_preferences_keep_source_defaults_and_round_trip() {
     assert_eq!(restored.subtitle_position, configured.subtitle_position);
 
     for invalid in [
-        r#"{"subtitle_position":{"position":100.1}}"#,
+        r#"{"subtitle_position":{"position":150.1}}"#,
         r#"{"subtitle_position":{"margin_x":-0.1}}"#,
         r#"{"subtitle_position":{"margin_y":1e300}}"#,
         r#"{"subtitle_position":{"horizontal":"leading"}}"#,

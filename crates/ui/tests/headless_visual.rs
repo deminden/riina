@@ -716,6 +716,17 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
             window.window(),
             PhysicalSize::new(750, 670),
         )?;
+        if name == "subtitles" {
+            window
+                .global::<riina_ui::SubtitleSettingsState>()
+                .set_subtitle_text_advanced_expanded(true);
+            window.invoke_reveal_subtitle_section(2);
+            baselines.verify(
+                "settings-subtitles-style",
+                window.window(),
+                PhysicalSize::new(750, 670),
+            )?;
+        }
         window.hide()?;
     }
     Ok(())

@@ -129,7 +129,7 @@ fn install_appearance(app: &PlayerWindow, player: &CommandSender) {
                 };
                 let command = match target {
                     SubtitleColorTarget::Text => Command::SubtitleTextColor(color),
-                    SubtitleColorTarget::Background => Command::SubtitleShadowColor(color),
+                    SubtitleColorTarget::Shadow => Command::SubtitleShadowColor(color),
                     SubtitleColorTarget::Outline => Command::SubtitleBorderColor(color),
                 };
                 app.global::<riina_ui::PlayerControlActions>()
@@ -142,9 +142,8 @@ fn install_appearance(app: &PlayerWindow, player: &CommandSender) {
                         SubtitleColorTarget::Text => {
                             preferences.set_subtitle_text_preference_color(value)
                         }
-                        SubtitleColorTarget::Background => {
+                        SubtitleColorTarget::Shadow => {
                             preferences.set_subtitle_shadow_preference_color(value);
-                            preferences.set_subtitle_background_preference_color(value);
                         }
                         SubtitleColorTarget::Outline => {
                             preferences.set_subtitle_outline_preference_color(value)

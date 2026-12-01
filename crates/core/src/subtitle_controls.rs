@@ -3,8 +3,10 @@ use crate::PreferenceError;
 
 use crate::Command;
 use serde::{Deserialize, Serialize};
+use std::ops::RangeInclusive;
 
 pub const DEFAULT_SUBTITLE_FONT: &str = "sans-serif";
+pub const SUBTITLE_POSITION_RANGE: RangeInclusive<f64> = 0.0..=150.0;
 
 pub const SUBTITLE_AUTO_LOAD_MODES: &[&str] = &[
     "Disabled",
@@ -249,10 +251,10 @@ impl Default for PositionPreferences {
 
 impl PositionPreferences {
     pub fn validate(self) -> Result<(), PreferenceError> {
-        if !self.position.is_finite() || !(0.0..=100.0).contains(&self.position) {
+        if !SUBTITLE_POSITION_RANGE.contains(&self.position) {
             return Err(PreferenceError::new(
                 "subtitle_position",
-                "Subtitle vertical position must be between zero and one hundred",
+                "Subtitle vertical position must be between 0 and 150",
             ));
         }
         if [self.margin_x, self.margin_y]
@@ -580,8 +582,20 @@ mod tests {
     }
 
     #[test]
-    fn subtitle_position_rejects_values_outside_engine_and_source_ranges() {
-        for position in [f64::NAN, f64::INFINITY, -0.1, 100.1] {
+    fn subtitle_position_settings_use_the_full_engine_range() {
+        for position in [0.0, 100.0, 101.0, 150.0] {
+            let preferences = PositionPreferences {
+                position,
+                ..Default::default()
+            };
+            assert!(preferences.validate().is_ok());
+            assert!(
+                preferences
+                    .commands()
+                    .contains(&Command::SubtitlePosition(position))
+            );
+        }
+        for position in [f64::NAN, f64::INFINITY, -0.1, 150.1] {
             assert!(
                 PositionPreferences {
                     position,

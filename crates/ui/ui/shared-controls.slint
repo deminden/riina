@@ -499,9 +499,9 @@ export component SubtitleColorWell inherits Rectangle {
     accessible-role: button; accessible-label: hint; accessible-enabled: enabled;
     accessible-action-default => { if enabled { root.open-editor(); } }
     // Checkerboard distinguishes transparent black from opaque black.
-    Rectangle { x: 4px; y: 4px; width: 12px; height: 8px; background: Theme.subtitle-color-checker-dark; }
-    Rectangle { x: 16px; y: 12px; width: 12px; height: 8px; background: Theme.subtitle-color-checker-dark; }
-    Rectangle { x: 4px; y: 4px; width: 24px; height: 16px;
+    Rectangle { x: 4px; y: 4px; width: (root.width - 8px) / 2; height: 8px; background: Theme.subtitle-color-checker-dark; }
+    Rectangle { x: root.width / 2; y: 12px; width: (root.width - 8px) / 2; height: 8px; background: Theme.subtitle-color-checker-dark; }
+    Rectangle { x: 4px; y: 4px; width: root.width - 8px; height: 16px;
         background: root.observed-color; opacity: root.enabled ? 1 : 0.4; }
     focus := FocusScope {
         focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }

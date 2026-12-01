@@ -11322,6 +11322,49 @@ and all 100 pinned libmpv tests passed. Apple Silicon cross-target Clippy
 passed. Native macOS testing remains open.
 
 REF-13c shows one swatch in IINA's Color row and a separate Shadow swatch.
-Riina also shows a Background swatch in the Color row that shares the Shadow
-value. The search target covers the current Color row. Matched subtitle
-styling and position layouts remain open.
+That Riina revision also showed a Background swatch in the Color row that
+shared the Shadow value.
+
+### Subtitle text and position layout (2026-12-01)
+
+Using REF-13c and REF-13d, the Text Subtitles panel now places the font
+picker, size, bold and italic together. Color, Border and Shadow each have
+their own row and swatch. The other style controls retain their disclosure.
+Position has a row each for Align, Margin and Vertical position, followed by
+separate cards for scaling and letterbox display. The stepper advances
+through whole positions within the 0–150 range.
+The first Linux playback run found that saved preferences still rejected
+positions above 100. The pinned Settings source and libmpv both accept 150.
+Preferences validation, typed commands and mpv observations now read one
+shared range, and the core regression accepts 101 and 150.
+
+The compact Settings regression checks the field bounds, verifies the
+separate color controls, and exercises the stepper at both limits. The
+search regression reveals all 128 targets, including the independent Align
+and Margin rows. The software visual fixture includes expanded styles and
+the position section. Its 750 × 670 frame places the left edges of the
+Font, Color, Border Style, Border, Shadow, Align, Margin and Vertical position
+captions within one pixel of each other. REF-13c and REF-13d are 1424 × 1224
+images with unrecorded display scale.
+
+A private Windows desktop at 300% scale confirmed the font, alignment and
+margin rows through UI Automation. Search revealed the font and margin
+controls. The accessible Shadow swatch was present, and the extra Background
+swatch was gone. Clicking the stepper changed the position from 100 to 101
+and back. The player exited normally.
+
+- Windows application SHA-256 `6a19a13964920fbe4639332d96d3f868a358e0e2acc3ab59a19ca910fa3e3892`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build ran in isolated X11 and native Wayland sessions.
+Both confirmed the font and alignment rows at 600 × 480 and revealed the
+font and margin controls through search. Clicking the stepper changed the
+live mpv position from 100 to 101 and back. Both players exited normally.
+Full-desktop captures showed the grouped controls and their search outlines.
+
+- Linux application SHA-256 `9d7d40af27a438a447a3d57ed8abb4ae2e97de3b7e5a0d11a3d74a23cfa0a26c`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Windows source gate, locked workspace build, standalone pixel tests and
+all 100 pinned libmpv tests passed. Apple Silicon cross-target Clippy passed.
+Matched typography, glyphs and native macOS runtime remain open.

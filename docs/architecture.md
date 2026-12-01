@@ -1276,8 +1276,8 @@ also matches the help text shown on each page. The pages and the search index
 use the same localized strings. The index normalizes descriptions once and
 matches each description separately. Results group controls by page and section.
 Parent relationships follow control identity within the section, and their
-captions use the same localization table
-as result titles. Each result model supplies the row bounds used for painting,
+captions use the same localization table as result titles. Each result model
+supplies the row bounds used for painting,
 pointer input and keyboard reveal. The results list keeps the selected item in
 view while the search field owns keyboard input.
 The Settings window observes outside presses in
@@ -1291,6 +1291,14 @@ confirm through the same reveal route. Every Settings page uses a shared scroll
 view to reveal the selected control's measured bounds after its disclosures lay out.
 The outline follows that control and observes the motion preference. Interface
 uses distinct targets for the controller and OSD auto-hide settings.
+
+Subtitle text and position panels share a row layout. The text disclosure's
+height and the position cards' combined height also determine where the
+following scroll sections begin. The Settings and Quick Settings color
+pickers route edits by text, outline or shadow. A shadow edit uses the
+existing persisted shadow value and engine command on each platform.
+Subtitle position validation, commands and observations share the engine's
+0–150 range.
 
 Plugin preferences use a separate store per installed identifier and profile.
 Player and global realms share pending values, and each realm uses the

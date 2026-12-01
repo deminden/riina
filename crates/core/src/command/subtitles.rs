@@ -70,7 +70,7 @@ impl Command {
                 set("secondary-sub-delay", value.to_string())
             }
             Self::SubtitlePosition(value) | Self::SecondarySubtitlePosition(value)
-                if value.is_finite() && (0.0..=150.0).contains(value) =>
+                if subtitle_controls::SUBTITLE_POSITION_RANGE.contains(value) =>
             {
                 set(
                     if matches!(self, Self::SubtitlePosition(_)) {

@@ -1,6 +1,9 @@
 //! Copy native observations into owned playback state before the next event.
 use crate::ffi::{self, Property, format};
-use riina_core::{Phase, Playback, PlaylistEntry, playlist::PlaylistSnapshot};
+use riina_core::{
+    Phase, Playback, PlaylistEntry, playlist::PlaylistSnapshot,
+    subtitle_controls::SUBTITLE_POSITION_RANGE,
+};
 use std::ffi::CStr;
 #[cfg(test)]
 use std::ffi::CString;
@@ -740,7 +743,7 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         c"sub-pos",
         Double,
         |state, value| {
-            state.subtitle_position = (0.0..=150.0).contains(&value).then_some(value);
+            state.subtitle_position = SUBTITLE_POSITION_RANGE.contains(&value).then_some(value);
         },
         |state| {
             state.subtitle_position = None;
@@ -893,7 +896,8 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         c"secondary-sub-pos",
         Double,
         |state, value| {
-            state.secondary_subtitle_position = (0.0..=150.0).contains(&value).then_some(value);
+            state.secondary_subtitle_position =
+                SUBTITLE_POSITION_RANGE.contains(&value).then_some(value);
         },
         |state| {
             state.secondary_subtitle_position = None;

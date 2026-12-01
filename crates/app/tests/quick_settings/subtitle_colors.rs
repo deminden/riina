@@ -53,10 +53,10 @@ fn macos_subtitle_wells_request_the_shared_panel_with_the_observed_target_and_co
     let subtitles = app.global::<PlaybackSubtitleState>();
     let text = slint::Color::from_argb_u8(255, 20, 40, 60);
     let outline = slint::Color::from_argb_u8(90, 21, 41, 61);
-    let background = slint::Color::from_argb_u8(40, 22, 42, 62);
+    let shadow = slint::Color::from_argb_u8(40, 22, 42, 62);
     subtitles.set_subtitle_text_color(text);
     subtitles.set_subtitle_border_color(outline);
-    subtitles.set_subtitle_shadow_color(background);
+    subtitles.set_subtitle_shadow_color(shadow);
     subtitles.set_subtitle_text_color_known(true);
     subtitles.set_subtitle_border_color_known(true);
     subtitles.set_subtitle_shadow_color_known(true);
@@ -81,7 +81,7 @@ fn macos_subtitle_wells_request_the_shared_panel_with_the_observed_target_and_co
         &[
             (SubtitleColorTarget::Text, text),
             (SubtitleColorTarget::Outline, outline),
-            (SubtitleColorTarget::Background, background),
+            (SubtitleColorTarget::Shadow, shadow),
         ]
     );
     assert!(

@@ -349,7 +349,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                     font-size: 12px; font-weight: 700; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
                 SubtitleColorWell { observed-color: PlaybackSubtitleState.subtitle-shadow-color; hint: @tr("Subtitle shadow color");
-                    native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.background;
+                    native-color-panel: root.platform-macos; color-target: SubtitleColorTarget.shadow;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     enabled: root.loaded && PlaybackSubtitleState.subtitle-shadow-color-known;
                     native-color-requested(target, value) => { root.request-native-subtitle-color(target, value); }
