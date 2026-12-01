@@ -61,8 +61,10 @@ for the ownership and composition invariants.
   to that artwork region independently from its full-window controls surface.
   Hiding artwork clips the retained child outside the client instead of
   destroying the decoder or changing track selection. IINA's separate video
-  wrapper owns the corresponding region; its 72-point compact controls remain
-  a matched-geometry gap for Riina's current layout.
+  wrapper owns the corresponding region. The pinned controller uses a 72-point
+  height without artwork. The supplied artwork capture shows a 181-pixel strip
+  at an unrecorded scale. Match the no-art minimum and the artwork frame as
+  separate states. [Music Mode capture checks](verification.md#compact-playback-controls-and-idle-feedback-2026-11-25)
 - The floating controller is clamped to the video span unobscured by an open
   sidebar. IINA's edge-to-edge macOS controller can remain anchored to the full
   video container. Video still fills the selected viewport. Equal side spaces

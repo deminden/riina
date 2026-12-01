@@ -12467,3 +12467,4 @@ the compact dimensions. The original fixture remained paused and the process
 exited normally.
 
 - Windows application SHA-256 `341afe6defcd0e4f34cfdbafcc3a78a058f988f1fcc31426e9f65084e6a74055`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
