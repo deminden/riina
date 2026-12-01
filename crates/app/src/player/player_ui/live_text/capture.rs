@@ -1,11 +1,12 @@
 //! Match recognition requests to one paused playback frame.
-use riina_core::{Phase, Playback};
+use riina_core::{Phase, Playback, video_controls::Rotation};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct FrameKey {
     generation: u64,
     position: Option<u64>,
     completed_seeks: u64,
+    pub(super) capture_rotation: Rotation,
 }
 
 impl FrameKey {
@@ -17,6 +18,16 @@ impl FrameKey {
                 .filter(|value| value.is_finite())
                 .map(f64::to_bits),
             completed_seeks: state.completed_seeks,
+            // The Windows GPU screenshot renders the rotation into the pixels.
+            // Software and embedded GL snapshots retain the source orientation.
+            capture_rotation: if cfg!(target_os = "windows")
+                && state.video_output_driver.as_deref() == Some("gpu-next")
+                && !state.software_screenshots
+            {
+                super::picture_rotation(state)
+            } else {
+                Rotation::Zero
+            },
         }
     }
 

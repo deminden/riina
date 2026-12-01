@@ -1,4 +1,4 @@
-use crate::platform::text_recognition::{Cancellation, Region};
+use crate::platform::text_recognition::{Cancellation, Input, Region};
 use objc2::{AnyThread, rc::Retained, rc::autoreleasepool, runtime::AnyObject};
 use objc2_core_graphics::{
     CGBitmapInfo, CGColorRenderingIntent, CGColorSpace, CGDataProvider, CGImage, CGImageAlphaInfo,
@@ -44,7 +44,7 @@ fn live_text_enabled_by_system() -> bool {
 
 /// Keep Vision's synchronous analysis away from playback and the window event loop.
 pub(crate) fn recognize(
-    frame: CapturedFrame,
+    frame: Input,
     cancellation: Cancellation,
     complete: impl FnOnce(Result<Vec<Region>, String>) + Send + 'static,
 ) -> io::Result<JoinHandle<()>> {
@@ -52,7 +52,7 @@ pub(crate) fn recognize(
         let result = if cancellation.is_cancelled() {
             Ok(Vec::new())
         } else {
-            autoreleasepool(|_| recognize_frame(&frame, &cancellation))
+            autoreleasepool(|_| recognize_frame(&frame.pixels, &cancellation))
         };
         complete(result);
     })

@@ -2,7 +2,7 @@
 mod api;
 mod languages;
 
-use crate::platform::text_recognition::{Cancellation, Region};
+use crate::platform::text_recognition::{Cancellation, Input, Region};
 use api::Api;
 use riina_core::CapturedFrame;
 use std::{io, sync::OnceLock, thread::JoinHandle};
@@ -25,12 +25,12 @@ pub(crate) fn check_availability(
 }
 
 pub(crate) fn recognize(
-    frame: CapturedFrame,
+    frame: Input,
     cancellation: Cancellation,
     complete: impl FnOnce(Result<Vec<Region>, String>) + Send + 'static,
 ) -> io::Result<JoinHandle<()>> {
     crate::background::spawn_named("riina-live-text", move || {
-        complete(recognize_frame(&frame, &cancellation));
+        complete(recognize_frame(&frame.pixels, &cancellation));
     })
 }
 

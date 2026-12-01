@@ -47,7 +47,11 @@ fn native_tesseract_detects_selectable_lines_and_original_pixel_bounds() {
     )
     .unwrap();
     let (result, completion) = mpsc::channel();
-    let worker = recognize(frame, Cancellation::default(), move |regions| {
+    let input = Input {
+        pixels: frame,
+        capture_rotation: riina_core::video_controls::Rotation::Zero,
+    };
+    let worker = recognize(input, Cancellation::default(), move |regions| {
         result.send(regions).unwrap()
     })
     .unwrap();

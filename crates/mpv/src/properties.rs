@@ -633,6 +633,26 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         }
     ),
     property!(
+        c"current-vo",
+        Text,
+        |state, value| {
+            state.video_output_driver = Some(value);
+        },
+        |state| {
+            state.video_output_driver = None;
+        }
+    ),
+    property!(
+        c"screenshot-sw",
+        Flag,
+        |state, value| {
+            state.software_screenshots = value;
+        },
+        |state| {
+            state.software_screenshots = false;
+        }
+    ),
+    property!(
         c"osd-dimensions",
         Node,
         |state, value| {

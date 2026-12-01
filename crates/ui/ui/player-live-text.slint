@@ -6,11 +6,13 @@ export component PlayerLiveText inherits Rectangle {
     in property <bool> active;
     in property <[LiveTextRegion]> regions;
     in property <VideoPicture> picture;
+    in property <int> rotation;
     out property <bool> text-focused: root.active && root.focused-region >= 0;
     out property <bool> text-selected: root.text-focused && root.focused-selection;
     private property <int> focused-region: -1;
     private property <bool> focused-selection: false;
     private property <int> selection-clear-revision: 0;
+    private property <bool> sideways: root.rotation == 90 || root.rotation == 270;
     clip: true;
 
     changed regions => { root.focused-region = -1; root.focused-selection = false; }
@@ -35,11 +37,18 @@ export component PlayerLiveText inherits Rectangle {
         }
     }
 
-    for region[index] in (root.active ? root.regions : []) : Rectangle {
-        x: (root.picture.x + region.x * root.picture.width) * root.width;
-        y: (root.picture.y + region.y * root.picture.height) * root.height;
-        width: max(1px, region.width * root.picture.width * root.width);
-        height: max(1px, region.height * root.picture.height * root.height);
+    for region[index] in (root.active ? root.regions : []) : row := Rectangle {
+        private property <float> source-x: region.x + region.width / 2;
+        private property <float> source-y: region.y + region.height / 2;
+        private property <float> center-x: root.rotation == 90 ? 1 - source-y
+            : root.rotation == 180 ? 1 - source-x : root.rotation == 270 ? source-y : source-x;
+        private property <float> center-y: root.rotation == 90 ? source-x
+            : root.rotation == 180 ? 1 - source-y : root.rotation == 270 ? 1 - source-x : source-y;
+
+        x: (root.picture.x + center-x * root.picture.width) * root.width - self.width / 2;
+        y: (root.picture.y + center-y * root.picture.height) * root.height - self.height / 2;
+        width: max(1px, (root.sideways ? region.height : region.width) * root.picture.width * root.width);
+        height: max(1px, (root.sideways ? region.width : region.height) * root.picture.height * root.height);
         visible: self.x + self.width > 0px && self.y + self.height > 0px
             && self.x < root.width && self.y < root.height;
         changed visible => {
@@ -48,39 +57,53 @@ export component PlayerLiveText inherits Rectangle {
         border-width: 1px;
         border-color: Theme.live-text-region-outline;
         background: Theme.live-text-region-fill;
+        // Keep the node's bounds in screen axes while its text input follows the video.
+        accessible-role: text-input;
+        accessible-label: region.text;
+        accessible-value: region.text;
+        accessible-read-only: true;
+        accessible-action-set-selection-offsets(anchor, focus) => { recognized.set-selection-offsets(anchor, focus); }
+        forward-focus: recognized;
 
-        measure := Text { visible: false; text: region.text; font-size: 20px; }
-        ContextMenuArea {
-            Menu {
-                MenuItem { title: @tr("Copy"); enabled: recognized.has-selection;
-                    activated => { recognized.copy(); } }
-                MenuItem { title: @tr("Select All");
-                    activated => { recognized.focus(); recognized.select-all(); } }
+        Rectangle {
+            x: (row.width - self.width) / 2;
+            y: (row.height - self.height) / 2;
+            width: root.sideways ? row.height : row.width;
+            height: root.sideways ? row.width : row.height;
+            transform-rotation: root.rotation * 1deg;
+
+            measure := Text { visible: false; text: region.text; font-size: 20px; }
+            ContextMenuArea {
+                Menu {
+                    MenuItem { title: @tr("Copy"); enabled: recognized.has-selection;
+                        activated => { recognized.copy(); } }
+                    MenuItem { title: @tr("Select All");
+                        activated => { recognized.focus(); recognized.select-all(); } }
+                }
             }
-        }
-        recognized := TextInput {
-            x: 0px; y: 0px; width: parent.width; height: parent.height;
-            text: region.text; single-line: true; read-only: true;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            // Some renderers skip the selection background with a fully transparent text brush.
-            // Keep the brush effectively invisible while letting the source video supply the glyphs.
-            font-size: max(1px, min(parent.height * 1.4, parent.width / max(1px, measure.preferred-width) * 20px));
-            color: self.has-selection ? #ffffff01 : transparent;
-            selection-foreground-color: transparent;
-            selection-background-color: Theme.live-text-selection;
-            accessible-label: region.text;
-            accessible-action-set-selection-offsets(anchor, focus) => { self.set-selection-offsets(anchor, focus); }
-            changed has-focus => { root.update-text-focus(index, self.has-focus, self.has-selection); }
-            changed has-selection => { root.update-text-focus(index, self.has-focus, self.has-selection); }
-            property <int> clear-revision: root.selection-clear-revision;
-            changed clear-revision => { self.clear-selection(); }
-            key-pressed(event) => {
-                if event.text != Key.Escape || event.modifiers.control || event.modifiers.alt
-                    || event.modifiers.meta || event.modifiers.shift { return reject; }
-                PlayerControlActions.held-control-key = event.text;
-                root.dismiss-selection();
-                return accept;
+            recognized := TextInput {
+                x: 0px; y: 0px; width: parent.width; height: parent.height;
+                text: region.text; single-line: true; read-only: true;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                // Some renderers skip the selection background with a fully transparent text brush.
+                // Keep the brush effectively invisible while letting the source video supply the glyphs.
+                font-size: max(1px, min(parent.height * 1.4, parent.width / max(1px, measure.preferred-width) * 20px));
+                color: self.has-selection ? #ffffff01 : transparent;
+                selection-foreground-color: transparent;
+                selection-background-color: Theme.live-text-selection;
+                accessible-role: none;
+                changed has-focus => { root.update-text-focus(index, self.has-focus, self.has-selection); }
+                changed has-selection => { root.update-text-focus(index, self.has-focus, self.has-selection); }
+                property <int> clear-revision: root.selection-clear-revision;
+                changed clear-revision => { self.clear-selection(); }
+                key-pressed(event) => {
+                    if event.text != Key.Escape || event.modifiers.control || event.modifiers.alt
+                        || event.modifiers.meta || event.modifiers.shift { return reject; }
+                    PlayerControlActions.held-control-key = event.text;
+                    root.dismiss-selection();
+                    return accept;
+                }
             }
         }
     }

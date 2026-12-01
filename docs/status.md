@@ -770,8 +770,8 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   clears when playback or presentation changes. Recognized text supports
   selecting and copying a word, phrase, or line on all three platforms.
   The selection highlight preserves the video's original lettering and
-  follows the engine's picture placement as the video pans, zooms, or
-  stretches. The playback controls stay out of the way
+  follows the engine's picture placement as the video pans, zooms, stretches,
+  or rotates. The playback controls stay out of the way
   while text is selected. Escape or a click elsewhere on the video clears
   the selection and returns focus to the player.
 

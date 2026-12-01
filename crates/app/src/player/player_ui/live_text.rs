@@ -1,6 +1,6 @@
 //! Paused-frame capture and asynchronous recognition are scoped to one frame identity.
 use crate::{PlayerWindow, platform::text_recognition};
-use riina_core::{Phase, Playback, Preferences};
+use riina_core::{Phase, Playback, Preferences, video_controls::Rotation};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerMenuActions, PlayerRenderedVideo, VideoPicture};
 use slint::ComponentHandle;
@@ -10,6 +10,7 @@ mod capture;
 mod sampling;
 
 pub(super) fn observe(app: &PlayerWindow, previous: Option<&Playback>, state: &Playback) {
+    let rendering = app.global::<PlayerRenderedVideo>();
     if previous.is_none_or(|old| old.video_picture != state.video_picture) {
         let picture = state.video_picture.map(|rect| VideoPicture {
             x: rect.x as f32,
@@ -17,8 +18,11 @@ pub(super) fn observe(app: &PlayerWindow, previous: Option<&Playback>, state: &P
             width: rect.width as f32,
             height: rect.height as f32,
         });
-        app.global::<PlayerRenderedVideo>()
-            .set_live_text_picture(picture.unwrap_or_default());
+        rendering.set_live_text_picture(picture.unwrap_or_default());
+    }
+    let rotation = picture_rotation(state);
+    if previous.is_none_or(|old| picture_rotation(old) != rotation) {
+        rendering.set_live_text_rotation(rotation.degrees() as i32);
     }
     let eligible = can_sample(state);
     app.set_live_text_frame_paused(eligible);
@@ -31,6 +35,16 @@ pub(super) fn observe(app: &PlayerWindow, previous: Option<&Playback>, state: &P
     {
         app.invoke_live_text_frame_changed();
     }
+}
+
+fn picture_rotation(state: &Playback) -> Rotation {
+    // Effective output rotation incorporates metadata and the user option.
+    let degrees = state
+        .display_video_parameters()
+        .and_then(|video| video.rotate)
+        .or(state.video_rotation)
+        .unwrap_or_default();
+    Rotation::from_degrees(degrees.rem_euclid(360)).unwrap_or(Rotation::Zero)
 }
 
 fn can_sample(state: &Playback) -> bool {
@@ -238,6 +252,8 @@ mod tests {
             Some("Riina")
         );
 
+        check_rotated_selection(&app, moved, update, &recognized_line, controller_exists);
+
         let player_actions = app.global::<riina_ui::PlayerControlActions>();
         let playback_key = Rc::new(Cell::new(false));
         let received_key = playback_key.clone();
@@ -275,6 +291,47 @@ mod tests {
         assert!(controller_exists());
         app.hide()?;
         Ok(())
+    }
+
+    fn check_rotated_selection(
+        app: &PlayerWindow,
+        moved: slint::LogicalPosition,
+        update: impl Fn(),
+        recognized_line: &impl Fn() -> i_slint_backend_testing::ElementHandle,
+        controller_exists: impl Fn() -> bool,
+    ) {
+        let picture_width = app.get_render_width() * 1.25;
+        let picture_height = app.get_render_height();
+        let picture_origin = (
+            moved.x - 0.2 * picture_width,
+            moved.y - 0.3 * picture_height,
+        );
+        let mut state = Playback {
+            video_rotation: Some(0),
+            video_output: Some(serde_json::from_str(r#"{"w":900,"h":600,"rotate":0}"#).unwrap()),
+            ..paused()
+        };
+        for (rotation, x, y, width, height) in [
+            (90, 0.62, 0.20, 0.08, 0.60),
+            (180, 0.20, 0.62, 0.60, 0.08),
+            (270, 0.30, 0.20, 0.08, 0.60),
+            (0, 0.20, 0.30, 0.60, 0.08),
+        ] {
+            let previous = state.clone();
+            state.video_output.as_mut().unwrap().rotate = Some(rotation);
+            observe(app, Some(&previous), &state);
+            update();
+            let line = recognized_line();
+            assert!(
+                (line.absolute_position().x - picture_origin.0 - x * picture_width).abs() < 1.0
+            );
+            assert!(
+                (line.absolute_position().y - picture_origin.1 - y * picture_height).abs() < 1.0
+            );
+            assert!((line.size().width - width * picture_width).abs() < 1.0);
+            assert!((line.size().height - height * picture_height).abs() < 1.0);
+            assert!(!controller_exists());
+        }
     }
 
     fn paused() -> Playback {

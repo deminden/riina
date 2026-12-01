@@ -1,5 +1,4 @@
-use crate::platform::text_recognition::{Cancellation, Region};
-use riina_core::CapturedFrame;
+use crate::platform::text_recognition::{Cancellation, Input, Region};
 use std::{
     future::Future,
     sync::Arc,
@@ -31,7 +30,7 @@ pub(crate) fn check_availability(
 
 /// OCR starts independently of playback and rendering; callers reject stale results.
 pub(crate) fn recognize(
-    frame: CapturedFrame,
+    frame: Input,
     cancellation: Cancellation,
     complete: impl FnOnce(Result<Vec<Region>, String>) + Send + 'static,
 ) -> std::io::Result<JoinHandle<()>> {
@@ -60,32 +59,26 @@ fn with_apartment<T>(operation: impl FnOnce() -> Result<T, String>) -> Result<T,
     operation()
 }
 
-fn recognize_frame(
-    frame: &CapturedFrame,
-    cancellation: &Cancellation,
-) -> Result<Vec<Region>, String> {
+fn recognize_frame(frame: &Input, cancellation: &Cancellation) -> Result<Vec<Region>, String> {
     let engine =
         OcrEngine::TryCreateFromUserProfileLanguages().map_err(|error| error.to_string())?;
     let max_dimension = OcrEngine::MaxImageDimension().map_err(|error| error.to_string())?;
-    let scale = (max_dimension as f32 / frame.width as f32)
-        .min(max_dimension as f32 / frame.height as f32)
+    let (source_width, source_height) = frame.upright_size();
+    let scale = (max_dimension as f32 / source_width as f32)
+        .min(max_dimension as f32 / source_height as f32)
         .min(1.0);
-    let width = ((frame.width as f32 * scale).floor() as u32).max(1);
-    let height = ((frame.height as f32 * scale).floor() as u32).max(1);
-    // WinRT OCR accepts BGRA8. mpv supplies RGBA, so pack and downscale on this
-    // worker before crossing the WinRT boundary; playback never waits on OCR.
+    let width = ((source_width as f32 * scale).floor() as u32).max(1);
+    let height = ((source_height as f32 * scale).floor() as u32).max(1);
+    // Sample upright BGRA in one pass so recognizing a rotated video needs no
+    // intermediate full-size image and never blocks playback or rendering.
     let mut bgra = Vec::with_capacity(width as usize * height as usize * 4);
     for y in 0..height {
-        let source_y = (u64::from(y) * u64::from(frame.height) / u64::from(height)) as usize;
+        let source_y = (u64::from(y) * u64::from(source_height) / u64::from(height)) as u32;
         for x in 0..width {
-            let source_x = (u64::from(x) * u64::from(frame.width) / u64::from(width)) as usize;
-            let offset = (source_y * frame.width as usize + source_x) * 4;
-            bgra.extend_from_slice(&[
-                frame.rgba[offset + 2],
-                frame.rgba[offset + 1],
-                frame.rgba[offset],
-                frame.rgba[offset + 3],
-            ]);
+            let source_x = (u64::from(x) * u64::from(source_width) / u64::from(width)) as u32;
+            let offset = frame.upright_pixel_offset(source_x, source_y);
+            let rgba = &frame.pixels.rgba[offset..offset + 4];
+            bgra.extend_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
         }
     }
     let stream = InMemoryRandomAccessStream::new().map_err(|error| error.to_string())?;
@@ -135,10 +128,10 @@ fn recognize_frame(
         if text.trim().is_empty() || !left.is_finite() || !top.is_finite() {
             continue;
         }
-        left = left.clamp(0.0, frame.width as f32);
-        right = right.clamp(left, frame.width as f32);
-        top = top.clamp(0.0, frame.height as f32);
-        bottom = bottom.clamp(top, frame.height as f32);
+        left = left.clamp(0.0, width as f32);
+        right = right.clamp(left, width as f32);
+        top = top.clamp(0.0, height as f32);
+        bottom = bottom.clamp(top, height as f32);
         if right > left && bottom > top {
             regions.push(Region {
                 text,

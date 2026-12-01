@@ -10905,3 +10905,46 @@ exited normally. Wayland and native macOS picture placement remain open.
 
 - Linux application SHA-256 `e8cea8f43c4063c9775615a33c27e09fbf093114b8b9fd81e6351ce7513d35bd`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Live Text and paused video rotation (2026-12-01)
+
+The Linux X11 baseline refreshed recognition after a native video filter hid
+and restored the line. In the same paused session, turning the video 90 degrees
+left a horizontal recognition box over the vertical lettering. Windows GPU
+screenshots include rotation, while the embedded GL and software captures retain
+source orientation. The Windows OCR worker samples the GPU frame upright while
+converting it to BGRA. The overlay applies the effective output angle to each
+box and its selectable text. The accessibility node uses the resulting
+screen-aligned bounds.
+[mpv screenshot fallback](https://github.com/mpv-player/mpv/blob/v0.41.0/player/screenshot.c#L2008-L2050)
+· [mpv GPU screenshot rotation](https://github.com/mpv-player/mpv/blob/v0.41.0/video/out/vo_gpu_next.c#L1457-L1525)
+
+The Windows workspace gate, strict Clippy, locked build, player and Settings
+pixel baseline, and 100 native playback tests passed. The headless player test
+checks the four oriented boxes with an existing selection. The Windows OCR
+test checks the pixel order of all four orientations in a rectangular frame.
+Apple Silicon cross-target Clippy passed.
+
+On the Windows desktop, UI Automation measured the selectable line within
+three pixels of the rotated picture at 90, 180, 270 and 0 degrees. A vertical
+pointer drag selected the first word. Software screenshots also recognized the
+upright source of the rotated picture after a paused seek. Panning, Escape,
+clicking outside the text, and seek replacement passed again. The exact test
+process exited normally.
+
+- Windows application SHA-256 `d67f63b0054b001934c6e4e0258606433f4e30ecc4be8eed3a3eb6196aa75aa1`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux application build and strict Clippy passed. On isolated X11,
+the AT-SPI line matched native picture placement within three pixels at all four orientations.
+The probe copied the whole line at each orientation and copied the first word
+with a vertical drag. A filter hid and restored recognition while the video
+stayed paused. The 1280 × 800 full-desktop capture showed the vertical
+selection over the video's lettering. The exact test process exited normally.
+
+- Linux application SHA-256 `b46077ece9d67e4a31b5395451202f138e356bfb53ec3f1efc3b39a53a51dc2c`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+Native macOS, Wayland and an automatic GPU screenshot fallback to software
+remain open for this interaction. The software route above used the explicit
+mpv screenshot option.

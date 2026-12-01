@@ -2,7 +2,7 @@
 use super::capture::{CaptureAction, CaptureState, FrameKey, RecognitionKey};
 use crate::{
     LiveTextRegion, PlaybackStore, PlayerWindow,
-    platform::text_recognition::{self, Cancellation, Region},
+    platform::text_recognition::{self, Cancellation, Input, Region},
 };
 use riina_core::{CapturedFrame, Command, Phase, Playback, sync::lock};
 use riina_mpv::CommandSender;
@@ -170,9 +170,14 @@ fn launch(
     let job = Arc::new(Analysis::default());
     let completed = job.clone();
     let weak = app.as_weak();
-    let (width, height) = (frame.width as f32, frame.height as f32);
+    let input = Input {
+        pixels: frame,
+        capture_rotation: key.frame.capture_rotation,
+    };
+    let (width, height) = input.upright_size();
+    let (width, height) = (width as f32, height as f32);
     if let Err(error) =
-        text_recognition::recognize(frame, job.cancellation.clone(), move |result| {
+        text_recognition::recognize(input, job.cancellation.clone(), move |result| {
             let _ = crate::background::to_ui(weak, move |app| {
                 completed.finished.store(true, Ordering::Release);
                 if !completed.cancellation.is_cancelled()

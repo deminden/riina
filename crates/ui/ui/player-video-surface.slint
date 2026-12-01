@@ -81,6 +81,7 @@ export component VideoSurface inherits Rectangle {
         width: root.render-width; height: root.render-height;
         picture: PlayerRenderedVideo.live-text-picture.width > 0
             ? PlayerRenderedVideo.live-text-picture : root.fitted-picture;
+        rotation: PlayerRenderedVideo.live-text-rotation;
         active: root.live-text-enabled;
         regions: PlayerRenderedVideo.live-text-regions;
         restore-player-focus => { root.restore-player-focus(); }

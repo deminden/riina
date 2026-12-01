@@ -187,6 +187,8 @@ pub struct Playback {
     pub video: Option<VideoParameters>,
     pub video_target: Option<VideoParameters>,
     pub video_output: Option<VideoParameters>,
+    pub video_output_driver: Option<String>,
+    pub software_screenshots: bool,
     /// Full picture placement as fractions of the native output surface.
     pub video_picture: Option<DisplayRect>,
     pub video_filters: Option<Vec<crop::VideoFilter>>,
