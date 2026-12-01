@@ -182,6 +182,8 @@ Implementation does not imply every state or platform is verified.
   Windows and Linux expose Open Folder in the File menu and Welcome.
   The native chooser accepts multiple folders and uses the same window,
   grouping and media discovery rules as Open File.
+  Grouped local media compares encoded parent folder URLs and sorts filenames
+  naturally within each folder. Playback keeps the selected path spelling.
   The native Windows picker has verified grouped and separate opens and reuse
   of an existing player when duplicate players are disabled. Queued group
   feedback follows the first loaded file and reports accepted entries.

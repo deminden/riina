@@ -1,4 +1,6 @@
 //! Local-file selection rules from the pinned PlayerCore/DraggingDetect workflow.
+mod order;
+
 use crate::media_reference::NetworkUrlError;
 use std::{cmp::Ordering, collections::HashSet, fs, path::Path};
 
@@ -175,18 +177,7 @@ fn flush_local_files(
     seen: &mut HashSet<String>,
     compare_names: &impl Fn(&str, &str) -> Ordering,
 ) {
-    local_files.sort_by(|left, right| {
-        let left_path = Path::new(left);
-        let right_path = Path::new(right);
-        match left_path.parent().cmp(&right_path.parent()) {
-            Ordering::Equal => {
-                let left_name = left_path.file_name().unwrap_or_default().to_string_lossy();
-                let right_name = right_path.file_name().unwrap_or_default().to_string_lossy();
-                compare_names(&left_name, &right_name).then_with(|| left.cmp(right))
-            }
-            order => order,
-        }
-    });
+    order::sort(local_files, compare_names);
     files.extend(
         local_files
             .drain(..)
@@ -316,6 +307,49 @@ mod tests {
         assert_eq!(
             prepare(vec![tree.path("custom.format")], true).unwrap(),
             [tree.path("custom.format")]
+        );
+    }
+
+    #[test]
+    fn grouped_folders_use_encoded_parent_order_and_native_filename_order() {
+        let tree = TestTree::new();
+        for name in [
+            "Alpha/clip.mkv",
+            "École 清/clip10.mkv",
+            "École 清/clip2.mkv",
+            "Set #2/clip.mkv",
+            "Set/clip.mkv",
+        ] {
+            tree.file(name);
+        }
+
+        let selection = ["Set", "Alpha", "École 清/clip2.mkv", "Set #2", "École 清"];
+        let expected = [
+            "École 清/clip2.mkv",
+            "École 清/clip10.mkv",
+            "Alpha/clip.mkv",
+            "Set #2/clip.mkv",
+            "Set/clip.mkv",
+        ]
+        .map(|name| tree.path(name));
+        for open in [true, false] {
+            let paths = selection.iter().map(|name| tree.path(name)).collect();
+            assert_eq!(prepare(paths, open).unwrap(), expected);
+        }
+
+        let url = "https://example.test/stream?token=a%2Fb";
+        assert_eq!(
+            prepare(
+                vec![tree.path("Alpha"), url.into(), tree.path("École 清")],
+                true
+            )
+            .unwrap(),
+            [
+                tree.path("Alpha/clip.mkv"),
+                url.into(),
+                tree.path("École 清/clip2.mkv"),
+                tree.path("École 清/clip10.mkv"),
+            ]
         );
     }
 

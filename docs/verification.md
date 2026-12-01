@@ -10337,3 +10337,30 @@ passed with the existing libmpv. The workspace gate exercised the
 conditional File menu, crop-editor gating, and English, Russian and Arabic
 folder labels. The locked Linux build and strict Clippy on Linux and
 Apple Silicon passed. Native macOS interaction remains open.
+
+### Folder order in grouped media selections (2026-12-01)
+
+The pinned selector compares the escaped parent folder URL before using
+natural filename order within a folder. Riina computes that URL once per
+parent during a local selection. The original filenames still go to
+playback. [IINA selector at v1.5.0](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/DraggingDetect.swift#L49)
+
+The regression covers grouped opens and playlist additions with Unicode,
+spaces, a literal hash and overlapping selections. It checks natural
+filename order, duplicate filtering and the position of a stream URL
+between local selections.
+
+On a private Windows desktop, the same native two-folder selection initially
+started with the clip in Alpha. The updated player started in École,
+placed Clip 2 before Clip 10, and then queued the clip in Alpha. Both
+players opened paused and exited normally.
+
+On isolated X11 and Wayland desktops, the test FileChooser portal returned
+Alpha before École. Both players opened the three clips in the same order
+as the Windows candidate, decoded the first clip paused, and reported the
+original paths for all three entries. Both closed normally.
+
+The locked Windows and Linux application builds and the Windows workspace
+gate passed. All 95 native engine tests passed with the existing libmpv.
+Strict Clippy passed on Linux and Apple Silicon. Native macOS runtime
+verification remains open.
