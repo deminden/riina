@@ -41,7 +41,9 @@ impl Transaction {
             player.session.preference_model.clone(),
             credentials,
             move |edit| {
-                published.replace(edit.audio.to_vec());
+                let mut audio = edit.audio.to_vec();
+                audio.extend(edit.preferred_audio_device.map(LiveOption::PreferredDevice));
+                published.replace(audio);
             },
         );
         Self {
@@ -225,6 +227,47 @@ fn audio_edits_reach_the_live_decoder_and_persist_without_a_restart() {
     );
     assert!(!transaction.player.app.get_status().contains("restart"));
     assert!(transaction.apply().is_empty());
+}
+
+#[test]
+fn preferred_device_is_published_only_after_commit_and_ignores_catalog_refreshes() {
+    use riina_core::audio_preferences::Driver;
+
+    let transaction = Transaction::new();
+    let device = OutputDevice {
+        name: format!("{}/output", Driver::platform_default().native_value()),
+        description: "Fixture speakers".into(),
+    };
+    let previous = transaction.profile.read().audio.preferred_device();
+    crate::audio_preferences::install_devices(
+        &transaction.window,
+        &previous,
+        std::slice::from_ref(&device),
+    );
+    let form = transaction.window.global::<riina_ui::AudioSettingsState>();
+    form.set_audio_device_index(1);
+    assert!(transaction.apply().is_empty());
+    assert_eq!(
+        *transaction.committed_audio.borrow(),
+        [LiveOption::PreferredDevice(device.clone())]
+    );
+    assert_eq!(transaction.profile.read().audio.preferred_device(), device);
+    assert!(!transaction.player.app.get_status().contains("restart"));
+
+    crate::audio_preferences::refresh_devices(&transaction.window, &[]);
+    assert_eq!(form.get_audio_device_index(), 1);
+    assert_eq!(transaction.profile.read().audio.preferred_device(), device);
+    transaction.window.set_thumbnail_preview_enabled(false);
+    assert!(transaction.apply().is_empty());
+    assert_eq!(transaction.profile.read().audio.preferred_device(), device);
+    assert!(transaction.committed_audio.borrow().is_empty());
+
+    form.set_audio_device_index(0);
+    std::fs::remove_file(&transaction.profile.file).unwrap();
+    std::fs::create_dir(&transaction.profile.file).unwrap();
+    assert!(transaction.apply().is_empty());
+    assert_eq!(form.get_audio_device_index(), 1);
+    assert!(transaction.committed_audio.borrow().is_empty());
 }
 
 #[test]

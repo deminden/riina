@@ -110,10 +110,13 @@ Implementation does not imply every state or platform is verified.
   gapless mode and ReplayGain edits reach open players using the same profile.
   Each save sends the affected setting groups. The engine applies each option
   when it next uses that setting.
-- **Audio devices:** an unavailable saved device opens with automatic device
-  selection and remains saved for a future launch. During playback, device
-  removal falls back to Automatic. Core Audio and AVFoundation use the same
-  endpoint after a driver change when libmpv lists both names.
+- **Audio devices:** selecting a preferred device in Settings updates open
+  players using that profile and a compatible driver. The picker filters
+  endpoints by the selected driver. An unavailable preferred device stays
+  visible as missing in Settings while playback uses Automatic. A disappearing
+  device can fall back to Automatic without rewriting the profile. Core Audio
+  and AVFoundation use the same endpoint after a driver change when libmpv lists
+  both names.
 - **Preferred languages:** Audio and Subtitle Settings suggest language codes
   from English names and alternate names. The list omits codes already saved
   in the current field. Arrow keys and Return or a mouse click add a code in

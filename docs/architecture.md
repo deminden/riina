@@ -215,6 +215,14 @@ worker repairs a disappearing known device once per observed change.
 It uses the matching Apple endpoint when changing between Core Audio and
 AVFoundation and submits recovery on the same native queue as explicit
 device selections. Recovery updates the session without saving a preference.
+Settings retains the saved endpoint as a missing row when the live list
+changes or the selected driver cannot use it. It keeps the full enumerated
+list for resolving Apple aliases when the driver selection changes. An
+explicit selection commits the profile before publishing it to open
+players using a compatible startup driver. Each worker resolves the saved
+endpoint against its own list and falls back to Automatic when unavailable.
+On Windows, a changed route on a paused, seekable WASAPI player refreshes the
+decoder at the same position so the new output opens while playback stays paused.
 
 The playback worker owns the chapter list, native chapter index and current
 performer. Compact controls and desktop media sessions share the chapter

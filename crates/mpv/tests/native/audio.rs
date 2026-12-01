@@ -183,6 +183,21 @@ fn audio_options_change_without_reloading_paused_playback() {
     check("ad-lavc-threads", "4");
     check("replaygain", "album");
     check("pause", "yes");
+
+    harness
+        .send(Command::AudioDevice("null/manual-address".into()))
+        .unwrap();
+    check("audio-device", "null/manual-address");
+    harness
+        .send(Command::SetAudioOptions(vec![LiveOption::PreferredDevice(
+            riina_core::audio_preferences::OutputDevice {
+                name: "null/absent-saved-output".into(),
+                description: "Currently unavailable".into(),
+            },
+        )]))
+        .unwrap();
+    check("audio-device", "auto");
+    check("pause", "yes");
 }
 
 #[test]

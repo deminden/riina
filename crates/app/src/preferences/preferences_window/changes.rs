@@ -9,20 +9,48 @@ use super::{
     live::{AppliedDecoderSettings, DecoderState},
     refresh::refresh,
 };
-use crate::{PlayerWindow, PreferencesWindow, preferences::model::PreferenceModel};
+use crate::{
+    PlayerWindow, PreferencesWindow,
+    preferences::model::{PreferenceModel, PreferenceSection},
+};
 #[cfg(test)]
 use riina_core::Command;
-use riina_core::audio_preferences::LiveOption;
+use riina_core::audio_preferences::{LiveOption, OutputDevice};
 use riina_core::subtitle_controls::{AutoLoadPreferences, BorderStyle};
 use slint::ComponentHandle;
 
 pub(super) struct CommittedEdit<'a> {
     pub(super) audio: &'a [LiveOption],
+    pub(super) preferred_audio_device: Option<OutputDevice>,
     pub(super) always_float_on_top: Option<bool>,
     pub(super) subtitle_font: Option<&'a str>,
     pub(super) subtitle_border_style: Option<BorderStyle>,
     pub(super) subtitle_auto_load: Option<&'a AutoLoadPreferences>,
     pub(super) key_bindings: Option<&'a riina_core::key_bindings::Settings>,
+}
+
+impl<'a> CommittedEdit<'a> {
+    fn after_save(
+        previous: &riina_core::Preferences,
+        current: &'a riina_core::Preferences,
+        audio: &'a [LiveOption],
+        applied_font: &'a str,
+        subtitle_auto_load: Option<&'a AutoLoadPreferences>,
+    ) -> Self {
+        Self {
+            audio,
+            preferred_audio_device: current.audio.preferred_device_edit(&previous.audio),
+            always_float_on_top: (previous.always_float_on_top != current.always_float_on_top)
+                .then_some(current.always_float_on_top),
+            subtitle_font: (previous.subtitle_font != applied_font).then_some(applied_font),
+            subtitle_border_style: (previous.subtitle_text_style.border_style
+                != current.subtitle_text_style.border_style)
+                .then_some(current.subtitle_text_style.border_style),
+            subtitle_auto_load,
+            key_bindings: (previous.key_bindings != current.key_bindings)
+                .then_some(&current.key_bindings),
+        }
+    }
 }
 
 pub(super) fn connect(
@@ -96,6 +124,7 @@ fn connect_with_credentials(
             &app,
             &window,
         ) else {
+            saved.audio.write_window(&window);
             return;
         };
         let previous_assrt_token = app
@@ -117,6 +146,7 @@ fn connect_with_credentials(
             &app,
             &window,
         ) else {
+            saved.audio.write_window(&window);
             return;
         };
         let Some(applied_subtitles) = read_or_refresh(
@@ -126,6 +156,7 @@ fn connect_with_credentials(
             &app,
             &window,
         ) else {
+            saved.audio.write_window(&window);
             window
                 .global::<crate::SubtitleSettingsState>()
                 .set_subtitle_font(saved.subtitle_font.clone().into());
@@ -160,19 +191,13 @@ fn connect_with_credentials(
         match result {
             Ok(()) => {
                 let current = model.snapshot();
-                committed_edit(CommittedEdit {
-                    audio: playback.committed_audio(&playback_changes),
-                    always_float_on_top: (saved.always_float_on_top != current.always_float_on_top)
-                        .then_some(current.always_float_on_top),
-                    subtitle_font: (saved.subtitle_font != applied_subtitles.font)
-                        .then_some(applied_subtitles.font.as_str()),
-                    subtitle_border_style: (saved.subtitle_text_style.border_style
-                        != current.subtitle_text_style.border_style)
-                        .then_some(current.subtitle_text_style.border_style),
-                    subtitle_auto_load: subtitles.project_tracks(&app, &saved.subtitle_auto_load),
-                    key_bindings: (saved.key_bindings != current.key_bindings)
-                        .then_some(&current.key_bindings),
-                });
+                committed_edit(CommittedEdit::after_save(
+                    &saved,
+                    &current,
+                    playback.committed_audio(&playback_changes),
+                    &applied_subtitles.font,
+                    subtitles.project_tracks(&app, &saved.subtitle_auto_load),
+                ));
                 committed::project(
                     &app,
                     &window,

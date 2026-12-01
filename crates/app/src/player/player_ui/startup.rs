@@ -98,15 +98,20 @@ pub(super) fn options_for_session(
         advanced_options,
     )
     .map_err(std::io::Error::other)?;
-    let preferred_audio_device = (!configured_device && prefs.audio.device != "auto").then(|| {
-        mpv.retain(|(name, _)| name != "audio-device");
-        let driver = mpv.iter().rev().find(|(name, _)| name == "ao");
-        driver
-            .and_then(|(_, driver)| {
-                riina_core::audio_preferences::device_alias(&prefs.audio.device, driver)
-            })
-            .unwrap_or_else(|| prefs.audio.device.clone())
-    });
+    let preferred_audio_device = (!configured_device && prefs.audio.device != "auto")
+        .then_some(())
+        .and_then(|()| {
+            mpv.retain(|(name, _)| name != "audio-device");
+            let driver = mpv.iter().rev().find(|(name, _)| name == "ao");
+            let device = driver
+                .and_then(|(_, driver)| {
+                    riina_core::audio_preferences::device_alias(&prefs.audio.device, driver)
+                })
+                .unwrap_or_else(|| prefs.audio.device.clone());
+            (driver.is_none_or(|(_, name)| name != prefs.audio.driver.native_value())
+                || prefs.audio.driver.accepts_device(&device))
+            .then_some(device)
+        });
     Ok(StartupOptions {
         mpv,
         preferred_audio_device,

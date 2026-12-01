@@ -14,6 +14,8 @@ use std::{
 pub(crate) struct ApplicationSettings {
     window: RefCell<Option<PreferencesWindow>>,
     pub(crate) closed: CloseObserver,
+    #[cfg(target_os = "macos")]
+    pub(crate) audio_device_refresh: Rc<slint::Timer>,
 }
 
 pub(crate) struct ProfileChanges {
@@ -111,14 +113,20 @@ impl Profile {
         let mut edit = match edit {
             Ok(edit) => edit,
             Err(error) => {
-                profile_window::install_profile_controls(window, &self.displayed, &[])?;
+                profile_window::install_profile_controls(window, &self.displayed)?;
                 return Err(error);
             }
         };
         let options = edit.control_bar.controller;
+        let mut audio = edit.audio.live_changes(&self.displayed.audio);
+        audio.extend(
+            edit.audio
+                .preferred_device_edit(&self.displayed.audio)
+                .map(LiveOption::PreferredDevice),
+        );
         committed(ProfileChanges {
             controller: (options != self.displayed.control_bar.controller).then_some(options),
-            audio: edit.audio.live_changes(&self.displayed.audio),
+            audio,
             #[cfg(target_os = "macos")]
             always_float_on_top: (edit.always_float_on_top != self.displayed.always_float_on_top)
                 .then_some(edit.always_float_on_top),

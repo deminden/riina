@@ -5,7 +5,7 @@ use super::{PlayerContext, volume_preference::VolumePreference};
 use crate::{PlayerWindow, PreferencesWindow, key_binding_preferences, osc_preferences};
 use riina_core::{
     Command, Playback, Preferences,
-    audio_preferences::LiveOption,
+    audio_preferences::{Driver, LiveOption},
     key_bindings::Settings as KeyBindings,
     osc_preferences::{ControllerOptions, TimePrecision},
     subtitle_controls::{AutoLoadPreferences, BorderStyle},
@@ -31,6 +31,7 @@ pub(super) struct ProfilePlayback {
 struct PlayerPreferences {
     context: PlayerContext,
     form: RefCell<slint::Weak<PreferencesWindow>>,
+    startup_audio_driver: Driver,
     pending_audio: RefCell<Vec<LiveOption>>,
     retry_audio: slint::Timer,
     retry_font: slint::Timer,
@@ -243,6 +244,7 @@ impl ProfilePlayback {
         let player = Rc::new(PlayerPreferences {
             context: context.clone(),
             form: RefCell::default(),
+            startup_audio_driver: context.preferences().snapshot().audio.driver,
             pending_audio: RefCell::default(),
             retry_audio: slint::Timer::default(),
             retry_font: slint::Timer::default(),
@@ -452,9 +454,17 @@ mod tests {
         profiles: &Rc<ProfilePlayback>,
         path: &Path,
     ) -> Result<TestPlayer, slint::PlatformError> {
+        attach_with_profile(profiles, path, Preferences::default())
+    }
+
+    fn attach_with_profile(
+        profiles: &Rc<ProfilePlayback>,
+        path: &Path,
+        preferences: Preferences,
+    ) -> Result<TestPlayer, slint::PlatformError> {
         let app = PlayerWindow::new()?;
         let (commands, engine) = riina_mpv::CommandSender::recording(8);
-        let model = PreferenceModel::new(path.to_owned(), Preferences::default());
+        let model = PreferenceModel::new(path.to_owned(), preferences);
         let context = PlayerContext::new(
             &app,
             commands,
@@ -508,6 +518,61 @@ mod tests {
             assert!(!other_model.snapshot().always_float_on_top);
             assert!(!other_form.get_always_float_on_top());
         }
+        Ok(())
+    }
+
+    #[test]
+    fn preferred_device_reaches_the_source_and_peer_engines_and_survives_absence()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use riina_core::audio_preferences::OutputDevice;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let directory = riina_test_support::TempDir::new("profile-device")?;
+        let shared = directory.path().join("shared.json");
+        let other = directory.path().join("other.json");
+        let profiles = Rc::new(ProfilePlayback::default());
+        let (_source, source_engine, _source_model, source, _source_form) =
+            attach(&profiles, &shared)?;
+        let (_peer, peer_engine, peer_model, peer, peer_form) = attach(&profiles, &shared)?;
+        let mut outdated = Preferences::default();
+        outdated.audio.driver = Driver::Wasapi;
+        let (_outdated, outdated_engine, outdated_model, _outdated_binding, _outdated_form) =
+            attach_with_profile(&profiles, &shared, outdated)?;
+        let (_other, other_engine, other_model, _other_binding, _other_form) =
+            attach(&profiles, &other)?;
+        let device = OutputDevice {
+            name: format!("{}/speakers", Driver::platform_default().native_value()),
+            description: "Fixture speakers".into(),
+        };
+        let peer_default = peer_model.snapshot().audio.preferred_device();
+        let context = &peer.player.context;
+        Arc::make_mut(&mut context.playback().lock().unwrap()).audio_devices =
+            Arc::new(vec![device.clone()]);
+
+        source.publish_preferred_device(device.clone());
+        let expected = Command::SetAudioOptions(vec![LiveOption::PreferredDevice(device.clone())]);
+        assert_eq!(source_engine.commands.try_recv(), Ok(expected.clone()));
+        assert_eq!(peer_engine.commands.try_recv(), Ok(expected));
+        assert_eq!(peer_model.snapshot().audio.preferred_device(), device);
+        let devices = peer_form.global::<riina_ui::AudioSettingsState>();
+        assert_eq!(devices.get_audio_device_index(), 1);
+        let caption = || {
+            use slint::Model;
+            devices.get_audio_device_options().row_data(1).unwrap()
+        };
+        assert!(!caption().contains("missing"));
+        crate::audio_preferences::refresh_devices(&peer_form, &[]);
+        assert_eq!(devices.get_audio_device_index(), 1);
+        assert!(caption().contains("missing"));
+        assert_eq!(peer_model.snapshot().audio.preferred_device(), device);
+        assert!(peer_engine.commands.try_recv().is_err());
+        assert!(outdated_engine.commands.try_recv().is_err());
+        assert_eq!(outdated_model.snapshot().audio.preferred_device(), device);
+        assert!(other_engine.commands.try_recv().is_err());
+        assert_eq!(
+            other_model.snapshot().audio.preferred_device(),
+            peer_default
+        );
         Ok(())
     }
 

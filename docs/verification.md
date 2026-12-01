@@ -10573,3 +10573,35 @@ when editing another option. The locked Windows and Linux application builds
 and strict application Clippy on Linux and Apple Silicon passed with the
 existing libmpv builds. Native macOS Settings interaction, gapless transitions
 on audible output and compressed pass-through on a receiver remain open.
+
+### Preferred audio device selection and WASAPI recovery (2026-12-01)
+
+IINA retains a missing preferred device in Settings and lets playback fall
+back to Automatic. Riina now keeps that preference when the device list
+changes, including while Settings is open. An explicit selection commits
+before updating open players on the same profile. A configured driver
+limits the picker to compatible endpoints. A player still using an older
+driver keeps its active route until it can use the new preference. macOS
+application Settings uses the device catalogs from its open players.
+[IINA Settings device selection](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PrefCodecViewController.swift#L70-L151)
+[Pinned mpv device properties](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/DOCS/man/input.rst#L3593-L3629)
+
+The Windows smoke test started with a missing saved endpoint and confirmed
+that an unrelated Settings edit kept it saved while WASAPI used Automatic.
+Selecting an enumerated WASAPI endpoint saved the new ID. Without a decoder
+refresh, the native output could stay closed. The final build reopened it
+with an exact seek while the same clip stayed paused at its original
+position. The selected output stayed active when the muted clip resumed.
+Settings and the player closed normally on the isolated desktop.
+
+The native shuffle regression now waits for the playlist order returned
+by mpv before checking rejected edits. The shuffle flag can arrive before
+the updated list, and a random shuffle can keep the original order.
+
+The locked Windows and Linux builds, Windows workspace gate, all 98 Windows
+native tests, and strict application Clippy on Linux and Apple Silicon passed.
+The focused Linux audio test exercised the fallback with null output. The
+cached Linux engine used here omits the ALSA backend, so Linux endpoint
+switching needs a build with a desktop audio backend. Device discovery before
+starting a macOS player, native macOS Settings interaction and physical device
+disconnection remain open.

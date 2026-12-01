@@ -652,6 +652,69 @@ fn audio_device_commands_preserve_the_native_id_and_reject_invalid_names() {
 }
 
 #[test]
+fn preferred_audio_device_uses_each_engine_catalog_and_falls_back_when_missing() {
+    use audio_preferences::{LiveOption, OutputDevice};
+
+    let device = |name: &str| OutputDevice {
+        name: name.into(),
+        description: "Test audio output".into(),
+    };
+    let execute = |name, state: &Playback| {
+        Command::SetAudioOptions(vec![LiveOption::PreferredDevice(device(name))]).plan(state)
+    };
+    let mut state = Playback {
+        audio_device: Some("coreaudio/temporary".into()),
+        audio_output: Some("avfoundation".into()),
+        audio_devices: std::sync::Arc::new(vec![
+            device("coreaudio/speakers"),
+            device("avfoundation/speakers"),
+        ]),
+        ..Playback::default()
+    };
+    assert_eq!(
+        execute("coreaudio/speakers", &state).unwrap().commands,
+        [["set", "audio-device", "avfoundation/speakers"]]
+    );
+    state.audio_output = Some("coreaudio".into());
+    assert_eq!(
+        execute("coreaudio/speakers", &state).unwrap().commands,
+        [["set", "audio-device", "coreaudio/speakers"]]
+    );
+    for selected in ["coreaudio/disconnected", "auto"] {
+        assert_eq!(
+            execute(selected, &state).unwrap().commands,
+            [["set", "audio-device", "auto"]]
+        );
+    }
+    assert!(execute("device\0", &state).is_err());
+
+    state.phase = Phase::Paused;
+    state.position = Some(2.5);
+    state.seekable = true;
+    state.audio_output = Some("wasapi".into());
+    state.audio_devices = std::sync::Arc::new(vec![device("wasapi/speakers")]);
+    let expected = vec!["set", "audio-device", "wasapi/speakers"];
+    let mut commands = vec![expected];
+    if cfg!(target_os = "windows") {
+        commands.push(vec!["no-osd", "seek", "2.5", "absolute+exact"]);
+    }
+    let preferred = execute("wasapi/speakers", &state).unwrap().commands;
+    assert_eq!(preferred, commands);
+    assert_eq!(
+        Command::AudioDevice("wasapi/speakers".into())
+            .plan(&state)
+            .unwrap()
+            .commands,
+        preferred
+    );
+    state.seekable = false;
+    assert_eq!(
+        execute("wasapi/speakers", &state).unwrap().commands.len(),
+        1
+    );
+}
+
+#[test]
 fn subtitle_menu_scale_factors_remain_distinct_from_additive_bindings() {
     for (factor, value) in [(1.1, "1.1"), (0.9, "0.9")] {
         assert_eq!(

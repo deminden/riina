@@ -179,6 +179,12 @@ pub enum Driver {
 }
 
 impl Driver {
+    pub fn accepts_device(self, name: &str) -> bool {
+        self == Self::Default
+            || name == "auto"
+            || name.split('/').next() == Some(self.native_value())
+    }
+
     pub const fn platform_default() -> Self {
         #[cfg(target_os = "macos")]
         {

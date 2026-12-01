@@ -1,4 +1,4 @@
-use super::{Gapless, ReplayGainOptions, Settings, SpdifCodec};
+use super::{Gapless, OutputDevice, ReplayGainOptions, Settings, SpdifCodec};
 use crate::PreferenceError;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -8,9 +8,24 @@ pub enum LiveOption {
     Passthrough(Vec<SpdifCodec>),
     ReplayGain(ReplayGainOptions),
     Gapless(Gapless),
+    PreferredDevice(OutputDevice),
 }
 
 impl Settings {
+    pub fn preferred_device(&self) -> OutputDevice {
+        OutputDevice {
+            name: self.device.clone(),
+            description: self.device_description.clone(),
+        }
+    }
+
+    pub fn preferred_device_edit(&self, previous: &Self) -> Option<OutputDevice> {
+        // A driver edit can migrate the saved endpoint for the next launch.
+        // That migration must not reroute a player using the old driver.
+        (self.driver == previous.driver && self.device != previous.device)
+            .then(|| self.preferred_device())
+    }
+
     pub fn live_changes(&self, previous: &Self) -> Vec<LiveOption> {
         self.live_options()
             .into_iter()
@@ -42,6 +57,10 @@ impl LiveOption {
             Self::Passthrough(codecs) => target.spdif.clone_from(codecs),
             Self::ReplayGain(gain) => target.set_replay_gain_options(*gain),
             Self::Gapless(mode) => target.gapless = *mode,
+            Self::PreferredDevice(device) => {
+                target.device.clone_from(&device.name);
+                target.device_description.clone_from(&device.description);
+            }
         }
     }
 
@@ -69,6 +88,7 @@ impl LiveOption {
                 return Ok(options.engine_values().into());
             }
             Self::Gapless(mode) => ("gapless-audio", mode.native_value().into()),
+            Self::PreferredDevice(device) => ("audio-device", device.name.clone()),
         };
         Ok(vec![setting])
     }

@@ -12,6 +12,9 @@ export global AudioSettingsState {
     in property <[string]> audio-device-options;
     in property <[string]> audio-device-names;
     in property <[string]> audio-device-descriptions;
+    in property <[string]> available-audio-device-names;
+    in property <[string]> available-audio-device-descriptions;
+    in property <int> audio-device-list-driver-index: -1;
     in-out property <bool> audio-spdif-ac3: false;
     in-out property <bool> audio-spdif-dts: false;
     in-out property <bool> audio-spdif-dts-hd: false;

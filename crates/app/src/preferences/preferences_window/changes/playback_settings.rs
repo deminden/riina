@@ -64,7 +64,7 @@ impl Draft {
             window,
         )?;
         let audio = read_or_refresh(
-            audio_preferences::Settings::read_window(window).map_err(SectionError::into_message),
+            model.read_section::<audio_preferences::Settings>(window),
             app,
             window,
         )?;
@@ -224,10 +224,8 @@ impl Draft {
         general: &general::Draft,
         applied: &Applied,
     ) {
+        self.previous_audio.write_window(window);
         let previous = self.previous_audio.live_changes(&self.audio);
-        for option in &previous {
-            crate::audio_preferences::install_live_option(window, option);
-        }
         if applied.audio {
             crate::preferences::restore_playback(sender, Command::SetAudioOptions(previous));
         }

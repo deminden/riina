@@ -275,7 +275,10 @@ impl WorkerState {
         if script_input::changes_statistics(action) {
             self.script_input.schedule();
         }
-        if let Command::AudioDevice(device) = command {
+        if let [verb, property, device] = action
+            && verb == "set"
+            && property == "audio-device"
+        {
             // A reply can arrive before the new audio-device observation.
             self.pending_audio_change = Some((self.next_id, device.clone()));
         }

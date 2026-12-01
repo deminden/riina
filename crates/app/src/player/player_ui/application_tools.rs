@@ -64,6 +64,7 @@ impl ApplicationServices {
         };
         settings.show(path, saved, clear, committed, |window| {
             self.settings.font_picker().connect_settings(window);
+            self.observe_application_audio_devices(&settings.audio_device_refresh, path, window);
             self.profile_playback.form.register(path, window);
             self.profile_playback
                 .connect_key_binding_files(path, window);
@@ -100,6 +101,25 @@ impl ApplicationServices {
                 }
             });
         })
+    }
+
+    fn observe_application_audio_devices(
+        &self,
+        timer: &Rc<slint::Timer>,
+        path: &std::path::Path,
+        window: &crate::PreferencesWindow,
+    ) {
+        let profile = Rc::downgrade(&self.profile_playback);
+        let path = path.to_owned();
+        let read = move || {
+            profile
+                .upgrade()
+                .map(|profile| profile.available_audio_devices(&path))
+                .unwrap_or_default()
+        };
+        let devices = read();
+        crate::audio_preferences::refresh_devices(window, &devices);
+        crate::audio_preferences::observe_devices(window, timer, devices, read);
     }
 
     pub(crate) fn open_plugin_archive(&self, path: String) -> Result<(), String> {

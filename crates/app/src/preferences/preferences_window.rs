@@ -115,6 +115,7 @@ pub(crate) fn connect(
             model.adopt_committed(|prefs| {
                 prefs.subtitle_font.clone_from(&saved.subtitle_font);
                 prefs.force_dedicated_gpu = saved.force_dedicated_gpu;
+                prefs.audio.clone_from(&saved.audio);
             });
             window
                 .global::<crate::SubtitleSettingsState>()
@@ -138,12 +139,7 @@ pub(crate) fn connect(
                 app.set_status(error.to_string().into());
                 return;
             }
-            timers.start(
-                &window,
-                latest_playback.clone(),
-                stored_audio,
-                available_devices,
-            );
+            timers.start(&window, latest_playback.clone(), available_devices);
             let weak = window.as_weak();
             // Settings is already visible. Deferred focus can expire with the window.
             let _ = slint::spawn_local(async move {

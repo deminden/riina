@@ -1,11 +1,16 @@
 //! Translate editable Audio controls into validated, portable mpv preferences.
+mod devices;
 
 use super::model::{PreferenceSection, SectionError};
 use crate::{AudioSettingsState, PreferencesWindow};
+#[cfg(any(target_os = "macos", test))]
+pub(crate) use devices::refresh_devices;
+pub(crate) use devices::{install_devices, observe_devices};
+use devices::{select_device, selected_device, synchronize_driver};
 use riina_core::audio_preferences::{
-    Driver, Gapless, LiveOption, OutputDevice, ReplayGain, Settings, SpdifCodec, device_alias,
+    Driver, Gapless, LiveOption, OutputDevice, ReplayGain, Settings, SpdifCodec,
 };
-use slint::{ComponentHandle, Model};
+use slint::ComponentHandle;
 
 const REPLAY_GAIN_MODES: [ReplayGain; 3] = [ReplayGain::Off, ReplayGain::Track, ReplayGain::Album];
 const GAPLESS_MODES: [Gapless; 3] = [Gapless::Disabled, Gapless::Weak, Gapless::Strong];
@@ -24,23 +29,13 @@ impl PreferenceSection for Settings {
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
-        let audio = window.global::<AudioSettingsState>();
         install_driver(window, self);
-        // Device choices come from the active engine. Restore the selection
-        // without replacing that observed list with stored descriptions.
-        let index = audio
-            .get_audio_device_names()
-            .iter()
-            .position(|device| device.as_str() == self.device)
-            .unwrap_or(0);
-        audio.set_audio_device_index(index as i32);
+        devices::restore_selection(window, &self.preferred_device());
         install_output_options(window, self);
     }
 
     fn needs_restart(&self, previous: &Self) -> bool {
         self.driver != previous.driver
-            || self.device != previous.device
-            || self.device_description != previous.device_description
             || self.initial_volume_enabled != previous.initial_volume_enabled
             || self.initial_volume != previous.initial_volume
     }
@@ -63,22 +58,13 @@ fn selected<T: Copy>(items: &[T], index: i32, label: &str) -> Result<T, String> 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settings, String> {
     let audio = window.global::<AudioSettingsState>();
     let drivers = Driver::choices_for_current_platform();
-    let device_index = usize::try_from(audio.get_audio_device_index())
-        .map_err(|_| "Invalid audio device selection".to_owned())?;
-    let device = audio
-        .get_audio_device_names()
-        .row_data(device_index)
-        .ok_or_else(|| "Invalid audio device selection".to_owned())?;
-    let device_description = audio
-        .get_audio_device_descriptions()
-        .row_data(device_index)
-        .ok_or_else(|| "Invalid audio device description".to_owned())?;
+    let device = selected_device(window).ok_or("Invalid audio device selection")?;
     let driver = selected(drivers, audio.get_audio_driver_index(), "audio driver")?;
     let mut preferences = Settings {
         audio_threads: number(audio.get_audio_threads_text().as_str(), "Audio threads")?,
         driver,
-        device: device.to_string(),
-        device_description: device_description.to_string(),
+        device: device.name,
+        device_description: device.description,
         spdif: [
             (audio.get_audio_spdif_ac3(), SpdifCodec::Ac3),
             (audio.get_audio_spdif_dts(), SpdifCodec::Dts),
@@ -115,45 +101,9 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settin
         )?,
         preferred_languages: audio.get_audio_preferred_languages().to_string(),
     };
-    // Preserve an Apple endpoint across the two drivers only when its alias is listed.
-    if !device_matches_driver(driver, &preferences.device) {
-        let names = audio.get_audio_device_names();
-        let descriptions = audio.get_audio_device_descriptions();
-        let replacement = device_alias(&preferences.device, driver.native_value())
-            .and_then(|alias| names.iter().position(|name| name.as_str() == alias));
-        let index = replacement.unwrap_or(0);
-        preferences.device = names
-            .row_data(index)
-            .map_or_else(|| "auto".into(), |value| value.to_string());
-        preferences.device_description = descriptions
-            .row_data(index)
-            .map_or_else(|| "Autoselect device".into(), |value| value.to_string());
-        audio.set_audio_device_index(index as i32);
-    }
     preferences.validate().map_err(|error| error.to_string())?;
+    synchronize_driver(window, &mut preferences);
     Ok(preferences)
-}
-
-fn device_matches_driver(driver: Driver, name: &str) -> bool {
-    if name == "auto" {
-        return true;
-    }
-    let Some((prefix, _)) = name.split_once('/') else {
-        return true;
-    };
-    match driver {
-        Driver::Default => true,
-        Driver::CoreAudio => prefix == "coreaudio",
-        Driver::AvFoundation => prefix == "avfoundation",
-        Driver::Wasapi => prefix == "wasapi",
-        Driver::DirectSound => prefix == "dsound",
-        Driver::Winmm => prefix == "winmm",
-        Driver::PipeWire => prefix == "pipewire",
-        Driver::PulseAudio => prefix == "pulse",
-        Driver::Alsa => prefix == "alsa",
-        Driver::Jack => prefix == "jack",
-        Driver::Sdl => prefix == "sdl",
-    }
 }
 
 pub(crate) fn install_window(
@@ -162,7 +112,7 @@ pub(crate) fn install_window(
     available_devices: &[OutputDevice],
 ) {
     install_driver(window, preferences);
-    install_devices(window, preferences, available_devices);
+    install_devices(window, &preferences.preferred_device(), available_devices);
     install_output_options(window, preferences);
 }
 
@@ -237,78 +187,67 @@ pub(crate) fn install_live_option(window: &PreferencesWindow, option: &LiveOptio
                     .unwrap_or(1) as i32,
             );
         }
+        LiveOption::PreferredDevice(device) => select_device(window, &device.name),
     }
-}
-
-pub(crate) fn install_devices(
-    window: &crate::PreferencesWindow,
-    preferences: &Settings,
-    available_devices: &[OutputDevice],
-) {
-    let audio = window.global::<AudioSettingsState>();
-    let text = window.global::<riina_ui::MediaSettingsText>();
-    let mut devices = vec![("auto".to_owned(), "Autoselect device".to_owned())];
-    devices.extend(
-        available_devices
-            .iter()
-            .filter(|device| device.name != "auto")
-            .map(|device| (device.name.clone(), device.description.clone())),
-    );
-    let missing = !devices.iter().any(|(name, _)| name == &preferences.device);
-    if missing {
-        devices.push((
-            preferences.device.clone(),
-            preferences.device_description.clone(),
-        ));
-    }
-    let selected_device = devices
-        .iter()
-        .position(|(name, _)| name == &preferences.device)
-        .unwrap_or(0);
-    let automatic_caption = text.get_automatic_device();
-    audio.set_audio_device_names(slint::ModelRc::new(slint::VecModel::from(
-        devices
-            .iter()
-            .map(|(name, _)| name.clone().into())
-            .collect::<Vec<slint::SharedString>>(),
-    )));
-    audio.set_audio_device_descriptions(slint::ModelRc::new(slint::VecModel::from(
-        devices
-            .iter()
-            .map(|(_, description)| description.clone().into())
-            .collect::<Vec<slint::SharedString>>(),
-    )));
-    audio.set_audio_device_options(slint::ModelRc::new(slint::VecModel::from(
-        devices
-            .into_iter()
-            .map(|(name, description)| {
-                let caption = if name == "auto" {
-                    automatic_caption.clone()
-                } else if missing && name == preferences.device {
-                    text.invoke_missing_device(description.into())
-                } else {
-                    description.into()
-                };
-                text.invoke_device_caption(caption, name.into())
-            })
-            .collect::<Vec<slint::SharedString>>(),
-    )));
-    audio.set_audio_device_index(selected_device as i32);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use slint::Model;
 
     #[test]
     fn output_device_ids_stay_bound_to_their_selected_driver() {
-        assert!(device_matches_driver(Driver::Wasapi, "auto"));
-        assert!(device_matches_driver(Driver::Wasapi, "wasapi/{endpoint}"));
-        assert!(!device_matches_driver(Driver::Wasapi, "dsound/{endpoint}"));
-        assert!(device_matches_driver(
-            Driver::Default,
-            "coreaudio/{endpoint}"
-        ));
+        assert!(Driver::Wasapi.accepts_device("auto"));
+        assert!(Driver::Wasapi.accepts_device("wasapi/{endpoint}"));
+        assert!(!Driver::Wasapi.accepts_device("dsound/{endpoint}"));
+        assert!(!Driver::Wasapi.accepts_device("openal"));
+        assert!(Driver::Default.accepts_device("coreaudio/{endpoint}"));
+    }
+
+    #[test]
+    fn device_choices_follow_the_driver_and_keep_a_saved_incompatible_endpoint_visible() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = PreferencesWindow::new().unwrap();
+        let form = window.global::<AudioSettingsState>();
+        let driver = Driver::choices_for_current_platform()[1];
+        let own = OutputDevice {
+            name: format!("{}/output", driver.native_value()),
+            description: "Compatible endpoint".into(),
+        };
+        let other = OutputDevice {
+            name: "openal".into(),
+            description: "Other driver endpoint".into(),
+        };
+        let preferences = Settings {
+            driver,
+            device: other.name.clone(),
+            device_description: other.description.clone(),
+            ..Settings::default()
+        };
+        install_window(&window, &preferences, &[other.clone(), own.clone()]);
+        let names = || form.get_audio_device_names().iter().collect::<Vec<_>>();
+        assert_eq!(names(), ["auto", &own.name, "openal"]);
+        assert_eq!(form.get_audio_device_index(), 2);
+        assert_eq!(current_window(&window).unwrap().preferred_device(), other);
+        assert!(
+            form.get_audio_device_options()
+                .row_data(2)
+                .unwrap()
+                .contains("missing")
+        );
+
+        form.set_audio_driver_index(0);
+        assert_eq!(current_window(&window).unwrap().preferred_device(), other);
+        assert_eq!(names(), ["auto", "openal", &own.name]);
+        assert_eq!(form.get_audio_device_index(), 1);
+        assert!(
+            !form
+                .get_audio_device_options()
+                .row_data(1)
+                .unwrap()
+                .contains("missing")
+        );
     }
 
     #[test]

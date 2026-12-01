@@ -632,6 +632,7 @@ fn exercise_startup(profile: &std::path::Path) -> Result<(), Box<dyn std::error:
         volume_boost: true,
         hdr_enabled: false,
         audio: riina_core::audio_preferences::Settings {
+            driver: riina_core::audio_preferences::Driver::Default,
             device: "wasapi/detached".into(),
             ..Default::default()
         },

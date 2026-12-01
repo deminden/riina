@@ -1,5 +1,8 @@
 use super::{Command, CommandError, cmd, flag, set};
-use crate::{audio_equalizer, audio_preferences::LiveOption};
+use crate::{
+    Phase, Playback, audio_equalizer,
+    audio_preferences::{LiveOption, device_alias},
+};
 
 impl Command {
     pub(super) fn audio_args(&self) -> Result<Vec<String>, CommandError> {
@@ -43,13 +46,59 @@ pub(super) fn equalizer(gains: &[f64; 10]) -> Result<Vec<String>, CommandError> 
     })
 }
 
-pub(super) fn options(options: &[LiveOption]) -> Result<Vec<Vec<String>>, CommandError> {
+pub(super) fn options(
+    options: &[LiveOption],
+    state: &Playback,
+) -> Result<Vec<Vec<String>>, CommandError> {
     let mut commands = Vec::new();
     for option in options {
+        if let LiveOption::PreferredDevice(device) = option {
+            commands.extend(device_commands(
+                preferred_device(&device.name, state)?,
+                state,
+            ));
+            continue;
+        }
         let values = option.engine_values().map_err(CommandError::Preference)?;
         commands.extend(values.into_iter().map(|(key, value)| set(key, value)));
     }
     Ok(commands)
+}
+
+pub(super) fn device_commands(device: Vec<String>, state: &Playback) -> Vec<Vec<String>> {
+    let refresh_frame = cfg!(target_os = "windows")
+        && state.audio_output.as_deref() == Some("wasapi")
+        && state.audio_device.as_ref() != device.get(2)
+        && state.phase == Phase::Paused
+        && state.seekable;
+    let mut commands = vec![device];
+    if refresh_frame && let Some(position) = state.position.filter(|position| position.is_finite())
+    {
+        // A paused WASAPI route change can drop the output without scheduling
+        // the decoder refresh that feeds its replacement.
+        commands.push(vec![
+            "no-osd".into(),
+            "seek".into(),
+            position.to_string(),
+            "absolute+exact".into(),
+        ]);
+    }
+    commands
+}
+
+fn preferred_device(name: &str, state: &Playback) -> Result<Vec<String>, CommandError> {
+    if name.is_empty() || name.contains('\0') {
+        return Command::AudioDevice(name.into()).audio_args();
+    }
+    let listed = |id: &str| state.audio_devices.iter().any(|device| device.name == id);
+    let resolved = state
+        .audio_output
+        .as_deref()
+        .and_then(|driver| device_alias(name, driver))
+        .filter(|alias| listed(alias))
+        .or_else(|| listed(name).then(|| name.to_owned()))
+        .unwrap_or_else(|| "auto".into());
+    Command::AudioDevice(resolved).audio_args()
 }
 
 pub(super) fn adjust_volume(delta: f64, boost: bool) -> Result<Vec<Vec<String>>, CommandError> {

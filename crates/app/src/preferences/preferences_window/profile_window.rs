@@ -48,7 +48,12 @@ pub(crate) fn create(
     crate::language_token_preferences::connect(&window);
     crate::osc_preferences::connect_preferences(&window);
     crate::utilities_preferences::connect(&window, path, clear_history);
-    install_profile_controls(&window, baseline, available_devices)?;
+    install_profile_controls(&window, baseline)?;
+    crate::audio_preferences::install_devices(
+        &window,
+        &baseline.audio.preferred_device(),
+        available_devices,
+    );
     let advanced_settings_window = window.as_weak();
     window.on_advanced_settings_changed(move || {
         if let Some(window) = advanced_settings_window.upgrade() {
@@ -61,13 +66,12 @@ pub(crate) fn create(
 pub(crate) fn install_profile_controls(
     window: &PreferencesWindow,
     baseline: &Preferences,
-    available_devices: &[OutputDevice],
 ) -> Result<(), String> {
     install_general(window, baseline);
     install_display(window, baseline);
     install_subtitles(window, baseline);
     baseline.advanced.write_window(window);
-    crate::audio_preferences::install_window(window, &baseline.audio, available_devices);
+    baseline.audio.write_window(window);
     baseline.hdr_tone_mapping.write_window(window);
     window.set_load_icc_profile(baseline.load_icc_profile);
     window.set_default_hdr_mode_enabled(baseline.hdr_enabled);
