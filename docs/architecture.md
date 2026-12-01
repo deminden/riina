@@ -984,6 +984,12 @@ The toolbar menus require only the surface identity. Row menus also keep the
 selection and identities needed for row and plugin commands. The in-player
 menu restores its previous focus on close.
 
+Live Text uses the same desktop popup adapter. The overlay supplies the line,
+the selection state and the popup position. The resulting action is bound to
+the recognized-region model, the paused frame and the current open request.
+The popup restores focus before Select All focuses the requested line and
+selects its text.
+
 The player captures the playlist entry identities, filenames and selected
 indices when opening a menu in the sidebar or Music Mode. A row action can
 continue after unrelated edits if its ordered selection still matches. Plugin

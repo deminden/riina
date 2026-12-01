@@ -10983,3 +10983,37 @@ native macOS interaction remain unverified.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `458e4cee5d424cbe56e2d37f4ce8e01683f4c4267d835baebb0d8288f2234788`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Live Text shared popup navigation (2026-12-01)
+
+The previous Wayland popup could open from the keyboard. Its actions still
+needed pointer input. Live Text now uses the desktop popup
+adapter shared with playlist and subtitle menus. The in-player popup exposes
+Copy and Select All to assistive technology and accepts keyboard navigation
+immediately. A menu action checks the paused frame, the active open request,
+and the region model before applying to the line.
+
+The Windows workspace gate, strict Clippy, locked build, player and Settings
+pixel baseline, and 100 native playback tests passed. The headless player
+test selects all and copies using the keyboard. It also starts a seek while
+the menu is open and verifies that the old action leaves the line unchanged.
+Apple Silicon cross-target Clippy and the locked Linux build passed.
+
+On the Windows private desktop, the popup opened and enabled Copy only when
+the line had a selection. The popup dismissed and the player exited normally
+with the fixture still paused. Direct activation of the native Windows menu
+items and native macOS interaction remain unverified.
+
+- Windows application SHA-256 `731acfad792b1b269071c9343029393fdc3a4901c4fd22ef44fa62bbbc239d90`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+In isolated Wayland and X11 desktops, Down and Return selected the full
+recognized line from the opened popup, and Ctrl+C delivered it to a separate
+clipboard reader. On Wayland, Shift+F10 also opened the popup and completed
+the keyboard sequence without pointer movement. After a paused seek, the
+AT-SPI Copy action delivered the replacement line. Wayland also verified
+recognition bounds within three pixels through pan and all quarter turns, and a
+vertical drag copied the first word. Both Linux test processes exited normally.
+
+- Linux application SHA-256 `98da9431465430b5ecc49e7c2e26d568ff759b630d11561255b1a0b45ecb210d`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

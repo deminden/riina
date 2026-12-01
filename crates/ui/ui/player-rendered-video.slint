@@ -1,4 +1,6 @@
 export struct LiveTextRegion { text: string, x: float, y: float, width: float, height: float }
+export enum LiveTextMenuAction { copy, select-all }
+export struct LiveTextMenuCommand { row: int, action: LiveTextMenuAction, revision: int }
 export struct VideoPicture { x: float, y: float, width: float, height: float }
 export struct PluginOverlayFrame { pixels: image, x: float, y: float, width: float, height: float }
 
@@ -11,5 +13,8 @@ export global PlayerRenderedVideo {
     in-out property <[LiveTextRegion]> live-text-regions: [];
     in-out property <VideoPicture> live-text-picture;
     in-out property <int> live-text-rotation: 0;
+    out property <string> live-text-menu-label: @tr("Live Text");
+    in-out property <LiveTextMenuCommand> live-text-menu-command;
+    callback request-live-text-menu(int, bool, length, length);
     in-out property <[PluginOverlayFrame]> plugin-overlays: [];
 }

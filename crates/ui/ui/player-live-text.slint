@@ -1,5 +1,5 @@
 import { PlayerControlActions } from "player-control-actions.slint";
-import { LiveTextRegion, VideoPicture } from "player-rendered-video.slint";
+import { LiveTextMenuAction, LiveTextRegion, PlayerRenderedVideo, VideoPicture } from "player-rendered-video.slint";
 import { Theme } from "theme.slint";
 
 export component PlayerLiveText inherits Rectangle {
@@ -65,23 +65,28 @@ export component PlayerLiveText inherits Rectangle {
         accessible-action-set-selection-offsets(anchor, focus) => { recognized.set-selection-offsets(anchor, focus); }
         forward-focus: recognized;
 
-        choices := ContextMenuArea {
-            Menu {
-                MenuItem { title: @tr("Copy"); enabled: recognized.has-selection;
-                    activated => { recognized.copy(); } }
-                MenuItem { title: @tr("Select All");
-                    activated => { select-after-menu.running = true; } }
-            }
+        function open-text-menu(x: length, y: length) {
+            PlayerRenderedVideo.request-live-text-menu(index, recognized.has-selection,
+                row.absolute-position.x + x, row.absolute-position.y + y);
         }
-        select-after-menu := Timer {
-            interval: 1ms;
-            running: false;
-            triggered => {
-                self.running = false;
-                // The popup restores its previous focus when it closes.
-                if row.visible {
+
+        private property <int> menu-revision: PlayerRenderedVideo.live-text-menu-command.revision;
+        changed menu-revision => {
+            if row.visible && PlayerRenderedVideo.live-text-menu-command.row == index {
+                if PlayerRenderedVideo.live-text-menu-command.action == LiveTextMenuAction.select-all {
                     recognized.focus();
                     recognized.select-all();
+                } else if recognized.has-selection {
+                    recognized.focus();
+                    recognized.copy();
+                }
+            }
+        }
+
+        TouchArea {
+            pointer-event(event) => {
+                if event.button == PointerEventButton.right && event.kind == PointerEventKind.up {
+                    row.open-text-menu(self.mouse-x, self.mouse-y);
                 }
             }
         }
@@ -116,7 +121,7 @@ export component PlayerLiveText inherits Rectangle {
                         || (!event.modifiers.shift && event.text == Key.Menu) {
                         if !event.repeat {
                             PlayerControlActions.held-control-key = event.text;
-                            choices.show({ x: 0px, y: row.height });
+                            row.open-text-menu(0px, row.height);
                         }
                         return accept;
                     }

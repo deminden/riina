@@ -7,6 +7,7 @@ use slint::ComponentHandle;
 use std::{path::Path, rc::Rc};
 
 mod capture;
+mod menu;
 mod sampling;
 
 pub(super) fn observe(app: &PlayerWindow, previous: Option<&Playback>, state: &Playback) {
@@ -109,7 +110,10 @@ pub(super) fn install(
     sender: CommandSender,
     latest: crate::PlaybackStore,
 ) -> Option<Rc<slint::Timer>> {
-    text_recognition::SUPPORTED.then(|| sampling::install(app, sender, latest))
+    text_recognition::SUPPORTED.then(|| {
+        menu::install(app, latest.clone());
+        sampling::install(app, sender, latest)
+    })
 }
 
 #[cfg(test)]
@@ -169,6 +173,9 @@ mod tests {
         app.set_live_text_enabled(true);
         app.set_live_text_available(true);
         app.set_live_text_frame_paused(true);
+        let playback = crate::PlaybackStore::default();
+        *riina_core::sync::lock(&playback) = Arc::new(paused());
+        menu::install(&app, playback.clone());
         let rendering = app.global::<riina_ui::PlayerRenderedVideo>();
         rendering.set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(vec![
             riina_ui::LiveTextRegion {
@@ -232,7 +239,7 @@ mod tests {
                 < 1.0
         );
         assert!(controller_exists());
-        check_selection_from_menu(&app, recognized_line(), copy);
+        check_selection_from_menu(&app, &playback, &recognized_line, copy, &press);
         press(Key::Escape.into());
         update();
         assert!(controller_exists());
@@ -302,20 +309,25 @@ mod tests {
 
     fn check_selection_from_menu(
         app: &PlayerWindow,
-        line: i_slint_backend_testing::ElementHandle,
+        playback: &crate::PlaybackStore,
+        line: &impl Fn() -> i_slint_backend_testing::ElementHandle,
         copy: impl Fn(),
+        press: &impl Fn(slint::SharedString),
     ) {
-        use i_slint_backend_testing::ElementHandle;
-        use slint::platform::{Clipboard, PointerEventButton};
+        use riina_ui::PlaylistPluginPopupState;
+        use slint::platform::{Clipboard, Key, PointerEventButton};
         use slint::private_unstable_api::re_exports::WindowInner;
 
-        line.mock_single_click(PointerEventButton::Right);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        ElementHandle::find_by_accessible_label(app, "Select All")
-            .next()
-            .expect("the Live Text context menu")
-            .mock_single_click(PointerEventButton::Left);
-        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+        let popup = app.global::<PlaylistPluginPopupState>();
+        let open = || {
+            line().mock_single_click(PointerEventButton::Right);
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+            assert!(popup.get_shown());
+        };
+        open();
+        press(Key::DownArrow.into());
+        press(Key::Return.into());
+        assert!(!popup.get_shown());
         copy();
         assert_eq!(
             WindowInner::from_pub(app.window())
@@ -325,6 +337,20 @@ mod tests {
                 .as_deref(),
             Some("Riina media playback")
         );
+
+        open();
+        let rendering = app.global::<PlayerRenderedVideo>();
+        let revision = rendering.get_live_text_menu_command().revision;
+        let state = riina_core::sync::lock(playback).clone();
+        *riina_core::sync::lock(playback) = Arc::new(Playback {
+            seeking: true,
+            ..(*state).clone()
+        });
+        press(Key::DownArrow.into());
+        press(Key::Return.into());
+        assert!(!popup.get_shown());
+        assert_eq!(rendering.get_live_text_menu_command().revision, revision);
+        *riina_core::sync::lock(playback) = state;
     }
 
     fn check_rotated_selection(

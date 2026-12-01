@@ -775,7 +775,9 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   while text is selected. Escape or a click elsewhere on the video clears
   the selection and returns focus to the player. The text context menu keeps
   keyboard focus on the line after Select All. Shift+F10 and the Menu key open
-  the context menu from a focused line.
+  the context menu from a focused line. The menu uses the native adapter where
+  available and the accessible in-player popup on Wayland. Its actions apply
+  to the line and paused frame that opened it.
 
 - The remaining video contrast loss came from the native controls window's DWM
   frame tint. Full frame extension now leaves the underlying video unchanged;
