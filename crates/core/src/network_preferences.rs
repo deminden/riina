@@ -283,16 +283,54 @@ mod tests {
     }
 }
 
+pub const MAX_CACHE_WAIT_SECS: f64 = f32::MAX as f64;
+pub const MAX_CACHE_PREFETCH_SECS: u64 = i64::MAX as u64;
+// Pinned libmpv caps byte-sized options at 2^62 bytes on the 64-bit targets.
+pub const MAX_CACHE_BUFFER_KIB: u64 = 1 << 52;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Cache {
     pub enabled: bool,
     pub pause_initial: bool,
+    #[serde(deserialize_with = "read_cache_wait")]
     pub pause_wait_secs: f64,
-    pub prefetch_secs: f64,
-    pub buffer_size_kib: f64,
+    #[serde(deserialize_with = "read_cache_integer")]
+    pub prefetch_secs: u64,
+    #[serde(deserialize_with = "read_cache_integer")]
+    pub buffer_size_kib: u64,
     pub show_buffering_throbber: bool,
     pub show_seeking_throbber: bool,
+}
+
+fn read_cache_wait<'de, D: serde::Deserializer<'de>>(input: D) -> Result<f64, D::Error> {
+    let value = f64::deserialize(input)?;
+    // The JSON parser can round the serialized engine limit up by one ULP.
+    Ok(if value == MAX_CACHE_WAIT_SECS.next_up() {
+        MAX_CACHE_WAIT_SECS
+    } else {
+        value
+    })
+}
+
+fn read_cache_integer<'de, D: serde::Deserializer<'de>>(input: D) -> Result<u64, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Number {
+        Integer(u64),
+        Legacy(f64),
+    }
+
+    match Number::deserialize(input)? {
+        Number::Integer(value) => Ok(value),
+        // Existing profiles wrote these values as floats within this range.
+        Number::Legacy(value)
+            if (0.0..=2_000_000_000.0).contains(&value) && value.fract() == 0.0 =>
+        {
+            Ok(value as u64)
+        }
+        Number::Legacy(_) => Err(serde::de::Error::custom("Expected a whole cache value")),
+    }
 }
 
 impl Default for Cache {
@@ -302,8 +340,8 @@ impl Default for Cache {
             enabled: true,
             pause_initial: false,
             pause_wait_secs: 1.0,
-            prefetch_secs: 36_000.0,
-            buffer_size_kib: 153_600.0,
+            prefetch_secs: 36_000,
+            buffer_size_kib: 153_600,
             show_buffering_throbber: true,
             show_seeking_throbber: true,
         }
@@ -312,24 +350,19 @@ impl Default for Cache {
 
 impl Cache {
     pub fn validate(&self) -> Result<(), PreferenceError> {
-        if !self.pause_wait_secs.is_finite()
-            || !(0.0..=2_000_000_000.0).contains(&self.pause_wait_secs)
-        {
+        if !(0.0..=MAX_CACHE_WAIT_SECS).contains(&self.pause_wait_secs) {
             return Err(PreferenceError::new(
                 "network_cache",
                 "Buffer-before-start duration is out of range",
             ));
         }
-        if !self.prefetch_secs.is_finite() || !(0.0..=2_000_000_000.0).contains(&self.prefetch_secs)
-        {
+        if self.prefetch_secs > MAX_CACHE_PREFETCH_SECS {
             return Err(PreferenceError::new(
                 "network_cache",
                 "Prefetch duration is out of range",
             ));
         }
-        if !self.buffer_size_kib.is_finite()
-            || !(0.0..=2_000_000_000.0).contains(&self.buffer_size_kib)
-        {
+        if self.buffer_size_kib > MAX_CACHE_BUFFER_KIB {
             return Err(PreferenceError::new(
                 "network_cache",
                 "Cache buffer size is out of range",
@@ -339,32 +372,11 @@ impl Cache {
     }
 
     pub fn commands(&self) -> Result<Vec<Vec<String>>, PreferenceError> {
-        self.validate()?;
-        let enabled = if self.enabled { "yes" } else { "no" };
-        let pause_initial = if self.pause_initial { "yes" } else { "no" };
-        Ok(vec![
-            vec!["set".into(), "cache".into(), enabled.into()],
-            vec![
-                "set".into(),
-                "cache-pause-initial".into(),
-                pause_initial.into(),
-            ],
-            vec![
-                "set".into(),
-                "cache-pause-wait".into(),
-                self.pause_wait_secs.to_string(),
-            ],
-            vec![
-                "set".into(),
-                "cache-secs".into(),
-                self.prefetch_secs.to_string(),
-            ],
-            vec![
-                "set".into(),
-                "demuxer-max-bytes".into(),
-                format!("{}KiB", self.buffer_size_kib),
-            ],
-        ])
+        Ok(self
+            .engine_options()?
+            .into_iter()
+            .map(|(name, value)| vec!["set".into(), name, value])
+            .collect())
     }
 
     pub fn engine_options(&self) -> Result<Vec<(String, String)>, PreferenceError> {

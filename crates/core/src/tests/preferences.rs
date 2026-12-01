@@ -460,12 +460,14 @@ fn action_after_launch_matches_welcome_default_and_round_trips_all_choices() {
 
 #[test]
 fn network_cache_preferences_match_reference_defaults_and_reach_native_options() {
-    use network_preferences::Cache;
+    use network_preferences::{
+        Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
+    };
 
     let defaults = Preferences::parse("{}").unwrap().network_cache;
     assert_eq!(defaults, Cache::default());
-    assert_eq!(defaults.prefetch_secs, 36_000.0);
-    assert_eq!(defaults.buffer_size_kib, 153_600.0);
+    assert_eq!(defaults.prefetch_secs, 36_000);
+    assert_eq!(defaults.buffer_size_kib, 153_600);
     assert_eq!(
         Command::NetworkCache(defaults.clone())
             .plan(&Playback::default())
@@ -484,8 +486,8 @@ fn network_cache_preferences_match_reference_defaults_and_reach_native_options()
         enabled: false,
         pause_initial: true,
         pause_wait_secs: 2.5,
-        prefetch_secs: 12_000.0,
-        buffer_size_kib: 512_000.0,
+        prefetch_secs: 12_000,
+        buffer_size_kib: 512_000,
         show_buffering_throbber: false,
         show_seeking_throbber: false,
     };
@@ -499,6 +501,23 @@ fn network_cache_preferences_match_reference_defaults_and_reach_native_options()
             .network_cache,
         configured
     );
+    let existing = r#"{"network_cache":{"prefetch_secs":12000.0,"buffer_size_kib":512000.0}}"#;
+    let existing = Preferences::parse(existing).unwrap().network_cache;
+    assert_eq!(existing.prefetch_secs, 12_000);
+    assert_eq!(existing.buffer_size_kib, 512_000);
+    let max = Cache {
+        pause_wait_secs: MAX_CACHE_WAIT_SECS,
+        prefetch_secs: MAX_CACHE_PREFETCH_SECS,
+        buffer_size_kib: MAX_CACHE_BUFFER_KIB,
+        ..Cache::default()
+    };
+    max.validate().unwrap();
+    assert_eq!(
+        Preferences::parse(&serde_json::json!({ "network_cache": max }).to_string())
+            .unwrap()
+            .network_cache,
+        max,
+    );
     assert!(
         Cache {
             pause_wait_secs: f64::NAN,
@@ -509,15 +528,15 @@ fn network_cache_preferences_match_reference_defaults_and_reach_native_options()
     );
     assert!(
         Cache {
-            prefetch_secs: 2_000_000_000.0,
+            prefetch_secs: MAX_CACHE_PREFETCH_SECS + 1,
             ..Cache::default()
         }
         .validate()
-        .is_ok()
+        .is_err()
     );
     assert!(
         Cache {
-            buffer_size_kib: 2_000_000_001.0,
+            buffer_size_kib: MAX_CACHE_BUFFER_KIB + 1,
             ..Cache::default()
         }
         .validate()

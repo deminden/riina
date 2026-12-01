@@ -1,10 +1,14 @@
 //! Keep editable cache values typed at the persistence and engine boundary.
-use slint::ComponentHandle;
+use slint::{ComponentHandle, SharedString};
 
 use super::model::{PreferenceSection, SectionError};
-use crate::{PlayerWindow, PreferencesWindow};
-use riina_core::Preferences;
-use riina_core::{Command, network_preferences::Cache};
+use crate::{NetworkCacheField, NetworkSettingsState, PlayerWindow, PreferencesWindow};
+use riina_core::{
+    Command, Preferences,
+    network_preferences::{
+        Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
+    },
+};
 
 impl PreferenceSection for Cache {
     fn get(all: &Preferences) -> Self {
@@ -41,10 +45,64 @@ impl PreferenceSection for Cache {
     }
 }
 
-fn parse_number<T: std::str::FromStr>(text: &str, label: &str) -> Result<T, String> {
+fn parse_wait(text: &str) -> Result<f64, String> {
     text.trim()
         .parse()
-        .map_err(|_| format!("{label} must be a number"))
+        .map_err(|_| "Buffer-before-start duration must be a number".into())
+}
+
+fn parse_whole(text: &str, label: &str) -> Result<u64, String> {
+    text.trim()
+        .parse()
+        .map_err(|_| format!("{label} must be a non-negative whole number"))
+}
+
+pub(super) fn connect_steps(window: &PreferencesWindow) {
+    let weak = window.as_weak();
+    window.on_step_network_cache(move |field, delta| {
+        let Some(window) = weak.upgrade() else { return };
+        let form = window.global::<NetworkSettingsState>();
+        if !form.get_network_cache_enabled() {
+            return;
+        }
+        let adjusted = match field {
+            NetworkCacheField::Wait => parse_wait(&form.get_network_cache_pause_wait_text())
+                .ok()
+                .filter(|value| (0.0..=MAX_CACHE_WAIT_SECS).contains(value))
+                .and_then(|current| {
+                    let adjusted = (current + f64::from(delta)).clamp(0.0, MAX_CACHE_WAIT_SECS);
+                    (adjusted != current).then(|| adjusted.to_string().into())
+                }),
+            NetworkCacheField::Prefetch => step_whole(
+                &form.get_network_cache_prefetch_secs_text(),
+                MAX_CACHE_PREFETCH_SECS,
+                delta,
+            ),
+            NetworkCacheField::Size => step_whole(
+                &form.get_network_cache_size_kib_text(),
+                MAX_CACHE_BUFFER_KIB,
+                delta,
+            ),
+        };
+        if let Some(adjusted) = adjusted {
+            match field {
+                NetworkCacheField::Wait => form.set_network_cache_pause_wait_text(adjusted),
+                NetworkCacheField::Prefetch => form.set_network_cache_prefetch_secs_text(adjusted),
+                NetworkCacheField::Size => form.set_network_cache_size_kib_text(adjusted),
+            }
+            window.invoke_settings_changed();
+        }
+    });
+}
+
+fn step_whole(text: &str, max: u64, delta: i32) -> Option<SharedString> {
+    let current = text
+        .trim()
+        .parse::<u64>()
+        .ok()
+        .filter(|value| *value <= max)?;
+    let adjusted = current.saturating_add_signed(i64::from(delta)).min(max);
+    (adjusted != current).then(|| adjusted.to_string().into())
 }
 
 fn validate(cache: Cache) -> Result<Cache, String> {
@@ -57,19 +115,18 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, String>
     validate(Cache {
         enabled: player_preferences.get_network_cache_enabled(),
         pause_initial: player_preferences.get_network_cache_pause_initial(),
-        pause_wait_secs: parse_number(
+        pause_wait_secs: parse_wait(
             player_preferences
                 .get_network_cache_pause_wait_text()
                 .as_str(),
-            "Buffer-before-start duration",
         )?,
-        prefetch_secs: parse_number(
+        prefetch_secs: parse_whole(
             player_preferences
                 .get_network_cache_prefetch_secs_text()
                 .as_str(),
             "Prefetch duration",
         )?,
-        buffer_size_kib: parse_number(
+        buffer_size_kib: parse_whole(
             player_preferences
                 .get_network_cache_size_kib_text()
                 .as_str(),
@@ -81,19 +138,16 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, String>
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Cache, String> {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.global::<NetworkSettingsState>();
     validate(Cache {
         enabled: form.get_network_cache_enabled(),
         pause_initial: form.get_network_cache_pause_initial(),
-        pause_wait_secs: parse_number(
-            form.get_network_cache_pause_wait_text().as_str(),
-            "Buffer-before-start duration",
-        )?,
-        prefetch_secs: parse_number(
+        pause_wait_secs: parse_wait(form.get_network_cache_pause_wait_text().as_str())?,
+        prefetch_secs: parse_whole(
             form.get_network_cache_prefetch_secs_text().as_str(),
             "Prefetch duration",
         )?,
-        buffer_size_kib: parse_number(
+        buffer_size_kib: parse_whole(
             form.get_network_cache_size_kib_text().as_str(),
             "Cache buffer size",
         )?,
@@ -114,7 +168,7 @@ pub(crate) fn install_player(app: &crate::PlayerWindow, cache: &Cache) {
 }
 
 pub(crate) fn install_window(window: &crate::PreferencesWindow, cache: &Cache) {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.global::<NetworkSettingsState>();
     form.set_network_cache_enabled(cache.enabled);
     form.set_network_cache_pause_initial(cache.pause_initial);
     form.set_network_cache_pause_wait_text(cache.pause_wait_secs.to_string().into());

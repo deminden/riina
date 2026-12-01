@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-01",
+  "source_base_revision": "53d8854d8e22cfc5f3363c3be618456a2a66b909",
+  "source_files_sha256": {
+    "crates/app/src/preferences/network_cache_preferences.rs": "ba43670c09327a862254e34249368a3adefd1bbc91198c6a46a3be57d8fc90cc",
+    "crates/app/src/preferences/preferences_window/changes/tests/transactions.rs": "c5101ae6e6655a0423378853edf03c9313e87c95f0efa151a2547d186d3c75a0",
+    "crates/app/src/preferences/preferences_window/profile_window.rs": "42085970f3c2e7b888c7110a53a8b29bd2356c0a3a933fd8b2cdbdec8e62aa21",
+    "crates/core/src/network_preferences.rs": "3d04d0298728d7a166386a98b1aaa4bfbd00aca1d9bd8f06a837d72075dd9465",
+    "crates/core/src/tests/fixtures/preferences-default-v1.json": "3ceb431d2daf58326ec856529c8946349faf2df861d8ca82dea25824d5ba6b68",
+    "crates/core/src/tests/fixtures/preferences-network-v1.json": "b332317312e66ad7fdc9291e3781c7bef7e0187d877d22441a78f57da2b67d10",
+    "crates/core/src/tests/fixtures/preferences-playback-v1.json": "f816f3109d9ce1aaa524e7c85d944c6d795bf579885900aa854c0237c6ed5224",
+    "crates/core/src/tests/preference_format.rs": "433b898e4ab50dd8a3ca2898fa1cf0823d79b8255a43f052bead0496f8c7ee38",
+    "crates/core/src/tests/preference_recovery.rs": "e07f875eecef9c3e92c5be28d9b1da9e45a6af7a94e8d89268c6efe9e6fde234",
+    "crates/core/src/tests/preferences.rs": "c03782037b3c8abfa6100cc0eac66397b9196d9b19f92bfa1c9491363dbd7b91",
+    "crates/mpv/tests/native/network.rs": "79f31994049005083db1bb20cae2bddd8443792e3c9c5ee7e24e916a5403fd71",
+    "crates/ui/ui/network-cache-settings.slint": "b73a73b673fc4e5892e8ee6605911c2e56417aa8b86cd8675ea4e5ff047a987c",
+    "crates/ui/ui/network-settings-state.slint": "b864802e85e7fc7de8e3f1130975f9ec5cf3f704ed45957493e2a90acb883120",
+    "crates/ui/ui/player.slint": "8043f6d408549774cc912a55dff220fe7b8b569a090003b106ac800a0bcbf9d7",
+    "crates/ui/ui/preferences-controls.slint": "02fca2369a138fa27adfa26561053d698f476f4ab1d06d362bbc0cebe2f2d244",
+    "crates/ui/ui/preferences-network.slint": "8ca7012e2690d4ed49697d8c4023713614ab6d56d45c3a976080378b0562d6d2",
+    "crates/ui/ui/preferences.slint": "57181a50dd95f81d179531e5815a77adf560562181f68d68242f46316d184657",
+    "crates/ui/ui/settings-search-choices.slint": "27105448f7032c1239602c74ba30d3d6815c6de9aa21037c0e0bdd29124e5766"
+  },
+  "reference": {
+    "iina_revision": "fbcff4df7183b335880396af0655f6bb89d46442",
+    "capture_ids": [
+      "REF-14a-preferences-network-cache"
+    ],
+    "reference_scale": "unrecorded"
+  },
+  "windows": {
+    "executable_sha256": "ee4826dd7d62967e129dbf46a9e10854d91158ec3d5a670210648fb0e0fb0b5e",
+    "libmpv_sha256": "a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3",
+    "private_desktop_scale_percent": 300,
+    "checks": [
+      "All three stepper buttons changed the saved profile and running libmpv options.",
+      "The fractional wait retained its fraction after a step. An invalid fractional KiB value reverted.",
+      "Turning off caching disabled dependent controls and left the seeking indicator editable.",
+      "The idle libmpv integration test verified maximum startup values and exact KiB-to-byte conversion.",
+      "Loopback HTTP with a six-second threshold verified initial buffering, a midstream stall and playback resumption."
+    ],
+    "shutdown": "normal"
+  },
+  "software_frames_sha256": {
+    "tests/visual/headless/windows/settings-network.png": "af49f35d198ba1ae35768e50c8562d0bc6ef0fe8801bb63831462dc1ae80b361",
+    "tests/visual/headless/windows/settings-network-connection.png": "0d518a63d29d19ea489fe6df2a011269f17bb96d3de1fd86d0bb190b6c823601"
+  },
+  "limits": [
+    "Scoped cache option checks. Broader stream timing conditions, simultaneous players, native macOS and exact reference visuals are still open."
+  ]
+}

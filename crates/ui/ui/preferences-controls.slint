@@ -122,7 +122,8 @@ export component PreferenceActionButton inherits Rectangle {
     background: Theme.settings-action-surface(root.enabled, touch.pressed);
     accessible-role: button;
     accessible-label: label;
-    accessible-action-default => { root.activated(); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.activated(); } }
     Text { text: root.label; font-size: 11px; color: Theme.settings-action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
     touch := TouchArea { enabled: root.enabled; clicked => { focus.focus(); root.activated(); } }
@@ -139,14 +140,15 @@ export component PreferenceActionButton inherits Rectangle {
 export component PreferenceStepButtons inherits VerticalLayout {
     in property <string> increase-label;
     in property <string> decrease-label;
+    in property <bool> enabled: true;
     callback stepped(int);
     width: 20px;
     height: 26px;
     spacing: 2px;
     PreferenceActionButton { width: 20px; height: 12px; label: "˄";
-        accessible-label: root.increase-label; activated => { root.stepped(1); } }
+        enabled: root.enabled; accessible-label: root.increase-label; activated => { root.stepped(1); } }
     PreferenceActionButton { width: 20px; height: 12px; label: "˅";
-        accessible-label: root.decrease-label; activated => { root.stepped(-1); } }
+        enabled: root.enabled; accessible-label: root.decrease-label; activated => { root.stepped(-1); } }
 }
 
 component ToolbarOrderButton inherits Rectangle {

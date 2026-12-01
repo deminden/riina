@@ -31,6 +31,7 @@ fn invalid_sections_reset_independently_and_preserve_every_other_value() {
         ("screenshot", r#"{"directory":"bad\u0000"}"#),
         ("network", r#"{"user_agent":"bad\u0000"}"#),
         ("network_cache", r#"{"prefetch_secs":-1}"#),
+        ("network_cache", r#"{"buffer_size_kib":153600.5}"#),
         ("network_online_videos", "false"),
         ("thumbnail_preview", r#"{"width":0}"#),
         ("recent_media", too_many_recents.as_str()),

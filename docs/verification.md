@@ -11578,3 +11578,48 @@ value. The same fixture stayed paused and both players exited normally.
 The [source and visual evidence record](../tests/visual/windows-linux-network-connection-2026-12-01.json)
 links these checks to REF-14b. Authenticated proxy use, RTSP media delivery,
 native macOS interaction, and matched visual details remain open.
+
+### Network cache limits and step controls (2026-12-01)
+
+REF-14a shows a compact Cache card with three number fields and a step
+control beside each. Riina groups the fields and restart help in the same
+card. The cache toggle disables the number controls and the initial buffer
+switch. The buffering and seeking indicators remain independent settings.
+
+The pinned IINA editor allows fractional seconds for buffer wait and whole
+numbers for prefetch and size. Riina keeps prefetch seconds and KiB as
+integers through saving and command construction. The maximums are the
+engine's single-precision wait limit, IINA's signed 64-bit prefetch limit,
+and libmpv's 2^62-byte limit on supported 64-bit targets. Existing saved
+whole values written with a decimal point still load. The maximum wait
+survives a save and reload despite rounding in the JSON reader.
+
+The full Windows source gate and 101 pinned Windows libmpv tests passed. The new
+native test checks startup limits on an idle player, then changes all
+three numbers live and reads them back. It confirms the KiB-to-byte
+conversion without opening media at the maximum cache size. The app
+transaction regression exercises a fractional wait, exact integer steps,
+the zero boundary, and controls disabled by the master switch.
+
+A separate loopback HTTP probe used the pinned Windows engine with null
+output and a generated 20-second WAV. With an initial cache wait of six
+seconds, playback stayed paused with 4.69 seconds buffered and began after
+the server released more data. A second stall paused at 7.94 seconds.
+The position held while the server withheld data, and playback advanced
+again after the refill.
+
+The locked Windows workspace build passed. An isolated Settings session
+at 300% scale reached each cache field through search. All three step
+buttons changed the saved profile and running libmpv options. Entering a
+fractional KiB value reverted the field and preserved the native value.
+The master switch disabled the editor and step button while the seeking
+indicator remained editable. The fixture stayed paused and the player
+exited normally.
+
+The Windows software comparison separately covers the initial Network
+page at 750 × 670 and the revealed connection section at 600 × 480.
+
+The [source and visual evidence record](../tests/visual/network-cache-2026-12-01.json)
+links these checks to REF-14a. Broader stream timing, cache changes across
+simultaneous players, native macOS and matched interface details remain
+open.

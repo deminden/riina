@@ -1,28 +1,11 @@
 import { SettingsHelpText } from "settings-help-text.slint";
 import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
-import { PreferenceSwitch, PreferenceNumericInput } from "preferences-controls.slint";
+import { PreferenceSwitch } from "preferences-controls.slint";
 import { NetworkConnectionSettings } from "network-connection-settings.slint";
+import { NetworkCacheField, NetworkCacheSettings } from "network-cache-settings.slint";
+import { NetworkSettingsState } from "network-settings-state.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
-
-export global NetworkSettingsState {
-    in-out property <bool> network-cache-enabled: true;
-    in-out property <bool> network-cache-pause-initial: false;
-    in-out property <string> network-cache-pause-wait-text: "1";
-    in-out property <string> network-cache-prefetch-secs-text: "36000";
-    in-out property <string> network-cache-size-kib-text: "153600";
-    in-out property <bool> network-show-buffering-throbber: true;
-    in-out property <bool> network-show-seeking-throbber: true;
-    in-out property <string> network-user-agent: "";
-    in-out property <string> network-http-proxy: "";
-    in-out property <int> network-rtsp-transport-index: 1;
-    in property <[string]> network-rtsp-transport-options: ["lavf", "TCP", "UDP", "HTTP"];
-    in-out property <bool> network-ytdl-enabled: true;
-    in-out property <bool> network-ytdl-ui-enabled: true;
-    in property <bool> network-ytdl-plugin-active: false;
-    in-out property <string> network-ytdl-search-path: "";
-    in-out property <string> network-ytdl-raw-options: "";
-}
 
 export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     search-page: 5;
@@ -33,6 +16,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     in property <length> network-online-y;
     in property <bool> mica-backdrop-enabled;
     callback settings-changed();
+    callback cache-stepped(NetworkCacheField, int);
 
     content-height: root.network-content-height; content-width: self.visible-width;
     content-y <=> root.network-scroll-position;
@@ -47,95 +31,11 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     heading := Text { x: 28px; y: 16px; text: @tr("Network"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
     SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; target: heading.text; }
     Text { x: 28px; y: 54px; text: @tr("Cache"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-    Rectangle { x: 20px; y: 80px; width: parent.width - 40px; height: 482px;
-        border-radius: 12px; border-width: 1px; border-color: Theme.settings-network-card-border; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
-        // Match the reference's compact rows; explanations stay with the control they qualify.
-        Rectangle { x: 0; y: 0; width: parent.width; height: 40px; background: transparent;
-            Image { x: 12px; y: 12px; width: 16px; height: 16px; source: @image-url("../../../assets/icons/playlist.svg"); colorize: Theme.settings-section-heading; image-fit: contain; }
-            PreferenceSwitch { x: 36px; y: 6px; width: parent.width - 48px; wrap-label: true;
-                label: @tr("Prefetch and buffer network data");
-                checked <=> NetworkSettingsState.network-cache-enabled;
-                toggled => { root.settings-changed(); }
-            }
-        }
-        Rectangle { x: 0; y: 40px; width: parent.width; height: 120px; background: transparent;
-            border-width: 0px; border-color: Theme.settings-cache-field-border;
-            PreferenceSwitch { x: 44px; y: 0; width: parent.width - 58px; height: 26px; wrap-label: true;
-                label-right-padding: 76px;
-                label: @tr("Buffer before starting playback");
-                enabled: NetworkSettingsState.network-cache-enabled;
-                checked <=> NetworkSettingsState.network-cache-pause-initial; toggled => { root.settings-changed(); }
-            }
-            PreferenceHelpButton { x: parent.width - 86px; y: 0;
-                topic: cache-pause-initial; subject: @tr("Buffer before starting playback"); }
-            Text { x: 44px; y: 28px; width: parent.width - 62px; height: 80px;
-                text: SettingsHelpText.buffer-initial;
-                font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
-            }
-        }
-        Rectangle { x: 0; y: 160px; width: parent.width; height: 130px; background: transparent;
-            wait-label := Text { x: 44px; y: 0; width: parent.width - 180px; height: 32px;
-                text: @tr("Seconds to buffer before restarting"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-            PreferenceNumericInput { label: @tr("Seconds to buffer before restarting"); font-size: 12px; x: parent.width - 94px; y: 9px; width: 66px; height: 24px;
-                enabled: NetworkSettingsState.network-cache-enabled;
-                text <=> NetworkSettingsState.network-cache-pause-wait-text;
-                accepted => { root.settings-changed(); }
-            }
-            PreferenceHelpButton { x: parent.width - 130px; y: 6px;
-                topic: cache-pause-wait; subject: @tr("Seconds to buffer before restarting"); }
-            SettingsSearchAnchor { x: wait-label.x; y: wait-label.y; width: parent.width - self.x - 12px;
-                height: wait-label.height; target: wait-label.text; }
-            Text { x: 44px; y: 40px; width: parent.width - 62px; height: 64px;
-                text: SettingsHelpText.buffer-restart;
-                font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
-            }
-            Text { x: 44px; y: 108px; width: parent.width - 62px; height: 18px;
-                text: @tr("Default: 1"); font-size: 11px; color: Theme.settings-section-heading; }
-        }
-        Rectangle { x: 0; y: 290px; width: parent.width; height: 56px; background: transparent;
-            prefetch-label := Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
-                text: @tr("Seconds to prefetch"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-            PreferenceNumericInput { label: @tr("Seconds to prefetch"); font-size: 12px; x: parent.width - 94px; y: 4px; width: 66px; height: 24px;
-                enabled: NetworkSettingsState.network-cache-enabled;
-                text <=> NetworkSettingsState.network-cache-prefetch-secs-text;
-                accepted => { root.settings-changed(); }
-            }
-            PreferenceHelpButton { x: parent.width - 130px; y: 4px;
-                topic: cache-prefetch; subject: @tr("Seconds to prefetch"); }
-            SettingsSearchAnchor { x: prefetch-label.x; y: prefetch-label.y; width: parent.width - self.x - 12px;
-                height: prefetch-label.height; target: prefetch-label.text; }
-            Text { x: 44px; y: 27px; width: parent.width - 62px; height: 20px;
-                text: @tr("Default: 36,000"); font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
-        }
-        Rectangle { x: 0; y: 346px; width: parent.width; height: 56px; background: transparent;
-            cache-size-label := Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
-                text: @tr("Cache buffer size (KiB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-            PreferenceNumericInput { label: @tr("Cache buffer size in KiB"); font-size: 12px; x: parent.width - 94px; y: 4px; width: 66px; height: 24px;
-                enabled: NetworkSettingsState.network-cache-enabled;
-                text <=> NetworkSettingsState.network-cache-size-kib-text;
-                accepted => { root.settings-changed(); }
-            }
-            PreferenceHelpButton { x: parent.width - 130px; y: 4px;
-                topic: cache-size; subject: @tr("Cache buffer size (KiB)"); }
-            SettingsSearchAnchor { x: cache-size-label.x; y: cache-size-label.y; width: parent.width - self.x - 12px;
-                height: cache-size-label.height; target: cache-size-label.text; }
-            Text { x: 44px; y: 27px; width: parent.width - 62px; height: 20px;
-                text: @tr("Default: 153,600"); font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
-        }
-        Rectangle { x: 0; y: 402px; width: parent.width; height: 40px; background: transparent;
-            PreferenceSwitch { x: 36px; y: 6px; width: parent.width - 48px; wrap-label: true;
-                label: @tr("Show throbber when buffering");
-                checked <=> NetworkSettingsState.network-show-buffering-throbber;
-                toggled => { root.settings-changed(); }
-            }
-        }
-        Rectangle { x: 0; y: 442px; width: parent.width; height: 40px; background: transparent;
-            PreferenceSwitch { x: 36px; y: 6px; width: parent.width - 48px; wrap-label: true;
-                label: @tr("Show throbber when seeking");
-                checked <=> NetworkSettingsState.network-show-seeking-throbber;
-                toggled => { root.settings-changed(); }
-            }
-        }
+    NetworkCacheSettings {
+        x: 20px; y: 80px; width: parent.width - 40px;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        settings-changed => { root.settings-changed(); }
+        stepped(field, delta) => { root.cache-stepped(field, delta); }
     }
     Text { x: 28px; y: root.network-connection-y; text: @tr("Network"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
     NetworkConnectionSettings {

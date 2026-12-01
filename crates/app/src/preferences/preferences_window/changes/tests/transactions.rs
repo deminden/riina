@@ -519,10 +519,61 @@ invalid_values! {
         get_subtitle_font_size_text, set_subtitle_font_size_text, "abc".into();
     invalid_network_cache_size_leaves_settings_untouched =>
         [crate::NetworkSettingsState]
-        get_network_cache_size_kib_text, set_network_cache_size_kib_text, "abc".into();
+        get_network_cache_size_kib_text, set_network_cache_size_kib_text, "153600.5".into();
     invalid_network_prefetch_leaves_settings_untouched =>
         [crate::NetworkSettingsState]
-        get_network_cache_prefetch_secs_text, set_network_cache_prefetch_secs_text, "abc".into();
+        get_network_cache_prefetch_secs_text, set_network_cache_prefetch_secs_text, "36000.5".into();
+}
+
+#[test]
+fn cache_steps_preserve_fractional_wait_and_exact_whole_values() {
+    use crate::{NetworkCacheField, NetworkSettingsState};
+    use riina_core::network_preferences::{Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS};
+
+    let transaction = Transaction::new();
+    let window = &transaction.window;
+    crate::network_cache_preferences::connect_steps(window);
+    let form = window.global::<NetworkSettingsState>();
+    form.set_network_cache_pause_wait_text("1.5".into());
+    form.set_network_cache_prefetch_secs_text((MAX_CACHE_PREFETCH_SECS - 1).to_string().into());
+    form.set_network_cache_size_kib_text("0".into());
+    transaction.apply();
+    window.invoke_step_network_cache(NetworkCacheField::Wait, 1);
+    window.invoke_step_network_cache(NetworkCacheField::Prefetch, 1);
+    window.invoke_step_network_cache(NetworkCacheField::Size, -1);
+    window.invoke_step_network_cache(NetworkCacheField::Size, 1);
+    let cache = transaction.profile.read().network_cache;
+    assert_eq!(
+        cache,
+        Cache {
+            pause_wait_secs: 2.5,
+            prefetch_secs: MAX_CACHE_PREFETCH_SECS,
+            buffer_size_kib: 1,
+            ..Cache::default()
+        }
+    );
+    let commands = transaction
+        .player
+        .engine
+        .commands
+        .try_iter()
+        .collect::<Vec<_>>();
+    assert_eq!(commands.len(), 3);
+    assert!(
+        matches!(commands.last(), Some(Command::NetworkCache(cache)) if cache.buffer_size_kib == 1)
+    );
+
+    form.set_network_cache_size_kib_text(MAX_CACHE_BUFFER_KIB.to_string().into());
+    form.set_network_cache_enabled(false);
+    form.set_network_show_seeking_throbber(false);
+    transaction.apply();
+    let before = transaction.bytes();
+    window.invoke_step_network_cache(NetworkCacheField::Size, -1);
+    assert_eq!(transaction.bytes(), before);
+    let cache = transaction.profile.read().network_cache;
+    assert!(!cache.enabled);
+    assert!(!cache.show_seeking_throbber);
+    assert_eq!(cache.buffer_size_kib, MAX_CACHE_BUFFER_KIB);
 }
 
 #[test]

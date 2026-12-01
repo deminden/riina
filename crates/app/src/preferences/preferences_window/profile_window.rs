@@ -39,6 +39,7 @@ pub(crate) fn connect_actions(
 ) {
     let owner = Owner::new(window, app);
     connect_video_controls(window);
+    crate::network_cache_preferences::connect_steps(window);
     super::help::connect(window);
     super::key_bindings::connect(window, &owner);
     super::folder::register(window, &owner);

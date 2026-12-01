@@ -7,8 +7,10 @@ import { PluginInformation, PluginInformationAction, PluginInformationDialog } f
 export { PluginInformation, PluginInformationAction } from "preferences-plugin-information.slint";
 import { KeyBindingsPreferencesPage } from "preferences-key-binding-page.slint";
 import { NetworkConnectionLayout } from "network-connection-settings.slint";
+import { NetworkCacheField, NetworkCacheLayout } from "network-cache-settings.slint";
+export { NetworkCacheField } from "network-cache-settings.slint";
 import { NetworkPreferencesPage } from "preferences-network.slint";
-export { NetworkSettingsState } from "preferences-network.slint";
+export { NetworkSettingsState } from "network-settings-state.slint";
 import { SubtitlesPreferencesPage } from "preferences-subtitles.slint";
 import { SubtitleSettingsState } from "subtitle-settings-state.slint";
 import { SubtitleSettingsLayout } from "subtitle-style-settings.slint";
@@ -183,7 +185,7 @@ export component PreferencesWindow inherits Window {
     out property <length> interface-pip-threshold: (interface-pip-target + interface-accessibility-target) / 2;
     in-out property <int> selected-network-section: 0;
     in-out property <length> network-scroll-position: 0px;
-    private property <length> network-connection-y: 588px;
+    private property <length> network-connection-y: 80px + NetworkCacheLayout.height + 26px;
     private property <length> network-online-y: network-connection-y + 26px + NetworkConnectionLayout.height + 28px;
     private property <length> network-content-height: max(network-online-y + 390px, root.height + network-online-y - 16px);
     public function reveal-network-section(section: int) {
@@ -331,6 +333,7 @@ export component PreferencesWindow inherits Window {
     in-out property <bool> default-hdr-mode-enabled <=> VideoSettingsState.default-hdr-mode-enabled;
     in-out property <string> video-threads-text <=> VideoSettingsState.video-threads-text;
     callback step-video-threads(int);
+    callback step-network-cache(NetworkCacheField, int);
     callback key-binding-profile-selected(string);
     callback key-binding-row-selected(int);
     callback key-binding-settings-changed();
@@ -703,6 +706,7 @@ export component PreferencesWindow inherits Window {
         selected-network-section <=> root.selected-network-section;
         network-online-y: root.network-online-y;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
+        cache-stepped(field, delta) => { root.step-network-cache(field, delta); }
         settings-changed => { root.settings-changed(); }
     }
 

@@ -337,6 +337,10 @@ Implementation does not imply every state or platform is verified.
   players using the same profile. Clearing the user agent leaves its
   effective value in the current engine and restores the default in a new
   engine. The HTTP proxy is read at engine startup.
+- **Network cache settings:** Buffer wait accepts fractional seconds.
+  Prefetch seconds and cache size accept whole values within the reference
+  and libmpv limits. The three fields have step buttons. Turning off network
+  caching disables those fields and the switch for buffering before playback.
 - **Stream feedback:** the player shows when it is opening a stream, buffering
   or seeking. Network Settings controls the buffering and seeking indicators
   independently. The card shows cache fill during a native cache pause and

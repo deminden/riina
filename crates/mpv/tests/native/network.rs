@@ -1,6 +1,53 @@
 use super::*;
 
 #[test]
+#[ignore = "requires provisioned libmpv; verifies the bounds and units of cache options"]
+fn idle_engine_accepts_cache_limits_and_live_updates() {
+    use riina_core::network_preferences::{
+        Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
+    };
+    use riina_mpv::MpvPropertyFormat;
+
+    // Keep the engine idle so it never allocates a media cache at this limit.
+    let maximum = Cache {
+        pause_wait_secs: MAX_CACHE_WAIT_SECS,
+        prefetch_secs: MAX_CACHE_PREFETCH_SECS,
+        buffer_size_kib: MAX_CACHE_BUFFER_KIB,
+        ..Cache::default()
+    };
+    let harness =
+        Harness::with_options(&fixture_root(), maximum.engine_options().unwrap()).unwrap();
+    let sender = harness.player.command_sender();
+    let verify = |cache: &Cache| {
+        for (name, expected) in [
+            ("cache-pause-wait", cache.pause_wait_secs),
+            ("cache-secs", cache.prefetch_secs as f64),
+            ("demuxer-max-bytes", (cache.buffer_size_kib * 1024) as f64),
+        ] {
+            let actual = sender
+                .read_mpv_property(
+                    name,
+                    MpvPropertyFormat::Number,
+                    Instant::now() + Duration::from_secs(2),
+                )
+                .unwrap();
+            assert_eq!(actual.as_f64(), Some(expected), "{name}");
+        }
+    };
+    verify(&maximum);
+    let changed = Cache {
+        pause_wait_secs: 2.5,
+        prefetch_secs: 36_001,
+        buffer_size_kib: 153_601,
+        ..Cache::default()
+    };
+    harness
+        .send(Command::NetworkCache(changed.clone()))
+        .unwrap();
+    verify(&changed);
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies cancellation before a stream reaches the engine"]
 fn cancelled_stream_before_native_load_retires_the_empty_player() {
     use riina_mpv::{StreamAttempt, StreamSource, StreamStatus};

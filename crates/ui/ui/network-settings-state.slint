@@ -1,0 +1,18 @@
+export global NetworkSettingsState {
+    in-out property <bool> network-cache-enabled: true;
+    in-out property <bool> network-cache-pause-initial: false;
+    in-out property <string> network-cache-pause-wait-text: "1";
+    in-out property <string> network-cache-prefetch-secs-text: "36000";
+    in-out property <string> network-cache-size-kib-text: "153600";
+    in-out property <bool> network-show-buffering-throbber: true;
+    in-out property <bool> network-show-seeking-throbber: true;
+    in-out property <string> network-user-agent: "";
+    in-out property <string> network-http-proxy: "";
+    in-out property <int> network-rtsp-transport-index: 1;
+    in property <[string]> network-rtsp-transport-options: ["lavf", "TCP", "UDP", "HTTP"];
+    in-out property <bool> network-ytdl-enabled: true;
+    in-out property <bool> network-ytdl-ui-enabled: true;
+    in property <bool> network-ytdl-plugin-active: false;
+    in-out property <string> network-ytdl-search-path: "";
+    in-out property <string> network-ytdl-raw-options: "";
+}

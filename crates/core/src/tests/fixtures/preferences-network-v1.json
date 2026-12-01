@@ -256,8 +256,8 @@
     "enabled": false,
     "pause_initial": true,
     "pause_wait_secs": 2.5,
-    "prefetch_secs": 12000.0,
-    "buffer_size_kib": 512000.0,
+    "prefetch_secs": 12000,
+    "buffer_size_kib": 512000,
     "show_buffering_throbber": false,
     "show_seeking_throbber": false
   },
