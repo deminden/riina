@@ -12244,9 +12244,9 @@ all expected values through AT-SPI in both languages. The Video captures
 showed `0,25×` and `٠٫٢٥×`. Both player instances displayed the same green
 frame paused at 9.75 seconds, and both exited normally.
 
-The Arabic Audio capture showed the Latin `dB` symbol on different sides of
-the positive and negative gains. The following candidate groups each signed
-number before the unit. The ordering still needs a native check on that build.
+The first Arabic Audio capture showed the Latin `dB` symbol on different
+sides of the positive and negative gains. The follow-up build placed the
+sign before the digits and `dB` after both signed numbers. [Native follow-up](#plugin-playback-messages-and-accessible-controls-2026-12-01)
 
 - Linux application SHA-256 `83f1ba48302cb1261b4c5f0b38ad262a73252767f5b8ec82904d7dce3a304c0c`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
@@ -12274,3 +12274,20 @@ expired enabled message remained in UI Automation with `IsOffscreen=false`.
 
 - Windows application SHA-256 `4a2d9e0ad7974ac84eeec2b8762119fd7f513b05b5569b4fe2736f8b74ba1053`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux build at `a37250b9` repeated the plugin menu workflow on
+native Wayland at 2× scale. The standard card showed the message and
+attribution with the 1.6-second preference, then the notification pixels
+cleared. A second profile invoked the plugin callback with notifications
+disabled and kept the notification area unchanged. Both runs displayed the
+paused green test frame at 9.75 seconds and exited normally.
+
+In Russian and Arabic, AT-SPI exposed the translated Play button and
+playback position slider. Its range action changed speed from 1× to 2×,
+restored 1×, and sought the same paused clip from 9.75 to 5 seconds. The
+three Quick Settings pages exposed their regional labels, and the Arabic
+Audio capture showed matching sign and `dB` order for both gain endpoints.
+Both localized test instances exited normally.
+
+- Linux application SHA-256 `eb0cb351c7b59e669c7b0e0c9fadaa09cd2e56a4d4c8074f3078f8c21fdb8bec`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
