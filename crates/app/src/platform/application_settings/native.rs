@@ -1,9 +1,15 @@
 //! An application-owned Settings window that is usable before playback starts.
+#[cfg(target_os = "macos")]
+mod audio_devices;
 mod fields;
 use crate::preferences_window::profile_window;
 use crate::{PreferencesWindow, windows::close_observer::CloseObserver};
+#[cfg(target_os = "macos")]
+use riina_core::audio_preferences::OutputDevice;
 use riina_core::{Preferences, audio_preferences::LiveOption, osc_preferences::ControllerOptions};
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
+#[cfg(target_os = "macos")]
+use std::sync::Arc;
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -15,7 +21,7 @@ pub(crate) struct ApplicationSettings {
     window: RefCell<Option<PreferencesWindow>>,
     pub(crate) closed: CloseObserver,
     #[cfg(target_os = "macos")]
-    pub(crate) audio_device_refresh: Rc<slint::Timer>,
+    audio_devices: audio_devices::Discovery,
 }
 
 pub(crate) struct ProfileChanges {
@@ -278,6 +284,17 @@ impl ApplicationSettings {
         if let Some(window) = self.window.borrow_mut().take() {
             close(&window);
         }
+        #[cfg(target_os = "macos")]
+        self.audio_devices.stop();
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(crate) fn observe_audio_devices(
+        &self,
+        window: &PreferencesWindow,
+        read_live: impl Fn() -> Arc<Vec<OutputDevice>> + 'static,
+    ) {
+        self.audio_devices.observe(window, read_live);
     }
 
     #[cfg(target_os = "macos")]
@@ -317,7 +334,10 @@ impl ApplicationSettings {
             },
         )?;
         configure(&window);
-        show(&window, Some(path)).map_err(|error| error.to_string())?;
+        if let Err(error) = show(&window, Some(path)) {
+            self.audio_devices.stop();
+            return Err(error.to_string());
+        }
         self.window.replace(Some(window));
         Ok(())
     }
@@ -343,6 +363,8 @@ impl ApplicationSettings {
                 close(&window);
                 if let Some(service) = service.upgrade() {
                     service.window.borrow_mut().take();
+                    #[cfg(target_os = "macos")]
+                    service.audio_devices.stop();
                     service.closed.notify();
                 }
             }

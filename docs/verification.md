@@ -10605,3 +10605,27 @@ cached Linux engine used here omits the ALSA backend, so Linux endpoint
 switching needs a build with a desktop audio backend. Device discovery before
 starting a macOS player, native macOS Settings interaction and physical device
 disconnection remain open.
+
+### Audio device discovery before playback on macOS (2026-12-01)
+
+IINA uses its first player core to get the device list when there is no
+active player window. Riina's application Settings now reads a background
+libmpv client's device list before an open player's catalog is available.
+The client shares the quiet configuration used by the About
+version probe. It loads no media or user configuration and opens no
+presentation. The Settings owner cancels the observation and releases the
+client when the window closes. Device filtering, missing saved endpoints
+and validation at playback startup use the existing paths.
+[IINA player ownership](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L23-L58)
+[Pinned mpv device list](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/DOCS/man/input.rst#L3593-L3617)
+
+The Windows workspace gate and all 99 native tests passed. The added
+native test receives the initial catalog and cancels the observation
+without opening a player. The same test, the locked application build
+and strict application Clippy passed on Linux.
+
+The Apple Silicon application and launcher cross-linked, and strict
+application Clippy passed. Both binaries have ARM64 Mach-O headers and
+declare macOS 13.0 as their minimum. The Windows cross-link used the SDK
+wrapper and embedded an SDK 15.5 marker. Native Settings interaction and
+hardware device changes on macOS remain open.

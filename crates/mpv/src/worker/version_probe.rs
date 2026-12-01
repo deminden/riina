@@ -1,11 +1,7 @@
 //! Query an installed engine's versions without opening a media or video surface.
 
-use super::handle::Handle;
-use crate::{
-    EngineError, MpvPropertyFormat,
-    client_request::Operation,
-    ffi::{Api, event_id},
-};
+use super::idle_probe::IdleProbe;
+use crate::{EngineError, MpvPropertyFormat, client_request::Operation, ffi::event_id};
 use std::{
     path::Path,
     time::{Duration, Instant},
@@ -18,21 +14,11 @@ pub struct EngineVersions {
 
 /// Read version properties from a short-lived libmpv client on a background thread.
 pub fn read_engine_versions(library: &Path) -> Result<EngineVersions, EngineError> {
-    #[cfg(windows)]
-    let _apartment = crate::windows_apartment::Apartment::initialize()?;
-    let mut probe = Handle::new(Api::load(library)?)?;
-    for (name, value) in [
-        (c"config", c"no"),
-        (c"load-scripts", c"no"),
-        (c"ao", c"null"),
-        (c"vo", c"null"),
-    ] {
-        probe.set_option(name, value)?;
-    }
-    probe.initialize()?;
+    let mut probe = IdleProbe::open(library)?;
+    let handle = &mut probe.handle;
 
     for (id, name) in [(1, c"mpv-version"), (2, c"ffmpeg-version")] {
-        probe.request_property(
+        handle.request_property(
             id,
             &Operation::Read {
                 name: name.into(),
@@ -44,7 +30,7 @@ pub fn read_engine_versions(library: &Path) -> Result<EngineVersions, EngineErro
     let deadline = Instant::now() + Duration::from_secs(2);
     let mut responses = [None, None];
     while let Some(remaining) = deadline.checked_duration_since(Instant::now()) {
-        let Some(event) = probe.wait_timeout(remaining) else {
+        let Some(event) = handle.wait_timeout(remaining) else {
             break;
         };
         if event.id() != event_id::GET_PROPERTY_REPLY {

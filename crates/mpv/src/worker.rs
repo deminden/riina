@@ -1,10 +1,12 @@
 //! Native commands and events are serialized on the event thread.
+mod audio_catalog;
 mod audio_equalizer;
 mod audio_route;
 pub(crate) mod filter_edits;
 mod folder_discovery;
 mod handle;
 mod hooks;
+mod idle_probe;
 mod intent_queue;
 mod load_resume;
 mod local_probe;
@@ -24,6 +26,7 @@ mod subtitle_reload;
 mod timeline_queue;
 mod version_probe;
 mod window_properties;
+pub use audio_catalog::watch_audio_devices;
 pub use media_probe::{LocalMediaInfo, LocalMediaTags, read_local_media_info};
 pub use screenshot_decode::decode_screenshot;
 pub use version_probe::{EngineVersions, read_engine_versions};

@@ -1,7 +1,8 @@
 //! AppKit menu actions and tools that can outlive a player.
 use super::ApplicationServices;
 use crate::platform::application_settings;
-use std::rc::Rc;
+use riina_core::audio_preferences::OutputDevice;
+use std::{rc::Rc, sync::Arc};
 
 impl ApplicationServices {
     pub(crate) fn show_application_settings(
@@ -64,7 +65,7 @@ impl ApplicationServices {
         };
         settings.show(path, saved, clear, committed, |window| {
             self.settings.font_picker().connect_settings(window);
-            self.observe_application_audio_devices(&settings.audio_device_refresh, path, window);
+            settings.observe_audio_devices(window, self.application_audio_devices(path));
             self.profile_playback.form.register(path, window);
             self.profile_playback
                 .connect_key_binding_files(path, window);
@@ -103,23 +104,18 @@ impl ApplicationServices {
         })
     }
 
-    fn observe_application_audio_devices(
+    fn application_audio_devices(
         &self,
-        timer: &Rc<slint::Timer>,
         path: &std::path::Path,
-        window: &crate::PreferencesWindow,
-    ) {
+    ) -> impl Fn() -> Arc<Vec<OutputDevice>> + 'static {
         let profile = Rc::downgrade(&self.profile_playback);
         let path = path.to_owned();
-        let read = move || {
+        move || {
             profile
                 .upgrade()
                 .map(|profile| profile.available_audio_devices(&path))
                 .unwrap_or_default()
-        };
-        let devices = read();
-        crate::audio_preferences::refresh_devices(window, &devices);
-        crate::audio_preferences::observe_devices(window, timer, devices, read);
+        }
     }
 
     pub(crate) fn open_plugin_archive(&self, path: String) -> Result<(), String> {

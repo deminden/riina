@@ -223,6 +223,11 @@ players using a compatible startup driver. Each worker resolves the saved
 endpoint against its own list and falls back to Automatic when unavailable.
 On Windows, a changed route on a paused, seekable WASAPI player refreshes the
 decoder at the same position so the new output opens while playback stays paused.
+macOS application Settings normally reads the open players' native catalogs.
+Before a player is ready, it can read device observations through a separate
+libmpv client with no media or presentation. Settings owns that background
+task and releases it on close. Startup still validates the saved preference
+against the new player's native catalog.
 
 The playback worker owns the chapter list, native chapter index and current
 performer. Compact controls and desktop media sessions share the chapter

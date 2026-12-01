@@ -1,6 +1,35 @@
 use super::*;
 
 #[test]
+#[ignore = "requires provisioned libmpv; observes device discovery without starting a player"]
+fn idle_audio_catalog_publishes_native_devices_and_stops_when_cancelled() {
+    let root = fixture_root();
+    let library = test_library(&root);
+    let (publish, devices) = std::sync::mpsc::sync_channel(1);
+    let (stop, cancelled) = std::sync::mpsc::channel();
+    let worker = std::thread::spawn(move || {
+        riina_mpv::watch_audio_devices(
+            &library,
+            || {
+                !matches!(
+                    cancelled.try_recv(),
+                    Err(std::sync::mpsc::TryRecvError::Empty)
+                )
+            },
+            |catalog| {
+                let _ = publish.try_send(catalog);
+            },
+        )
+    });
+    let catalog = devices.recv_timeout(std::time::Duration::from_secs(5));
+    let _ = stop.send(());
+    worker.join().unwrap().unwrap();
+    let catalog = catalog.unwrap();
+    assert!(catalog.iter().any(|device| device.name == "auto"));
+    assert!(catalog.iter().all(|device| !device.name.is_empty()));
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; observes audio chapter metadata through native playback"]
 fn chapter_metadata_follows_the_playhead_and_clears_on_replacement() {
     let root = fixture_root();
