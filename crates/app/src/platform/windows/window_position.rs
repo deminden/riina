@@ -1,4 +1,4 @@
-//! First-show placement for auxiliary Windows surfaces.
+//! Position Windows surfaces without changing focus.
 
 use slint::{
     ComponentHandle,
@@ -12,8 +12,9 @@ use windows::Win32::{
         MonitorFromPoint, MonitorFromWindow,
     },
     UI::WindowsAndMessaging::{
-        GetWindowRect, IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOOWNERZORDER, SWP_NOSIZE,
-        SWP_NOZORDER, SetWindowPos,
+        GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, HWND_NOTOPMOST, HWND_TOPMOST,
+        IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE,
+        SWP_NOZORDER, SetWindowPos, WS_EX_TOPMOST,
     },
 };
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -23,6 +24,33 @@ pub(crate) fn is_maximized(window: &winit::window::Window) -> Option<bool> {
     // SAFETY: the HWND is borrowed from the live Winit window. Query the OS
     // because a move event can arrive before Winit records a maximize.
     Some(unsafe { IsZoomed(hwnd) }.as_bool())
+}
+
+pub(crate) fn set_on_top(window: &winit::window::Window, on_top: bool) {
+    let Some(hwnd) = hwnd(window) else { return };
+    // SAFETY: this reads the extended style of the live frame borrowed above.
+    let topmost = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) } & WS_EX_TOPMOST.0 as isize != 0;
+    if topmost == on_top {
+        return;
+    }
+    // Use the frame's Win32 stacking state. The Winit setter can retain its
+    // cached level even when a sibling frame's change leaves the native level stale.
+    let insert_after = if on_top { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    // SAFETY: the live frame is updated on the UI thread after the accessibility
+    // read unwinds. The flags preserve geometry, activation and the owner's rank.
+    if let Err(error) = unsafe {
+        SetWindowPos(
+            hwnd,
+            Some(insert_after),
+            0,
+            0,
+            0,
+            0,
+            SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOOWNERZORDER | SWP_NOSIZE,
+        )
+    } {
+        crate::diagnostics::warn!("Could not update the Windows frame level: {error}");
+    }
 }
 
 /// Return the current monitor's taskbar-free bounds in physical screen pixels.

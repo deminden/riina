@@ -218,7 +218,7 @@ impl Active {
             restored_frame: window.frame(),
             shadow: window.hasShadow(),
             level: window.level(),
-            keep_above: app.global::<PlayerLayoutState>().get_always_float_on_top(),
+            keep_above: app.global::<PlayerLayoutState>().get_window_on_top(),
             movable: window.isMovable(),
             increments: window.resizeIncrements(),
             window,
@@ -269,7 +269,7 @@ impl Active {
 
     fn restore(self, app: Option<&PlayerWindow>) {
         let current_above = app.map_or(self.keep_above, |app| {
-            app.global::<PlayerLayoutState>().get_always_float_on_top()
+            app.global::<PlayerLayoutState>().get_window_on_top()
         });
         let level = match (self.keep_above, current_above) {
             (before, now) if before == now => self.level,

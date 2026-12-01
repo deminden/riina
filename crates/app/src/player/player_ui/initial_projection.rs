@@ -130,7 +130,7 @@ fn install_layout(app: &PlayerWindow, prefs: &Preferences, prefs_path: &Path) ->
         .set_unlock_window_aspect_ratio(prefs.unlock_window_aspect_ratio);
     app.global::<riina_ui::PlayerAppearance>()
         .set_compact_ui(prefs.compact_ui);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.global::<riina_ui::PlayerPreferences>()
         .set_always_float_on_top(prefs.always_float_on_top);
     app.global::<riina_ui::PlayerLayoutState>()
         .set_always_show_on_top_icon(prefs.always_show_on_top_icon);

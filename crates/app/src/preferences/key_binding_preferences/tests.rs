@@ -715,7 +715,7 @@ fn alternate_preset_events_resize_float_and_quit_through_player_owners() {
     assert!(controls.invoke_dispatch_key_binding("T".into(), false, false, true, false, false));
     assert!(
         app.global::<riina_ui::PlayerLayoutState>()
-            .get_always_float_on_top()
+            .get_window_on_top()
     );
     assert!(controls.invoke_dispatch_key_binding("Q".into(), false, false, true, false, false));
     assert_eq!(

@@ -22,8 +22,6 @@ pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) 
         baseline.plugins_at_leading,
     )));
     let weak = app.as_weak();
-    let path_for_window_level = path.clone();
-    let baseline_for_window_level = baseline.clone();
     app.on_layout_settings_changed(move || {
         let Some(app) = weak.upgrade() else { return };
         let appearance = app.global::<riina_ui::PlayerAppearance>();
@@ -60,7 +58,6 @@ pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) 
             preferences.theme_material =
                 ThemeMaterial::from_index(selected.7).ok_or("Invalid theme selection")?;
             preferences.window_resize = crate::window_resize_preferences::from_player(&app)?;
-            preferences.always_float_on_top = layout.get_always_float_on_top();
             preferences.always_show_on_top_icon = layout.get_always_show_on_top_icon();
             preferences.leading_sidebar_width = sidebar.get_leading_sidebar_width() as u32;
             preferences.trailing_sidebar_width = sidebar.get_trailing_sidebar_width() as u32;
@@ -138,26 +135,6 @@ pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) 
                 }
             }
             saved.set(selected);
-        }
-    });
-
-    connect_window_level(app, path_for_window_level, baseline_for_window_level);
-}
-
-fn connect_window_level(app: &PlayerWindow, path: PathBuf, baseline: Preferences) {
-    let weak = app.as_weak();
-    app.on_window_level_toggle_requested(move |requested| {
-        let Some(app) = weak.upgrade() else { return };
-        let result = crate::preference_store::update(&path, &baseline, |preferences| {
-            preferences.always_float_on_top = requested;
-            Ok(())
-        });
-        if let Err(error) = result {
-            // The UI optimistically updates the native window; restore its last
-            // saved level if atomic preference persistence fails.
-            app.global::<riina_ui::PlayerLayoutState>()
-                .set_always_float_on_top(!requested);
-            app.set_status(error.to_string().into());
         }
     });
 }

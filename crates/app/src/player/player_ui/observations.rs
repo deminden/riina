@@ -90,6 +90,7 @@ pub(super) fn update_ui(
         media_geometry,
         previous_generation,
     );
+    crate::player::window_level::observe(app, state, displayed.as_deref());
     super::dialogs::update_track_attachment_error(app, state, displayed.as_deref());
     if first_loaded {
         notify_media_loaded(app, state);

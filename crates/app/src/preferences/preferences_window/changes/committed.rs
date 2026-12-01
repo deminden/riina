@@ -77,8 +77,7 @@ pub(super) fn project(
         app.global::<riina_ui::PlayerControlActions>()
             .invoke_publish_controller_options();
     }
-    app.global::<riina_ui::PlayerLayoutState>()
-        .set_always_float_on_top(saved.always_float_on_top);
+    crate::player::window_level::apply_preference(app, saved.always_float_on_top);
     app.global::<riina_ui::PlayerLayoutState>()
         .set_always_show_on_top_icon(saved.always_show_on_top_icon);
     model.write_player::<riina_core::control_preferences::Settings>(app);

@@ -21,3 +21,4 @@ pub(crate) mod video_blur;
 pub(crate) mod video_osd;
 pub(crate) mod window_aspect;
 pub(crate) mod window_controls;
+pub(crate) mod window_level;

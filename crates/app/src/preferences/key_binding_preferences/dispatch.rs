@@ -446,12 +446,7 @@ fn dispatch_action(
         RuntimeAction::ResizeProfileWindow(action) => {
             app.invoke_profile_window_scale_requested(action.into())
         }
-        RuntimeAction::WindowLevel(value) => {
-            let layout = app.global::<riina_ui::PlayerLayoutState>();
-            layout.set_always_float_on_top(
-                value.unwrap_or_else(|| !layout.get_always_float_on_top()),
-            );
-        }
+        RuntimeAction::WindowLevel(value) => crate::player::window_level::request(app, value),
         RuntimeAction::ToggleFileLoop => {
             app.global::<PlayerMenuActions>().invoke_toggle_file_loop()
         }

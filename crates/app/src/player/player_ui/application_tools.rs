@@ -48,6 +48,9 @@ impl ApplicationServices {
             if let Some(gain) = changes.replay_gain {
                 profile.adopt_application_gain(&profile_path, gain);
             }
+            if let Some(enabled) = changes.always_float_on_top {
+                profile.publish_always_float_on_top(&profile_path, enabled);
+            }
             if let Some(font) = changes.subtitle_font {
                 profile.adopt_application_font(&profile_path, &font);
             }

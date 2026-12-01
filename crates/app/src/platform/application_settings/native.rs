@@ -21,6 +21,8 @@ pub(crate) struct ApplicationSettings {
 pub(crate) struct ProfileChanges {
     pub(crate) controller: Option<ControllerOptions>,
     pub(crate) replay_gain: Option<ReplayGainOptions>,
+    #[cfg(target_os = "macos")]
+    pub(crate) always_float_on_top: Option<bool>,
     pub(crate) subtitle_font: Option<String>,
     #[cfg(target_os = "macos")]
     pub(crate) subtitle_border_style: Option<riina_core::subtitle_controls::BorderStyle>,
@@ -120,6 +122,9 @@ impl Profile {
         committed(ProfileChanges {
             controller: (options != self.displayed.control_bar.controller).then_some(options),
             replay_gain: (gain != self.displayed.audio.replay_gain_options()).then_some(gain),
+            #[cfg(target_os = "macos")]
+            always_float_on_top: (edit.always_float_on_top != self.displayed.always_float_on_top)
+                .then_some(edit.always_float_on_top),
             subtitle_font: (edit.subtitle_font != self.displayed.subtitle_font)
                 .then(|| edit.subtitle_font.clone()),
             #[cfg(target_os = "macos")]

@@ -252,17 +252,20 @@ fn title_bar_pin_projects_and_toggles_the_player_window_level() {
         .set_always_show_on_top_icon(true);
     let toggles = Rc::new(RefCell::new(Vec::new()));
     let recorded = toggles.clone();
-    app.on_window_level_toggle_requested(move |value| recorded.borrow_mut().push(value));
+    let weak = app.as_weak();
+    app.on_window_level_changed(move || {
+        if let Some(app) = weak.upgrade() {
+            recorded.borrow_mut().push(app.get_native_window_on_top());
+        }
+    });
     flush();
 
     focus(&app, &button(&app, "Float on top"));
-    assert!(
-        app.global::<riina_ui::PlayerLayoutState>()
-            .get_always_float_on_top()
-    );
+    assert!(app.get_native_window_on_top());
     focus(&app, &button(&app, "Remove float on top"));
+    assert!(!app.get_native_window_on_top());
     assert!(
-        !app.global::<riina_ui::PlayerLayoutState>()
+        !app.global::<riina_ui::PlayerPreferences>()
             .get_always_float_on_top()
     );
     assert_eq!(*toggles.borrow(), [true, false]);

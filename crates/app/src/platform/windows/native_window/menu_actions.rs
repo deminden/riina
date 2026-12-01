@@ -286,11 +286,7 @@ fn install_video_window_actions(host: &NativeVideoHost, app: &PlayerWindow) {
         app.global::<PlayerMenuActions>().invoke_toggle_fullscreen();
     });
     forward!(host, app, on_toggle_float_on_top, || {
-        app.global::<riina_ui::PlayerLayoutState>()
-            .set_always_float_on_top(
-                !app.global::<riina_ui::PlayerLayoutState>()
-                    .get_always_float_on_top(),
-            );
+        crate::player::window_level::request(&app, None);
     });
     forward!(host, app, on_toggle_window_aspect_lock, || {
         let layout = app.global::<riina_ui::PlayerLayoutState>();

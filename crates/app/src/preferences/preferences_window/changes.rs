@@ -18,6 +18,7 @@ use slint::ComponentHandle;
 
 pub(super) struct CommittedEdit<'a> {
     pub(super) replay_gain: Option<ReplayGainOptions>,
+    pub(super) always_float_on_top: Option<bool>,
     pub(super) subtitle_font: Option<&'a str>,
     pub(super) subtitle_border_style: Option<BorderStyle>,
     pub(super) subtitle_auto_load: Option<&'a AutoLoadPreferences>,
@@ -161,6 +162,8 @@ fn connect_with_credentials(
                 let current = model.snapshot();
                 committed_edit(CommittedEdit {
                     replay_gain: playback.committed_replay_gain(&playback_changes),
+                    always_float_on_top: (saved.always_float_on_top != current.always_float_on_top)
+                        .then_some(current.always_float_on_top),
                     subtitle_font: (saved.subtitle_font != applied_subtitles.font)
                         .then_some(applied_subtitles.font.as_str()),
                     subtitle_border_style: (saved.subtitle_text_style.border_style

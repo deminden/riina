@@ -281,6 +281,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         PlaylistInteraction.cancel-playlist-drag();
         root.cancel-timeline-tracking();
         if PlayerMusicModeState.music-mode {
+            PlayerLayoutState.initialize-music-window-level(PlayerPreferences.always-float-on-top);
             root.compact-frame-active = true;
             // IINA's compact audio surface is independent of main-window sidebars.
             if !PlayerDialogState.dialog-open { keys.focus(); }
@@ -386,14 +387,15 @@ export component PlayerWindow inherits PlayerMenuWindow {
     private property <bool> settings-at-leading: PlayerSidebarState.settings-at-leading;
     private property <float> leading-sidebar-width: PlayerSidebarState.leading-sidebar-width;
     private property <float> trailing-sidebar-width: PlayerSidebarState.trailing-sidebar-width;
-    private property <bool> always-float-on-top: PlayerLayoutState.always-float-on-top;
+    out property <bool> native-window-on-top: !root.fullscreen && !root.entering-fullscreen
+        && PlayerLayoutState.window-on-top;
     in-out property <float> video-window-width: 0;
     in-out property <float> video-window-height: 0;
     in-out property <int> video-window-rotation: 0;
     private property <bool> media-window-size-known: video-window-width > 0 && video-window-height > 0;
     changed media-window-size-known => { PlayerMenuActions.video-menu-changed(); }
     in-out property <int> window-size-adjusted-event: 0;
-    changed always-float-on-top => { root.window-level-changed(); PlayerMenuActions.video-menu-changed(); }
+    changed native-window-on-top => { root.window-level-changed(); PlayerMenuActions.video-menu-changed(); }
     private property <bool> edge-to-edge-video: PlayerLayoutState.edge-to-edge-video;
     private property <bool> docked-controls: PlayerLayoutState.docked-controls;
     private property <bool> unlock-window-aspect-ratio: PlayerLayoutState.unlock-window-aspect-ratio;
@@ -401,7 +403,6 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback layout-settings-changed();
     callback reshape-window-for-layout();
     callback window-level-changed();
-    callback window-level-toggle-requested(bool);
     callback profile-window-scale-requested(string);
     callback resize-window-for-media();
     public function main-window-restored() {
@@ -545,24 +546,17 @@ export component PlayerWindow inherits PlayerMenuWindow {
             media-title: root.media-title;
             hover-changed(hovered) => { PlayerControlsState.title-bar-hovered = hovered; }
             open-file => { PlayerMenuActions.open-file(); }
-            window-level-toggle-requested(value) => {
-                PlayerLayoutState.always-float-on-top = value;
-                root.window-level-toggle-requested(value);
-            }
             toggle-settings-pane(pane) => { PlayerMenuActions.toggle-settings-pane(pane); }
             toggle-playlist-pane(pane) => { PlayerMenuActions.toggle-playlist-pane(pane); }
             toggle-fullscreen => { PlayerMenuActions.toggle-fullscreen(); }
         }
         if (!controls-visible || !loaded) && !crop-editing && !fullscreen &&
-            (PlayerLayoutState.always-float-on-top || PlayerLayoutState.always-show-on-top-icon) : TopmostPin {
+            (PlayerLayoutState.window-on-top || PlayerLayoutState.always-show-on-top-icon) : TopmostPin {
             x: parent.width - 36px;
             y: 2px;
             dark-theme: PlayerAppearance.dark-theme;
-            pinned: PlayerLayoutState.always-float-on-top;
-            changed(value) => {
-                PlayerLayoutState.always-float-on-top = value;
-                root.window-level-toggle-requested(value);
-            }
+            pinned: PlayerLayoutState.window-on-top;
+            changed(value) => { PlayerLayoutState.set-window-on-top(value); }
         }
         for side in [0, 1] : sidebar-frame := PlayerSidebarFrame {
             // Each side owns its selected pane; catalog callbacks retain their original kind.

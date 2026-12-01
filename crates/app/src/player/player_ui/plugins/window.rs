@@ -32,7 +32,7 @@ pub(super) fn properties(
             ("sidebar".into(), json!(settings_tab(app))),
             (
                 "ontop".into(),
-                json!(app.global::<PlayerLayoutState>().get_always_float_on_top()),
+                json!(app.global::<PlayerLayoutState>().get_window_on_top()),
             ),
             (
                 "window-size-adjusted-event".into(),
@@ -94,10 +94,7 @@ pub(super) fn apply(
                     .invoke_toggle_picture_in_picture();
             }
         }
-        WindowAction::SetOnTop(active) => {
-            app.global::<PlayerLayoutState>()
-                .set_always_float_on_top(active);
-        }
+        WindowAction::SetOnTop(active) => crate::player::window_level::request(app, Some(active)),
         WindowAction::SetSidebar(name) => set_sidebar(app, name.as_deref()),
         WindowAction::SetMiniaturized(active) => plugin_window::set_minimized(owner, active),
     }

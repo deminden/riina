@@ -82,7 +82,7 @@ pub(super) fn refresh(window: &crate::PreferencesWindow, app: &PlayerWindow) {
     }
     window.set_volume_boost(player_preferences.get_volume_boost());
     window.set_appearance_index(appearance.get_appearance_mode());
-    window.set_always_float_on_top(layout.get_always_float_on_top());
+    window.set_always_float_on_top(player_preferences.get_always_float_on_top());
     window.set_always_show_on_top_icon(layout.get_always_show_on_top_icon());
     if let Ok(settings) = crate::window_resize_preferences::from_player(app) {
         crate::window_resize_preferences::install_preferences(window, settings);

@@ -367,9 +367,10 @@ export component PlayerMenuWindow inherits Window {
                 shortcut: root.menu-shortcut(27);
                 activated => { PlayerMenuActions.toggle-fullscreen(); } }
             MenuItem { title: @tr("Float on Top"); checkable: true;
-                checked: PlayerLayoutState.always-float-on-top; enabled: !root.menu-value-crop-editing;
+                checked: PlayerLayoutState.window-on-top;
+                enabled: !root.menu-value-crop-editing && !root.menu-value-fullscreen;
                 shortcut: root.menu-shortcut(28);
-                activated => { PlayerLayoutState.always-float-on-top = !PlayerLayoutState.always-float-on-top; } }
+                activated => { PlayerLayoutState.set-window-on-top(!PlayerLayoutState.window-on-top); } }
             MenuItem { title: @tr("Lock Window Aspect Ratio"); checkable: true;
                 checked: !PlayerLayoutState.unlock-window-aspect-ratio;
                 enabled: PlayerLayoutState.edge-to-edge-video && !root.menu-value-crop-editing;

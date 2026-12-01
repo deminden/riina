@@ -578,6 +578,10 @@ Implementation does not imply every state or platform is verified.
   runtime verification remains open.
 - **New Window:** the optional File menu shortcut opens an independent Welcome
   window. The command stays hidden with the default profile.
+- **Float on top:** Interface Settings can raise the main player during
+  playback and lower it when playback pauses. The title-bar pin and Video
+  menu set the current window's level for the session. Main and compact
+  playback keep their own pin states.
 - **Debug Info:** Help saves one report with playback snapshots from every
   open player in the application. The idle macOS Help menu can save a report
   before playback starts.

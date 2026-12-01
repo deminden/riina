@@ -16,7 +16,6 @@ export component PlayerTitleBar inherits Rectangle {
     in property <string> media-title;
     callback hover-changed(bool);
     callback open-file();
-    callback window-level-toggle-requested(bool);
     callback toggle-settings-pane(int);
     callback toggle-playlist-pane(int);
     callback toggle-fullscreen();
@@ -41,12 +40,10 @@ export component PlayerTitleBar inherits Rectangle {
             Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/add.svg"); hint: "Open file"; enabled: root.engine-ready; activated => { root.open-file(); } }
             Text { text: root.media-title; color: Theme.title-bar-text(PlayerAppearance.dark-theme); font-size: 12px;
                 horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-            if PlayerLayoutState.always-float-on-top || PlayerLayoutState.always-show-on-top-icon : TopmostPin {
+            if PlayerLayoutState.window-on-top || PlayerLayoutState.always-show-on-top-icon : TopmostPin {
                 dark-theme: PlayerAppearance.dark-theme;
-                pinned: PlayerLayoutState.always-float-on-top;
-                changed(value) => {
-                    root.window-level-toggle-requested(value);
-                }
+                pinned: PlayerLayoutState.window-on-top;
+                changed(value) => { PlayerLayoutState.set-window-on-top(value); }
             }
             Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/video.svg"); hint: "Video settings"; activated => { root.toggle-settings-pane(6); } }
             Tool { accent-color: PlayerAppearance.interactive-accent-color; dark-theme: PlayerAppearance.dark-theme; icon: @image-url("../../../assets/icons/audio.svg"); hint: "Audio tracks"; activated => { root.toggle-settings-pane(1); } }

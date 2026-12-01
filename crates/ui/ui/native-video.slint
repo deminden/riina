@@ -179,7 +179,7 @@ export component NativeVideoHost inherits Window {
     callback toggle-live-text();
     in property <bool> live-text-available: false;
     in property <bool> live-text-enabled: false;
-    in property <bool> always-float-on-top: false;
+    in property <bool> window-on-top: false;
     in property <bool> unlock-window-aspect-ratio: false;
     in property <bool> window-aspect-lock-available: true;
     callback toggle-picture-in-picture();
@@ -449,8 +449,8 @@ export component NativeVideoHost inherits Window {
                 checkable: true; checked: root.fullscreen-mode;
                 shortcut: root.menu-shortcut(27);
                 activated => { root.toggle-fullscreen(); } }
-            MenuItem { title: @tr("Float on Top"); checkable: true; checked: root.always-float-on-top;
-                shortcut: root.menu-shortcut(28);
+            MenuItem { title: @tr("Float on Top"); checkable: true; checked: root.window-on-top;
+                enabled: !root.fullscreen-mode; shortcut: root.menu-shortcut(28);
                 activated => { root.toggle-float-on-top(); } }
             MenuItem { title: @tr("Lock Window Aspect Ratio"); checkable: true;
                 checked: !root.unlock-window-aspect-ratio; enabled: root.window-aspect-lock-available;

@@ -67,6 +67,9 @@ pub(super) fn create(
             if let Some(options) = edit.replay_gain {
                 profile.publish_replay_gain(options);
             }
+            if let Some(enabled) = edit.always_float_on_top {
+                profile.publish_always_float_on_top(enabled);
+            }
             if let Some(font) = edit.subtitle_font {
                 profile.publish_subtitle_font(font);
             }

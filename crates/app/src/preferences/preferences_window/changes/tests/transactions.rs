@@ -348,7 +348,7 @@ checkbox_cases! {
         get_pip_toggle_by_minimizing, set_pip_toggle_by_minimizing, [PlayerPreferences] get_pip_toggle_by_minimizing,
         |p: &Preferences| p.picture_in_picture.toggle_by_minimizing;
     floating_window_policy_persists_and_projects =>
-        get_always_float_on_top, set_always_float_on_top, [riina_ui::PlayerLayoutState] get_always_float_on_top,
+        get_always_float_on_top, set_always_float_on_top, [PlayerPreferences] get_always_float_on_top,
         |p: &Preferences| p.always_float_on_top;
     screenshot_preview_persists_and_projects =>
         [riina_ui::GeneralSettingsState]

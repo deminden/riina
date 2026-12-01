@@ -10364,3 +10364,43 @@ The locked Windows and Linux application builds and the Windows workspace
 gate passed. All 95 native engine tests passed with the existing libmpv.
 Strict Clippy passed on Linux and Apple Silicon. Native macOS runtime
 verification remains open.
+
+### Float on top during playback (2026-12-01)
+
+IINA v1.5.0 keeps the saved playback preference separate from the main and
+compact player window levels. The main window follows confirmed playback
+changes when the preference is on. Riina uses separate pins for the two
+presentations and suppresses manual level changes in fullscreen.
+[IINA playback observer](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2388)
+
+On a private Windows desktop, the previous player floated while paused at
+startup with the preference enabled. The updated player started at the
+normal level and raised and lowered its native frame on confirmed play
+and pause. Pausing in fullscreen returned to a normal-level window on
+exit. With the preference off, the Video menu pin persisted through play
+and pause and left the saved preference off. Music Mode started at its own
+normal level and returned to the pinned main player. Both processes
+closed normally.
+
+With two confirmed playing windows, the first implementation updated both
+Video menu checkmarks while the second native frame stayed at normal level.
+Applying the window level directly to each Windows frame raised both with
+a single Settings edit. Disabling the preference lowered both. Both edits
+persisted, and closing Settings and the two players ended the process.
+
+The software-rendered Windows Settings comparison changed 353 pixels in
+the label alone. The Windows Interface baseline now includes the new label.
+
+On isolated X11, the decoded player started paused without an above-window
+request, requested above-window stacking on resume, removed the request
+on pause, and exited normally. X11 stacking is enforced by the window
+manager. The Wayland window level remains under compositor control.
+
+The locked Windows and Linux builds, Windows workspace gate and 95 native
+engine tests passed with the existing libmpv. Strict Clippy passed for Linux
+and Apple Silicon.
+
+A separate private Windows test confirmed that an engine-originated `ontop`
+change updates libmpv while the paused player frame stays at normal level.
+Synchronizing that property and testing native macOS window behavior remain
+open.

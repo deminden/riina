@@ -3,7 +3,7 @@
 use crate::{
     NativeVideoHost, PlayerWindow,
     platform::{
-        fullscreen_window,
+        fullscreen_window, window_level,
         window_sizing::{self, ResizeAnchor},
     },
 };
@@ -542,20 +542,9 @@ fn mark_window_size_adjusted(app: &PlayerWindow) {
 }
 
 fn apply_window_level(app: &PlayerWindow, target: &WindowTarget) {
-    let level = if app
-        .global::<riina_ui::PlayerLayoutState>()
-        .get_always_float_on_top()
-    {
-        winit::window::WindowLevel::AlwaysOnTop
-    } else {
-        winit::window::WindowLevel::Normal
-    };
+    let on_top = app.get_native_window_on_top();
     with_target_window(target, app, |window| {
-        window.with_winit_window(|native| {
-            if !fullscreen_window::owns_window_level(native) {
-                native.set_window_level(level);
-            }
-        });
+        window.with_winit_window(|native| window_level::set(native, on_top));
     });
 }
 

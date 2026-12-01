@@ -260,7 +260,7 @@ const ENTRIES: &[Entry] = &[
         page_index: 1,
         page: "Interface",
         section: "Window",
-        title: "Always float on top",
+        title: "Always float on top while playing",
         terms: "stay above other windows floating window level",
     },
     Entry {

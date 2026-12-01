@@ -1248,8 +1248,8 @@ msgstr "عدم تغيير الحجم"
 msgid "Use physical resolution on Retina displays"
 msgstr "استخدام الدقة الفعلية لشاشات Retina"
 
-msgid "Always float on top"
-msgstr "إبقاء النافذة فوق غيرها دائمًا"
+msgid "Always float on top while playing"
+msgstr "إبقاء النافذة فوق غيرها دائمًا أثناء التشغيل"
 
 msgid "Always show float on top status in the title bar"
 msgstr "إظهار حالة التثبيت في شريط العنوان دائمًا"

@@ -87,7 +87,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     host.set_screenshot_available(app.get_screenshot_available() && !crop.get_crop_editing());
     host.set_screenshot_folder_enabled(!crop.get_crop_editing());
     host.set_fullscreen_mode(app.get_fullscreen());
-    host.set_always_float_on_top(layout.get_always_float_on_top());
+    host.set_window_on_top(layout.get_window_on_top());
     host.set_menu_shortcuts(app.get_menu_shortcuts());
     host.set_unlock_window_aspect_ratio(layout.get_unlock_window_aspect_ratio());
     host.set_window_aspect_lock_available(

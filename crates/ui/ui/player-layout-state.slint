@@ -1,6 +1,12 @@
+import { PlayerMusicModeState } from "player-music-mode-state.slint";
+
 // User-controlled layout is shared by the player views and native menus.
 export global PlayerLayoutState {
-    in-out property <bool> always-float-on-top: false;
+    in-out property <bool> main-window-on-top: false;
+    in-out property <bool> music-window-on-top: false;
+    out property <bool> music-window-level-initialized: false;
+    out property <bool> window-on-top: PlayerMusicModeState.music-mode
+        ? root.music-window-on-top : root.main-window-on-top;
     in-out property <bool> always-show-on-top-icon: false;
     in-out property <bool> edge-to-edge-video: true;
     in-out property <bool> docked-controls: false;
@@ -8,4 +14,19 @@ export global PlayerLayoutState {
     in-out property <int> osc-position: 0;
     in-out property <float> control-bar-position-horizontal: 0.5;
     in-out property <float> control-bar-position-vertical: 0.1;
+
+    public function initialize-music-window-level(on-top: bool) {
+        if !root.music-window-level-initialized {
+            root.music-window-on-top = on-top;
+            root.music-window-level-initialized = true;
+        }
+    }
+
+    public function set-window-on-top(on-top: bool) {
+        if PlayerMusicModeState.music-mode {
+            root.music-window-on-top = on-top;
+        } else {
+            root.main-window-on-top = on-top;
+        }
+    }
 }

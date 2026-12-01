@@ -127,6 +127,11 @@ impl ProfilePlaybackBinding {
         );
     }
 
+    pub(crate) fn publish_always_float_on_top(&self, enabled: bool) {
+        self.profile
+            .publish_always_float_on_top(self.player.context.preferences_path(), enabled);
+    }
+
     pub(crate) fn publish_subtitle_font(&self, font: &str) {
         self.player.retry_font.stop();
         self.profile.publish_subtitle_font(
@@ -155,6 +160,18 @@ impl ProfilePlaybackBinding {
 }
 
 impl ProfilePlayback {
+    pub(super) fn publish_always_float_on_top(&self, path: &Path, enabled: bool) {
+        self.for_each_player(path, |player, app| {
+            player.context.preferences().adopt_committed(|saved| {
+                saved.always_float_on_top = enabled;
+            });
+            crate::player::window_level::apply_preference(app, enabled);
+            if let Some(form) = player.form.borrow().upgrade() {
+                form.set_always_float_on_top(enabled);
+            }
+        });
+    }
+
     pub(super) fn publish_hardware_decoder(
         &self,
         path: &Path,
@@ -482,6 +499,35 @@ mod tests {
     use crate::preferences::model::PreferenceModel;
     use std::sync::{Arc, Mutex};
 
+    type TestPlayer = (
+        PlayerWindow,
+        riina_mpv::RecordingEngine,
+        PreferenceModel,
+        ProfilePlaybackBinding,
+        PreferencesWindow,
+    );
+
+    fn attach(
+        profiles: &Rc<ProfilePlayback>,
+        path: &Path,
+    ) -> Result<TestPlayer, slint::PlatformError> {
+        let app = PlayerWindow::new()?;
+        let (commands, engine) = riina_mpv::CommandSender::recording(8);
+        let model = PreferenceModel::new(path.to_owned(), Preferences::default());
+        let context = PlayerContext::new(
+            &app,
+            commands,
+            Default::default(),
+            model.clone(),
+            None,
+            path.to_owned(),
+        );
+        let binding = profiles.connect(&app, &context);
+        let form = PreferencesWindow::new()?;
+        binding.attach(&form);
+        Ok((app, engine, model, binding, form))
+    }
+
     fn assert_subtitle_border_style(
         model: &PreferenceModel,
         form: &PreferencesWindow,
@@ -490,6 +536,38 @@ mod tests {
         assert_eq!(model.snapshot().subtitle_text_style.border_style, style);
         let subtitles = form.global::<crate::SubtitleSettingsState>();
         assert_eq!(subtitles.get_subtitle_border_style_index(), style.index());
+    }
+
+    #[test]
+    fn float_on_top_reaches_players_and_forms_using_the_same_profile()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let directory = riina_test_support::TempDir::new("profile-float-on-top")?;
+        let shared = directory.path().join("shared.json");
+        let other = directory.path().join("other.json");
+        let profiles = Rc::new(ProfilePlayback::default());
+        let (source_app, _, source_model, source, source_form) = attach(&profiles, &shared)?;
+        let (peer, _, peer_model, _peer_binding, peer_form) = attach(&profiles, &shared)?;
+        let (other_app, _, other_model, _other_binding, other_form) = attach(&profiles, &other)?;
+        for app in [&source_app, &peer, &other_app] {
+            app.set_loaded(true);
+            app.set_paused(false);
+        }
+        for enabled in [true, false] {
+            let mut selected = source_model.snapshot();
+            selected.always_float_on_top = enabled;
+            source_model.save(selected)?;
+            source.publish_always_float_on_top(enabled);
+            assert_eq!(source_app.get_native_window_on_top(), enabled);
+            assert_eq!(peer.get_native_window_on_top(), enabled);
+            assert_eq!(source_form.get_always_float_on_top(), enabled);
+            assert_eq!(peer_form.get_always_float_on_top(), enabled);
+            assert_eq!(peer_model.snapshot().always_float_on_top, enabled);
+            assert!(!other_app.get_native_window_on_top());
+            assert!(!other_model.snapshot().always_float_on_top);
+            assert!(!other_form.get_always_float_on_top());
+        }
+        Ok(())
     }
 
     #[test]
@@ -503,27 +581,11 @@ mod tests {
         let shared = directory.path().join("shared.json");
         let other = directory.path().join("other.json");
         let profiles = Rc::new(ProfilePlayback::default());
-        let attach = |path: &Path| -> Result<_, slint::PlatformError> {
-            let app = PlayerWindow::new()?;
-            let (commands, engine) = riina_mpv::CommandSender::recording(8);
-            let model = PreferenceModel::new(path.to_owned(), Preferences::default());
-            let context = PlayerContext::new(
-                &app,
-                commands,
-                Default::default(),
-                model.clone(),
-                None,
-                path.to_owned(),
-            );
-            let binding = profiles.connect(&app, &context);
-            let form = PreferencesWindow::new()?;
-            binding.attach(&form);
-            Ok((app, engine, model, binding, form))
-        };
-
-        let (source_app, source_engine, source_model, source, _source_form) = attach(&shared)?;
-        let (peer, peer_engine, peer_model, _peer_binding, peer_form) = attach(&shared)?;
-        let (other_app, other_engine, other_model, _other_binding, _other_form) = attach(&other)?;
+        let (source_app, source_engine, source_model, source, _source_form) =
+            attach(&profiles, &shared)?;
+        let (peer, peer_engine, peer_model, _peer_binding, peer_form) = attach(&profiles, &shared)?;
+        let (other_app, other_engine, other_model, _other_binding, _other_form) =
+            attach(&profiles, &other)?;
         let mut selected = source_model.snapshot();
         let previous = selected.audio.replay_gain_options();
         let options = ReplayGainOptions {

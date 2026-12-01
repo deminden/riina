@@ -282,7 +282,7 @@ def main():
     assert section_routes == expected_routes, (
         f"Interface links must land on reachable section positions: {section_routes!r}"
     )
-    assert 'label: "Always float on top"' in INTERFACE_SOURCE and "checked <=> root.always-float-on-top" in INTERFACE_SOURCE, (
+    assert 'label: "Always float on top while playing"' in INTERFACE_SOURCE and "checked <=> root.always-float-on-top" in INTERFACE_SOURCE, (
         "The captured Window section must expose the implemented always-on-top option"
     )
     for label in ["Initial window size", "Initial window position"]:
@@ -347,13 +347,13 @@ def main():
         and "checked <=> root.always-show-on-top-icon" in INTERFACE_SOURCE
     ), "The captured title-bar pin visibility preference must be represented"
     assert (
-        "PlayerLayoutState.always-float-on-top || PlayerLayoutState.always-show-on-top-icon : TopmostPin" in PLAYER_TITLE_SOURCE
-        and "pinned: PlayerLayoutState.always-float-on-top;" in PLAYER_TITLE_SOURCE
-        and "root.window-level-toggle-requested(value);" in PLAYER_TITLE_SOURCE
+        "PlayerLayoutState.window-on-top || PlayerLayoutState.always-show-on-top-icon : TopmostPin" in PLAYER_TITLE_SOURCE
+        and "pinned: PlayerLayoutState.window-on-top;" in PLAYER_TITLE_SOURCE
+        and "PlayerLayoutState.set-window-on-top(value);" in PLAYER_TITLE_SOURCE
         and "root.layout-settings-changed();" in PLAYER_SOURCE
         and 'assets/icons/pin-fill.svg' in PLAYER_CHROME_SOURCE
         and 'assets/icons/pin.svg' in PLAYER_CHROME_SOURCE
-    ), "The title-bar pin must reflect and toggle the persisted window level"
+    ), "The title-bar pin must reflect and toggle the active window level"
 
     # Keep each captured page symbol connected to an original, published asset.
     icon_root = (ROOT / "assets/icons").resolve()

@@ -1245,8 +1245,8 @@ msgstr "Не менять размер"
 msgid "Use physical resolution on Retina displays"
 msgstr "Использовать физическое разрешение экранов Retina"
 
-msgid "Always float on top"
-msgstr "Всегда поверх окон"
+msgid "Always float on top while playing"
+msgstr "Всегда поверх окон при воспроизведении"
 
 msgid "Always show float on top status in the title bar"
 msgstr "Показывать значок закрепления в заголовке"
