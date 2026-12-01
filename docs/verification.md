@@ -10256,3 +10256,28 @@ name was absent afterward and neither worker was listed at exit. Windows
 workspace checks, the locked Linux build and strict Linux Clippy passed.
 Physical Linux suspend and other desktop environments remain unverified
 in this batch.
+
+### Windows long media paths (2026-12-01)
+
+The Windows player and launcher declare `longPathAware` in their embedded
+application manifests. The Windows SDK manifest tool extracted and confirmed
+that setting in both built executables. The test machine already enabled
+long paths. Windows requires both the system setting and the application
+declaration for ordinary long paths.
+[Windows maximum path length](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)
+
+On a private Windows desktop, a 416-unit UTF-16 path containing spaces,
+accented and Japanese text, a hash and a percent sign initially opened
+only with the extended-path prefix. The updated player decoded the same
+media by its ordinary path, file URL and extended path. The native
+Welcome file picker also opened the ordinary long path. A long folder URL
+and a direct selection of its first file produced two naturally ordered
+playlist entries, and both played successfully.
+
+A 386-unit path on the local WSL share also decoded through its UNC path
+and a file URL with the share authority. Each test player closed normally.
+This exercised a local network-path provider. A remote SMB server and a
+Windows host with the long-path setting disabled remain unverified.
+
+The locked Windows build, workspace gate and all 95 native engine tests
+passed with the existing engine.

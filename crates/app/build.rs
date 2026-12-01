@@ -2,7 +2,7 @@ use std::{env, path::PathBuf};
 
 #[expect(
     clippy::expect_used,
-    reason = "Cargo must fail the build when Windows icon generation fails"
+    reason = "Cargo must fail the build when Windows resource generation fails"
 )]
 fn main() {
     embed_release_notes().expect("embed optional Riina release notes");
@@ -10,11 +10,18 @@ fn main() {
         let manifest_dir =
             PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("Cargo manifest path"));
         let icon = manifest_dir.join("../../assets/branding/windows/riina.ico");
+        let manifest = manifest_dir.join("windows.manifest");
         println!("cargo:rerun-if-changed={}", icon.display());
+        println!("cargo:rerun-if-changed={}", manifest.display());
         winresource::WindowsResource::new()
             .set_icon(icon.to_str().expect("ICO path must be valid UTF-8"))
+            .set_manifest_file(
+                manifest
+                    .to_str()
+                    .expect("Manifest path must be valid UTF-8"),
+            )
             .compile()
-            .expect("embed the Riina Windows application icon");
+            .expect("embed the Riina Windows application resources");
     }
 }
 

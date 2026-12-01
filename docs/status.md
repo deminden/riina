@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-11-30. Source version and Windows package **0.5.1**.
+Updated 2026-12-01. Source version and Windows package **0.5.1**.
 Reference **IINA v1.5.0** at `fbcff4df7183b335880396af0655f6bb89d46442`.
 
 Riina is a functioning media player. Full feature, behavior and visual parity
@@ -188,6 +188,7 @@ Implementation does not imply every state or platform is verified.
   for a saved playlist. With multiple startup inputs, missing file URLs
   and missing native paths are filtered before assigning presentation
   modes to the last player.
+  Windows executables opt into long-path support when Windows enables it.
   Folder opens and playlist additions discover linked media under its displayed
   filename. Automatic sibling discovery keeps distinct linked titles in order.
   New windows open through the current application. A closing window stops
