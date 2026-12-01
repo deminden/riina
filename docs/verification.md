@@ -12264,3 +12264,13 @@ The reviewed Windows software image moved the plugin message off the transport
 and onto the normal playback card with its attribution. All 27,486 changed
 pixels were inside the old and new card bounds. The refreshed image passed
 the full software comparison with the other baselines.
+
+A private Windows desktop invoked the same plugin menu action with playback
+notifications enabled and disabled. UI Automation exposed the message and
+attribution in order when enabled. The action still ran with notifications
+disabled, and the message stayed hidden. Both instances kept the clip paused
+at its original position and exited normally. A follow-up found that the
+expired enabled message remained in UI Automation with `IsOffscreen=false`.
+
+- Windows application SHA-256 `4a2d9e0ad7974ac84eeec2b8762119fd7f513b05b5569b4fe2736f8b74ba1053`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
