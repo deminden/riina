@@ -3,7 +3,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::window_aspect::PixelSize;
 
+mod engine_geometry;
 mod profile_scale;
+pub use engine_geometry::parse_engine_geometry;
 pub use profile_scale::ProfileWindowScale;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -272,80 +274,69 @@ pub fn initial_placement(
         geometry.size,
     )?;
     let (x, y) = if let Some(position) = geometry.position {
-        if position.horizontal_offset == 0
-            || position.vertical_offset == 0
-            || (position.horizontal_unit == GeometryUnit::ScreenPercent
-                && position.horizontal_offset > 100)
-            || (position.vertical_unit == GeometryUnit::ScreenPercent
-                && position.vertical_offset > 100)
-        {
-            return None;
-        }
-        let x_offset = geometry_offset(
-            position.horizontal_offset,
-            position.horizontal_unit,
-            screen.size.width,
-            display_scale,
-        );
-        let y_offset = geometry_offset(
-            position.vertical_offset,
-            position.vertical_unit,
-            screen.size.height,
-            display_scale,
-        );
-        let x = match (position.horizontal_anchor, position.horizontal_unit) {
-            (HorizontalAnchor::Left, GeometryUnit::Points) => x_offset,
-            (HorizontalAnchor::Right, GeometryUnit::Points) => screen
-                .size
-                .width
-                .saturating_sub(x_offset)
-                .saturating_sub(size.width),
-            (HorizontalAnchor::Left, GeometryUnit::ScreenPercent) => {
-                x_offset.saturating_sub(size.width / 2)
-            }
-            (HorizontalAnchor::Right, GeometryUnit::ScreenPercent) => screen
-                .size
-                .width
-                .saturating_sub(x_offset)
-                .saturating_sub(size.width / 2),
-        };
-        // IINA's geometry origin is bottom-left on macOS. Convert that intent
-        // to each platform's top-left screen coordinates at this boundary.
-        let y = match (position.vertical_anchor, position.vertical_unit) {
-            (VerticalAnchor::Top, GeometryUnit::Points) => y_offset,
-            (VerticalAnchor::Bottom, GeometryUnit::Points) => screen
-                .size
-                .height
-                .saturating_sub(y_offset)
-                .saturating_sub(size.height),
-            (VerticalAnchor::Bottom, GeometryUnit::ScreenPercent) => screen
-                .size
-                .height
-                .saturating_sub(y_offset)
-                .saturating_sub(size.height / 2),
-            (VerticalAnchor::Top, GeometryUnit::ScreenPercent) => {
-                y_offset.saturating_sub(size.height / 2)
-            }
-        };
-        (x, y)
+        initial_screen_position(size, display_scale, screen, position)?
     } else {
         (
-            screen.size.width.saturating_sub(size.width) / 2,
-            screen.size.height.saturating_sub(size.height) / 2,
+            coordinate(screen.x, screen.size.width.saturating_sub(size.width) / 2),
+            coordinate(screen.y, screen.size.height.saturating_sub(size.height) / 2),
         )
     };
+    Some(Placement { x, y, size })
+}
 
-    let x = x.min(screen.size.width.saturating_sub(size.width));
-    let y = y.min(screen.size.height.saturating_sub(size.height));
-    Some(Placement {
-        x: screen
-            .x
-            .saturating_add(i32::try_from(x).unwrap_or(i32::MAX)),
-        y: screen
-            .y
-            .saturating_add(i32::try_from(y).unwrap_or(i32::MAX)),
-        size,
-    })
+/// Anchor a measured frame within the selected screen's work area.
+pub fn initial_screen_position(
+    frame: PixelSize,
+    display_scale: f64,
+    screen: ScreenRect,
+    position: InitialPosition,
+) -> Option<(i32, i32)> {
+    // IINA's vertical offsets use a bottom-left origin. Translate that edge
+    // into the upper-left coordinate system used at the platform boundary.
+    let x = edge_offset(
+        position.horizontal_offset,
+        position.horizontal_unit,
+        position.horizontal_anchor == HorizontalAnchor::Right,
+        screen.size.width,
+        frame.width,
+        display_scale,
+    )?;
+    let y = edge_offset(
+        position.vertical_offset,
+        position.vertical_unit,
+        position.vertical_anchor == VerticalAnchor::Bottom,
+        screen.size.height,
+        frame.height,
+        display_scale,
+    )?;
+    Some((coordinate(screen.x, x), coordinate(screen.y, y)))
+}
+
+fn coordinate(origin: i32, offset: u32) -> i32 {
+    origin.saturating_add(i32::try_from(offset).unwrap_or(i32::MAX))
+}
+
+fn edge_offset(
+    value: u32,
+    unit: GeometryUnit,
+    far_edge: bool,
+    extent: u32,
+    frame: u32,
+    scale: f64,
+) -> Option<u32> {
+    if unit == GeometryUnit::ScreenPercent && value > 100 {
+        return None;
+    }
+    let offset = geometry_offset(value, unit, extent, scale);
+    let position = match (far_edge, unit) {
+        (false, GeometryUnit::Points) => offset,
+        (true, GeometryUnit::Points) => extent.saturating_sub(offset).saturating_sub(frame),
+        (false, GeometryUnit::ScreenPercent) => offset.saturating_sub(frame / 2),
+        (true, GeometryUnit::ScreenPercent) => {
+            extent.saturating_sub(offset).saturating_sub(frame / 2)
+        }
+    };
+    Some(position.min(extent.saturating_sub(frame)))
 }
 
 /// Resolve the initial client size even when the desktop has yet to assign an output.
@@ -369,7 +360,7 @@ pub fn initial_content_size(
 
     let mut width = f64::from(base_size.width);
     if let Some(initial) = initial {
-        if initial.value == 0
+        if (initial.unit == GeometryUnit::Points && initial.value == 0)
             || (initial.unit == GeometryUnit::ScreenPercent && initial.value > 100)
         {
             return None;
@@ -526,10 +517,12 @@ fn frame_limits(bounds: ScreenRect, margin: u32) -> PixelSize {
 }
 
 fn geometry_offset(value: u32, unit: GeometryUnit, screen_span: u32, scale: f64) -> u32 {
-    match unit {
-        GeometryUnit::Points => pixels(f64::from(value) * scale),
-        GeometryUnit::ScreenPercent => pixels(f64::from(screen_span) * f64::from(value) / 100.0),
-    }
+    let offset = match unit {
+        GeometryUnit::Points => f64::from(value) * scale,
+        GeometryUnit::ScreenPercent => f64::from(screen_span) * f64::from(value) / 100.0,
+    };
+    // Positions can touch the work-area edge; dimensions have a one-pixel minimum.
+    offset.round() as u32
 }
 
 /// Derive a centered physical window size while retaining the displayed pixel ratio.

@@ -625,6 +625,9 @@ Implementation does not imply every state or platform is verified.
   video's decoded size and takes precedence over opening in fullscreen.
   Explicit mpv options override the saved decoder and subtitle defaults for
   the launched player. A later launch uses the saved profile again.
+  The effective mpv `geometry` option also overrides the saved initial window
+  size and position. The player applies it during first media sizing. Wayland
+  uses the requested size while the compositor places the window.
 - **macOS launch routing:** the port accepts Finder document groups, uses an
   AppKit panel for mixed file and folder selection, and follows the launch
   setting when reopened from the Dock. The windowless menu provides Open File

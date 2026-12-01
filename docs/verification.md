@@ -10513,3 +10513,36 @@ All three players kept the same media and pause state and exited normally.
 The locked Windows and Linux builds, Windows workspace gate and all 97
 native tests passed with the existing libmpv. Strict application Clippy
 passed on Linux and Apple Silicon. Native macOS runtime remains open.
+
+### Initial window geometry from mpv (2026-12-01)
+
+IINA reads mpv's effective `geometry` value for initial placement and applies
+one size dimension to preserve the video aspect. Riina feeds the observed
+option into its existing initial-size and position policy. The signed vertical
+offsets follow IINA's bottom-left convention. Explicit coordinates use the
+measured outer frame so that caption and menu decorations stay inside the work
+area. On X11 both explicit placement and default centering wait for the
+matching resize. The window manager can constrain an early move against the
+old frame dimensions.
+[IINA initial placement](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2353-L2418)
+[IINA geometry grammar](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/Regex.swift#L17)
+[mpv window geometry](https://github.com/mpv-player/mpv/blob/36abaa32d00a7229ee206aae12dc0e97e7962dca/DOCS/man/options.rst#L3162-L3224)
+
+Five isolated Windows launches checked the saved 350-point width, an advanced
+390-point width and left/top anchor, a command-line 460-point width and
+right/top anchor, clearing the override back to the 320-point video size, and
+preserving the advanced value after mpv rejected an invalid command-line
+option. The command-line frame kept its measured anchor after delayed native
+placement and after a later engine geometry write. Each launch kept playback
+paused on the fixture and closed normally. The saved geometry fields retained
+their original values after shutdown.
+
+Openbox/X11 confirmed a 460 × 259 client with the requested right/top anchor.
+A 25% height produced a 356 × 200 client with a centered frame. Reset and
+profile-only launches centered 320 × 180 and 350 × 197 clients. Native
+Sway/Wayland confirmed the same sizes and retained compositor placement.
+Each Linux player closed normally.
+
+The locked Windows and Linux builds, Windows workspace gate, and all 98
+native tests passed with the existing libmpv. Strict application Clippy passed
+on Linux and Apple Silicon. Native macOS placement remains open.

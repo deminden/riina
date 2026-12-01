@@ -100,6 +100,10 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 .mpv
                 .iter()
                 .any(|(name, _)| matches!(name.as_str(), "force-window" | "wid"));
+        let clears_initial_geometry = options
+            .mpv
+            .iter()
+            .any(|(name, value)| name == "geometry" && value.is_empty());
         let error = match configure(&mut handle, headless, options) {
             Ok(ignored) => (!ignored.is_empty())
                 .then(|| format!("Some mpv options were ignored: {}", ignored.join("; "))),
@@ -118,6 +122,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
             playback: Playback {
                 volume: 100.0,
                 speed: 1.0,
+                initial_window_geometry: clears_initial_geometry.then(Default::default),
                 ..Default::default()
             },
             next_observer: 1,

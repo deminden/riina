@@ -1,5 +1,6 @@
 //! Apply the shared aspect policy to the winit window without coupling it to a host OS.
 
+mod initial_placement;
 mod window_scale;
 
 use crate::{
@@ -13,7 +14,7 @@ use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{
         InitialGeometry, ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeOption,
-        ScreenRect, initial_content_size, initial_placement, manual_size_target,
+        manual_size_target,
     },
 };
 use riina_ui::PlayerMenuActions;
@@ -40,12 +41,34 @@ struct PendingMediaGeometry {
     generation: Cell<Option<u64>>,
     resize: Cell<Option<MediaResize>>,
     scale: window_scale::Bridge,
+    engine_geometry: Cell<Option<InitialGeometry>>,
+    applied_initial_geometry: Cell<Option<InitialGeometry>>,
+    initial_position: Cell<Option<initial_placement::PendingPosition>>,
 }
 
 #[derive(Clone, Default)]
 pub(crate) struct MediaGeometry(Rc<PendingMediaGeometry>);
 
 impl MediaGeometry {
+    pub(crate) fn observe_initial_geometry(&self, geometry: Option<InitialGeometry>) {
+        self.0.engine_geometry.set(geometry);
+    }
+
+    #[cfg(target_os = "windows")]
+    pub(crate) fn has_initial_position(&self, app: &PlayerWindow) -> bool {
+        self.0
+            .applied_initial_geometry
+            .get()
+            .or(self.0.engine_geometry.get())
+            .map_or_else(
+                || {
+                    app.global::<riina_ui::PlayerPreferences>()
+                        .get_initial_window_position_enabled()
+                },
+                |geometry| geometry.position.is_some(),
+            )
+    }
+
     pub(crate) fn bind_scale(&self, commands: riina_mpv::CommandSender) {
         self.0.scale.bind(commands);
     }
@@ -73,6 +96,7 @@ impl MediaGeometry {
 
     pub(crate) fn cancel_resize(&self) {
         self.0.resize.set(None);
+        self.0.initial_position.set(None);
     }
 
     pub(crate) fn request_video_resize(&self, app: &PlayerWindow, resize: MediaResize) -> bool {
@@ -125,14 +149,7 @@ pub(crate) fn connect_with_target(
         .0
         .scale
         .install(target.clone(), previous_size.clone());
-    let initial_geometry_applied = Rc::new(Cell::new(false));
-    register_media_resize(
-        app,
-        target.clone(),
-        previous_size.clone(),
-        initial_geometry_applied,
-        source.clone(),
-    );
+    register_media_resize(app, target.clone(), previous_size.clone(), source.clone());
     register_window_level(app, &target);
     register_layout_resize(app, source.clone());
     register_fit_to_video(app, target.clone(), previous_size.clone());
@@ -161,11 +178,17 @@ impl WindowTarget {
     ) {
         self.resize_requests.record(window, previous, target);
         // Slint can apply a Wayland resize synchronously without a winit event.
-        if pixel_size(window.size()) == target
-            && let Some(media) = self.media.upgrade().map(MediaGeometry)
-        {
-            media.0.scale.confirm_resize(app, &media, target);
+        if pixel_size(window.size()) == target {
+            self.confirm_resize(app, target);
         }
+    }
+
+    fn confirm_resize(&self, app: &PlayerWindow, size: PixelSize) {
+        let Some(media) = self.media.upgrade().map(MediaGeometry) else {
+            return;
+        };
+        media.0.scale.confirm_resize(app, &media, size);
+        initial_placement::confirm_position(app, self, &media, size);
     }
 }
 
@@ -173,7 +196,6 @@ fn register_media_resize(
     app: &PlayerWindow,
     resize_target: WindowTarget,
     media_resize_state: Rc<Cell<PixelSize>>,
-    initial_state: Rc<Cell<bool>>,
     source: MediaGeometry,
 ) {
     let resize_generation = Rc::new(Cell::new(app.get_media_request_generation()));
@@ -183,7 +205,6 @@ fn register_media_resize(
         move || {
             let Some(app) = weak.upgrade() else { return };
             let resize_generation = resize_generation.clone();
-            let initial_state = initial_state.clone();
             let resize_target = resize_target.clone();
             let media_resize_state = media_resize_state.clone();
             let source = source.clone();
@@ -220,7 +241,7 @@ fn register_media_resize(
                     let generation = app.get_media_request_generation();
                     let manually_opened = resize == MediaResize::Open
                         && generation != resize_generation.replace(generation);
-                    let initial = !initial_state.get();
+                    let initial = source.0.applied_initial_geometry.get().is_none();
                     if (!initial || resize == MediaResize::Layout)
                         && !manually_opened
                         && aspect_unlocked(&app)
@@ -273,20 +294,27 @@ fn register_media_resize(
                     };
                     let size = if natural && (initial || option == ResizeOption::FitScreen) {
                         let geometry = if initial {
-                            settings.initial_geometry
+                            source
+                                .0
+                                .engine_geometry
+                                .get()
+                                .unwrap_or(settings.initial_geometry)
                         } else {
                             Default::default()
                         };
-                        let Some(size) = place_initial_media(
+                        let Some(size) = initial_placement::apply(
                             window,
                             resize_overlay(&resize_target, &app),
                             size,
                             minimum,
                             geometry,
+                            &source,
                         ) else {
                             return;
                         };
-                        initial_state.set(true);
+                        if initial {
+                            source.0.applied_initial_geometry.set(Some(geometry));
+                        }
                         size
                     } else {
                         resize_centered(
@@ -306,65 +334,6 @@ fn register_media_resize(
             });
         }
     });
-}
-
-fn place_initial_media(
-    window: &slint::Window,
-    overlay: Option<&slint::Window>,
-    base: PixelSize,
-    minimum: PixelSize,
-    geometry: InitialGeometry,
-) -> Option<PixelSize> {
-    let aspect = f64::from(base.width) / f64::from(base.height);
-    let scale = f64::from(window.scale_factor());
-    // The full work area controls position. The smaller content limit used
-    // for the video target would shift the center toward the top edge.
-    let placement = screen_bounds(window, None).and_then(|(origin, size)| {
-        initial_placement(
-            base,
-            aspect,
-            scale,
-            ScreenRect {
-                x: origin.x,
-                y: origin.y,
-                size,
-            },
-            minimum,
-            geometry,
-        )
-    });
-    let Some(placement) = placement else {
-        let size = initial_content_size(base, aspect, scale, None, minimum, geometry.size)?;
-        window.set_size(PhysicalSize::new(size.width, size.height));
-        window.request_redraw();
-        return Some(size);
-    };
-    let center = geometry.position.is_none();
-    let positioned = center
-        && window_sizing::resize_native_content(
-            window,
-            placement.size,
-            ResizeAnchor::ScreenCenter,
-            overlay,
-        )
-        .is_some_and(|result| result.is_ok());
-    if !positioned {
-        window.set_size(PhysicalSize::new(
-            placement.size.width,
-            placement.size.height,
-        ));
-        if window.with_winit_window(|native| native.outer_position().is_ok()) == Some(true) {
-            let position = PhysicalPosition::new(placement.x, placement.y);
-            let position = if center {
-                center_outer_frame(window, placement.size).unwrap_or(position)
-            } else {
-                position
-            };
-            window.set_position(position);
-        }
-    }
-    window.request_redraw();
-    Some(placement.size)
 }
 
 fn register_window_level(app: &PlayerWindow, target: &WindowTarget) {
@@ -614,8 +583,8 @@ fn resize_filter(
     target: WindowTarget,
     source: MediaGeometry,
 ) -> WindowEventFilter {
-    let native_sizing = window_sizing::install(app, target.host);
-    let resize_requests = target.resize_requests;
+    let native_sizing = window_sizing::install(app, target.host.clone());
+    let resize_requests = target.resize_requests.clone();
     let weak = app.as_weak();
     Box::new(move |window, event| {
         use winit::event::WindowEvent;
@@ -670,25 +639,25 @@ fn resize_filter(
             && changed
             && aspect_lock_enabled(&app)
             && let Some(maximum) = window_limits(&app, window)
-            && let Some(target) = policy::constrain_resize(
+            && let Some(corrected) = policy::constrain_resize(
                 previous_size.get(),
                 requested,
                 f64::from(app.get_video_display_aspect_ratio()),
                 maximum,
             )
-            && target != requested
+            && corrected != requested
         {
             // Keep the last accepted size so the corrective resize is not treated as a new drag.
-            previous_size.set(target);
-            resize_centered(window, requested, target, None);
-            if pixel_size(window.size()) == target {
-                source.0.scale.confirm_resize(&app, &source, target);
+            previous_size.set(corrected);
+            resize_centered(window, requested, corrected, None);
+            if pixel_size(window.size()) == corrected {
+                target.confirm_resize(&app, corrected);
             }
             return EventResult::PreventDefault;
         }
         previous_size.set(requested);
         if restored && !plugin_frame {
-            source.0.scale.confirm_resize(&app, &source, requested);
+            target.confirm_resize(&app, requested);
         }
         EventResult::Propagate
     })
@@ -770,22 +739,6 @@ fn pixel_size(size: PhysicalSize) -> PixelSize {
         width: size.width,
         height: size.height,
     }
-}
-
-fn center_outer_frame(window: &slint::Window, content_size: PixelSize) -> Option<PhysicalPosition> {
-    let target_frame = window_sizing::initial_frame_size(window, content_size)?;
-    let (screen_origin, screen_size) = screen_bounds(window, None)?;
-    let area = riina_core::window_resize::ScreenRect {
-        x: screen_origin.x,
-        y: screen_origin.y,
-        size: screen_size,
-    };
-    let margin = window
-        .with_winit_window(|native| (24.0 * native.scale_factor()).round().max(0.0) as u32)
-        .unwrap_or(0);
-    let placement =
-        riina_core::window_resize::centered_window_placement(target_frame, area, margin)?;
-    Some(PhysicalPosition::new(placement.x, placement.y))
 }
 
 pub(crate) fn resize_centered(

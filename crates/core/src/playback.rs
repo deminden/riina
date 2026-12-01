@@ -144,6 +144,8 @@ pub struct Playback {
     pub window_scale: Option<f64>,
     /// Latest desktop scale write covered by a native read.
     pub window_scale_write_settled: u64,
+    /// An effective mpv geometry option overrides the profile's initial placement.
+    pub initial_window_geometry: Option<crate::window_resize::InitialGeometry>,
     pub mpv_console_available: bool,
     pub mpv_console_open: bool,
     pub mpv_console_keys_active: bool,

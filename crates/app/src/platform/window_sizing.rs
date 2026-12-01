@@ -36,6 +36,7 @@ pub(crate) enum ResizeAnchor {
     WindowCenter,
     ScreenCenter,
     TopLeft,
+    InitialPosition(riina_core::window_resize::InitialPosition),
 }
 
 pub(crate) fn disable_plugin_window_animation(window: &slint::Window) {

@@ -179,7 +179,7 @@ impl NativePlayer {
                 }
                 // Slint stores one event hook per window. Return the aspect filter
                 // to our owner router so it cannot replace alignment/focus handling.
-                let media_geometry = crate::window_aspect::MediaGeometry::default();
+                let media_geometry = placement.media_geometry();
                 *startup_resize_filter.borrow_mut() = Some(
                     crate::window_aspect::connect_with_target(&app, Some(&host), &media_geometry),
                 );

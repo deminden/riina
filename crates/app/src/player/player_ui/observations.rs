@@ -44,6 +44,7 @@ pub(super) fn update_ui(
     } = observer;
     update_transition_cover(app, state, &resources);
     let previous_generation = media_geometry.observe(state.generation);
+    media_geometry.observe_initial_geometry(state.initial_window_geometry);
     update_filter_menu_rows(app, state, &resources);
     let title = platform::window_document::playback_title(app.window(), state);
     app.set_document_title(title.into());

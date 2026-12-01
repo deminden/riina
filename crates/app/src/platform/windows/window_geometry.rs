@@ -3,7 +3,7 @@
 use crate::platform::window_sizing::ResizeAnchor;
 use riina_core::{
     window_aspect::PixelSize,
-    window_resize::{ScreenRect, clamp_position_with_margin},
+    window_resize::{ScreenRect, clamp_position_with_margin, initial_screen_position},
 };
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -53,9 +53,16 @@ pub(crate) fn resize_content(
             i64::from(outer.left) + i64::from(outer.right),
             i64::from(outer.top) + i64::from(outer.bottom),
         ),
-        ResizeAnchor::TopLeft => (i64::from(outer.left), i64::from(outer.top)),
+        ResizeAnchor::TopLeft | ResizeAnchor::InitialPosition(_) => {
+            (i64::from(outer.left), i64::from(outer.top))
+        }
     };
-    let margin = (24.0 * window.scale_factor()).round().max(0.0) as u32;
+    let scale = window.scale_factor();
+    let margin = if matches!(anchor, ResizeAnchor::InitialPosition(_)) {
+        0
+    } else {
+        (24.0 * scale).round().max(0.0) as u32
+    };
     // AdjustWindowRectEx does not account for menus wrapping into more rows.
     // One native resize establishes the new row count; a second bounded pass
     // uses its measured frame. Both passes retain the original anchor.
@@ -64,6 +71,11 @@ pub(crate) fn resize_content(
         let frame = target_frame(size(outer), size(client), target, area, margin);
         let (x, y) = match anchor {
             ResizeAnchor::TopLeft => origin,
+            ResizeAnchor::InitialPosition(position) => {
+                let (x, y) = initial_screen_position(frame, scale, area, position)
+                    .ok_or("The initial window position is out of range")?;
+                (i64::from(x), i64::from(y))
+            }
             ResizeAnchor::WindowCenter | ResizeAnchor::ScreenCenter => (
                 (origin.0 - i64::from(frame.width)) / 2,
                 (origin.1 - i64::from(frame.height)) / 2,

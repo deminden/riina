@@ -1,6 +1,35 @@
 use super::*;
 
 #[test]
+#[ignore = "requires provisioned libmpv; reads the accepted initial window geometry"]
+fn engine_window_geometry_uses_the_effective_option_and_preserves_a_reset()
+-> Result<(), riina_mpv::EngineError> {
+    use riina_core::window_resize::{InitialGeometry, parse_engine_geometry};
+
+    let root = fixture_root();
+    let file = root
+        .join("tests/fixtures/moving-square.avi")
+        .to_string_lossy()
+        .into_owned();
+    for (option, geometry) in [
+        ("0x30%-0-12", parse_engine_geometry("0x30%-0-12")),
+        ("", Some(InitialGeometry::default())),
+    ] {
+        let harness = Harness::with_options(
+            &root,
+            vec![
+                ("geometry".into(), "400+10+10".into()),
+                ("geometry".into(), option.into()),
+            ],
+        )?;
+        harness.send(Command::Load(file.clone()))?;
+        let observed = harness.wait(|state| state.phase.has_loaded_file());
+        assert_eq!(observed.initial_window_geometry, geometry);
+    }
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; rounds and clamps real playback-speed scroll steps"]
 fn scroll_speed_steps_use_the_rate_after_earlier_native_writes()
 -> Result<(), Box<dyn std::error::Error>> {

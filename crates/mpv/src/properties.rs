@@ -209,6 +209,14 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
             state.window_scale = None;
         }
     ),
+    property!(c"options/geometry", Text, |state, value| {
+        if !value.is_empty() || state.initial_window_geometry.is_some() {
+            // An explicit empty setting restores ordinary sizing. IINA also
+            // falls back to ordinary sizing if it cannot interpret the value.
+            state.initial_window_geometry =
+                Some(riina_core::window_resize::parse_engine_geometry(&value).unwrap_or_default());
+        }
+    }),
     property!(
         c"idle-active",
         Flag,

@@ -92,14 +92,18 @@ struct CenterState {
     pending: Cell<bool>,
     media_loaded: Cell<bool>,
     generation: Cell<u64>,
+    geometry: crate::window_aspect::MediaGeometry,
 }
 
 impl StartupCenter {
+    pub(super) fn media_geometry(&self) -> crate::window_aspect::MediaGeometry {
+        self.0.geometry.clone()
+    }
+
     pub(super) fn refresh_position_policy(&self, app: &PlayerWindow) {
-        self.0.pending.set(
-            !app.global::<riina_ui::PlayerPreferences>()
-                .get_initial_window_position_enabled(),
-        );
+        self.0
+            .pending
+            .set(!self.0.geometry.has_initial_position(app));
     }
 
     pub(super) fn media_loaded(&self) -> bool {
@@ -141,11 +145,7 @@ impl StartupCenter {
                 return;
             }
             if let (Some(host), Some(app)) = (host.upgrade(), app.upgrade()) {
-                if app
-                    .global::<riina_ui::PlayerPreferences>()
-                    .get_initial_window_position_enabled()
-                    || app.get_fullscreen()
-                {
+                if state.geometry.has_initial_position(&app) || app.get_fullscreen() {
                     state.pending.set(false);
                     return;
                 }
