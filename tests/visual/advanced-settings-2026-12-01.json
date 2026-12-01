@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-01",
+  "code_revision": "74bbc5634180",
+  "reference": {
+    "version": "IINA v1.5.0",
+    "commit": "fbcff4df7183b335880396af0655f6bb89d46442",
+    "capture": "REF-17-preferences-advanced"
+  },
+  "windows": {
+    "desktop": "Isolated Windows desktop at 300% scale",
+    "application_sha256": "29936e492c401764f049af4392272b3d358ccc9adab2170be490023a5f6dfd7c",
+    "libmpv_sha256": "a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3",
+    "observations": [
+      "The config path, Choose button and activation switch shared one row.",
+      "Escape discarded the draft. Opening the picker saved a long draft, and canceling preserved it.",
+      "The next paused engine read osd-duration=690 from the selected directory's mpv.conf.",
+      "Both players closed normally."
+    ]
+  },
+  "software_visual": {
+    "frame": "tests/visual/headless/windows/settings-advanced.png",
+    "width": 750,
+    "height": 670,
+    "observations": [
+      "Advanced help appeared beside the master switch.",
+      "The config path, Choose button and activation switch shared one row.",
+      "Four Windows software visual tests passed against the reviewed baseline."
+    ]
+  },
+  "verification": "docs/verification.md#advanced-settings-configuration-directory-2026-12-01",
+  "remaining": [
+    "The complete scrolled page with options in both themes.",
+    "Matched macOS typography, materials and native behavior."
+  ]
+}

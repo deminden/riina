@@ -11799,3 +11799,30 @@ Mouse when search reveals the lower seek controls. The Windows interaction
 batch passed all 112 tests, including both sidebar actions and scrolling
 at 600 × 480 and 750 × 670. All four Windows software visual tests passed
 with the updated Control frames. [Control evidence record](../tests/visual/control-settings-2026-12-01.json)
+
+### Advanced Settings configuration directory (2026-12-01)
+
+The Windows locked workspace build passed at `74bbc5634180`. On an isolated
+Windows desktop at 300% scale, the path field, Choose button and switch stayed
+on the same row. Escape restored the saved path. Opening Choose saved the long
+draft first, and canceling the picker preserved it. The path could be saved while
+the switch was off. Enabling it left the active paused engine unchanged. The next
+player read `osd-duration=690` from the selected directory's `mpv.conf` and
+remained paused. Both players closed normally.
+
+- Windows application SHA-256 `29936e492c401764f049af4392272b3d358ccc9adab2170be490023a5f6dfd7c`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+In an isolated Linux X11 session, Settings found the config row through
+search. The folder portal returned a path containing spaces, which was
+saved with the activation switch still off and playback paused. This build
+preceded the Windows-verified explicit commit before opening Choose.
+
+- Linux application SHA-256 `87480899fe77bec9280f32e3ef86590e2419f2f4fa489818ec78cd877146957e`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6fd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The 750 × 670 Windows software frame was compared with REF-17 for placement
+of the config row and Advanced help. All four Windows software visual tests
+passed against the reviewed frame. Wider theme coverage, the complete
+scrolled page and matched macOS rendering remain open.
+[Advanced Settings frame](../tests/visual/headless/windows/settings-advanced.png)
