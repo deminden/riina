@@ -232,6 +232,23 @@ export component PreferencesWindow inherits Window {
     in-out property <string> search-query: "";
     in property <[PreferencesSearchResult]> search-results: [];
     in-out property <int> selected-search-index: -1;
+    out property <bool> search-results-open: search-popup.visible;
+
+    function open-search-results() {
+        root.search-query-changed(root.search-query);
+        search-popup.visible = !root.search-query.is-empty;
+    }
+    changed search-query => { root.open-search-results(); }
+
+    public function dismiss-search-results() {
+        search-popup.visible = false;
+        root.selected-search-index = -1;
+    }
+    public function settings-pointer-pressed(x: length, y: length) {
+        if root.search-results-open && !navigation.search-contains(x, y) && !search-popup.contains(x, y) {
+            root.dismiss-search-results();
+        }
+    }
 
     public function highlight-settings-search-row(target: string) {
         SettingsSearchHighlight.page = root.selected-pane;
@@ -370,6 +387,7 @@ export component PreferencesWindow inherits Window {
         utility-dialog.dismiss();
         UtilitySettingsState.utilities-default-app-sheet-open = false;
         root.plugin-github-sheet-open = false;
+        root.dismiss-search-results();
         root.search-query = "";
         SettingsSearchHighlight.target = "";
     }
@@ -403,6 +421,7 @@ export component PreferencesWindow inherits Window {
     callback plugin-settings-pane-left();
 
     changed selected-pane => {
+        root.dismiss-search-results();
         if SettingsSearchHighlight.page != root.selected-pane { SettingsSearchHighlight.target = ""; }
         if root.selected-pane != 1 { interface-header.dismiss(); }
         root.refresh-utility-sizes-if-selected();
@@ -418,10 +437,11 @@ export component PreferencesWindow inherits Window {
             && AdvancedSettingsState.paste-option-key(AdvancedSettingsState.focused-option-key);
     }
     in-out property <bool> custom-directory: false;
-    PreferencesNavigation {
+    navigation := PreferencesNavigation {
         x: 0; y: 0; width: 200px; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         search-query <=> root.search-query;
+        search-results-open: root.search-results-open;
         search-result-count: root.search-results.length;
         selected-search-index <=> root.selected-search-index;
         selected-pane <=> root.selected-pane;
@@ -441,7 +461,8 @@ export component PreferencesWindow inherits Window {
         interface-thumbnail-target: root.interface-thumbnail-target;
         interface-pip-target: root.interface-pip-target;
         interface-accessibility-target: root.interface-accessibility-target;
-        search-query-changed(query) => { root.search-query-changed(query); }
+        reopen-search-results => { root.open-search-results(); }
+        dismiss-search-results => { root.dismiss-search-results(); }
         search-selection-moved(direction) => { root.search-selection-moved(direction); }
         search-selection-activated => { root.search-selection-activated(); }
         reveal-audio-section(section) => { root.reveal-audio-section(section); }
@@ -711,8 +732,9 @@ export component PreferencesWindow inherits Window {
         utilities-browser-extension(browser) => { root.utilities-browser-extension(browser); }
     }
 
-    if !root.search-query.is-empty : PreferenceSearchPopup {
+    search-popup := PreferenceSearchPopup {
         x: 8px; y: 48px;
+        visible: false;
         results: root.search-results;
         selected-index: root.selected-search-index;
         activated(target) => { root.search-result-activated(target); }

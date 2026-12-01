@@ -3,7 +3,13 @@ use super::auxiliary_frame::{self, Frame, Restore};
 use crate::{PlayerWindow, PreferencesWindow, WelcomeWindow};
 use slint::{
     ComponentHandle, Timer, TimerMode,
-    winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
+    winit_030::{
+        EventResult, WinitWindowAccessor,
+        winit::{
+            dpi::PhysicalPosition,
+            event::{ElementState, TouchPhase, WindowEvent},
+        },
+    },
 };
 use std::{
     cell::{Cell, RefCell},
@@ -48,14 +54,50 @@ pub(crate) fn show_settings(
             owner,
             Restore::Bounds,
             move |window| {
+                let settings = window.as_weak();
+                let cursor = Cell::new(None);
                 window.window().on_winit_window_event(move |window, event| {
                     placement.handle_event(window, event, Restore::Bounds);
+                    if let Some(settings) = settings.upgrade() {
+                        observe_settings_search(&settings, &cursor, event);
+                    }
                     EventResult::Propagate
                 });
             },
         );
     }
     Ok(())
+}
+
+fn observe_settings_search(
+    settings: &PreferencesWindow,
+    cursor: &Cell<Option<PhysicalPosition<f64>>>,
+    event: &WindowEvent,
+) {
+    let press = match event {
+        WindowEvent::CursorMoved { position, .. } => {
+            cursor.set(Some(*position));
+            None
+        }
+        WindowEvent::CursorLeft { .. } => {
+            cursor.set(None);
+            None
+        }
+        WindowEvent::Focused(false) => {
+            settings.invoke_dismiss_search_results();
+            None
+        }
+        WindowEvent::MouseInput {
+            state: ElementState::Pressed,
+            ..
+        } => cursor.get(),
+        WindowEvent::Touch(touch) if touch.phase == TouchPhase::Started => Some(touch.location),
+        _ => None,
+    };
+    if let Some(position) = press {
+        let logical = position.to_logical::<f32>(f64::from(settings.window().scale_factor()));
+        settings.invoke_settings_pointer_pressed(logical.x, logical.y);
+    }
 }
 
 thread_local! {

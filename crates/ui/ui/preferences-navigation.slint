@@ -67,6 +67,7 @@ export component PreferenceSubNavItem inherits Rectangle {
 export component PreferencesNavigation inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
     in-out property <string> search-query;
+    in property <bool> search-results-open;
     in property <int> search-result-count;
     in-out property <int> selected-search-index;
     in-out property <int> selected-pane;
@@ -86,7 +87,8 @@ export component PreferencesNavigation inherits Rectangle {
     in property <length> interface-thumbnail-target;
     in property <length> interface-pip-target;
     in property <length> interface-accessibility-target;
-    callback search-query-changed(string);
+    callback reopen-search-results();
+    callback dismiss-search-results();
     callback search-selection-moved(int);
     callback search-selection-activated();
     callback reveal-audio-section(int);
@@ -104,13 +106,14 @@ export component PreferencesNavigation inherits Rectangle {
     }
 
     background: Theme.settings-nav-surface(root.mica-backdrop-enabled);
-    PreferenceSearchField { x: 8px; y: 10px; query <=> root.search-query;
+    public pure function search-contains(x: length, y: length) -> bool { return search.contains(x, y); }
+
+    search := PreferenceSearchField { x: 8px; y: 10px; query <=> root.search-query;
         result-count: root.search-result-count;
         selected-index: root.selected-search-index;
-        query-changed(query) => {
-            root.selected-search-index = -1;
-            root.search-query-changed(query);
-        }
+        results-open: root.search-results-open;
+        reopen-results => { root.reopen-search-results(); }
+        dismiss-results => { root.dismiss-search-results(); }
         move-selection(direction) => { root.search-selection-moved(direction); }
         activate-selection => { root.search-selection-activated(); }
     }

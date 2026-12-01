@@ -11134,3 +11134,41 @@ Native macOS interaction and matched IINA search visuals remain open.
 
 - Linux application SHA-256 `2c703d3a6b494ebb7b69d405f5faa089b91855c0a496f3626dc01707962a7888`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Dismissing Settings search results (2026-12-01)
+
+The pinned default Settings window uses a transient result popover. Riina
+now dismisses its results after a press outside the field and the list,
+when focus leaves the search, or when the Settings window loses activation.
+The same outside press continues through normal Settings input handling.
+The field keeps its query. Down Arrow runs it again and selects the first
+result. Escape clears the text and closing Settings resets the search.
+
+The 25 focused Settings search tests passed. The new regression checks
+presses in the search field and results, a press outside, keyboard reopening,
+Tab, result activation and window cleanup.
+
+The Windows source gate, strict workspace Clippy, locked workspace build,
+standalone software-rendered baselines and 100 pinned libmpv tests passed.
+On a private Windows desktop, a click in a blank area dismissed search.
+Down Arrow reopened the results, pointer activation
+revealed the proxy input, and Escape cleared the query. A click on Audio
+selected the page and dismissed the list in the same click. The test player
+exited normally.
+
+- Windows application SHA-256 `2329be85988de9d0078cd3ddd9e8d1052a4f74681bfac26316d15ae53b23403b`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+Apple Silicon cross-target Clippy and the locked Linux x64 build passed.
+On isolated X11 and native Wayland desktops, a blank-area press dismissed
+the popover and retained the HTTP proxy query. Down Arrow reopened the
+results and activating the result exposed the HTTP proxy input. The X11
+run also verified dismissal when the player regained window focus. Both
+sessions used a paused local fixture and exited normally.
+
+- Linux application SHA-256 `f970409f71ae0410b4d428006470c92ca37a4781ec2ab61bd22e6d9024228d29`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The pinned single-click preview with the list left open and double-click
+confirmation remain follow-up work. Riina currently reveals the selected
+row and closes the list on activation.

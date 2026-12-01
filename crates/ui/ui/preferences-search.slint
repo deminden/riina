@@ -14,11 +14,20 @@ export struct PreferencesSearchResult {
     icon: image,
 }
 
-export component PreferenceSearchField inherits Rectangle {
+component SearchHitRegion inherits Rectangle {
+    public pure function contains(x: length, y: length) -> bool {
+        return x >= root.absolute-position.x && x < root.absolute-position.x + root.width
+            && y >= root.absolute-position.y && y < root.absolute-position.y + root.height;
+    }
+}
+
+export component PreferenceSearchField inherits SearchHitRegion {
     in-out property <string> query: "";
     in property <int> result-count: 0;
     in property <int> selected-index: -1;
-    callback query-changed(string);
+    in property <bool> results-open;
+    callback reopen-results();
+    callback dismiss-results();
     callback move-selection(int);
     callback activate-selection();
     width: 184px;
@@ -40,28 +49,26 @@ export component PreferenceSearchField inherits Rectangle {
         text <=> root.query; single-line: true;
         accessible-label: @tr("Search Settings");
         accessible-action-set-value(value) => { self.text = value; }
+        changed has-focus => { if !self.has-focus { root.dismiss-results(); } }
         key-pressed(event) => {
             if event.text == Key.Escape && !root.query.is-empty {
                 root.query = "";
                 return accept;
             }
             if event.text == Key.Tab || event.text == Key.Backtab {
-                root.query = "";
+                root.dismiss-results();
                 return reject;
             }
-            if event.text == Key.DownArrow && root.result-count > 0 {
-                root.move-selection(1); return accept;
+            if (event.text == Key.DownArrow || event.text == Key.UpArrow) && root.result-count > 0 {
+                if !root.results-open { root.reopen-results(); }
+                root.move-selection(event.text == Key.DownArrow ? 1 : -1);
+                return accept;
             }
-            if event.text == Key.UpArrow && root.result-count > 0 {
-                root.move-selection(-1); return accept;
-            }
-            if event.text == Key.Return && root.selected-index >= 0 {
+            if event.text == Key.Return && root.results-open && root.selected-index >= 0 {
                 root.activate-selection(); return accept;
             }
             return reject;
         }
-        changed text => { root.query-changed(self.text); }
-        accepted => { root.query-changed(self.text); }
         font-size: 13px; color: Theme.settings-search-field-text; vertical-alignment: center;
     }
 }
@@ -126,7 +133,7 @@ export component PreferenceSearchResultCell inherits Rectangle {
     }
 }
 
-export component PreferenceSearchPopup inherits Rectangle {
+export component PreferenceSearchPopup inherits SearchHitRegion {
     in property <[PreferencesSearchResult]> results;
     in property <int> selected-index;
     callback activated(int);

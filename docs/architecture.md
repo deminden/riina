@@ -1270,7 +1270,10 @@ prompt closes when its realm or player retires.
 
 Settings search indexes localized control titles and aliases separately from
 navigation. The results list keeps the selected item in view while the search
-field owns keyboard input. Every Settings page uses a shared scroll view to
+field owns keyboard input. The Settings window observes outside presses in
+logical coordinates and lets them reach the normal input handler. The result
+popup can close while the field retains its query. Arrow navigation reruns that
+query when reopening the list. Every Settings page uses a shared scroll view to
 reveal the selected control's measured bounds after its disclosures lay out.
 The outline follows that control and observes the motion preference. Interface
 uses distinct targets for the controller and OSD auto-hide settings.

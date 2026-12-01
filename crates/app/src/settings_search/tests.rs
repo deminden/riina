@@ -56,6 +56,60 @@ fn keyboard_scrolls_the_result_list_and_escape_dismisses_it()
 }
 
 #[test]
+fn search_dismissal_keeps_the_query_and_reopens_from_the_field()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    connect(&window);
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    let focus_search = || {
+        let input = ElementHandle::find_by_accessible_label(&window, "Search Settings")
+            .next()
+            .ok_or("Missing search field")?;
+        input.mock_single_click(PointerEventButton::Left);
+        Ok::<(), Box<dyn std::error::Error>>(())
+    };
+    focus_search()?;
+    window.set_search_query("http proxy".into());
+    update_timers_and_animations();
+    assert!(window.get_search_results_open());
+
+    window.invoke_settings_pointer_pressed(50.0, 25.0);
+    window.invoke_settings_pointer_pressed(70.0, 90.0);
+    assert!(window.get_search_results_open());
+
+    window.invoke_settings_pointer_pressed(370.0, 90.0);
+    assert!(!window.get_search_results_open());
+    assert_eq!(window.get_search_query(), "http proxy");
+    assert_eq!(window.get_selected_search_index(), -1);
+    press(&window, Key::Return.into());
+    assert!(!window.get_search_results_open());
+    assert_eq!(window.get_selected_pane(), 0);
+
+    press(&window, Key::DownArrow.into());
+    assert!(window.get_search_results_open());
+    assert_eq!(window.get_selected_search_index(), 1);
+    press(&window, Key::Tab.into());
+    assert!(!window.get_search_results_open());
+    assert_eq!(window.get_search_query(), "http proxy");
+
+    focus_search()?;
+    press(&window, Key::DownArrow.into());
+    press(&window, Key::Return.into());
+    assert_eq!(window.get_selected_pane(), 5);
+    assert!(!window.get_search_results_open());
+    assert_eq!(window.get_search_query(), "http proxy");
+
+    window.invoke_dismiss_settings_overlays();
+    update_timers_and_animations();
+    assert!(window.get_search_query().is_empty());
+    assert!(!window.get_search_results_open());
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
 fn search_reveals_a_live_control_and_restarts_its_outline() -> Result<(), Box<dyn std::error::Error>>
 {
     i_slint_backend_testing::init_no_event_loop();

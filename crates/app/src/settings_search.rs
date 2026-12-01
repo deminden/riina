@@ -452,9 +452,7 @@ fn activate_result(window: &PreferencesWindow, page: i32, section: &str, title: 
     }
     reveal_additional_settings(window, page, section, title);
     window.set_selected_pane(page);
-    window.set_search_query("".into());
-    window.set_selected_search_index(-1);
-    window.set_search_results(ModelRc::new(VecModel::from(Vec::new())));
+    window.invoke_dismiss_search_results();
 }
 
 #[cfg(test)]

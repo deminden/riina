@@ -741,7 +741,6 @@ fn settings_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Erro
                     ..Default::default()
                 },
             ])));
-            window.set_selected_search_index(1);
         }),
         ("settings-key-mapping-dialog", 7, |window| {
             window

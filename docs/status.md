@@ -461,7 +461,9 @@ Implementation does not imply every state or platform is verified.
   Windows adapter for native D3D11 video after restart. The setting is off by
   default. An explicit D3D11 adapter or software renderer choice takes priority.
 - **Settings search:** the results list scrolls to the keyboard selection.
-  Escape dismisses it. Selecting a result on any of the eleven pages opens
+  Clicking away, leaving the field or selecting a result dismisses the list and
+  keeps the query. Down Arrow from the search field reopens the results. Escape
+  clears the field. Selecting a result on any of the eleven pages opens
   any required disclosure, scrolls the target into view and briefly outlines
   its control or group. Subtitle credential results follow the selected
   provider. Revealing an action button leaves the action available for a
