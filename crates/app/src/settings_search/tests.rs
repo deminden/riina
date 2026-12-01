@@ -1,0 +1,632 @@
+use super::*;
+use i_slint_backend_testing::{AccessibleRole, ElementHandle, testing_backend::mock_elapsed_time};
+use slint::{
+    LogicalSize, SharedString,
+    platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+};
+
+fn press(window: &PreferencesWindow, text: SharedString) {
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text });
+    update_timers_and_animations();
+}
+
+#[test]
+fn keyboard_scrolls_the_result_list_and_escape_dismisses_it()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    connect(&window);
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    ElementHandle::find_by_accessible_label(&window, "Search Settings")
+        .next()
+        .ok_or("Missing search field")?
+        .mock_single_click(PointerEventButton::Left);
+    press(&window, "a".into());
+    let results = window.get_search_results();
+    let last = results.row_count() - 1;
+    assert!(last > 20, "The search should require a scroll in the popup");
+    for _ in 0..=last {
+        press(&window, Key::DownArrow.into());
+    }
+    assert_eq!(window.get_selected_search_index(), i32::try_from(last)?);
+    let row = results.row_data(last).ok_or("Missing last result")?;
+    let label = format!("{} {} {}", row.page_name, row.section_name, row.title);
+    let last_row = ElementHandle::find_by_accessible_label(&window, &label)
+        .find(|row| row.accessible_role() == Some(AccessibleRole::Button))
+        .ok_or("Missing rendered last result")?;
+    assert!((48.0..=448.0).contains(&last_row.absolute_position().y));
+    assert!(last_row.absolute_position().y + last_row.size().height <= 448.5);
+
+    for _ in 0..=last {
+        press(&window, Key::UpArrow.into());
+    }
+    assert_eq!(window.get_selected_search_index(), 1);
+    press(&window, Key::Escape.into());
+    assert!(window.get_search_query().is_empty());
+    assert_eq!(window.get_search_results().row_count(), 0);
+    assert_eq!(window.get_selected_pane(), 0);
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn search_reveals_a_live_control_and_restarts_its_outline() -> Result<(), Box<dyn std::error::Error>>
+{
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    connect(&window);
+    let activate = |query: &str, page: i32| -> Result<(), Box<dyn std::error::Error>> {
+        window.invoke_search_query_changed(query.into());
+        let row = window
+            .get_search_results()
+            .iter()
+            .find(|row| !row.is_header && row.page_index == page)
+            .ok_or("Missing search result")?;
+        window.invoke_search_result_activated(row.target);
+        update_timers_and_animations();
+        Ok(())
+    };
+    let ring = || {
+        ElementHandle::find_by_element_id(&window, "SettingsSearchOutline::ring")
+            .next()
+            .ok_or("Missing Settings search outline")
+    };
+
+    window.set_selected_pane(3);
+    activate("Show album artwork in Music Mode", 0)?;
+    assert!(
+        window
+            .global::<GeneralSettingsState>()
+            .get_when_media_opened_expanded()
+    );
+    mock_elapsed_time(4);
+    let toggle =
+        ElementHandle::find_by_accessible_label(&window, "Show album artwork in Music Mode")
+            .find(|row| row.accessible_role() == Some(AccessibleRole::Switch))
+            .ok_or("Missing artwork toggle")?;
+    assert!((ring()?.absolute_position().y - toggle.absolute_position().y + 2.0).abs() < 0.1);
+    assert!(ring()?.computed_opacity() > 0.99);
+
+    mock_elapsed_time(600);
+    activate("Show album artwork in Music Mode", 0)?;
+    mock_elapsed_time(230);
+    assert!(ring()?.computed_opacity() > 0.99);
+    mock_elapsed_time(600);
+    mock_elapsed_time(220);
+    assert!(ring()?.computed_opacity() < 0.01);
+
+    activate("yt-dlp raw options", 5)?;
+    let outline = ring()?;
+    window.set_network_scroll_position(0.0);
+    assert!(outline.absolute_position().y > 480.0);
+    mock_elapsed_time(4);
+    assert!(window.get_network_scroll_position() < 0.0);
+    assert!(outline.absolute_position().y > 0.0);
+    assert!(outline.absolute_position().y + outline.size().height < 480.0);
+    let raw_options = ElementHandle::find_by_accessible_label(&window, "Raw options")
+        .find(|row| row.accessible_role() == Some(AccessibleRole::TextInput))
+        .ok_or("Missing raw options input")?;
+    assert!(outline.absolute_position().y < raw_options.absolute_position().y);
+    assert!(
+        outline.absolute_position().y + outline.size().height > raw_options.absolute_position().y
+    );
+    window.hide()?;
+    Ok(())
+}
+
+fn results_for_query(query: &str) -> Vec<PreferencesSearchResult> {
+    localized_results_for_query(query, &build_index(&SearchLabels::new()), true, true, true)
+}
+
+fn item_results(query: &str) -> Vec<PreferencesSearchResult> {
+    results_for_query(query)
+        .into_iter()
+        .filter(|result| !result.is_header)
+        .collect()
+}
+
+#[test]
+fn search_matches_case_insensitive_substrings_in_multiple_words() {
+    let results = item_results("BOOST　200;");
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].page_name, "Audio");
+    assert_eq!(results[0].title, "Allow volume boost (up to 200%)");
+}
+
+#[test]
+fn audio_preferences_search_into_their_matching_sections() {
+    for (query, expected_section, title) in [
+        ("threads driver", "Hardware", "Audio driver"),
+        ("ReplayGain preamp", "Volume", "ReplayGain preamp (dB)"),
+        ("gapless languages", "Other", "Preferred audio languages"),
+    ] {
+        let result = item_results(query);
+        assert_eq!(result.len(), 1, "query: {query}");
+        assert_eq!(result[0].page_name, "Audio");
+        assert_eq!(result[0].section_name, expected_section);
+        assert_eq!(result[0].title, title);
+    }
+}
+
+#[test]
+fn video_preferences_search_into_decoding_and_color_sections() {
+    for (query, section) in [
+        ("hardware decoder", "Decoding"),
+        ("video threads", "Decoding"),
+        ("OCR frame", "Live Text"),
+        ("hdr bt2390", "Color and HDR"),
+    ] {
+        let result = item_results(query);
+        assert_eq!(result.len(), 1, "query: {query}");
+        assert_eq!(result[0].page_name, "Video");
+        assert_eq!(result[0].section_name, section);
+    }
+}
+
+#[test]
+fn launch_action_is_searchable_in_general_behavior() {
+    let results = item_results("open panel at launch");
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].page_name, "General");
+    assert_eq!(results[0].section_name, "Behavior");
+    assert_eq!(results[0].title, "At launch");
+}
+
+#[test]
+fn general_search_exposes_portable_playback_policies() {
+    let index = build_index(&SearchLabels::new());
+    let rows = localized_results_for_query("legacy full screen", &index, true, false, false);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1].title, "Use legacy full screen");
+    assert_eq!(rows[1].section_name, "Behavior");
+    assert!(
+        localized_results_for_query("legacy full screen", &index, false, false, false).is_empty()
+    );
+    let rows = localized_results_for_query("machine goes to sleep", &index, false, false, false);
+    assert_eq!(rows[1].title, "Pause when machine goes to sleep");
+    assert_eq!(rows[1].section_name, "Behavior");
+    let rows = localized_results_for_query("window becomes inactive", &index, false, false, false);
+    assert_eq!(rows[1].title, "Window becomes inactive/active");
+    assert_eq!(rows[1].section_name, "Behavior");
+}
+
+#[test]
+fn dedicated_gpu_search_follows_the_native_renderer() {
+    let index = build_index(&SearchLabels::new());
+    assert!(localized_results_for_query("dedicated GPU", &index, false, false, false).is_empty());
+    let rows = localized_results_for_query("dedicated GPU", &index, false, false, true);
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[1].title, "Force dedicated GPU");
+}
+
+#[test]
+fn localized_general_results_reveal_their_controls() -> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    let general = window.global::<GeneralSettingsState>();
+    for (locale, query, page, section, title, artwork) in [
+        (
+            "ru",
+            "историю воспроизведения",
+            "Основные",
+            "История",
+            "Сохранять историю воспроизведения",
+            "Показывать обложку в режиме музыки",
+        ),
+        (
+            "ar",
+            "حفظ سجل التشغيل",
+            "عام",
+            "السجل",
+            "حفظ سجل التشغيل",
+            "إظهار غلاف الألبوم في وضع الموسيقى",
+        ),
+    ] {
+        slint::select_bundled_translation(locale)?;
+        connect(&window);
+        window.set_selected_pane(2);
+        window.invoke_search_query_changed(query.into());
+        let rows = window.get_search_results();
+        assert_eq!(
+            rows.row_data(0).ok_or("Missing search group")?.page_name,
+            page
+        );
+        let (index, row) = rows
+            .iter()
+            .enumerate()
+            .find(|(_, row)| row.title == title)
+            .ok_or("Missing localized history setting")?;
+        assert_eq!(row.section_name, section);
+        window.set_selected_search_index(i32::try_from(index)?);
+        window.invoke_search_selection_activated();
+        slint::platform::update_timers_and_animations();
+        assert_eq!(window.get_selected_pane(), 0);
+        assert!(
+            (window.get_general_scroll_position() - window.get_general_history_target()).abs()
+                < 0.5
+        );
+
+        general.set_when_media_opened_expanded(false);
+        window.invoke_search_query_changed("album artwork".into());
+        let row = window
+            .get_search_results()
+            .iter()
+            .find(|row| row.title == artwork)
+            .ok_or("Missing localized artwork setting for English alias")?;
+        window.invoke_search_result_activated(row.target);
+        assert!(general.get_when_media_opened_expanded());
+        assert!(
+            (window.get_general_scroll_position() - window.get_general_media_opened_target()).abs()
+                < 0.5
+        );
+    }
+    slint::select_bundled_translation("en")?;
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    let video = window.global::<VideoSettingsState>();
+
+    for (locale, suppression, peak, languages) in [
+        (
+            "ru",
+            "сообщение о перемотке",
+            "пиковую яркость",
+            "предпочтительные языки",
+        ),
+        ("ar", "رسائل التنقل", "ذروة السطوع", "اللغات المفضّلة"),
+    ] {
+        slint::select_bundled_translation(locale)?;
+        window.set_platform_macos(locale == "ru");
+        window.set_live_text_available(false);
+        connect(&window);
+        window.invoke_search_query_changed("selectable frame text".into());
+        assert_eq!(window.get_search_results().row_count(), 0);
+        window.set_live_text_available(true);
+        window.invoke_search_query_changed("selectable frame text".into());
+        assert_eq!(window.get_search_results().row_count(), 2);
+        window.set_live_text_available(locale == "ru");
+        window.set_osd_suppression_expanded(false);
+        video.set_tone_mapping_expanded(false);
+
+        for (query, page) in [(suppression, 1), (peak, 2), (languages, 3)] {
+            window.invoke_search_query_changed(query.into());
+            let row = window
+                .get_search_results()
+                .iter()
+                .find(|row| !row.is_header && row.page_index == page)
+                .ok_or("Missing localized Settings result")?;
+            window.invoke_search_result_activated(row.target);
+            slint::platform::update_timers_and_animations();
+            assert_eq!(window.get_selected_pane(), page);
+            match page {
+                1 => {
+                    assert!(window.get_osd_suppression_expanded());
+                    assert_eq!(window.get_selected_interface_section(), 3);
+                }
+                2 => {
+                    assert!(video.get_tone_mapping_expanded());
+                    let card_top =
+                        video.get_video_scroll_position() + window.get_video_tone_mapping_card_y();
+                    assert!((62.0..=66.0).contains(&card_top));
+                }
+                _ => assert_eq!(window.get_selected_audio_section(), 2),
+            }
+        }
+    }
+    slint::select_bundled_translation("en")?;
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn interface_preferences_search_into_their_matching_sections() {
+    for (query, section) in [
+        ("system appearance", "Appearance"),
+        ("liquid glass", "Appearance"),
+        ("compact interface", "Appearance"),
+        ("initial window size", "Window"),
+        ("initial window position", "Window"),
+        ("video size", "Window"),
+        ("physical resolution", "Window"),
+        ("stay above other windows", "Window"),
+        ("title bar pin status", "Window"),
+        ("osc position", "On-Screen Controller"),
+        ("auto hide controls", "On-Screen Controller"),
+        ("chapter position in progress bar", "On-Screen Controller"),
+        ("overlay display messages", "On-Screen Display"),
+        ("pip minimize main window", "Picture-in-Picture"),
+        ("automatically pause playback pip", "Picture-in-Picture"),
+        ("toggle by minimizing window", "Picture-in-Picture"),
+        ("only for video files pip", "Picture-in-Picture"),
+    ] {
+        let result = item_results(query);
+        assert_eq!(result.len(), 1, "query: {query}");
+        assert_eq!(result[0].page_name, "Interface");
+        assert_eq!(result[0].section_name, section);
+    }
+}
+
+#[test]
+fn search_groups_hits_in_reference_page_order() {
+    let results = results_for_query("subtitle");
+    let pages = results
+        .iter()
+        .filter(|result| result.is_header)
+        .map(|result| result.page_name.to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(pages, ["General", "Subtitles"]);
+}
+
+#[test]
+fn localized_subtitle_network_and_control_results_reveal_settings()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    for (locale, paths, seeking, mouse) in [
+        (
+            "ru",
+            "искать также в этих папках",
+            "показывать значок при перемотке",
+            "правая кнопка мыши",
+        ),
+        (
+            "ar",
+            "البحث أيضًا في هذه المجلدات",
+            "إظهار المؤشر عند التنقل",
+            "النقر بالزر الأيمن",
+        ),
+    ] {
+        slint::select_bundled_translation(locale)?;
+        connect(&window);
+        subtitles.set_subtitle_auto_load_advanced_expanded(false);
+
+        for (query, page) in [(paths, 4), (seeking, 5), (mouse, 6)] {
+            window.invoke_search_query_changed(query.into());
+            let row = window
+                .get_search_results()
+                .iter()
+                .find(|row| !row.is_header && row.page_index == page)
+                .ok_or("Missing localized Settings result")?;
+            window.invoke_search_result_activated(row.target);
+            slint::platform::update_timers_and_animations();
+            assert_eq!(window.get_selected_pane(), page);
+            match page {
+                4 => {
+                    assert!(subtitles.get_subtitle_auto_load_advanced_expanded());
+                    assert_eq!(window.get_selected_subtitle_section(), 0);
+                }
+                5 => {
+                    assert_eq!(window.get_selected_network_section(), 0);
+                    assert!((window.get_network_scroll_position() + 330.0).abs() < 0.5);
+                }
+                _ => assert!((window.get_control_scroll_position() + 158.0).abs() < 0.5),
+            }
+        }
+        window.invoke_search_query_changed("scroll audio volume".into());
+        let row = window
+            .get_search_results()
+            .iter()
+            .find(|row| !row.is_header && row.page_index == 6)
+            .ok_or("Missing Control result for English alias")?;
+        window.invoke_search_result_activated(row.target);
+        assert!((window.get_control_scroll_position() + 280.0).abs() < 0.5);
+    }
+    slint::select_bundled_translation("en")?;
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn localized_key_binding_advanced_plugin_and_utility_search_reveals_controls()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(600.0, 480.0));
+    window
+        .global::<riina_ui::KeyBindingSettingsState>()
+        .set_key_binding_rows(ModelRc::new(VecModel::from(
+            vec![riina_ui::KeyBindingRow::default(); 20],
+        )));
+    window.show()?;
+    for (locale, raw_values, options, install, thumbnails) in [
+        (
+            "ru",
+            "показывать исходные значения",
+            "дополнительные параметры mpv",
+            "локальный пакет",
+            "очистить кэш эскизов",
+        ),
+        (
+            "ar",
+            "عرض القيم الأصلية",
+            "خيارات mpv الإضافية",
+            "تثبيت حزمة محلية",
+            "مسح ذاكرة الصور المصغّرة",
+        ),
+    ] {
+        slint::select_bundled_translation(locale)?;
+        connect(&window);
+        let targets = [
+            (raw_values, 7, -450.0),
+            (options, 8, -280.0),
+            (install, 9, 0.0),
+            (thumbnails, 10, -220.0),
+        ];
+        for (query, page, expected) in targets {
+            window.invoke_search_query_changed(query.into());
+            let row = window
+                .get_search_results()
+                .iter()
+                .find(|row| !row.is_header && row.page_index == page)
+                .ok_or("Missing localized Settings result")?;
+            window.invoke_search_result_activated(row.target);
+            slint::platform::update_timers_and_animations();
+            assert_eq!(window.get_selected_pane(), page);
+            let scroll = match page {
+                7 => window.get_key_binding_scroll_position(),
+                8 => window.get_advanced_scroll_position(),
+                9 => window.get_plugin_scroll_position(),
+                _ => window.get_utilities_scroll_position(),
+            };
+            assert!((scroll - expected).abs() < 0.5);
+        }
+    }
+    slint::select_bundled_translation("en")?;
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn network_cache_controls_are_searchable_in_the_cache_section() {
+    let results = item_results("buffer before playback");
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].page_name, "Network");
+    assert_eq!(results[0].section_name, "Cache");
+    assert_eq!(results[0].title, "Buffer before starting playback");
+}
+
+#[test]
+fn connection_controls_are_searchable_in_the_network_section() {
+    let result = item_results("RTSP transport");
+    assert_eq!(result.len(), 1);
+    assert_eq!(result[0].page_name, "Network");
+    assert_eq!(result[0].section_name, "Network");
+    assert_eq!(result[0].title, "RTSP transport");
+}
+
+#[test]
+fn online_video_options_are_searchable_in_their_reference_subsection() {
+    let result = item_results("yt-dlp raw options");
+    assert_eq!(result.len(), 1);
+    assert_eq!(result[0].page_name, "Network");
+    assert_eq!(result[0].section_name, "Online Videos (yt-dlp)");
+    assert_eq!(result[0].title, "Raw options");
+}
+
+#[test]
+fn utility_actions_are_searchable_on_their_reference_page() {
+    for (query, expected_title) in [
+        (
+            "watch later resume position",
+            "Clear Saved Playback Progress",
+        ),
+        ("hidden notifications", "Restore Suppressed Alerts"),
+        ("clear thumbnail cache", "Clear Thumbnail Cache"),
+    ] {
+        let result = item_results(query);
+        assert_eq!(result.len(), 1, "query: {query}");
+        assert_eq!(result[0].page_name, "Utilities");
+        assert_eq!(result[0].title, expected_title);
+    }
+    let results = item_results("thumbnail cache");
+    assert_eq!(results.len(), 2);
+    assert_eq!(results[0].title, "Maximum cache size");
+    assert_eq!(results[1].title, "Clear Thumbnail Cache");
+}
+
+#[test]
+fn subtitle_results_include_online_controls_in_section_order() {
+    let subtitle_items = results_for_query("subtitle")
+        .into_iter()
+        .filter(|result| !result.is_header && result.page_index == 4)
+        .map(|result| result.title.to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        subtitle_items,
+        [
+            "Search paths",
+            "Subtitle matching mode",
+            "Automatic subtitle search",
+            "OpenSubtitles API key",
+            "Subtitle provider",
+        ]
+    );
+    let assrt_items = results_for_query("assrt")
+        .into_iter()
+        .filter(|result| !result.is_header && result.page_index == 4)
+        .map(|result| result.title.to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(assrt_items, ["Assrt.net token", "Subtitle provider"]);
+    let shooter_items = results_for_query("shooter")
+        .into_iter()
+        .filter(|result| !result.is_header && result.page_index == 4)
+        .map(|result| result.title.to_string())
+        .collect::<Vec<_>>();
+    assert_eq!(shooter_items, ["Subtitle provider"]);
+}
+
+#[test]
+fn empty_and_unmatched_queries_have_no_rows() {
+    assert!(results_for_query(" ; ").is_empty());
+    assert!(results_for_query("unsupported-control-xyz").is_empty());
+}
+
+#[test]
+fn subtitle_preferences_search_into_their_matching_sections() {
+    let border = item_results("border");
+    assert_eq!(border.len(), 2);
+    assert_eq!(border[0].title, "Border");
+    assert_eq!(border[1].title, "Border Style");
+    assert!(
+        border
+            .iter()
+            .all(|row| row.section_name == "Text Subtitles")
+    );
+    for (query, section) in [
+        ("priority keywords", "Auto Load"),
+        ("search paths", "Auto Load"),
+        ("vertical position", "Position"),
+    ] {
+        let result = item_results(query);
+        assert_eq!(result.len(), 1, "query: {query}");
+        assert_eq!(result[0].section_name, section);
+    }
+}
+
+#[test]
+fn keyboard_search_navigation_skips_page_headers_and_stays_in_bounds() {
+    let results = results_for_query("subtitle");
+    let next = |current, direction| {
+        next_selectable_index(results.len(), current, direction, |index| {
+            !results[index].is_header
+        })
+    };
+    assert_eq!(next(None, 1), Some(1));
+    assert_eq!(next(Some(1), 1), Some(3));
+    assert_eq!(next(Some(3), -1), Some(1));
+    assert_eq!(next(Some(3), 0), Some(3));
+    let last = results
+        .iter()
+        .rposition(|result| !result.is_header)
+        .unwrap();
+    assert_eq!(next(Some(last), 1), Some(last));
+    assert_eq!(next(Some(1), -1), Some(1));
+}

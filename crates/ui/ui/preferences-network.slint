@@ -2,6 +2,7 @@ import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { PreferenceSwitch, PreferenceNumericInput } from "preferences-controls.slint";
 import { ComboBox, ScrollView } from "std-widgets.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 
 export global NetworkSettingsState {
     in-out property <bool> network-cache-enabled: true;
@@ -41,7 +42,8 @@ export component NetworkPreferencesPage inherits ScrollView {
     }
     Rectangle { width: parent.width; height: root.network-content-height;
     background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-    Text { x: 28px; y: 16px; text: @tr("Network"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+    heading := Text { x: 28px; y: 16px; text: @tr("Network"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+    SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; label: heading.text; }
     Text { x: 28px; y: 54px; text: @tr("Cache"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
     Rectangle { x: 20px; y: 80px; width: parent.width - 40px; height: 482px;
         border-radius: 12px; border-width: 1px; border-color: Theme.settings-network-card-border; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
@@ -70,7 +72,7 @@ export component NetworkPreferencesPage inherits ScrollView {
             }
         }
         Rectangle { x: 0; y: 160px; width: parent.width; height: 130px; background: transparent;
-            Text { x: 44px; y: 0; width: parent.width - 180px; height: 32px;
+            wait-label := Text { x: 44px; y: 0; width: parent.width - 180px; height: 32px;
                 text: @tr("Seconds to buffer before restarting"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             PreferenceNumericInput { label: @tr("Seconds to buffer before restarting"); font-size: 12px; x: parent.width - 94px; y: 9px; width: 66px; height: 24px;
                 enabled: NetworkSettingsState.network-cache-enabled;
@@ -79,6 +81,8 @@ export component NetworkPreferencesPage inherits ScrollView {
             }
             PreferenceHelpButton { x: parent.width - 130px; y: 6px;
                 topic: cache-pause-wait; subject: @tr("Seconds to buffer before restarting"); }
+            SettingsSearchAnchor { x: wait-label.x; y: wait-label.y; width: parent.width - self.x - 12px;
+                height: wait-label.height; label: wait-label.text; }
             Text { x: 44px; y: 40px; width: parent.width - 62px; height: 64px;
                 text: @tr("Number of seconds the cache should have buffered before starting playback again if buffering mode was entered. Increase this setting if playback quickly reenters buffering mode.");
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
@@ -87,7 +91,7 @@ export component NetworkPreferencesPage inherits ScrollView {
                 text: @tr("Default: 1"); font-size: 11px; color: Theme.settings-section-heading; }
         }
         Rectangle { x: 0; y: 290px; width: parent.width; height: 56px; background: transparent;
-            Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
+            prefetch-label := Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
                 text: @tr("Seconds to prefetch"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             PreferenceNumericInput { label: @tr("Seconds to prefetch"); font-size: 12px; x: parent.width - 94px; y: 4px; width: 66px; height: 24px;
                 enabled: NetworkSettingsState.network-cache-enabled;
@@ -96,11 +100,13 @@ export component NetworkPreferencesPage inherits ScrollView {
             }
             PreferenceHelpButton { x: parent.width - 130px; y: 4px;
                 topic: cache-prefetch; subject: @tr("Seconds to prefetch"); }
+            SettingsSearchAnchor { x: prefetch-label.x; y: prefetch-label.y; width: parent.width - self.x - 12px;
+                height: prefetch-label.height; label: prefetch-label.text; }
             Text { x: 44px; y: 27px; width: parent.width - 62px; height: 20px;
                 text: @tr("Default: 36,000"); font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
         }
         Rectangle { x: 0; y: 346px; width: parent.width; height: 56px; background: transparent;
-            Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
+            cache-size-label := Text { x: 44px; y: 0; width: parent.width - 180px; height: 30px;
                 text: @tr("Cache buffer size (KiB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
             PreferenceNumericInput { label: @tr("Cache buffer size in KiB"); font-size: 12px; x: parent.width - 94px; y: 4px; width: 66px; height: 24px;
                 enabled: NetworkSettingsState.network-cache-enabled;
@@ -109,6 +115,8 @@ export component NetworkPreferencesPage inherits ScrollView {
             }
             PreferenceHelpButton { x: parent.width - 130px; y: 4px;
                 topic: cache-size; subject: @tr("Cache buffer size (KiB)"); }
+            SettingsSearchAnchor { x: cache-size-label.x; y: cache-size-label.y; width: parent.width - self.x - 12px;
+                height: cache-size-label.height; label: cache-size-label.text; }
             Text { x: 44px; y: 27px; width: parent.width - 62px; height: 20px;
                 text: @tr("Default: 153,600"); font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
         }
@@ -131,7 +139,7 @@ export component NetworkPreferencesPage inherits ScrollView {
     Rectangle {
         x: 20px; y: root.network-connection-y + 26px; width: parent.width - 40px; height: 205px;
         border-radius: 12px; border-width: 1px; border-color: Theme.settings-network-card-border; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
-        Text { x: 12px; y: 44px; width: 94px; height: 24px; text: @tr("User agent");
+        agent-label := Text { x: 12px; y: 44px; width: 94px; height: 24px; text: @tr("User agent");
             font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
         Rectangle { x: 108px; y: 44px; width: parent.width - 122px; height: 24px;
             border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
@@ -141,7 +149,9 @@ export component NetworkPreferencesPage inherits ScrollView {
                 accepted => { root.settings-changed(); }
             }
         }
-        Text { x: 12px; y: 82px; width: 94px; height: 24px; text: @tr("HTTP proxy");
+        SettingsSearchAnchor { x: agent-label.x; y: agent-label.y; width: parent.width - self.x - 12px;
+            height: agent-label.height; label: agent-label.text; }
+        proxy-label := Text { x: 12px; y: 82px; width: 94px; height: 24px; text: @tr("HTTP proxy");
             font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
         Rectangle { x: 108px; y: 82px; width: parent.width - 122px; height: 24px;
             border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
@@ -151,10 +161,12 @@ export component NetworkPreferencesPage inherits ScrollView {
                 accepted => { root.settings-changed(); }
             }
         }
+        SettingsSearchAnchor { x: proxy-label.x; y: proxy-label.y; width: parent.width - self.x - 12px;
+            height: proxy-label.height; label: proxy-label.text; }
         Text { x: 108px; y: 108px; width: parent.width - 122px; height: 30px;
             text: @tr("Enter a proxy URL, such as http://proxy.example:8080.");
             font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-        Text { x: 12px; y: 146px; width: 94px; height: 24px; text: @tr("RTSP transport");
+        transport-label := Text { x: 12px; y: 146px; width: 94px; height: 24px; text: @tr("RTSP transport");
             font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
         ComboBox { x: 108px; y: 146px; width: parent.width - 122px; height: 25px;
             accessible-label: @tr("RTSP transport");
@@ -162,6 +174,8 @@ export component NetworkPreferencesPage inherits ScrollView {
             current-index <=> NetworkSettingsState.network-rtsp-transport-index;
             selected => { root.settings-changed(); }
         }
+        SettingsSearchAnchor { x: transport-label.x; y: transport-label.y; width: parent.width - self.x - 12px;
+            height: transport-label.height; label: transport-label.text; }
         Text { x: 108px; y: 175px; width: parent.width - 122px; height: 27px;
             text: @tr("Changes take effect after restarting riina.");
             font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
@@ -185,9 +199,9 @@ export component NetworkPreferencesPage inherits ScrollView {
                 enabled: !NetworkSettingsState.network-ytdl-plugin-active;
                 toggled => { NetworkSettingsState.network-ytdl-enabled = NetworkSettingsState.network-ytdl-ui-enabled; root.settings-changed(); }
             }
-            Text { x: 12px; y: 43px; width: parent.width - 24px; height: 32px;
+            extractor-label := Text { x: 12px; y: 43px; width: parent.width - 24px; height: 32px;
                 text: @tr("Custom youtube-dl path"); font-size: 12px; color: Theme.settings-control-label; }
-            Rectangle { x: 12px; y: 63px; width: parent.width - 24px; height: 24px;
+            extractor-field := Rectangle { x: 12px; y: 63px; width: parent.width - 24px; height: 24px;
                 border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
                 TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
                     accessible-label: @tr("Custom youtube-dl path");
@@ -196,14 +210,16 @@ export component NetworkPreferencesPage inherits ScrollView {
                     accepted => { root.settings-changed(); }
                 }
             }
+            SettingsSearchAnchor { x: extractor-label.x; y: extractor-label.y; width: extractor-field.width;
+                height: extractor-field.y + extractor-field.height - self.y; label: extractor-label.text; }
             Text { x: 12px; y: 90px; width: parent.width - 24px; height: 24px;
                 text: @tr("Search this folder at startup. Restart required.");
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-            Text { x: 12px; y: 119px; width: parent.width - 52px; height: 22px;
+            options-label := Text { x: 12px; y: 119px; width: parent.width - 52px; height: 22px;
                 text: @tr("Raw options"); font-size: 12px; color: Theme.settings-control-label; }
             PreferenceHelpButton { x: parent.width - 36px; y: 115px;
                 topic: online-videos; subject: "yt-dlp"; }
-            Rectangle { x: 12px; y: 141px; width: parent.width - 24px; height: 24px;
+            options-field := Rectangle { x: 12px; y: 141px; width: parent.width - 24px; height: 24px;
                 border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
                 TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
                     accessible-label: @tr("Raw options");
@@ -212,6 +228,8 @@ export component NetworkPreferencesPage inherits ScrollView {
                     accepted => { root.settings-changed(); }
                 }
             }
+            SettingsSearchAnchor { x: options-label.x; y: options-label.y; width: options-field.width;
+                height: options-field.y + options-field.height - self.y; label: options-label.text; }
             Text { x: 12px; y: 168px; width: parent.width - 24px; height: 28px;
                 text: @tr("Format: {0}", "⁦<key>=<value>[,<key>=<value>[,…]]⁩");
                 font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }

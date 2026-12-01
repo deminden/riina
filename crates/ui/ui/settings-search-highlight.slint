@@ -1,0 +1,64 @@
+import { Theme } from "theme.slint";
+
+export global SettingsSearchHighlight {
+    in-out property <int> page: -1;
+    in-out property <string> label;
+    in-out property <int> revision;
+    in-out property <bool> reduce-motion;
+    callback reveal-row(int, length, length);
+}
+
+component SettingsSearchOutline inherits Rectangle {
+    in property <int> revision;
+    private property <bool> emphasized: false;
+    accessible-role: none;
+
+    function show-outline() {
+        root.emphasized = true;
+        if reveal.running { reveal.restart(); } else { reveal.start(); }
+        if fade.running { fade.restart(); } else { fade.start(); }
+    }
+
+    init => { root.show-outline(); }
+    changed revision => { root.show-outline(); }
+
+    reveal := Timer {
+        interval: 1ms;
+        running: false;
+        triggered => {
+            self.stop();
+            SettingsSearchHighlight.reveal-row(SettingsSearchHighlight.page, root.absolute-position.y, root.height);
+        }
+    }
+
+    fade := Timer {
+        interval: 800ms;
+        running: false;
+        triggered => { self.stop(); root.emphasized = false; }
+    }
+
+    ring := Rectangle {
+        x: -3px;
+        y: -2px;
+        width: parent.width + 6px;
+        height: parent.height + 4px;
+        border-width: 2px;
+        border-radius: 6px;
+        border-color: Theme.settings-accent;
+        opacity: root.emphasized ? 1 : 0;
+        animate opacity { duration: root.emphasized || SettingsSearchHighlight.reduce-motion ? 0ms : 200ms; }
+    }
+}
+
+// Anchors use the control's live layout so disclosures and wrapping do not
+// require a second set of scroll coordinates for search.
+export component SettingsSearchAnchor inherits Rectangle {
+    in property <string> label;
+    accessible-role: none;
+
+    if root.label != "" && root.label == SettingsSearchHighlight.label : SettingsSearchOutline {
+        width: parent.width;
+        height: parent.height;
+        revision: SettingsSearchHighlight.revision;
+    }
+}

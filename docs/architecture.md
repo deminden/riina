@@ -1268,6 +1268,13 @@ prompt closes when its realm or player retires.
 
 ## Preferences
 
+Settings search indexes localized control titles and aliases separately from
+navigation. The results list keeps the selected item in view while the search
+field owns keyboard input. In General, Network and Control, selection reveals
+the control's measured bounds after the page and its disclosures lay out. The
+outline follows that control and observes the motion preference. The section
+route also supports controls that lack an individual search target.
+
 Plugin preferences use a separate store per installed identifier and profile.
 Player and global realms share pending values, and each realm uses the
 package's manifest defaults when a key has no override. Explicit sync merges

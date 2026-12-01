@@ -1,6 +1,7 @@
 import { SettingsSearchText } from "settings-search-text.slint";
 import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
+import { ScrollReveal } from "scroll-reveal.slint";
 
 
 export struct PreferencesSearchResult {
@@ -40,6 +41,14 @@ export component PreferenceSearchField inherits Rectangle {
         accessible-label: @tr("Search Settings");
         accessible-action-set-value(value) => { self.text = value; }
         key-pressed(event) => {
+            if event.text == Key.Escape && !root.query.is-empty {
+                root.query = "";
+                return accept;
+            }
+            if event.text == Key.Tab || event.text == Key.Backtab {
+                root.query = "";
+                return reject;
+            }
             if event.text == Key.DownArrow && root.result-count > 0 {
                 root.move-selection(1); return accept;
             }
@@ -123,12 +132,23 @@ export component PreferenceSearchPopup inherits Rectangle {
     callback activated(int);
 
     width: 340px;
-    height: min(400px, max(120px, root.results.length * 38px));
+    private property <length> row-height: 38px;
+    height: min(400px, max(120px, root.results.length * root.row-height));
     border-radius: 8px; border-width: 1px; border-color: Theme.settings-search-popover-border;
     background: Theme.settings-search-popover-surface;
-    ScrollView {
+    function reveal-selection() {
+        if root.selected-index >= 0 {
+            results-view.content-y = ScrollReveal.offset(results-view.content-y,
+                root.selected-index * root.row-height + results-view.content-y,
+                root.row-height, results-view.visible-height, results-view.content-height);
+        }
+    }
+    changed selected-index => { root.reveal-selection(); }
+    changed results => { results-view.content-y = 0px; root.reveal-selection(); }
+
+    results-view := ScrollView {
         width: parent.width; height: parent.height;
-        content-height: max(120px, root.results.length * 38px);
+        content-height: max(120px, root.results.length * root.row-height);
         content-width: self.visible-width;
         horizontal-scrollbar-policy: always-off;
         if root.results.length == 0 : Text {

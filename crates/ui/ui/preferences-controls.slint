@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { ComboBox } from "std-widgets.slint";
 import { PlayerSlider } from "shared-controls.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 
 export global MotionSettings {
     in-out property <bool> animations-disabled: false;
@@ -72,6 +73,7 @@ export component PreferenceSwitch inherits Rectangle {
             return reject;
         }
     }
+    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
 }
 
 export component OverrideLaneButton inherits Rectangle {
@@ -258,6 +260,7 @@ export component PreferenceChoiceRow inherits Rectangle {
         current-index <=> root.selected-index;
         selected => { root.selected(); }
     }
+    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
 }
 
 export component PreferenceRadioRow inherits Rectangle {
@@ -350,6 +353,7 @@ export component GeneralDisclosureRow inherits FocusScope {
             return reject;
         }
     }
+    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
 }
 
 export component GeneralSettingToggle inherits FocusScope {
@@ -385,6 +389,7 @@ export component GeneralSettingToggle inherits FocusScope {
             return reject;
         }
     }
+    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
 }
 
 export component PreferenceOptionCard inherits FocusScope {
@@ -434,6 +439,7 @@ export component PreferenceSensitivityRow inherits Rectangle {
         hint: root.label;
         changed(value) => { root.value = round(value); root.changed(); }
     }
+    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
 }
 
 export component PreferenceDisclosure inherits FocusScope {

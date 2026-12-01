@@ -11056,3 +11056,41 @@ The native macOS sheet and matched IINA pixels remain unverified.
 
 - Linux application SHA-256 `a9e1a4185af63d8ea0d94d0239ea8a77654d0975be5731d9648b5c2a14b0cdaf`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Settings search result scrolling and control outlines (2026-12-01)
+
+Keyboard navigation follows the selected result through a scrollable list.
+Escape dismisses the search while the search field has focus. In General,
+Network and Control, choosing a result shows an outline at the rendered
+control. The reveal uses its live bounds after opening any required General
+disclosure. The outline can restart for the same result and fades after a
+brief hold. With Reduce Motion, it disappears without fading.
+
+The focused regressions selected beyond the first visible results, checked
+Escape, and measured the outline against the artwork switch and the Raw
+options input. They also checked that selecting the same row restarts the
+outline and that the final outline fades. The full Windows workspace suite,
+strict Clippy, locked build, standalone software-rendered player and Settings
+baselines, and 100 native playback tests passed. The locked Linux x64 build
+and Apple Silicon cross-target Clippy passed.
+
+On the Windows private desktop, UI Automation entered the search text.
+Down and Enter opened the artwork disclosure and exposed its switch. Clicking
+the HTTP proxy result exposed its input. Escape dismissed a Control search with
+Network still selected. The player exited normally.
+
+- Windows application SHA-256 `136891d4dd6aaff28f963553e3cc16882c8c8bee63d97f6917e35ffba3504b8c`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The isolated X11 probe used a 600 × 480 Settings client over a paused media
+fixture. The selected result stayed at the bottom of the visible popover
+after repeated Down presses. Escape dismissed the result list. Keyboard
+activation outlined the disclosed artwork switch and the last Control slider.
+Pointer activation outlined the HTTP proxy field. With XWayland disabled,
+the native Wayland probe also checked long-list navigation, Escape, and the
+artwork and final Control outlines. Both test players exited normally.
+The other Settings pages still use their section reveal for search. Native
+macOS interaction and matched IINA search visuals remain unverified.
+
+- Linux application SHA-256 `cea558886d711c694e9d57cc2379ce36c86980d11b26ecc5e895865ba40f463b`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

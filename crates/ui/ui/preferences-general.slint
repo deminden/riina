@@ -1,6 +1,25 @@
 import { Theme } from "theme.slint";
 import { FolderChooser, GeneralDisclosureRow, GeneralSettingToggle } from "preferences-controls.slint";
 import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+
+component GeneralSearchCheckBox inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in-out property <bool> checked;
+    callback toggled();
+    preferred-width: checkbox.preferred-width;
+
+    checkbox := CheckBox {
+        width: parent.width;
+        height: parent.height;
+        text: root.text;
+        enabled: root.enabled;
+        checked <=> root.checked;
+        toggled => { root.toggled(); }
+    }
+    SettingsSearchAnchor { label: root.text; width: root.width; height: root.height; }
+}
 
 export enum UpdatePreference { automatic, interval, prereleases }
 export enum PlaybackPowerPreference { prevent-screen-saver, allow-audio }
@@ -92,20 +111,23 @@ export component GeneralPreferencesPage inherits ScrollView {
     width: parent.width;
     height: root.general-content-height;
     background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-    Text { x: 20px; y: 16px; text: @tr("General"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+    heading := Text { x: 20px; y: 16px; text: @tr("General"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+    SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; label: heading.text; }
     Text { x: 20px; y: 52px; text: @tr("Behavior"); font-weight: 600; font-size: 13px; color: Theme.settings-general-section-heading; }
     Rectangle {
         x: 12px; y: 81px; width: parent.width - 24px;
         height: 122px + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px)
             + GeneralSettingsState.pause-options-height;
         border-width: 1px; border-color: Theme.settings-general-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        Text { x: 38px; y: 0; width: 120px; height: 40px; text: @tr("At launch");
+        launch-label := Text { x: 38px; y: 0; width: 120px; height: 40px; text: @tr("At launch");
             font-size: 13px; color: Theme.settings-page-heading; vertical-alignment: center; }
         ComboBox { x: 180px; y: 7px; width: parent.width - 192px; height: 26px;
             model: [@tr("Show welcome window"), @tr("Show open file panel"), @tr("Do nothing")];
             current-index <=> GeneralSettingsState.launch-action-index;
             selected => { root.settings-changed(); }
         }
+        SettingsSearchAnchor { x: launch-label.x; y: launch-label.y; width: parent.width - self.x - 12px;
+            height: launch-label.height; label: launch-label.text; }
         Rectangle { x: 12px; y: 40px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
         GeneralDisclosureRow { x: 0; y: 41px; width: parent.width; label: @tr("When media is opened");
             expanded: GeneralSettingsState.when-media-opened-expanded;
@@ -256,12 +278,12 @@ export component GeneralPreferencesPage inherits ScrollView {
             x: 12px; y: 41px; width: parent.width - 24px; height: 1px;
             background: Theme.settings-general-divider;
         }
-        Text {
+        interval-label := Text {
             x: 38px; y: 43px; width: 120px; height: 37px; text: @tr("Check every");
             font-size: 13px; vertical-alignment: center;
             color: Theme.settings-page-heading;
         }
-        ComboBox {
+        interval-picker := ComboBox {
             x: 166px; y: 48px; width: parent.width - 182px; height: 27px;
             model: [@tr("Hour"), @tr("Day"), @tr("Week"), @tr("Month")];
             accessible-label: @tr("Update check interval");
@@ -269,6 +291,8 @@ export component GeneralPreferencesPage inherits ScrollView {
             enabled: GeneralSettingsState.automatic-update-checks;
             selected => { GeneralSettingsState.update-setting-changed(UpdatePreference.interval); }
         }
+        SettingsSearchAnchor { x: interval-label.x; y: interval-label.y; width: parent.width - self.x - 12px;
+            height: interval-label.height; label: interval-picker.accessible-label; }
         Rectangle {
             x: 12px; y: 81px; width: parent.width - 24px; height: 1px;
             background: Theme.settings-general-divider;
@@ -285,16 +309,16 @@ export component GeneralPreferencesPage inherits ScrollView {
     Rectangle { x: 12px; y: root.general-history-y + 29px;
         width: parent.width - 24px; height: 164px;
         border-width: 1px; border-color: Theme.settings-general-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        CheckBox { x: 16px; y: 6px; height: 32px; text: @tr("Resume last position");
+        GeneralSearchCheckBox { x: 16px; y: 6px; height: 32px; text: @tr("Resume last position");
             checked <=> GeneralSettingsState.resume-last-position; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 43px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
-        CheckBox { x: 16px; y: 48px; height: 32px; text: @tr("Record playback history");
+        GeneralSearchCheckBox { x: 16px; y: 48px; height: 32px; text: @tr("Record playback history");
             checked <=> GeneralSettingsState.record-playback-history; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 83px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
-        CheckBox { x: 16px; y: 88px; height: 32px; text: @tr("Enable \"Open Recent\" menu");
+        GeneralSearchCheckBox { x: 16px; y: 88px; height: 32px; text: @tr("Enable \"Open Recent\" menu");
             checked <=> GeneralSettingsState.record-recent-files; toggled => { root.settings-changed(); } }
         Rectangle { x: 24px; y: 123px; width: parent.width - 36px; height: 1px; background: Theme.settings-general-divider; }
-        CheckBox { x: 32px; y: 128px; width: parent.width - 48px; height: 32px;
+        GeneralSearchCheckBox { x: 32px; y: 128px; width: parent.width - 48px; height: 32px;
             text: @tr("Track all played files in \"Open Recent\" menu");
             checked <=> GeneralSettingsState.track-all-files-in-recent-open-menu;
             enabled: GeneralSettingsState.record-recent-files; toggled => { root.settings-changed(); } }
@@ -304,21 +328,21 @@ export component GeneralPreferencesPage inherits ScrollView {
     Rectangle { x: 12px; y: root.general-playlist-y + 28px;
         width: parent.width - 24px; height: 192px;
         border-width: 1px; border-color: Theme.settings-general-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        CheckBox { x: 16px; y: 2px; height: 28px; text: @tr("Add files in the same folder automatically");
+        GeneralSearchCheckBox { x: 16px; y: 2px; height: 28px; text: @tr("Add files in the same folder automatically");
             checked <=> GeneralSettingsState.playlist-auto-add; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 32px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
-        CheckBox { x: 16px; y: 34px; height: 28px; text: @tr("Play next item automatically");
+        GeneralSearchCheckBox { x: 16px; y: 34px; height: 28px; text: @tr("Play next item automatically");
             checked <=> GeneralSettingsState.playlist-auto-play-next; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 64px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
-        CheckBox { x: 16px; y: 66px; width: parent.width - 32px; height: 28px;
+        GeneralSearchCheckBox { x: 16px; y: 66px; width: parent.width - 32px; height: 28px;
             text: @tr("Show artist and track name for audio files when available");
             checked <=> GeneralSettingsState.playlist-show-metadata; toggled => { root.settings-changed(); } }
-        CheckBox { x: 36px; y: 94px; width: parent.width - 52px; height: 28px;
+        GeneralSearchCheckBox { x: 36px; y: 94px; width: parent.width - 52px; height: 28px;
             text: @tr("Only in Music Mode"); enabled: GeneralSettingsState.playlist-show-metadata;
             checked <=> GeneralSettingsState.playlist-show-metadata-in-music-mode;
             toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 124px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
-        CheckBox { x: 16px; y: 128px; width: parent.width - 32px; height: 28px;
+        GeneralSearchCheckBox { x: 16px; y: 128px; width: parent.width - 32px; height: 28px;
             text: @tr("Loop when a file is opened manually");
             checked <=> GeneralSettingsState.auto-repeat; toggled => { root.settings-changed(); } }
         ComboBox { x: 36px; y: 158px; width: parent.width - 52px; height: 26px;
@@ -335,32 +359,36 @@ export component GeneralPreferencesPage inherits ScrollView {
     border-width: 1px; border-color: Theme.settings-general-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
     Text { x: 16px; y: 8px; text: @tr("Destination:"); font-size: 13px; color: Theme.settings-page-heading; }
     Text { x: 16px; y: 112px; text: @tr("Options:"); font-size: 13px; color: Theme.settings-page-heading; }
-    CheckBox { x: 120px; y: 28px; height: 24px; text: @tr("Save to");
+    save-location := CheckBox { x: 120px; y: 28px; height: 24px; text: @tr("Save to");
         checked <=> GeneralSettingsState.save-to-file;
         toggled => { root.settings-changed(); }
     }
     Text { x: 198px; y: 32px; width: 112px; text: GeneralSettingsState.directory;
         overflow: elide; font-size: 13px; color: Theme.settings-screenshot-folder-text; }
-    FolderChooser { x: parent.width - 43px; y: 29px; width: 24px; height: 22px;
+    folder-button := FolderChooser { x: parent.width - 43px; y: 29px; width: 24px; height: 22px;
         enabled: GeneralSettingsState.save-to-file && !GeneralSettingsState.folder-dialog-open;
         activated => { root.choose-folder(); } }
-    Text { x: 137px; y: 56px; text: @tr("Format:"); font-size: 13px; color: Theme.settings-page-heading; }
-    ComboBox {
+    SettingsSearchAnchor { x: save-location.x; y: save-location.y; width: folder-button.x + folder-button.width - self.x;
+        height: save-location.height; label: save-location.text; }
+    format-label := Text { x: 137px; y: 56px; text: @tr("Format:"); font-size: 13px; color: Theme.settings-page-heading; }
+    format-picker := ComboBox {
         x: 194px; y: 52px; width: 132px; height: 24px;
         model: ["AVIF (.avif)", "JPEG (.jpeg)", "JPEG (.jpg)", "JPEG XL (.jxl)", "PNG (.png)", "WebP (.webp)"];
         accessible-label: @tr("Format");
         current-index <=> GeneralSettingsState.format-index;
         selected => { root.settings-changed(); }
     }
-    CheckBox { x: 120px; y: 80px; height: 24px; text: @tr("Copy to clipboard");
+    SettingsSearchAnchor { x: format-label.x; y: format-picker.y; width: format-picker.x + format-picker.width - self.x;
+        height: format-picker.height; label: format-picker.accessible-label; }
+    GeneralSearchCheckBox { x: 120px; y: 80px; height: 24px; text: @tr("Copy to clipboard");
         checked <=> GeneralSettingsState.copy-to-clipboard;
         toggled => { root.settings-changed(); }
     }
-    CheckBox { x: 120px; y: 136px; height: 24px; text: @tr("Include subtitles");
+    GeneralSearchCheckBox { x: 120px; y: 136px; height: 24px; text: @tr("Include subtitles");
         checked <=> GeneralSettingsState.include-subtitles;
         toggled => { root.settings-changed(); }
     }
-    CheckBox { x: 120px; y: 160px; height: 24px; text: @tr("Show previews after taking screenshots");
+    GeneralSearchCheckBox { x: 120px; y: 160px; height: 24px; text: @tr("Show previews after taking screenshots");
         checked <=> GeneralSettingsState.show-preview;
         toggled => { root.settings-changed(); }
     }

@@ -460,6 +460,9 @@ Implementation does not imply every state or platform is verified.
 - **Force dedicated GPU:** Video Settings can prefer the highest-performance
   Windows adapter for native D3D11 video after restart. The setting is off by
   default. An explicit D3D11 adapter or software renderer choice takes priority.
+- **Settings search:** the results list scrolls to the keyboard selection.
+  Escape dismisses it. General, Network and Control results briefly outline
+  their actual control, including after opening a General disclosure.
 - **Quick Settings focus:** Screen readers can select categories and
   subtitle timing lanes as tabs. Audio, Video and both subtitle selectors keep the
   focused track by its engine ID when the list changes. Its former position
