@@ -3413,3 +3413,13 @@ msgstr "Поверх других окон"
 
 msgid "Auto (Copy) uses more memory."
 msgstr "Режим «Авто (копирование)» использует больше памяти."
+
+msgid "Add URL to Playlist"
+msgstr "Добавить URL в плейлист"
+
+msgid "Enter a media URL to add to the playlist."
+msgstr "Введите URL медиа, которое нужно добавить в плейлист."
+
+msgctxt "playlist URL"
+msgid "Add"
+msgstr "Добавить"

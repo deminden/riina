@@ -53,6 +53,49 @@ fn pending_feedback_uses_the_receiving_windows_language() -> Result<(), Box<dyn 
     Ok(())
 }
 
+#[test]
+fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
+-> Result<(), Box<dyn std::error::Error>> {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::LogicalSize;
+
+    i_slint_backend_testing::init_no_event_loop();
+    let app = crate::PlayerWindow::new()?;
+    slint::select_bundled_translation("ru")?;
+    app.set_loaded(true);
+    app.global::<riina_ui::PlayerPreferences>()
+        .set_osd_text_size(30.0);
+    app.window().set_size(LogicalSize::new(285.0, 240.0));
+    app.show()?;
+
+    let previous = loaded();
+    let mut state = previous.clone();
+    state.audio_delay = -1.25;
+    changed(Some(&previous), &state)
+        .ok_or("Missing audio delay feedback")?
+        .present(&app);
+    let osd = app.global::<riina_ui::PlayerOsdState>();
+    assert!(osd.get_video_osd_wrap_text());
+    osd.set_video_osd_visible(true);
+
+    let caption = ElementHandle::find_by_element_id(&app, "PlaybackOsd::video-message")
+        .next()
+        .ok_or("Missing feedback caption")?;
+    let progress = ElementHandle::find_by_element_id(&app, "PlaybackOsd::progress-track")
+        .next()
+        .ok_or("Missing feedback progress")?;
+    let narrow_height = caption.size().height;
+    assert!(caption.absolute_position().y + narrow_height <= progress.absolute_position().y);
+    app.window().set_size(LogicalSize::new(800.0, 360.0));
+    assert!(narrow_height > caption.size().height);
+
+    action_message(ActionFeedback::Chapter("Camera notes".into())).present(&app);
+    assert!(!osd.get_video_osd_wrap_text());
+    slint::select_bundled_translation("en")?;
+    app.hide()?;
+    Ok(())
+}
+
 fn loaded() -> Playback {
     Playback {
         generation: 1,

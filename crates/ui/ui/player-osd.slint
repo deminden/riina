@@ -164,10 +164,12 @@ export component FullscreenInfoOsd inherits Rectangle {
 
 component PlaybackOsdCaption inherits Text {
     in property <string> message;
+    in property <bool> wrap-text;
     out property <length> natural-width: unabridged.preferred-width;
 
-    text: CaptionText.fit(root.message, root.width, root.font-size, root.font-weight);
-    overflow: elide;
+    text: root.wrap-text ? root.message : CaptionText.fit(root.message, root.width, root.font-size, root.font-weight);
+    wrap: root.wrap-text && root.natural-width > root.width ? word-wrap : no-wrap;
+    overflow: root.wrap-text ? clip : elide;
 
     // Measure the full string so eliding it cannot shrink the OSD and trigger a second fit.
     unabridged := Text {
@@ -190,8 +192,12 @@ export component PlaybackOsd inherits Rectangle {
     x: Theme.playback-osd-left; y: Theme.playback-osd-top;
     width: min(max(0px, root.viewport-width - self.x),
         max(video-message.natural-width, video-detail.natural-width) + 32px);
-    height: PlayerOsdState.video-osd-detail != "" ? video-detail.y + video-detail.preferred-height + 9px
-        : PlayerOsdState.video-osd-progress >= 0 ? 50px : 41px;
+    private property <bool> has-detail: PlayerOsdState.video-osd-detail != "";
+    private property <bool> has-progress: PlayerOsdState.video-osd-progress >= 0;
+    private property <length> text-bottom: root.has-detail ? video-detail.y + video-detail.preferred-height
+        : video-message.y + video-message.preferred-height;
+    private property <length> progress-top: max(35px, root.text-bottom);
+    height: root.has-progress ? root.progress-top + 15px : max(41px, root.text-bottom + 9px);
     opacity: PlayerOsdState.video-osd-visible && (root.osd-enabled || PlayerOsdState.video-osd-required) ? 1 : 0;
     animate opacity { duration: root.osd-fade-duration; }
     border-radius: Theme.playback-osd-corner;
@@ -204,6 +210,7 @@ export component PlaybackOsd inherits Rectangle {
     video-message := PlaybackOsdCaption {
         x: 16px; y: 8px; width: max(0px, parent.width - 32px);
         message: PlayerOsdState.video-osd-text;
+        wrap-text: PlayerOsdState.video-osd-wrap-text;
         color: white; font-size: root.osd-text-size * 1px; font-weight: 600;
     }
     video-detail := PlaybackOsdCaption {
@@ -212,7 +219,7 @@ export component PlaybackOsd inherits Rectangle {
         message: PlayerOsdState.video-osd-detail;
         color: #ffffffd9; font-size: clamp(root.osd-text-size * 0.5px, 11px, 25px);
     }
-    if PlayerOsdState.video-osd-progress >= 0 : Rectangle { x: 16px; y: 35px;
-        width: (parent.width - 32px) * clamp(PlayerOsdState.video-osd-progress, 0, 1);
+    if root.has-progress : progress-track := Rectangle { x: 16px; y: root.progress-top;
+        width: max(0px, parent.width - 32px) * clamp(PlayerOsdState.video-osd-progress, 0, 1);
         height: 2px; background: root.progress-color; border-radius: 1px; }
 }

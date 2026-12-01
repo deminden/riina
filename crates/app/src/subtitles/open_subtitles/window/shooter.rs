@@ -170,7 +170,14 @@ fn download_matches(path: &Path, current: impl Fn() -> bool) -> Option<Result<Ba
 }
 
 fn announce(app: &PlayerWindow, message: impl Into<slint::SharedString>) {
-    crate::video_osd::present(app, message, "", None, crate::video_osd::Visibility::Normal);
+    crate::video_osd::present(
+        app,
+        message,
+        "",
+        None,
+        crate::video_osd::Visibility::Normal,
+        crate::video_osd::CaptionLayout::Ellipsis,
+    );
 }
 
 fn report(app: &PlayerWindow, message: String) {

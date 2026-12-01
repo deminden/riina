@@ -153,20 +153,83 @@ pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandS
             let Some(app) = weak.upgrade() else {
                 return false;
             };
+            let dialog = app.global::<PlayerDialogState>();
             let result = crate::player::media_open::validate_url(input.as_str())
-                .map_err(|error| error.to_string())
+                .map_err(|_| dialog.get_invalid_url_message())
                 .and_then(|url| {
                     crate::player::playlist_edits::submit_addition(
                         &app,
                         &commands,
                         Command::AppendFiles(vec![url.to_owned()]),
                     )
+                    .map_err(Into::into)
                 });
             if let Err(error) = result {
-                app.global::<PlayerDialogState>()
-                    .set_url_dialog_error(error.into());
+                dialog.set_url_dialog_error(error);
                 return false;
             }
             true
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use i_slint_backend_testing::ElementHandle;
+    use slint::{LogicalSize, SharedString, platform::WindowEvent};
+
+    #[test]
+    fn narrow_playlist_url_prompt_supports_localized_keyboard_correction_and_submission()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use slint::platform::Key;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        slint::select_bundled_translation("ru")?;
+        let (sender, engine) = CommandSender::recording(4);
+        install_playlist_url(&app, &sender);
+        app.window().set_size(LogicalSize::new(285.0, 160.0));
+        app.show()?;
+        let menu = app.global::<PlayerMenuActions>();
+        let dialog = app.global::<PlayerDialogState>();
+        let press = |text: SharedString| {
+            app.window()
+                .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+            app.window()
+                .dispatch_event(WindowEvent::KeyReleased { text });
+        };
+
+        menu.invoke_open_playlist_url_dialog();
+        let add = ElementHandle::find_by_accessible_label(&app, "Добавить")
+            .next()
+            .ok_or("Missing localized Add button")?;
+        assert!(add.absolute_position().y + add.size().height <= 160.0);
+        dialog.set_url_dialog_draft("bad address".into());
+        press(Key::Return.into());
+        assert_eq!(
+            dialog.get_url_dialog_error(),
+            "Введите действительный URL потока"
+        );
+        assert!(dialog.get_url_dialog_visible());
+        press("x".into());
+        assert!(dialog.get_url_dialog_error().is_empty());
+        press(Key::Tab.into());
+        press(Key::Return.into());
+        assert!(!dialog.get_url_dialog_visible());
+        assert!(engine.commands.try_recv().is_err());
+
+        menu.invoke_open_playlist_url_dialog();
+        dialog.set_url_dialog_draft("https://example.test/clip.mp4".into());
+        press(Key::Tab.into());
+        press(Key::Tab.into());
+        press(Key::Return.into());
+        assert!(!dialog.get_url_dialog_visible());
+        assert_eq!(
+            engine.commands.try_recv()?,
+            Command::AppendFiles(vec!["https://example.test/clip.mp4".into()])
+        );
+        slint::select_bundled_translation("en")?;
+        app.hide()?;
+        Ok(())
+    }
 }

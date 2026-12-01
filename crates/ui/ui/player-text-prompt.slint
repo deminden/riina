@@ -1,0 +1,88 @@
+import { PlayerAppearance } from "player-appearance.slint";
+import { JumpDialogButton } from "player-chrome-controls.slint";
+import { Theme } from "theme.slint";
+
+export component PlayerTextPrompt inherits FocusScope {
+    in property <string> title;
+    in property <string> instructions;
+    in property <string> error;
+    in property <string> input-label;
+    in property <string> confirm-label;
+    in property <bool> select-on-open;
+    in property <length> panel-width: 340px;
+    in-out property <string> draft;
+    callback submitted(string);
+    callback dismissed();
+    callback draft-edited();
+    private property <bool> dark-theme: PlayerAppearance.dark-theme;
+
+    public function edit() {
+        input.focus();
+        if root.select-on-open { input.select-all(); }
+    }
+
+    key-pressed(event) => {
+        if event.text == Key.Escape {
+            root.dismissed();
+            return accept;
+        }
+        if event.text == Key.Tab || event.text == Key.Backtab {
+            let backward = event.text == Key.Backtab || event.modifiers.shift;
+            if input.has-focus {
+                if backward { submit.focus(); } else { cancel.focus(); }
+            } else if cancel.has-focus {
+                if backward { input.focus(); } else { submit.focus(); }
+            } else {
+                if backward { cancel.focus(); } else { input.focus(); }
+            }
+            return accept;
+        }
+        return reject;
+    }
+
+    Rectangle { width: parent.width; height: parent.height; background: Theme.player-dialog-scrim; }
+    TouchArea { width: parent.width; height: parent.height; scroll-event(_) => { return accept; } }
+    panel := Rectangle {
+        private property <bool> show-instructions: self.height >= 160px;
+        private property <bool> show-title: self.height >= 112px;
+        private property <length> inset: self.width >= 280px ? 18px : 8px;
+        private property <length> field-y: show-instructions ? 78px : show-title ? 34px : 5px;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        width: min(root.panel-width, max(0px, parent.width - 16px)); height: min(172px, max(0px, parent.height - 8px));
+        border-radius: 9px; background: Theme.player-dialog-surface(root.dark-theme);
+        border-width: 1px; border-color: Theme.player-dialog-border(root.dark-theme);
+        Text { x: panel.inset; y: 10px; width: parent.width - 2 * panel.inset; height: 22px;
+            visible: panel.show-title; text: root.title; color: Theme.player-dialog-title(root.dark-theme);
+            font-size: 14px; font-weight: 600; }
+        Text { x: panel.inset; y: 36px; width: parent.width - 2 * panel.inset; height: 38px;
+            visible: panel.show-instructions; wrap: word-wrap;
+            text: root.instructions; color: Theme.player-dialog-instructions(root.dark-theme); font-size: 12px; }
+        field := Rectangle {
+            x: panel.inset; y: panel.field-y; width: parent.width - 2 * panel.inset;
+            height: panel.show-title ? 30px : 24px;
+            border-radius: 5px; border-width: 1px;
+            border-color: input.has-focus ? Theme.player-dialog-field-focus : Theme.player-dialog-field-border(root.dark-theme);
+            background: Theme.player-dialog-field-surface(root.dark-theme);
+            input := TextInput {
+                x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
+                text <=> root.draft; single-line: true;
+                font-size: 13px; color: Theme.player-dialog-field-text(root.dark-theme);
+                accessible-label: root.input-label; accessible-description: root.error;
+                edited => { root.draft-edited(); }
+                accepted => { root.submitted(self.text); }
+            }
+        }
+        Text { x: panel.inset; y: field.y + field.height + 2px; width: parent.width - 2 * panel.inset;
+            height: max(0px, actions.y - self.y - 2px); text: root.error;
+            color: root.dark-theme ? #ff9999 : Theme.player-dialog-error; font-size: 11px; overflow: elide; }
+        actions := HorizontalLayout {
+            width: min(164px, max(0px, parent.width - 2 * panel.inset)); height: panel.show-title ? 25px : 22px;
+            x: parent.width - panel.inset - self.width; y: parent.height - self.height - (panel.show-title ? 10px : 4px);
+            spacing: 8px;
+            cancel := JumpDialogButton { dark-theme: root.dark-theme; label: @tr("Cancel");
+                activated => { root.dismissed(); } }
+            submit := JumpDialogButton { dark-theme: root.dark-theme; label: root.confirm-label;
+                activated => { root.submitted(root.draft); } }
+        }
+    }
+}

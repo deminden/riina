@@ -3419,3 +3419,13 @@ msgstr "الإبقاء في المقدّمة"
 
 msgid "Auto (Copy) uses more memory."
 msgstr "يستهلك وضع «تلقائي (نسخ)» ذاكرة أكبر."
+
+msgid "Add URL to Playlist"
+msgstr "إضافة رابط إلى قائمة التشغيل"
+
+msgid "Enter a media URL to add to the playlist."
+msgstr "أدخل رابط الوسائط الذي تريد إضافته إلى قائمة التشغيل."
+
+msgctxt "playlist URL"
+msgid "Add"
+msgstr "إضافة"

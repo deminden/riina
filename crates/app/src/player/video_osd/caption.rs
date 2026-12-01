@@ -1,4 +1,5 @@
 //! Format feedback in the receiving window's language, keeping media names verbatim.
+use super::CaptionLayout;
 use crate::{PlayerWindow, localized_number::format_up_to_six_decimals};
 use riina_core::{
     AbLoopPoint, LoopMode, subtitle_controls::SubtitleLane, video_controls::Equalizer,
@@ -37,6 +38,15 @@ pub(super) enum Caption {
 }
 
 impl Caption {
+    pub(super) fn layout(&self) -> CaptionLayout {
+        match self {
+            Self::Verbatim(_) | Self::Chapter(_) | Self::Track(..) | Self::FilterAdded(_) => {
+                CaptionLayout::Ellipsis
+            }
+            _ => CaptionLayout::Wrap,
+        }
+    }
+
     pub(super) fn render(&self, app: &PlayerWindow) -> SharedString {
         let text = app.global::<PlaybackFeedbackText>();
         match self {

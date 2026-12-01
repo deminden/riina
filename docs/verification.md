@@ -12013,3 +12013,32 @@ trips, including decimal and grouping symbols and Arabic digits. A catalog
 scan found Russian and Arabic translations for all 1,117 marked Slint strings
 it scanned. These checks cover message projection and the catalogs. Native
 dialog rendering is tracked separately.
+
+### Narrow feedback and localized Wayland dialogs (2026-12-01)
+
+The locked Linux x64 build at `7e0783f4` ran on an isolated native Wayland
+desktop with XWayland disabled. The 320-point player showed all the delay
+digits, including `1,25` in Russian and `١٫٢٥` in Arabic. The Russian
+caption wrapped onto a second line with the progress bar below it. The
+wrapped card overlapped the visible floating transport in this state.
+
+The file picker received the player's Wayland parent and returned an empty
+folder. The media-open alert showed translated copy and Return dismissed it.
+The decoder warning's buttons fit without clipping in the inspected frames.
+The client widths were 617 points in Russian and 460 in Arabic. Escape kept
+Auto and the filter chain unchanged. Reopening the dialog and selecting
+Auto (Copy) with the keyboard saved the setting and applied Mirror. Both
+clips stayed paused and both test processes closed normally.
+
+- Linux application SHA-256 `9ed343cc3f9289679fcfeabfc85f29155a3fced628b7b8a7aef47ff8e4fab39f`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Windows gate for the wrapped feedback and shared text prompts passed all
+1,328 workspace tests, including the software pixel comparisons. A headless
+player checked that the Russian delay wraps above its progress bar at narrow
+width and fits on one line after widening. At 285 × 160, the playlist URL
+prompt kept its buttons within the window, displayed the error in Russian,
+cleared the message on edit, and accepted keyboard cancellation and submission.
+Separate Russian and Arabic software renders showed the prompt, its error,
+and both actions at the same size. Native playlist input remains to be checked
+on this source.

@@ -11,6 +11,7 @@ export global PlayerDialogState {
     in-out property <bool> url-dialog-visible: false;
     in-out property <string> url-dialog-draft: "";
     in-out property <string> url-dialog-error: "";
+    out property <string> invalid-url-message: @tr("Enter a valid stream URL");
     out property <TrackAttachmentError> track-error: TrackAttachmentError.none;
     private property <TrackAttachmentError> pending-track-error: TrackAttachmentError.none;
 

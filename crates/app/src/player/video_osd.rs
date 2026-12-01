@@ -56,12 +56,18 @@ pub(crate) enum Visibility {
     Required,
 }
 
+pub(crate) enum CaptionLayout {
+    Ellipsis,
+    Wrap,
+}
+
 pub(crate) fn present(
     app: &crate::PlayerWindow,
     text: impl Into<slint::SharedString>,
     detail: impl Into<slint::SharedString>,
     progress: Option<f32>,
     visibility: Visibility,
+    layout: CaptionLayout,
 ) {
     if !matches!(visibility, Visibility::Required)
         && !super::presentation::playback_osd_allowed(app)
@@ -71,6 +77,7 @@ pub(crate) fn present(
     app.set_video_osd_request_feedback(matches!(visibility, Visibility::KeepStopped));
     let osd = app.global::<riina_ui::PlayerOsdState>();
     osd.set_video_osd_text(text.into());
+    osd.set_video_osd_wrap_text(matches!(layout, CaptionLayout::Wrap));
     osd.set_video_osd_detail(detail.into());
     osd.set_video_osd_progress(progress.unwrap_or(-1.0));
     osd.set_video_osd_required(matches!(visibility, Visibility::Required));
@@ -95,6 +102,7 @@ impl Message {
             self.detail,
             self.progress,
             visibility,
+            self.caption.layout(),
         );
     }
 }

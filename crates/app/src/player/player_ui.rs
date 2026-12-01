@@ -149,7 +149,14 @@ pub(crate) fn show_osd_message(
     } else {
         crate::video_osd::Visibility::Normal
     };
-    crate::video_osd::present(app, text, "", None, visibility);
+    crate::video_osd::present(
+        app,
+        text,
+        "",
+        None,
+        visibility,
+        crate::video_osd::CaptionLayout::Ellipsis,
+    );
 }
 
 pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
@@ -166,6 +173,7 @@ pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
             "",
             None,
             crate::video_osd::Visibility::Required,
+            crate::video_osd::CaptionLayout::Wrap,
         );
     }
 }
