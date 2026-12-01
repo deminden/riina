@@ -617,6 +617,11 @@ Implementation does not imply every state or platform is verified.
   scaling and center snapping. Click the right clock to switch between
   duration and remaining time, and right-click either clock for precision.
   Players using the same profile update together, including while paused.
+- Advanced Settings puts the **mpv configuration directory** path, folder
+  chooser and activation switch on the same row. A typed edit saves on Enter
+  or focus loss, and Escape discards the draft. The path can be set before
+  activation. The next playback engine reads the selected configuration when
+  the switch is on.
 - **Additional mpv options:** Advanced Settings keeps long option lists inside
   a scrolling editor. Drag a row by its handle, or use Alt+Up and Alt+Down
   with a row selected. Riina saves the resulting order and applies it when
@@ -633,7 +638,8 @@ Implementation does not imply every state or platform is verified.
   provides Refresh, Copy and Open Folder. Messages wrap to fit
   the available width. Resizing the Subsystem column leaves the rest of the
   table for the message. Follow Latest and keyboard navigation use the wrapped
-  rows. The viewer remembers its normal window frame across launches.
+  rows. New entries keep the end visible when it was already on screen. The
+  viewer remembers its normal window frame across launches.
   The macOS Window menu can open it before playback starts.
 - **Window switching:** the Window menu lists and switches between players on
   Windows and X11, including minimized players. On Wayland it requests

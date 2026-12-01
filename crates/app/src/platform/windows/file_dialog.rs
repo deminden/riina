@@ -65,13 +65,10 @@ pub(super) fn window_enabled(window: &Window) -> bool {
     }
 }
 
-pub fn pick_folder(owner: &DialogOwner) -> Result<Option<String>, String> {
-    Ok(open_selection(
-        owner,
-        &OpenFiles::folders("Choose screenshot save path", false),
-    )?
-    .into_iter()
-    .next())
+pub fn pick_folder(owner: &DialogOwner, title: &'static str) -> Result<Option<String>, String> {
+    Ok(open_selection(owner, &OpenFiles::folders(title, false))?
+        .into_iter()
+        .next())
 }
 
 pub(super) fn open_selection(

@@ -36,7 +36,7 @@ impl View {
             return;
         }
         self.last_error = error;
-        self.render(window);
+        self.render_entries(window, changed);
     }
 
     pub(super) fn toggle_subsystem(&mut self, window: &LogViewerWindow, name: &str) {
@@ -52,6 +52,10 @@ impl View {
     }
 
     pub(super) fn render(&mut self, window: &LogViewerWindow) {
+        self.render_entries(window, false);
+    }
+
+    fn render_entries(&mut self, window: &LogViewerWindow, updated_logs: bool) {
         let entries = self.logs.entries();
         let subsystem_names = entries
             .iter()
@@ -69,6 +73,10 @@ impl View {
             .collect();
         let ids: Vec<_> = visible.iter().map(|entry| entry.id).collect();
         if ids != self.ids {
+            if updated_logs && ids.last() > self.ids.last() {
+                // Read the old viewport before a longer list moves its bottom.
+                window.invoke_logs_appending();
+            }
             let appended = ids.starts_with(&self.ids);
             let start = if appended { self.ids.len() } else { 0 };
             self.selection.retain_visible(&ids);

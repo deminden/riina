@@ -10,6 +10,90 @@ use slint::{
 use std::{cell::Cell, error::Error, rc::Rc};
 
 #[test]
+fn config_path_edits_and_browse_work_before_the_directory_is_enabled() -> Result<(), Box<dyn Error>>
+{
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    let initial = riina_core::advanced_preferences::Settings {
+        enabled: true,
+        ..Default::default()
+    };
+    install_window(&window, &initial);
+    let writes = Rc::new(Cell::new(0));
+    let observed = writes.clone();
+    window.on_advanced_settings_changed(move || observed.set(observed.get() + 1));
+    let browses = Rc::new(Cell::new(None));
+    let observed = browses.clone();
+    let writes_before_browse = writes.clone();
+    window.on_advanced_choose_config_directory(move || {
+        observed.set(Some(writes_before_browse.get()))
+    });
+
+    let view = window.window();
+    view.set_size(LogicalSize::new(600.0, 480.0));
+    window.set_selected_pane(8);
+    window.set_advanced_scroll_position(-260.0);
+    window.show()?;
+    update_timers_and_animations();
+    let control = |label| {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .next()
+            .unwrap()
+    };
+    let field = control("mpv config directory");
+    let browse = control("Choose mpv config directory");
+    assert!(field.size().width >= 60.0);
+    assert!(field.absolute_position().x + field.size().width <= browse.absolute_position().x);
+    let press = |text: SharedString| {
+        view.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        view.dispatch_event(WindowEvent::KeyReleased { text });
+        update_timers_and_animations();
+    };
+    let replace = |text: &str| {
+        field.mock_single_click(PointerEventButton::Left);
+        view.dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Control.into(),
+        });
+        press("a".into());
+        view.dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
+        press(text.into());
+    };
+    replace("discard");
+    press(Key::Escape.into());
+    assert_eq!(
+        field.accessible_value().as_deref(),
+        Some(initial.config_directory.as_str())
+    );
+    assert_eq!(writes.get(), 0);
+
+    let path = "/profile/".repeat(18);
+    replace(&path);
+    assert_eq!(current_window(&window)?, initial);
+    press(Key::Tab.into());
+    assert_eq!(current_window(&window)?.config_directory, path);
+    assert_eq!(writes.get(), 1);
+    assert_eq!(browses.get(), None);
+
+    replace("/profile/picked-later");
+    browse.mock_single_click(PointerEventButton::Left);
+    update_timers_and_animations();
+    let saved = current_window(&window)?;
+    assert_eq!(saved.config_directory, "/profile/picked-later");
+    assert!(!saved.use_config_directory);
+    assert_eq!(writes.get(), 2);
+    assert_eq!(browses.get(), Some(2));
+
+    replace("/profile/mpv");
+    press(Key::Return.into());
+    assert_eq!(current_window(&window)?.config_directory, "/profile/mpv");
+    assert_eq!(writes.get(), 3);
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
 fn option_pair_paste_commits_once_and_ordinary_edits_follow_focus() -> Result<(), Box<dyn Error>> {
     i_slint_backend_testing::init_no_event_loop();
     let window = PreferencesWindow::new()?;

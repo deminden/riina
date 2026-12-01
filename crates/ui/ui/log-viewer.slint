@@ -112,6 +112,7 @@ export component LogViewerWindow inherits Window {
     callback copy-rows(int);
     callback open-log-folder();
     changed search-text => { root.filters-changed(); }
+    public function logs-appending() { log-table.update-follow-position(); }
     public function logs-changed() {
         if root.follow-latest { log-table.follow-end(); }
     }

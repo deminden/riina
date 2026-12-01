@@ -44,6 +44,8 @@ export component LogViewerTable inherits Rectangle {
     private property <length> lowest-offset: min(0px, scroll.visible-height - scroll.content-height);
 
     function at-bottom() -> bool { return scroll.content-y <= root.lowest-offset + 2px; }
+    public function update-follow-position() { root.follow-latest = root.at-bottom(); }
+
     changed lowest-offset => {
         if root.follow-latest { scroll.content-y = root.lowest-offset; }
     }
@@ -115,7 +117,7 @@ export component LogViewerTable inherits Rectangle {
             height: parent.height;
             accessible-label: @tr("Log entries");
             horizontal-scrollbar-policy: always-off;
-            scrolled => { root.follow-latest = root.at-bottom(); }
+            scrolled => { root.update-follow-position(); }
             for row[index] in root.rows : Rectangle {
                 width: root.body-width;
                 height: max(21px, message.preferred-height + 8px);

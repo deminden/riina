@@ -5,24 +5,35 @@ use riina_ui::GeneralSettingsState;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 
 pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
-    let screenshot = chooser(window, owner, |window, path| {
-        window
-            .global::<GeneralSettingsState>()
-            .set_directory(path.into());
-        window.set_custom_directory(true);
-    });
+    let screenshot = chooser(
+        window,
+        owner,
+        "Choose screenshot save path",
+        |window, path| {
+            window
+                .global::<GeneralSettingsState>()
+                .set_directory(path.into());
+            window.set_custom_directory(true);
+        },
+    );
     window.on_choose_folder(screenshot);
-    let config = chooser(window, owner, |window, path| {
-        let advanced = window.global::<AdvancedSettingsState>();
-        advanced.set_advanced_config_directory_text(path.into());
-        advanced.set_advanced_use_config_directory(true);
-    });
+    let config = chooser(
+        window,
+        owner,
+        "Choose mpv config directory",
+        |window, path| {
+            window
+                .global::<AdvancedSettingsState>()
+                .set_advanced_config_directory_text(path.into());
+        },
+    );
     window.on_advanced_choose_config_directory(config);
 }
 
 fn chooser(
     window: &PreferencesWindow,
     owner: &Owner,
+    title: &'static str,
     select: fn(&PreferencesWindow, String),
 ) -> impl Fn() + 'static {
     let weak = window.as_weak();
@@ -43,7 +54,7 @@ fn chooser(
                 }
             };
             let complete = report.clone();
-            if let Err(error) = crate::platform::folder_dialog::pick(native, move |result| {
+            if let Err(error) = crate::platform::folder_dialog::pick(native, title, move |result| {
                 drop(dialog);
                 match result {
                     Ok(Some(path)) => {

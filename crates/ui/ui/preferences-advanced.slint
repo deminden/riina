@@ -8,10 +8,10 @@ import { ComboBox } from "std-widgets.slint";
 
 export global AdvancedSettingsState {
     out property <[string]> log-level-choices: [@tr("Verbose"), @tr("Debug"), @tr("Warning"), @tr("Error")];
-    out property <length> content-height: 760px;
+    out property <length> content-height: 728px;
     out property <length> logging-y: 146px;
     out property <length> mpv-y: 348px;
-    out property <length> options-y: 536px;
+    out property <length> options-y: 504px;
     in-out property <bool> advanced-enabled: false;
     in-out property <int> advanced-log-level-index: 1;
     in-out property <bool> advanced-logging-enabled: false;
@@ -23,6 +23,35 @@ export global AdvancedSettingsState {
     in-out property <int> focused-option-key: -1;
     in property <int> key-paste-revision;
     callback paste-option-key(int) -> bool;
+}
+
+component ConfigDirectoryInput inherits TextInput {
+    in property <string> saved-path;
+    callback submitted(string);
+    text: root.saved-path;
+    single-line: true;
+    font-size: 11px;
+    vertical-alignment: center;
+    color: root.enabled ? Theme.settings-control-label : Theme.settings-disabled-control-label;
+    accessible-label: @tr("mpv config directory");
+
+    public function submit() {
+        if root.enabled && root.text != "" && root.text != root.saved-path {
+            root.submitted(root.text);
+        }
+        root.text = root.saved-path;
+    }
+
+    changed saved-path => { root.text = root.saved-path; }
+    changed has-focus => { if !root.has-focus { root.submit(); } }
+    accepted => { root.submit(); }
+    key-pressed(event) => {
+        if event.text == Key.Escape && root.text != root.saved-path {
+            root.text = root.saved-path;
+            return accept;
+        }
+        return reject;
+    }
 }
 
 export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
@@ -51,8 +80,14 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             Image { x: 34px; y: 10px; width: 16px; height: 16px;
                 source: @image-url("../../../assets/icons/advanced.svg"); image-fit: contain; }
-            enable-advanced-settings-label := Text { x: 57px; y: 8px; width: parent.width - 110px; height: 23px;
-                text: @tr("Enable advanced settings"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
+            enable-advanced-settings-label := Text { x: 57px; y: 8px;
+                width: min(self.preferred-width, enable-advanced-settings-control.x - self.x - 26px); height: 23px;
+                text: @tr("Enable advanced settings"); font-size: 12px; color: Theme.settings-control-label;
+                vertical-alignment: center; overflow: elide; }
+            PreferenceHelpButton {
+                x: enable-advanced-settings-label.x + enable-advanced-settings-label.width + 2px; y: 8px;
+                topic: mpv-options; subject: @tr("Enable advanced settings");
+            }
             enable-advanced-settings-control := PreferenceSwitch { x: parent.width - 66px; y: 8px; width: 42px; height: 28px;
                 label: @tr("Enable advanced settings"); search-key: ""; checked: AdvancedSettingsState.advanced-enabled;
                 toggled => { AdvancedSettingsState.advanced-enabled = !AdvancedSettingsState.advanced-enabled; root.advanced-settings-changed(); }
@@ -133,40 +168,50 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
                 width: max(use-mpv-s-osd-label.x + use-mpv-s-osd-label.width, use-mpv-s-osd-control.x + use-mpv-s-osd-control.width) - self.x;
                 height: max(use-mpv-s-osd-label.y + use-mpv-s-osd-label.height, use-mpv-s-osd-control.y + use-mpv-s-osd-control.height) - self.y; }
         }
-        Rectangle { x: 20px; y: AdvancedSettingsState.mpv-y + 85px; width: parent.width - 40px; height: 74px;
+        Rectangle { x: 20px; y: AdvancedSettingsState.mpv-y + 85px; width: parent.width - 40px; height: 42px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             Image { x: 35px; y: 13px; width: 14px; height: 14px;
                 source: @image-url("../../../assets/icons/config-directory.svg"); image-fit: contain; }
-            use-config-directory-label := Text { x: 57px; y: 0px; width: parent.width - 132px; height: 32px;
+            use-config-directory-label := Text { x: 57px; y: 0px;
+                width: min(self.preferred-width, max(0px, (choose-config-directory.x - self.x) * 0.52)); height: parent.height;
                 text: @tr("Use config directory"); font-size: 11px;
-                color: AdvancedSettingsState.advanced-enabled ? Theme.settings-control-label : Theme.settings-disabled-control-label; vertical-alignment: center; }
-            use-config-directory-control := Rectangle { x: 57px; y: 38px; width: parent.width - 138px; height: 24px;
+                color: AdvancedSettingsState.advanced-enabled ? Theme.settings-control-label : Theme.settings-disabled-control-label;
+                vertical-alignment: center; overflow: elide; }
+            use-config-directory-control := Rectangle {
+                x: use-config-directory-label.x + use-config-directory-label.width + 8px; y: 9px;
+                width: max(0px, choose-config-directory.x - self.x - 6px); height: 24px;
                 clip: true;
-                background: Theme.settings-field-surface; border-width: 1px; border-color: Theme.settings-advanced-field-border; border-radius: 3px;
-                TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
-                    text <=> AdvancedSettingsState.advanced-config-directory-text;
-                    accessible-label: @tr("mpv config directory"); single-line: true;
-                    enabled: AdvancedSettingsState.advanced-enabled && AdvancedSettingsState.advanced-use-config-directory;
-                    accepted => { root.advanced-settings-changed(); }
+                background: Theme.settings-field-surface; border-width: config-path.has-focus ? 2px : 1px;
+                border-color: config-path.has-focus ? Theme.settings-accent : Theme.settings-advanced-field-border; border-radius: 3px;
+                config-path := ConfigDirectoryInput { x: 5px; y: 1px; width: max(0px, parent.width - 10px); height: parent.height - 2px;
+                    saved-path: AdvancedSettingsState.advanced-config-directory-text;
+                    enabled: AdvancedSettingsState.advanced-enabled;
+                    submitted(path) => {
+                        AdvancedSettingsState.advanced-config-directory-text = path;
+                        root.advanced-settings-changed();
+                    }
                 }
             }
             SettingsSearchAnchor { target: "Use config directory";
                 x: min(use-config-directory-label.x, use-config-directory-control.x); y: min(use-config-directory-label.y, use-config-directory-control.y);
-                width: max(use-config-directory-label.x + use-config-directory-label.width, use-config-directory-control.x + use-config-directory-control.width) - self.x;
+                width: use-config-directory-switch.x + use-config-directory-switch.width - self.x;
                 height: max(use-config-directory-label.y + use-config-directory-label.height, use-config-directory-control.y + use-config-directory-control.height) - self.y; }
-            PreferenceActionButton { x: parent.width - 69px; y: 38px; width: 53px; label: @tr("Choose…");
-                enabled: AdvancedSettingsState.advanced-enabled && AdvancedSettingsState.advanced-use-config-directory;
-                activated => { root.advanced-choose-config-directory(); }
+            choose-config-directory := PreferenceActionButton { x: use-config-directory-switch.x - 59px; y: 9px; width: 53px; label: @tr("Choose…");
+                accessible-label: @tr("Choose mpv config directory");
+                enabled: AdvancedSettingsState.advanced-enabled;
+                activated => {
+                    // Modality can interrupt the pending text-focus notification.
+                    config-path.submit();
+                    root.advanced-choose-config-directory();
+                }
             }
-            PreferenceSwitch { x: parent.width - 62px; y: 7px; width: 42px; height: 28px;
+            use-config-directory-switch := PreferenceSwitch { x: parent.width - 62px; y: 7px; width: 42px; height: 28px;
                 label: @tr("Use config directory"); search-key: ""; enabled: AdvancedSettingsState.advanced-enabled;
                 checked: AdvancedSettingsState.advanced-use-config-directory;
                 toggled => { AdvancedSettingsState.advanced-use-config-directory = !AdvancedSettingsState.advanced-use-config-directory; root.advanced-settings-changed(); }
             }
         }
         additional-mpv-options-label := Text { x: 28px; y: AdvancedSettingsState.options-y; text: @tr("Additional mpv options"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-        PreferenceHelpButton { x: parent.width - 44px; y: AdvancedSettingsState.options-y - 4px;
-            topic: mpv-options; subject: @tr("Additional mpv options"); }
         Text { x: 28px; y: AdvancedSettingsState.options-y + 22px; width: parent.width - 48px; height: 30px;
             text: SettingsHelpText.mpv-options;
             font-size: 10px; color: Theme.settings-card-description; wrap: word-wrap; }

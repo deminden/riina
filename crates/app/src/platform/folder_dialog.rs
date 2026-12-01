@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 pub(crate) fn pick(
     owner: Arc<Window>,
+    title: &'static str,
     complete: impl FnOnce(Result<Option<String>, String>) + Send + 'static,
 ) -> Result<(), String> {
     #[cfg(target_os = "windows")]
@@ -12,8 +13,8 @@ pub(crate) fn pick(
         let token = super::file_dialog::DialogOwner::new(owner.clone())?;
         owner.set_enable(false);
         let restore = owner.clone();
-        let started = crate::background::spawn_named("screenshot-folder-picker", move || {
-            let result = super::file_dialog::pick_folder(&token);
+        let started = crate::background::spawn_named("riina-folder-picker", move || {
+            let result = super::file_dialog::pick_folder(&token, title);
             // The window may close before deferred UI work can be delivered.
             let _ = slint::invoke_from_event_loop(move || {
                 owner.set_enable(true);
@@ -31,7 +32,7 @@ pub(crate) fn pick(
     {
         slint::spawn_local(async move {
             let selection = rfd::AsyncFileDialog::new()
-                .set_title("Choose screenshot save path")
+                .set_title(title)
                 .set_parent(owner.as_ref())
                 .pick_folder()
                 .await;

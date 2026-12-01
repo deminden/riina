@@ -109,6 +109,7 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
 fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<dyn Error>> {
     let (window, mut view, dir) = log_with_long_messages()?;
     let surface = window.window();
+    view.navigate(&window, LogNavigation::First, false);
     let long = format!(
         "info core {}",
         "A long decoder diagnostic. ".repeat(22).trim_end()
@@ -145,19 +146,27 @@ fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<d
     assert!((bottom(&last) - bottom(&viewport)).abs() <= 2.0);
     assert!(window.get_follow_latest());
 
+    window.set_follow_latest(false);
     let log = dir.path().join("native-player.log");
     fs::OpenOptions::new()
         .append(true)
-        .open(log)?
+        .open(&log)?
         .write_all(b"[0.4][info][core] newest\n")?;
     view.refresh(&window, false);
     let newest = ElementHandle::find_by_accessible_label(&window, "info core newest")
         .next()
         .expect("Follow Latest did not show the appended row");
     assert!((bottom(&newest) - bottom(&viewport)).abs() <= 2.0);
+    assert!(window.get_follow_latest());
     assert!(view.copy(-1).contains("record 35"));
 
     view.navigate(&window, LogNavigation::First, false);
+    assert!(!window.get_follow_latest());
+    fs::OpenOptions::new()
+        .append(true)
+        .open(log)?
+        .write_all(b"[0.5][info][core] newest again\n")?;
+    view.refresh(&window, false);
     assert!(!window.get_follow_latest());
     assert!(
         ElementHandle::find_by_accessible_label(&window, long.as_str())
