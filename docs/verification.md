@@ -11767,3 +11767,16 @@ that changed. The profile path selects the receiving players.
 Strict Apple Silicon cross-target Clippy passed for the app and its test
 targets. This covers the application-owned Settings commit path. Native
 macOS input and multi-player interaction still need a desktop check.
+
+The full Windows source gate and the locked workspace build passed.
+The profile regression checks delivery to players using the same profile,
+isolation of a different profile, and preservation of an unrelated value
+in the receiving Settings form.
+
+At 300% scale on a private Windows desktop, two paused players began at
+1.25× and 1.5×. The first player's Settings saved Reset speed for double
+click. Double-clicking the video in each player returned its engine to 1×
+and left playback paused. Both player windows closed normally.
+
+- Windows application SHA-256 `71cf29b2458f136dcd77969e6e185187dece4d1a8366973d9e11b9bd30c72d2d`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
