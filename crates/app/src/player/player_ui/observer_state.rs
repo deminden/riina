@@ -562,7 +562,9 @@ impl ObserverRegistration {
     ) {
         crate::player::window_level::connect(app, commands.clone());
         controller.bind_engine(commands.clone());
-        self.state.borrow_mut().fullscreen = Rc::downgrade(controller);
+        let mut state = self.state.borrow_mut();
+        state.media_geometry.bind_scale(commands.clone());
+        state.fullscreen = Rc::downgrade(controller);
     }
 
     pub(super) fn bind_playback(

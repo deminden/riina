@@ -65,6 +65,10 @@ pub enum Command {
         enabled: bool,
         revision: u64,
     },
+    SetWindowScale {
+        factor: f64,
+        revision: u64,
+    },
     /// A validated mpv input.conf action from the active key binding profile.
     MpvInputAction(String),
     MpvScriptKeys {

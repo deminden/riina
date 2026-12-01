@@ -9,6 +9,12 @@ pub(super) struct PendingCommand {
     pub(super) changes_watch_later: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum WindowProperty {
+    Fullscreen,
+    Scale,
+}
+
 #[derive(Debug, PartialEq)]
 pub(super) enum ReplyKind {
     Plain,
@@ -20,7 +26,7 @@ pub(super) enum ReplyKind {
     ChapterSelection { index: usize, start: f64 },
     FilterEdit(FilterChange),
     AudioEqualizer(u64),
-    WindowFullscreen(u64),
+    WindowProperty(WindowProperty, u64),
     TrackAttachment(TrackKind),
     MatchedSubtitle,
     Screenshot { path: Option<String> },
@@ -99,7 +105,7 @@ impl PendingCommand {
                 ReplyKind::RememberVolume(_)
                     | ReplyKind::RememberAdjustedVolume
                     | ReplyKind::AudioEqualizer(_)
-                    | ReplyKind::WindowFullscreen(_)
+                    | ReplyKind::WindowProperty(..)
             )
             || (self.kind == ReplyKind::TransitionCapture
                 && state.generation.saturating_sub(self.generation) <= 1

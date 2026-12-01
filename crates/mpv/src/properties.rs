@@ -200,6 +200,16 @@ pub(super) static OBSERVED: &[ObservedProperty] = &[
         }
     ),
     property!(
+        c"window-scale",
+        Double,
+        |state, value| {
+            state.window_scale = Some(value);
+        },
+        |state| {
+            state.window_scale = None;
+        }
+    ),
+    property!(
         c"idle-active",
         Flag,
         |state, flag| {

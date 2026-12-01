@@ -140,6 +140,10 @@ pub struct Playback {
     pub window_fullscreen: Option<bool>,
     /// Latest desktop fullscreen write covered by a native read.
     pub fullscreen_write_settled: u64,
+    /// Scale requested through libmpv for the application-owned video window.
+    pub window_scale: Option<f64>,
+    /// Latest desktop scale write covered by a native read.
+    pub window_scale_write_settled: u64,
     pub mpv_console_available: bool,
     pub mpv_console_open: bool,
     pub mpv_console_keys_active: bool,

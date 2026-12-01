@@ -90,6 +90,43 @@ mod tests {
     use super::*;
 
     #[test]
+    fn engine_scale_uses_oriented_video_and_shrinks_only_for_oversized_requests() {
+        use super::super::engine_window_scale_target;
+
+        let context = ManualSizeContext {
+            current: PixelSize {
+                width: 720,
+                height: 480,
+            },
+            video_width: 480.0,
+            video_height: 270.0,
+            rotation: Some(90),
+            display_scale: 2.0,
+            use_physical_resolution: false,
+            maximum: Some(PixelSize {
+                width: 1440,
+                height: 1080,
+            }),
+            minimum: PixelSize {
+                width: 1,
+                height: 1,
+            },
+        };
+        assert_eq!(
+            engine_window_scale_target(&context, 0.75),
+            Some(PixelSize {
+                width: 405,
+                height: 720
+            })
+        );
+        assert_eq!(
+            engine_window_scale_target(&context, 3.0),
+            Some(context.current)
+        );
+        assert_eq!(engine_window_scale_target(&context, f64::NAN), None);
+    }
+
+    #[test]
     fn scale_actions_use_the_actual_frame_and_keep_the_result_inside_the_work_area() {
         let context = ManualSizeContext {
             current: PixelSize {

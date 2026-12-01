@@ -1,6 +1,6 @@
 //! Preserve command order across dependent native reads and writes.
-use super::{EngineError, Message, WorkerState, submission};
-use riina_core::{Command, NoticeSeverity};
+use super::{EngineError, Message, WindowProperty, WorkerState, submission};
+use riina_core::NoticeSeverity;
 
 const MAX_DEFERRED_INTENTS: usize = 64;
 
@@ -19,8 +19,10 @@ impl WorkerState {
             if let Message::AudioEqualizer { revision, .. } = &message {
                 self.audio_equalizer_writes.finished(*revision);
             }
-            if let Message::Intent(Command::SetWindowFullscreen { revision, .. }) = &message {
-                self.fullscreen_writes.finished(*revision);
+            if let Message::Intent(command) = &message
+                && let Some((property, revision)) = WindowProperty::for_command(command)
+            {
+                self.window_writes(property).finished(revision);
             }
             reject(&message, EngineError::QueueFull);
             crate::record_notice(

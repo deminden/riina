@@ -1,5 +1,7 @@
 //! Apply the shared aspect policy to the winit window without coupling it to a host OS.
 
+mod window_scale;
+
 use crate::{
     NativeVideoHost, PlayerWindow,
     platform::{
@@ -19,7 +21,11 @@ use slint::{
     ComponentHandle, PhysicalPosition, PhysicalSize,
     winit_030::{EventResult, WinitWindowAccessor, winit},
 };
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::Cell,
+    rc::{Rc, Weak},
+    time::Duration,
+};
 
 /// Media identity for window sizing, shared by the playback observer and window owner.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -33,12 +39,26 @@ pub(crate) enum MediaResize {
 struct PendingMediaGeometry {
     generation: Cell<Option<u64>>,
     resize: Cell<Option<MediaResize>>,
+    scale: window_scale::Bridge,
 }
 
 #[derive(Clone, Default)]
 pub(crate) struct MediaGeometry(Rc<PendingMediaGeometry>);
 
 impl MediaGeometry {
+    pub(crate) fn bind_scale(&self, commands: riina_mpv::CommandSender) {
+        self.0.scale.bind(commands);
+    }
+
+    pub(crate) fn observe_scale(
+        &self,
+        app: &PlayerWindow,
+        state: &riina_core::Playback,
+        video: bool,
+    ) {
+        self.0.scale.observe(app, self, state, video);
+    }
+
     pub(crate) fn generation(&self) -> Option<u64> {
         self.0.generation.get()
     }
@@ -98,8 +118,13 @@ pub(crate) fn connect_with_target(
     let target = WindowTarget {
         host: host.map(ComponentHandle::as_weak),
         resize_requests: Rc::default(),
+        media: Rc::downgrade(&source.0),
     };
     let previous_size = Rc::new(Cell::new(pixel_size(window.size())));
+    source
+        .0
+        .scale
+        .install(target.clone(), previous_size.clone());
     let initial_geometry_applied = Rc::new(Cell::new(false));
     register_media_resize(
         app,
@@ -123,6 +148,25 @@ pub(crate) type WindowEventFilter =
 struct WindowTarget {
     host: Option<slint::Weak<NativeVideoHost>>,
     resize_requests: Rc<window_sizing::ResizeRequests>,
+    media: Weak<PendingMediaGeometry>,
+}
+
+impl WindowTarget {
+    fn record_resize(
+        &self,
+        app: &PlayerWindow,
+        window: &slint::Window,
+        previous: PixelSize,
+        target: PixelSize,
+    ) {
+        self.resize_requests.record(window, previous, target);
+        // Slint can apply a Wayland resize synchronously without a winit event.
+        if pixel_size(window.size()) == target
+            && let Some(media) = self.media.upgrade().map(MediaGeometry)
+        {
+            media.0.scale.confirm_resize(app, &media, target);
+        }
+    }
 }
 
 fn register_media_resize(
@@ -253,7 +297,7 @@ fn register_media_resize(
                         );
                         size
                     };
-                    resize_target.resize_requests.record(window, current, size);
+                    resize_target.record_resize(&app, window, current, size);
                     media_resize_state.set(size);
                     // IINA emits windowSizeAdjusted after applying its geometry policy,
                     // including playlist changes where the frame stays the same.
@@ -391,7 +435,7 @@ fn register_fit_to_video(
                     return;
                 };
                 resize_centered(window, current, target, None);
-                fit_target.resize_requests.record(window, current, target);
+                fit_target.record_resize(&app, window, current, target);
                 fit_state.set(target);
             });
         }
@@ -453,9 +497,7 @@ fn register_resize_command(
                 } else {
                     resize_centered(window, current, size, None);
                 }
-                menu_size_target
-                    .resize_requests
-                    .record(window, current, size);
+                menu_size_target.record_resize(&app, window, current, size);
                 menu_size_state.set(size);
             });
         }
@@ -488,7 +530,7 @@ fn register_profile_window_scale(
             let context = manual_size_context(&app, window, current, maximum);
             if let Some(size) = scale.target(&context) {
                 resize_centered(window, current, size, resize_overlay(&target, &app));
-                target.resize_requests.record(window, current, size);
+                target.record_resize(&app, window, current, size);
                 last_size.set(size);
             }
         });
@@ -589,6 +631,9 @@ fn resize_filter(
             }
             WindowEvent::ScaleFactorChanged { .. } => {
                 resize_requests.clear();
+                if let Some(app) = weak.upgrade() {
+                    source.0.scale.schedule(&app, &source);
+                }
                 return EventResult::Propagate;
             }
             _ => return EventResult::Propagate,
@@ -636,9 +681,15 @@ fn resize_filter(
             // Keep the last accepted size so the corrective resize is not treated as a new drag.
             previous_size.set(target);
             resize_centered(window, requested, target, None);
+            if pixel_size(window.size()) == target {
+                source.0.scale.confirm_resize(&app, &source, target);
+            }
             return EventResult::PreventDefault;
         }
         previous_size.set(requested);
+        if restored && !plugin_frame {
+            source.0.scale.confirm_resize(&app, &source, requested);
+        }
         EventResult::Propagate
     })
 }

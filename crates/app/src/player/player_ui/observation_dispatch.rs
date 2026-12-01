@@ -311,6 +311,14 @@ impl WindowDelivery {
                     state.audio_status() == riina_core::music_mode::AudioStatus::Video,
                 );
             }
+            {
+                let observer = observer.borrow();
+                let video = matches!(
+                    observer.window_geometry,
+                    Some(super::video_window_geometry::WindowMediaGeometry::Video { .. })
+                );
+                observer.media_geometry.observe_scale(&app, &state, video);
+            }
             if first_loaded {
                 app.invoke_initial_media_loaded();
             }

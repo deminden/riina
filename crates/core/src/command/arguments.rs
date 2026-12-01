@@ -16,6 +16,7 @@ impl Command {
             | Self::TogglePause
             | Self::SetWindowOnTop(_)
             | Self::SetWindowFullscreen { .. }
+            | Self::SetWindowScale { .. }
             | Self::SetPlaybackEndPolicy { .. }
             | Self::Stop(_)
             | Self::Speed(_)
@@ -92,69 +93,76 @@ impl Command {
             | Self::AdjustSubtitleScale(_)
             | Self::AdjustSubtitlePosition(_)
             | Self::SubtitleSeek(_) => self.subtitles_args()?,
-            Self::MpvInputAction(_)
-            | Self::OpenFiles(_)
-            | Self::OpenPlaylist(_)
-            | Self::OpenShuffledPlaylist(_)
-            | Self::OpenMediaLink(_)
-            | Self::SetPauseWhenOpen(_)
-            | Self::SetResumeLastPosition(_)
-            | Self::ControllerSpeed { .. }
-            | Self::Screenshot { .. }
-            | Self::ScreenshotBinding { .. }
-            | Self::VideoCrop(_)
-            | Self::VideoCropRectangle(_)
-            | Self::RemoveDelogo
-            | Self::ToggleVideoFilter(_)
-            | Self::AddVideoFilter(_)
-            | Self::RemoveVideoFilter(_)
-            | Self::RemoveVideoFilterAt(_)
-            | Self::SetVideoFilterAt { .. }
-            | Self::ToggleAudioFilter(_)
-            | Self::AddAudioFilter(_)
-            | Self::RemoveAudioFilter(_)
-            | Self::RemoveAudioFilterAt(_)
-            | Self::SetAudioFilterAt { .. }
-            | Self::VideoViewport(_)
-            | Self::AudioEqualizer(_)
-            | Self::SetReplayGain(_)
-            | Self::VideoReflection { .. }
-            | Self::EnterCrop(_)
-            | Self::ExitCrop { .. }
-            | Self::AdjustVolume { .. }
-            | Self::SetVolumeBoost(_)
-            | Self::AppendFiles(_)
-            | Self::AddSubtitlesWithoutSelection(_)
-            | Self::AddSubtitlesForMedia { .. }
-            | Self::AddMatchedSubtitles { .. }
-            | Self::InsertPlaylistFiles { .. }
-            | Self::InsertPlaylistTrack { .. }
-            | Self::SetPlaylistShuffle(_)
-            | Self::InsertPlaylistFilesBefore { .. }
-            | Self::SubtitleLetterboxMargins(_)
-            | Self::SubtitleEncoding(_)
-            | Self::CycleLoop
-            | Self::ToggleLoopMode(_)
-            | Self::SetLoopMode(_)
-            | Self::SetAbLoop { .. }
-            | Self::SetAbLoopPoint { .. }
-            | Self::SetToneMapping(_)
-            | Self::SetIccProfileAuto(_)
-            | Self::SetHdrEnabledWithIcc { .. }
-            | Self::VideoThreads(_)
-            | Self::SelectPlaylistId(_)
-            | Self::StepPlaylistPreservingPause(_)
-            | Self::ActivateChapter { .. }
-            | Self::RemovePlaylistId(_)
-            | Self::RemovePlaylistIds(_)
-            | Self::RemoveDeletedPlaylistEntries(_)
-            | Self::QueuePlaylistIdsNext(_)
-            | Self::MovePlaylistIdsBefore { .. }
-            | Self::MovePlaylistId { .. }
-            | Self::MovePlaylistIdBefore { .. } => return invalid_state(REQUIRES_PLAN),
             Self::Shutdown => return invalid_state("Shutdown is a lifecycle command"),
+            _ if self.requires_plan() => return invalid_state(REQUIRES_PLAN),
             _ => return Err(CommandError::OUT_OF_RANGE),
         })
+    }
+
+    fn requires_plan(&self) -> bool {
+        matches!(
+            self,
+            Self::MpvInputAction(_)
+                | Self::OpenFiles(_)
+                | Self::OpenPlaylist(_)
+                | Self::OpenShuffledPlaylist(_)
+                | Self::OpenMediaLink(_)
+                | Self::SetPauseWhenOpen(_)
+                | Self::SetResumeLastPosition(_)
+                | Self::ControllerSpeed { .. }
+                | Self::Screenshot { .. }
+                | Self::ScreenshotBinding { .. }
+                | Self::VideoCrop(_)
+                | Self::VideoCropRectangle(_)
+                | Self::RemoveDelogo
+                | Self::ToggleVideoFilter(_)
+                | Self::AddVideoFilter(_)
+                | Self::RemoveVideoFilter(_)
+                | Self::RemoveVideoFilterAt(_)
+                | Self::SetVideoFilterAt { .. }
+                | Self::ToggleAudioFilter(_)
+                | Self::AddAudioFilter(_)
+                | Self::RemoveAudioFilter(_)
+                | Self::RemoveAudioFilterAt(_)
+                | Self::SetAudioFilterAt { .. }
+                | Self::VideoViewport(_)
+                | Self::AudioEqualizer(_)
+                | Self::SetReplayGain(_)
+                | Self::VideoReflection { .. }
+                | Self::EnterCrop(_)
+                | Self::ExitCrop { .. }
+                | Self::AdjustVolume { .. }
+                | Self::SetVolumeBoost(_)
+                | Self::AppendFiles(_)
+                | Self::AddSubtitlesWithoutSelection(_)
+                | Self::AddSubtitlesForMedia { .. }
+                | Self::AddMatchedSubtitles { .. }
+                | Self::InsertPlaylistFiles { .. }
+                | Self::InsertPlaylistTrack { .. }
+                | Self::SetPlaylistShuffle(_)
+                | Self::InsertPlaylistFilesBefore { .. }
+                | Self::SubtitleLetterboxMargins(_)
+                | Self::SubtitleEncoding(_)
+                | Self::CycleLoop
+                | Self::ToggleLoopMode(_)
+                | Self::SetLoopMode(_)
+                | Self::SetAbLoop { .. }
+                | Self::SetAbLoopPoint { .. }
+                | Self::SetToneMapping(_)
+                | Self::SetIccProfileAuto(_)
+                | Self::SetHdrEnabledWithIcc { .. }
+                | Self::VideoThreads(_)
+                | Self::SelectPlaylistId(_)
+                | Self::StepPlaylistPreservingPause(_)
+                | Self::ActivateChapter { .. }
+                | Self::RemovePlaylistId(_)
+                | Self::RemovePlaylistIds(_)
+                | Self::RemoveDeletedPlaylistEntries(_)
+                | Self::QueuePlaylistIdsNext(_)
+                | Self::MovePlaylistIdsBefore { .. }
+                | Self::MovePlaylistId { .. }
+                | Self::MovePlaylistIdBefore { .. }
+        )
     }
 }
 

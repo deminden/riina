@@ -684,13 +684,36 @@ pub fn manual_size_target(
             return None;
         }
     };
-    let requested = size_at_aspect(width * scale * command_scale, aspect, None);
+    absolute_size_target(&context, width * scale * command_scale, aspect)
+}
+
+/// Apply a live engine scale using the same display and work area as the Video menu.
+pub fn engine_window_scale_target(context: &ManualSizeContext, factor: f64) -> Option<PixelSize> {
+    let (width, height) = context.video_size()?;
+    if !context.current.valid()
+        || !context.display_scale.is_finite()
+        || context.display_scale <= 0.0
+        || !(0.001..=100.0).contains(&factor)
+    {
+        return None;
+    }
+    let scale = if context.use_physical_resolution {
+        1.0
+    } else {
+        context.display_scale
+    };
+    absolute_size_target(context, width * scale * factor, width / height)
+}
+
+fn absolute_size_target(context: &ManualSizeContext, width: f64, aspect: f64) -> Option<PixelSize> {
+    let requested = size_at_aspect(width, aspect, None);
+    let maximum = context.maximum;
     let target = if maximum
         .is_some_and(|bounds| requested.width > bounds.width || requested.height > bounds.height)
     {
-        fit_screen(current, maximum)?
+        fit_screen(context.current, maximum)?
     } else {
-        satisfy_minimum(requested, aspect, minimum)
+        satisfy_minimum(requested, aspect, context.minimum)
     };
     target.valid().then_some(target)
 }

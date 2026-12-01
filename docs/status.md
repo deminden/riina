@@ -217,6 +217,9 @@ Implementation does not imply every state or platform is verified.
   according to the saved last-window setting.
   Direct playlist navigation keeps the same window as the next clip loads.
   Quit sent directly to mpv shuts down Riina and releases its other players.
+  A live mpv window-scale change resizes the windowed video player within its
+  sizing limits. Confirmed client resizes update the engine with the current
+  scale. Fullscreen and Music Mode retain their own geometry.
   When automatic advance is on and Keep Window Open is off, the last file
   closes the player after mpv reaches idle. With automatic advance off, mpv
   holds the current file at its final frame.

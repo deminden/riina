@@ -33,6 +33,9 @@ impl Command {
             Self::TogglePause => cmd(["cycle", "pause"]),
             Self::SetWindowOnTop(on_top) => set("ontop", flag(*on_top)),
             Self::SetWindowFullscreen { enabled, .. } => set("fullscreen", flag(*enabled)),
+            Self::SetWindowScale { factor, .. } if (0.001..=100.0).contains(factor) => {
+                set("window-scale", factor.to_string())
+            }
             Self::SetPlaybackEndPolicy {
                 keep_open_on_file_end,
                 playlist_auto_play_next,

@@ -10485,3 +10485,31 @@ inspection decoded all ten standard and Retina images. The packaging suite
 passed 83 checks with two skipped.
 The hosted macOS bundle step, Dock and Finder display, and native playback
 and shutdown still need verification.
+
+### Engine window-scale commands (2026-12-01)
+
+IINA observes live `window-scale` changes and applies them to the windowed
+player using the displayed video size. It also reports its logical window
+width relative to the decoded video width. Riina uses the platform's client
+width and the existing Video menu policy for work-area and minimum-size limits.
+It reads the engine value back after local writes settle so an earlier echo
+cannot resize the window again.
+[IINA property observation](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2607-L2613)
+[IINA sizing policy](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L2604-L2636)
+
+An initial Sway probe found that correcting a desktop resize from 520 × 293
+to 520 × 292 left the engine at its old scale. Slint applied the correction
+synchronously and sent no further winit resize event. The player now reports
+that accepted size through the same path as an ordinary desktop resize.
+
+Isolated Windows, Openbox/X11 and native Sway/Wayland runs opened the same
+320 × 180 clip paused at a 285-point client width and reported a scale of
+0.890625. In each, a live 1.5× request expanded the player to 480 points, an
+oversized request kept the fitting client, and consecutive scale changes
+settled at the last request. The Windows Bigger Size command and the Linux
+desktop resize both published their resulting dimensions back to libmpv.
+All three players kept the same media and pause state and exited normally.
+
+The locked Windows and Linux builds, Windows workspace gate and all 97
+native tests passed with the existing libmpv. Strict application Clippy
+passed on Linux and Apple Silicon. Native macOS runtime remains open.
