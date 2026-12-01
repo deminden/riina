@@ -105,6 +105,10 @@ fn window_fullscreen_reconciles_desktop_writes_with_native_flags() -> Result<(),
     )?;
     let external = harness.wait(|state| state.window_fullscreen == Some(true));
     assert_eq!(external.fullscreen_write_settled, 3);
+
+    harness.send(Command::MpvInputAction("set fullscreen no".into()))?;
+    let from_binding = harness.wait(|state| state.window_fullscreen == Some(false));
+    assert_eq!(from_binding.fullscreen_write_settled, 3);
     Ok(())
 }
 

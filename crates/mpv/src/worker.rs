@@ -163,7 +163,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                         Message::Intent(command) => {
                             if let Some((property, revision)) = WindowProperty::for_command(command)
                             {
-                                state.window_writes(property).received(revision);
+                                state.window_writes(property).desktop.received(revision);
                             }
                         }
                         _ => {}
@@ -314,8 +314,8 @@ fn configure(
 struct WorkerState {
     playback: Playback,
     audio_equalizer_writes: property_writes::Writes,
-    fullscreen_writes: property_writes::Writes,
-    window_scale_writes: property_writes::Writes,
+    fullscreen_writes: window_properties::WindowWrites,
+    window_scale_writes: window_properties::WindowWrites,
     audio_route: audio_route::Watch,
     pending_audio_change: Option<(u64, String)>,
     next_id: u64,
@@ -768,6 +768,11 @@ impl WorkerState {
         if loop_mode::writes_loop(command) {
             self.loop_edits.submitted(self.next_id);
         }
+        if !matches!(kind, ReplyKind::WindowProperty(..))
+            && let Some(property) = WindowProperty::for_mpv_command(command)
+        {
+            self.submit_client_window_write(property);
+        }
         self.playlist_shuffle.submitted(self.next_id, command);
         self.playlist_order.submitted(self.next_id, command);
         if changes_media
@@ -896,6 +901,9 @@ impl WorkerState {
         self.next_id += 1;
         handle.request_property(self.next_id, &operation)?;
         if let Operation::Write { name, .. } = &operation {
+            if let Some(property) = name.to_str().ok().and_then(WindowProperty::for_name) {
+                self.submit_client_window_write(property);
+            }
             if name.to_str().is_ok_and(loop_mode::is_loop_property) {
                 self.loop_edits.submitted(self.next_id);
             }
@@ -1066,6 +1074,7 @@ impl WorkerState {
     fn deliver_native_reply(&mut self, event: &EventRef<'_>) -> bool {
         match event.id() {
             event_id::COMMAND_REPLY | event_id::SET_PROPERTY_REPLY => {
+                self.finish_client_window_write(event);
                 self.playlist_order.replied(event.userdata());
                 self.speed_scroll.replied(event.userdata());
                 self.loop_edits.replied(event.userdata());
@@ -1141,6 +1150,7 @@ impl WorkerState {
                 self.folder_discovery = folder_discovery::FolderDiscovery::default();
                 self.playback.folder_discovery_allowed = false;
                 self.client_requests.clear();
+                self.recover_client_window_writes();
                 self.playlist_edits.clear();
                 self.playlist_order.recover();
                 self.retire_playlist_submission();
@@ -1397,7 +1407,7 @@ impl WorkerState {
             self.audio_equalizer_writes.finished(revision);
         }
         if let ReplyKind::WindowProperty(property, revision) = pending.kind {
-            self.window_writes(property).finished(revision);
+            self.window_writes(property).desktop.finished(revision);
         }
         if failed {
             self.on_failed_reply(event, pending);

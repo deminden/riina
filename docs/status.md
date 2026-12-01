@@ -591,6 +591,8 @@ Implementation does not imply every state or platform is verified.
 - **Fullscreen engine commands:** startup and live libmpv fullscreen requests
   use the same controller as the Video menu and desktop. Confirmed desktop
   changes update libmpv, and older replies cannot reverse newer transitions.
+  Successful client and key-binding writes to fullscreen and window scale
+  are read back after pending writes settle, even if libmpv combines events.
   An explicit windowed launch overrides an advanced engine fullscreen option.
 - **macOS legacy fullscreen:** General Settings can keep fullscreen playback
   in the current Space. The default uses standard macOS fullscreen. The legacy

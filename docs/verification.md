@@ -10798,5 +10798,33 @@ from an exposed part of the recognized text when the floating controller
 overlapped the line. The player resumed and exited normally. Native macOS
 interaction and matched appearance remain open.
 
+A separate X11 session selected the full line through the Live Text context
+menu, copied it, and exited normally. In a combined attempt, the seek after
+using the context menu reached the target position and the recognizer ran,
+but the automation did not find the replacement caption in the accessibility
+tree. That sequence remains open.
+
 - Linux application SHA-256 `4c61067dedaf19f0eb3e8771fff8c6ef412a5f8ad94ad6a19ef6fc545d645b15`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Native window property readback (2026-12-01)
+
+The native suite caught a fullscreen write acknowledged by libmpv while
+the observed state stayed windowed. libmpv can coalesce rapid property
+changes. The worker now reads fullscreen and window scale after successful
+client property writes or raw playback commands have replied. Each desktop
+transition keeps its own acknowledgement revision.
+
+The fullscreen regression checks a burst of three desktop writes followed
+by a direct property write and a raw key-binding command. All 100 Windows
+native tests passed with the existing engine. The focused Linux native
+regression and Apple Silicon application Clippy also passed.
+
+The Windows workspace gate passed. On a private Windows desktop, a live
+fullscreen request reached monitor bounds with the clip paused. The Video
+menu and Escape updated the native flag, rapid reversals restored windowed
+mode, and the same player accepted fullscreen after returning from Music
+Mode. The process exited normally.
+
+- Windows application SHA-256 `cf3163b1d0e96b0e95c2d3817d744ce74b44b55ba63ac24789dfd418a11ebbb3`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

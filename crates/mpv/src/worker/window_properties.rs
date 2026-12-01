@@ -2,10 +2,27 @@
 
 use super::{
     Command, EventRef, Handle, MpvPropertyFormat, Operation, ReplyKind, WorkerState,
-    property_writes,
+    property_writes, writes_property,
 };
 use crate::{ffi::event_id, pending::WindowProperty, record_notice};
 use riina_core::NoticeSeverity;
+use std::collections::BTreeSet;
+
+#[derive(Default)]
+pub(super) struct WindowWrites {
+    pub(super) desktop: property_writes::Writes,
+    client: BTreeSet<u64>,
+    refresh: bool,
+}
+
+impl WindowWrites {
+    fn due(&self, settled: u64) -> Option<u64> {
+        if !self.client.is_empty() {
+            return None;
+        }
+        self.desktop.due_or_refresh(settled, self.refresh)
+    }
+}
 
 impl WindowProperty {
     const ALL: [Self; 2] = [Self::Fullscreen, Self::Scale];
@@ -15,6 +32,23 @@ impl WindowProperty {
             Command::SetWindowFullscreen { revision, .. } => Some((Self::Fullscreen, *revision)),
             Command::SetWindowScale { revision, .. } => Some((Self::Scale, *revision)),
             _ => None,
+        }
+    }
+
+    pub(super) fn for_name(name: &str) -> Option<Self> {
+        match name.strip_prefix("options/").unwrap_or(name) {
+            "fullscreen" => Some(Self::Fullscreen),
+            "window-scale" => Some(Self::Scale),
+            _ => None,
+        }
+    }
+
+    pub(super) fn for_mpv_command(args: &[String]) -> Option<Self> {
+        let name = args.get(1)?;
+        if writes_property(args, name) {
+            Self::for_name(name)
+        } else {
+            None
         }
     }
 
@@ -31,13 +65,34 @@ impl WindowProperty {
 }
 
 impl WorkerState {
-    pub(super) fn window_writes(
-        &mut self,
-        property: WindowProperty,
-    ) -> &mut property_writes::Writes {
+    pub(super) fn window_writes(&mut self, property: WindowProperty) -> &mut WindowWrites {
         match property {
             WindowProperty::Fullscreen => &mut self.fullscreen_writes,
             WindowProperty::Scale => &mut self.window_scale_writes,
+        }
+    }
+
+    pub(super) fn submit_client_window_write(&mut self, property: WindowProperty) {
+        let id = self.next_id;
+        self.window_writes(property).client.insert(id);
+    }
+
+    pub(super) fn finish_client_window_write(&mut self, event: &EventRef<'_>) {
+        for property in WindowProperty::ALL {
+            let writes = self.window_writes(property);
+            if writes.client.remove(&event.userdata()) && !event.failed() {
+                // Native observation can coalesce a round trip back to its last
+                // reported value. Read after the reply even without an event.
+                writes.refresh = true;
+            }
+        }
+    }
+
+    pub(super) fn recover_client_window_writes(&mut self) {
+        for property in WindowProperty::ALL {
+            let writes = self.window_writes(property);
+            writes.client.clear();
+            writes.refresh = true;
         }
     }
 
@@ -55,7 +110,7 @@ impl WorkerState {
                 self.issue(handle, &args, ReplyKind::WindowProperty(property, revision))
             });
         if let Err(message) = result {
-            self.window_writes(property).finished(revision);
+            self.window_writes(property).desktop.finished(revision);
             record_notice(&mut self.playback, NoticeSeverity::Error, message);
             self.mark_changed();
         }
@@ -67,10 +122,11 @@ impl WorkerState {
             let Some(revision) = self.window_writes(property).due(settled) else {
                 continue;
             };
+            self.window_writes(property).refresh = false;
             self.next_id += 1;
             let id = self.next_id;
             match handle.request_property(id, &property.read()) {
-                Ok(()) => self.window_writes(property).reading(id, revision),
+                Ok(()) => self.window_writes(property).desktop.reading(id, revision),
                 Err(error) => {
                     record_notice(&mut self.playback, NoticeSeverity::Error, error.to_string());
                     *self.window_write_settled(property) = revision;
@@ -85,7 +141,11 @@ impl WorkerState {
             return false;
         }
         for property in WindowProperty::ALL {
-            let Some(revision) = self.window_writes(property).replied(event.userdata()) else {
+            let Some(revision) = self
+                .window_writes(property)
+                .desktop
+                .replied(event.userdata())
+            else {
                 continue;
             };
             if let Some(revision) = revision {

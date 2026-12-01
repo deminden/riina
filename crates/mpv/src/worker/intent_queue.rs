@@ -22,7 +22,7 @@ impl WorkerState {
             if let Message::Intent(command) = &message
                 && let Some((property, revision)) = WindowProperty::for_command(command)
             {
-                self.window_writes(property).finished(revision);
+                self.window_writes(property).desktop.finished(revision);
             }
             reject(&message, EngineError::QueueFull);
             crate::record_notice(

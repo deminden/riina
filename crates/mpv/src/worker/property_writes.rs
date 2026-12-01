@@ -20,7 +20,11 @@ impl Writes {
     }
 
     pub(super) fn due(&self, settled: u64) -> Option<u64> {
-        (self.pending.is_empty() && self.read.is_none() && self.latest > settled)
+        self.due_or_refresh(settled, false)
+    }
+
+    pub(super) fn due_or_refresh(&self, settled: u64, refresh: bool) -> Option<u64> {
+        (self.pending.is_empty() && self.read.is_none() && (refresh || self.latest > settled))
             .then_some(self.latest)
     }
 
