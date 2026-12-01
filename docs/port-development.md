@@ -159,6 +159,19 @@ menu, and returning from the idle application menu. Pinned IINA disables
 AppKit's automatic layout remapping of menu shortcuts. Riina applies the
 equivalent rule to each native menu item as AppKit installs it.
 
+Verify background-window clicks with two non-overlapping players on one test
+profile. Pause both on local video and set **Single click to** to the playback
+toggle. With **Accepts first mouse click when not focused** off, click the video
+in the background player. It should activate and stay paused. A second click
+should start playback. Turn the option on with both players still open and
+repeat in both directions. The first video click should activate the receiving
+player and start its playback while the other player stays paused. Repeat
+activation by clicking the title bar, a blank controller or sidebar region,
+and the Music Mode controls. Those surfaces should keep their own click
+behavior. Compare the same sequence against pinned IINA and record active
+window and playback state after each click. Close both players normally.
+[Current first-click evidence](verification.md#macos-video-activation-click-2026-12-01)
+
 AppKit recent-document recovery is off by default. To enable it for the
 packaged app, run `defaults write org.riina.player enableRecentDocumentsWorkaround -bool true`
 while Riina is closed. On an isolated macOS profile, open two different media

@@ -4,11 +4,25 @@ Read [current status](status.md) for completed work and
 [the product contract](product-spec.md) for acceptance requirements.
 The baseline remains IINA v1.5.0.
 
-## Next work: everyday playback workflows
+## Next work
 
 Close end-to-end behavior gaps in Quick Settings input, folder/playlist/history
 flows and window transitions, then compare the main player and its menus against
 the pinned captures. Keep each batch local until related changes and checks fit.
+
+Start each follow-up from the dated [verification record](verification.md).
+The November and December batches exercised playlist editing, Control settings,
+and the Log Viewer on Windows and isolated Linux desktops. Carry the remaining
+input and accessibility cases forward when extending those workflows. For the
+native macOS pass, use the built application bundle to check visible playback,
+background-window input, dialog ownership, and normal shutdown. The
+[port development guide](port-development.md) lists the reproduction steps.
+
+For interface work, start with the pinned player and Quick Settings captures
+listed below. Use the same fixture and state across the reference and candidate.
+Keep narrow layout, focus, and interaction checks with the surface being changed.
+
+## Earlier playback workflow batches
 
 The 4.1.0 release collects these completed batches:
 
