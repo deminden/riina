@@ -799,8 +799,12 @@ fn update_player_sessions(
 ) {
     for session in sessions.values() {
         session.update_player_file_context(player_context.clone());
-        for (name, data) in events {
-            if let Err(error) = session.deliver_event(name, data.clone()) {
+        for event in events {
+            if let Err(error) = session.deliver_event_at(
+                &event.name,
+                event.value.clone(),
+                Some(event.media_generation),
+            ) {
                 record(messages, PluginHostMessage::Status(error));
             }
         }

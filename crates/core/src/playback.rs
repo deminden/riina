@@ -325,6 +325,7 @@ const MAX_RETAINED_MPV_EVENT_BYTES: usize = 4 * 1024 * 1024;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MpvEventRecord {
     pub sequence: u64,
+    pub media_generation: u64,
     pub name: Arc<str>,
     pub value: Option<Arc<serde_json::Value>>,
     bytes: usize,
@@ -373,6 +374,7 @@ impl Playback {
         self.mpv_event_bytes += bytes;
         events.push_back(MpvEventRecord {
             sequence: self.mpv_event_sequence,
+            media_generation: self.generation,
             name,
             value,
             bytes,

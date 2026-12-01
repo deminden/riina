@@ -7,7 +7,26 @@ use std::{
     sync::Arc,
 };
 
-pub(crate) type PlayerEvent = (String, Option<Arc<serde_json::Value>>);
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct PlayerEvent {
+    pub(crate) name: String,
+    pub(crate) value: Option<Arc<serde_json::Value>>,
+    pub(crate) media_generation: u64,
+}
+
+impl PlayerEvent {
+    fn new(
+        name: impl Into<String>,
+        value: Option<Arc<serde_json::Value>>,
+        media_generation: u64,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            value,
+            media_generation,
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct WindowProperties {
@@ -144,10 +163,6 @@ impl PluginPlayerFileContext {
         self
     }
 
-    pub(super) fn is_media_generation(&self, generation: u64) -> bool {
-        self.media_generation == generation
-    }
-
     pub(super) fn media_generation(&self) -> u64 {
         self.media_generation
     }
@@ -199,11 +214,12 @@ impl PluginPlayerFileContext {
 
     pub(crate) fn player_events_to(&self, next: &Self) -> Vec<PlayerEvent> {
         let mut events = Vec::new();
+        let current = |name, value| PlayerEvent::new(name, value, next.media_generation);
         if !self.mpv_initialized() && next.mpv_initialized() {
-            events.push(("iina.mpv-initialized".into(), None));
+            events.push(current("iina.mpv-initialized", None));
         }
         if self.media_generation != next.media_generation {
-            events.push(("iina.file-started".into(), None));
+            events.push(current("iina.file-started", None));
         }
         if next.media_ready()
             && (self.media_generation != next.media_generation || !self.media_ready())
@@ -213,8 +229,8 @@ impl PluginPlayerFileContext {
                 .get("url")
                 .and_then(serde_json::Value::as_str)
                 .unwrap_or_default();
-            events.push((
-                "iina.file-loaded".into(),
+            events.push(current(
+                "iina.file-loaded",
                 Some(serde_json::json!(url).into()),
             ));
         }
@@ -224,13 +240,18 @@ impl PluginPlayerFileContext {
             .iter()
             .filter(|event| event.sequence > last_event_sequence)
         {
-            events.push((format!("mpv.{}", event.name), event.value.clone()));
+            events.push(PlayerEvent::new(
+                format!("mpv.{}", event.name),
+                event.value.clone(),
+                event.media_generation,
+            ));
         }
         events
     }
 
     pub(crate) fn window_events_to(&self, next: &WindowProperties) -> Vec<PlayerEvent> {
         let mut events = Vec::new();
+        let event = |name, value| PlayerEvent::new(name, value, self.media_generation);
         let previous = &self.core_window_properties.values;
         let screen_changed = self
             .core_window_properties
@@ -247,10 +268,10 @@ impl PluginPlayerFileContext {
         {
             let changed = |key| previous.get(key) != current.get(key);
             if ["x", "y"].into_iter().any(changed) {
-                events.push(("iina.window-moved".into(), Some(current.clone().into())));
+                events.push(event("iina.window-moved", Some(current.clone().into())));
             }
             if ["width", "height"].into_iter().any(changed) {
-                events.push(("iina.window-resized".into(), Some(current.clone().into())));
+                events.push(event("iina.window-resized", Some(current.clone().into())));
             }
         }
         if let (Some(previous), Some(current)) = (
@@ -259,8 +280,8 @@ impl PluginPlayerFileContext {
         ) && previous != current
             && let Some(frame) = next.get("frame").filter(|frame| frame.is_object())
         {
-            events.push((
-                "iina.window-size-adjusted".into(),
+            events.push(event(
+                "iina.window-size-adjusted",
                 Some(frame.clone().into()),
             ));
         }
@@ -269,8 +290,8 @@ impl PluginPlayerFileContext {
             next.get("main").and_then(serde_json::Value::as_bool),
         ) && previous != current
         {
-            events.push((
-                "iina.window-main.changed".into(),
+            events.push(event(
+                "iina.window-main.changed",
                 Some(serde_json::json!(current).into()),
             ));
         }
@@ -282,18 +303,17 @@ impl PluginPlayerFileContext {
                 .and_then(serde_json::Value::as_bool),
         ) && previous != current
         {
-            events.push((
+            events.push(event(
                 if current {
                     "iina.window-miniaturized"
                 } else {
                     "iina.window-deminiaturized"
-                }
-                .into(),
+                },
                 None,
             ));
         }
         if screen_changed {
-            events.push(("iina.window-screen.changed".into(), None));
+            events.push(event("iina.window-screen.changed", None));
         }
         events
     }
@@ -374,27 +394,29 @@ mod mpv_event_bridge_tests {
     fn player_context_delivers_each_native_mpv_event_once_across_coalesced_updates() {
         let initial = PluginPlayerFileContext::default();
         let mut state = riina_core::Playback::default();
-        state.record_mpv_event("start-file".into());
         state.record_mpv_property("pause".into(), serde_json::json!(true), 4);
+        state.begin_load();
+        state.record_mpv_event("start-file".into());
         state.record_mpv_event("property-change".into());
         state.record_mpv_property("pause".into(), serde_json::json!(false), 5);
         state.record_mpv_event("file-loaded".into());
-        let playback = PluginPlayerFileContext::default().with_mpv_events(state.mpv_events);
+        let playback = PluginPlayerFileContext::default()
+            .with_media_generation(state.generation)
+            .with_mpv_events(state.mpv_events);
 
         assert_eq!(
             initial.player_events_to(&playback),
             vec![
-                ("mpv.start-file".into(), None),
-                (
-                    "mpv.pause.changed".into(),
-                    Some(serde_json::json!(true).into())
+                PlayerEvent::new("iina.file-started", None, 1),
+                PlayerEvent::new("mpv.pause.changed", Some(serde_json::json!(true).into()), 0),
+                PlayerEvent::new("mpv.start-file", None, 1),
+                PlayerEvent::new("mpv.property-change", None, 1),
+                PlayerEvent::new(
+                    "mpv.pause.changed",
+                    Some(serde_json::json!(false).into()),
+                    1
                 ),
-                ("mpv.property-change".into(), None),
-                (
-                    "mpv.pause.changed".into(),
-                    Some(serde_json::json!(false).into())
-                ),
-                ("mpv.file-loaded".into(), None),
+                PlayerEvent::new("mpv.file-loaded", None, 1),
             ]
         );
         assert!(playback.player_events_to(&playback).is_empty());

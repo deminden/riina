@@ -983,23 +983,42 @@ fn plugin_menu_snapshot_and_action_callback_reach_the_host() {
 
 #[test]
 fn queued_playback_callback_keeps_its_media_generation_through_microtasks() {
-    let permissions = ["show-osd".to_owned()];
-    let session = PluginRuntimeSession::start_entry(
+    let root = TempDir::new("plugin-playback-notification").unwrap();
+    let mut manifest = manifest("player.js".into());
+    manifest.global_entry = Some("global.js".into());
+    manifest.permissions.push("show-osd".into());
+    std::fs::write(
+        root.path().join(&manifest.entry),
         "iina.event.on('iina.file-started', () => Promise.resolve().then(() => iina.core.osd('Opening')));",
-        "org.example.playback-notification",
-        &permissions,
-        &permissions,
     )
     .unwrap();
+    std::fs::write(
+        root.path().join("global.js"),
+        "iina.core.osd('Application');",
+    )
+    .unwrap();
+    let global = PluginRuntimeSession::start_package_global_entry(
+        root.path(),
+        &manifest,
+        &manifest.permissions,
+        Default::default(),
+    )
+    .unwrap();
+    assert_eq!(
+        global.drain_events().unwrap(),
+        [HostEvent::Ui(UiEffect::ShowOsd {
+            message: "Application".into(),
+            media_generation: None,
+        })]
+    );
+
+    let session =
+        PluginRuntimeSession::start_package_entry(root.path(), &manifest, &manifest.permissions)
+            .unwrap();
     session
         .update_player_file_context(PluginPlayerFileContext::default().with_media_generation(12));
     session
-        .commands
-        .try_send(RuntimeCommand::DeliverPlayerEvent(
-            "iina.file-started".into(),
-            None,
-            Some(11),
-        ))
+        .deliver_event_at("iina.file-started", None, Some(11))
         .unwrap();
     session.deliver_event("iina.file-started", None).unwrap();
     session.flush_events(Duration::from_secs(1)).unwrap();

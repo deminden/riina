@@ -153,7 +153,7 @@ fn initialize_realm(
     } = host;
     let globals = ctx.globals();
     let api = Object::new(ctx.clone())?;
-    let player_scope = global_api_mode.is_none();
+    let player_scope = global_api_mode != Some(GlobalApiMode::Controller);
 
     console::install(&api, &events, developer)?;
     if permissions.show_osd {
@@ -221,7 +221,7 @@ fn initialize_realm(
         network.allowed_domains.clone(),
         player_scope,
     )?;
-    if global_api_mode != Some(GlobalApiMode::Controller) {
+    if player_scope {
         input::install(&api, input)?;
         subtitles::Realm::install(&api)?;
         mpv_api::install(

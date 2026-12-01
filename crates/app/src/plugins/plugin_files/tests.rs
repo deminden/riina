@@ -108,7 +108,7 @@ fn player_context_reports_file_loaded_and_changed_mpv_properties() {
         .with_mpv_events(native.mpv_events);
 
     assert_eq!(
-        previous.player_events_to(&next),
+        event_values(previous.player_events_to(&next)),
         [
             ("iina.mpv-initialized".into(), None),
             ("iina.file-started".into(), None),
@@ -130,17 +130,24 @@ fn player_context_reports_file_loaded_and_changed_mpv_properties() {
             Vec::new(),
         );
     assert_eq!(
-        previous.player_events_to(&loading),
+        event_values(previous.player_events_to(&loading)),
         [("iina.file-started".into(), None)]
     );
     let loaded = loading.clone().with_media_phase(riina_core::Phase::Paused);
     assert_eq!(
-        loading.player_events_to(&loaded),
+        event_values(loading.player_events_to(&loaded)),
         [(
             "iina.file-loaded".into(),
             Some(serde_json::json!("file:///media/new.mkv").into()),
         )]
     );
+}
+
+fn event_values(events: Vec<PlayerEvent>) -> Vec<(String, Option<Arc<serde_json::Value>>)> {
+    events
+        .into_iter()
+        .map(|event| (event.name, event.value))
+        .collect()
 }
 
 #[test]
@@ -178,7 +185,7 @@ fn player_context_reports_window_geometry_and_mode_changes() {
     changed.current_screen = Some("first".into());
 
     assert_eq!(
-        settled.window_events_to(&changed),
+        event_values(settled.window_events_to(&changed)),
         [
             (
                 "iina.window-moved".into(),
@@ -208,7 +215,7 @@ fn player_context_reports_window_geometry_and_mode_changes() {
     ])
     .into();
     assert_eq!(
-        settled.window_events_to(&adjusted_without_frame_change),
+        event_values(settled.window_events_to(&adjusted_without_frame_change)),
         [(
             "iina.window-size-adjusted".into(),
             Some(serde_json::json!({"x":10,"y":20,"width":640,"height":360}).into()),
@@ -232,14 +239,14 @@ fn player_context_reports_window_geometry_and_mode_changes() {
     ]));
     next_screen.current_screen = Some("first".into());
     assert_eq!(
-        with_screen.window_events_to(&next_screen),
+        event_values(with_screen.window_events_to(&next_screen)),
         [("iina.window-miniaturized".into(), None)],
     );
     next_screen.current_screen = None;
     with_screen.set_core_window_properties(next_screen.clone());
     next_screen.current_screen = Some("second".into());
     assert_eq!(
-        with_screen.window_events_to(&next_screen),
+        event_values(with_screen.window_events_to(&next_screen)),
         [("iina.window-screen.changed".into(), None)],
     );
 }

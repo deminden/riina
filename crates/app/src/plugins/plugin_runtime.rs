@@ -513,6 +513,15 @@ impl PluginRuntimeSession {
         name: &str,
         data: Option<Arc<serde_json::Value>>,
     ) -> Result<(), String> {
+        self.deliver_event_at(name, data, self.file_system.media_generation())
+    }
+
+    pub(crate) fn deliver_event_at(
+        &self,
+        name: &str,
+        data: Option<Arc<serde_json::Value>>,
+        media_generation: Option<u64>,
+    ) -> Result<(), String> {
         validate_player_event_name(name)?;
         if !self.is_subscribed_to_player_event(name) {
             return Ok(());
@@ -528,7 +537,7 @@ impl PluginRuntimeSession {
             .try_send(RuntimeCommand::DeliverPlayerEvent(
                 name.into(),
                 data,
-                self.file_system.media_generation(),
+                media_generation,
             ))
             .map_err(player_event_queue_error)
     }
