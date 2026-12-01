@@ -1267,6 +1267,31 @@ fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
             .map(|entry| entry.id)
             .collect::<Vec<_>>()
     };
+    let wait_for_shuffle = || {
+        let accepted = harness.wait(|state| state.playlist_shuffled);
+        // The native reply and playlist observation can arrive separately.
+        // Compare with mpv's actual order, which can match the original.
+        let playlist = harness
+            .player
+            .command_sender()
+            .read_mpv_property(
+                "playlist",
+                riina_mpv::MpvPropertyFormat::Node,
+                std::time::Instant::now() + std::time::Duration::from_secs(2),
+            )
+            .unwrap();
+        let expected = playlist
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|entry| entry["id"].as_i64().unwrap())
+            .collect::<Vec<_>>();
+        if ids(&accepted) == expected {
+            accepted
+        } else {
+            harness.wait(|state| state.playlist_shuffled && ids(state) == expected)
+        }
+    };
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::Load(current.clone())).unwrap();
     harness.wait(|state| state.phase == Phase::Paused && state.folder_discovery_allowed);
@@ -1297,7 +1322,7 @@ fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
     harness
         .send(Command::MpvInputAction("no-osd playlist-shuffle".into()))
         .unwrap();
-    let shuffled = harness.wait(|state| state.playlist_shuffled);
+    let shuffled = wait_for_shuffle();
     assert_eq!(
         shuffled.active_playlist_entry,
         original.active_playlist_entry
@@ -1324,7 +1349,7 @@ fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
         prior_ids
     );
     harness.send(Command::TogglePlaylistShuffle).unwrap();
-    let reshuffled = harness.wait(|state| state.playlist_shuffled);
+    let reshuffled = wait_for_shuffle();
     let next = reshuffled
         .playlist
         .iter()
