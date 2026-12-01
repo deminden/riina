@@ -120,6 +120,53 @@ mod tests {
     }
 
     #[test]
+    fn fullscreen_menu_reveals_at_the_top_edge_without_resizing_playback()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = new_player()?;
+        app.set_loaded(true);
+        app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
+            "Playback controls and options".into(),
+            "Video controls and options".into(),
+        ])));
+        app.window().set_size(LogicalSize::new(280.0, 200.0));
+        app.show()?;
+        slint::platform::update_timers_and_animations();
+        assert_eq!(app.get_window_height(), 160.0);
+
+        app.set_fullscreen(true);
+        slint::platform::update_timers_and_animations();
+        assert_eq!(app.get_window_height(), 200.0);
+        assert!(!app.get_compact_menu_visible());
+
+        let move_pointer = |x, y| {
+            app.window().dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(x, y),
+            });
+            slint::platform::update_timers_and_animations();
+        };
+        move_pointer(32.0, 1.0);
+        assert!(app.get_compact_menu_visible());
+        move_pointer(32.0, 20.0);
+        assert!(app.get_compact_menu_visible());
+        assert_eq!(app.get_window_height(), 200.0);
+        move_pointer(32.0, 80.0);
+        assert!(!app.get_compact_menu_visible());
+
+        let menu = app.global::<PlaylistPluginPopupState>();
+        let text = slint::SharedString::from(Key::F10);
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
+        slint::platform::update_timers_and_animations();
+        assert!(menu.get_shown());
+        assert_eq!(app.get_window_height(), 200.0);
+        app.hide()?;
+        Ok(())
+    }
+
+    #[test]
     fn compact_bar_keeps_nested_commands_in_a_scrollable_client()
     -> Result<(), Box<dyn std::error::Error>> {
         i_slint_backend_testing::init_no_event_loop();

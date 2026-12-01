@@ -12184,3 +12184,25 @@ playhead at 0.0 seconds, and the process closed normally.
 The 320-point captures also showed the ordinary playback notification sitting
 above part of the preview. The pinned window adds the preview after passive
 feedback and suppresses it when the pointer lies over the feedback card.
+
+### Fullscreen application menu and Quick Settings on Wayland (2026-12-01)
+
+The locked Linux x64 build at `ed698d9d` opened the same REF-20 test GIF in
+an isolated native Wayland session at 2940 × 1898 and 2× scale. The full-screen
+capture kept the green frame paused at 9.75 seconds with both clocks reading
+`00:10`. The menu was hidden in the idle state. Moving to the top edge revealed
+the 40-point menu, and moving down into the Playback caption kept it visible.
+Clicking Playback exposed the A-B Loop entry. Escape and pointer departure hid
+the bar. F10 opened the keyboard menu from the hidden state and Escape closed
+it. The green frame began at pixel row 122 both before and after the reveal.
+
+The floating controller opened Quick Settings. Accessibility activation selected
+each of Layout, Video, Audio and Subtitles. Each capture confirmed a control
+specific to the selected page and showed the same paused green frame. The
+first abrupt green-channel drop at y=500 occurred at x=2220 on all four Riina
+panes and x=2219 in the paired references. The reference has a soft edge leading
+into that drop. The material, text, glyphs and focus details still differ. The
+isolated test process exited normally.
+
+- Linux application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

@@ -112,9 +112,17 @@ export component PlayerMenuWindow inherits Window {
 
     // Only the shared Linux presenter installs captions for the in-client bar.
     private property <bool> has-player-menu-strip: root.menu-bar-visible && root.player-menu-captions.length > 0;
-    private property <bool> use-player-menu-strip: root.has-player-menu-strip && !PlayerMusicModeState.music-mode;
-    out property <bool> compact-player-menu-available: root.has-player-menu-strip && PlayerMusicModeState.music-mode;
-    private property <length> player-menu-height: use-player-menu-strip ? strip.preferred-height : 0px;
+    private property <bool> fullscreen-menu-overlay: root.has-player-menu-strip
+        && root.menu-value-fullscreen && !PlayerMusicModeState.music-mode;
+    private property <bool> player-menu-popup-open: PlaylistPluginPopupState.shown
+        && PlaylistPluginPopupState.player-menu;
+    private property <bool> use-player-menu-strip: root.has-player-menu-strip
+        && !PlayerMusicModeState.music-mode && (!root.fullscreen-menu-overlay ||
+            (!PlayerDialogState.dialog-open && (menu-hover.has-hover || root.player-menu-popup-open)));
+    out property <bool> compact-player-menu-available: root.has-player-menu-strip
+        && (PlayerMusicModeState.music-mode || root.fullscreen-menu-overlay);
+    private property <length> player-menu-height: root.use-player-menu-strip && !root.fullscreen-menu-overlay
+        ? strip.preferred-height : 0px;
     out property <length> menu-content-height: max(0px, root.height - player-menu-height);
 
     Rectangle {
@@ -123,12 +131,21 @@ export component PlayerMenuWindow inherits Window {
         height: root.menu-content-height;
         @children
     }
-    strip := LinuxPlayerMenuStrip {
-        x: 0px; y: 0px; width: parent.width; height: root.player-menu-height;
-        visible: root.use-player-menu-strip;
-        captions: root.player-menu-captions;
-        compact: root.use-compact-menu;
-        open-family(index, x, y) => { root.request-player-menu(index, x, y); }
+    // Extend the top-edge hit area while revealed so moving into the menu
+    // keeps it open without changing the playback viewport.
+    menu-hover := TouchArea {
+        x: 0px; y: 0px; width: root.width;
+        height: root.use-player-menu-strip ? strip.preferred-height
+            : root.fullscreen-menu-overlay ? 2px : 0px;
+        enabled: root.has-player-menu-strip && !PlayerMusicModeState.music-mode;
+        strip := LinuxPlayerMenuStrip {
+            x: 0px; y: 0px; width: parent.width; height: self.preferred-height;
+            visible: root.use-player-menu-strip;
+            captions: root.player-menu-captions;
+            compact: root.use-compact-menu;
+            overlay: root.fullscreen-menu-overlay;
+            open-family(index, x, y) => { root.request-player-menu(index, x, y); }
+        }
     }
 
     if root.menu-bar-visible : MenuBar {
