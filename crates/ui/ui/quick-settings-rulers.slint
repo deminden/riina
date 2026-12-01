@@ -1,0 +1,54 @@
+import { Theme } from "theme.slint";
+
+export struct QuickSettingsRulerNumbers {
+    speed-minimum: string,
+    speed-normal: string,
+    speed-fast: string,
+    speed-maximum: string,
+    delay-minimum: string,
+    delay-maximum: string,
+    gain-minimum: string,
+    gain-maximum: string,
+    zero: string,
+}
+
+export global QuickSettingsRulers {
+    in property <QuickSettingsRulerNumbers> numbers: {
+        speed-minimum: "0.25",
+        speed-normal: "1",
+        speed-fast: "4",
+        speed-maximum: "16",
+        delay-minimum: "-5",
+        delay-maximum: "+5",
+        gain-minimum: "-12",
+        gain-maximum: "+12",
+        zero: "0",
+    };
+}
+
+export component QuickSettingsDelayRuler inherits HorizontalLayout {
+    in property <bool> dark-theme;
+    private property <color> label-color: Theme.sidebar-secondary-text(root.dark-theme);
+    Text {
+        width: 32px;
+        text: @tr("{}s", QuickSettingsRulers.numbers.delay-minimum);
+        color: root.label-color;
+        font-size: 10px;
+    }
+    Rectangle { horizontal-stretch: 1; background: transparent; }
+    Text {
+        width: 32px;
+        text: @tr("{}s", QuickSettingsRulers.numbers.zero);
+        color: root.label-color;
+        font-size: 10px;
+        horizontal-alignment: center;
+    }
+    Rectangle { horizontal-stretch: 1; background: transparent; }
+    Text {
+        width: 32px;
+        text: @tr("{}s", QuickSettingsRulers.numbers.delay-maximum);
+        color: root.label-color;
+        font-size: 10px;
+        horizontal-alignment: right;
+    }
+}

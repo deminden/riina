@@ -3,6 +3,7 @@ import { Theme } from "theme.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { Tool } from "player-tool.slint";
 import { QuickSettingsDelayEditor } from "quick-settings-delay.slint";
+import { QuickSettingsDelayRuler } from "quick-settings-rulers.slint";
 import { QuickSettingsTrackList } from "quick-settings-tracks.slint";
 import { DelayLane } from "delay-lane.slint";
 import { QuickSettingsAction, SubtitleVisibilityRow, SubtitleLaneSegment } from "player-sidebar-controls.slint";
@@ -225,14 +226,9 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                 editing-finished => { root.restore-player-focus(); }
             }
             HorizontalLayout { height: 14px; spacing: 8px;
-                HorizontalLayout { horizontal-stretch: 1;
-                    Text { width: 32px; text: "-5s"; color: Theme.sidebar-secondary-text(root.dark-theme); font-size: 10px; }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                    Text { width: 32px; text: "0s"; color: Theme.sidebar-secondary-text(root.dark-theme);
-                        font-size: 10px; horizontal-alignment: center; }
-                    Rectangle { horizontal-stretch: 1; background: transparent; }
-                    Text { width: 32px; text: "+5s"; color: Theme.sidebar-secondary-text(root.dark-theme);
-                        font-size: 10px; horizontal-alignment: right; }
+                QuickSettingsDelayRuler {
+                    horizontal-stretch: 1;
+                    dark-theme: root.dark-theme;
                 }
                 Rectangle { width: 50px; background: transparent; }
             }

@@ -122,7 +122,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         set-video-rotation(value) => { PlayerSidebarActions.set-video-rotation(value); }
         sidebar-card-material-fill: PlayerAppearance.sidebar-card-material-fill;
         speed-edit-value: PlaybackTimelineState.speed-edit-value;
-        speed-minimum-label: PlaybackTimelineState.speed-minimum-label;
         speed-slider-position: PlaybackTimelineState.speed-slider-position;
         speed-value: PlaybackTimelineState.speed-value;
         track-selected(kind, token) => { PlayerMenuActions.select-item(root.selection-for-pane(kind), token); }

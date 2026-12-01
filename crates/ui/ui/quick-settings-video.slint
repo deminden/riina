@@ -3,6 +3,7 @@ import { Theme } from "theme.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { Tool } from "player-tool.slint";
 import { QuickSettingsInput } from "quick-settings-input.slint";
+import { QuickSettingsRulers } from "quick-settings-rulers.slint";
 import { QuickSettingsTrackList } from "quick-settings-tracks.slint";
 import { VideoControls, HardwareDecodingControls, HdrControls } from "video-controls.slint";
 
@@ -26,7 +27,6 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     callback set-video-rotation(int);
     in property <color> sidebar-card-material-fill;
     in property <string> speed-edit-value;
-    in property <string> speed-minimum-label;
     in property <float> speed-slider-position;
     in property <float> speed-value;
     callback track-selected(int, string);
@@ -152,20 +152,20 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
             HorizontalLayout { spacing: 8px; height: 14px;
                 Rectangle { horizontal-stretch: 1; height: 14px;
                     background: transparent;
-                    Text { text: @tr("{}x", root.speed-minimum-label); x: 0px; width: 35px; height: 14px;
+                    Text { text: @tr("{}x", QuickSettingsRulers.numbers.speed-minimum); x: 0px; width: 35px; height: 14px;
                         font-size: 10px; vertical-alignment: center;
                         color: Theme.sidebar-detail-text(root.dark-theme); }
-                    Text { text: "1x"; width: 30px; height: 14px;
+                    Text { text: @tr("{}x", QuickSettingsRulers.numbers.speed-normal); width: 30px; height: 14px;
                         x: (parent.width - 10px) / 3 - self.width / 2 + 5px;
                         font-size: 10px; horizontal-alignment: center;
                         vertical-alignment: center;
                         color: Theme.sidebar-detail-text(root.dark-theme); }
-                    Text { text: "4x"; width: 30px; height: 14px;
+                    Text { text: @tr("{}x", QuickSettingsRulers.numbers.speed-fast); width: 30px; height: 14px;
                         x: (parent.width - 10px) * 2 / 3 - self.width / 2 + 5px;
                         font-size: 10px; horizontal-alignment: center;
                         vertical-alignment: center;
                         color: Theme.sidebar-detail-text(root.dark-theme); }
-                    Text { text: "16x"; width: 35px; height: 14px;
+                    Text { text: @tr("{}x", QuickSettingsRulers.numbers.speed-maximum); width: 35px; height: 14px;
                         x: parent.width - self.width; font-size: 10px;
                         horizontal-alignment: right; vertical-alignment: center;
                         color: Theme.sidebar-detail-text(root.dark-theme); }

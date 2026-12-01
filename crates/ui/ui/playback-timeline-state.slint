@@ -20,7 +20,6 @@ export global PlaybackTimelineState {
     in-out property <float> speed-value: 1;
     in-out property <float> speed-slider-position: 8;
     in-out property <string> speed-edit-value: "1";
-    in-out property <string> speed-minimum-label: "0.25";
     in-out property <[float]> chapter-times: [];
 
     changed speed-edit-value => { PlayerMenuActions.video-menu-changed(); }

@@ -1,6 +1,7 @@
 //! Project saved preferences before installing playback handlers.
 use super::video_controls::refresh_video_menu;
 use crate::PlayerWindow;
+use crate::localized_number::format_up_to_six_decimals;
 use riina_core::Preferences;
 use slint::ComponentHandle;
 use std::{path::Path, rc::Rc};
@@ -18,6 +19,21 @@ pub(super) fn install_session(
     native: Option<&crate::platform::NativePresentation>,
 ) -> SessionProjection {
     install_platform(app, prefs);
+    let number = |value| slint::SharedString::from(format_up_to_six_decimals(value));
+    let positive = |value| slint::SharedString::from(format!("\u{2066}+{}\u{2069}", number(value)));
+    app.global::<riina_ui::QuickSettingsRulers>().set_numbers(
+        riina_ui::QuickSettingsRulerNumbers {
+            speed_minimum: number(0.25),
+            speed_normal: number(1.0),
+            speed_fast: number(4.0),
+            speed_maximum: number(16.0),
+            delay_minimum: number(-5.0),
+            delay_maximum: positive(5.0),
+            gain_minimum: number(-12.0),
+            gain_maximum: positive(12.0),
+            zero: number(0.0),
+        },
+    );
     let latest_playback = crate::PlaybackStore::default();
     super::lifecycle::install_pause_on_minimize(
         app,
