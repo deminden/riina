@@ -12229,3 +12229,11 @@ tests in the software comparison binary passed.
 - Linux baseline application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
 - Linux candidate application SHA-256 `2e23dfc702fc5234a50d690c815b73c030d65c2b26603ac83bb11494c6f857e2`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Quick Settings numeric scales (2026-12-01)
+
+The Windows workspace gate at `f3e0d6d4` passed strict Clippy and 1,331 Rust
+tests, with 115 ignored. The English software-rendered comparisons passed
+with the shared delay scale for Audio and Subtitles and the regional numeric
+labels for playback speed, delay and equalizer gain. The same run exercised
+the fullscreen menu reveal and pointer exclusion over playback notifications.
