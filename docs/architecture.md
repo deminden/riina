@@ -702,7 +702,9 @@ sender. Focus changes update the playback destination, and player teardown
 removes its registration.
 The History owner saves the last normal window bounds and the chosen column
 widths in the profile. The table clamps widths to the current viewport while
-keeping the saved preferences available for larger windows. Restore keeps a
+keeping the saved preferences available for larger windows. The minimum client
+is 400 × 200 logical pixels. At narrow widths, the grouping and Clear History
+buttons use icons and retain their accessible names. Restore keeps a
 position on an attached display and leaves placement to the Wayland
 compositor. Window bounds are sampled while the outline is visible and written
 only when it closes or hides.

@@ -26,7 +26,7 @@ fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()
     stream.window().set_size(LogicalSize::new(380., 250.));
     stream.show()?;
     let history = PlaybackHistoryWindow::new()?;
-    history.window().set_size(LogicalSize::new(520., 340.));
+    history.window().set_size(LogicalSize::new(400., 200.));
     history.show()?;
     let filters = VideoFiltersWindow::new()?;
     let about = AboutWindow::new()?;
@@ -61,7 +61,7 @@ fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()
             .next()
             .ok_or("Missing Russian History search options")?;
     assert!(
-        history_search_options.absolute_position().x + history_search_options.size().width <= 520.
+        history_search_options.absolute_position().x + history_search_options.size().width <= 400.
     );
     history.hide()?;
     let caption = "Запомнить имя пользователя и пароль для этого сервера";

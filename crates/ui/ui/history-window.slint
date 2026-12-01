@@ -11,14 +11,30 @@ export { PlaybackHistoryRow } from "history-outline.slint";
 
 export enum PlaybackHistoryNavigation { previous, next, first, last, page-up, page-down, expand, collapse }
 
+component HistoryToolbarButton inherits Button {
+    in property <string> caption;
+    in property <image> compact-icon;
+    in property <bool> compact;
+    private property <image> empty-icon;
+    text: root.compact ? "" : root.caption;
+    icon: root.compact ? root.compact-icon : root.empty-icon;
+    icon-size: 15px;
+    colorize-icon: true;
+    accessible-label: root.caption;
+}
+
 export component PlaybackHistoryWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
     title: @tr("Playback History");
     icon: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
     preferred-width: 800px;
     preferred-height: 600px;
-    min-width: 520px;
-    min-height: 340px;
+    min-width: 400px;
+    min-height: 200px;
+    private property <bool> compact-toolbar: root.width < 520px;
+    private property <length> toolbar-height: root.compact-toolbar ? 76px : 84px;
+    private property <length> header-top: root.toolbar-height + 8px;
+    private property <length> outline-top: root.header-top + 28px;
     in-out property <bool> acrylic-backdrop-enabled: false;
     background: acrylic-backdrop-enabled ? transparent : Theme.auxiliary-light-window-surface;
 
@@ -30,7 +46,7 @@ export component PlaybackHistoryWindow inherits Window {
     in-out property <int> search-mode: 1;
     in-out property <float> progress-column-width: 145;
     in-out property <float> played-at-column-width: 205;
-    private property <length> minimum-media-width: 132px;
+    private property <length> minimum-media-width: root.compact-toolbar ? 116px : 132px;
     private property <length> minimum-progress-width: 88px;
     private property <length> minimum-played-at-width: root.group-mode == 0 ? 96px : 145px;
     private property <length> played-at-width: clamp(root.played-at-column-width * 1px,
@@ -92,18 +108,22 @@ export component PlaybackHistoryWindow inherits Window {
     keys := FocusScope {
     width: root.width; height: root.height;
     Rectangle {
-        x: 0; y: 0; width: parent.width; height: 84px;
+        x: 0; y: 0; width: parent.width; height: root.toolbar-height;
         background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-toolbar-surface;
         HorizontalLayout {
             x: 16px; y: 7px; width: parent.width - 32px; height: 32px; spacing: 6px;
-            Button {
-                text: @tr("Date");
+            HistoryToolbarButton {
+                compact: root.compact-toolbar;
+                compact-icon: @image-url("../../../assets/icons/resume-history.svg");
+                caption: @tr("Date");
                 checkable: true;
                 checked: root.group-mode == 0;
                 clicked => { root.group-mode = 0; }
             }
-            Button {
-                text: @tr("Folder & Website");
+            HistoryToolbarButton {
+                compact: root.compact-toolbar;
+                compact-icon: @image-url("../../../assets/icons/config-directory.svg");
+                caption: @tr("Folder & Website");
                 checkable: true;
                 checked: root.group-mode == 1;
                 clicked => { root.group-mode = 1; }
@@ -118,10 +138,15 @@ export component PlaybackHistoryWindow inherits Window {
                 cleared-recents => { root.clear-recent-searches(); }
                 leave-search => { keys.focus(); }
             }
-            Button { text: @tr("Clear History"); clicked => { root.clear-history(); } }
+            HistoryToolbarButton {
+                compact: root.compact-toolbar;
+                compact-icon: @image-url("../../../assets/icons/trash.svg");
+                caption: @tr("Clear History");
+                clicked => { root.clear-history(); }
+            }
         }
         HorizontalLayout {
-            x: 16px; y: 45px; width: parent.width - 32px; height: 30px; spacing: 6px;
+            x: 16px; y: root.compact-toolbar ? 41px : 45px; width: parent.width - 32px; height: 32px; spacing: 6px;
             Button { text: @tr("Expand All"); enabled: root.has-collapsed-groups; clicked => { root.expand-all-groups(); } }
             Button { text: @tr("Collapse All"); enabled: root.has-expanded-groups; clicked => { root.collapse-all-groups(); } }
             Rectangle { horizontal-stretch: 1; }
@@ -129,7 +154,7 @@ export component PlaybackHistoryWindow inherits Window {
     }
 
     Rectangle {
-        x: 16px; y: 92px; width: outline.visible-width; height: 28px;
+        x: 16px; y: root.header-top; width: outline.visible-width; height: 28px;
         background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.history-column-header;
         Text { x: 34px; y: 0; width: root.progress-left - 44px; height: parent.height;
             text: @tr("Media"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
@@ -170,8 +195,8 @@ export component PlaybackHistoryWindow inherits Window {
     }
 
     selection-menu := HistoryActionMenu {
-        x: 16px; y: 120px; width: outline.visible-width;
-        height: parent.height - (root.status-text == "" ? 132px : 156px);
+        x: 16px; y: root.outline-top; width: outline.visible-width;
+        height: parent.height - self.y - (root.status-text == "" ? 12px : 36px);
         can-play: root.has-playable-selection;
         show-play-in-new-window: root.show-play-in-new-window;
         has-local-targets: root.has-local-selection;

@@ -12449,3 +12449,21 @@ edit, and closed the exact player normally.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `c43afb3479c434fc47d0381923c8c3618a8232ae7424342b4dd088222c2d56c5`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Compact Playback History window (2026-12-01)
+
+The focused Windows source gate passed strict Clippy and 973 tests, with 13
+ignored. The existing column-width test now checks control bounds at the
+400 × 200 minimum and verifies that the view retains the preferred widths.
+The localization test checks the History search control at the same size.
+
+The private Windows desktop run reached a 400 × 200 logical client, or
+1200 × 600 physical pixels at 300% DPI. The grouping, search, Clear History
+and column resize controls had accessible bounds inside the window. Pointer
+input switched between date and folder grouping. The search field filtered a
+nonmatching query, found a clip by its parent directory and cleared the query.
+Cancelling Clear History preserved the archive bytes. Closing the window saved
+the compact dimensions. The original fixture remained paused and the process
+exited normally.
+
+- Windows application SHA-256 `341afe6defcd0e4f34cfdbafcc3a78a058f988f1fcc31426e9f65084e6a74055`

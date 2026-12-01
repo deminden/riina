@@ -115,8 +115,32 @@ mod tests {
             .unwrap();
         time.set_accessible_value("240");
         assert_eq!(window.get_played_at_column_width(), 240.0);
-        view.set_size(LogicalSize::new(520.0, 340.0));
+        view.set_size(LogicalSize::new(400.0, 200.0));
+        window.set_group_mode(1);
         assert!(progress.accessible_value_maximum().unwrap() < 183.0);
+        for label in [
+            "Date",
+            "Folder & Website",
+            "Clear History",
+            "History search options",
+            "Search playback history",
+            "Played At column width",
+        ] {
+            let item = ElementHandle::find_by_accessible_label(&window, label)
+                .next()
+                .unwrap();
+            let position = item.absolute_position();
+            let size = item.size();
+            assert!(size.width > 0.0 && size.height > 0.0, "{label}");
+            assert!(
+                position.x >= 0.0 && position.x + size.width <= 400.0,
+                "{label}"
+            );
+            assert!(
+                position.y >= 0.0 && position.y + size.height <= 200.0,
+                "{label}"
+            );
+        }
         assert_eq!(window.get_progress_column_width(), 183.0);
 
         Layout::load(&preferences).save(&window)?;
