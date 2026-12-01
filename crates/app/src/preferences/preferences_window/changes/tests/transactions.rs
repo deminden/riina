@@ -973,6 +973,53 @@ fn cache_edits_apply_only_the_saved_cache_policy() {
 }
 
 #[test]
+fn enabled_online_media_plugin_keeps_the_saved_extractor_choice() {
+    use riina_core::network_preferences::OnlineVideos;
+
+    let transaction = Transaction::new();
+    let player = transaction.player.app.global::<PlayerPreferences>();
+    player.set_network_ytdl_plugin_active(true);
+    let form = transaction.window.global::<crate::NetworkSettingsState>();
+    form.set_network_ytdl_plugin_active(true);
+    form.set_network_ytdl_enabled(false);
+    assert!(transaction.apply().is_empty());
+    form.set_network_ytdl_enabled(true);
+    form.set_network_ytdl_raw_options("format=best".into());
+    let saved = OnlineVideos {
+        raw_options: "format=best".into(),
+        ..OnlineVideos::default()
+    };
+    assert_eq!(
+        transaction.apply(),
+        [Command::NetworkOnlineVideos(OnlineVideos {
+            enabled: false,
+            ..saved.clone()
+        })],
+    );
+    assert_eq!(transaction.profile.read().network_online_videos, saved);
+    assert!(player.get_network_ytdl_enabled());
+}
+
+#[test]
+fn changing_the_online_video_search_folder_applies_at_startup() {
+    let transaction = Transaction::new();
+    let form = transaction.window.global::<crate::NetworkSettingsState>();
+    form.set_network_ytdl_search_path("local helpers".into());
+    assert!(transaction.apply().is_empty());
+    assert_eq!(
+        transaction.profile.read().network_online_videos.search_path,
+        "local helpers"
+    );
+    assert!(
+        transaction
+            .player
+            .app
+            .get_status()
+            .contains("custom youtube-dl path applies after restarting Riina")
+    );
+}
+
+#[test]
 fn stream_indicator_edits_apply_without_reconfiguring_the_playback_cache() {
     let transaction = Transaction::new();
     let network = transaction.window.global::<crate::NetworkSettingsState>();

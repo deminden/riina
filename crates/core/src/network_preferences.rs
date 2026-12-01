@@ -34,6 +34,14 @@ impl OnlineVideos {
                 "Online video options cannot contain a NUL character",
             ));
         }
+        if !self.search_path.is_empty()
+            && std::env::join_paths([Path::new(&self.search_path)]).is_err()
+        {
+            return Err(PreferenceError::new(
+                "network_online_videos",
+                "The custom youtube-dl folder cannot be represented in the executable search path",
+            ));
+        }
         Ok(())
     }
 

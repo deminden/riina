@@ -1,0 +1,27 @@
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { Theme } from "theme.slint";
+
+export component NetworkPreferenceInput inherits Rectangle {
+    in property <string> label;
+    in property <string> search-key: root.label;
+    in property <bool> enabled: true;
+    in property <string> help-text;
+    in-out property <string> value;
+    callback accepted();
+    height: 64px;
+
+    Text { x: 0px; y: 1px; width: root.width; height: 25px; text: root.label;
+        vertical-alignment: center; font-size: 13px; color: root.enabled ? Theme.settings-control-label : Theme.settings-disabled-control-label; }
+    Rectangle {
+        x: 0px; y: 29px; width: root.width; height: 26px; clip: true;
+        border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border;
+        background: root.enabled ? Theme.settings-field-surface : Theme.settings-disabled-field-surface;
+        TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
+            accessible-label: root.label; accessible-description: root.help-text;
+            enabled: root.enabled;
+            text <=> root.value;
+            font-size: 12px; color: Theme.settings-page-heading;
+            accepted => { root.accepted(); } }
+    }
+    SettingsSearchAnchor { target: root.search-key; x: -5px; y: 0px; width: root.width + 10px; height: 61px; }
+}

@@ -2043,8 +2043,8 @@ msgstr "إزالة وسوم ASS وتنسيق الترجمة."
 msgid "The plugin adds quality selection and video downloads. mpv's built-in extractor is disabled while the plugin is enabled."
 msgstr "تتيح الإضافة اختيار الجودة وتنزيل الفيديو، ويتعطّل مستخرج mpv المدمج أثناء تشغيلها."
 
-msgid "The plugin adds quality selection and video downloads. The settings below configure mpv's built-in extractor."
-msgstr "تتيح الإضافة اختيار الجودة وتنزيل الفيديو. تتحكم الإعدادات أدناه في مستخرج mpv المدمج."
+msgid "The plugin can switch video quality and download videos. Riina uses it when installed and enabled. The options below apply to mpv's built-in extractor."
+msgstr "تتيح الإضافة تغيير جودة الفيديو وتنزيله. يستخدم Riina الإضافة عند تثبيتها وتفعيلها. تنطبق الخيارات أدناه على أداة الاستخراج المدمجة في mpv."
 
 msgid "Enable mpv's youtube-dl script"
 msgstr "تفعيل برنامج youtube-dl النصي في mpv"

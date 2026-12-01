@@ -188,7 +188,9 @@ export component PreferencesWindow inherits Window {
     private property <length> network-cache-height: 400px;
     private property <length> network-connection-y: 80px + network-cache-height + 26px;
     private property <length> network-online-y: network-connection-y + 26px + NetworkConnectionLayout.height + 28px;
-    private property <length> network-content-height: max(network-online-y + 390px, root.height + network-online-y - 16px);
+    private property <length> network-online-height: 320px;
+    private property <length> network-content-height: max(network-online-y + 70px + network-online-height,
+        root.height + network-online-y - 16px);
     public function reveal-network-section(section: int) {
         root.reveal-network-setting(section, 0px);
     }
@@ -707,6 +709,7 @@ export component PreferencesWindow inherits Window {
         network-connection-y: root.network-connection-y;
         selected-network-section <=> root.selected-network-section;
         network-online-y: root.network-online-y;
+        network-online-height <=> root.network-online-height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         cache-stepped(field, delta) => { root.step-network-cache(field, delta); }
         settings-changed => { root.settings-changed(); }

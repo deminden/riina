@@ -33,6 +33,7 @@ pub(super) struct Draft {
     advanced_changed: bool,
     audio_restart_required: bool,
     proxy_restart_required: bool,
+    extractor_path_restart_required: bool,
     previous_online_videos: OnlineVideos,
     online_videos: OnlineVideos,
 }
@@ -139,6 +140,8 @@ impl Draft {
             advanced_changed,
             audio_restart_required,
             proxy_restart_required,
+            extractor_path_restart_required: online_videos.search_path
+                != baseline.network_online_videos.search_path,
             previous_online_videos,
             online_videos,
         })
@@ -159,6 +162,8 @@ impl Draft {
             Some("Audio engine preferences apply after restarting Riina")
         } else if self.proxy_restart_required {
             Some("The HTTP proxy applies after restarting Riina")
+        } else if self.extractor_path_restart_required {
+            Some("The custom youtube-dl path applies after restarting Riina")
         } else if self.force_dedicated_gpu_changed {
             Some("The GPU preference applies after restarting Riina")
         } else {

@@ -337,6 +337,10 @@ Implementation does not imply every state or platform is verified.
   players using the same profile. Clearing the user agent leaves its
   effective value in the current engine and restores the default in a new
   engine. The HTTP proxy is read at engine startup.
+- **Online Videos settings:** The extractor switch shows the saved choice
+  while the enabled Online Media plugin takes precedence in playback.
+  The custom helper folder is read at startup. Invalid folder syntax is
+  rejected before saving, and raw arguments apply to the running engine.
 - **Network cache settings:** Buffer wait accepts fractional seconds.
   Prefetch seconds and cache size accept whole values within the reference
   and libmpv limits. The three fields have step buttons. Turning off network

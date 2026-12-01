@@ -48,9 +48,6 @@ pub(super) fn refresh(
         plugin.manifest.identifier == "io.iina.ytdl"
             && enabled.contains(&plugin.manifest.identifier)
     }));
-    form.set_network_ytdl_ui_enabled(
-        form.get_network_ytdl_enabled() && !form.get_network_ytdl_plugin_active(),
-    );
     window.set_plugin_rows(plugin_rows(&inventory.borrow(), enabled, runtime_available));
     let status = match (invalid, unavailable) {
         (0, 0) => window

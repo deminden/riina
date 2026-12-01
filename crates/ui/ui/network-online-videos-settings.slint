@@ -1,0 +1,89 @@
+import { NetworkSettingsState } from "network-settings-state.slint";
+import { NetworkPreferenceInput } from "network-preference-input.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
+import { PreferenceSwitch } from "preferences-controls.slint";
+import { SettingsHelpText } from "settings-help-text.slint";
+import { Theme } from "theme.slint";
+
+export component NetworkOnlineVideosSettings inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    callback settings-changed();
+    height: extractor.y + extractor.height;
+
+    recommendation := Rectangle {
+        x: 0px; y: 0px; width: root.width; height: max(90px, description.y + description.height + 13px);
+        border-radius: 12px; border-width: 1px;
+        border-color: Theme.settings-network-card-border;
+        background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
+        Image {
+            x: 12px; y: 14px; width: 18px; height: 18px;
+            source: @image-url("../../../assets/icons/plugins.svg"); image-fit: contain;
+        }
+        title := Text {
+            x: 36px; y: 10px; width: parent.width - 50px; height: max(22px, self.preferred-height + 2px);
+            text: @tr("The Online Media plugin is recommended");
+            font-size: 13px; color: Theme.settings-control-label; wrap: word-wrap;
+        }
+        description := Text {
+            x: title.x; y: title.y + title.height + 3px; width: title.width;
+            height: self.preferred-height + 2px;
+            text: NetworkSettingsState.network-ytdl-plugin-active
+                ? @tr("The plugin adds quality selection and video downloads. mpv's built-in extractor is disabled while the plugin is enabled.")
+                : @tr("The plugin can switch video quality and download videos. Riina uses it when installed and enabled. The options below apply to mpv's built-in extractor.");
+            font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
+        }
+    }
+
+    extractor := Rectangle {
+        x: 0px; y: recommendation.height + 14px; width: root.width;
+        height: format-hint.y + format-hint.height + 10px;
+        border-radius: 12px; border-width: 1px;
+        border-color: Theme.settings-network-card-border;
+        background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
+
+        PreferenceSwitch {
+            x: 36px; y: 6px; width: parent.width - 48px; label-right-padding: 98px;
+            label: @tr("Enable mpv's youtube-dl script"); wrap-label: true;
+            checked <=> NetworkSettingsState.network-ytdl-enabled;
+            toggled => { root.settings-changed(); }
+        }
+        PreferenceHelpButton {
+            x: parent.width - 106px; y: 8px;
+            topic: online-videos; subject: @tr("Enable mpv's youtube-dl script");
+        }
+        Rectangle {
+            x: 44px; y: 40px; width: parent.width - self.x; height: 1px;
+            background: Theme.settings-network-card-border;
+        }
+
+        path-field := NetworkPreferenceInput {
+            x: 44px; y: 45px; width: parent.width - 58px;
+            label: @tr("Custom youtube-dl path"); help-text: SettingsHelpText.extractor-path;
+            enabled: NetworkSettingsState.network-ytdl-enabled;
+            value <=> NetworkSettingsState.network-ytdl-search-path;
+            accepted => { root.settings-changed(); }
+        }
+        path-hint := Text {
+            x: path-field.x; y: path-field.y + path-field.height - 2px; width: path-field.width;
+            height: self.preferred-height + 2px; text: SettingsHelpText.extractor-path;
+            font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
+        }
+        Rectangle {
+            x: path-field.x; y: path-hint.y + path-hint.height + 5px;
+            width: parent.width - self.x; height: 1px; background: Theme.settings-network-card-border;
+        }
+        raw-field := NetworkPreferenceInput {
+            x: path-field.x; y: path-hint.y + path-hint.height + 10px; width: path-field.width;
+            label: @tr("Raw options"); help-text: format-hint.text;
+            enabled: NetworkSettingsState.network-ytdl-enabled;
+            value <=> NetworkSettingsState.network-ytdl-raw-options;
+            accepted => { root.settings-changed(); }
+        }
+        format-hint := Text {
+            x: path-field.x; y: raw-field.y + raw-field.height - 2px; width: path-field.width;
+            height: self.preferred-height + 2px;
+            text: @tr("Format: {0}", "⁦<key>=<value>[,<key>=<value>[,…]]⁩");
+            font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
+        }
+    }
+}

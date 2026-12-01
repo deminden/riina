@@ -2,32 +2,10 @@ import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
 import { ComboBox } from "std-widgets.slint";
+import { NetworkPreferenceInput } from "network-preference-input.slint";
 
 export global NetworkConnectionLayout {
     out property <length> height: 208px;
-}
-
-component ConnectionInput inherits Rectangle {
-    in property <string> label;
-    in property <string> search-key;
-    in property <string> help-text;
-    in-out property <string> value;
-    callback accepted();
-    height: 64px;
-
-    Text { x: 0px; y: 1px; width: root.width; height: 25px; text: root.label;
-        vertical-alignment: center; font-size: 13px; color: Theme.settings-control-label; }
-    Rectangle {
-        x: 0px; y: 29px; width: root.width; height: 26px; clip: true;
-        border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border;
-        background: Theme.settings-field-surface;
-        TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-            accessible-label: root.label; accessible-description: root.help-text;
-            text <=> root.value;
-            font-size: 12px; color: Theme.settings-page-heading;
-            accepted => { root.accepted(); } }
-    }
-    SettingsSearchAnchor { target: root.search-key; x: -5px; y: 0px; width: root.width + 10px; height: 61px; }
 }
 
 export component NetworkConnectionSettings inherits Rectangle {
@@ -43,13 +21,13 @@ export component NetworkConnectionSettings inherits Rectangle {
     border-color: Theme.settings-network-card-border;
     background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
 
-    ConnectionInput {
+    NetworkPreferenceInput {
         x: 14px; y: 5px; width: root.width - 28px;
         label: @tr("User agent"); search-key: "User agent"; value <=> root.user-agent;
         accepted => { root.settings-changed(); }
     }
     Rectangle { x: 14px; y: 70px; width: root.width - 14px; height: 1px; background: Theme.settings-network-card-border; }
-    ConnectionInput {
+    NetworkPreferenceInput {
         x: 14px; y: 76px; width: root.width - 28px;
         label: @tr("HTTP proxy"); search-key: "HTTP proxy"; value <=> root.http-proxy;
         help-text: SettingsHelpText.proxy-url;

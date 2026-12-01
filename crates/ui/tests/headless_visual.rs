@@ -760,6 +760,12 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
                 window.window(),
                 PhysicalSize::new(600, 480),
             )?;
+            window.invoke_reveal_network_section(2);
+            baselines.verify(
+                "settings-network-online-videos",
+                window.window(),
+                PhysicalSize::new(600, 480),
+            )?;
         }
         if name == "audio" {
             let audio = window.global::<riina_ui::AudioSettingsState>();

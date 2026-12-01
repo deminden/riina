@@ -65,7 +65,6 @@ pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &OnlineVide
 pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &OnlineVideos) {
     let form = window.global::<crate::NetworkSettingsState>();
     form.set_network_ytdl_enabled(preferences.enabled);
-    form.set_network_ytdl_ui_enabled(preferences.enabled && !form.get_network_ytdl_plugin_active());
     form.set_network_ytdl_search_path(preferences.search_path.clone().into());
     form.set_network_ytdl_raw_options(preferences.raw_options.clone().into());
 }
@@ -77,16 +76,11 @@ pub(crate) fn apply(
     selected: &OnlineVideos,
 ) -> Result<(), String> {
     if previous != selected {
-        let mut effective = selected.clone();
-        if app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_network_ytdl_plugin_active()
-        {
-            effective.enabled = false;
+        if let Some(options) = live_change(app, previous, selected) {
+            player
+                .send(riina_core::Command::NetworkOnlineVideos(options))
+                .map_err(|error| error.to_string())?;
         }
-        player
-            .send(riina_core::Command::NetworkOnlineVideos(effective))
-            .map_err(|error| error.to_string())?;
         install_player(app, selected);
     }
     Ok(())
@@ -97,12 +91,9 @@ pub(crate) fn apply_plugin_override(
     app: &crate::PlayerWindow,
     plugin_active: bool,
 ) -> Result<(), String> {
-    let mut effective = current_player(app)?;
-    if plugin_active {
-        effective.enabled = false;
-    }
+    let options = effective(&current_player(app)?, plugin_active);
     player
-        .send(riina_core::Command::NetworkOnlineVideos(effective))
+        .send(riina_core::Command::NetworkOnlineVideos(options))
         .map_err(|error| error.to_string())
 }
 
@@ -113,18 +104,34 @@ pub(crate) fn restore(
     selected: &OnlineVideos,
 ) {
     if previous != selected {
-        let mut effective = previous.clone();
-        if app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_network_ytdl_plugin_active()
-        {
-            effective.enabled = false;
+        if let Some(options) = live_change(app, selected, previous) {
+            crate::preferences::restore_playback(
+                player,
+                riina_core::Command::NetworkOnlineVideos(options),
+            );
         }
-        crate::preferences::restore_playback(
-            player,
-            riina_core::Command::NetworkOnlineVideos(effective),
-        );
         install_player(app, previous);
+    }
+}
+
+fn live_change(
+    app: &PlayerWindow,
+    previous: &OnlineVideos,
+    selected: &OnlineVideos,
+) -> Option<OnlineVideos> {
+    let plugin_active = app
+        .global::<riina_ui::PlayerPreferences>()
+        .get_network_ytdl_plugin_active();
+    // The executable search folder is installed before libmpv starts.
+    ((!plugin_active && previous.enabled != selected.enabled)
+        || previous.raw_options != selected.raw_options)
+        .then(|| effective(selected, plugin_active))
+}
+
+fn effective(preferences: &OnlineVideos, plugin_active: bool) -> OnlineVideos {
+    OnlineVideos {
+        enabled: preferences.enabled && !plugin_active,
+        ..preferences.clone()
     }
 }
 

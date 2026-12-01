@@ -7,6 +7,8 @@ fn invalid_sections_reset_independently_and_preserve_every_other_value() {
         11
     ])
     .unwrap();
+    let bad_extractor_path = if cfg!(windows) { "a\"b" } else { "a:b" };
+    let bad_extractor_path = serde_json::json!({ "search_path": bad_extractor_path }).to_string();
     let cases = [
         ("window_resize", "false"),
         ("control_bar", "false"),
@@ -33,6 +35,7 @@ fn invalid_sections_reset_independently_and_preserve_every_other_value() {
         ("network_cache", r#"{"prefetch_secs":-1}"#),
         ("network_cache", r#"{"buffer_size_kib":153600.5}"#),
         ("network_online_videos", "false"),
+        ("network_online_videos", bad_extractor_path.as_str()),
         ("thumbnail_preview", r#"{"width":0}"#),
         ("recent_media", too_many_recents.as_str()),
         (

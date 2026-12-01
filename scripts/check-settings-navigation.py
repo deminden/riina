@@ -28,6 +28,7 @@ SUBTITLE_STYLE_SOURCE = source_labels(
     (ROOT / "crates/ui/ui/subtitle-style-settings.slint").read_text(encoding="utf-8")
 )
 NETWORK_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-network.slint").read_text(encoding="utf-8"))
+NETWORK_ONLINE_SOURCE = (ROOT / "crates/ui/ui/network-online-videos-settings.slint").read_text(encoding="utf-8")
 PLAYER_SOURCE = (ROOT / "crates/ui/ui/player.slint").read_text(encoding="utf-8")
 PLAYER_CHROME_SOURCE = (ROOT / "crates/ui/ui/player-chrome-controls.slint").read_text(encoding="utf-8")
 PLAYER_TITLE_SOURCE = (ROOT / "crates/ui/ui/player-title-bar.slint").read_text(encoding="utf-8")
@@ -167,9 +168,15 @@ def main():
     assert all(token in network_body for token in (
         "content-y <=> root.network-scroll-position", "content-height: root.network-content-height",
         "height: root.network-content-height", "root.network-connection-y + 26px",
-        "root.network-online-y + 126px", "NetworkSettingsState.network-ytdl-enabled && !NetworkSettingsState.network-ytdl-plugin-active",
-        "NetworkSettingsState.network-ytdl-enabled = NetworkSettingsState.network-ytdl-ui-enabled",
-    )), "Network must preserve continuous extent, section geometry and extractor ownership rules"
+        "root.network-online-y + 26px", "online-card := NetworkOnlineVideosSettings",
+        "root.network-online-height = root.measured-online-height",
+    )), "Network must preserve the continuous extent and subsection geometry"
+    assert (
+        "checked <=> NetworkSettingsState.network-ytdl-enabled;" in NETWORK_ONLINE_SOURCE
+        and NETWORK_ONLINE_SOURCE.count("enabled: NetworkSettingsState.network-ytdl-enabled;") == 2
+        and NETWORK_ONLINE_SOURCE.index("topic: online-videos")
+            < NETWORK_ONLINE_SOURCE.index("path-field := NetworkPreferenceInput")
+    ), "The extractor switch shows the saved choice, controls its fields and owns its help link"
 
     sidebar_sample = SIDEBAR_FRAME_SOURCE.index("sidebar-video-sample := Image")
     sidebar_tint = SIDEBAR_FRAME_SOURCE.index("sidebar-light-tint := Rectangle")

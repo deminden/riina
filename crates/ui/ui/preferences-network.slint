@@ -1,8 +1,6 @@
-import { SettingsHelpText } from "settings-help-text.slint";
 import { Theme } from "theme.slint";
-import { PreferenceHelpButton } from "preferences-help.slint";
-import { PreferenceSwitch } from "preferences-controls.slint";
 import { NetworkConnectionSettings } from "network-connection-settings.slint";
+import { NetworkOnlineVideosSettings } from "network-online-videos-settings.slint";
 import { NetworkCacheField, NetworkCacheSettings } from "network-cache-settings.slint";
 import { NetworkSettingsState } from "network-settings-state.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
@@ -15,11 +13,13 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     in property <length> network-connection-y;
     in-out property <int> selected-network-section;
     in property <length> network-online-y;
+    in-out property <length> network-online-height;
     in property <bool> mica-backdrop-enabled;
     callback settings-changed();
     callback cache-stepped(NetworkCacheField, int);
 
     private property <length> measured-cache-height: cache-card.height;
+    private property <length> measured-online-height: online-card.height;
     function resize-cache-section() {
         let delta = root.measured-cache-height - root.network-cache-height;
         if delta != 0px {
@@ -32,8 +32,12 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
         }
     }
 
-    init => { root.resize-cache-section(); }
+    init => {
+        root.resize-cache-section();
+        root.network-online-height = root.measured-online-height;
+    }
     changed measured-cache-height => { root.resize-cache-section(); }
+    changed measured-online-height => { root.network-online-height = root.measured-online-height; }
 
     content-height: root.network-content-height; content-width: self.visible-width;
     content-y <=> root.network-scroll-position;
@@ -65,58 +69,10 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
         settings-changed => { root.settings-changed(); }
     }
     Text { x: 28px; y: root.network-online-y; text: @tr("Online Videos (yt-dlp)"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-        Rectangle { x: 20px; y: root.network-online-y + 26px; width: parent.width - 40px; height: 90px;
-            border-radius: 12px; border-width: 1px; border-color: Theme.settings-network-card-border; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
-            Image { x: 12px; y: 14px; width: 18px; height: 18px;
-                source: @image-url("../../../assets/icons/plugins.svg"); image-fit: contain; }
-            Text { x: 42px; y: 10px; width: parent.width - 58px; height: 22px;
-                text: NetworkSettingsState.network-ytdl-plugin-active ? @tr("The Online Media plugin is enabled") : @tr("The Online Media plugin is recommended"); font-size: 12px; font-weight: 600; color: Theme.settings-control-label; }
-            Text { x: 42px; y: 34px; width: parent.width - 58px; height: 40px;
-                text: NetworkSettingsState.network-ytdl-plugin-active ? @tr("The plugin adds quality selection and video downloads. mpv's built-in extractor is disabled while the plugin is enabled.") : @tr("The plugin adds quality selection and video downloads. The settings below configure mpv's built-in extractor.");
-                font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-        }
-        Rectangle { x: 20px; y: root.network-online-y + 126px; width: parent.width - 40px; height: 220px;
-            border-radius: 12px; border-width: 1px; border-color: Theme.settings-network-card-border; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
-            PreferenceSwitch { x: 12px; y: 6px; width: parent.width - 24px; wrap-label: true;
-                label: @tr("Enable mpv's youtube-dl script");
-                checked <=> NetworkSettingsState.network-ytdl-ui-enabled;
-                enabled: !NetworkSettingsState.network-ytdl-plugin-active;
-                toggled => { NetworkSettingsState.network-ytdl-enabled = NetworkSettingsState.network-ytdl-ui-enabled; root.settings-changed(); }
-            }
-            extractor-label := Text { x: 12px; y: 43px; width: parent.width - 24px; height: 32px;
-                text: @tr("Custom youtube-dl path"); font-size: 12px; color: Theme.settings-control-label; }
-            extractor-field := Rectangle { x: 12px; y: 63px; width: parent.width - 24px; height: 24px;
-                border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
-                TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-                    accessible-label: @tr("Custom youtube-dl path");
-                    text <=> NetworkSettingsState.network-ytdl-search-path; font-size: 11px; color: Theme.settings-page-heading;
-                    enabled: NetworkSettingsState.network-ytdl-enabled && !NetworkSettingsState.network-ytdl-plugin-active;
-                    accepted => { root.settings-changed(); }
-                }
-            }
-            SettingsSearchAnchor { x: extractor-label.x; y: extractor-label.y; width: extractor-field.width;
-                height: extractor-field.y + extractor-field.height - self.y; target: extractor-label.text; }
-            Text { x: 12px; y: 90px; width: parent.width - 24px; height: 24px;
-                text: SettingsHelpText.extractor-path;
-                font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-            options-label := Text { x: 12px; y: 119px; width: parent.width - 52px; height: 22px;
-                text: @tr("Raw options"); font-size: 12px; color: Theme.settings-control-label; }
-            PreferenceHelpButton { x: parent.width - 36px; y: 115px;
-                topic: online-videos; subject: "yt-dlp"; }
-            options-field := Rectangle { x: 12px; y: 141px; width: parent.width - 24px; height: 24px;
-                border-radius: 4px; border-width: 1px; border-color: Theme.settings-network-field-border; background: Theme.settings-field-surface; clip: true;
-                TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-                    accessible-label: @tr("Raw options");
-                    text <=> NetworkSettingsState.network-ytdl-raw-options; font-size: 11px; color: Theme.settings-page-heading;
-                    enabled: NetworkSettingsState.network-ytdl-enabled && !NetworkSettingsState.network-ytdl-plugin-active;
-                    accepted => { root.settings-changed(); }
-                }
-            }
-            SettingsSearchAnchor { x: options-label.x; y: options-label.y; width: options-field.width;
-                height: options-field.y + options-field.height - self.y; target: options-label.text; }
-            Text { x: 12px; y: 168px; width: parent.width - 24px; height: 28px;
-                text: @tr("Format: {0}", "⁦<key>=<value>[,<key>=<value>[,…]]⁩");
-                font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap; }
-        }
+    online-card := NetworkOnlineVideosSettings {
+        x: 20px; y: root.network-online-y + 26px; width: parent.width - 40px;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        settings-changed => { root.settings-changed(); }
+    }
     }
 }

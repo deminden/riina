@@ -121,7 +121,7 @@ fn settings_help_dispatches_the_visible_topic_without_changing_preferences()
         (5, "Seconds to buffer before restarting", CachePauseWait),
         (5, "Seconds to prefetch", CachePrefetch),
         (5, "Cache buffer size (KiB)", CacheSize),
-        (5, "yt-dlp", OnlineVideos),
+        (5, "Enable mpv's youtube-dl script", OnlineVideos),
         (7, "Key Bindings", KeyBindings),
         (8, "Additional mpv options", MpvOptions),
     ] {

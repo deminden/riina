@@ -2040,8 +2040,8 @@ msgstr "Убирать теги ASS и оформление субтитров."
 msgid "The plugin adds quality selection and video downloads. mpv's built-in extractor is disabled while the plugin is enabled."
 msgstr "Дополнение позволяет выбирать качество и скачивать видео. Пока оно включено, загрузчик mpv отключён."
 
-msgid "The plugin adds quality selection and video downloads. The settings below configure mpv's built-in extractor."
-msgstr "Дополнение позволяет выбирать качество и скачивать видео. Ниже приведены настройки загрузчика mpv."
+msgid "The plugin can switch video quality and download videos. Riina uses it when installed and enabled. The options below apply to mpv's built-in extractor."
+msgstr "Дополнение позволяет выбирать качество и скачивать видео. Riina использует его, если оно установлено и включено. Параметры ниже относятся к встроенному загрузчику mpv."
 
 msgid "Enable mpv's youtube-dl script"
 msgstr "Включить скрипт youtube-dl для mpv"
