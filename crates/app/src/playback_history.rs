@@ -240,14 +240,26 @@ impl PlaybackHistoryState {
 }
 
 fn history_path(filename: &str) -> String {
-    if riina_core::media_reference::mpv_url_scheme(filename)
-        .is_some_and(|scheme| !scheme.eq_ignore_ascii_case("file"))
-    {
+    use riina_core::media_reference::{absolute_playback_reference, mpv_url_scheme};
+
+    if let Some(scheme) = mpv_url_scheme(filename) {
+        if scheme.eq_ignore_ascii_case("file") {
+            return playback_media_url(filename).unwrap_or_else(|| filename.to_owned());
+        }
         // Even equivalent network URLs can refer to separate mpv resume files.
-        filename.to_owned()
-    } else {
-        playback_media_url(filename).unwrap_or_else(|| filename.to_owned())
+        return filename.to_owned();
     }
+    let Ok(path) = absolute_playback_reference(filename) else {
+        return filename.to_owned();
+    };
+    // A file URL can change native spelling, for example by lowercasing a
+    // Windows share host. mpv uses the exact local path for its resume key.
+    url::Url::from_file_path(path.as_ref())
+        .ok()
+        .filter(|url| {
+            crate::file_selection::local_url_path(url.as_str()).as_deref() == Some(path.as_ref())
+        })
+        .map_or_else(|| path.into_owned(), String::from)
 }
 
 fn playback_history_title<'a>(playback: &'a Playback, reference: &str) -> Option<&'a str> {

@@ -239,8 +239,8 @@ fn relative_and_absolute_playback_share_the_reopen_path_and_saved_position() {
 fn history_uses_the_native_key_to_match_moved_files_only_when_mpv_does() {
     let temp = TempDir::new("riina-history-native-key").unwrap();
     let archive = temp.path().join("history.json");
-    let original = temp.path().join("original/clip.mkv");
-    let moved = temp.path().join("moved/clip.mkv");
+    let original = temp.path().join("original").join("clip.mkv");
+    let moved = temp.path().join("moved").join("clip.mkv");
     let original_name = original.to_str().unwrap();
     let moved_name = moved.to_str().unwrap();
     for ignore_path in [false, true] {
@@ -258,6 +258,32 @@ fn history_uses_the_native_key_to_match_moved_files_only_when_mpv_does() {
         assert_eq!(newest.watch_later_key == original_key, ignore_path);
         let entries = playback_history_store::load(&archive).unwrap();
         assert_eq!(entries, history.entries());
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn history_keeps_local_spellings_that_a_file_url_changes() {
+    let mut history = PlaybackHistoryState::default();
+    for (generation, filename) in [
+        r"\\SERVER\share\Café #100%.mkv",
+        r"\\?\C:\Media\Café #100%.mkv",
+        "C:/Media/Café #100%.mkv",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        history.observe(
+            1,
+            &visit(filename.into(), generation as u64 + 1, false),
+            true,
+        );
+        let entry = &history.entries()[0];
+        assert_eq!(entry.path, filename);
+        assert_eq!(
+            entry.watch_later_key,
+            playback_history_store::watch_later_key(filename, false)
+        );
     }
 }
 

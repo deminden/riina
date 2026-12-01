@@ -10281,3 +10281,26 @@ Windows host with the long-path setting disabled remain unverified.
 
 The locked Windows build, workspace gate and all 95 native engine tests
 passed with the existing engine.
+
+### Playback History preserves native path spelling (2026-12-01)
+
+Playback History stores an absolute file URL when decoding it gives the
+same native path. When URL conversion would alter the spelling, it keeps
+the native path recorded by playback. The destination player can then use
+the same watch-later key and its current resume preference.
+
+On a private Windows desktop, playback from a long UNC path with the
+uppercase host `WSL.LOCALHOST` saved a position of 1.25 seconds. Before the
+change, History displayed the saved position but reopened the lowercased
+path at zero. The updated player reopened the exact path at 1.25 seconds
+in the existing window. Disabling Resume Last Position reopened the same
+UNC path at zero. A 416-unit local Unicode path also reopened at 1.25
+seconds and kept its file-URL archive entry. The test players closed
+normally. The UNC fixture used the local WSL share.
+
+On private X11, a relative file named `#Café episode.mkv` saved its
+2.5-second position. The archive held an absolute file URL, and History
+reopened the same paused file after restarting from another directory.
+The locked Windows and Linux builds, Windows workspace gate, all 95
+native engine tests and Apple Silicon strict Clippy passed. Both desktop
+checks used the existing engines.

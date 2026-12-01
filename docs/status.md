@@ -406,8 +406,10 @@ Implementation does not imply every state or platform is verified.
   Closing the player saves its position when Resume Last Position is enabled.
   Reopening a history row uses the position mpv finds when it loads the file.
   New History visits retain the saved-position key used at playback.
-  A relative media path is stored as an absolute file URL and uses the same
-  saved position when Riina starts in a different folder.
+  A relative media path is anchored to its original working folder and uses
+  the same saved position when Riina starts in a different folder.
+  If a file URL would change the native path spelling, History keeps that
+  spelling so mpv can find its saved position when the item reopens.
   With mpv's filename-only setting, playing a same-named
   file in a different folder updates the existing row to the newer location.
   History loads the standalone archive. A row without a saved-position key
