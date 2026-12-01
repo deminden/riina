@@ -117,6 +117,34 @@ fn floating_thumbnail_can_flip_independently_of_time_and_chapter() {
 }
 
 #[test]
+fn feedback_covering_the_timeline_blocks_hover_only_at_the_pointer() {
+    let app = player(0);
+    app.window().set_size(LogicalSize::new(640.0, 180.0));
+    app.global::<PlayerLayoutState>()
+        .set_control_bar_position_vertical(0.5);
+    install_preview(&app);
+    let osd = app.global::<PlayerOsdState>();
+    osd.set_video_osd_text("Added 2 Files to Playlist".into());
+
+    hover(&app, 0.12);
+    let _ = caption(&app);
+    osd.set_video_osd_visible(true);
+    flush();
+    assert!(
+        ElementHandle::find_by_element_id(&app, "TimelinePreview::caption")
+            .next()
+            .is_none()
+    );
+
+    hover(&app, 0.88);
+    let _ = caption(&app);
+    hover(&app, 0.12);
+    osd.set_video_osd_visible(false);
+    flush();
+    let _ = caption(&app);
+}
+
+#[test]
 fn music_mode_preview_uses_the_whole_client_and_scales_in_a_short_strip() {
     let app = player(0);
     let music = app.global::<PlayerMusicModeState>();

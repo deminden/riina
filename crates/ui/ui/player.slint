@@ -59,7 +59,7 @@ import { PlayerMenuWindow } from "player-menu-window.slint";
 export { PlayerMenuWindow } from "player-menu-window.slint";
 import { PlayerController } from "player-controller.slint";
 import { PlayerInputBounds, PlayerInputBoundsProbe } from "player-input-bounds.slint";
-import { TimelinePreview, TimelinePreviewAnchor, TimelinePreviewViewport } from "timeline-preview.slint";
+import { TimelinePreviewAnchor, TimelinePreviewViewport } from "timeline-preview.slint";
 import { MusicModeCatalog } from "music-mode-catalog.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
 export { PlaylistDropHover, PlaylistEdit, PlaylistFooterMenu, PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
@@ -784,26 +784,12 @@ export component PlayerWindow inherits PlayerMenuWindow {
                 updated(bounds) => { root.music-actions-input-bounds = bounds; }
             }
         }
-        TimelinePreview {
-            x: root.timeline-preview-anchor.x - keys.absolute-position.x;
-            y: root.timeline-preview-anchor.y - keys.absolute-position.y;
-            width: root.timeline-preview-anchor.width; height: root.timeline-preview-anchor.height;
-            active: root.timeline-preview-anchor.active && root.timeline-preview-anchor.music-mode == root.music-mode
-                && root.timeline-available && (root.music-mode || PlayerControlsState.controls-visible)
-                && !PlaylistPluginPopupState.shown;
-            pointer-x: root.timeline-preview-anchor.pointer-x;
-            viewport: root.timeline-preview-viewport;
-            prefer-above: root.timeline-preview-anchor.prefer-above;
-            adaptive-thumbnail: root.timeline-preview-anchor.adaptive-thumbnail;
-            time: PlaybackTimelineState.timeline-preview-label;
-            chapter: PlaybackTimelineState.timeline-preview-chapter;
-            thumbnail: PlaybackTimelineState.timeline-thumbnail-image;
-            show-thumbnail: PlayerPreferences.thumbnail-preview-enabled;
-            requested-width: PlaybackTimelineState.thumbnail-preview-width * 1px;
-            aspect-ratio: root.video-display-aspect-ratio;
-        }
         PlayerFeedbackLayer {
             width: parent.width; height: parent.height;
+            timeline-available: root.timeline-available;
+            timeline-preview-anchor: root.timeline-preview-anchor;
+            timeline-preview-viewport: root.timeline-preview-viewport;
+            video-display-aspect-ratio: root.video-display-aspect-ratio;
             controller-visible: !root.music-mode && PlayerControlsState.controls-rendered
                 && PlayerControlsState.controls-visible && !root.crop-editing && !video-surface.live-text-selected;
             controller-top: viewport.osc-y;

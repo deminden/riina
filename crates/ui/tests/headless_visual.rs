@@ -472,6 +472,28 @@ fn music_metadata_finishes_a_pass_and_replays_on_activation() -> Result<(), Box<
     Ok(())
 }
 
+fn hover_timeline(
+    window: &PlayerWindow,
+    size: PhysicalSize,
+    fraction: f32,
+) -> Result<usize, Box<dyn Error>> {
+    let hovered = Rc::new(Cell::new(false));
+    let observed = hovered.clone();
+    window
+        .global::<riina_ui::PlayerControlActions>()
+        .on_timeline_hovered(move |time| observed.set(time >= 0.0));
+    (0..size.height as usize)
+        .step_by(3)
+        .find(|y| {
+            window.window().dispatch_event(WindowEvent::PointerMoved {
+                position: LogicalPosition::new(size.width as f32 * fraction, *y as f32),
+            });
+            slint::platform::update_timers_and_animations();
+            hovered.get()
+        })
+        .ok_or_else(|| "The preview pixel test could not hover the timeline".into())
+}
+
 fn timeline_preview_paints_outside_control_strips() -> Result<(), Box<dyn Error>> {
     let thumbnail_color = Rgb8Pixel::new(251, 37, 181);
     let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(32, 18);
@@ -498,21 +520,7 @@ fn timeline_preview_paints_outside_control_strips() -> Result<(), Box<dyn Error>
         timeline.set_timeline_thumbnail_image(thumbnail.clone());
         window.window().set_size(size);
         slint::platform::update_timers_and_animations();
-        let hovered = Rc::new(Cell::new(false));
-        let observed = hovered.clone();
-        window
-            .global::<riina_ui::PlayerControlActions>()
-            .on_timeline_hovered(move |time| observed.set(time >= 0.0));
-        let cursor_y = (0..size.height as usize)
-            .step_by(3)
-            .find(|y| {
-                window.window().dispatch_event(WindowEvent::PointerMoved {
-                    position: LogicalPosition::new(size.width as f32 / 2.0, *y as f32),
-                });
-                slint::platform::update_timers_and_animations();
-                hovered.get()
-            })
-            .ok_or("The preview pixel test could not hover the timeline")?;
+        let cursor_y = hover_timeline(&window, size, 0.5)?;
 
         let snapshot = window.window().take_snapshot()?;
         let (pixels, _) = snapshot.as_bytes().as_chunks::<4>();
@@ -534,6 +542,57 @@ fn timeline_preview_paints_outside_control_strips() -> Result<(), Box<dyn Error>
         );
         window.hide()?;
     }
+
+    let narrow = player(PlaybackState::Paused, true, (0, 0), Layout::Standard)?;
+    let size = PhysicalSize::new(320, 200);
+    let timeline = narrow.global::<riina_ui::PlaybackTimelineState>();
+    timeline.set_timeline_preview_label("0:25".into());
+    timeline.set_thumbnail_preview_width(120.0);
+    timeline.set_timeline_thumbnail_image(thumbnail);
+    narrow.window().set_size(size);
+    slint::platform::update_timers_and_animations();
+    let base = narrow.window().take_snapshot()?;
+    let pointer = 0.73;
+    assert!(hover_timeline(&narrow, size, pointer)? > 90);
+    let preview = narrow.window().take_snapshot()?;
+    narrow.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(0.0, 0.0),
+    });
+    let osd = narrow.global::<riina_ui::PlayerOsdState>();
+    osd.set_video_osd_text("Current Speed: 1.25x".into());
+    osd.set_video_osd_visible(true);
+    slint::platform::update_timers_and_animations();
+    let feedback = narrow.window().take_snapshot()?;
+    hover_timeline(&narrow, size, pointer)?;
+    let combined = narrow.window().take_snapshot()?;
+
+    let magenta = |index: usize| {
+        let pixel = preview.as_slice()[index];
+        pixel.r > 225 && pixel.g < 70 && pixel.b > 155
+    };
+    let changed = |index: usize| base.as_slice()[index] != feedback.as_slice()[index];
+    let indices = 0..preview.as_slice().len();
+    let mut overlap = indices
+        .clone()
+        .filter(|&index| magenta(index) && changed(index));
+    let bounds = |matches: &dyn Fn(usize) -> bool| {
+        let width = size.width as usize;
+        indices.clone().filter(|&index| matches(index)).fold(
+            [usize::MAX, usize::MAX, 0, 0],
+            |[left, top, right, bottom], index| {
+                let (x, y) = (index % width, index / width);
+                [left.min(x), top.min(y), right.max(x), bottom.max(y)]
+            },
+        )
+    };
+    assert!(
+        overlap.clone().count() > 100,
+        "the card {:?} must cross the thumbnail {:?}",
+        bounds(&changed),
+        bounds(&magenta),
+    );
+    assert!(overlap.all(|index| preview.as_slice()[index] == combined.as_slice()[index]));
+    narrow.hide()?;
     Ok(())
 }
 

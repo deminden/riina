@@ -9,7 +9,10 @@ import { FullscreenInfoOsd, OsdMaterial, PlaybackOsd, PluginOsd, SeekOsd, Stream
 import { PlayerRenderedVideo } from "player-rendered-video.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerPreferences } from "player-preferences.slint";
+import { PlaybackTimelineState } from "playback-timeline-state.slint";
+import { PlaylistPluginPopupState } from "playlist-plugin-popup.slint";
 import { Theme } from "theme.slint";
+import { TimelinePreview, TimelinePreviewAnchor, TimelinePreviewViewport } from "timeline-preview.slint";
 
 // Keep the MiniPlayer playlist between the seek feedback and persistent overlays.
 export component PlayerFeedbackLayer inherits Rectangle {
@@ -28,6 +31,10 @@ export component PlayerFeedbackLayer inherits Rectangle {
     in property <length> video-inset-top;
     in property <length> render-width;
     in property <length> render-height;
+    in property <bool> timeline-available;
+    in property <TimelinePreviewAnchor> timeline-preview-anchor;
+    in property <TimelinePreviewViewport> timeline-preview-viewport;
+    in property <float> video-display-aspect-ratio;
     callback screenshot-preview-action(int);
 
     private property <duration> osd-fade-duration: PlayerAppearance.animations-disabled || !PlayerPreferences.osd-enabled ? 0ms : Theme.osd-fade-time;
@@ -42,8 +49,25 @@ export component PlayerFeedbackLayer inherits Rectangle {
         video-height: root.render-height,
         sample-opacity: PlayerAppearance.video-material-sample-opacity(root.native-video),
     };
+    private property <length> preview-x: root.timeline-preview-anchor.x - root.absolute-position.x;
+    private property <length> preview-y: root.timeline-preview-anchor.y - root.absolute-position.y;
+    private property <length> pointer-x: root.preview-x + root.timeline-preview-anchor.pointer-x;
+    private property <length> pointer-y: root.preview-y + root.timeline-preview-anchor.pointer-y;
+    private property <bool> pointer-covered:
+        (playback-osd.visible && playback-osd.opacity > 0 && root.covers-pointer(
+            playback-osd.x, playback-osd.y, playback-osd.width, playback-osd.height)) ||
+        (seek-osd.visible && seek-osd.opacity > 0 && root.covers-pointer(
+            seek-osd.x, seek-osd.y, seek-osd.width, seek-osd.height)) ||
+        (screenshot-preview.visible && screenshot-preview.opacity > 0 && root.covers-pointer(
+            screenshot-preview.x, screenshot-preview.y, screenshot-preview.width, screenshot-preview.height));
 
-    if loaded && !PlayerCropState.crop-editing : SeekOsd {
+    pure function covers-pointer(x: length, y: length, width: length, height: length) -> bool {
+        return root.pointer-x >= x && root.pointer-x < x + width
+            && root.pointer-y >= y && root.pointer-y < y + height;
+    }
+
+    seek-osd := SeekOsd {
+        visible: root.loaded && !PlayerCropState.crop-editing;
         material: root.osd-material;
         progress-color: PlayerAppearance.platform-windows ? PlayerAppearance.windows-accent-color : Theme.playback-progress-accent;
         osd-enabled: PlayerPreferences.osd-enabled;
@@ -80,7 +104,8 @@ export component PlayerFeedbackLayer inherits Rectangle {
         material: root.osd-material;
         media-title: root.media-title;
     }
-    if loaded : PlaybackOsd {
+    playback-osd := PlaybackOsd {
+        visible: root.loaded;
         material: root.osd-material;
         viewport-width: parent.width;
         viewport-height: parent.height;
@@ -94,7 +119,28 @@ export component PlayerFeedbackLayer inherits Rectangle {
         osd-text-size: PlayerPreferences.osd-text-size;
         osd-fade-duration: root.osd-fade-duration;
     }
-    if loaded && !PlayerCropState.crop-editing : ScreenshotPreview {
+    // Hover content is above passive feedback. A card covering the pointer
+    // keeps the timeline from presenting a preview through that card.
+    TimelinePreview {
+        x: root.preview-x; y: root.preview-y;
+        width: root.timeline-preview-anchor.width; height: root.timeline-preview-anchor.height;
+        active: root.timeline-preview-anchor.active && root.timeline-available
+            && root.timeline-preview-anchor.music-mode == PlayerMusicModeState.music-mode
+            && (PlayerMusicModeState.music-mode || PlayerControlsState.controls-visible)
+            && !PlaylistPluginPopupState.shown && !root.pointer-covered;
+        pointer-x: root.timeline-preview-anchor.pointer-x;
+        viewport: root.timeline-preview-viewport;
+        prefer-above: root.timeline-preview-anchor.prefer-above;
+        adaptive-thumbnail: root.timeline-preview-anchor.adaptive-thumbnail;
+        time: PlaybackTimelineState.timeline-preview-label;
+        chapter: PlaybackTimelineState.timeline-preview-chapter;
+        thumbnail: PlaybackTimelineState.timeline-thumbnail-image;
+        show-thumbnail: PlayerPreferences.thumbnail-preview-enabled;
+        requested-width: PlaybackTimelineState.thumbnail-preview-width * 1px;
+        aspect-ratio: root.video-display-aspect-ratio;
+    }
+    screenshot-preview := ScreenshotPreview {
+        visible: root.loaded && !PlayerCropState.crop-editing;
         x: Theme.playback-osd-left;
         y: root.compact-viewport ? min(Theme.playback-osd-top, root.title-row-height + Theme.playback-osd-left)
             : Theme.playback-osd-top;

@@ -12206,3 +12206,26 @@ isolated test process exited normally.
 
 - Linux application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Timeline preview and playback notification overlap (2026-12-01)
+
+Two locked Linux builds opened the same colored fixture on the same isolated
+Wayland output. The paused player settled at 285 × 160 logical points. With the
+pointer at the same spot near the right of the timeline, the check captured
+the default frame, the hover preview alone, the speed notification alone and
+both surfaces together. The clip stayed paused at its original playhead.
+
+The comparison found 111 pixels around the time caption affected by both
+surfaces. In the baseline at `ed698d9d`, 18 pixels in the combined capture were
+closer to the caption-only colors. In the candidate at `8cc9f2c`, 109 matched
+that criterion. The candidate kept the full `0:03` caption legible. The process
+exited normally after each passing comparison.
+
+The Windows widget check passed pointer coverage, movement past the card and
+restoration after hiding it. The software renderer separately verified that
+every sampled thumbnail pixel at the overlap retained its color. All four
+tests in the software comparison binary passed.
+
+- Linux baseline application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
+- Linux candidate application SHA-256 `2e23dfc702fc5234a50d690c815b73c030d65c2b26603ac83bb11494c6f857e2`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

@@ -68,6 +68,7 @@ export component PlayerSlider inherits Rectangle {
     in property <bool> preview-enabled: false;
     out property <bool> preview-hovered: preview-enabled && !is-dragging && touch.has-hover;
     out property <length> preview-pointer-x: touch.mouse-x;
+    out property <length> preview-pointer-y: touch.mouse-y;
     in property <bool> scroll-override-enabled: false;
     in property <bool> scroll-disabled: false;
     in property <bool> commit-on-release: false;
