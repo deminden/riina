@@ -149,6 +149,81 @@ fn failed_permission_write_restores_the_previous_package() {
 }
 
 #[test]
+fn store_keeps_the_custom_address_and_catalog_on_the_same_keyboard_path()
+-> Result<(), Box<dyn std::error::Error>> {
+    use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+    use slint::{
+        LogicalSize, SharedString,
+        platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
+    };
+
+    i_slint_backend_testing::init_no_event_loop();
+    let fixture = Fixture::new(None);
+    let package = fixture.profile.plugins().join("io.iina.ytdl.iinaplugin");
+    fs::create_dir_all(&package)?;
+    fs::write(package.join("main.js"), "void 0;")?;
+    fs::write(
+        package.join("Info.json"),
+        br#"{
+        "name":"Catalog fixture", "identifier":"io.iina.ytdl", "version":"1",
+        "author":{"name":"Tester"}, "entry":"main.js"
+    }"#,
+    )?;
+    let window = PreferencesWindow::new()?;
+    super::super::connect(&window, &fixture.preferences, None, None);
+    let submitted = Rc::new(RefCell::new(None));
+    let observed = submitted.clone();
+    window.on_plugin_github_install_requested(move |source| {
+        observed.replace(Some(source));
+    });
+    let view = window.window();
+    view.set_size(LogicalSize::new(720.0, 550.0));
+    window.show()?;
+    window.set_selected_pane(9);
+    update_timers_and_animations();
+
+    let click = |label, role| {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .find(|element| element.accessible_role() == Some(role))
+            .unwrap_or_else(|| panic!("Missing {label}"))
+            .mock_single_click(PointerEventButton::Left);
+        update_timers_and_animations();
+    };
+    let press = |text: SharedString| {
+        view.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        view.dispatch_event(WindowEvent::KeyReleased { text });
+        update_timers_and_animations();
+    };
+
+    click("Get Plugins…", AccessibleRole::Button);
+    assert!(window.get_plugin_github_sheet_open());
+    let state = window.global::<PluginStoreState>();
+    press(Key::Return.into());
+    assert!(submitted.borrow().is_none());
+    for character in "owner/plugin.name".chars() {
+        press(character.to_string().into());
+    }
+    assert!(state.get_repository_valid());
+    press(Key::Return.into());
+    assert_eq!(submitted.borrow().as_deref(), Some("owner/plugin.name"));
+
+    click("✓ Online Media", AccessibleRole::ListItem);
+    assert_eq!(state.get_entry().identifier, "io.iina.ytdl");
+    assert!(state.get_entry().installed);
+    press(Key::DownArrow.into());
+    assert_eq!(state.get_entry().identifier, "io.iina.user-script");
+    assert!(!state.get_entry().installed);
+    assert!(state.get_entry().installable);
+    press(Key::Escape.into());
+    assert!(!window.get_plugin_github_sheet_open());
+    press(Key::Return.into());
+    assert!(window.get_plugin_github_sheet_open());
+    assert!(state.get_entry().identifier.is_empty());
+    assert!(state.get_repository().is_empty());
+    Ok(())
+}
+
+#[test]
 fn stale_review_leaves_a_concurrently_replaced_package_intact() {
     let fixture = Fixture::new(None);
     fixture.profile.install(fixture.review("1", &[])).unwrap();

@@ -672,6 +672,10 @@ Implementation does not imply every state or platform is verified.
   Finder and Settings share the permission review and replacement flow.
   Supported packages enable after approval, and unsupported packages stay
   installed and disabled. Finder delivery still needs native verification.
+- **Get Plugins:** Settings shows official and community plugins, marks
+  packages already in the current profile, and opens repository details for
+  the selected listing. Direct GitHub entry and catalog installation both use
+  the package review. Listings outside GitHub open their own websites.
 - **Plugin playback events:** listeners receive queued startup notifications,
   ordered native property values and the argument count for each event.
   Reload All replays the file-loaded and file-started signals during active

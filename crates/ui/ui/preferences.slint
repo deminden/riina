@@ -1,7 +1,8 @@
 import { Theme } from "theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { KeyBindingDialogs } from "preferences-key-binding-dialogs.slint";
-import { PluginsPreferencesPage, PluginInstallDialog } from "preferences-plugin-page.slint";
+import { PluginsPreferencesPage } from "preferences-plugin-page.slint";
+import { PluginStoreDialog } from "preferences-plugin-store.slint";
 import { PluginInformation, PluginInformationAction, PluginInformationDialog } from "preferences-plugin-information.slint";
 export { PluginInformation, PluginInformationAction } from "preferences-plugin-information.slint";
 import { KeyBindingsPreferencesPage } from "preferences-key-binding-page.slint";
@@ -317,7 +318,6 @@ export component PreferencesWindow inherits Window {
     callback plugin-information-update();
     in-out property <string> plugin-update-status: "All plugins are up to date.";
     in-out property <bool> plugin-github-sheet-open: false;
-    in-out property <string> plugin-github-repository: "";
     in-out property <bool> plugin-github-installing: false;
     in-out property <bool> compact-ui: false;
     in-out property <bool> docked-controls: false;
@@ -360,6 +360,7 @@ export component PreferencesWindow inherits Window {
         interface-header.dismiss();
         utility-dialog.dismiss();
         UtilitySettingsState.utilities-default-app-sheet-open = false;
+        root.plugin-github-sheet-open = false;
     }
     callback utilities-browser-extension(BrowserExtension);
     callback advanced-settings-changed();
@@ -673,6 +674,7 @@ export component PreferencesWindow inherits Window {
         x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         scroll-position <=> root.plugin-scroll-position;
+        store-open: root.plugin-github-sheet-open;
         plugin-request-github-install => { root.plugin-request-github-install(); }
         plugin-request-local-install => { root.plugin-request-local-install(); }
         plugin-update-status: root.plugin-update-status;
@@ -737,12 +739,11 @@ export component PreferencesWindow inherits Window {
         closed => { root.plugin-information-open = false; root.close-plugin-settings(); }
     }
 
-    if root.plugin-github-sheet-open : PluginInstallDialog {
+    if root.plugin-github-sheet-open : PluginStoreDialog {
         x: 0px; y: 0px; width: root.width; height: root.height;
-        repository <=> root.plugin-github-repository;
         installing: root.plugin-github-installing;
         install-requested(repository) => { root.plugin-github-install-requested(repository); }
-        cancelled => { root.plugin-github-sheet-open = false; }
+        closed => { root.plugin-cancel-import(); root.plugin-github-sheet-open = false; }
     }
 
     if UtilitySettingsState.utilities-default-app-sheet-open : DefaultAppDialog {

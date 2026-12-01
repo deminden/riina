@@ -946,6 +946,14 @@ state fails, Riina restores the package and its grants. The package lock
 serializes installation, replacement, and removal while the profile keeps the
 plugin's data and preferences.
 
+Settings owns the Get Plugins sheet. Official entries are available as soon as
+it opens. The community list uses the public catalog named by the pinned IINA
+store. Bounded background requests fetch GitHub details for the latest
+selection. A previous result cannot replace the details for another entry or
+an entry in a reopened sheet. The installer matches a selected catalog entry
+against the staged manifest before the existing package review. The inventory
+is the authority for the sheet's Installed state.
+
 A controller can reserve a player ID and ask the application to open an
 independent playback session. The request uses the same reviewed file and
 network access rules as the player's open API. The player starts its owner's

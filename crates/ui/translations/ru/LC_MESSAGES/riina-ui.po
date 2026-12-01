@@ -3161,3 +3161,45 @@ msgstr "Субтитры не загружены"
 
 msgid "No external subtitles found"
 msgstr "Внешние субтитры не найдены"
+
+msgid "{0} stars · {1} forks · {2} issues"
+msgstr "Звёзды: {0} · Форки: {1} · Задачи: {2}"
+
+msgid "Community Plugins"
+msgstr "Плагины сообщества"
+
+msgid "Install from GitHub URL"
+msgstr "Установить по ссылке GitHub"
+
+msgid "Install selected plugin"
+msgstr "Установить выбранный плагин"
+
+msgid "Installed"
+msgstr "Установлен"
+
+msgid "Loading community plugins…"
+msgstr "Загрузка плагинов сообщества…"
+
+msgid "Loading repository details…"
+msgstr "Загрузка сведений о репозитории…"
+
+msgid "No community plugins are listed."
+msgstr "В списке нет плагинов сообщества."
+
+msgid "Open Website"
+msgstr "Открыть сайт"
+
+msgid "Retry"
+msgstr "Повторить"
+
+msgid "Retry loading community plugins"
+msgstr "Повторить загрузку плагинов сообщества"
+
+msgid "Select a plugin to see its details."
+msgstr "Выберите плагин, чтобы просмотреть сведения о нём."
+
+msgid "Updated {0}"
+msgstr "Обновлено: {0}"
+
+msgid "Visit the plugin’s website for installation instructions."
+msgstr "Инструкции по установке доступны на сайте плагина."

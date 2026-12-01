@@ -50,7 +50,7 @@ differences in the ledger rather than declaring parity from source dimensions.
 | Control | Trackpad, Mouse, vertical/horizontal scroll assignment, seek type and sensitivity |
 | Key Bindings | Profiles, search/raw values, keycaps, recording/action builder, import/export, conflicts and system keys |
 | Advanced | Enablement, logging/viewer, mpv OSD/config directory and additional-options editor |
-| Plugins | Empty/installed lists, local/GitHub install, permission review, updates, removal and contributed UI |
+| Plugins | Empty/installed lists, official and community catalog, repository details, local/GitHub install, permission review, updates, removal and contributed UI |
 | Utilities | Associations, alerts, progress/history/thumbnail clearing and browser-extension status |
 
 Across all pages, compare the source-list sidebar, category/section navigation,

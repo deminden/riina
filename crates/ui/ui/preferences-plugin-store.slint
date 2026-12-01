@@ -1,0 +1,292 @@
+import { Theme } from "theme.slint";
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { FontList } from "font-list.slint";
+
+export enum PluginStoreLoad { idle, loading, loaded, failed }
+
+export struct PluginStoreEntry {
+    identifier: string,
+    name: string,
+    description: string,
+    website: string,
+    installable: bool,
+    installed: bool,
+}
+
+export struct PluginRepositoryDetails {
+    name: string,
+    description: string,
+    stars: string,
+    forks: string,
+    issues: string,
+    language: string,
+    updated: string,
+    avatar: image,
+}
+
+export global PluginStoreState {
+    in-out property <string> repository;
+    in property <bool> repository-valid;
+    in property <[StandardListViewItem]> official;
+    in property <[StandardListViewItem]> community;
+    in property <PluginStoreLoad> community-load;
+    in property <string> community-error;
+    in property <PluginStoreEntry> entry;
+    in property <PluginRepositoryDetails> details;
+    in property <PluginStoreLoad> details-load;
+    in property <string> details-error;
+    in property <string> status;
+    callback repository-edited(string);
+    callback selected(bool, int);
+    callback visit-website();
+    callback install-selection();
+    callback retry-community();
+}
+
+component StoreText inherits Text {
+    color: Theme.settings-modal-message;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+export component PluginStoreDialog inherits FocusScope {
+    in property <bool> installing;
+    callback install-requested(string);
+    callback closed();
+    forward-focus: repository;
+    init => { root.focus(); }
+
+    TouchArea {
+        width: parent.width;
+        height: parent.height;
+        scroll-event(_) => { return accept; }
+    }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: Theme.settings-modal-scrim;
+    }
+    Rectangle {
+        width: min(776px, parent.width - 24px);
+        height: min(560px, parent.height - 24px);
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: Theme.settings-modal-corner;
+        border-width: 1px;
+        border-color: Theme.settings-modal-border;
+        background: Theme.settings-modal-surface;
+
+        VerticalLayout {
+            padding: 18px;
+            spacing: 10px;
+            Text {
+                text: @tr("Get Plugins");
+                color: Theme.settings-modal-title;
+                font-size: Theme.settings-modal-title-size;
+                font-weight: 600;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                StoreText { text: @tr("GitHub URL"); vertical-alignment: center; }
+                repository := LineEdit {
+                    text <=> PluginStoreState.repository;
+                    placeholder-text: "owner/repo";
+                    accessible-label: @tr("GitHub repository URL");
+                    read-only: root.installing;
+                    edited(text) => { PluginStoreState.repository-edited(text); }
+                    accepted(text) => {
+                        if !root.installing && PluginStoreState.repository-valid { root.install-requested(text); }
+                    }
+                }
+                install-url := Button {
+                    text: @tr("Install");
+                    accessible-label: @tr("Install from GitHub URL");
+                    enabled: !root.installing && PluginStoreState.repository-valid;
+                    clicked => { root.install-requested(PluginStoreState.repository); }
+                }
+            }
+            Rectangle { height: 1px; background: Theme.settings-card-border; }
+            HorizontalLayout {
+                spacing: 12px;
+                VerticalLayout {
+                    width: min(240px, parent.width * 38%);
+                    spacing: 5px;
+                    StoreText { text: @tr("Official Plugins"); font-weight: 600; }
+                    official := FontList {
+                        height: 66px;
+                        dark-theme: false;
+                        select-on-focus: false;
+                        model: PluginStoreState.official;
+                        accessible-label: @tr("Official Plugins");
+                        current-item-changed(index) => {
+                            if index >= 0 {
+                                community.current-item = -1;
+                                PluginStoreState.selected(true, index);
+                            }
+                        }
+                    }
+                    StoreText { text: @tr("Community Plugins"); font-weight: 600; }
+                    community := FontList {
+                        min-height: PluginStoreState.community-load == PluginStoreLoad.loaded ? 82px : 0px;
+                        visible: PluginStoreState.community-load == PluginStoreLoad.loaded && self.model.length > 0;
+                        enabled: self.visible;
+                        dark-theme: false;
+                        select-on-focus: false;
+                        model: PluginStoreState.community;
+                        accessible-label: @tr("Community Plugins");
+                        current-item-changed(index) => {
+                            if index >= 0 {
+                                official.current-item = -1;
+                                PluginStoreState.selected(false, index);
+                            }
+                        }
+                    }
+                    if !community.visible : StoreText {
+                        min-height: 48px;
+                        max-height: 62px;
+                        overflow: elide;
+                        text: PluginStoreState.community-load == PluginStoreLoad.failed
+                            ? PluginStoreState.community-error
+                            : PluginStoreState.community-load == PluginStoreLoad.loaded
+                                ? @tr("No community plugins are listed.") : @tr("Loading community plugins…");
+                    }
+                    retry := Button {
+                        visible: PluginStoreState.community-load == PluginStoreLoad.failed;
+                        text: @tr("Retry");
+                        accessible-label: @tr("Retry loading community plugins");
+                        clicked => { official.focus(); PluginStoreState.retry-community(); }
+                    }
+                    Rectangle { vertical-stretch: 1; }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    border-width: 1px;
+                    border-radius: 6px;
+                    border-color: Theme.settings-card-border;
+                    background: Theme.settings-field-surface;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 6px;
+                        details-scroll := ScrollView {
+                            min-height: 90px;
+                            horizontal-scrollbar-policy: always-off;
+                            content-width: self.visible-width;
+                            content-height: max(self.visible-height, detail-content.preferred-height + 6px);
+                            property <string> current-entry: PluginStoreState.entry.identifier;
+                            changed current-entry => { self.content-y = 0px; }
+                            detail-content := VerticalLayout {
+                                x: 0px;
+                                y: 0px;
+                                width: details-scroll.visible-width - 4px;
+                                height: self.preferred-height;
+                                spacing: 5px;
+                                if PluginStoreState.entry.name == "" : StoreText {
+                                    text: @tr("Select a plugin to see its details.");
+                                }
+                                if PluginStoreState.entry.name != "" : VerticalLayout {
+                                    spacing: 5px;
+                                    StoreText {
+                                        text: PluginStoreState.entry.name;
+                                        font-size: 15px;
+                                        font-weight: 600;
+                                        color: Theme.settings-modal-title;
+                                    }
+                                    StoreText { text: PluginStoreState.entry.identifier; wrap: char-wrap; font-size: 11px; }
+                                    StoreText { text: PluginStoreState.entry.description; }
+                                    StoreText { text: PluginStoreState.entry.website; wrap: char-wrap; font-size: 11px; }
+                                    if !PluginStoreState.entry.installable : StoreText {
+                                        text: @tr("Visit the plugin’s website for installation instructions.");
+                                    }
+                                }
+                                if PluginStoreState.details-load != PluginStoreLoad.idle : Rectangle {
+                                    height: 1px; background: Theme.settings-card-border;
+                                }
+                                if PluginStoreState.details-load == PluginStoreLoad.loading : StoreText {
+                                    text: @tr("Loading repository details…");
+                                }
+                                if PluginStoreState.details-load == PluginStoreLoad.failed : StoreText {
+                                    text: PluginStoreState.details-error;
+                                }
+                                if PluginStoreState.details-load == PluginStoreLoad.loaded : VerticalLayout {
+                                    spacing: 4px;
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        if PluginStoreState.details.avatar.width > 0 : Image {
+                                            source: PluginStoreState.details.avatar;
+                                            width: 32px;
+                                            height: 32px;
+                                            image-fit: contain;
+                                        }
+                                        StoreText {
+                                            text: PluginStoreState.details.name;
+                                            font-weight: 600;
+                                            vertical-alignment: center;
+                                            wrap: char-wrap;
+                                        }
+                                    }
+                                    if PluginStoreState.details.description != "" : StoreText {
+                                        text: PluginStoreState.details.description;
+                                    }
+                                    StoreText {
+                                        text: @tr("{0} stars · {1} forks · {2} issues", PluginStoreState.details.stars,
+                                            PluginStoreState.details.forks, PluginStoreState.details.issues);
+                                    }
+                                    if PluginStoreState.details.language != "" : StoreText { text: PluginStoreState.details.language; }
+                                    if PluginStoreState.details.updated != "" : StoreText {
+                                        text: @tr("Updated {0}", PluginStoreState.details.updated);
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            website := Button {
+                                visible: PluginStoreState.entry.website != "";
+                                text: @tr("Open Website");
+                                clicked => { PluginStoreState.visit-website(); }
+                            }
+                            install-entry := Button {
+                                visible: PluginStoreState.entry.installable;
+                                text: PluginStoreState.entry.installed ? @tr("Installed") : @tr("Install");
+                                accessible-label: PluginStoreState.entry.installed ? @tr("Installed") : @tr("Install selected plugin");
+                                enabled: !root.installing && !PluginStoreState.entry.installed;
+                                clicked => { PluginStoreState.install-selection(); }
+                            }
+                        }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                StoreText {
+                    horizontal-stretch: 1;
+                    vertical-alignment: center;
+                    max-height: 36px;
+                    overflow: elide;
+                    text: PluginStoreState.status;
+                }
+                done := Button {
+                    text: @tr("Done");
+                    clicked => { root.closed(); }
+                }
+            }
+        }
+    }
+
+    key-pressed(event) => {
+        if event.text == Key.Escape {
+            root.closed();
+            return accept;
+        }
+        if event.text == Key.Tab && !event.modifiers.shift && done.has-focus {
+            repository.focus();
+            return accept;
+        }
+        if (event.text == Key.Backtab || (event.text == Key.Tab && event.modifiers.shift)) && repository.has-focus {
+            done.focus();
+            return accept;
+        }
+        return reject;
+    }
+}

@@ -3167,3 +3167,45 @@ msgstr "لم تُحمّل أي ترجمة"
 
 msgid "No external subtitles found"
 msgstr "لم يُعثر على ترجمة خارجية"
+
+msgid "{0} stars · {1} forks · {2} issues"
+msgstr "النجوم: {0} · التفرعات: {1} · المشكلات: {2}"
+
+msgid "Community Plugins"
+msgstr "إضافات المجتمع"
+
+msgid "Install from GitHub URL"
+msgstr "التثبيت من رابط GitHub"
+
+msgid "Install selected plugin"
+msgstr "تثبيت الإضافة المحددة"
+
+msgid "Installed"
+msgstr "مثبّتة"
+
+msgid "Loading community plugins…"
+msgstr "جارٍ تحميل إضافات المجتمع…"
+
+msgid "Loading repository details…"
+msgstr "جارٍ تحميل تفاصيل المستودع…"
+
+msgid "No community plugins are listed."
+msgstr "لا توجد إضافات مجتمع في القائمة."
+
+msgid "Open Website"
+msgstr "فتح الموقع"
+
+msgid "Retry"
+msgstr "إعادة المحاولة"
+
+msgid "Retry loading community plugins"
+msgstr "إعادة محاولة تحميل إضافات المجتمع"
+
+msgid "Select a plugin to see its details."
+msgstr "حدّد إضافة لعرض تفاصيلها."
+
+msgid "Updated {0}"
+msgstr "آخر تحديث: {0}"
+
+msgid "Visit the plugin’s website for installation instructions."
+msgstr "تجد تعليمات التثبيت على موقع الإضافة."

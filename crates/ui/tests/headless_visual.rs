@@ -768,7 +768,43 @@ fn settings_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Erro
                 .set_key_binding_profile_delete_confirm_open(true);
         }),
         ("settings-plugin-install-dialog", 9, |window| {
-            window.set_plugin_github_repository("example/plugin".into());
+            use riina_ui::{
+                PluginRepositoryDetails, PluginStoreEntry, PluginStoreLoad, PluginStoreState,
+            };
+            use slint::{ModelRc, SharedString, StandardListViewItem, VecModel};
+
+            let rows = |names: &[&str]| {
+                ModelRc::new(VecModel::from(
+                    names
+                        .iter()
+                        .map(|name| StandardListViewItem::from(SharedString::from(*name)))
+                        .collect::<Vec<_>>(),
+                ))
+            };
+            let store = window.global::<PluginStoreState>();
+            store.set_repository("example/plugin".into());
+            store.set_repository_valid(true);
+            store.set_official(rows(&["✓ Online Media", "Userscript", "Online Subtitles"]));
+            store.set_community(rows(&["Plugin Sample", "Chapter Tools", "Media Notes"]));
+            store.set_community_load(PluginStoreLoad::Loaded);
+            store.set_entry(PluginStoreEntry {
+                name: "Plugin Sample".into(),
+                identifier: "org.example.plugin".into(),
+                description: "Add a chapter list to the player.".into(),
+                website: "https://github.com/example/plugin".into(),
+                installable: true,
+                ..Default::default()
+            });
+            store.set_details(PluginRepositoryDetails {
+                name: "example/plugin".into(),
+                stars: "15".into(),
+                forks: "3".into(),
+                issues: "2".into(),
+                language: "JavaScript".into(),
+                updated: "Nov 12, 2026".into(),
+                ..Default::default()
+            });
+            store.set_details_load(PluginStoreLoad::Loaded);
             window.set_plugin_github_sheet_open(true);
         }),
         ("settings-default-app-dialog", 10, |window| {

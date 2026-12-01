@@ -1,5 +1,7 @@
 //! GitHub source resolution for IINA-compatible plugin packages.
 
+pub(crate) mod catalog;
+
 use crate::http::agent;
 use std::time::Duration;
 use ureq::Agent;
@@ -112,7 +114,7 @@ fn download(agent: &Agent, url: &str) -> Result<Vec<u8>, String> {
         .map_err(|error| format!("Could not read GitHub plugin archive: {error}"))
 }
 
-fn standardize_repository(source: &str) -> Result<(String, String), String> {
+pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), String> {
     let source = source.trim();
     let path = if source.starts_with("https://") {
         let url = Url::parse(source).map_err(|_| invalid_repository())?;
@@ -133,13 +135,19 @@ fn standardize_repository(source: &str) -> Result<(String, String), String> {
     let mut parts = path.split('/');
     let owner = parts.next().unwrap_or_default();
     let repository = parts.next().unwrap_or_default();
-    if parts.next().is_some() || !valid_component(owner) || !valid_component(repository) {
+    if parts.next().is_some()
+        || !valid_owner(owner)
+        || matches!(repository, "" | "." | "..")
+        || !repository
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
+    {
         return Err(invalid_repository());
     }
     Ok((owner.to_owned(), repository.to_owned()))
 }
 
-fn valid_component(value: &str) -> bool {
+fn valid_owner(value: &str) -> bool {
     !value.is_empty()
         && value
             .bytes()

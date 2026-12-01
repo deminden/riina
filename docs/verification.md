@@ -11017,3 +11017,42 @@ vertical drag copied the first word. Both Linux test processes exited normally.
 
 - Linux application SHA-256 `98da9431465430b5ecc49e7c2e26d568ff759b630d11561255b1a0b45ecb210d`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Get Plugins catalog and package review (2026-12-01)
+
+Settings opens the pinned IINA store's official and community catalog workflow.
+It shows installed identities from the active profile and loads public GitHub
+repository details for the selected listing. Selecting Install downloads and
+stages the package for review. The staged manifest must match the listing's
+identifier. Manual GitHub entry and local archives continue to use the same
+review transaction.
+
+The Windows workspace gate, strict Clippy, locked build, and all 100 native
+playback tests passed. The Settings pixel comparison changed only the Get
+Plugins dialog baseline. A keyboard regression opened the dialog, rejected an
+empty address, submitted a valid address, navigated official entries, and
+verified focus restoration and state reset after closing. Catalog tests
+covered repository addresses, website-only entries, and duplicate identifiers.
+Apple Silicon cross-target Clippy passed.
+
+On a Windows private desktop, the Settings dialog loaded the live community
+catalog, marked the installed fixture, and opened repository details after
+keyboard selection. Selecting the official Userscript package opened the
+native permission review. Declining returned to the selected listing and
+preserved the installed inventory. The test player exited normally. This
+probe used a paused local fixture and the existing libmpv binary.
+
+- Windows application SHA-256 `4f40c0656f6be01dd48c874ff11ad7ce35e0589ae1058f80ce0c800d5749bad0`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build passed. An isolated X11 window loaded the live
+catalog, marked the installed fixture, and fetched the selected repository's
+details after keyboard navigation. The capture showed its avatar, statistics,
+and last update date. On a second run with the GitHub API unavailable in the
+private test environment, the details panel showed the request error and the
+catalog remained usable. Both runs exercised Escape focus restoration, direct
+address validation, and normal shutdown with the test video still paused.
+The native macOS sheet and matched IINA pixels remain unverified.
+
+- Linux application SHA-256 `a9e1a4185af63d8ea0d94d0239ea8a77654d0975be5731d9648b5c2a14b0cdaf`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

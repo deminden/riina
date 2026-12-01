@@ -1,4 +1,5 @@
 //! Review and install packages selected in Settings or handed over by the desktop.
+mod store;
 mod transaction;
 
 use super::{
@@ -8,6 +9,7 @@ use super::{
 };
 use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::StagedPackage};
 use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageButtons, MessageDialogResult};
+use riina_ui::PluginStoreState;
 use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
@@ -19,7 +21,10 @@ use transaction::{Installed, Profile, Review};
 enum Source {
     ChooseArchive,
     Archive(PathBuf),
-    Repository(String),
+    Repository {
+        source: String,
+        expected_identifier: Option<String>,
+    },
 }
 
 impl Source {
@@ -27,9 +32,21 @@ impl Source {
         match self {
             Self::Archive(path) => crate::plugin_packages::stage_archive(&path, profile.plugins())
                 .map_err(|error| format!("Package rejected: {error}")),
-            Self::Repository(source) => {
-                crate::plugin_github::stage_repository(&source, profile.plugins())
-                    .map_err(|error| format!("GitHub plugin could not be installed: {error}"))
+            Self::Repository {
+                source,
+                expected_identifier,
+            } => {
+                let staged = crate::plugin_github::stage_repository(&source, profile.plugins())
+                    .map_err(|error| format!("GitHub plugin could not be installed: {error}"))?;
+                if let Some(expected) = expected_identifier
+                    && staged.manifest.identifier != expected
+                {
+                    return Err(format!(
+                        "The downloaded package identifies itself as {}, but the listing is for {expected}.",
+                        staged.manifest.identifier
+                    ));
+                }
+                Ok(staged)
             }
             Self::ChooseArchive => unreachable!("The file dialog resolves the archive first"),
         }
@@ -40,6 +57,7 @@ struct Installer {
     window: Weak<PreferencesWindow>,
     settings: PluginSettings,
     profile: Profile,
+    store: Rc<store::Store>,
     playback: Option<Playback>,
     active: RefCell<Option<Rc<Cell<Phase>>>>,
 }
@@ -79,6 +97,7 @@ pub(super) fn connect(
             settings.enabled_path.clone(),
             host.cloned(),
         ),
+        store: store::Store::new(window, settings),
         playback,
         active: RefCell::default(),
     });
@@ -88,18 +107,15 @@ pub(super) fn connect(
     window.on_plugin_install_archive(move |path| {
         archive.start(Source::Archive(PathBuf::from(path.as_str())));
     });
-    let weak = window.as_weak();
-    window.on_plugin_request_github_install(move || {
-        if let Some(window) = weak.upgrade()
-            && !window.get_plugin_github_installing()
-        {
-            window.set_plugin_github_repository("".into());
-            window.set_plugin_github_sheet_open(true);
-        }
-    });
+    installer.store.connect(window, &installer);
     let github = installer.clone();
     window.on_plugin_github_install_requested(move |source| {
-        github.start(Source::Repository(source.to_string()));
+        if crate::plugin_github::standardize_repository(source.as_str()).is_ok() {
+            github.start(Source::Repository {
+                source: source.to_string(),
+                expected_identifier: None,
+            });
+        }
     });
     window.on_plugin_cancel_import(move || installer.cancel_review());
 }
@@ -110,11 +126,19 @@ impl Installer {
             return;
         };
         if self.active.borrow().is_some() || window.get_plugin_github_installing() {
-            window.set_plugin_update_status(
+            set_status(
+                &window,
                 "Finish the current plugin operation before opening another package.".into(),
             );
             return;
         }
+        let close_store_on_success = matches!(
+            &source,
+            Source::Repository {
+                expected_identifier: None,
+                ..
+            }
+        );
         window.set_plugin_github_installing(true);
         let phase = Rc::new(Cell::new(Phase::Reviewing));
         self.active.replace(Some(phase.clone()));
@@ -126,16 +150,18 @@ impl Installer {
             let result = request.run(source).await;
             if let Some(window) = request.settings() {
                 match result {
-                    Ok(Some(installed)) => request.installer.finish(&window, installed),
-                    Ok(None) => {
-                        window.set_plugin_update_status("Plugin installation cancelled.".into())
+                    Ok(Some(installed)) => {
+                        request.installer.finish(&window, installed);
+                        if close_store_on_success {
+                            window.set_plugin_github_sheet_open(false);
+                        }
                     }
-                    Err(error) => window.set_plugin_update_status(error.into()),
+                    Ok(None) => set_status(&window, "Plugin installation cancelled.".into()),
+                    Err(error) => set_status(&window, error),
                 }
             }
         }) {
-            window
-                .set_plugin_update_status(format!("Could not start plugin import: {error}").into());
+            set_status(&window, format!("Could not start plugin import: {error}"));
         }
     }
 
@@ -149,6 +175,7 @@ impl Installer {
             self.finish_request();
             if let Some(window) = self.window.upgrade() {
                 window.set_plugin_github_sheet_open(false);
+                set_status(&window, "Plugin installation cancelled.".into());
             }
         }
     }
@@ -186,7 +213,8 @@ impl Installer {
                 "{action} {name}. The plugin remains disabled because its runtime is unavailable."
             )
         };
-        window.set_plugin_update_status(status.clone().into());
+        self.store.refresh_installed(window);
+        set_status(window, status.clone());
         if let Some(playback) = &self.playback {
             if installed.manifest.identifier == "io.iina.ytdl" {
                 playback.ytdl_changed(installed.enabled);
@@ -238,10 +266,10 @@ impl Request {
             return Ok(None);
         };
         match &source {
-            Source::Repository(source) => {
-                window.set_plugin_update_status(format!("Downloading {source}…").into());
+            Source::Repository { source, .. } => {
+                set_status(&window, format!("Downloading {source}…"));
             }
-            _ => window.set_plugin_update_status("Reading plugin package…".into()),
+            _ => set_status(&window, "Reading plugin package…".into()),
         }
         drop(window);
         let profile = self.installer.profile.clone();
@@ -256,7 +284,7 @@ impl Request {
             return Ok(None);
         };
         self.phase.set(Phase::Installing);
-        window.set_plugin_update_status(format!("Installing {}…", review.manifest().name).into());
+        set_status(&window, format!("Installing {}…", review.manifest().name));
         drop(window);
         let profile = self.installer.profile.clone();
         run_worker("plugin-import-commit", move || profile.install(review))
@@ -268,7 +296,6 @@ impl Request {
         let Some(window) = self.window() else {
             return Ok(false);
         };
-        window.set_plugin_github_sheet_open(false);
         let owner = window
             .window()
             .winit_window()
@@ -299,6 +326,14 @@ impl Request {
             .show()
             .await;
         Ok(result == MessageDialogResult::Yes)
+    }
+}
+
+fn set_status(window: &PreferencesWindow, status: String) {
+    let status = slint::SharedString::from(status);
+    window.set_plugin_update_status(status.clone());
+    if window.get_plugin_github_sheet_open() {
+        window.global::<PluginStoreState>().set_status(status);
     }
 }
 
