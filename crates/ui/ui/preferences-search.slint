@@ -26,6 +26,7 @@ export component PreferenceSearchField inherits SearchHitRegion {
     in property <int> result-count: 0;
     in property <int> selected-index: -1;
     in property <bool> results-open;
+    out property <bool> editing: input.has-focus;
     callback reopen-results();
     callback dismiss-results();
     callback move-selection(int);
@@ -49,7 +50,6 @@ export component PreferenceSearchField inherits SearchHitRegion {
         text <=> root.query; single-line: true;
         accessible-label: @tr("Search Settings");
         accessible-action-set-value(value) => { self.text = value; }
-        changed has-focus => { if !self.has-focus { root.dismiss-results(); } }
         key-pressed(event) => {
             if event.text == Key.Escape && !root.query.is-empty {
                 root.query = "";
@@ -89,15 +89,14 @@ component PreferenceSearchGroupHeader inherits Rectangle {
 component PreferenceSearchResultRow inherits Rectangle {
     in property <PreferencesSearchResult> result;
     in property <bool> selected: false;
-    callback activated(int);
+    callback previewed();
+    callback confirmed();
     width: 340px;
     height: 38px;
     background: selected ? Theme.settings-search-result-selection : touch.has-hover ? Theme.settings-search-result-hover : transparent;
     accessible-role: button;
     accessible-label: root.result.page-name + " " + root.result.section-name + " " + root.result.title;
-    accessible-action-default => {
-        root.activated(root.result.target);
-    }
+    accessible-action-default => { root.confirmed(); }
 
     Text {
         x: 32px; y: 2px; width: parent.width - 40px; height: 17px;
@@ -110,16 +109,16 @@ component PreferenceSearchResultRow inherits Rectangle {
         vertical-alignment: center; overflow: elide;
     }
     touch := TouchArea {
-        clicked => {
-            root.activated(root.result.target);
-        }
+        clicked => { root.previewed(); }
+        double-clicked => { root.confirmed(); }
     }
 }
 
-export component PreferenceSearchResultCell inherits Rectangle {
+component PreferenceSearchResultCell inherits Rectangle {
     in property <PreferencesSearchResult> result;
     in property <bool> selected: false;
-    callback activated(int);
+    callback previewed();
+    callback confirmed();
     width: 340px;
     height: 38px;
 
@@ -129,14 +128,16 @@ export component PreferenceSearchResultCell inherits Rectangle {
     if !root.result.is-header : PreferenceSearchResultRow {
         result: root.result;
         selected: root.selected;
-        activated(target) => { root.activated(target); }
+        previewed => { root.previewed(); }
+        confirmed => { root.confirmed(); }
     }
 }
 
 export component PreferenceSearchPopup inherits SearchHitRegion {
     in property <[PreferencesSearchResult]> results;
     in property <int> selected-index;
-    callback activated(int);
+    callback previewed(int);
+    callback confirmed(int);
 
     width: 340px;
     private property <length> row-height: 38px;
@@ -168,7 +169,8 @@ export component PreferenceSearchPopup inherits SearchHitRegion {
             for result[index] in root.results : PreferenceSearchResultCell {
                 result: result;
                 selected: root.selected-index == index;
-                activated(target) => { root.activated(target); }
+                previewed => { root.previewed(index); }
+                confirmed => { root.confirmed(result.target); }
             }
         }
     }

@@ -4,6 +4,7 @@ use slint::{
     LogicalSize, SharedString,
     platform::{Key, PointerEventButton, WindowEvent, update_timers_and_animations},
 };
+use std::{cell::Cell, rc::Rc};
 
 fn press(window: &PreferencesWindow, text: SharedString) {
     window
@@ -79,6 +80,34 @@ fn search_dismissal_keeps_the_query_and_reopens_from_the_field()
     window.invoke_settings_pointer_pressed(70.0, 90.0);
     assert!(window.get_search_results_open());
 
+    let activate_window = |active| {
+        window.set_settings_window_active(active);
+        window
+            .window()
+            .dispatch_event(WindowEvent::WindowActiveChanged(active));
+        update_timers_and_animations();
+    };
+    activate_window(false);
+    mock_elapsed_time(20);
+    activate_window(true);
+    mock_elapsed_time(60);
+    assert!(window.get_search_results_open());
+
+    let native_focus = Rc::new(Cell::new(true));
+    let focus = native_focus.clone();
+    window.on_settings_retains_native_focus(move || focus.get());
+    activate_window(false);
+    mock_elapsed_time(60);
+    assert!(window.get_search_results_open());
+    native_focus.set(false);
+    mock_elapsed_time(60);
+    assert!(!window.get_search_results_open());
+    assert_eq!(window.get_search_query(), "http proxy");
+    activate_window(true);
+    focus_search()?;
+    press(&window, Key::DownArrow.into());
+    assert!(window.get_search_results_open());
+
     window.invoke_settings_pointer_pressed(370.0, 90.0);
     assert!(!window.get_search_results_open());
     assert_eq!(window.get_search_query(), "http proxy");
@@ -105,6 +134,56 @@ fn search_dismissal_keeps_the_query_and_reopens_from_the_field()
     update_timers_and_animations();
     assert!(window.get_search_query().is_empty());
     assert!(!window.get_search_results_open());
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn clicking_results_previews_across_pages_and_double_click_confirms()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    connect(&window);
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.show()?;
+    window.set_search_query("threads".into());
+    update_timers_and_animations();
+
+    let click_result = |label: &str| {
+        ElementHandle::find_by_accessible_label(&window, label)
+            .find(|item| item.accessible_role() == Some(AccessibleRole::Button))
+            .ok_or("Missing search result")?
+            .mock_single_click(PointerEventButton::Left);
+        update_timers_and_animations();
+        Ok::<(), Box<dyn std::error::Error>>(())
+    };
+    let assert_preview = |page, title: &str| -> Result<(), Box<dyn std::error::Error>> {
+        assert!(window.get_search_results_open());
+        assert_eq!(window.get_selected_pane(), page);
+        let selection = usize::try_from(window.get_selected_search_index())?;
+        let row = window
+            .get_search_results()
+            .row_data(selection)
+            .ok_or("Missing selected search result")?;
+        assert_eq!(row.title, title);
+        assert!(
+            ElementHandle::find_by_element_id(&window, "SettingsSearchOutline::ring")
+                .next()
+                .is_some()
+        );
+        Ok(())
+    };
+
+    click_result("Video Decoding Number of threads")?;
+    assert_preview(2, "Number of threads")?;
+    let audio = "Audio Hardware Audio decoding threads";
+    click_result(audio)?;
+    assert_preview(3, "Audio decoding threads")?;
+    click_result(audio)?;
+    assert!(!window.get_search_results_open());
+    assert_eq!(window.get_selected_pane(), 3);
+    assert_eq!(window.get_selected_search_index(), -1);
+    assert_eq!(window.get_search_query(), "threads");
     window.hide()?;
     Ok(())
 }

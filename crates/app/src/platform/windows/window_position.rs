@@ -11,13 +11,24 @@ use windows::Win32::{
         GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO,
         MonitorFromPoint, MonitorFromWindow,
     },
+    UI::Input::KeyboardAndMouse::{GetActiveWindow, GetFocus},
     UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetWindowLongPtrW, GetWindowRect, HWND_NOTOPMOST, HWND_TOPMOST,
-        IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE,
-        SWP_NOZORDER, SetWindowPos, WS_EX_TOPMOST,
+        GWL_EXSTYLE, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, HWND_NOTOPMOST,
+        HWND_TOPMOST, IsWindowVisible, IsZoomed, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER,
+        SWP_NOSIZE, SWP_NOZORDER, SetWindowPos, WS_EX_TOPMOST,
     },
 };
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+pub(crate) fn has_native_keyboard_focus(window: &winit::window::Window) -> bool {
+    let Some(hwnd) = hwnd(window) else {
+        return false;
+    };
+    // SAFETY: these queries take no pointers and run on the window's UI thread.
+    let (active, focused, foreground) =
+        unsafe { (GetActiveWindow(), GetFocus(), GetForegroundWindow()) };
+    active == hwnd && focused == hwnd && (foreground == hwnd || foreground.0.is_null())
+}
 
 pub(crate) fn is_maximized(window: &winit::window::Window) -> Option<bool> {
     let hwnd = hwnd(window)?;

@@ -54,6 +54,15 @@ pub(crate) fn show_settings(
             owner,
             Restore::Bounds,
             move |window| {
+                #[cfg(target_os = "windows")]
+                {
+                    let settings = window.as_weak();
+                    window.on_settings_retains_native_focus(move || {
+                        settings.upgrade().is_some_and(|settings| {
+                            crate::platform::settings_has_native_keyboard_focus(settings.window())
+                        })
+                    });
+                }
                 let settings = window.as_weak();
                 let cursor = Cell::new(None);
                 window.window().on_winit_window_event(move |window, event| {
@@ -79,14 +88,11 @@ fn observe_settings_search(
             cursor.set(Some(*position));
             None
         }
-        WindowEvent::CursorLeft { .. } => {
-            cursor.set(None);
+        WindowEvent::Focused(active) => {
+            settings.set_settings_window_active(*active);
             None
         }
-        WindowEvent::Focused(false) => {
-            settings.invoke_dismiss_search_results();
-            None
-        }
+        // The toolkit uses the last motion position for button events too.
         WindowEvent::MouseInput {
             state: ElementState::Pressed,
             ..

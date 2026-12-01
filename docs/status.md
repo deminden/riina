@@ -461,13 +461,13 @@ Implementation does not imply every state or platform is verified.
   Windows adapter for native D3D11 video after restart. The setting is off by
   default. An explicit D3D11 adapter or software renderer choice takes priority.
 - **Settings search:** the results list scrolls to the keyboard selection.
-  Clicking away, leaving the field or selecting a result dismisses the list and
-  keeps the query. Down Arrow from the search field reopens the results. Escape
-  clears the field. Selecting a result on any of the eleven pages opens
+  A single click previews the control with the list open. Double-click or
+  Return confirms the result. Clicking away, leaving the field or confirming
+  keeps the query and closes the list. Down Arrow reopens the results, and
+  Escape clears the field. Revealing a result on any of the eleven pages opens
   any required disclosure, scrolls the target into view and briefly outlines
   its control or group. Subtitle credential results follow the selected
-  provider. Revealing an action button leaves the action available for a
-  separate click.
+  provider. An action button requires its own separate click.
 - **Quick Settings focus:** Screen readers can select categories and
   subtitle timing lanes as tabs. Audio, Video and both subtitle selectors keep the
   focused track by its engine ID when the list changes. Its former position

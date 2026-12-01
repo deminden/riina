@@ -217,32 +217,51 @@ pub(crate) fn connect(window: &PreferencesWindow) {
     let weak = window.as_weak();
     window.on_search_selection_activated(move || {
         let Some(window) = weak.upgrade() else { return };
-        let selected = usize::try_from(window.get_selected_search_index()).ok();
-        let Some(result) = selected.and_then(|index| window.get_search_results().row_data(index))
-        else {
-            return;
-        };
-        activate_target(&window, result.target);
+        if let Some(target) = result_target_at(&window, window.get_selected_search_index()) {
+            confirm_target(&window, target);
+        }
+    });
+
+    let weak = window.as_weak();
+    window.on_search_result_previewed(move |index| {
+        let Some(window) = weak.upgrade() else { return };
+        if let Some(target) = result_target_at(&window, index)
+            && reveal_target(&window, target)
+        {
+            window.set_selected_search_index(index);
+        }
     });
 
     let weak = window.as_weak();
     window.on_search_result_activated(move |target| {
         if let Some(window) = weak.upgrade() {
-            activate_target(&window, target);
+            confirm_target(&window, target);
         }
     });
 }
 
-fn activate_target(window: &PreferencesWindow, target: i32) {
+fn result_target_at(window: &PreferencesWindow, index: i32) -> Option<i32> {
+    let index = usize::try_from(index).ok()?;
+    let result = window.get_search_results().row_data(index)?;
+    (!result.is_header).then_some(result.target)
+}
+
+fn confirm_target(window: &PreferencesWindow, target: i32) {
+    if reveal_target(window, target) {
+        window.invoke_dismiss_search_results();
+    }
+}
+
+fn reveal_target(window: &PreferencesWindow, target: i32) -> bool {
     let Some(entry) = usize::try_from(target)
         .ok()
         .and_then(|index| ENTRIES.get(index))
     else {
-        return;
+        return false;
     };
     if !SearchCapabilities::for_window(window).supports(entry) {
         window.invoke_search_query_changed(window.get_search_query());
-        return;
+        return false;
     }
     let key = match (entry.page_index, entry.section, entry.title) {
         (0 | 5 | 6, _, _) => window
@@ -254,8 +273,9 @@ fn activate_target(window: &PreferencesWindow, target: i32) {
         (1, "On-Screen Display", "Auto hide after") => "OSD auto hide".into(),
         _ => entry.title.into(),
     };
-    activate_result(window, entry.page_index, entry.section, entry.title);
-    window.invoke_highlight_settings_search_row(key);
+    reveal_result_section(window, entry.page_index, entry.section, entry.title);
+    window.invoke_highlight_settings_search_row(entry.page_index, key);
+    true
 }
 
 fn next_selectable_index(
@@ -356,7 +376,7 @@ fn reveal_additional_settings(window: &PreferencesWindow, page: i32, section: &s
     }
 }
 
-fn activate_result(window: &PreferencesWindow, page: i32, section: &str, title: &str) {
+fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, title: &str) {
     if page == 0 {
         let target = general_target(window, section, title);
         window.set_general_scroll_position(target);
@@ -451,8 +471,6 @@ fn activate_result(window: &PreferencesWindow, page: i32, section: &str, title: 
         });
     }
     reveal_additional_settings(window, page, section, title);
-    window.set_selected_pane(page);
-    window.invoke_dismiss_search_results();
 }
 
 #[cfg(test)]

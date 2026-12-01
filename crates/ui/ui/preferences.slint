@@ -233,6 +233,31 @@ export component PreferencesWindow inherits Window {
     in property <[PreferencesSearchResult]> search-results: [];
     in-out property <int> selected-search-index: -1;
     out property <bool> search-results-open: search-popup.visible;
+    in property <bool> settings-window-active: true;
+    callback settings-retains-native-focus() -> bool;
+    private property <bool> search-field-focused: navigation.search-field-focused;
+
+    function check-search-focus() {
+        if root.search-results-open && (!root.settings-window-active || !root.search-field-focused) {
+            if search-focus-settle.running { search-focus-settle.restart(); }
+            else { search-focus-settle.start(); }
+        } else {
+            search-focus-settle.stop();
+        }
+    }
+    changed settings-window-active => { root.check-search-focus(); }
+    changed search-field-focused => { root.check-search-focus(); }
+
+    // Native focus can leave and return during a single activation sequence.
+    search-focus-settle := Timer {
+        interval: 50ms;
+        running: false;
+        triggered => {
+            if !root.settings-window-active && root.settings-retains-native-focus() { return; }
+            self.stop();
+            if !root.settings-window-active || !root.search-field-focused { root.dismiss-search-results(); }
+        }
+    }
 
     function open-search-results() {
         root.search-query-changed(root.search-query);
@@ -241,6 +266,7 @@ export component PreferencesWindow inherits Window {
     changed search-query => { root.open-search-results(); }
 
     public function dismiss-search-results() {
+        search-focus-settle.stop();
         search-popup.visible = false;
         root.selected-search-index = -1;
     }
@@ -250,8 +276,9 @@ export component PreferencesWindow inherits Window {
         }
     }
 
-    public function highlight-settings-search-row(target: string) {
-        SettingsSearchHighlight.page = root.selected-pane;
+    public function highlight-settings-search-row(page: int, target: string) {
+        SettingsSearchHighlight.page = page;
+        root.selected-pane = page;
         SettingsSearchHighlight.target = target;
         SettingsSearchHighlight.revision += 1;
     }
@@ -288,6 +315,7 @@ export component PreferencesWindow inherits Window {
     callback search-query-changed(string);
     callback search-selection-moved(int);
     callback search-selection-activated();
+    callback search-result-previewed(int);
     callback search-result-activated(int);
     in-out property <int> osc-position: 0;
     in-out property <bool> show-chapter-pos: false;
@@ -421,8 +449,10 @@ export component PreferencesWindow inherits Window {
     callback plugin-settings-pane-left();
 
     changed selected-pane => {
-        root.dismiss-search-results();
-        if SettingsSearchHighlight.page != root.selected-pane { SettingsSearchHighlight.target = ""; }
+        if SettingsSearchHighlight.page != root.selected-pane {
+            root.dismiss-search-results();
+            SettingsSearchHighlight.target = "";
+        }
         if root.selected-pane != 1 { interface-header.dismiss(); }
         root.refresh-utility-sizes-if-selected();
         if root.selected-pane != 8 { AdvancedSettingsState.focused-option-key = -1; }
@@ -737,7 +767,8 @@ export component PreferencesWindow inherits Window {
         visible: false;
         results: root.search-results;
         selected-index: root.selected-search-index;
-        activated(target) => { root.search-result-activated(target); }
+        previewed(index) => { root.search-result-previewed(index); }
+        confirmed(target) => { root.search-result-activated(target); }
     }
 
     KeyBindingDialogs {

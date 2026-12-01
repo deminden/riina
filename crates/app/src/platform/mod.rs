@@ -717,6 +717,13 @@ pub(crate) fn window_work_area(
     }
 }
 
+#[cfg(target_os = "windows")]
+pub(crate) fn settings_has_native_keyboard_focus(window: &slint::Window) -> bool {
+    window
+        .with_winit_window(windows::window_position::has_native_keyboard_focus)
+        .unwrap_or(false)
+}
+
 pub(crate) fn set_native_video_host_visible(
     host: Option<&slint::Weak<crate::NativeVideoHost>>,
     visible: bool,

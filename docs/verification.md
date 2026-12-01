@@ -11172,3 +11172,43 @@ sessions used a paused local fixture and exited normally.
 The pinned single-click preview with the list left open and double-click
 confirmation remain follow-up work. Riina currently reveals the selected
 row and closes the list on activation.
+
+### Previewing Settings search results (2026-12-01)
+
+The pinned Settings window reveals a result when its row is selected and
+closes the list on double-click. Riina's single-click preview keeps the query,
+list and selected result through a page change. Double-click, Return and the
+accessible activation confirm the result through the same reveal route.
+
+The software-rendered regression clicked Video and Audio results from the
+same query, checked the selected row and outline after each preview, and
+confirmed the Audio result by double-click. It also checked that the query
+survived confirmation.
+
+A Windows desktop trace at 300% scaling showed Winit reporting inactive
+while the Settings HWND still held Win32 keyboard focus and activation.
+The 50 ms focus check rereads the native state while they disagree. The
+regression covers a brief deactivation followed by restoration and a
+sustained Winit deactivation before native keyboard focus also leaves.
+
+The locked Windows workspace build passed. On the private desktop at 300%,
+the same query stayed open across Video and Audio previews. A double-click
+confirmed Audio and kept the query. Down Arrow reopened the same list, and
+clicking a blank area closed it. The player exited normally. The pointer
+observer retains the most recent motion position for button events, matching
+the toolkit's position handling.
+
+The Windows source gate, strict workspace Clippy, standalone visual suite
+and 100 pinned libmpv tests passed. Apple Silicon cross-target Clippy passed.
+
+- Windows application SHA-256 `7f46763419bf693c1a4746b5a7a0bafe5b715c0a0c12edf4b4d809eaa588d184`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build passed. X11 and native Wayland both previewed
+Video and Audio from one result list, confirmed Audio by double-click and
+kept the query. X11 also reopened search and dismissed it when the player
+regained focus. Both sessions kept the test media paused and exited normally.
+Matched IINA search visuals and native macOS interaction remain open.
+
+- Linux application SHA-256 `83fb8c774a438cc81a64747a9d31e6c34c3fb4b2f06a4f45cb251f213e1e0bb7`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

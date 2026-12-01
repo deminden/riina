@@ -68,6 +68,7 @@ export component PreferencesNavigation inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
     in-out property <string> search-query;
     in property <bool> search-results-open;
+    out property <bool> search-field-focused: search.editing;
     in property <int> search-result-count;
     in-out property <int> selected-search-index;
     in-out property <int> selected-pane;
