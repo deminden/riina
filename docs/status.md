@@ -773,7 +773,9 @@ Volume defaults to 0-100%; the optional boost setting allows 200%.
   follows the engine's picture placement as the video pans, zooms, stretches,
   or rotates. The playback controls stay out of the way
   while text is selected. Escape or a click elsewhere on the video clears
-  the selection and returns focus to the player.
+  the selection and returns focus to the player. The text context menu keeps
+  keyboard focus on the line after Select All. Shift+F10 and the Menu key open
+  the context menu from a focused line.
 
 - The remaining video contrast loss came from the native controls window's DWM
   frame tint. Full frame extension now leaves the underlying video unchanged;

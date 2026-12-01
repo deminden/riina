@@ -65,6 +65,27 @@ export component PlayerLiveText inherits Rectangle {
         accessible-action-set-selection-offsets(anchor, focus) => { recognized.set-selection-offsets(anchor, focus); }
         forward-focus: recognized;
 
+        choices := ContextMenuArea {
+            Menu {
+                MenuItem { title: @tr("Copy"); enabled: recognized.has-selection;
+                    activated => { recognized.copy(); } }
+                MenuItem { title: @tr("Select All");
+                    activated => { select-after-menu.running = true; } }
+            }
+        }
+        select-after-menu := Timer {
+            interval: 1ms;
+            running: false;
+            triggered => {
+                self.running = false;
+                // The popup restores its previous focus when it closes.
+                if row.visible {
+                    recognized.focus();
+                    recognized.select-all();
+                }
+            }
+        }
+
         Rectangle {
             x: (row.width - self.width) / 2;
             y: (row.height - self.height) / 2;
@@ -73,14 +94,6 @@ export component PlayerLiveText inherits Rectangle {
             transform-rotation: root.rotation * 1deg;
 
             measure := Text { visible: false; text: region.text; font-size: 20px; }
-            ContextMenuArea {
-                Menu {
-                    MenuItem { title: @tr("Copy"); enabled: recognized.has-selection;
-                        activated => { recognized.copy(); } }
-                    MenuItem { title: @tr("Select All");
-                        activated => { recognized.focus(); recognized.select-all(); } }
-                }
-            }
             recognized := TextInput {
                 x: 0px; y: 0px; width: parent.width; height: parent.height;
                 text: region.text; single-line: true; read-only: true;
@@ -98,8 +111,16 @@ export component PlayerLiveText inherits Rectangle {
                 property <int> clear-revision: root.selection-clear-revision;
                 changed clear-revision => { self.clear-selection(); }
                 key-pressed(event) => {
-                    if event.text != Key.Escape || event.modifiers.control || event.modifiers.alt
-                        || event.modifiers.meta || event.modifiers.shift { return reject; }
+                    if event.modifiers.control || event.modifiers.alt || event.modifiers.meta { return reject; }
+                    if (event.modifiers.shift && event.text == Key.F10)
+                        || (!event.modifiers.shift && event.text == Key.Menu) {
+                        if !event.repeat {
+                            PlayerControlActions.held-control-key = event.text;
+                            choices.show({ x: 0px, y: row.height });
+                        }
+                        return accept;
+                    }
+                    if event.text != Key.Escape || event.modifiers.shift { return reject; }
                     PlayerControlActions.held-control-key = event.text;
                     root.dismiss-selection();
                     return accept;

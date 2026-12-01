@@ -10948,3 +10948,38 @@ selection over the video's lettering. The exact test process exited normally.
 Native macOS, Wayland and an automatic GPU screenshot fallback to software
 remain open for this interaction. The software route above used the explicit
 mpv screenshot option.
+
+### Live Text context menu focus and Wayland (2026-12-01)
+
+In the Wayland baseline, selecting a line from the visible context menu
+highlighted the text. Closing the popup restored focus to the player, and
+Ctrl+C left the clipboard empty. The menu now applies Select All after the
+popup closes and returns focus to the same visible line. The focused text
+input also opens its menu with Shift+F10 or the Menu key.
+
+The Windows workspace gate, strict Clippy, locked build, player and Settings
+pixel baseline, and 100 native playback tests passed. The headless player test
+opens the popup on an unfocused line, selects all, and copies the whole line by
+keyboard. Apple Silicon cross-target Clippy and the locked Linux build passed.
+
+An isolated native Sway session with XWayland disabled exercised paused video
+using the embedded GL output. Pointer Select All retained keyboard focus and
+Ctrl+C copied the full line to a separate GTK clipboard reader. Shift+F10
+opened the popup, and pointer Select All worked there too. After a paused seek,
+the popup's Copy item delivered the replacement line while playback stayed
+paused. The AT-SPI line bounds tracked pan and all four orientations within
+three pixels. A vertical drag selected and copied the first word. The exact
+test process exited normally. The 1280 × 800 desktop capture shows the
+vertical selection with the whole player centered on the output.
+
+On the Windows private desktop, right-click opened the native popup on the
+first line. Copy was disabled with no selection, and Select All was enabled.
+The probe also observed UI Automation and pointer selection, Escape, clicking
+outside the line, and paused seek replacement. Native Windows popup
+activation and keyboard opening, Wayland keyboard-only menu navigation, and
+native macOS interaction remain unverified.
+
+- Windows application SHA-256 `bf4d1a5bf8130403da9abde7a1765de5f45e1992f873969758250895c3777cd2`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `458e4cee5d424cbe56e2d37f4ce8e01683f4c4267d835baebb0d8288f2234788`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

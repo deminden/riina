@@ -201,6 +201,16 @@ mod tests {
                 .next()
                 .expect("recognized line")
         };
+        let copy = || {
+            hold(
+                if cfg!(target_os = "macos") {
+                    Key::Meta
+                } else {
+                    Key::Control
+                },
+                &|| press("c".into()),
+            );
+        };
         let select_word = || {
             recognized_line().mock_single_click(PointerEventButton::Left);
             press(Key::Home.into());
@@ -222,15 +232,12 @@ mod tests {
                 < 1.0
         );
         assert!(controller_exists());
+        check_selection_from_menu(&app, recognized_line(), copy);
+        press(Key::Escape.into());
+        update();
+        assert!(controller_exists());
         select_word();
-        hold(
-            if cfg!(target_os = "macos") {
-                Key::Meta
-            } else {
-                Key::Control
-            },
-            &|| press("c".into()),
-        );
+        copy();
 
         rendering.set_live_text_picture(VideoPicture {
             x: -0.10,
@@ -291,6 +298,33 @@ mod tests {
         assert!(controller_exists());
         app.hide()?;
         Ok(())
+    }
+
+    fn check_selection_from_menu(
+        app: &PlayerWindow,
+        line: i_slint_backend_testing::ElementHandle,
+        copy: impl Fn(),
+    ) {
+        use i_slint_backend_testing::ElementHandle;
+        use slint::platform::{Clipboard, PointerEventButton};
+        use slint::private_unstable_api::re_exports::WindowInner;
+
+        line.mock_single_click(PointerEventButton::Right);
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        ElementHandle::find_by_accessible_label(app, "Select All")
+            .next()
+            .expect("the Live Text context menu")
+            .mock_single_click(PointerEventButton::Left);
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
+        copy();
+        assert_eq!(
+            WindowInner::from_pub(app.window())
+                .context()
+                .platform()
+                .clipboard_text(Clipboard::DefaultClipboard)
+                .as_deref(),
+            Some("Riina media playback")
+        );
     }
 
     fn check_rotated_selection(
