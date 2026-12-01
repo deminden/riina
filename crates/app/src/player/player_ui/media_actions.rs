@@ -5,7 +5,7 @@ use super::{help_menu_url, recent_activity::RecentActivity, startup::SessionRece
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow, media_open, platform,
     player::surface::show_initial_playback,
-    ui_dialogs::{self, Purpose},
+    ui_dialogs::{self, MediaPicker, Purpose},
 };
 use riina_core::{Command, sync::lock};
 use riina_mpv::CommandSender;
@@ -278,7 +278,7 @@ fn install_file_open(
     let weak = app.as_weak();
     let file_welcome = welcome_window.clone();
     let open_host = open_host.clone();
-    let open = move |purpose| {
+    let open = move |picker| {
         if let Some(app) = weak.upgrade() {
             let welcome = file_welcome.clone().filter(|window| {
                 window
@@ -288,16 +288,21 @@ fn install_file_open(
             ui_dialogs::open(
                 &app,
                 open_host.clone(),
-                purpose,
+                Purpose::Media(picker),
                 open_player.clone(),
                 welcome,
             );
         }
     };
     let primary = open.clone();
+    let alternative = open.clone();
     let menu = app.global::<PlayerMenuActions>();
-    menu.on_open_file(move || primary(Purpose::Media));
-    menu.on_open_file_alternative(move || open(Purpose::MediaAlternative));
+    menu.on_open_file(move || primary(MediaPicker::Files));
+    menu.on_open_file_alternative(move || alternative(MediaPicker::FilesAlternative));
+    app.set_folder_picker_available(ui_dialogs::SEPARATE_FOLDER_PICKER);
+    if ui_dialogs::SEPARATE_FOLDER_PICKER {
+        menu.on_open_folder(move || open(MediaPicker::Folders));
+    }
 }
 
 fn install_open_recent_menu(app: &PlayerWindow, context: &Context<'_>) {

@@ -179,6 +179,9 @@ msgstr "فتح"
 msgid "Open a media file"
 msgstr "فتح ملف وسائط"
 
+msgid "Open a folder of media"
+msgstr "فتح مجلد وسائط"
+
 msgid "Open File…"
 msgstr "فتح ملف…"
 
@@ -760,6 +763,12 @@ msgstr "فتح…"
 
 msgid "Open in New Window…"
 msgstr "فتح في نافذة جديدة…"
+
+msgid "Open Folder…"
+msgstr "فتح مجلد…"
+
+msgid "Open Folder in New Window…"
+msgstr "فتح مجلد في نافذة جديدة…"
 
 msgid "Open URL in New Window…"
 msgstr "فتح رابط في نافذة جديدة…"

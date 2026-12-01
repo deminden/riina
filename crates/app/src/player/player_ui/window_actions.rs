@@ -63,6 +63,7 @@ pub(super) fn install_lifecycle(app: &PlayerWindow, welcome: Option<&WelcomeWind
     });
 
     if let Some(welcome) = welcome {
+        welcome.set_folder_picker_available(crate::ui_dialogs::SEPARATE_FOLDER_PICKER);
         let weak = app.as_weak();
         welcome.on_show_playback_history(move || {
             if let Some(app) = weak.upgrade() {
@@ -76,6 +77,14 @@ pub(super) fn install_lifecycle(app: &PlayerWindow, welcome: Option<&WelcomeWind
                 app.global::<PlayerMenuActions>().invoke_open_file();
             }
         });
+        if crate::ui_dialogs::SEPARATE_FOLDER_PICKER {
+            let weak = app.as_weak();
+            welcome.on_open_folder(move || {
+                if let Some(app) = weak.upgrade() {
+                    app.global::<PlayerMenuActions>().invoke_open_folder();
+                }
+            });
+        }
         let weak = app.as_weak();
         welcome.on_open_recent(move |token, resume| {
             if let Some(app) = weak.upgrade() {

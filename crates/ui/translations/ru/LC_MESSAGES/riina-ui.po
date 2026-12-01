@@ -179,6 +179,9 @@ msgstr "Открыть"
 msgid "Open a media file"
 msgstr "Открыть медиафайл"
 
+msgid "Open a folder of media"
+msgstr "Открыть папку с медиафайлами"
+
 msgid "Open File…"
 msgstr "Открыть файл…"
 
@@ -757,6 +760,12 @@ msgstr "Открыть…"
 
 msgid "Open in New Window…"
 msgstr "Открыть в новом окне…"
+
+msgid "Open Folder…"
+msgstr "Открыть папку…"
+
+msgid "Open Folder in New Window…"
+msgstr "Открыть папку в новом окне…"
 
 msgid "Open URL in New Window…"
 msgstr "Открыть URL в новом окне…"

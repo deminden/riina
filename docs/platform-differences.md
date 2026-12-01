@@ -101,6 +101,10 @@ for the ownership and composition invariants.
 
 ## OS integration boundaries
 
+Windows and Linux offer Open Folder from Welcome and the File menu because
+their file and folder choosers use separate modes. The macOS Open File panel
+accepts both in one selection.
+
 | Feature | Current boundary and open evidence |
 |---|---|
 | File dialogs | Owned Windows picker has modality/cancellation evidence; acceptance, owner-close stress and each port still need coverage |

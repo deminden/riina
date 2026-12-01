@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
+import { ApplicationMenuText } from "application-menu-text.slint";
 
 export struct RecentMediaRow { token: string, title: string, position-label: string }
 
@@ -18,7 +19,7 @@ component WelcomeAction inherits Rectangle {
     accessible-enabled: enabled;
     accessible-action-default => { if enabled { activated(); } }
     Text { text: root.label; color: Theme.welcome-button-text(root.enabled);
-        font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+        font-size: 12px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
     touch := TouchArea {
         enabled: root.enabled;
         clicked => { focus.focus(); root.activated(); }
@@ -118,7 +119,10 @@ export component WelcomeWindow inherits Window {
     in property <[RecentMediaRow]> recent-media;
     in property <[RecentMediaRow]> recent-documents;
     in-out property <int> selection-index: -1;
+    in property <bool> folder-picker-available;
+    private property <length> action-width: root.folder-picker-available ? 98px : 112px;
     callback open-file();
+    callback open-folder();
     callback open-url();
     callback open-recent(string, bool);
     callback show-playback-history();
@@ -156,9 +160,15 @@ export component WelcomeWindow inherits Window {
                 Rectangle { horizontal-stretch: 1; }
                 HorizontalLayout {
                     alignment: center; spacing: 12px;
-                    WelcomeAction { label: @tr("Open File…"); hint: @tr("Open a media file");
+                    WelcomeAction { width: root.action-width; label: @tr("Open File…"); hint: @tr("Open a media file");
                         activated => { root.open-file(); } }
-                    WelcomeAction { label: @tr("Open URL…"); hint: @tr("Open media from a URL");
+                    if root.folder-picker-available : WelcomeAction {
+                        width: root.action-width;
+                        label: ApplicationMenuText.open-folder;
+                        hint: @tr("Open a folder of media");
+                        activated => { root.open-folder(); }
+                    }
+                    WelcomeAction { width: root.action-width; label: @tr("Open URL…"); hint: @tr("Open media from a URL");
                         activated => { root.open-url(); } }
                 }
             }

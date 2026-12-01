@@ -50,6 +50,7 @@ export component NativeVideoHost inherits Window {
     in property <[MenuCatalogRow]> plugin-developer-rows: [];
     callback open-media-file();
     callback open-file-alternative();
+    callback open-folder();
     callback reveal-current-media();
     callback delete-current-media();
     callback save-current-playlist();
@@ -89,6 +90,7 @@ export component NativeVideoHost inherits Window {
     in property <bool> enable-new-window-shortcut;
     callback create-welcome-window();
     in property <bool> open-in-new-player: true;
+    in property <bool> open-folder-enabled: true;
     in property <[MenuCatalogRow]> recent-open-menu-rows: [];
     in property <bool> playback-loaded: false;
     in property <int> open-subtitles-provider-index: 0;
@@ -247,6 +249,10 @@ export component NativeVideoHost inherits Window {
             MenuItem { title: root.open-in-new-player ? ApplicationMenuText.open : ApplicationMenuText.open-in-new-window;
                 shortcut: root.primary-shortcut-is-meta ? @keys(Meta + Alt + O) : @keys(Control + Alt + O);
                 activated => { root.open-file-alternative(); } }
+            MenuItem { title: root.open-in-new-player
+                    ? ApplicationMenuText.open-folder-in-new-window : ApplicationMenuText.open-folder;
+                enabled: root.open-folder-enabled;
+                activated => { root.open-folder(); } }
             MenuItem { title: root.open-in-new-player ? ApplicationMenuText.open-url-in-new-window : ApplicationMenuText.open-url;
                 shortcut: root.primary-shortcut-is-meta ? @keys(Meta + Shift + O) : @keys(Control + Shift + O);
                 activated => { root.open-url-dialog(); } }

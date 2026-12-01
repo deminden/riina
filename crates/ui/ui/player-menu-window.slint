@@ -33,6 +33,7 @@ export component PlayerMenuWindow inherits Window {
     }
     in property <[MenuShortcutRow]> menu-value-menu-shortcuts;
     in property <bool> menu-value-crop-editing;
+    in property <bool> menu-value-folder-picker-available;
     in property <string> menu-value-current-file-manager-name;
     in property <bool> menu-value-deinterlace-enabled;
     in property <bool> menu-value-deinterlace-known;
@@ -151,6 +152,12 @@ export component PlayerMenuWindow inherits Window {
             MenuItem { title: PlayerPreferences.open-in-new-player ? ApplicationMenuText.open : ApplicationMenuText.open-in-new-window; enabled: !root.menu-value-crop-editing;
                 shortcut: root.player-shortcut(root.menu-value-primary-shortcut-is-meta ? @keys(Meta + Alt + O) : @keys(Control + Alt + O));
                 activated => { PlayerMenuActions.open-file-alternative(); } }
+            if root.menu-value-folder-picker-available : MenuItem {
+                title: PlayerPreferences.open-in-new-player
+                    ? ApplicationMenuText.open-folder-in-new-window : ApplicationMenuText.open-folder;
+                enabled: !root.menu-value-crop-editing;
+                activated => { PlayerMenuActions.open-folder(); }
+            }
             MenuItem { title: PlayerPreferences.open-in-new-player ? ApplicationMenuText.open-url-in-new-window : ApplicationMenuText.open-url; enabled: !root.menu-value-crop-editing;
                 shortcut: root.player-shortcut(root.menu-value-primary-shortcut-is-meta ? @keys(Meta + Shift + O) : @keys(Control + Shift + O));
                 activated => { PlayerMenuActions.open-url-dialog(); } }

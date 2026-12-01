@@ -125,12 +125,14 @@ fn localized_application_menus_keep_file_and_plugin_commands()
 -> Result<(), Box<dyn std::error::Error>> {
     i_slint_backend_testing::init_no_event_loop();
     let _translations = crate::PlayerWindow::new()?;
-    for (locale, labels, open, alternate, more) in [
+    for (locale, labels, open, alternate, folder, new_folder, more) in [
         (
             "en",
             ["File", "Edit", "Plugin", "Window", "Help"],
             "Open…",
             "Open in New Window…",
+            "Open Folder…",
+            "Open Folder in New Window…",
             "More…",
         ),
         (
@@ -138,6 +140,8 @@ fn localized_application_menus_keep_file_and_plugin_commands()
             ["Файл", "Правка", "Плагины", "Окно", "Справка"],
             "Открыть…",
             "Открыть в новом окне…",
+            "Открыть папку…",
+            "Открыть папку в новом окне…",
             "Ещё…",
         ),
         (
@@ -145,6 +149,8 @@ fn localized_application_menus_keep_file_and_plugin_commands()
             ["ملف", "تحرير", "الإضافات", "نافذة", "مساعدة"],
             "فتح…",
             "فتح في نافذة جديدة…",
+            "فتح مجلد…",
+            "فتح مجلد في نافذة جديدة…",
             "المزيد…",
         ),
     ] {
@@ -156,6 +162,9 @@ fn localized_application_menus_keep_file_and_plugin_commands()
         let opened = Rc::new(Cell::new(false));
         let observed = opened.clone();
         actions.on_open_file(move || observed.set(true));
+        let opened_folder = Rc::new(Cell::new(false));
+        let observed = opened_folder.clone();
+        actions.on_open_folder(move || observed.set(true));
         let chosen = Rc::new(Cell::new(slint::SharedString::default()));
         let observed = chosen.clone();
         actions.on_activate_plugin_menu_item(move |token| observed.set(token));
@@ -183,6 +192,7 @@ fn localized_application_menus_keep_file_and_plugin_commands()
         assert_eq!(file[0].title, open);
         assert_eq!(file[1].title, alternate);
         assert!(!file[0].shortcut.is_empty() && !file[1].shortcut.is_empty());
+        assert!(file.iter().all(|item| item.title != folder));
         let overflow = families[7]
             .children
             .iter()
@@ -194,10 +204,22 @@ fn localized_application_menus_keep_file_and_plugin_commands()
         menu.activate(file[0].id.clone());
         assert!(opened.get());
 
+        window.set_folder_picker_available(true);
+        let file = menu.items_in_family(1);
+        assert_eq!(file[2].title, folder);
+        assert!(file[2].enabled);
+        menu.activate(file[2].id.clone());
+        assert!(opened_folder.get());
+
         preferences.set_open_in_new_player(true);
         let swapped = menu.items();
         assert_eq!(swapped[1].children[0].title, alternate);
         assert_eq!(swapped[1].children[1].title, open);
+        assert_eq!(swapped[1].children[2].title, new_folder);
+        window
+            .global::<riina_ui::PlayerCropState>()
+            .set_crop_editing(true);
+        assert!(!menu.items_in_family(1)[2].enabled);
     }
     slint::select_bundled_translation("en")?;
     Ok(())

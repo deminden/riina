@@ -104,6 +104,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     host.set_plugin_menu_conflicts(app.get_plugin_menu_conflicts());
     host.set_plugin_developer_rows(app.get_plugin_developer_rows());
     host.set_playback_loaded(app.get_loaded() && !crop.get_crop_editing());
+    host.set_open_folder_enabled(!crop.get_crop_editing());
     host.set_reveal_current_media_available(app.get_reveal_current_media_available());
     host.set_delete_current_media_available(app.get_delete_current_media_available());
     host.set_save_current_playlist_available(app.get_save_current_playlist_available());

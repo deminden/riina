@@ -179,6 +179,9 @@ Implementation does not imply every state or platform is verified.
   the compact frame was still active.
 - **File opens:** the primary File commands follow the new-window preference,
   and their modifier shortcuts invert it. Active menus show the actual destination.
+  Windows and Linux expose Open Folder in the File menu and Welcome.
+  The native chooser accepts multiple folders and uses the same window,
+  grouping and media discovery rules as Open File.
   The native Windows picker has verified grouped and separate opens and reuse
   of an existing player when duplicate players are disabled. Queued group
   feedback follows the first loaded file and reports accepted entries.

@@ -15,6 +15,10 @@ mod tracks;
 pub(crate) use tracks::TrackFile;
 use tracks::TrackRequest;
 
+// AppKit can choose files and folders in one media panel.
+pub(crate) const SEPARATE_FOLDER_PICKER: bool =
+    cfg!(any(target_os = "windows", target_os = "linux"));
+
 pub(crate) struct SaveFile {
     pub(crate) title: &'static str,
     pub(crate) name: String,
@@ -38,7 +42,7 @@ pub(crate) fn open(
         if !app.get_player_manager_ready() {
             return;
         }
-        let media = matches!(purpose, Purpose::Media | Purpose::MediaAlternative);
+        let media = matches!(purpose, Purpose::Media(_));
         let result = match result {
             Ok(Some(paths)) => dispatch_selection(app, purpose, paths, sender, display),
             Ok(None) => return,
@@ -75,17 +79,25 @@ pub(crate) async fn picker_window(
 }
 
 pub(crate) enum Purpose {
-    Media,
-    MediaAlternative,
+    Media(MediaPicker),
     Playlist,
     PlaylistFolders,
     ExternalTrack(TrackRequest),
 }
 
+pub(crate) enum MediaPicker {
+    Files,
+    FilesAlternative,
+    Folders,
+}
+
 impl Purpose {
     pub(crate) fn picker(&self) -> OpenFiles {
         match self {
-            Self::Media | Self::MediaAlternative => OpenFiles::media("Open File"),
+            Self::Media(MediaPicker::Files | MediaPicker::FilesAlternative) => {
+                OpenFiles::media("Open File")
+            }
+            Self::Media(MediaPicker::Folders) => OpenFiles::folders("Open Folder", true),
             Self::Playlist => OpenFiles::media("Add to Playlist"),
             Self::PlaylistFolders => OpenFiles::folders("Add Folders to Playlist", true),
             Self::ExternalTrack(track) => track.picker(),
@@ -167,12 +179,12 @@ pub(crate) fn dispatch_selection(
     display: Option<PlayerDisplay>,
 ) -> Result<(), String> {
     match purpose {
-        Purpose::Media | Purpose::MediaAlternative => {
+        Purpose::Media(picker) => {
             remember_selected_paths(app, &paths);
             media_open::file_dialog_selection(
                 app,
                 paths,
-                matches!(purpose, Purpose::MediaAlternative),
+                matches!(picker, MediaPicker::FilesAlternative),
                 sender,
                 display,
             );

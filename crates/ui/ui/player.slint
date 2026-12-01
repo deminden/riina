@@ -156,10 +156,12 @@ export component PlayerWindow inherits PlayerMenuWindow {
     }
 
     in property <bool> snapshot-menu-shortcuts;
+    in property <bool> folder-picker-available;
     menu-bar-visible: !native-video && !(PlayerAppearance.platform-windows && PlayerMusicModeState.music-mode);
     menu-value-snapshot-shortcuts: root.snapshot-menu-shortcuts;
     menu-value-menu-shortcuts: root.menu-shortcuts;
     menu-value-crop-editing: PlayerCropState.crop-editing;
+    menu-value-folder-picker-available: root.folder-picker-available;
     menu-value-current-file-manager-name: root.current-file-manager-name;
     menu-value-deinterlace-enabled: root.deinterlace-enabled;
     menu-value-deinterlace-known: root.deinterlace-known;

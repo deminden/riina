@@ -39,6 +39,9 @@ fn install_application_actions(host: &NativeVideoHost, app: &PlayerWindow) {
         app.global::<PlayerMenuActions>()
             .invoke_open_file_alternative();
     });
+    forward!(host, app, on_open_folder, || {
+        app.global::<PlayerMenuActions>().invoke_open_folder();
+    });
     forward!(host, app, on_reveal_current_media, || {
         app.global::<PlayerMenuActions>()
             .invoke_reveal_current_media();

@@ -10304,3 +10304,36 @@ reopened the same paused file after restarting from another directory.
 The locked Windows and Linux builds, Windows workspace gate, all 95
 native engine tests and Apple Silicon strict Clippy passed. Both desktop
 checks used the existing engines.
+
+### Open Folder from Welcome and the File menu (2026-12-01)
+
+The pinned IINA file panel can select directories as well as files. Riina
+uses the native folder-selection mode on Windows and Linux and sends the
+selected folders through the existing Open File routing and media discovery.
+The File menu shows the destination from the saved window preference.
+
+On a private Windows desktop, the Welcome-owned folder picker gated owner
+close and restored the same Welcome window after cancellation. A folder
+containing only a subtitle produced the Nothing to open alert and kept
+Welcome visible. A Unicode folder loaded paused with Clip 2 before
+Clip 10. The player-owned File menu picker also reenabled its owner after
+cancellation. With the new-window preference off, it replaced the playlist
+in the same frame. With the preference on, it opened a second frame and kept
+the first clip in the original player. Both processes exited normally.
+Selecting two directories in the native chooser with grouping enabled
+loaded all three clips into one paused player and preserved the order
+within each folder. That process also exited normally.
+
+On isolated X11 and Wayland desktops, a FileChooser portal fixture received a
+modal directory request with multiple selection and the visible Welcome
+window's XID or Wayland handle. Cancel and an empty folder preserved
+Welcome. Returning two folders, one with a Unicode name, opened three clips
+in the expected order and decoded paused video. On X11, the player's File
+menu also opened a picker owned by that frame. Selecting a replacement
+folder opened its clip paused in the same window. Both players exited normally.
+
+The locked Windows build, workspace gate and all 95 native engine tests
+passed with the existing libmpv. The workspace gate exercised the
+conditional File menu, crop-editor gating, and English, Russian and Arabic
+folder labels. The locked Linux build and strict Clippy on Linux and
+Apple Silicon passed. Native macOS interaction remains open.
