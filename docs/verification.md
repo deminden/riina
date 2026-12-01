@@ -12237,3 +12237,16 @@ tests, with 115 ignored. The English software-rendered comparisons passed
 with the shared delay scale for Audio and Subtitles and the regional numeric
 labels for playback speed, delay and equalizer gain. The same run exercised
 the fullscreen menu reveal and pointer exclusion over playback notifications.
+
+The locked Linux build at `78d3f6a2` showed the Video, Audio and Subtitles
+scales in Russian and Arabic on native Wayland. The three panes exposed
+all expected values through AT-SPI in both languages. The Video captures
+showed `0,25×` and `٠٫٢٥×`. Both player instances displayed the same green
+frame paused at 9.75 seconds, and both exited normally.
+
+The Arabic Audio capture showed the Latin `dB` symbol on different sides of
+the positive and negative gains. The following candidate groups each signed
+number before the unit. The ordering still needs a native check on that build.
+
+- Linux application SHA-256 `83f1ba48302cb1261b4c5f0b38ad262a73252767f5b8ec82904d7dce3a304c0c`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
