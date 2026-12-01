@@ -2,7 +2,7 @@ import { Theme } from "theme.slint";
 import { Button, CheckBox, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 import { LogNavigation, LogViewerRow, LogViewerTable } from "log-viewer-table.slint";
-import { LogExportScope, LogMoreActions, LogSaveControl } from "log-viewer-actions.slint";
+import { LogExportScope, LogFilteredSaveMenu, LogMoreActions, LogSaveControl } from "log-viewer-actions.slint";
 export { LogNavigation, LogViewerRow } from "log-viewer-table.slint";
 export { LogExportScope } from "log-viewer-actions.slint";
 
@@ -92,6 +92,7 @@ export component LogViewerWindow inherits Window {
     in-out property <bool> follow-latest: false;
     in property <bool> has-selection: false;
     in property <bool> save-in-progress: false;
+    private property <bool> save-options-open: false;
     in property <bool> logs-available: false;
     in property <int> visible-entry-count: 0;
     in property <int> total-entry-count: 0;
@@ -106,6 +107,7 @@ export component LogViewerWindow inherits Window {
     callback subsystem-filter-cleared();
     callback refresh-logs();
     callback save-logs(LogExportScope);
+    callback use-inline-save-menu() -> bool;
     callback select-row(int, bool, bool);
     callback select-all-rows();
     callback navigate-rows(LogNavigation, bool);
@@ -117,6 +119,16 @@ export component LogViewerWindow inherits Window {
         if root.follow-latest { log-table.follow-end(); }
     }
     public function reveal-row(index: int) { log-table.reveal-row(index); }
+    public function dismiss-save-options() { root.save-options-open = false; }
+
+    function close-save-options() {
+        log-save.focus-options();
+        root.dismiss-save-options();
+    }
+
+    changed save-in-progress => {
+        if root.save-in-progress { root.dismiss-save-options(); }
+    }
 
     Rectangle {
         x: 0; y: 0; width: parent.width; height: 48px;
@@ -146,8 +158,13 @@ export component LogViewerWindow inherits Window {
                 toggled(name) => { root.subsystem-toggled(name); }
                 cleared => { root.subsystem-filter-cleared(); }
             }
-            LogSaveControl {
+            log-save := LogSaveControl {
                 available: !root.save-in-progress;
+                use-inline-menu => { return root.use-inline-save-menu(); }
+                open-inline-menu => {
+                    root.save-options-open = true;
+                    save-options.focus();
+                }
                 save(scope) => { root.save-logs(scope); }
             }
             search := LineEdit {
@@ -192,5 +209,14 @@ export component LogViewerWindow inherits Window {
             copy => { root.copy-rows(-1); }
             open-folder => { root.open-log-folder(); }
         }
+    }
+
+    save-options := LogFilteredSaveMenu {
+        open: root.save-options-open;
+        width: root.width; height: root.height;
+        anchor-x: log-save.absolute-position.x;
+        anchor-y: log-save.absolute-position.y + log-save.height;
+        dismissed => { root.close-save-options(); }
+        selected => { root.close-save-options(); root.save-logs(LogExportScope.filtered); }
     }
 }

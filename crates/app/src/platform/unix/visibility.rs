@@ -40,17 +40,24 @@ pub(crate) fn track(window: &(impl ComponentHandle + 'static)) {
     });
 }
 
+pub(crate) fn is_wayland_window(window: &Window) -> bool {
+    window
+        .with_winit_window(|native| {
+            native
+                .window_handle()
+                .is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_)))
+        })
+        .unwrap_or(false)
+}
+
 pub(crate) fn request_wayland_first_frame(window: &Window) {
-    window.with_winit_window(|native| {
-        if native
-            .window_handle()
-            .is_ok_and(|handle| matches!(handle.as_raw(), RawWindowHandle::Wayland(_)))
-        {
+    if is_wayland_window(window) {
+        window.with_winit_window(|native| {
             // A Wayland toplevel becomes visible after its first buffer commit.
             // An already-created window can miss the redraw it received while hidden.
             native.request_redraw();
-        }
-    });
+        });
+    }
 }
 
 pub(crate) fn minimize_all() {

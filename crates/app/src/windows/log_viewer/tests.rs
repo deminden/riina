@@ -2,8 +2,61 @@ use super::*;
 use i_slint_backend_testing::ElementHandle;
 use riina_test_support::TempDir;
 use riina_ui::{LogExportScope, LogNavigation};
-use slint::{LogicalSize, Model, platform::WindowEvent};
+use slint::{
+    LogicalSize, Model,
+    platform::{Key, WindowEvent, update_timers_and_animations},
+};
 use std::{error::Error, fs, io::Write};
+
+#[test]
+fn inline_save_options_expose_the_filtered_action_and_return_focus() -> Result<(), Box<dyn Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = LogViewerWindow::new()?;
+    window.on_use_inline_save_menu(|| true);
+    let saves = Rc::new(RefCell::new(Vec::new()));
+    let recorded = saves.clone();
+    window.on_save_logs(move |scope| recorded.borrow_mut().push(scope));
+    window.window().set_size(LogicalSize::new(980.0, 620.0));
+    window.show()?;
+
+    let trigger = ElementHandle::find_by_accessible_label(&window, "Log Save Options")
+        .next()
+        .ok_or("Log Save Options was not exposed")?;
+    let filtered = || ElementHandle::find_by_accessible_label(&window, "Save Filtered").next();
+    let press = |key: slint::SharedString| {
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: key.clone() });
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: key });
+        update_timers_and_animations();
+    };
+
+    trigger.invoke_accessible_default_action();
+    update_timers_and_animations();
+    assert!(filtered().is_some());
+    press(Key::Escape.into());
+    assert!(filtered().is_none());
+    assert!(saves.borrow().is_empty());
+
+    press(Key::Return.into());
+    assert!(filtered().is_some());
+    press(Key::Return.into());
+    assert!(filtered().is_none());
+    assert_eq!(*saves.borrow(), [LogExportScope::Filtered]);
+
+    trigger.invoke_accessible_default_action();
+    update_timers_and_animations();
+    filtered()
+        .ok_or("Save Filtered was not exposed")?
+        .invoke_accessible_default_action();
+    update_timers_and_animations();
+    assert_eq!(*saves.borrow(), [LogExportScope::Filtered; 2]);
+    assert!(filtered().is_none());
+    window.hide()?;
+    Ok(())
+}
 
 #[test]
 fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Result<(), Box<dyn Error>>
@@ -31,7 +84,9 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
         "2026-11-24T09:11:00Z"
     );
 
+    window.set_feedback_text("Logs saved".into());
     view.toggle_subsystem(&window, "player");
+    assert!(window.get_feedback_text().is_empty());
     view.toggle_subsystem(&window, "demux");
     assert_eq!(window.get_rows().row_count(), 2);
     window.set_search_text("DEMUX".into());

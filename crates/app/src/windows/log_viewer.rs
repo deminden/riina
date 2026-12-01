@@ -133,16 +133,28 @@ impl ApplicationLogViewer {
 
     fn prepare_to_hide(&self) {
         self.timer.stop();
-        if let Some(session) = self.session.borrow().as_ref()
-            && session.window.window().is_visible()
-            && let Err(error) = session.layout.borrow_mut().save(session.window.window())
-        {
-            crate::diagnostics::warn!("Could not save the Log Viewer frame: {error}");
+        if let Some(session) = self.session.borrow().as_ref() {
+            session.window.invoke_dismiss_save_options();
+            if session.window.window().is_visible()
+                && let Err(error) = session.layout.borrow_mut().save(session.window.window())
+            {
+                crate::diagnostics::warn!("Could not save the Log Viewer frame: {error}");
+            }
         }
     }
 }
 
 fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferences: &Path) {
+    #[cfg(target_os = "linux")]
+    {
+        // Wayland materializes this toplevel after show. Query the actual window
+        // when the user requests the menu.
+        let weak = window.as_weak();
+        window.on_use_inline_save_menu(move || {
+            weak.upgrade()
+                .is_some_and(|window| crate::platform::is_wayland_window(window.window()))
+        });
+    }
     let weak = window.as_weak();
     let state = view.clone();
     window.on_refresh_logs(move || {

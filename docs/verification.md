@@ -11940,3 +11940,24 @@ caption rendering and matched IINA comparisons remain open.
 
 - Windows application SHA-256 `39f1458f4ae2e5207fc4aa523af753b17487a1caadb8f8e6b44d44c81a412174`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Wayland Log Viewer save options (2026-12-01)
+
+The Log Viewer chooses its save menu when the user opens it. On Wayland,
+the native window is available by then and Save Filtered can appear in the
+viewer's accessibility tree.
+
+An isolated native Wayland session with XWayland disabled verified this
+workflow on candidate `00272a63`. The viewer opened at the newest entry,
+held the older viewport during an append, and returned to the newest entry
+with Follow Latest. Save All included its late append. Escape from the
+save menu returned focus to the options button. Enter reopened the menu,
+and the accessibility action for Save Filtered wrote exactly the three
+matching records, including the late append. The footer reported the
+chosen path. The clip stayed paused and the process exited normally.
+In a second session the same binary also exported those records when Enter
+selected Save Filtered from the open menu.
+AT-SPI reported focus on the viewer frame while the menu was open.
+
+- Linux application SHA-256 `1a1d4e46a157b9d266605b9cae4f7505df55a0600ced2ab2fcf2452500131f91`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

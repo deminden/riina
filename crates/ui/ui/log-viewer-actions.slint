@@ -1,10 +1,14 @@
+import { Theme } from "theme.slint";
 import { Button } from "std-widgets.slint";
 
 export enum LogExportScope { complete, filtered }
 
 export component LogSaveControl inherits Rectangle {
     in property <bool> available;
+    callback use-inline-menu() -> bool;
     callback save(LogExportScope);
+    callback open-inline-menu();
+    public function focus-options() { options.focus(); }
 
     horizontal-stretch: 0;
     height: 28px;
@@ -15,20 +19,68 @@ export component LogSaveControl inherits Rectangle {
             enabled: root.available;
             clicked => { root.save(LogExportScope.complete); }
         }
-        Button {
+        options := Button {
             width: 28px;
             icon: @image-url("../../../assets/icons/chevron-down.svg");
             icon-size: 10px;
             colorize-icon: true;
             accessible-label: @tr("Log Save Options");
             enabled: root.available;
-            clicked => { choices.show({ x: 0px, y: root.height }); }
+            clicked => {
+                if root.use-inline-menu() { root.open-inline-menu(); }
+                else { choices.show({ x: 0px, y: root.height }); }
+            }
         }
     }
     choices := ContextMenuArea {
         enabled: root.available;
         Menu {
             MenuItem { title: @tr("Save Filtered"); activated => { root.save(LogExportScope.filtered); } }
+        }
+    }
+}
+
+// The action belongs to the viewer's accessibility tree. A stable focus scope
+// transfers keyboard focus before the transient children disappear.
+export component LogFilteredSaveMenu inherits FocusScope {
+    in property <bool> open;
+    in property <length> anchor-x;
+    in property <length> anchor-y;
+    callback dismissed();
+    callback selected();
+
+    enabled: root.open;
+    visible: root.open;
+    focus-on-tab-navigation: false;
+    key-pressed(event) => {
+        if event.text == Key.Escape || event.text == Key.Tab {
+            root.dismissed();
+            return accept;
+        }
+        if event.text == Key.Return || event.text == Key.Space {
+            if !event.repeat { root.selected(); }
+            return accept;
+        }
+        return reject;
+    }
+
+    if root.open : TouchArea {
+        width: parent.width; height: parent.height;
+        clicked => { root.dismissed(); }
+    }
+    if root.open : Rectangle {
+        width: 280px; height: 42px;
+        x: clamp(root.anchor-x, 0px, max(0px, root.width - self.width - 8px));
+        y: root.anchor-y;
+        border-width: 1px;
+        border-color: Theme.history-column-header;
+        border-radius: 6px;
+        background: Theme.auxiliary-light-window-surface;
+
+        Button {
+            x: 5px; y: 5px; width: parent.width - 10px; height: 32px;
+            text: @tr("Save Filtered");
+            clicked => { root.selected(); }
         }
     }
 }

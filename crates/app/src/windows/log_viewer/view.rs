@@ -52,6 +52,7 @@ impl View {
     }
 
     pub(super) fn render(&mut self, window: &LogViewerWindow) {
+        window.set_feedback_text("".into());
         self.render_entries(window, false);
     }
 

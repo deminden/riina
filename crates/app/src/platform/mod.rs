@@ -27,6 +27,8 @@ pub(crate) mod font_picker_window;
 pub(crate) mod fullscreen_window;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod inactive_playback;
+#[cfg(target_os = "linux")]
+pub(crate) use unix::visibility::is_wayland_window;
 pub(crate) mod key_presets;
 pub(crate) mod language;
 mod pip_session;
