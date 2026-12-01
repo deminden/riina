@@ -634,7 +634,8 @@ Implementation does not imply every state or platform is verified.
   copy selected rows or export the full or filtered view. The Save All control
   opens the complete export and its adjacent menu offers Save Filtered. Exports
   include matching records received up to confirmation of the destination.
-  The footer shows the active subsystem and severity filters. Log Actions
+  The footer summarizes the active filters and reports the saved path after
+  export. Log Actions
   provides Refresh, Copy and Open Folder. Messages wrap to fit
   the available width. Resizing the Subsystem column leaves the rest of the
   table for the message. The viewer opens at the latest record, and new

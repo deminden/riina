@@ -11840,4 +11840,24 @@ The fixture stayed paused and the viewer and player closed normally.
 
 The headless application test opens the same viewer with wrapped rows
 and verifies the last row's alignment before navigation and after an
-append. Native macOS and Wayland behavior remain open.
+append. The full Windows workspace gate passed, including localized
+Advanced Settings search, accessible help and the visual regressions.
+Native macOS and Wayland behavior remain open.
+
+### Log Viewer native save destinations (2026-12-01)
+
+The locked Windows workspace build passed at `bf817437e82f`. On an isolated
+Windows desktop, both Log Viewer commands used the native save dialog
+owned by the viewer. Save All wrote the selected `all.log` and included a
+record appended while its dialog was open. Save Filtered wrote the selected
+`filtered logs.txt`, included its late matching record and excluded the
+unrelated records. The path reported in the footer matched the file on disk
+for both exports. Playback stayed paused and the player closed normally.
+
+The Advanced Settings folder chooser repeated the long path, cancellation
+and restart workflow on the same build. Both players closed normally.
+The full Windows workspace gate passed, including strict Clippy and the
+shared save-dialog callers.
+
+- Windows application SHA-256 `c3ed38f66ff6a6b8ebfcd74142c852d2a65f09e561b2e776796b2451739cd3d0`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
