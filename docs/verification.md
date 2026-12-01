@@ -9212,6 +9212,16 @@ playhead reached the right edge while the decoder reported 9.75 seconds.
 The player closed normally. The reference image shows a different end
 clock value and differs in materials, typography and corners.
 
+A December 1 comparison measured the bright title pixels in the same two
+resting frames. At the inferred 2× reference scale, the title is 153 × 13
+points and its first visible pixels sit 26.5 points below the artwork. The
+native Wayland frame at 1× measures 171 × 13 points and 28 points below the
+artwork. The clear strip below the artwork measured RGB (72, 71, 71) in the
+reference and (31, 31, 36) on Wayland. The pinned Music Mode controller uses
+the desktop behind its compact window for this strip. Riina uses the same
+surface styling as the playback controller. The captures point to font metrics
+and material as the larger differences in this state.
+
 ### Relative chapter navigation (2026-11-30)
 
 Next and Previous Chapter use the same generation-scoped intent as the default
@@ -11974,3 +11984,15 @@ Arabic. It checked the words and substituted values in both languages and sent
 a chapter caption containing literal braces to the player's OSD text state. The same
 gate verified that the Wayland inline export menu exposes Save Filtered and
 returns focus to its options button in the widget test.
+
+An isolated native Wayland session with XWayland disabled reproduced the
+filtered log export on the same application source. The export held exactly
+three matching records, including the record appended while the picker was
+open. Separate Russian and Arabic sessions showed the volume at 67 and updated
+the audio delay to −1.25 seconds while the same clip stayed paused. The desktop
+captures showed both volume labels and the Arabic delay value. In the 320-point
+player, the Russian delay label elided the numeric value. All three test
+processes closed normally.
+
+- Linux application SHA-256 `84ec5a69c50900342c23c17214ec874e8797444210b1ed4d1875e29c9c2b61b1`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
