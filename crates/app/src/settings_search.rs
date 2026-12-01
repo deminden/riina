@@ -1,6 +1,8 @@
 //! Search only controls currently represented in the Settings UI.
-use crate::{GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, VideoSettingsState};
-use riina_ui::SettingsSearchHighlight;
+use crate::{
+    GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, SubtitleSettingsState,
+    VideoSettingsState,
+};
 use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -99,12 +101,51 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
     index
 }
 
-fn localized_results_for_query(
-    query: &str,
-    index: &[IndexedEntry],
+#[derive(Clone, Copy, Default)]
+struct SearchCapabilities {
     platform_macos: bool,
     live_text_available: bool,
     force_dedicated_gpu_available: bool,
+    inactive_pause_available: bool,
+    suspend_pause_available: bool,
+    subtitle_provider: Option<i32>,
+}
+
+impl SearchCapabilities {
+    fn for_window(window: &PreferencesWindow) -> Self {
+        let general = window.global::<GeneralSettingsState>();
+        Self {
+            platform_macos: window.get_platform_macos(),
+            live_text_available: window.get_live_text_available(),
+            force_dedicated_gpu_available: window.get_force_dedicated_gpu_available(),
+            inactive_pause_available: general.get_inactive_pause_available(),
+            suspend_pause_available: general.get_suspend_pause_available(),
+            subtitle_provider: Some(
+                window
+                    .global::<SubtitleSettingsState>()
+                    .get_open_subtitles_provider_index(),
+            ),
+        }
+    }
+
+    fn supports(self, entry: &Entry) -> bool {
+        match entry.title {
+            "Load ICC profile" | "Use legacy full screen" => self.platform_macos,
+            "Live Text" => self.live_text_available,
+            "Force dedicated GPU" => self.force_dedicated_gpu_available,
+            "Window becomes inactive/active" => self.inactive_pause_available,
+            "Pause when machine goes to sleep" => self.suspend_pause_available,
+            "OpenSubtitles API key" => self.subtitle_provider.is_none_or(|provider| provider == 0),
+            "Assrt.net token" => self.subtitle_provider.is_none_or(|provider| provider == 1),
+            _ => true,
+        }
+    }
+}
+
+fn localized_results_for_query(
+    query: &str,
+    index: &[IndexedEntry],
+    capabilities: SearchCapabilities,
 ) -> Vec<PreferencesSearchResult> {
     let query = normalized_query(query);
     if query.is_empty() {
@@ -113,13 +154,8 @@ fn localized_results_for_query(
 
     let terms = query.split_whitespace().collect::<Vec<_>>();
     let matches = index.iter().filter(|item| {
-        let available = match item.source.title {
-            "Load ICC profile" | "Use legacy full screen" => platform_macos,
-            "Live Text" => live_text_available,
-            "Force dedicated GPU" => force_dedicated_gpu_available,
-            _ => true,
-        };
-        available && terms.iter().all(|term| item.searchable.contains(term))
+        capabilities.supports(item.source)
+            && terms.iter().all(|term| item.searchable.contains(term))
     });
     let mut seen = BTreeSet::new();
 
@@ -156,23 +192,13 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         .collect::<SearchLabels>();
     let index = build_index(&labels);
     let weak = window.as_weak();
-    window
-        .global::<SettingsSearchHighlight>()
-        .on_reveal_row(move |page, top, extent| {
-            if let Some(window) = weak.upgrade() {
-                window.invoke_reveal_settings_search_row(page, top, extent);
-            }
-        });
-    let weak = window.as_weak();
     window.on_search_query_changed(move |query| {
         if let Some(window) = weak.upgrade() {
             window.set_selected_search_index(-1);
             window.set_search_results(ModelRc::new(VecModel::from(localized_results_for_query(
                 &query,
                 &index,
-                window.get_platform_macos(),
-                window.get_live_text_available(),
-                window.get_force_dedicated_gpu_available(),
+                SearchCapabilities::for_window(&window),
             ))));
         }
     });
@@ -214,15 +240,22 @@ fn activate_target(window: &PreferencesWindow, target: i32) {
     else {
         return;
     };
-    let label = window
-        .get_search_results()
-        .iter()
-        .find(|row| row.target == target)
-        .map_or_else(|| entry.title.into(), |row| row.title);
-    activate_result(window, entry.page_index, entry.section, entry.title);
-    if matches!(entry.page_index, 0 | 5 | 6) {
-        window.invoke_highlight_settings_search_row(label);
+    if !SearchCapabilities::for_window(window).supports(entry) {
+        window.invoke_search_query_changed(window.get_search_query());
+        return;
     }
+    let key = match (entry.page_index, entry.section, entry.title) {
+        (0 | 5 | 6, _, _) => window
+            .get_search_results()
+            .iter()
+            .find(|row| row.target == target)
+            .map_or_else(|| entry.title.into(), |row| row.title),
+        (1, "On-Screen Controller", "Auto hide after") => "Controller auto hide".into(),
+        (1, "On-Screen Display", "Auto hide after") => "OSD auto hide".into(),
+        _ => entry.title.into(),
+    };
+    activate_result(window, entry.page_index, entry.section, entry.title);
+    window.invoke_highlight_settings_search_row(key);
 }
 
 fn next_selectable_index(

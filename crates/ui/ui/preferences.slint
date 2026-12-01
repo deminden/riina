@@ -36,7 +36,6 @@ export { AdvancedMpvOptionRow } from "preferences-controls.slint";
 import { Palette } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { SettingsSearchHighlight } from "settings-search-highlight.slint";
-import { ScrollReveal } from "scroll-reveal.slint";
 
 export component PreferencesWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
@@ -234,26 +233,10 @@ export component PreferencesWindow inherits Window {
     in property <[PreferencesSearchResult]> search-results: [];
     in-out property <int> selected-search-index: -1;
 
-    public function highlight-settings-search-row(label: string) {
+    public function highlight-settings-search-row(target: string) {
         SettingsSearchHighlight.page = root.selected-pane;
-        SettingsSearchHighlight.label = label;
+        SettingsSearchHighlight.target = target;
         SettingsSearchHighlight.revision += 1;
-    }
-
-    public function reveal-settings-search-row(page: int, top: length, extent: length) {
-        if page != root.selected-pane { return; }
-        let start = top - 20px;
-        let padded-extent = extent + 40px;
-        if page == 0 {
-            root.general-scroll-position = ScrollReveal.offset(root.general-scroll-position,
-                start, padded-extent, root.height, root.general-content-height);
-        } else if page == 5 {
-            root.network-scroll-position = ScrollReveal.offset(root.network-scroll-position,
-                start, padded-extent, root.height, root.network-content-height);
-        } else if page == 6 {
-            root.control-scroll-position = ScrollReveal.offset(root.control-scroll-position,
-                start, padded-extent, root.height, root.control-content-height);
-        }
     }
     in-out property <length> subtitle-scroll-position: 0px;
     private property <length> subtitle-autoload-height: SubtitleSettingsState.subtitle-auto-load-advanced-expanded ? 240px : 82px;
@@ -388,7 +371,7 @@ export component PreferencesWindow inherits Window {
         UtilitySettingsState.utilities-default-app-sheet-open = false;
         root.plugin-github-sheet-open = false;
         root.search-query = "";
-        SettingsSearchHighlight.label = "";
+        SettingsSearchHighlight.target = "";
     }
     callback utilities-browser-extension(BrowserExtension);
     callback advanced-settings-changed();
@@ -420,7 +403,7 @@ export component PreferencesWindow inherits Window {
     callback plugin-settings-pane-left();
 
     changed selected-pane => {
-        if SettingsSearchHighlight.page != root.selected-pane { SettingsSearchHighlight.label = ""; }
+        if SettingsSearchHighlight.page != root.selected-pane { SettingsSearchHighlight.target = ""; }
         if root.selected-pane != 1 { interface-header.dismiss(); }
         root.refresh-utility-sizes-if-selected();
         if root.selected-pane != 8 { AdvancedSettingsState.focused-option-key = -1; }

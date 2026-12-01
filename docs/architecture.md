@@ -1270,10 +1270,10 @@ prompt closes when its realm or player retires.
 
 Settings search indexes localized control titles and aliases separately from
 navigation. The results list keeps the selected item in view while the search
-field owns keyboard input. In General, Network and Control, selection reveals
-the control's measured bounds after the page and its disclosures lay out. The
-outline follows that control and observes the motion preference. The section
-route also supports controls that lack an individual search target.
+field owns keyboard input. Every Settings page uses a shared scroll view to
+reveal the selected control's measured bounds after its disclosures lay out.
+The outline follows that control and observes the motion preference. Interface
+uses distinct targets for the controller and OSD auto-hide settings.
 
 Plugin preferences use a separate store per installed identifier and profile.
 Player and global realms share pending values, and each realm uses the
@@ -1326,10 +1326,10 @@ carries an index into the original actions, so keyboard and pointer activation
 share the same disclosure and scroll targets. General and Interface read the
 live layout after expanding a disclosure. Video search shares the rendered
 card positions, including the offsets introduced by Live Text or the macOS
-display profile control. Search checks feature availability on each query
-because text recognition can become available after the window opens.
-Subtitles search opens the relevant disclosure, and Network and Control
-search scroll the matching groups into view. The localizable subtitle
+display profile control. Search checks current feature availability for each
+query and selection. Subtitles search opens the relevant disclosure and offers
+credential fields for the current provider. Revealing a credential preserves
+the selected provider. The localizable subtitle
 encoding menu uses the portable ordered encoding table for the mpv values.
 The player sets mpv's subtitle auto-load default at startup. Riina's matcher
 owns discovery mode, priority keywords and search paths. A successful Settings

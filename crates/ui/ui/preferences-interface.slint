@@ -1,10 +1,12 @@
+import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { MediaSettingsText } from "media-settings-text.slint";
 import { PreferenceSwitch, PreferenceActionButton, ToolbarPreferenceRow, PreferenceNumericInput, PreferenceChoiceRow, PreferenceRadioRow, PreferenceToggle, PreferenceDisclosure, PreferenceDetailRow } from "preferences-controls.slint";
 import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
-import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
+import { CheckBox, ComboBox } from "std-widgets.slint";
 
-export component InterfacePreferencesPage inherits ScrollView {
+export component InterfacePreferencesPage inherits SettingsSearchScrollView {
+    search-page: 1;
     in property <length> interface-content-height;
     in-out property <length> interface-scroll-position;
     in property <length> interface-appearance-threshold;
@@ -126,15 +128,19 @@ export component InterfacePreferencesPage inherits ScrollView {
     Rectangle { x: 20px; y: root.interface-appearance-card-y;
         width: parent.width - 40px; height: root.interface-appearance-card-height;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        Text { x: 36px; y: 8px; text: @tr("Appearance");
+        appearance-label := Text { x: 36px; y: 8px; text: @tr("Appearance");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
-        ComboBox { x: 160px; y: 4px; width: 190px; height: 24px;
+        appearance-control := ComboBox { x: 160px; y: 4px; width: 190px; height: 24px;
             model: [@tr("Dark"), @tr("Light"), @tr("Match System Appearance")];
             current-index <=> root.appearance-index;
             selected => { root.settings-changed(); }
         }
+        SettingsSearchAnchor { target: "Appearance";
+            x: min(appearance-label.x, appearance-control.x); y: min(appearance-label.y, appearance-control.y);
+            width: max(appearance-label.x + appearance-label.width, appearance-control.x + appearance-control.width) - self.x;
+            height: max(appearance-label.y + appearance-label.height, appearance-control.y + appearance-control.height) - self.y; }
         PreferenceDetailRow { x: 36px; y: 44px; width: parent.width - 60px;
-            label: MediaSettingsText.material-caption(root.surface-material-title); expanded: root.liquid-glass-expanded;
+            label: MediaSettingsText.material-caption(root.surface-material-title); search-key: "Platform Materials"; expanded: root.liquid-glass-expanded;
             toggled => { root.liquid-glass-expanded = !root.liquid-glass-expanded; }
         }
         if root.liquid-glass-expanded : VerticalLayout {
@@ -153,7 +159,7 @@ export component InterfacePreferencesPage inherits ScrollView {
             }
         }
         PreferenceSwitch { x: 36px; y: 84px + root.liquid-glass-detail-height;
-            width: parent.width - 48px; label: @tr("Compact Interface");
+            width: parent.width - 48px; label: @tr("Compact Interface"); search-key: "Compact interface";
             checked <=> root.compact-ui;
             toggled => { root.settings-changed(); }
         }
@@ -163,7 +169,7 @@ export component InterfacePreferencesPage inherits ScrollView {
     Rectangle { x: 20px; y: root.interface-window-y; width: parent.width - 40px; height: root.interface-window-card-height;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
         PreferenceToggle { x: 24px; y: 4px; width: parent.width - 48px;
-            label: @tr("Initial window size"); checked <=> root.initial-window-size-enabled;
+            label: @tr("Initial window size"); search-key: "Initial window size"; checked <=> root.initial-window-size-enabled;
             toggled => { root.settings-changed(); }
         }
         if root.initial-window-size-enabled : Rectangle {
@@ -187,7 +193,7 @@ export component InterfacePreferencesPage inherits ScrollView {
             }
         }
         PreferenceToggle { x: 24px; y: 44px + root.initial-window-size-detail-height;
-            width: parent.width - 48px; label: @tr("Initial window position");
+            width: parent.width - 48px; label: @tr("Initial window position"); search-key: "Initial window position";
             checked <=> root.initial-window-position-enabled;
             toggled => { root.settings-changed(); }
         }
@@ -244,7 +250,7 @@ export component InterfacePreferencesPage inherits ScrollView {
     }
     Rectangle { x: 20px; y: root.interface-resize-y; width: parent.width - 40px; height: 118px;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        Text { x: 36px; y: 7px; width: 150px; height: 24px; text: @tr("Resize window to:");
+        resize-window-to-label := Text { x: 36px; y: 7px; width: 150px; height: 24px; text: @tr("Resize window to:");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
         ComboBox { x: 232px; y: 4px; width: parent.width - 252px; height: 24px;
             model: [@tr("Fit Screen"), @tr("0.5x Video Size"), @tr("1x Video Size"), @tr("1.5x Video Size"), @tr("2x Video Size")];
@@ -259,83 +265,97 @@ export component InterfacePreferencesPage inherits ScrollView {
             label: @tr("When media is opened manually"); checked: root.window-resize-timing-index == 1;
             activated => { root.window-resize-timing-index = 1; root.settings-changed(); }
         }
-        PreferenceRadioRow { x: 28px; y: 88px; width: parent.width - 48px;
+        resize-window-to-control := PreferenceRadioRow { x: 28px; y: 88px; width: parent.width - 48px;
             label: @tr("Do not resize"); checked: root.window-resize-timing-index == 2;
             activated => { root.window-resize-timing-index = 2; root.settings-changed(); }
         }
+        SettingsSearchAnchor { target: "Resize window to";
+            x: min(resize-window-to-label.x, resize-window-to-control.x); y: min(resize-window-to-label.y, resize-window-to-control.y);
+            width: max(resize-window-to-label.x + resize-window-to-label.width, resize-window-to-control.x + resize-window-to-control.width) - self.x;
+            height: max(resize-window-to-label.y + resize-window-to-label.height, resize-window-to-control.y + resize-window-to-control.height) - self.y; }
     }
     Rectangle { x: 20px; y: root.interface-physical-resolution-y; width: parent.width - 40px; height: 40px;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        PreferenceSwitch { x: 36px; y: 6px; width: parent.width - 48px; label: @tr("Use physical resolution on Retina displays");
+        PreferenceSwitch { x: 36px; y: 6px; width: parent.width - 48px; label: @tr("Use physical resolution on Retina displays"); search-key: "Use physical resolution on Retina displays";
             checked <=> root.use-physical-resolution;
             toggled => { root.settings-changed(); }
         }
     }
     Rectangle { x: 20px; y: root.interface-float-y; width: parent.width - 40px; height: 80px;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        PreferenceSwitch { x: 36px; y: 4px; width: parent.width - 48px; label: @tr("Always float on top while playing");
+        PreferenceSwitch { x: 36px; y: 4px; width: parent.width - 48px; label: @tr("Always float on top while playing"); search-key: "Always float on top while playing";
             checked <=> root.always-float-on-top;
             toggled => { root.settings-changed(); }
         }
-        PreferenceSwitch { x: 36px; y: 44px; width: parent.width - 48px; label: @tr("Always show float on top status in the title bar");
+        PreferenceSwitch { x: 36px; y: 44px; width: parent.width - 48px; label: @tr("Always show float on top status in the title bar"); search-key: "Always show float on top status in the title bar";
             checked <=> root.always-show-on-top-icon;
             toggled => { root.settings-changed(); }
         }
     }
     Rectangle { x: 20px; y: root.interface-osc-y; width: parent.width - 40px; height: root.interface-osc-card-height;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        Text { x: 0; y: 8px; text: @tr("On-Screen Controller:");
+        floating-top-bottom-label := Text { x: 0; y: 8px; text: @tr("On-Screen Controller:");
             font-weight: 600; font-size: 13px; color: Theme.settings-page-heading; }
-        ComboBox { x: 160px; y: 4px; width: 150px; height: 24px;
+        floating-top-bottom-control := ComboBox { x: 160px; y: 4px; width: 150px; height: 24px;
             model: [@tr("Floating"), @tr("Top"), @tr("Bottom")];
             current-index <=> root.osc-position;
             selected => { root.settings-changed(); }
         }
-        CheckBox { x: 160px; y: 42px; height: 24px; text: @tr("Dock control bar and titlebar");
+        SettingsSearchAnchor { target: "Floating, Top, Bottom";
+            x: min(floating-top-bottom-label.x, floating-top-bottom-control.x); y: min(floating-top-bottom-label.y, floating-top-bottom-control.y);
+            width: max(floating-top-bottom-label.x + floating-top-bottom-label.width, floating-top-bottom-control.x + floating-top-bottom-control.width) - self.x;
+            height: max(floating-top-bottom-label.y + floating-top-bottom-label.height, floating-top-bottom-control.y + floating-top-bottom-control.height) - self.y; }
+        dock-control-bar-and-titlebar-row := CheckBox { x: 160px; y: 42px; height: 24px; text: @tr("Dock control bar and titlebar");
             checked <=> root.docked-controls;
             enabled: !root.edge-to-edge-video;
             toggled => { root.settings-changed(); }
         }
+        SettingsSearchAnchor { target: "Dock control bar and titlebar"; x: dock-control-bar-and-titlebar-row.x; y: dock-control-bar-and-titlebar-row.y;
+            width: dock-control-bar-and-titlebar-row.width; height: dock-control-bar-and-titlebar-row.height; }
         PreferenceSwitch { x: 36px; y: 82px; width: parent.width - 48px;
-            label: @tr("Snap to center when dragging");
+            label: @tr("Snap to center when dragging"); search-key: "Snap to center when dragging";
             checked <=> root.control-stick-to-center;
             toggled => { root.settings-changed(); }
         }
         PreferenceSwitch { x: 36px; y: 118px; width: parent.width - 48px;
-            label: @tr("Show chapter position in progress bar");
+            label: @tr("Show chapter position in progress bar"); search-key: "Show chapter position in progress bar";
             checked <=> root.show-chapter-pos;
             toggled => { root.settings-changed(); }
         }
         PreferenceSwitch { x: 36px; y: 150px; width: parent.width - 48px; height: 36px;
-            label: @tr("Show remaining time instead of total duration");
+            label: @tr("Show remaining time instead of total duration"); search-key: "Show remaining time instead of total duration";
             wrap-label: true;
             checked <=> root.control-show-remaining-time;
             toggled => { root.settings-changed(); }
         }
         PreferenceSwitch { x: 48px; y: 188px; width: parent.width - 60px; height: 36px;
-            label: @tr("Base remaining time on playback speed");
+            label: @tr("Base remaining time on playback speed"); search-key: "Base remaining time on playback speed";
             wrap-label: true;
             checked <=> root.control-scale-remaining-time;
             enabled: root.control-show-remaining-time;
             toggled => { root.settings-changed(); }
         }
-        Text { x: 36px; y: 226px; width: parent.width - 206px; height: 36px;
+        use-left-right-button-for-label := Text { x: 36px; y: 226px; width: parent.width - 206px; height: 36px;
             text: @tr("Use left/right button for");
             font-size: 12px; color: Theme.settings-page-heading;
             wrap: word-wrap; vertical-alignment: center;
         }
-        ComboBox { x: parent.width - 158px; y: 232px; width: 122px; height: 24px;
+        use-left-right-button-for-control := ComboBox { x: parent.width - 158px; y: 232px; width: 122px; height: 24px;
             accessible-label: @tr("Use left/right button for");
             model: [@tr("Playback speed"), @tr("Playlist navigation"), @tr("Seek 10 seconds")];
             current-index <=> root.control-arrow-action;
             selected => { root.settings-changed(); }
         }
-        PreferenceSwitch { x: 36px; y: 266px; width: 128px;
+        SettingsSearchAnchor { target: "Use left/right button for";
+            x: min(use-left-right-button-for-label.x, use-left-right-button-for-control.x); y: min(use-left-right-button-for-label.y, use-left-right-button-for-control.y);
+            width: max(use-left-right-button-for-label.x + use-left-right-button-for-label.width, use-left-right-button-for-control.x + use-left-right-button-for-control.width) - self.x;
+            height: max(use-left-right-button-for-label.y + use-left-right-button-for-label.height, use-left-right-button-for-control.y + use-left-right-button-for-control.height) - self.y; }
+        controller-auto-hide-label := PreferenceSwitch { x: 36px; y: 266px; width: 128px;
             label: @tr("Auto hide after:");
             checked <=> root.control-auto-hide-enabled;
             toggled => { root.settings-changed(); }
         }
-        Rectangle { x: 170px; y: 268px; width: 70px; height: 24px;
+        controller-auto-hide-control := Rectangle { x: 170px; y: 268px; width: 70px; height: 24px;
             border-width: 1px; border-color: Theme.settings-field-border; border-radius: Theme.settings-text-field-corner; background: Theme.settings-field-surface;
             TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
                 text <=> root.control-auto-hide-timeout-text; enabled: root.control-auto-hide-enabled;
@@ -343,25 +363,33 @@ export component InterfacePreferencesPage inherits ScrollView {
                 accepted => { root.settings-changed(); }
             }
         }
+        SettingsSearchAnchor { target: "Controller auto hide";
+            x: min(controller-auto-hide-label.x, controller-auto-hide-control.x); y: min(controller-auto-hide-label.y, controller-auto-hide-control.y);
+            width: max(controller-auto-hide-label.x + controller-auto-hide-label.width, controller-auto-hide-control.x + controller-auto-hide-control.width) - self.x;
+            height: max(controller-auto-hide-label.y + controller-auto-hide-label.height, controller-auto-hide-control.y + controller-auto-hide-control.height) - self.y; }
         Text { x: 244px; y: 268px; width: 20px; height: 24px; text: "s";
             font-size: 11px; color: Theme.settings-interface-unit-text(root.control-auto-hide-enabled);
             vertical-alignment: center; }
         PreferenceSwitch { x: 36px; y: 300px; width: parent.width - 48px;
-            label: @tr("Prevent scroll wheel from changing playback position");
+            label: @tr("Prevent scroll wheel from changing playback position"); search-key: "Prevent scroll wheel from changing playback position";
             checked <=> root.control-disable-play-slider-scrolling;
             toggled => { root.settings-changed(); }
         }
         PreferenceSwitch { x: 36px; y: 336px; width: parent.width - 48px;
-            label: @tr("Prevent scroll wheel from changing volume");
+            label: @tr("Prevent scroll wheel from changing volume"); search-key: "Prevent scroll wheel from changing volume";
             checked <=> root.control-disable-volume-slider-scrolling;
             toggled => { root.settings-changed(); }
         }
-        Text { x: 36px; y: 368px; text: @tr("Toolbar buttons");
+        toolbar-buttons-label := Text { x: 36px; y: 368px; text: @tr("Toolbar buttons");
             font-size: 12px; font-weight: 600; color: Theme.settings-page-heading; }
-        PreferenceActionButton { x: parent.width - 112px; y: 364px;
+        toolbar-buttons-control := PreferenceActionButton { x: parent.width - 112px; y: 364px;
             label: @tr("Restore Default");
             activated => { root.toolbar-reset(); }
         }
+        SettingsSearchAnchor { target: "Toolbar buttons";
+            x: min(toolbar-buttons-label.x, toolbar-buttons-control.x); y: min(toolbar-buttons-label.y, toolbar-buttons-control.y);
+            width: max(toolbar-buttons-label.x + toolbar-buttons-label.width, toolbar-buttons-control.x + toolbar-buttons-control.width) - self.x;
+            height: max(toolbar-buttons-label.y + toolbar-buttons-label.height, toolbar-buttons-control.y + toolbar-buttons-control.height) - self.y; }
         for action-kind[index] in root.toolbar-order : ToolbarPreferenceRow {
             x: 36px; y: 388px + index * 28px; width: parent.width - 72px;
             label: action-kind == 0 ? @tr("Quick Settings") :
@@ -419,7 +447,7 @@ export component InterfacePreferencesPage inherits ScrollView {
     Rectangle { x: 20px; y: root.interface-osd-y; width: parent.width - 40px;
         height: 92px + root.osd-suppression-detail-height;
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-        PreferenceSwitch { x: 36px; y: 4px; width: parent.width - 48px; label: @tr("Enable OSD");
+        PreferenceSwitch { x: 36px; y: 4px; width: parent.width - 48px; label: @tr("Enable OSD"); search-key: "Enable OSD";
             checked <=> root.osd-enabled;
             toggled => { root.settings-changed(); }
         }
@@ -429,19 +457,19 @@ export component InterfacePreferencesPage inherits ScrollView {
         }
         if root.osd-suppression-expanded : VerticalLayout {
             x: 52px; y: 64px; width: parent.width - 68px; height: 108px; spacing: 0px;
-            PreferenceSwitch { height: 27px; label: @tr("File start");
+            PreferenceSwitch { height: 27px; label: @tr("File start"); search-key: "Suppress file-start messages";
                 checked <=> root.disable-osd-file-start;
                 toggled => { root.settings-changed(); }
             }
-            PreferenceSwitch { height: 27px; label: @tr("Pause / Resume");
+            PreferenceSwitch { height: 27px; label: @tr("Pause / Resume"); search-key: "Suppress pause and resume messages";
                 checked <=> root.disable-osd-pause-resume;
                 toggled => { root.settings-changed(); }
             }
-            PreferenceSwitch { height: 27px; label: @tr("Seek");
+            PreferenceSwitch { height: 27px; label: @tr("Seek"); search-key: "Suppress seek messages";
                 checked <=> root.disable-osd-seek;
                 toggled => { root.settings-changed(); }
             }
-            PreferenceSwitch { height: 27px; label: @tr("Speed");
+            PreferenceSwitch { height: 27px; label: @tr("Speed"); search-key: "Suppress speed messages";
                 checked <=> root.disable-osd-speed;
                 toggled => { root.settings-changed(); }
             }
@@ -453,32 +481,40 @@ export component InterfacePreferencesPage inherits ScrollView {
         border-width: 1px; border-color: Theme.settings-option-border; border-radius: Theme.settings-card-corner; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
         Text { x: 36px; y: 4px; text: @tr("On-Screen Display");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
-        Text { x: 36px; y: 39px; width: 132px; height: 24px; text: @tr("Auto hide after:");
+        osd-auto-hide-label := Text { x: 36px; y: 39px; width: 132px; height: 24px; text: @tr("Auto hide after:");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
-        Rectangle { x: 170px; y: 39px; width: 70px; height: 24px;
+        osd-auto-hide-control := Rectangle { x: 170px; y: 39px; width: 70px; height: 24px;
             border-width: 1px; border-color: Theme.settings-field-border; border-radius: Theme.settings-text-field-corner; background: Theme.settings-field-surface;
             TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
                 text <=> root.osd-timeout-text; font-size: 11px; color: Theme.settings-page-heading;
                 accepted => { root.settings-changed(); }
             }
         }
+        SettingsSearchAnchor { target: "OSD auto hide";
+            x: min(osd-auto-hide-label.x, osd-auto-hide-control.x); y: min(osd-auto-hide-label.y, osd-auto-hide-control.y);
+            width: max(osd-auto-hide-label.x + osd-auto-hide-label.width, osd-auto-hide-control.x + osd-auto-hide-control.width) - self.x;
+            height: max(osd-auto-hide-label.y + osd-auto-hide-label.height, osd-auto-hide-control.y + osd-auto-hide-control.height) - self.y; }
         Text { x: 244px; y: 39px; width: 20px; height: 24px; text: "s";
             font-size: 11px; color: Theme.settings-interface-unit-text(true); vertical-alignment: center; }
-        Text { x: 36px; y: 68px; width: 132px; height: 24px; text: @tr("Text size:");
+        text-size-label := Text { x: 36px; y: 68px; width: 132px; height: 24px; text: @tr("Text size:");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
-        Rectangle { x: 170px; y: 68px; width: 70px; height: 24px;
+        text-size-control := Rectangle { x: 170px; y: 68px; width: 70px; height: 24px;
             border-width: 1px; border-color: Theme.settings-field-border; border-radius: Theme.settings-text-field-corner; background: Theme.settings-field-surface;
             TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
                 text <=> root.osd-text-size-text; font-size: 11px; color: Theme.settings-page-heading;
                 accepted => { root.settings-changed(); }
             }
         }
+        SettingsSearchAnchor { target: "Text size";
+            x: min(text-size-label.x, text-size-control.x); y: min(text-size-label.y, text-size-control.y);
+            width: max(text-size-label.x + text-size-label.width, text-size-control.x + text-size-control.width) - self.x;
+            height: max(text-size-label.y + text-size-label.height, text-size-control.y + text-size-control.height) - self.y; }
         Text { x: 244px; y: 68px; width: 24px; height: 24px; text: "pt";
             font-size: 11px; color: Theme.settings-interface-unit-text(true); vertical-alignment: center; }
         PreferenceSwitch { x: parent.stacked-status ? 36px : 270px;
             y: parent.stacked-status ? 100px : 67px;
             width: parent.width - self.x - 12px;
-            label: @tr("Time and battery in full screen");
+            label: @tr("Time and battery in full screen"); search-key: "Time and battery in full screen";
             checked <=> root.display-time-and-battery-in-fullscreen;
             toggled => { root.settings-changed(); }
         }
@@ -490,21 +526,21 @@ export component InterfacePreferencesPage inherits ScrollView {
         height: root.interface-pip-card-height;
         border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
         VerticalLayout { x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px; spacing: 0px;
-            PreferenceChoiceRow { width: parent.width; label: @tr("Window after entering");
+            PreferenceChoiceRow { width: parent.width; label: @tr("Window after entering"); search-key: "Window after entering";
                 options: [@tr("Do nothing"), @tr("Hide"), @tr("Minimize")];
                 selected-index <=> root.pip-window-behavior-index;
                 selected => { root.settings-changed(); }
             }
-            PreferenceSwitch { width: parent.width; label: @tr("Automatically pause playback");
+            PreferenceSwitch { width: parent.width; label: @tr("Automatically pause playback"); search-key: "Automatically pause playback";
                 checked <=> root.pip-pause-when-entering;
                 toggled => { root.settings-changed(); }
             }
             PreferenceSwitch { width: parent.width;
-                label: @tr("Toggle Picture-in-Picture by minimizing/un-minimizing the window");
+                label: @tr("Toggle Picture-in-Picture by minimizing/un-minimizing the window"); search-key: "Toggle by minimizing the window";
                 checked <=> root.pip-toggle-by-minimizing;
                 toggled => { root.settings-changed(); }
             }
-            PreferenceSwitch { width: parent.width; label: @tr("Only for video files");
+            PreferenceSwitch { width: parent.width; label: @tr("Only for video files"); search-key: "Only for video files";
                 enabled: root.pip-toggle-by-minimizing;
                 checked <=> root.pip-minimize-toggle-video-only;
                 toggled => { root.settings-changed(); }
@@ -518,34 +554,42 @@ export component InterfacePreferencesPage inherits ScrollView {
         Text { x: 0; y: 8px; text: @tr("Thumbnail Preview");
             font-weight: 600; font-size: 13px; color: Theme.settings-page-heading; }
         PreferenceSwitch { x: 16px; y: 36px; width: parent.width - 32px;
-            label: @tr("Enable thumbnail preview");
+            label: @tr("Enable thumbnail preview"); search-key: "Enable thumbnail preview";
             checked <=> root.thumbnail-preview-enabled;
             toggled => { root.settings-changed(); }
         }
-        Text { x: 16px; y: 76px; width: 210px; height: 24px;
+        maximum-cache-size-label := Text { x: 16px; y: 76px; width: 210px; height: 24px;
             text: @tr("Maximum cache size"); font-size: 12px; color: Theme.settings-control-label;
             vertical-alignment: center; }
-        PreferenceNumericInput { x: parent.width - 91px; y: 76px; width: 57px; height: 24px;
+        maximum-cache-size-control := PreferenceNumericInput { x: parent.width - 91px; y: 76px; width: 57px; height: 24px;
             text <=> root.thumbnail-cache-size-text;
             enabled: root.thumbnail-preview-enabled;
             accepted => { root.settings-changed(); }
         }
+        SettingsSearchAnchor { target: "Maximum cache size";
+            x: min(maximum-cache-size-label.x, maximum-cache-size-control.x); y: min(maximum-cache-size-label.y, maximum-cache-size-control.y);
+            width: max(maximum-cache-size-label.x + maximum-cache-size-label.width, maximum-cache-size-control.x + maximum-cache-size-control.width) - self.x;
+            height: max(maximum-cache-size-label.y + maximum-cache-size-label.height, maximum-cache-size-control.y + maximum-cache-size-control.height) - self.y; }
         Text { x: parent.width - 29px; y: 76px; width: 24px; height: 24px;
             text: "MB"; font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
         PreferenceSwitch { x: 16px; y: 112px; width: parent.width - 32px;
-            label: @tr("Generate previews for files on remote volumes");
+            label: @tr("Generate previews for files on remote volumes"); search-key: "Generate previews for files on remote volumes";
             checked <=> root.thumbnail-remote-enabled;
             enabled: root.thumbnail-preview-enabled;
             toggled => { root.settings-changed(); }
         }
-        Text { x: 16px; y: 150px; width: 210px; height: 24px;
+        thumbnail-width-label := Text { x: 16px; y: 150px; width: 210px; height: 24px;
             text: @tr("Thumbnail width"); font-size: 12px; color: Theme.settings-control-label;
             vertical-alignment: center; }
-        PreferenceNumericInput { x: parent.width - 91px; y: 150px; width: 57px; height: 24px;
+        thumbnail-width-control := PreferenceNumericInput { x: parent.width - 91px; y: 150px; width: 57px; height: 24px;
             text <=> root.thumbnail-width-text;
             enabled: root.thumbnail-preview-enabled;
             accepted => { root.settings-changed(); }
         }
+        SettingsSearchAnchor { target: "Thumbnail width";
+            x: min(thumbnail-width-label.x, thumbnail-width-control.x); y: min(thumbnail-width-label.y, thumbnail-width-control.y);
+            width: max(thumbnail-width-label.x + thumbnail-width-label.width, thumbnail-width-control.x + thumbnail-width-control.width) - self.x;
+            height: max(thumbnail-width-label.y + thumbnail-width-label.height, thumbnail-width-control.y + thumbnail-width-control.height) - self.y; }
         Text { x: parent.width - 29px; y: 150px; width: 24px; height: 24px;
             text: "pt"; font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center; }
         Text { x: 16px; y: 182px; width: parent.width - 32px;
@@ -561,7 +605,7 @@ export component InterfacePreferencesPage inherits ScrollView {
         PreferenceHelpButton { x: parent.width - 40px; y: 4px;
             topic: animations; subject: @tr("Disable animations"); }
         PreferenceSwitch { x: 16px; y: 29px; width: parent.width - 32px;
-            label: @tr("Disable animations"); checked <=> root.disable-animations;
+            label: @tr("Disable animations"); search-key: "Disable animations"; checked <=> root.disable-animations;
             toggled => { root.settings-changed(); }
         }
         Text { x: 16px; y: 58px; text: @tr("Turn off interface motion.");

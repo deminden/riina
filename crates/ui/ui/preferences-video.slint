@@ -1,7 +1,8 @@
+import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { PreferenceSwitch, PreferenceNumericInput, PreferenceToggle, PreferenceOptionCard, PreferenceDisclosure } from "preferences-controls.slint";
-import { ComboBox, ScrollView } from "std-widgets.slint";
+import { ComboBox } from "std-widgets.slint";
 
 export global VideoSettingsState {
     in-out property <length> video-scroll-position: 0px;
@@ -21,7 +22,8 @@ export global VideoSettingsState {
     in-out property <string> tone-mapping-param-text: "1";
 }
 
-export component VideoPreferencesPage inherits ScrollView {
+export component VideoPreferencesPage inherits SettingsSearchScrollView {
+    search-page: 2;
     in property <bool> platform-macos;
     in property <bool> live-text-available;
     in property <bool> force-dedicated-gpu-available;
@@ -49,16 +51,20 @@ export component VideoPreferencesPage inherits ScrollView {
         Rectangle {
             x: 20px; y: 76px; width: parent.width - 40px; height: 282px + root.decoding-extra-height;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-            Text { x: 16px; y: 10px; text: @tr("Number of threads");
+            number-of-threads-label := Text { x: 16px; y: 10px; text: @tr("Number of threads");
                 font-size: 11px; color: Theme.settings-control-label; }
-            PreferenceNumericInput { x: parent.width - 62px; y: 7px; width: 42px; height: 24px;
+            number-of-threads-control := PreferenceNumericInput { x: parent.width - 62px; y: 7px; width: 42px; height: 24px;
                 label: @tr("Video decoding threads");
                 text <=> VideoSettingsState.video-threads-text;
                 accepted => { root.settings-changed(); }
             }
+            SettingsSearchAnchor { target: "Number of threads";
+                x: min(number-of-threads-label.x, number-of-threads-control.x); y: min(number-of-threads-label.y, number-of-threads-control.y);
+                width: max(number-of-threads-label.x + number-of-threads-label.width, number-of-threads-control.x + number-of-threads-control.width) - self.x;
+                height: max(number-of-threads-label.y + number-of-threads-label.height, number-of-threads-control.y + number-of-threads-control.height) - self.y; }
             Text { x: 16px; y: 30px; text: @tr("Default: 0 (Auto)");
                 font-size: 9px; color: Theme.settings-section-heading; }
-            Text { x: 16px; y: 56px; text: @tr("Hardware decoder");
+            hardware-decoder-label := Text { x: 16px; y: 56px; text: @tr("Hardware decoder");
                 font-size: 11px; color: Theme.settings-control-label; }
             PreferenceOptionCard { x: 36px; y: 78px; width: parent.width - 56px;
                 title: @tr("Disabled"); description: @tr("Disable hardware decoding.");
@@ -71,15 +77,19 @@ export component VideoPreferencesPage inherits ScrollView {
                 selected: VideoSettingsState.hardware-decoder-index == 1;
                 activated => { VideoSettingsState.hardware-decoder-index = 1; root.settings-changed(); }
             }
-            PreferenceOptionCard { x: 36px; y: 194px; width: parent.width - 56px;
+            hardware-decoder-control := PreferenceOptionCard { x: 36px; y: 194px; width: parent.width - 56px;
                 title: @tr("Auto (Copy)");
                 description: @tr("Enable hardware decoding. It will consume double the memory but work with video filters.");
                 selected: VideoSettingsState.hardware-decoder-index == 2;
                 activated => { VideoSettingsState.hardware-decoder-index = 2; root.settings-changed(); }
             }
+            SettingsSearchAnchor { target: "Hardware decoder";
+                x: min(hardware-decoder-label.x, hardware-decoder-control.x); y: min(hardware-decoder-label.y, hardware-decoder-control.y);
+                width: max(hardware-decoder-label.x + hardware-decoder-label.width, hardware-decoder-control.x + hardware-decoder-control.width) - self.x;
+                height: max(hardware-decoder-label.y + hardware-decoder-label.height, hardware-decoder-control.y + hardware-decoder-control.height) - self.y; }
             if root.force-dedicated-gpu-available : PreferenceSwitch {
                 x: 16px; y: root.dedicated-gpu-y - parent.y; width: parent.width - 32px; height: 24px;
-                label: @tr("Force dedicated GPU"); checked <=> VideoSettingsState.force-dedicated-gpu;
+                label: @tr("Force dedicated GPU"); search-key: "Force dedicated GPU"; checked <=> VideoSettingsState.force-dedicated-gpu;
                 toggled => { root.settings-changed(); }
             }
             if root.force-dedicated-gpu-available : Text {
@@ -95,7 +105,7 @@ export component VideoPreferencesPage inherits ScrollView {
             Rectangle { x: 0px; y: 24px; width: parent.width; height: 64px;
                 border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
                 PreferenceSwitch { x: 16px; y: 7px; width: parent.width - 32px; height: 24px;
-                    label: @tr("Live Text"); checked <=> VideoSettingsState.live-text-enabled;
+                    label: @tr("Live Text"); search-key: "Live Text"; checked <=> VideoSettingsState.live-text-enabled;
                     toggled => { root.settings-changed(); }
                 }
                 Text { x: 16px; y: 32px; width: parent.width - 32px; height: 26px;
@@ -110,7 +120,7 @@ export component VideoPreferencesPage inherits ScrollView {
             width: parent.width - 40px; height: 84px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             PreferenceSwitch { x: 16px; y: 8px; width: parent.width - 32px; height: 24px;
-                label: @tr("Load ICC profile"); checked <=> VideoSettingsState.load-icc-profile;
+                label: @tr("Load ICC profile"); search-key: "Load ICC profile"; checked <=> VideoSettingsState.load-icc-profile;
                 toggled => { root.settings-changed(); }
             }
             Text { x: 36px; y: 38px; width: parent.width - 52px; height: 38px;
@@ -124,7 +134,7 @@ export component VideoPreferencesPage inherits ScrollView {
             width: parent.width - 40px; height: 84px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             PreferenceSwitch { x: 16px; y: 8px; width: parent.width - 32px; height: 24px;
-                label: @tr("Enable HDR mode"); checked <=> VideoSettingsState.default-hdr-mode-enabled;
+                label: @tr("Enable HDR mode"); search-key: "Enable HDR mode"; checked <=> VideoSettingsState.default-hdr-mode-enabled;
                 toggled => { root.settings-changed(); }
             }
             Text { x: 36px; y: 38px; width: parent.width - 52px; height: 38px;
@@ -139,7 +149,7 @@ export component VideoPreferencesPage inherits ScrollView {
             height: VideoSettingsState.tone-mapping-expanded ? 376px : 84px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             PreferenceToggle { x: 12px; y: 8px; width: parent.width - 52px;
-                label: @tr("Tone Mapping"); checked <=> VideoSettingsState.tone-mapping-enabled;
+                label: @tr("Tone Mapping"); search-key: "Tone Mapping"; checked <=> VideoSettingsState.tone-mapping-enabled;
                 toggled => { root.settings-changed(); }
             }
             PreferenceHelpButton { x: parent.width - 36px; y: 8px;
@@ -155,7 +165,7 @@ export component VideoPreferencesPage inherits ScrollView {
             if VideoSettingsState.tone-mapping-expanded : Rectangle {
                 x: 0; y: 90px; width: parent.width; height: 278px; background: transparent;
                 PreferenceToggle { x: 24px; y: 0; width: parent.width - 78px;
-                    label: @tr("Override target peak");
+                    label: @tr("Override target peak"); search-key: "Override target peak";
                     checked <=> VideoSettingsState.tone-mapping-target-peak-enabled;
                     enabled: VideoSettingsState.tone-mapping-enabled;
                     toggled => { root.settings-changed(); }
@@ -170,19 +180,23 @@ export component VideoPreferencesPage inherits ScrollView {
                 }
                 Text { x: 100px; y: 35px; height: 24px; text: @tr("nits (10–10,000)");
                     font-size: 9px; color: Theme.settings-section-heading; vertical-alignment: center; }
-                Text { x: 24px; y: 68px; text: @tr("Algorithm");
+                tone-mapping-algorithm-label := Text { x: 24px; y: 68px; text: @tr("Algorithm");
                     font-size: 10px; color: Theme.settings-control-label; }
-                ComboBox { x: 24px; y: 84px; width: parent.width - 78px; height: 25px;
+                tone-mapping-algorithm-control := ComboBox { x: 24px; y: 84px; width: parent.width - 78px; height: 25px;
                     accessible-label: @tr("Tone mapping algorithm");
                     model: VideoSettingsState.tone-mapping-algorithm-options;
                     current-index <=> VideoSettingsState.tone-mapping-algorithm-index;
                     enabled: VideoSettingsState.tone-mapping-enabled;
                     selected => { root.settings-changed(); }
                 }
+                SettingsSearchAnchor { target: "Tone mapping algorithm";
+                    x: min(tone-mapping-algorithm-label.x, tone-mapping-algorithm-control.x); y: min(tone-mapping-algorithm-label.y, tone-mapping-algorithm-control.y);
+                    width: max(tone-mapping-algorithm-label.x + tone-mapping-algorithm-label.width, tone-mapping-algorithm-control.x + tone-mapping-algorithm-control.width) - self.x;
+                    height: max(tone-mapping-algorithm-label.y + tone-mapping-algorithm-label.height, tone-mapping-algorithm-control.y + tone-mapping-algorithm-control.height) - self.y; }
                 PreferenceHelpButton { x: parent.width - 48px; y: 84px;
                     topic: tone-mapping-algorithm; subject: @tr("Tone mapping algorithm"); }
                 PreferenceToggle { x: 24px; y: 119px; width: parent.width - 78px;
-                    label: @tr("Override tone-mapping parameter");
+                    label: @tr("Override tone-mapping parameter"); search-key: "Override tone-mapping parameter";
                     checked <=> VideoSettingsState.tone-mapping-param-enabled;
                     enabled: VideoSettingsState.tone-mapping-enabled;
                     toggled => { root.settings-changed(); }

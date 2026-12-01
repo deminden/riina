@@ -1,7 +1,6 @@
 import { Theme } from "theme.slint";
 import { PreferenceSwitch, PreferenceChoiceRow, PreferenceSensitivityRow } from "preferences-controls.slint";
-import { ScrollView } from "std-widgets.slint";
-import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 
 export global ControlSettingsState {
     in-out property <int> control-pinch-index: 0;
@@ -21,7 +20,8 @@ export global ControlSettingsState {
     in-out property <int> control-speed-sensitivity: 3;
 }
 
-export component ControlPreferencesPage inherits ScrollView {
+export component ControlPreferencesPage inherits SettingsSearchScrollView {
+    search-page: 6;
     in property <length> control-content-height;
     in-out property <length> control-scroll-position;
     in property <length> control-mouse-y;
@@ -36,7 +36,7 @@ export component ControlPreferencesPage inherits ScrollView {
     Rectangle { width: parent.width; height: root.control-content-height;
         background: Theme.settings-content-surface(root.mica-backdrop-enabled);
         heading := Text { x: 28px; y: 16px; text: @tr("Control"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
-        SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; label: heading.text; }
+        SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; target: heading.text; }
         Text { x: 28px; y: 52px; text: @tr("Trackpad"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: 78px; width: parent.width - 40px; height: 82px;
             border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);

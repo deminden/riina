@@ -1,15 +1,40 @@
 import { Theme } from "theme.slint";
+import { ScrollView } from "std-widgets.slint";
+import { ScrollReveal } from "scroll-reveal.slint";
+
+struct SearchBounds {
+    page: int,
+    revision: int,
+    top: length,
+    height: length,
+}
 
 export global SettingsSearchHighlight {
     in-out property <int> page: -1;
-    in-out property <string> label;
+    in-out property <string> target;
     in-out property <int> revision;
     in-out property <bool> reduce-motion;
-    callback reveal-row(int, length, length);
+    in-out property <SearchBounds> bounds;
+}
+
+export component SettingsSearchScrollView inherits ScrollView {
+    in property <int> search-page: -1;
+    private property <SearchBounds> search-bounds: SettingsSearchHighlight.bounds;
+
+    changed search-bounds => {
+        let bounds = root.search-bounds;
+        if bounds.page == root.search-page && bounds.page == SettingsSearchHighlight.page
+            && bounds.revision == SettingsSearchHighlight.revision && SettingsSearchHighlight.target != "" {
+            let start = bounds.top - root.absolute-position.y - 20px;
+            root.content-y = ScrollReveal.offset(root.content-y, start, bounds.height + 40px,
+                root.visible-height, root.content-height);
+        }
+    }
 }
 
 component SettingsSearchOutline inherits Rectangle {
     in property <int> revision;
+    in property <int> page;
     private property <bool> emphasized: false;
     accessible-role: none;
 
@@ -27,7 +52,8 @@ component SettingsSearchOutline inherits Rectangle {
         running: false;
         triggered => {
             self.stop();
-            SettingsSearchHighlight.reveal-row(SettingsSearchHighlight.page, root.absolute-position.y, root.height);
+            SettingsSearchHighlight.bounds = { page: root.page, revision: root.revision,
+                top: root.absolute-position.y, height: root.height };
         }
     }
 
@@ -53,12 +79,13 @@ component SettingsSearchOutline inherits Rectangle {
 // Anchors use the control's live layout so disclosures and wrapping do not
 // require a second set of scroll coordinates for search.
 export component SettingsSearchAnchor inherits Rectangle {
-    in property <string> label;
+    in property <string> target;
     accessible-role: none;
 
-    if root.label != "" && root.label == SettingsSearchHighlight.label : SettingsSearchOutline {
+    if root.target != "" && root.target == SettingsSearchHighlight.target : SettingsSearchOutline {
         width: parent.width;
         height: parent.height;
+        page: SettingsSearchHighlight.page;
         revision: SettingsSearchHighlight.revision;
     }
 }

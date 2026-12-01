@@ -31,6 +31,7 @@ PLAYER_FEEDBACK_SOURCE = (ROOT / "crates/ui/ui/player-feedback-layer.slint").rea
 QUICK_TABS_SOURCE = (ROOT / "crates/ui/ui/quick-settings-tabs.slint").read_text(encoding="utf-8")
 QUICK_AUDIO_SOURCE = (ROOT / "crates/ui/ui/quick-settings-audio.slint").read_text(encoding="utf-8")
 SEARCH_SOURCE = (ROOT / "crates/app/src/settings_search.rs").read_text(encoding="utf-8")
+SEARCH_VIEW_SOURCE = (ROOT / "crates/ui/ui/settings-search-highlight.slint").read_text(encoding="utf-8")
 EXPECTED = [
     "General", "Interface", "Video", "Audio", "Subtitles", "Network", "Control",
     "Key Bindings", "Advanced", "Plugins", "Utilities",
@@ -43,6 +44,7 @@ EXPECTED_GENERAL_SECTIONS = ["Behavior", "History", "Playlist", "Screenshots"]
 
 
 def main():
+    assert "SettingsSearchScrollView inherits ScrollView" in SEARCH_VIEW_SOURCE
     assert re.search(r"in-out property <int> selected-pane: 0;", SOURCE), (
         "Settings must open on its first page"
     )
@@ -60,7 +62,7 @@ def main():
 
     assert "if root.selected-pane == 0 : GeneralPreferencesPage" in SOURCE
     assert (
-        "GeneralPreferencesPage inherits ScrollView" in GENERAL_SOURCE
+        "GeneralPreferencesPage inherits SettingsSearchScrollView" in GENERAL_SOURCE
         and "content-y <=> root.general-scroll-position" in GENERAL_SOURCE
         and "general-scroll-position <=> root.general-scroll-position;" in SOURCE
     ), "General settings must remain one continuous scroll page"
@@ -93,7 +95,7 @@ def main():
 
     assert "if root.selected-pane == 4 : SubtitlesPreferencesPage" in SOURCE
     assert (
-        "SubtitlesPreferencesPage inherits ScrollView" in SUBTITLES_SOURCE
+        "SubtitlesPreferencesPage inherits SettingsSearchScrollView" in SUBTITLES_SOURCE
         and "content-y <=> root.subtitle-scroll-position" in SUBTITLES_SOURCE
         and "subtitle-scroll-position <=> root.subtitle-scroll-position;" in SOURCE
     ), "Subtitles must remain a continuous scroll page"
@@ -124,7 +126,7 @@ def main():
 
     assert "if root.selected-pane == 5 : NetworkPreferencesPage" in SOURCE
     assert (
-        "NetworkPreferencesPage inherits ScrollView" in NETWORK_SOURCE
+        "NetworkPreferencesPage inherits SettingsSearchScrollView" in NETWORK_SOURCE
         and "network-scroll-position <=> root.network-scroll-position;" in SOURCE
     ), "Network must remain one scrollable page"
     network_body = NETWORK_SOURCE
@@ -218,7 +220,7 @@ def main():
     )
     assert "if root.selected-pane == 1 : InterfacePreferencesPage" in SOURCE
     assert (
-        "InterfacePreferencesPage inherits ScrollView" in INTERFACE_SOURCE
+        "InterfacePreferencesPage inherits SettingsSearchScrollView" in INTERFACE_SOURCE
         and "content-y <=> root.interface-scroll-position" in INTERFACE_SOURCE
         and "interface-scroll-position <=> root.interface-scroll-position;" in SOURCE
     ), "Interface settings must remain one continuous scroll page"
@@ -242,7 +244,7 @@ def main():
         "The final Interface subsection must remain selectable at the scroll limit"
     )
     assert "if root.selected-pane == 2 : VideoPreferencesPage" in SOURCE
-    assert "VideoPreferencesPage inherits ScrollView" in VIDEO_SOURCE, (
+    assert "VideoPreferencesPage inherits SettingsSearchScrollView" in VIDEO_SOURCE, (
         "Video preferences must keep a dedicated scrollable pane"
     )
     video = VIDEO_SOURCE

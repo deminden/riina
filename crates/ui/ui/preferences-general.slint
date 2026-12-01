@@ -1,7 +1,7 @@
 import { Theme } from "theme.slint";
 import { FolderChooser, GeneralDisclosureRow, GeneralSettingToggle } from "preferences-controls.slint";
-import { CheckBox, ComboBox, ScrollView } from "std-widgets.slint";
-import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { CheckBox, ComboBox } from "std-widgets.slint";
+import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 
 component GeneralSearchCheckBox inherits Rectangle {
     in property <string> text;
@@ -18,7 +18,7 @@ component GeneralSearchCheckBox inherits Rectangle {
         checked <=> root.checked;
         toggled => { root.toggled(); }
     }
-    SettingsSearchAnchor { label: root.text; width: root.width; height: root.height; }
+    SettingsSearchAnchor { target: root.text; width: root.width; height: root.height; }
 }
 
 export enum UpdatePreference { automatic, interval, prereleases }
@@ -77,7 +77,8 @@ export global GeneralSettingsState {
     in-out property <bool> folder-dialog-open: false;
 }
 
-export component GeneralPreferencesPage inherits ScrollView {
+export component GeneralPreferencesPage inherits SettingsSearchScrollView {
+    search-page: 0;
     in property <bool> platform-macos;
     in property <length> general-content-height;
     in-out property <length> general-scroll-position;
@@ -112,7 +113,7 @@ export component GeneralPreferencesPage inherits ScrollView {
     height: root.general-content-height;
     background: Theme.settings-content-surface(root.mica-backdrop-enabled);
     heading := Text { x: 20px; y: 16px; text: @tr("General"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
-    SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; label: heading.text; }
+    SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; target: heading.text; }
     Text { x: 20px; y: 52px; text: @tr("Behavior"); font-weight: 600; font-size: 13px; color: Theme.settings-general-section-heading; }
     Rectangle {
         x: 12px; y: 81px; width: parent.width - 24px;
@@ -127,7 +128,7 @@ export component GeneralPreferencesPage inherits ScrollView {
             selected => { root.settings-changed(); }
         }
         SettingsSearchAnchor { x: launch-label.x; y: launch-label.y; width: parent.width - self.x - 12px;
-            height: launch-label.height; label: launch-label.text; }
+            height: launch-label.height; target: launch-label.text; }
         Rectangle { x: 12px; y: 40px; width: parent.width - 24px; height: 1px; background: Theme.settings-general-divider; }
         GeneralDisclosureRow { x: 0; y: 41px; width: parent.width; label: @tr("When media is opened");
             expanded: GeneralSettingsState.when-media-opened-expanded;
@@ -292,7 +293,7 @@ export component GeneralPreferencesPage inherits ScrollView {
             selected => { GeneralSettingsState.update-setting-changed(UpdatePreference.interval); }
         }
         SettingsSearchAnchor { x: interval-label.x; y: interval-label.y; width: parent.width - self.x - 12px;
-            height: interval-label.height; label: interval-picker.accessible-label; }
+            height: interval-label.height; target: interval-picker.accessible-label; }
         Rectangle {
             x: 12px; y: 81px; width: parent.width - 24px; height: 1px;
             background: Theme.settings-general-divider;
@@ -369,7 +370,7 @@ export component GeneralPreferencesPage inherits ScrollView {
         enabled: GeneralSettingsState.save-to-file && !GeneralSettingsState.folder-dialog-open;
         activated => { root.choose-folder(); } }
     SettingsSearchAnchor { x: save-location.x; y: save-location.y; width: folder-button.x + folder-button.width - self.x;
-        height: save-location.height; label: save-location.text; }
+        height: save-location.height; target: save-location.text; }
     format-label := Text { x: 137px; y: 56px; text: @tr("Format:"); font-size: 13px; color: Theme.settings-page-heading; }
     format-picker := ComboBox {
         x: 194px; y: 52px; width: 132px; height: 24px;
@@ -379,7 +380,7 @@ export component GeneralPreferencesPage inherits ScrollView {
         selected => { root.settings-changed(); }
     }
     SettingsSearchAnchor { x: format-label.x; y: format-picker.y; width: format-picker.x + format-picker.width - self.x;
-        height: format-picker.height; label: format-picker.accessible-label; }
+        height: format-picker.height; target: format-picker.accessible-label; }
     GeneralSearchCheckBox { x: 120px; y: 80px; height: 24px; text: @tr("Copy to clipboard");
         checked <=> GeneralSettingsState.copy-to-clipboard;
         toggled => { root.settings-changed(); }

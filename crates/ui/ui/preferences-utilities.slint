@@ -1,6 +1,7 @@
+import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
-import { CheckBox, ScrollView } from "std-widgets.slint";
+import { CheckBox } from "std-widgets.slint";
 import { PreferenceActionButton, UtilitiesActionRow } from "preferences-controls.slint";
 
 export enum BrowserExtension { chromium, firefox, safari }
@@ -31,7 +32,8 @@ export global UtilitySettingsState {
     in-out property <bool> utilities-safari-available: false;
 }
 
-export component UtilitiesPreferencesPage inherits ScrollView {
+export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
+    search-page: 10;
     in-out property <length> scroll-position;
     in property <bool> mica-backdrop-enabled;
     callback utilities-open-default-apps();
@@ -43,12 +45,14 @@ export component UtilitiesPreferencesPage inherits ScrollView {
     horizontal-scrollbar-policy: always-off;
     Rectangle { width: parent.width; height: root.content-height;
         background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-        Text { x: 28px; y: 16px; text: @tr("Utilities"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+        utilities-row := Text { x: 28px; y: 16px; text: @tr("Utilities"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+        SettingsSearchAnchor { target: "Utilities"; x: utilities-row.x; y: utilities-row.y;
+            width: utilities-row.width; height: utilities-row.height; }
         Text { x: 20px; y: 52px; text: @tr("Default Application"); font-size: 12px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: 81px; width: parent.width - 40px; height: 42px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             UtilitiesActionRow { width: parent.width; height: parent.height;
-                icon: @image-url("../../../assets/icons/interface.svg"); title: @tr("Set Riina as the Default Application");
+                icon: @image-url("../../../assets/icons/interface.svg"); title: @tr("Set Riina as the Default Application"); search-key: "Set Riina as the Default Application";
                 activated => { root.utilities-open-default-apps(); }
             }
         }
@@ -56,7 +60,7 @@ export component UtilitiesPreferencesPage inherits ScrollView {
         Rectangle { x: 20px; y: UtilitySettingsState.alerts-y + 24px; width: parent.width - 40px; height: 76px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             UtilitiesActionRow { width: parent.width; height: parent.height;
-                icon: @image-url("../../../assets/icons/resume-history.svg"); title: @tr("Restore Suppressed Alerts");
+                icon: @image-url("../../../assets/icons/resume-history.svg"); title: @tr("Restore Suppressed Alerts"); search-key: "Restore Suppressed Alerts";
                 description: @tr("Restore alerts hidden with ‘Do not show this message again’.");
                 activated => { root.utility-requested(UtilityAction.restore-alerts); }
             }
@@ -65,18 +69,18 @@ export component UtilitiesPreferencesPage inherits ScrollView {
         Rectangle { x: 20px; y: UtilitySettingsState.cache-y + 22px; width: parent.width - 40px; height: 202px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             UtilitiesActionRow { y: 0px; width: parent.width; height: 87px;
-                icon: @image-url("../../../assets/icons/resume-history.svg"); title: @tr("Clear Saved Playback Progress");
+                icon: @image-url("../../../assets/icons/resume-history.svg"); title: @tr("Clear Saved Playback Progress"); search-key: "Clear Saved Playback Progress";
                 description: @tr("Delete all files in the \"watch later\" folder. These files contain all saved playback progress and settings applied during playback.");
                 trash: true; activated => { root.utility-requested(UtilityAction.clear-progress); }
             }
             UtilitiesActionRow { y: 87px; width: parent.width; height: 74px;
-                icon: @image-url("../../../assets/icons/playlist.svg"); title: @tr("Clear Playback History");
+                icon: @image-url("../../../assets/icons/playlist.svg"); title: @tr("Clear Playback History"); search-key: "Clear Playback History";
                 description: @tr("Delete all playback histories and entries in \"Open Recent\".");
                 trash: true;
                 activated => { root.utility-requested(UtilityAction.clear-history); }
             }
             UtilitiesActionRow { y: 161px; width: parent.width; height: 41px;
-                icon: @image-url("../../../assets/icons/photo.svg"); title: @tr("Clear Thumbnail Cache");
+                icon: @image-url("../../../assets/icons/photo.svg"); title: @tr("Clear Thumbnail Cache"); search-key: "Clear Thumbnail Cache";
                 metric: UtilitySettingsState.utilities-thumbnail-size; trash: true;
                 activated => { root.utility-requested(UtilityAction.clear-thumbnails); }
             }
@@ -84,6 +88,7 @@ export component UtilitiesPreferencesPage inherits ScrollView {
         Text { x: 20px; y: UtilitySettingsState.extensions-y; text: @tr("Browser Extensions"); font-size: 12px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: UtilitySettingsState.extensions-y + 22px; width: parent.width - 40px; height: 116px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+            SettingsSearchAnchor { target: "Get Browser Extensions for Riina"; width: parent.width; height: parent.height; }
             Image { x: 15px; y: 16px; width: 20px; height: 20px;
                 source: @image-url("../../../assets/icons/network.svg");
                 colorize: Theme.settings-card-title; }

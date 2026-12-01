@@ -36,6 +36,7 @@ export component FolderChooser inherits FocusScope {
 }
 
 export component PreferenceSwitch inherits Rectangle {
+    in property <string> search-key: root.label;
     in property <string> label;
     in-out property <bool> checked: false;
     in property <bool> enabled: true;
@@ -73,7 +74,7 @@ export component PreferenceSwitch inherits Rectangle {
             return reject;
         }
     }
-    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component OverrideLaneButton inherits Rectangle {
@@ -246,6 +247,7 @@ export component PreferenceNumericInput inherits Rectangle {
 }
 
 export component PreferenceChoiceRow inherits Rectangle {
+    in property <string> search-key: root.label;
     in property <string> label;
     in property <[string]> options;
     in-out property <int> selected-index: 0;
@@ -260,7 +262,7 @@ export component PreferenceChoiceRow inherits Rectangle {
         current-index <=> root.selected-index;
         selected => { root.selected(); }
     }
-    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component PreferenceRadioRow inherits Rectangle {
@@ -294,6 +296,7 @@ export component PreferenceRadioRow inherits Rectangle {
 }
 
 export component PreferenceToggle inherits FocusScope {
+    in property <string> search-key: "";
     in property <string> label;
     in-out property <bool> checked: false;
     callback toggled();
@@ -327,9 +330,11 @@ export component PreferenceToggle inherits FocusScope {
             return reject;
         }
     }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component GeneralDisclosureRow inherits FocusScope {
+    in property <string> search-key: root.label;
     in property <string> label;
     in property <bool> expanded: false;
     callback activated();
@@ -353,10 +358,11 @@ export component GeneralDisclosureRow inherits FocusScope {
             return reject;
         }
     }
-    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component GeneralSettingToggle inherits FocusScope {
+    in property <string> search-key: root.label;
     in property <string> label;
     in-out property <bool> checked: false;
     callback toggled();
@@ -389,7 +395,7 @@ export component GeneralSettingToggle inherits FocusScope {
             return reject;
         }
     }
-    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component PreferenceOptionCard inherits FocusScope {
@@ -427,6 +433,7 @@ export component PreferenceOptionCard inherits FocusScope {
 }
 
 export component PreferenceSensitivityRow inherits Rectangle {
+    in property <string> search-key: root.label;
     in property <string> label;
     in-out property <int> value: 3;
     callback changed();
@@ -439,7 +446,7 @@ export component PreferenceSensitivityRow inherits Rectangle {
         hint: root.label;
         changed(value) => { root.value = round(value); root.changed(); }
     }
-    SettingsSearchAnchor { label: root.label; width: root.width; height: root.height; }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 export component PreferenceDisclosure inherits FocusScope {
@@ -479,6 +486,7 @@ export component PreferenceDisclosure inherits FocusScope {
 }
 
 export component PreferenceDetailRow inherits FocusScope {
+    in property <string> search-key: "";
     in property <string> label;
     in property <bool> expanded: false;
     callback toggled();
@@ -509,11 +517,13 @@ export component PreferenceDetailRow inherits FocusScope {
             return reject;
         }
     }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
 // The trailing action keeps a fixed hit target when a descriptive label wraps.
 
 export component UtilitiesActionRow inherits Rectangle {
+    in property <string> search-key: "";
     in property <image> icon;
     in property <string> title;
     in property <string> description: "";
@@ -574,4 +584,5 @@ export component UtilitiesActionRow inherits Rectangle {
             return reject;
         }
     }
+    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }

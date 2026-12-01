@@ -11094,3 +11094,43 @@ macOS interaction and matched IINA search visuals remain unverified.
 
 - Linux application SHA-256 `cea558886d711c694e9d57cc2379ce36c86980d11b26ecc5e895865ba40f463b`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Exact Settings search on every page (2026-12-01)
+
+All eleven Settings pages reveal the measured control or labeled group for
+the selected result. The test visits all 114 index entries in a 600 × 480
+software-rendered window and checks for one outline within the viewport.
+It covers the two Interface auto-hide controls and opens the disclosures
+needed to reach nested settings. Separate provider tests cover both
+credential fields and the provider selector when neither field is visible.
+The focused checks still cover repeat activation, outline fade, keyboard
+result scrolling and Escape.
+
+The Windows source gate, strict workspace Clippy, and 100 pinned libmpv
+playback tests passed. The standalone software-rendered player and Settings
+baselines passed. Apple Silicon cross-target Clippy passed.
+
+The locked Windows workspace build passed. On a private Windows desktop,
+UI Automation entered the queries and pointer activation exposed the
+ReplayGain fallback input, the disclosed Subtitle search paths input, the
+Key Bindings raw-values switch, and the thumbnail-cache action. Revealing
+the cache action left its confirmation closed. The player exited normally.
+
+- Windows application SHA-256 `484283f03b85d4112d00093e3728b1bc4f7be63de0483b8a8f54a252a48807d6`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build passed. An isolated X11 desktop exercised nine
+results across the eight newly covered pages in a 600 × 480 Settings window.
+Captures distinguish the two Interface auto-hide controls and show the
+disclosed subtitle path and Additional mpv options group. Searching for
+the inactive Assrt.net credential returned the provider selector and
+preserved the active OpenSubtitles selection. Revealing Get Plugins and
+Clear Thumbnail Cache left their dialogs closed.
+
+With XWayland disabled, a native Wayland session revealed the tone mapping
+algorithm by keyboard and the OSD timeout and thumbnail-cache action by
+pointer. Both Linux sessions kept the video paused and exited normally.
+Native macOS interaction and matched IINA search visuals remain open.
+
+- Linux application SHA-256 `2c703d3a6b494ebb7b69d405f5faa089b91855c0a496f3626dc01707962a7888`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

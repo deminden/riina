@@ -1,8 +1,9 @@
+import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
-import { ScrollView } from "std-widgets.slint";
 import { PluginPreferencesRow, PluginPageIconButton, PluginPreferencesRowView, PluginPageActionButton } from "preferences-plugins.slint";
 
-export component PluginsPreferencesPage inherits ScrollView {
+export component PluginsPreferencesPage inherits SettingsSearchScrollView {
+    search-page: 9;
     in-out property <length> scroll-position;
     in property <bool> mica-backdrop-enabled;
     callback plugin-request-github-install();
@@ -29,7 +30,9 @@ export component PluginsPreferencesPage inherits ScrollView {
     Rectangle {
         width: parent.width; height: root.content-height;
         background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-        Text { x: 20px; y: 16px; text: @tr("Plugins"); font-size: Theme.settings-page-title-size; font-weight: 600; color: Theme.settings-page-heading; }
+        plugins-row := Text { x: 20px; y: 16px; text: @tr("Plugins"); font-size: Theme.settings-page-title-size; font-weight: 600; color: Theme.settings-page-heading; }
+        SettingsSearchAnchor { target: "Plugins"; x: plugins-row.x; y: plugins-row.y;
+            width: plugins-row.width; height: plugins-row.height; }
         Rectangle {
             x: 12px; y: 52px; width: parent.width - 24px; height: 104px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 13px; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
@@ -43,21 +46,27 @@ export component PluginsPreferencesPage inherits ScrollView {
                 x: 12px; y: 67px; width: 104px; label: @tr("Get Plugins…");
                 activated => { root.plugin-request-github-install(); }
             }
-            PluginPageActionButton {
+            SettingsSearchAnchor { target: "Get Plugins…"; x: get-plugins.x; y: get-plugins.y;
+                width: get-plugins.width; height: get-plugins.height; }
+            install-local-package-row := PluginPageActionButton {
                 x: 124px; y: 67px; width: 160px; label: @tr("Install Local Package…");
                 activated => { root.plugin-request-local-install(); }
             }
+            SettingsSearchAnchor { target: "Install Local Package…"; x: install-local-package-row.x; y: install-local-package-row.y;
+                width: install-local-package-row.width; height: install-local-package-row.height; }
         }
         Text {
             x: 12px; y: 163px; width: parent.width - 56px; height: 28px;
             text: root.plugin-update-status; font-size: 11px; font-weight: 600;
             color: Theme.settings-plugin-status; vertical-alignment: center; overflow: elide;
         }
-        PluginPageIconButton {
+        check-for-plugin-updates-row := PluginPageIconButton {
             x: parent.width - 47px; y: 165px; width: 28px; height: 24px;
             icon-kind: 2; label: @tr("Check for plugin updates");
             activated => { root.plugin-refresh(); }
         }
+        SettingsSearchAnchor { target: "Check for plugin updates"; x: check-for-plugin-updates-row.x; y: check-for-plugin-updates-row.y;
+            width: check-for-plugin-updates-row.width; height: check-for-plugin-updates-row.height; }
         if root.plugin-rows.length > 0 : Rectangle {
             x: 12px; y: 196px; width: parent.width - 24px;
             height: root.plugin-rows.length * 60px;

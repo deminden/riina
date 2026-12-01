@@ -706,7 +706,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Subtitles",
         section: "Online Subtitles",
         title: "Subtitle provider",
-        terms: "Assrt.net OpenSubtitles Shooter.cn source service local file hash",
+        terms: "Assrt.net OpenSubtitles Shooter.cn source service local file hash API key token",
     },
     Entry {
         page_index: 4,

@@ -122,8 +122,108 @@ fn search_reveals_a_live_control_and_restarts_its_outline() -> Result<(), Box<dy
     Ok(())
 }
 
+#[test]
+fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.set_platform_macos(true);
+    window.set_live_text_available(true);
+    window.set_force_dedicated_gpu_available(true);
+    window
+        .global::<GeneralSettingsState>()
+        .set_inactive_pause_available(true);
+    window
+        .global::<GeneralSettingsState>()
+        .set_suspend_pause_available(true);
+    window
+        .global::<riina_ui::KeyBindingSettingsState>()
+        .set_key_binding_rows(ModelRc::new(VecModel::from(
+            vec![riina_ui::KeyBindingRow::default(); 20],
+        )));
+    let subtitles = window.global::<SubtitleSettingsState>();
+    window.show()?;
+    connect(&window);
+
+    for (index, entry) in ENTRIES.iter().enumerate() {
+        // The two credential fields occupy the same space for different providers.
+        subtitles.set_open_subtitles_provider_index(i32::from(entry.title == "Assrt.net token"));
+        let target = i32::try_from(index)?;
+        window.invoke_search_query_changed(entry.title.into());
+        assert!(
+            window
+                .get_search_results()
+                .iter()
+                .any(|row| row.target == target),
+            "{} {}",
+            entry.page,
+            entry.title
+        );
+        window.invoke_search_result_activated(target);
+        update_timers_and_animations();
+        let outlines = || ElementHandle::find_by_element_id(&window, "SettingsSearchOutline::ring");
+        // Traverse the item tree before advancing the deferred reveal timer.
+        let _ = outlines().count();
+        mock_elapsed_time(8);
+        update_timers_and_animations();
+        let mut visible = outlines();
+        let message = || format!("{} / {} / {}", entry.page, entry.section, entry.title);
+        let outline = visible.next().ok_or_else(message)?;
+        assert!(
+            visible.next().is_none(),
+            "Multiple outlines for {}",
+            message()
+        );
+        let y = outline.absolute_position().y;
+        let height = outline.size().height;
+        assert!(
+            y >= -0.5 && y + height <= 480.5 && height > 4.0,
+            "{} at {y} x {height}",
+            message()
+        );
+    }
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn subtitle_search_exposes_only_the_active_provider_credential() {
+    let index = build_index(&SearchLabels::new());
+    for (provider, query, credential) in [
+        (0, "api key", Some("OpenSubtitles API key")),
+        (1, "assrt token", Some("Assrt.net token")),
+        (2, "assrt token", None),
+    ] {
+        let capabilities = SearchCapabilities {
+            subtitle_provider: Some(provider),
+            ..Default::default()
+        };
+        let rows = localized_results_for_query(query, &index, capabilities);
+        assert!(rows.iter().any(|row| row.title == "Subtitle provider"));
+        let actual = rows.iter().find(|row| {
+            matches!(
+                row.title.as_str(),
+                "OpenSubtitles API key" | "Assrt.net token"
+            )
+        });
+        assert_eq!(actual.map(|row| row.title.as_str()), credential);
+    }
+}
+
 fn results_for_query(query: &str) -> Vec<PreferencesSearchResult> {
-    localized_results_for_query(query, &build_index(&SearchLabels::new()), true, true, true)
+    localized_results_for_query(
+        query,
+        &build_index(&SearchLabels::new()),
+        SearchCapabilities {
+            platform_macos: true,
+            live_text_available: true,
+            force_dedicated_gpu_available: true,
+            inactive_pause_available: true,
+            suspend_pause_available: true,
+            ..Default::default()
+        },
+    )
 }
 
 fn item_results(query: &str) -> Vec<PreferencesSearchResult> {
@@ -183,26 +283,48 @@ fn launch_action_is_searchable_in_general_behavior() {
 #[test]
 fn general_search_exposes_portable_playback_policies() {
     let index = build_index(&SearchLabels::new());
-    let rows = localized_results_for_query("legacy full screen", &index, true, false, false);
+    let macos = SearchCapabilities {
+        platform_macos: true,
+        ..Default::default()
+    };
+    let windows = SearchCapabilities {
+        inactive_pause_available: true,
+        suspend_pause_available: true,
+        ..Default::default()
+    };
+    let rows = localized_results_for_query("legacy full screen", &index, macos);
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[1].title, "Use legacy full screen");
     assert_eq!(rows[1].section_name, "Behavior");
-    assert!(
-        localized_results_for_query("legacy full screen", &index, false, false, false).is_empty()
-    );
-    let rows = localized_results_for_query("machine goes to sleep", &index, false, false, false);
+    assert!(localized_results_for_query("legacy full screen", &index, windows).is_empty());
+    let rows = localized_results_for_query("machine goes to sleep", &index, windows);
     assert_eq!(rows[1].title, "Pause when machine goes to sleep");
     assert_eq!(rows[1].section_name, "Behavior");
-    let rows = localized_results_for_query("window becomes inactive", &index, false, false, false);
+    let rows = localized_results_for_query("window becomes inactive", &index, windows);
     assert_eq!(rows[1].title, "Window becomes inactive/active");
     assert_eq!(rows[1].section_name, "Behavior");
+    for query in ["machine goes to sleep", "window becomes inactive"] {
+        assert!(
+            localized_results_for_query(query, &index, SearchCapabilities::default()).is_empty()
+        );
+    }
 }
 
 #[test]
 fn dedicated_gpu_search_follows_the_native_renderer() {
     let index = build_index(&SearchLabels::new());
-    assert!(localized_results_for_query("dedicated GPU", &index, false, false, false).is_empty());
-    let rows = localized_results_for_query("dedicated GPU", &index, false, false, true);
+    assert!(
+        localized_results_for_query("dedicated GPU", &index, SearchCapabilities::default())
+            .is_empty()
+    );
+    let rows = localized_results_for_query(
+        "dedicated GPU",
+        &index,
+        SearchCapabilities {
+            force_dedicated_gpu_available: true,
+            ..Default::default()
+        },
+    );
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[1].title, "Force dedicated GPU");
 }
