@@ -3,6 +3,19 @@ import { PreferenceSwitch, PreferenceChoiceRow, PreferenceSensitivityRow } from 
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 
 export global ControlSettingsState {
+    out property <[string]> pinch-choices: [@tr("Adjust window size"), @tr("Fullscreen"), @tr("None")];
+    out property <[string]> force-touch-choices: [@tr("None"), @tr("Enter/Exit full screen"), @tr("Pause/Resume"), @tr("Hide OSC")];
+    out property <[string]> single-click-choices: [@tr("None"), @tr("Pause/Resume"), @tr("Hide OSC")];
+    out property <[string]> double-and-middle-click-choices: [
+        @tr("None"), @tr("Enter/Exit full screen"), @tr("Pause/Resume"), @tr("Hide OSC"),
+        @tr("Enter/Exit picture-in-picture"), @tr("A-B loop"), @tr("Reset speed")
+    ];
+    out property <[string]> right-click-choices: [
+        @tr("None"), @tr("Pause/Resume"), @tr("Hide OSC"), @tr("Enter/Exit picture-in-picture"),
+        @tr("A-B loop"), @tr("Reset speed")
+    ];
+    out property <[string]> wheel-choices: [@tr("Adjust volume"), @tr("Seek"), @tr("None"), @tr("Adjust playback speed")];
+    out property <[string]> seek-choices: [@tr("Keyframe seek"), @tr("Exact seek"), @tr("Auto")];
     in-out property <int> control-pinch-index: 0;
     in-out property <int> control-force-touch-choice: 0;
     in-out property <int> control-single-click-choice: 2;
@@ -41,11 +54,11 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
         Rectangle { x: 20px; y: 78px; width: parent.width - 40px; height: 82px;
             border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             VerticalLayout { spacing: 0px;
-                PreferenceChoiceRow { label: @tr("Pinch to"); options: [@tr("Adjust window size"), @tr("Fullscreen"), @tr("None")];
+                PreferenceChoiceRow { label: @tr("Pinch to"); options: ControlSettingsState.pinch-choices;
                     selected-index <=> ControlSettingsState.control-pinch-index;
                     selected => { root.settings-changed(); }
                 }
-                PreferenceChoiceRow { label: @tr("Force Touch to"); options: [@tr("None"), @tr("Enter/Exit full screen"), @tr("Pause/Resume"), @tr("Hide OSC")];
+                PreferenceChoiceRow { label: @tr("Force Touch to"); options: ControlSettingsState.force-touch-choices;
                     selected-index <=> ControlSettingsState.control-force-touch-choice;
                     selected => { root.settings-changed(); }
                 }
@@ -56,19 +69,19 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
         Rectangle { x: 20px; y: root.control-mouse-y + 26px; width: parent.width - 40px; height: 204px;
             border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             VerticalLayout { spacing: 0px;
-                PreferenceChoiceRow { label: @tr("Single click to"); options: [@tr("None"), @tr("Pause/Resume"), @tr("Hide OSC")];
+                PreferenceChoiceRow { label: @tr("Single click to"); options: ControlSettingsState.single-click-choices;
                     selected-index <=> ControlSettingsState.control-single-click-choice;
                     selected => { root.settings-changed(); }
                 }
-                PreferenceChoiceRow { label: @tr("Double click to"); options: [@tr("None"), @tr("Enter/Exit full screen"), @tr("Pause/Resume"), @tr("Hide OSC"), @tr("Enter/Exit picture-in-picture"), @tr("A-B loop"), @tr("Reset speed")];
+                PreferenceChoiceRow { label: @tr("Double click to"); options: ControlSettingsState.double-and-middle-click-choices;
                     selected-index <=> ControlSettingsState.control-double-click-choice;
                     selected => { root.settings-changed(); }
                 }
-                PreferenceChoiceRow { label: @tr("Right click to"); options: [@tr("None"), @tr("Pause/Resume"), @tr("Hide OSC"), @tr("Enter/Exit picture-in-picture"), @tr("A-B loop"), @tr("Reset speed")];
+                PreferenceChoiceRow { label: @tr("Right click to"); options: ControlSettingsState.right-click-choices;
                     selected-index <=> ControlSettingsState.control-right-click-choice;
                     selected => { root.settings-changed(); }
                 }
-                PreferenceChoiceRow { label: @tr("Middle click to"); options: [@tr("None"), @tr("Enter/Exit full screen"), @tr("Pause/Resume"), @tr("Hide OSC"), @tr("Enter/Exit picture-in-picture"), @tr("A-B loop"), @tr("Reset speed")];
+                PreferenceChoiceRow { label: @tr("Middle click to"); options: ControlSettingsState.double-and-middle-click-choices;
                     selected-index <=> ControlSettingsState.control-middle-click-choice;
                     selected => { root.settings-changed(); }
                 }
@@ -86,11 +99,11 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
         Rectangle { x: 20px; y: root.control-scroll-y + 26px; width: parent.width - 40px; height: 80px;
             border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             VerticalLayout { spacing: 0px;
-                PreferenceChoiceRow { label: @tr("Scroll vertically to"); options: [@tr("Adjust volume"), @tr("Seek"), @tr("None"), @tr("Adjust playback speed")];
+                PreferenceChoiceRow { label: @tr("Scroll vertically to"); options: ControlSettingsState.wheel-choices;
                     selected-index <=> ControlSettingsState.control-vertical-scroll-index;
                     selected => { root.settings-changed(); }
                 }
-                PreferenceChoiceRow { label: @tr("Scroll horizontally to"); options: [@tr("Adjust volume"), @tr("Seek"), @tr("None"), @tr("Adjust playback speed")];
+                PreferenceChoiceRow { label: @tr("Scroll horizontally to"); options: ControlSettingsState.wheel-choices;
                     selected-index <=> ControlSettingsState.control-horizontal-scroll-index;
                     selected => { root.settings-changed(); }
                 }
@@ -101,7 +114,7 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
         Rectangle { x: 20px; y: root.control-sensitivity-y + 26px; width: parent.width - 40px; height: 152px;
             border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             VerticalLayout { spacing: 0px;
-                PreferenceChoiceRow { label: @tr("Seek type"); options: [@tr("Keyframe seek"), @tr("Exact seek"), @tr("Auto")];
+                PreferenceChoiceRow { label: @tr("Seek type"); options: ControlSettingsState.seek-choices;
                     selected-index <=> ControlSettingsState.control-seek-type-index;
                     selected => { root.settings-changed(); }
                 }

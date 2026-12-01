@@ -25,6 +25,12 @@ export enum UpdatePreference { automatic, interval, prereleases }
 export enum PlaybackPowerPreference { prevent-screen-saver, allow-audio }
 
 export global GeneralSettingsState {
+    out property <[string]> launch-choices: [@tr("Show welcome window"), @tr("Show open file panel"), @tr("Do nothing")];
+    out property <[string]> update-interval-choices: [@tr("Hour"), @tr("Day"), @tr("Week"), @tr("Month")];
+    out property <[string]> repeat-choices: [@tr("Loop playlist"), @tr("Loop file")];
+    out property <[string]> screenshot-format-choices: [
+        "AVIF (.avif)", "JPEG (.jpeg)", "JPEG (.jpg)", "JPEG XL (.jxl)", "PNG (.png)", "WebP (.webp)"
+    ];
     in-out property <bool> when-media-opened-expanded: false;
     in-out property <bool> pause-resume-when-expanded: false;
     in-out property <int> format-index: 4;
@@ -123,7 +129,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         launch-label := Text { x: 38px; y: 0; width: 120px; height: 40px; text: @tr("At launch");
             font-size: 13px; color: Theme.settings-page-heading; vertical-alignment: center; }
         ComboBox { x: 180px; y: 7px; width: parent.width - 192px; height: 26px;
-            model: [@tr("Show welcome window"), @tr("Show open file panel"), @tr("Do nothing")];
+            model: GeneralSettingsState.launch-choices;
             current-index <=> GeneralSettingsState.launch-action-index;
             selected => { root.settings-changed(); }
         }
@@ -286,7 +292,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         }
         interval-picker := ComboBox {
             x: 166px; y: 48px; width: parent.width - 182px; height: 27px;
-            model: [@tr("Hour"), @tr("Day"), @tr("Week"), @tr("Month")];
+            model: GeneralSettingsState.update-interval-choices;
             accessible-label: @tr("Update check interval");
             current-index <=> GeneralSettingsState.update-interval-index;
             enabled: GeneralSettingsState.automatic-update-checks;
@@ -347,7 +353,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             text: @tr("Loop when a file is opened manually");
             checked <=> GeneralSettingsState.auto-repeat; toggled => { root.settings-changed(); } }
         ComboBox { x: 36px; y: 158px; width: parent.width - 52px; height: 26px;
-            model: [@tr("Loop playlist"), @tr("Loop file")];
+            model: GeneralSettingsState.repeat-choices;
             current-index <=> GeneralSettingsState.default-repeat-mode-index;
             enabled: GeneralSettingsState.auto-repeat;
             selected => { root.settings-changed(); }
@@ -374,7 +380,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
     format-label := Text { x: 137px; y: 56px; text: @tr("Format:"); font-size: 13px; color: Theme.settings-page-heading; }
     format-picker := ComboBox {
         x: 194px; y: 52px; width: 132px; height: 24px;
-        model: ["AVIF (.avif)", "JPEG (.jpeg)", "JPEG (.jpg)", "JPEG XL (.jxl)", "PNG (.png)", "WebP (.webp)"];
+        model: GeneralSettingsState.screenshot-format-choices;
         accessible-label: @tr("Format");
         current-index <=> GeneralSettingsState.format-index;
         selected => { root.settings-changed(); }

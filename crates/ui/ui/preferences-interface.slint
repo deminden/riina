@@ -5,6 +5,23 @@ import { Theme } from "theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { CheckBox, ComboBox } from "std-widgets.slint";
 
+export global InterfaceSettingsChoices {
+    out property <[string]> appearance: [@tr("Dark"), @tr("Light"), @tr("Match System Appearance")];
+    out property <[string]> size-axis: [@tr("Width"), @tr("Height")];
+    out property <[string]> geometry-unit: [@tr("point"), @tr("% of screen")];
+    out property <[string]> horizontal-anchor: [@tr("left"), @tr("right")];
+    out property <[string]> vertical-anchor: [@tr("bottom"), @tr("top")];
+    out property <[string]> resize-size: [
+        @tr("Fit Screen"), @tr("0.5x Video Size"), @tr("1x Video Size"), @tr("1.5x Video Size"), @tr("2x Video Size")
+    ];
+    out property <[string]> resize-timing: [
+        @tr("Always when playing a new file"), @tr("When media is opened manually"), @tr("Do not resize")
+    ];
+    out property <[string]> controller-position: [@tr("Floating"), @tr("Top"), @tr("Bottom")];
+    out property <[string]> arrow-action: [@tr("Playback speed"), @tr("Playlist navigation"), @tr("Seek 10 seconds")];
+    out property <[string]> pip-window-action: [@tr("Do nothing"), @tr("Hide"), @tr("Minimize")];
+}
+
 export component InterfacePreferencesPage inherits SettingsSearchScrollView {
     search-page: 1;
     in property <length> interface-content-height;
@@ -131,7 +148,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         appearance-label := Text { x: 36px; y: 8px; text: @tr("Appearance");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
         appearance-control := ComboBox { x: 160px; y: 4px; width: 190px; height: 24px;
-            model: [@tr("Dark"), @tr("Light"), @tr("Match System Appearance")];
+            model: InterfaceSettingsChoices.appearance;
             current-index <=> root.appearance-index;
             selected => { root.settings-changed(); }
         }
@@ -175,7 +192,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         if root.initial-window-size-enabled : Rectangle {
             x: 32px; y: 42px; width: parent.width - 64px; height: 26px; background: transparent;
             ComboBox { x: 0; y: 1px; width: 92px; height: 23px;
-                model: [@tr("Width"), @tr("Height")];
+                model: InterfaceSettingsChoices.size-axis;
                 current-index <=> root.initial-window-size-axis-index;
                 selected => { root.settings-changed(); }
             }
@@ -187,7 +204,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
                 }
             }
             ComboBox { x: 190px; y: 1px; width: 116px; height: 23px;
-                model: [@tr("point"), @tr("% of screen")];
+                model: InterfaceSettingsChoices.geometry-unit;
                 current-index <=> root.initial-window-size-unit-index;
                 selected => { root.settings-changed(); }
             }
@@ -210,14 +227,14 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
                 }
             }
             ComboBox { x: 122px; y: 0; width: 94px; height: 23px;
-                model: [@tr("point"), @tr("% of screen")];
+                model: InterfaceSettingsChoices.geometry-unit;
                 current-index <=> root.initial-window-x-unit-index;
                 selected => { root.settings-changed(); }
             }
             Text { x: 16px; y: 24px; width: 34px; height: 23px; text: @tr("to the");
                 font-size: 11px; color: Theme.settings-control-label; vertical-alignment: center; }
             ComboBox { x: 52px; y: 24px; width: 84px; height: 23px;
-                model: [@tr("left"), @tr("right")];
+                model: InterfaceSettingsChoices.horizontal-anchor;
                 current-index <=> root.initial-window-x-anchor-index;
                 selected => { root.settings-changed(); }
             }
@@ -233,14 +250,14 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
                 }
             }
             ComboBox { x: 122px; y: 48px; width: 94px; height: 23px;
-                model: [@tr("point"), @tr("% of screen")];
+                model: InterfaceSettingsChoices.geometry-unit;
                 current-index <=> root.initial-window-y-unit-index;
                 selected => { root.settings-changed(); }
             }
             Text { x: 16px; y: 72px; width: 34px; height: 23px; text: @tr("to the");
                 font-size: 11px; color: Theme.settings-control-label; vertical-alignment: center; }
             ComboBox { x: 52px; y: 72px; width: 84px; height: 23px;
-                model: [@tr("bottom"), @tr("top")];
+                model: InterfaceSettingsChoices.vertical-anchor;
                 current-index <=> root.initial-window-y-anchor-index;
                 selected => { root.settings-changed(); }
             }
@@ -253,20 +270,20 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         resize-window-to-label := Text { x: 36px; y: 7px; width: 150px; height: 24px; text: @tr("Resize window to:");
             font-size: 12px; color: Theme.settings-page-heading; vertical-alignment: center; }
         ComboBox { x: 232px; y: 4px; width: parent.width - 252px; height: 24px;
-            model: [@tr("Fit Screen"), @tr("0.5x Video Size"), @tr("1x Video Size"), @tr("1.5x Video Size"), @tr("2x Video Size")];
+            model: InterfaceSettingsChoices.resize-size;
             current-index <=> root.window-resize-option-index;
             selected => { root.settings-changed(); }
         }
         PreferenceRadioRow { x: 28px; y: 40px; width: parent.width - 48px;
-            label: @tr("Always when playing a new file"); checked: root.window-resize-timing-index == 0;
+            label: InterfaceSettingsChoices.resize-timing[0]; checked: root.window-resize-timing-index == 0;
             activated => { root.window-resize-timing-index = 0; root.settings-changed(); }
         }
         PreferenceRadioRow { x: 28px; y: 64px; width: parent.width - 48px;
-            label: @tr("When media is opened manually"); checked: root.window-resize-timing-index == 1;
+            label: InterfaceSettingsChoices.resize-timing[1]; checked: root.window-resize-timing-index == 1;
             activated => { root.window-resize-timing-index = 1; root.settings-changed(); }
         }
         resize-window-to-control := PreferenceRadioRow { x: 28px; y: 88px; width: parent.width - 48px;
-            label: @tr("Do not resize"); checked: root.window-resize-timing-index == 2;
+            label: InterfaceSettingsChoices.resize-timing[2]; checked: root.window-resize-timing-index == 2;
             activated => { root.window-resize-timing-index = 2; root.settings-changed(); }
         }
         SettingsSearchAnchor { target: "Resize window to";
@@ -297,7 +314,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         floating-top-bottom-label := Text { x: 0; y: 8px; text: @tr("On-Screen Controller:");
             font-weight: 600; font-size: 13px; color: Theme.settings-page-heading; }
         floating-top-bottom-control := ComboBox { x: 160px; y: 4px; width: 150px; height: 24px;
-            model: [@tr("Floating"), @tr("Top"), @tr("Bottom")];
+            model: InterfaceSettingsChoices.controller-position;
             current-index <=> root.osc-position;
             selected => { root.settings-changed(); }
         }
@@ -342,7 +359,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         }
         use-left-right-button-for-control := ComboBox { x: parent.width - 158px; y: 232px; width: 122px; height: 24px;
             accessible-label: @tr("Use left/right button for");
-            model: [@tr("Playback speed"), @tr("Playlist navigation"), @tr("Seek 10 seconds")];
+            model: InterfaceSettingsChoices.arrow-action;
             current-index <=> root.control-arrow-action;
             selected => { root.settings-changed(); }
         }
@@ -527,7 +544,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
         VerticalLayout { x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px; spacing: 0px;
             PreferenceChoiceRow { width: parent.width; label: @tr("Window after entering"); search-key: "Window after entering";
-                options: [@tr("Do nothing"), @tr("Hide"), @tr("Minimize")];
+                options: InterfaceSettingsChoices.pip-window-action;
                 selected-index <=> root.pip-window-behavior-index;
                 selected => { root.settings-changed(); }
             }

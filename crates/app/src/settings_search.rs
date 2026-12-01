@@ -3,7 +3,8 @@ use crate::{
     GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, SubtitleSettingsState,
     VideoSettingsState,
 };
-use slint::{ComponentHandle, Image, Model, ModelRc, VecModel};
+use riina_ui::{SettingsSearchChoiceGroup, SettingsSearchChoices};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod entries;
@@ -44,7 +45,22 @@ fn translated<'a>(labels: &'a SearchLabels, text: &'a str) -> &'a str {
 struct IndexedEntry {
     source: &'static Entry,
     row: PreferencesSearchResult,
+    titles: String,
     searchable: String,
+}
+
+impl IndexedEntry {
+    fn matches(&self, terms: &[&str], groups: &[&ModelRc<SharedString>]) -> bool {
+        if terms.iter().all(|term| self.searchable.contains(term)) {
+            return true;
+        }
+        groups.iter().flat_map(|group| group.iter()).any(|label| {
+            let choice = label.to_lowercase();
+            terms
+                .iter()
+                .all(|term| self.titles.contains(term) || choice.contains(term))
+        })
+    }
 }
 
 fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
@@ -70,6 +86,12 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
                 "Preferred language" => "Preferred languages",
                 _ => source.title,
             };
+            let titles = format!(
+                "{} {title} {}",
+                source.title,
+                translated(labels, visible_label)
+            )
+            .to_lowercase();
             IndexedEntry {
                 source,
                 row: PreferencesSearchResult {
@@ -81,13 +103,8 @@ fn build_index(labels: &SearchLabels) -> Vec<IndexedEntry> {
                     ..Default::default()
                 },
                 // Page and section labels organize results. Titles and aliases match queries.
-                searchable: format!(
-                    "{} {title} {} {}",
-                    source.title,
-                    source.terms,
-                    translated(labels, visible_label)
-                )
-                .to_lowercase(),
+                searchable: format!("{titles} {}", source.terms.to_lowercase()),
+                titles,
             }
         })
         .collect::<Vec<_>>();
@@ -146,6 +163,7 @@ fn localized_results_for_query(
     query: &str,
     index: &[IndexedEntry],
     capabilities: SearchCapabilities,
+    option_groups: &[SettingsSearchChoiceGroup],
 ) -> Vec<PreferencesSearchResult> {
     let query = normalized_query(query);
     if query.is_empty() {
@@ -153,9 +171,17 @@ fn localized_results_for_query(
     }
 
     let terms = query.split_whitespace().collect::<Vec<_>>();
+    let mut choices = BTreeMap::<_, Vec<_>>::new();
+    for group in option_groups {
+        choices
+            .entry((group.page_index, group.target.as_str()))
+            .or_default()
+            .push(&group.labels);
+    }
     let matches = index.iter().filter(|item| {
+        let groups = choices.get(&(item.source.page_index, item.source.title));
         capabilities.supports(item.source)
-            && terms.iter().all(|term| item.searchable.contains(term))
+            && item.matches(&terms, groups.map_or(&[], Vec::as_slice))
     });
     let mut seen = BTreeSet::new();
 
@@ -195,10 +221,16 @@ pub(crate) fn connect(window: &PreferencesWindow) {
     window.on_search_query_changed(move |query| {
         if let Some(window) = weak.upgrade() {
             window.set_selected_search_index(-1);
+            let option_groups = window
+                .global::<SettingsSearchChoices>()
+                .get_groups()
+                .iter()
+                .collect::<Vec<_>>();
             window.set_search_results(ModelRc::new(VecModel::from(localized_results_for_query(
                 &query,
                 &index,
                 SearchCapabilities::for_window(&window),
+                &option_groups,
             ))));
         }
     });

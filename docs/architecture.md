@@ -1269,8 +1269,11 @@ prompt closes when its realm or player retires.
 ## Preferences
 
 Settings search indexes localized control titles and aliases separately from
-navigation. The results list keeps the selected item in view while the search
-field owns keyboard input. The Settings window observes outside presses in
+navigation. It reads choice labels from the models already displayed by the
+controls, including catalogs projected after the window opens. A multi-word
+choice match can use the control title and a single option. The results list
+keeps the selected item in view while the search field owns keyboard input.
+The Settings window observes outside presses in
 logical coordinates and lets them reach the normal input handler. The result
 popup can close while the field retains its query. A delayed focus check verifies
 that the window or field is still inactive before dismissal. On Windows, this

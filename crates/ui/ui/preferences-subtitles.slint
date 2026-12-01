@@ -63,6 +63,10 @@ export global SubtitleSettingsState {
     out property <[string]> subtitle-auto-load-mode-options: [
         @tr("Disabled"), @tr("Subtitles containing media filename"), @tr("Detect intelligently by IINA")
     ];
+    out property <[string]> subtitle-ass-choices: [@tr("no"), @tr("yes"), @tr("scale"), @tr("force"), @tr("strip")];
+    out property <[string]> subtitle-border-style-choices: [@tr("Outline and Shadow"), @tr("Opaque Box"), @tr("Background Box")];
+    out property <[string]> subtitle-horizontal-alignment-choices: [@tr("Left"), @tr("Center"), @tr("Right")];
+    out property <[string]> subtitle-vertical-alignment-choices: [@tr("Top"), @tr("Center"), @tr("Bottom")];
     in-out property <string> subtitle-auto-load-priority-text;
     in-out property <string> subtitle-search-paths-text: "./*";
     in-out property <bool> subtitle-auto-load-advanced-expanded: false;
@@ -181,7 +185,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 x: min(override-label.x, override-level-control.x); y: min(override-label.y, override-level-control.y);
                 width: max(override-label.x + override-label.width, override-level-control.x + override-level-control.width) - self.x;
                 height: max(override-label.y + override-label.height, override-level-control.y + override-level-control.height) - self.y; }
-            for option[index] in [@tr("no"), @tr("yes"), @tr("scale"), @tr("force"), @tr("strip")] : PreferenceOptionCard {
+            for option[index] in SubtitleSettingsState.subtitle-ass-choices : PreferenceOptionCard {
                 x: 14px; y: 54px + index * 58px; width: parent.width - 28px;
                 title: option; description: root.subtitle-override-descriptions[index];
                 selected: (SubtitleSettingsState.subtitle-ass-override-lane == 0 ? SubtitleSettingsState.subtitle-ass-override-primary-index : SubtitleSettingsState.subtitle-ass-override-secondary-index) == index;
@@ -218,7 +222,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
             border-style-control := ComboBox {
                 x: 150px; y: 132px; width: parent.width - 194px; height: 26px;
                 accessible-label: @tr("Border Style");
-                model: [@tr("Outline and Shadow"), @tr("Opaque Box"), @tr("Background Box")];
+                model: SubtitleSettingsState.subtitle-border-style-choices;
                 current-index <=> SubtitleSettingsState.subtitle-border-style-index;
                 selected => { root.settings-changed(); }
             }
@@ -260,9 +264,9 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
         Rectangle { x: 20px; y: root.subtitle-position-y + 26px; width: parent.width - 40px; height: 248px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
             alignment-and-margins-label := Text { x: 14px; y: 10px; width: 126px; height: 28px; text: @tr("Horizontal alignment"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-            ComboBox { x: 150px; y: 12px; width: parent.width - 164px; height: 26px; accessible-label: @tr("Horizontal alignment"); model: [@tr("Left"), @tr("Center"), @tr("Right")]; current-index <=> SubtitleSettingsState.subtitle-align-x-index; selected => { root.settings-changed(); } }
+            ComboBox { x: 150px; y: 12px; width: parent.width - 164px; height: 26px; accessible-label: @tr("Horizontal alignment"); model: SubtitleSettingsState.subtitle-horizontal-alignment-choices; current-index <=> SubtitleSettingsState.subtitle-align-x-index; selected => { root.settings-changed(); } }
             Text { x: 14px; y: 50px; width: 126px; height: 28px; text: @tr("Vertical alignment"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-            ComboBox { x: 150px; y: 52px; width: parent.width - 164px; height: 26px; accessible-label: @tr("Vertical alignment"); model: [@tr("Top"), @tr("Center"), @tr("Bottom")]; current-index <=> SubtitleSettingsState.subtitle-align-y-index; selected => { root.settings-changed(); } }
+            ComboBox { x: 150px; y: 52px; width: parent.width - 164px; height: 26px; accessible-label: @tr("Vertical alignment"); model: SubtitleSettingsState.subtitle-vertical-alignment-choices; current-index <=> SubtitleSettingsState.subtitle-align-y-index; selected => { root.settings-changed(); } }
             Text { x: 14px; y: 92px; width: 64px; height: 24px; text: @tr("Margin X"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
             PreferenceNumericInput { x: 80px; y: 92px; width: 54px; height: 24px; label: @tr("Horizontal subtitle margin"); text <=> SubtitleSettingsState.subtitle-margin-x-text; accepted => { root.settings-changed(); } }
             Text { x: 166px; y: 92px; width: 64px; height: 24px; text: @tr("Margin Y"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }

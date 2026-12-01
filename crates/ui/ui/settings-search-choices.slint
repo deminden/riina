@@ -1,0 +1,64 @@
+import { GeneralSettingsState } from "preferences-general.slint";
+import { InterfaceSettingsChoices } from "preferences-interface.slint";
+import { VideoSettingsState } from "preferences-video.slint";
+import { AudioSettingsState } from "preferences-audio.slint";
+import { SubtitleSettingsState } from "preferences-subtitles.slint";
+import { NetworkSettingsState } from "preferences-network.slint";
+import { ControlSettingsState } from "preferences-control.slint";
+import { AdvancedSettingsState } from "preferences-advanced.slint";
+
+export struct SettingsSearchChoiceGroup {
+    page-index: int,
+    target: string,
+    labels: [string],
+}
+
+export global SettingsSearchChoices {
+    // Keep the search vocabulary tied to the same models the controls display.
+    out property <[SettingsSearchChoiceGroup]> groups: [
+        { page-index: 0, target: "At launch", labels: GeneralSettingsState.launch-choices },
+        { page-index: 0, target: "Update check interval", labels: GeneralSettingsState.update-interval-choices },
+        { page-index: 0, target: "Loop when a file is opened manually", labels: GeneralSettingsState.repeat-choices },
+        { page-index: 0, target: "Format", labels: GeneralSettingsState.screenshot-format-choices },
+        { page-index: 1, target: "Appearance", labels: InterfaceSettingsChoices.appearance },
+        { page-index: 1, target: "Initial window size", labels: InterfaceSettingsChoices.size-axis },
+        { page-index: 1, target: "Initial window size", labels: InterfaceSettingsChoices.geometry-unit },
+        { page-index: 1, target: "Initial window position", labels: InterfaceSettingsChoices.geometry-unit },
+        { page-index: 1, target: "Initial window position", labels: InterfaceSettingsChoices.horizontal-anchor },
+        { page-index: 1, target: "Initial window position", labels: InterfaceSettingsChoices.vertical-anchor },
+        { page-index: 1, target: "Resize window to", labels: InterfaceSettingsChoices.resize-size },
+        { page-index: 1, target: "Resize window to", labels: InterfaceSettingsChoices.resize-timing },
+        { page-index: 1, target: "Floating, Top, Bottom", labels: InterfaceSettingsChoices.controller-position },
+        { page-index: 1, target: "Use left/right button for", labels: InterfaceSettingsChoices.arrow-action },
+        { page-index: 1, target: "Window after entering", labels: InterfaceSettingsChoices.pip-window-action },
+        { page-index: 2, target: "Hardware decoder", labels: VideoSettingsState.hardware-decoder-choices },
+        { page-index: 2, target: "Tone mapping algorithm", labels: VideoSettingsState.tone-mapping-algorithm-options },
+        { page-index: 3, target: "Audio driver", labels: AudioSettingsState.audio-driver-options },
+        { page-index: 3, target: "ReplayGain", labels: AudioSettingsState.audio-replay-gain-options },
+        { page-index: 3, target: "Gapless playback", labels: AudioSettingsState.audio-gapless-options },
+        { page-index: 4, target: "Subtitle matching mode", labels: SubtitleSettingsState.subtitle-auto-load-mode-options },
+        { page-index: 4, target: "Override level", labels: SubtitleSettingsState.subtitle-ass-choices },
+        { page-index: 4, target: "Border Style", labels: SubtitleSettingsState.subtitle-border-style-choices },
+        {
+            page-index: 4, target: "Alignment and margins",
+            labels: SubtitleSettingsState.subtitle-horizontal-alignment-choices,
+        },
+        {
+            page-index: 4, target: "Alignment and margins",
+            labels: SubtitleSettingsState.subtitle-vertical-alignment-choices,
+        },
+        { page-index: 4, target: "Subtitle provider", labels: SubtitleSettingsState.open-subtitles-provider-options },
+        { page-index: 4, target: "Default encoding", labels: SubtitleSettingsState.subtitle-encoding-options },
+        { page-index: 5, target: "RTSP transport", labels: NetworkSettingsState.network-rtsp-transport-options },
+        { page-index: 6, target: "Pinch to", labels: ControlSettingsState.pinch-choices },
+        { page-index: 6, target: "Force Touch to", labels: ControlSettingsState.force-touch-choices },
+        { page-index: 6, target: "Single click to", labels: ControlSettingsState.single-click-choices },
+        { page-index: 6, target: "Double click to", labels: ControlSettingsState.double-and-middle-click-choices },
+        { page-index: 6, target: "Right click to", labels: ControlSettingsState.right-click-choices },
+        { page-index: 6, target: "Middle click to", labels: ControlSettingsState.double-and-middle-click-choices },
+        { page-index: 6, target: "Scroll vertically to", labels: ControlSettingsState.wheel-choices },
+        { page-index: 6, target: "Scroll horizontally to", labels: ControlSettingsState.wheel-choices },
+        { page-index: 6, target: "Seek type", labels: ControlSettingsState.seek-choices },
+        { page-index: 8, target: "Log level", labels: AdvancedSettingsState.log-level-choices },
+    ];
+}

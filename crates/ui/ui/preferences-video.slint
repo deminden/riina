@@ -5,6 +5,7 @@ import { PreferenceSwitch, PreferenceNumericInput, PreferenceToggle, PreferenceO
 import { ComboBox } from "std-widgets.slint";
 
 export global VideoSettingsState {
+    out property <[string]> hardware-decoder-choices: [@tr("Disabled"), @tr("Auto"), @tr("Auto (Copy)")];
     in-out property <length> video-scroll-position: 0px;
     in-out property <string> video-threads-text: "0";
     in-out property <int> hardware-decoder-index: 1;
@@ -67,18 +68,18 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
             hardware-decoder-label := Text { x: 16px; y: 56px; text: @tr("Hardware decoder");
                 font-size: 11px; color: Theme.settings-control-label; }
             PreferenceOptionCard { x: 36px; y: 78px; width: parent.width - 56px;
-                title: @tr("Disabled"); description: @tr("Disable hardware decoding.");
+                title: VideoSettingsState.hardware-decoder-choices[0]; description: @tr("Disable hardware decoding.");
                 selected: VideoSettingsState.hardware-decoder-index == 0;
                 activated => { VideoSettingsState.hardware-decoder-index = 0; root.settings-changed(); }
             }
             PreferenceOptionCard { x: 36px; y: 136px; width: parent.width - 56px;
-                title: @tr("Auto");
+                title: VideoSettingsState.hardware-decoder-choices[1];
                 description: @tr("Enable hardware decoding. However, most of the video filters won't work properly.");
                 selected: VideoSettingsState.hardware-decoder-index == 1;
                 activated => { VideoSettingsState.hardware-decoder-index = 1; root.settings-changed(); }
             }
             hardware-decoder-control := PreferenceOptionCard { x: 36px; y: 194px; width: parent.width - 56px;
-                title: @tr("Auto (Copy)");
+                title: VideoSettingsState.hardware-decoder-choices[2];
                 description: @tr("Enable hardware decoding. It will consume double the memory but work with video filters.");
                 selected: VideoSettingsState.hardware-decoder-index == 2;
                 activated => { VideoSettingsState.hardware-decoder-index = 2; root.settings-changed(); }

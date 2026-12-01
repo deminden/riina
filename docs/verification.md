@@ -11212,3 +11212,38 @@ Matched IINA search visuals and native macOS interaction remain open.
 
 - Linux application SHA-256 `83fb8c774a438cc81a64747a9d31e6c34c3fb4b2f06a4f45cb251f213e1e0bb7`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Searching Settings choice labels (2026-12-01)
+
+Settings search uses 38 displayed choice lists for 33 controls on eight
+pages. Fixed choices share their localized labels with the rendered rows.
+Search also reads the current catalogs supplied by the app, including subtitle
+encodings, subtitle providers, audio drivers and tone-mapping algorithms.
+A query can combine the control title with terms from one choice. Selecting
+the result still reveals the control and leaves its value available for editing.
+
+The regression checks every choice list against its target. It searches for
+Reset speed in English and Russian, then narrows the query to the right-click
+control and verifies its previous value after reveal. It checks that Reset
+speed and A-B loop stay distinct, and that search picks up changes to the
+tone-mapping list in an already connected window.
+
+On a private Windows desktop, Reset speed returned the double-, middle- and
+right-click controls. BT.2390 revealed the tone-mapping algorithm, and Thai
+revealed Default encoding. The player exited normally.
+
+- Windows application SHA-256 `3ca2b4a83b3beb3e7a49c1b3b8d2109727bc3d53935bea4a80763c660dc33c40`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build passed. X11 exercised those searches plus
+0.5x video size, which revealed Resize window to. Native Wayland covered
+the mouse action and Default encoding. Captures showed Pause/Resume, Auto
+tone mapping and Auto detect still selected after their result was revealed.
+Both sessions kept the test media paused and exited normally.
+
+- Linux application SHA-256 `56a04b95aa9d63b23b4789abe65f3542e2975ac8aa863ea88a6407ead2bbed33`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Windows source gate, strict workspace Clippy, locked workspace build,
+standalone visual suite and 100 pinned libmpv tests passed. Apple Silicon
+cross-target Clippy passed. Native macOS testing remains open.

@@ -321,6 +321,75 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
 }
 
 #[test]
+fn search_finds_localized_and_live_choice_labels_without_changing_values()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let titles = |window: &PreferencesWindow, query: &str| {
+        window.invoke_search_query_changed(query.into());
+        window
+            .get_search_results()
+            .iter()
+            .filter(|row| !row.is_header)
+            .map(|row| row.title.to_string())
+            .collect::<Vec<_>>()
+    };
+
+    let window = PreferencesWindow::new()?;
+    connect(&window);
+    for group in window.global::<SettingsSearchChoices>().get_groups().iter() {
+        assert!(
+            ENTRIES
+                .iter()
+                .any(|entry| entry.page_index == group.page_index
+                    && entry.title == group.target.as_str()),
+            "Choice group has no Settings search result: {}",
+            group.target
+        );
+    }
+    assert_eq!(
+        titles(&window, "Reset speed"),
+        ["Double click to", "Middle click to", "Right click to"]
+    );
+    assert!(titles(&window, "reset speed a-b loop").is_empty());
+    assert_eq!(
+        titles(&window, "right click reset speed"),
+        ["Right click to"]
+    );
+    let result = window
+        .get_search_results()
+        .row_data(1)
+        .ok_or("Missing mouse action")?;
+    let control = window.global::<riina_ui::ControlSettingsState>();
+    let selected = control.get_control_right_click_choice();
+    window.invoke_search_result_activated(result.target);
+    assert_eq!(window.get_selected_pane(), 6);
+    assert_eq!(control.get_control_right_click_choice(), selected);
+
+    let video = window.global::<VideoSettingsState>();
+    let query = "fixture highlight knee";
+    assert!(titles(&window, query).is_empty());
+    video.set_tone_mapping_algorithm_options(ModelRc::new(VecModel::from(vec![query.into()])));
+    assert_eq!(titles(&window, query), ["Tone mapping algorithm"]);
+    video.set_tone_mapping_algorithm_options(ModelRc::default());
+    assert!(titles(&window, query).is_empty());
+
+    slint::select_bundled_translation("ru")?;
+    let localized = PreferencesWindow::new()?;
+    connect(&localized);
+    let localized_titles = titles(&localized, "Сбросить скорость");
+    slint::select_bundled_translation("en")?;
+    assert_eq!(
+        localized_titles,
+        [
+            "Двойной щелчок",
+            "Правая кнопка мыши",
+            "Средняя кнопка мыши"
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn subtitle_search_exposes_only_the_active_provider_credential() {
     let index = build_index(&SearchLabels::new());
     for (provider, query, credential) in [
@@ -332,7 +401,7 @@ fn subtitle_search_exposes_only_the_active_provider_credential() {
             subtitle_provider: Some(provider),
             ..Default::default()
         };
-        let rows = localized_results_for_query(query, &index, capabilities);
+        let rows = localized_results_for_query(query, &index, capabilities, &[]);
         assert!(rows.iter().any(|row| row.title == "Subtitle provider"));
         let actual = rows.iter().find(|row| {
             matches!(
@@ -356,6 +425,7 @@ fn results_for_query(query: &str) -> Vec<PreferencesSearchResult> {
             suspend_pause_available: true,
             ..Default::default()
         },
+        &[],
     )
 }
 
@@ -425,20 +495,21 @@ fn general_search_exposes_portable_playback_policies() {
         suspend_pause_available: true,
         ..Default::default()
     };
-    let rows = localized_results_for_query("legacy full screen", &index, macos);
+    let rows = localized_results_for_query("legacy full screen", &index, macos, &[]);
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[1].title, "Use legacy full screen");
     assert_eq!(rows[1].section_name, "Behavior");
-    assert!(localized_results_for_query("legacy full screen", &index, windows).is_empty());
-    let rows = localized_results_for_query("machine goes to sleep", &index, windows);
+    assert!(localized_results_for_query("legacy full screen", &index, windows, &[]).is_empty());
+    let rows = localized_results_for_query("machine goes to sleep", &index, windows, &[]);
     assert_eq!(rows[1].title, "Pause when machine goes to sleep");
     assert_eq!(rows[1].section_name, "Behavior");
-    let rows = localized_results_for_query("window becomes inactive", &index, windows);
+    let rows = localized_results_for_query("window becomes inactive", &index, windows, &[]);
     assert_eq!(rows[1].title, "Window becomes inactive/active");
     assert_eq!(rows[1].section_name, "Behavior");
     for query in ["machine goes to sleep", "window becomes inactive"] {
         assert!(
-            localized_results_for_query(query, &index, SearchCapabilities::default()).is_empty()
+            localized_results_for_query(query, &index, SearchCapabilities::default(), &[])
+                .is_empty()
         );
     }
 }
@@ -447,7 +518,7 @@ fn general_search_exposes_portable_playback_policies() {
 fn dedicated_gpu_search_follows_the_native_renderer() {
     let index = build_index(&SearchLabels::new());
     assert!(
-        localized_results_for_query("dedicated GPU", &index, SearchCapabilities::default())
+        localized_results_for_query("dedicated GPU", &index, SearchCapabilities::default(), &[])
             .is_empty()
     );
     let rows = localized_results_for_query(
@@ -457,6 +528,7 @@ fn dedicated_gpu_search_follows_the_native_renderer() {
             force_dedicated_gpu_available: true,
             ..Default::default()
         },
+        &[],
     );
     assert_eq!(rows.len(), 2);
     assert_eq!(rows[1].title, "Force dedicated GPU");
