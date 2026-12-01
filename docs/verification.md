@@ -10437,6 +10437,31 @@ The locked Windows and Linux builds, Windows workspace gate and all 96
 native tests passed. Strict Clippy passed for Linux and Apple Silicon.
 The native tests used the existing libmpv. Native macOS runtime remains open.
 
-A separate Windows probe confirmed the remaining fullscreen gap. A live
-libmpv `fullscreen` write left the playback frame windowed, and entering
-fullscreen through the Video menu left the libmpv flag off.
+### Engine fullscreen commands (2026-12-01)
+
+The previous Windows player stayed windowed after a live libmpv fullscreen
+request. Entering fullscreen through the Video menu also left the libmpv
+flag off. The pinned IINA implementation observes engine requests and
+publishes confirmed window changes to libmpv. Riina uses the same desktop
+confirmation path for both directions and reads back the newest engine flag
+after local writes settle.
+[IINA player observer](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2334)
+[IINA window confirmation](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/MainWindowController.swift#L236-L245)
+
+The private Windows probe entered fullscreen from the command line, an
+advanced libmpv startup option, and a live property write. The same decoded
+player reached the monitor bounds in each case and restored its window and
+menu on exit. The Video menu and Escape updated libmpv. Rapid transitions
+settled back in windowed mode with playback paused. Music Mode kept its
+window and restored a windowed engine flag. On returning to the main player,
+the next engine request entered fullscreen. `--mpv-fullscreen=no` overrode
+an advanced engine option that otherwise would have started fullscreen.
+
+Openbox/X11 and native Sway/Wayland both confirmed startup fullscreen and
+live requests in both directions. Each desktop also initiated an enter and
+exit. The same paused player survived the transitions and closed normally.
+These are mode and lifecycle checks.
+
+The locked Windows and Linux builds, Windows workspace gate and all 97
+native tests passed with the existing libmpv. Strict Clippy passed on Linux
+and Apple Silicon. Native macOS fullscreen remains open.

@@ -1640,6 +1640,11 @@ confirmed transitions. Music Mode waits for the fullscreen exit before
 resizing the window. Its resize adapter uses drag completion on Windows and
 macOS, and settles after the configure stream goes quiet on Linux.
 
+After media loads, libmpv's `fullscreen` flag can request the same transition.
+The controller publishes desktop-originated changes after confirmation. The
+worker reads the flag back after outstanding writes finish so an older value
+cannot reverse a newer desktop transition.
+
 macOS also offers legacy fullscreen as a default-off preference. Winit's
 simple fullscreen keeps the same AppKit window in its current Space. The
 adapter restores the original frame and window attributes and keeps video

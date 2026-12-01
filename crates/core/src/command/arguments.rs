@@ -15,6 +15,7 @@ impl Command {
             | Self::SetPaused(_)
             | Self::TogglePause
             | Self::SetWindowOnTop(_)
+            | Self::SetWindowFullscreen { .. }
             | Self::SetPlaybackEndPolicy { .. }
             | Self::Stop(_)
             | Self::Speed(_)

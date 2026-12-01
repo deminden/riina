@@ -3,6 +3,7 @@ mod audio_equalizer;
 mod audio_route;
 pub(crate) mod filter_edits;
 mod folder_discovery;
+mod fullscreen;
 mod handle;
 mod hooks;
 mod intent_queue;
@@ -14,6 +15,7 @@ mod media_probe;
 mod playlist_end;
 mod playlist_order;
 mod playlist_shuffle;
+mod property_writes;
 mod screenshot_decode;
 mod script_input;
 mod speed_scroll;
@@ -145,8 +147,16 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 break;
             }
             let handled = catch_unwind(AssertUnwindSafe(|| {
-                if !ready && let Message::AudioEqualizer { revision, .. } = &message {
-                    state.audio_equalizer_writes.received(*revision);
+                if !ready {
+                    match &message {
+                        Message::AudioEqualizer { revision, .. } => {
+                            state.audio_equalizer_writes.received(*revision);
+                        }
+                        Message::Intent(Command::SetWindowFullscreen { revision, .. }) => {
+                            state.fullscreen_writes.received(*revision);
+                        }
+                        _ => {}
+                    }
                 }
                 if !ready && state.should_defer_intent(&message) {
                     state.defer_intent(message);
@@ -292,7 +302,8 @@ fn configure(
 #[derive(Default)]
 struct WorkerState {
     playback: Playback,
-    audio_equalizer_writes: audio_equalizer::Writes,
+    audio_equalizer_writes: property_writes::Writes,
+    fullscreen_writes: property_writes::Writes,
     audio_route: audio_route::Watch,
     pending_audio_change: Option<(u64, String)>,
     next_id: u64,
@@ -561,6 +572,10 @@ impl WorkerState {
     }
 
     fn handle_intent(&mut self, handle: &Handle, command: Command) {
+        if let Command::SetWindowFullscreen { enabled, revision } = command {
+            self.write_fullscreen(handle, enabled, revision);
+            return;
+        }
         if loop_mode::reads_mode(&command) {
             if let Err(error) = self.read_loop_mode(handle, command) {
                 record_notice(&mut self.playback, NoticeSeverity::Error, error.to_string());
@@ -920,7 +935,7 @@ impl WorkerState {
                 self.finish_filter_read(handle, result);
                 continue;
             }
-            if self.finish_audio_equalizer_read(&event) {
+            if self.finish_audio_equalizer_read(&event) || self.finish_fullscreen_read(&event) {
                 continue;
             }
             if self.finish_matched_subtitle_read(&event) {
@@ -1030,6 +1045,7 @@ impl WorkerState {
         self.advance_subtitle_reload(handle);
         self.advance_matched_subtitle(handle);
         self.read_settled_audio_equalizer(handle);
+        self.read_settled_fullscreen(handle);
         true
     }
 
@@ -1367,6 +1383,9 @@ impl WorkerState {
         if let ReplyKind::AudioEqualizer(revision) = pending.kind {
             self.audio_equalizer_writes.finished(revision);
         }
+        if let ReplyKind::WindowFullscreen(revision) = pending.kind {
+            self.fullscreen_writes.finished(revision);
+        }
         if failed {
             self.on_failed_reply(event, pending);
             return None;
@@ -1374,6 +1393,7 @@ impl WorkerState {
         match pending.kind {
             ReplyKind::Plain
             | ReplyKind::AudioEqualizer(_)
+            | ReplyKind::WindowFullscreen(_)
             | ReplyKind::PlaylistEdit { .. }
             | ReplyKind::QuietNavigation
             | ReplyKind::TrackAttachment(_)
@@ -1506,6 +1526,7 @@ impl WorkerState {
             | ReplyKind::IncomingTransitionCapture => {}
             ReplyKind::Plain
             | ReplyKind::AudioEqualizer(_)
+            | ReplyKind::WindowFullscreen(_)
             | ReplyKind::RememberVolume(_)
             | ReplyKind::RememberAdjustedVolume
             | ReplyKind::SpeedWrite { .. }
@@ -1580,6 +1601,7 @@ impl WorkerState {
             ReplyKind::FrameCapture => state.captured_frame.store(frame, None, None, None),
             ReplyKind::Plain
             | ReplyKind::AudioEqualizer(_)
+            | ReplyKind::WindowFullscreen(_)
             | ReplyKind::RememberVolume(_)
             | ReplyKind::RememberAdjustedVolume
             | ReplyKind::SpeedWrite { .. }

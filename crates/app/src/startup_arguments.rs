@@ -97,7 +97,7 @@ impl StartupArguments {
         let mut mpv_tail = false;
         let mut music = false;
         let mut pip = false;
-        let mut fullscreen = false;
+        let mut fullscreen = None;
         for argument in args {
             let Some(flag) = argument.to_str() else {
                 parsed.media.push(argument);
@@ -106,7 +106,7 @@ impl StartupArguments {
             match flag {
                 "--" => mpv_tail = true,
                 flag if mpv_tail && flag.starts_with("--") => {
-                    fullscreen = parsed.launch.set_mpv(&flag[2..])?.unwrap_or(fullscreen);
+                    fullscreen = parsed.launch.set_mpv(&flag[2..])?.or(fullscreen);
                 }
                 "--shared-gl" if parsed.media.is_empty() => {
                     parsed.renderer = RendererRequest::SharedGl;
@@ -121,12 +121,12 @@ impl StartupArguments {
                 "--pip" => pip = true,
                 "--keep-running" => parsed.keep_running = true,
                 flag if flag.starts_with("--mpv-") => {
-                    fullscreen = parsed.launch.set_mpv(&flag[6..])?.unwrap_or(fullscreen);
+                    fullscreen = parsed.launch.set_mpv(&flag[6..])?.or(fullscreen);
                 }
                 _ => parsed.media.push(argument),
             }
         }
-        parsed.launch.presentation = match (music, pip, fullscreen) {
+        parsed.launch.presentation = match (music, pip, fullscreen == Some(true)) {
             (true, true, _) => {
                 return Err("Music Mode and Picture in Picture cannot be combined".into());
             }
@@ -135,6 +135,12 @@ impl StartupArguments {
             (false, false, true) => Some(Presentation::Fullscreen),
             (false, false, false) => None,
         };
+        if fullscreen == Some(false) {
+            parsed
+                .launch
+                .engine
+                .push(("fullscreen".into(), "no".into()));
+        }
         parsed.launch.stdin = stdin.unwrap_or_else(buffered_input);
         Ok(parsed)
     }
@@ -266,6 +272,20 @@ mod tests {
         let path = directory.path().join(name);
         std::fs::write(&path, []).unwrap();
         path.into_os_string()
+    }
+
+    #[test]
+    fn explicit_windowed_startup_overrides_the_engine_fullscreen_option() {
+        let windowed = parse(&["--mpv-fullscreen=yes", "--", "--no-fs"]).unwrap();
+        assert_eq!(windowed.launch.presentation, None);
+        assert_eq!(windowed.launch.engine, [("fullscreen".into(), "no".into())]);
+
+        let fullscreen = parse(&["--mpv-no-fullscreen", "--mpv-fs=yes"]).unwrap();
+        assert_eq!(
+            fullscreen.launch.presentation,
+            Some(Presentation::Fullscreen)
+        );
+        assert!(fullscreen.launch.engine.is_empty());
     }
 
     #[test]

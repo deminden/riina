@@ -1,7 +1,11 @@
 //! Confirm window mode changes before applying playback or compact-window effects.
+mod engine;
+
 use crate::automatic_music_mode;
 use crate::platform::fullscreen_window::{self, Completion, FullscreenWindow};
 use crate::{NativeVideoHost, PlayerWindow};
+use riina_core::Playback;
+use riina_mpv::CommandSender;
 use riina_ui::{
     PlayerControlActions, PlayerCropState, PlayerMenuActions, PlayerMusicModeState,
     PlayerPreferences,
@@ -41,8 +45,21 @@ impl Mode {
 }
 
 #[derive(Clone, Copy)]
+struct Request {
+    mode: Mode,
+    source: Source,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Source {
+    Window,
+    Engine,
+}
+
+#[derive(Clone, Copy)]
 struct Pending {
     fullscreen: bool,
+    source: Source,
     expires: Instant,
 }
 
@@ -51,7 +68,8 @@ pub(super) struct Controller {
     window: FullscreenWindow,
     music: Rc<automatic_music_mode::Controller>,
     pending: Cell<Option<Pending>>,
-    desired: Cell<Option<Mode>>,
+    desired: Cell<Option<Request>>,
+    engine: engine::FullscreenFlag,
     timer: slint::Timer,
     retired: Cell<bool>,
 }
@@ -67,6 +85,7 @@ pub(super) fn install(
         music: music.clone(),
         pending: Cell::new(None),
         desired: Cell::new(None),
+        engine: engine::FullscreenFlag::default(),
         timer: slint::Timer::default(),
         retired: Cell::new(false),
     });
@@ -75,13 +94,13 @@ pub(super) fn install(
     menu.on_toggle_fullscreen(move || {
         if let Some(app) = target.app.upgrade() {
             let fullscreen = target.next_mode(&app) != Mode::Fullscreen;
-            target.request_fullscreen(&app, fullscreen);
+            target.request_fullscreen(&app, fullscreen, Source::Window);
         }
     });
     let target = controller.clone();
     menu.on_request_fullscreen(move |fullscreen| {
         if let Some(app) = target.app.upgrade() {
-            target.request_fullscreen(&app, fullscreen);
+            target.request_fullscreen(&app, fullscreen, Source::Window);
         }
     });
     let target = controller.clone();
@@ -92,7 +111,13 @@ pub(super) fn install(
             } else {
                 Mode::Music
             };
-            target.request(&app, mode);
+            target.request(
+                &app,
+                Request {
+                    mode,
+                    source: Source::Window,
+                },
+            );
         }
     });
     let target = controller.clone();
@@ -105,6 +130,23 @@ pub(super) fn install(
 }
 
 impl Controller {
+    pub(super) fn bind_engine(&self, commands: CommandSender) {
+        self.engine.bind(commands);
+    }
+
+    pub(super) fn observe_engine(
+        self: &Rc<Self>,
+        app: &PlayerWindow,
+        current: &Playback,
+        previous: Option<&Playback>,
+    ) {
+        if let Some(enabled) = self.engine.requested(current, previous)
+            && self.next_mode(app) != Mode::fullscreen(enabled)
+        {
+            self.request_fullscreen(app, enabled, Source::Engine);
+        }
+    }
+
     pub(super) fn retire(&self) {
         if self.retired.replace(true) {
             return;
@@ -118,6 +160,7 @@ impl Controller {
     fn next_mode(&self, app: &PlayerWindow) -> Mode {
         self.desired
             .get()
+            .map(|request| request.mode)
             .or_else(|| {
                 self.pending
                     .get()
@@ -126,18 +169,28 @@ impl Controller {
             .unwrap_or_else(|| Mode::current(app))
     }
 
-    fn request_fullscreen(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool) {
+    fn request_fullscreen(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool, source: Source) {
         if Mode::current(app) != Mode::Music {
-            self.request(app, Mode::fullscreen(fullscreen));
+            self.request(
+                app,
+                Request {
+                    mode: Mode::fullscreen(fullscreen),
+                    source,
+                },
+            );
+        } else if source == Source::Engine && fullscreen {
+            // The compact player keeps presentation ownership until the user
+            // returns to the main player. Restore the engine's active mode.
+            self.engine.write(app, false);
         }
     }
 
-    fn request(self: &Rc<Self>, app: &PlayerWindow, mode: Mode) {
+    fn request(self: &Rc<Self>, app: &PlayerWindow, request: Request) {
         if self.retired.get() {
             return;
         }
         app.global::<PlayerControlActions>().invoke_activity();
-        self.desired.set(Some(mode));
+        self.desired.set(Some(request));
         self.drive(app);
     }
 
@@ -145,41 +198,47 @@ impl Controller {
         if self.pending.get().is_some() {
             return;
         }
-        let Some(desired) = self.desired.take() else {
+        let Some(request) = self.desired.take() else {
             return;
         };
-        match (Mode::current(app), desired) {
+        match (Mode::current(app), request.mode) {
             (current, desired) if current == desired => {}
             (Mode::Windowed, Mode::Music) | (Mode::Music, Mode::Windowed) => {
                 self.music.toggle_manually(app);
             }
             (Mode::Fullscreen, Mode::Music | Mode::Windowed) => {
-                if desired == Mode::Music {
-                    self.desired.set(Some(desired));
+                if request.mode == Mode::Music {
+                    self.desired.set(Some(request));
                 }
-                self.begin(app, false);
+                self.begin(app, false, request.source);
             }
-            (Mode::Windowed, Mode::Fullscreen) => self.begin(app, true),
+            (Mode::Windowed, Mode::Fullscreen) => self.begin(app, true, request.source),
             _ => {}
         }
     }
 
-    fn begin(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool) {
+    fn begin(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool, source: Source) {
         let awaits_confirmation = self.window.awaits_confirmation();
         if awaits_confirmation {
-            self.expect(app, fullscreen);
+            self.expect(app, fullscreen, source);
         }
         match self.window.request(app, fullscreen) {
-            Some(Completion::Immediate) => self.observe(app, fullscreen, true),
+            Some(Completion::Immediate) => self.complete(app, fullscreen, source),
             Some(Completion::Desktop) => {}
             None if awaits_confirmation => self.abandon(app),
-            None => self.desired.set(None),
+            None => {
+                self.desired.set(None);
+                if source == Source::Engine {
+                    self.engine.write(app, app.get_fullscreen());
+                }
+            }
         }
     }
 
-    fn expect(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool) {
+    fn expect(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool, source: Source) {
         self.pending.set(Some(Pending {
             fullscreen,
+            source,
             expires: Instant::now() + Duration::from_secs(5),
         }));
         app.set_entering_fullscreen(fullscreen);
@@ -218,10 +277,19 @@ impl Controller {
         if self.retired.get() {
             return;
         }
+        let pending = self
+            .pending
+            .get()
+            .filter(|pending| pending.fullscreen == fullscreen);
+        let source = pending.map_or(Source::Window, |pending| pending.source);
         if !finished {
-            self.expect(app, fullscreen);
+            self.expect(app, fullscreen, source);
             return;
         }
+        self.complete(app, fullscreen, source);
+    }
+
+    fn complete(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool, source: Source) {
         if self
             .pending
             .get()
@@ -231,6 +299,14 @@ impl Controller {
         }
         if app.get_fullscreen() != fullscreen {
             publish(app, fullscreen);
+            if source == Source::Window
+                && self
+                    .desired
+                    .get()
+                    .is_none_or(|request| request.source == Source::Window)
+            {
+                self.engine.write(app, fullscreen);
+            }
         }
         self.drive(app);
         self.window
@@ -250,8 +326,15 @@ impl Controller {
     }
 
     fn abandon(&self, app: &PlayerWindow) {
+        let rejected_engine_request = self
+            .pending
+            .get()
+            .is_some_and(|pending| pending.source == Source::Engine);
         self.clear_pending(app);
         self.desired.set(None);
+        if rejected_engine_request {
+            self.engine.write(app, app.get_fullscreen());
+        }
         if !app.get_fullscreen() {
             reapply_windowed_media_size(app);
         }

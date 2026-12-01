@@ -20,6 +20,7 @@ pub(super) enum ReplyKind {
     ChapterSelection { index: usize, start: f64 },
     FilterEdit(FilterChange),
     AudioEqualizer(u64),
+    WindowFullscreen(u64),
     TrackAttachment(TrackKind),
     MatchedSubtitle,
     Screenshot { path: Option<String> },
@@ -98,6 +99,7 @@ impl PendingCommand {
                 ReplyKind::RememberVolume(_)
                     | ReplyKind::RememberAdjustedVolume
                     | ReplyKind::AudioEqualizer(_)
+                    | ReplyKind::WindowFullscreen(_)
             )
             || (self.kind == ReplyKind::TransitionCapture
                 && state.generation.saturating_sub(self.generation) <= 1

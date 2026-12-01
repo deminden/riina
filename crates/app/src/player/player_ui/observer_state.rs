@@ -91,6 +91,7 @@ struct PendingPresentation {
 
 pub(super) struct UiObserverState {
     pub(super) automatic_music: Rc<crate::automatic_music_mode::Controller>,
+    pub(super) fullscreen: Weak<super::fullscreen::Controller>,
     pub(super) audio_equalizer: Rc<super::audio_equalizer::Equalizer>,
     pub(super) media_geometry: crate::window_aspect::MediaGeometry,
     pub(super) window_geometry: Option<WindowMediaGeometry>,
@@ -116,6 +117,7 @@ impl UiObserverState {
     ) -> Self {
         Self {
             automatic_music,
+            fullscreen: Weak::new(),
             audio_equalizer,
             media_geometry,
             window_geometry: None,
@@ -550,6 +552,17 @@ impl ObserverRegistration {
 
     pub(super) fn bind_volume(&self, volume: &Rc<super::volume_preference::VolumePreference>) {
         self.state.borrow_mut().volume = Rc::downgrade(volume);
+    }
+
+    pub(super) fn bind_window_properties(
+        &self,
+        app: &crate::PlayerWindow,
+        commands: &riina_mpv::CommandSender,
+        controller: &Rc<super::fullscreen::Controller>,
+    ) {
+        crate::player::window_level::connect(app, commands.clone());
+        controller.bind_engine(commands.clone());
+        self.state.borrow_mut().fullscreen = Rc::downgrade(controller);
     }
 
     pub(super) fn bind_playback(

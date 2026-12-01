@@ -87,6 +87,28 @@ fn window_pin_follows_startup_and_live_property_writes() -> Result<(), EngineErr
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; verifies fullscreen flag writes settle in order"]
+fn window_fullscreen_reconciles_desktop_writes_with_native_flags() -> Result<(), EngineError> {
+    let root = fixture_root();
+    let harness = Harness::with_options(&root, vec![("fullscreen".into(), "yes".into())])?;
+    harness.wait(|state| state.window_fullscreen == Some(true));
+    for (enabled, revision) in [(false, 1), (true, 2), (false, 3)] {
+        harness.send(Command::SetWindowFullscreen { enabled, revision })?;
+    }
+    let acknowledged = harness.wait(|state| state.fullscreen_write_settled == 3);
+    assert_eq!(acknowledged.window_fullscreen, Some(false));
+
+    harness.player.command_sender().write_mpv_property(
+        "fullscreen",
+        true.into(),
+        Instant::now() + Duration::from_secs(2),
+    )?;
+    let external = harness.wait(|state| state.window_fullscreen == Some(true));
+    assert_eq!(external.fullscreen_write_settled, 3);
+    Ok(())
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv and compares its playback clocks"]
 fn remaining_clocks_follow_speed_while_paused_and_clear_on_stop() -> Result<(), EngineError> {
     let root = fixture_root();

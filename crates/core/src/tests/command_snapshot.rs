@@ -36,6 +36,7 @@ command_samples! {
     SetPaused[false];
     TogglePause;
     SetWindowOnTop[true];
+    SetWindowFullscreen { enabled: true, revision: 1 };
     MpvInputAction["seek 5; set pause yes".into()];
     MpvScriptKeys { owner: key_bindings::MpvInputOwner::Console, keys: vec!["É".into(), "ENTER".into()] };
     PluginMpv[sample_plugin_command()];

@@ -136,6 +136,10 @@ pub struct Playback {
     pub ffmpeg_version: Option<String>,
     /// The engine's window pin option. The app owns the presentation window.
     pub window_on_top: Option<bool>,
+    /// Fullscreen requested through the engine, separate from desktop confirmation.
+    pub window_fullscreen: Option<bool>,
+    /// Latest desktop fullscreen write covered by a native read.
+    pub fullscreen_write_settled: u64,
     pub mpv_console_available: bool,
     pub mpv_console_open: bool,
     pub mpv_console_keys_active: bool,

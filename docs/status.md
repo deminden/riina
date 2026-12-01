@@ -566,6 +566,10 @@ Implementation does not imply every state or platform is verified.
   Windows and X11, including minimized players. On Wayland it requests
   activation from the compositor. The macOS port registers Window and Help
   with AppKit for the system window list, standard commands and Help search.
+- **Fullscreen engine commands:** startup and live libmpv fullscreen requests
+  use the same controller as the Video menu and desktop. Confirmed desktop
+  changes update libmpv, and older replies cannot reverse newer transitions.
+  An explicit windowed launch overrides an advanced engine fullscreen option.
 - **macOS legacy fullscreen:** General Settings can keep fullscreen playback
   in the current Space. The default uses standard macOS fullscreen. The legacy
   path restores the previous window frame and Dock and menu-bar presentation,

@@ -485,7 +485,7 @@ fn configure_with_engine(
         prefs_path.clone(),
     );
     if player.is_some() {
-        crate::player::window_level::connect(app, command_sender.clone());
+        observer_state.bind_window_properties(app, &command_sender, &guards.fullscreen);
     }
     observer_state.bind_video_filter_compatibility(&context, &application.profile_playback);
     control_actions::install(

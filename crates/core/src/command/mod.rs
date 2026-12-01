@@ -61,6 +61,10 @@ pub enum Command {
     SetPaused(bool),
     TogglePause,
     SetWindowOnTop(bool),
+    SetWindowFullscreen {
+        enabled: bool,
+        revision: u64,
+    },
     /// A validated mpv input.conf action from the active key binding profile.
     MpvInputAction(String),
     MpvScriptKeys {

@@ -4,6 +4,129 @@ use crate::{NativeVideoHost, player_ui::fullscreen};
 use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc};
 
+#[test]
+fn engine_fullscreen_requests_follow_loading_and_do_not_echo() {
+    use riina_core::{Phase, Playback};
+    i_slint_backend_testing::init_no_event_loop();
+    let app = player(false);
+    let host = NativeVideoHost::new().unwrap();
+    host.on_set_fullscreen_window(|_| true);
+    let music = automatic_music_mode::Controller::install(&app, true);
+    let controller = fullscreen::install(&app, Some(host.as_weak()), &music);
+    let (sender, engine) = riina_mpv::CommandSender::recording(4);
+    controller.bind_engine(sender);
+
+    let loading = Playback {
+        phase: Phase::Loading,
+        window_fullscreen: Some(true),
+        ..Default::default()
+    };
+    let entered = Playback {
+        phase: Phase::Paused,
+        ..loading.clone()
+    };
+    let exited = Playback {
+        window_fullscreen: Some(false),
+        ..entered.clone()
+    };
+    controller.observe_engine(&app, &loading, None);
+    assert!(!app.get_fullscreen());
+    controller.observe_engine(&app, &entered, Some(&loading));
+    assert!(app.get_fullscreen());
+    controller.observe_engine(&app, &exited, Some(&entered));
+    assert!(!app.get_fullscreen());
+    assert_eq!(
+        engine.commands.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    );
+
+    host.on_set_fullscreen_window(|_| false);
+    controller.observe_engine(&app, &entered, Some(&exited));
+    assert!(!app.get_fullscreen());
+    assert_eq!(
+        engine.commands.try_recv(),
+        Ok(riina_core::Command::SetWindowFullscreen {
+            enabled: false,
+            revision: 1,
+        })
+    );
+
+    app.global::<riina_ui::PlayerMusicModeState>()
+        .set_music_mode(true);
+    let restored = Playback {
+        fullscreen_write_settled: 1,
+        ..exited
+    };
+    let requested = Playback {
+        window_fullscreen: Some(true),
+        ..restored.clone()
+    };
+    controller.observe_engine(&app, &requested, Some(&restored));
+    assert!(!app.get_fullscreen());
+    assert_eq!(
+        engine.commands.try_recv(),
+        Ok(riina_core::Command::SetWindowFullscreen {
+            enabled: false,
+            revision: 2,
+        })
+    );
+}
+
+#[test]
+fn fullscreen_writes_follow_confirmed_states_and_old_echoes_cannot_reverse_them() {
+    use riina_core::{Command, Phase, Playback};
+    i_slint_backend_testing::init_no_event_loop();
+    let app = player(false);
+    let host = NativeVideoHost::new().unwrap();
+    host.on_set_fullscreen_window(|_| true);
+    let music = automatic_music_mode::Controller::install(&app, true);
+    let controller = fullscreen::install(&app, Some(host.as_weak()), &music);
+    let (sender, engine) = riina_mpv::CommandSender::recording(4);
+    controller.bind_engine(sender);
+
+    let menu = app.global::<PlayerMenuActions>();
+    app.invoke_native_fullscreen_observed(true, false);
+    assert_eq!(
+        engine.commands.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    );
+    app.invoke_native_fullscreen_observed(true, true);
+    menu.invoke_request_fullscreen(false);
+    assert!(!app.get_fullscreen());
+    for (enabled, revision) in [(true, 1), (false, 2)] {
+        assert_eq!(
+            engine.commands.try_recv(),
+            Ok(Command::SetWindowFullscreen { enabled, revision })
+        );
+    }
+
+    let old_echo = Playback {
+        phase: Phase::Paused,
+        window_fullscreen: Some(true),
+        fullscreen_write_settled: 1,
+        ..Default::default()
+    };
+    let settled = Playback {
+        window_fullscreen: Some(false),
+        fullscreen_write_settled: 2,
+        ..old_echo.clone()
+    };
+    controller.observe_engine(&app, &old_echo, None);
+    assert!(!app.get_fullscreen());
+    controller.observe_engine(&app, &settled, Some(&old_echo));
+    assert!(!app.get_fullscreen());
+    let external = Playback {
+        window_fullscreen: Some(true),
+        ..settled.clone()
+    };
+    controller.observe_engine(&app, &external, Some(&settled));
+    assert!(app.get_fullscreen());
+    assert_eq!(
+        engine.commands.try_recv(),
+        Err(std::sync::mpsc::TryRecvError::Empty)
+    );
+}
+
 fn install_fullscreen(app: &PlayerWindow, host: Option<slint::Weak<NativeVideoHost>>) {
     fullscreen::install(
         app,

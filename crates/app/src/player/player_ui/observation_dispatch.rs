@@ -288,6 +288,7 @@ impl WindowDelivery {
                 app.global::<riina_ui::PlayerMusicModeState>()
                     .get_music_mode(),
             );
+            let previous = observer.borrow().displayed.clone();
             let resize_for_media = update_ui(
                 &app,
                 &state,
@@ -325,6 +326,12 @@ impl WindowDelivery {
                 _ if enter_fullscreen => app
                     .global::<PlayerMenuActions>()
                     .invoke_request_fullscreen(true),
+                StartupPresentation::None => {
+                    let controller = observer.borrow().fullscreen.upgrade();
+                    if let Some(controller) = controller {
+                        controller.observe_engine(&app, &state, previous.as_deref());
+                    }
+                }
                 _ => {}
             };
             let touch_bar = observer.borrow().touch_bar.clone();

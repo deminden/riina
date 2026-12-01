@@ -180,6 +180,16 @@ macro_rules! property {
 
 pub(super) static OBSERVED: &[ObservedProperty] = &[
     property!(
+        c"fullscreen",
+        Flag,
+        |state, flag| {
+            state.window_fullscreen = Some(flag);
+        },
+        |state| {
+            state.window_fullscreen = None;
+        }
+    ),
+    property!(
         c"ontop",
         Flag,
         |state, flag| {
