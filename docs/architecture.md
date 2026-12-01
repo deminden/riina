@@ -164,8 +164,10 @@ The time and chapter caption anchors to the timeline. The thumbnail uses
 the player's client bounds and can move to the other side of a floating
 timeline while the caption stays in place. The feedback layer draws the preview
 over the video or artwork and above passive notifications. A feedback card
-covering the pointer suppresses the preview. Interactive capture actions and
-dialogs retain their own input surfaces.
+covering the pointer suppresses the preview, as does a visible sidebar over the
+pointer. Both follow the animated bounds. The accessibility tree retires a
+feedback card when its fade finishes. Interactive capture actions and dialogs
+retain their own input surfaces.
 
 Crop and Delogo take over an active seek gesture's pause when that gesture
 belongs to the same media and open request. The editor owns pause restoration

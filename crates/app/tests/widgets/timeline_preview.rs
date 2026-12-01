@@ -145,6 +145,84 @@ fn feedback_covering_the_timeline_blocks_hover_only_at_the_pointer() {
 }
 
 #[test]
+fn feedback_cards_leave_the_accessibility_tree_when_the_fade_finishes() {
+    let app = player(0);
+    let state = app.global::<PlayerOsdState>();
+    state.set_video_osd_text("Playback message".into());
+    state.set_screenshot_preview_path("capture.png".into());
+    let cards = [
+        "PlaybackOsd::root",
+        "SeekOsd::root",
+        "ScreenshotPreview::root",
+    ];
+    let visible = || cards.map(|id| ElementHandle::find_by_element_id(&app, id).next().is_some());
+    assert_eq!(visible(), [false; 3]);
+
+    state.set_video_osd_visible(true);
+    state.set_seek_osd_visible(true);
+    state.set_screenshot_preview_visible(true);
+    flush();
+    assert_eq!(visible(), [true; 3]);
+
+    app.global::<PlayerPreferences>()
+        .set_disable_animations(false);
+    state.set_video_osd_visible(false);
+    state.set_seek_osd_visible(false);
+    state.set_screenshot_preview_visible(false);
+    flush();
+    assert_eq!(visible(), [true; 3]);
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(550));
+    flush();
+    assert_eq!(visible(), [false; 3]);
+}
+
+#[test]
+fn a_fading_sidebar_still_blocks_the_timeline_preview_under_it() {
+    let app = player(0);
+    app.window().set_size(LogicalSize::new(880.0, 500.0));
+    install_preview(&app);
+    app.global::<PlayerLayoutState>()
+        .set_control_bar_position_vertical(0.35);
+    let appearance = app.global::<PlayerAppearance>();
+    appearance.set_platform_macos(true);
+    appearance.set_system_reduce_motion(true);
+    app.global::<PlayerPreferences>()
+        .set_disable_animations(false);
+    let sidebars = app.global::<PlayerSidebarState>();
+    sidebars.set_sidebar(6);
+    flush();
+    let advance = |ms| {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+        flush();
+    };
+    advance(600);
+    hover(&app, 0.5);
+    let _ = caption(&app);
+
+    sidebars.set_sidebar(0);
+    flush();
+    advance(220);
+    let slider = hover(&app, 0.9);
+    let origin = slider.absolute_position();
+    let size = slider.size();
+    assert!(origin.x + size.width * 0.9 > 520.0);
+    assert!(
+        ElementHandle::find_by_element_id(&app, "PlayerSidebarFrame::root")
+            .next()
+            .is_some()
+    );
+    assert!(
+        ElementHandle::find_by_element_id(&app, "TimelinePreview::caption")
+            .next()
+            .is_none()
+    );
+
+    advance(100);
+    hover(&app, 0.9);
+    let _ = caption(&app);
+}
+
+#[test]
 fn music_mode_preview_uses_the_whole_client_and_scales_in_a_short_strip() {
     let app = player(0);
     let music = app.global::<PlayerMusicModeState>();

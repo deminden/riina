@@ -12291,3 +12291,21 @@ Both localized test instances exited normally.
 
 - Linux application SHA-256 `eb0cb351c7b59e669c7b0e0c9fadaa09cd2e56a4d4c8074f3078f8c21fdb8bec`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Notification expiry and sidebar coverage (2026-12-01)
+
+The full Windows gate passed strict Clippy and 1,336 Rust tests, with 115
+ignored. A widget regression followed playback, seek and capture cards from
+hidden through visible and fading, then confirmed that all three left the
+visible item tree. A second regression kept a fading sidebar over part of the
+timeline and confirmed that the covered pointer gained a preview only after
+the sidebar closed. The software-rendered comparisons passed.
+
+A private Windows desktop repeated the plugin notification at the same
+position in the same paused media. UI Automation exposed its message and
+attribution while the card was present. After the configured timeout and
+fade, the message was absent from UI Automation. The test process exited
+normally.
+
+- Windows application SHA-256 `533727f0d67f3e89a7da12853b89cec21a7b62c01ad22bce94103ae5c8d85337`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

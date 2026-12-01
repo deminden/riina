@@ -5,8 +5,7 @@ export struct PlayerInputBounds {
     height: length,
 }
 
-// Playback and its overlays share one AppKit view. Report the overlay's
-// window-space geometry without creating an input surface of its own.
+// Report the overlay's window-space geometry without adding an input surface.
 export component PlayerInputBoundsProbe inherits Rectangle {
     in property <bool> active;
     callback updated(PlayerInputBounds);

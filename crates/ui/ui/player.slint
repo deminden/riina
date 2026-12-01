@@ -599,7 +599,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             video-inset-leading: viewport.video-inset-leading;
             video-inset-top: viewport.video-inset-top;
             PlayerInputBoundsProbe {
-                active: PlayerAppearance.platform-macos && sidebar-frame.visible;
+                active: sidebar-frame.visible;
                 width: parent.width; height: parent.height;
                 updated(bounds) => {
                     if side == 0 { root.leading-sidebar-input-bounds = bounds; }
@@ -787,7 +787,9 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
         PlayerFeedbackLayer {
             width: parent.width; height: parent.height;
-            timeline-available: root.timeline-available;
+            timeline-available: root.timeline-available && !root.sidebar-covers(
+                root.timeline-preview-anchor.x + root.timeline-preview-anchor.pointer-x,
+                root.timeline-preview-anchor.y + root.timeline-preview-anchor.pointer-y);
             timeline-preview-anchor: root.timeline-preview-anchor;
             timeline-preview-viewport: root.timeline-preview-viewport;
             video-display-aspect-ratio: root.video-display-aspect-ratio;
@@ -845,6 +847,10 @@ export component PlayerWindow inherits PlayerMenuWindow {
     pure function covers(bounds: PlayerInputBounds, x: length, y: length) -> bool {
         return x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
     }
+    pure function sidebar-covers(x: length, y: length) -> bool {
+        return root.covers(root.leading-sidebar-input-bounds, x, y)
+            || root.covers(root.trailing-sidebar-input-bounds, x, y);
+    }
     public pure function is-video-first-click-target(x: float, y: float) -> bool {
         let px = x * 1px;
         let py = y * 1px;
@@ -859,7 +865,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             return PlayerMusicModeState.music-mode-show-album-art
                 && py < top + root.video-height && !root.covers(root.music-actions-input-bounds, px, py);
         }
-        if root.covers(root.leading-sidebar-input-bounds, px, py) || root.covers(root.trailing-sidebar-input-bounds, px, py) {
+        if root.sidebar-covers(px, py) {
             return false;
         }
         if PlayerControlsState.controls-visible && PlayerControlsState.controls-rendered {

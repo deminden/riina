@@ -54,11 +54,11 @@ export component PlayerFeedbackLayer inherits Rectangle {
     private property <length> pointer-x: root.preview-x + root.timeline-preview-anchor.pointer-x;
     private property <length> pointer-y: root.preview-y + root.timeline-preview-anchor.pointer-y;
     private property <bool> pointer-covered:
-        (playback-osd.visible && playback-osd.opacity > 0 && root.covers-pointer(
+        (playback-osd.visible && root.covers-pointer(
             playback-osd.x, playback-osd.y, playback-osd.width, playback-osd.height)) ||
-        (seek-osd.visible && seek-osd.opacity > 0 && root.covers-pointer(
+        (seek-osd.visible && root.covers-pointer(
             seek-osd.x, seek-osd.y, seek-osd.width, seek-osd.height)) ||
-        (screenshot-preview.visible && screenshot-preview.opacity > 0 && root.covers-pointer(
+        (screenshot-preview.visible && root.covers-pointer(
             screenshot-preview.x, screenshot-preview.y, screenshot-preview.width, screenshot-preview.height));
 
     pure function covers-pointer(x: length, y: length, width: length, height: length) -> bool {
@@ -66,8 +66,9 @@ export component PlayerFeedbackLayer inherits Rectangle {
             && root.pointer-y >= y && root.pointer-y < y + height;
     }
 
+    // Hide fully transparent cards from the accessibility tree as well as the renderer.
     seek-osd := SeekOsd {
-        visible: root.loaded && !PlayerCropState.crop-editing;
+        visible: root.loaded && !PlayerCropState.crop-editing && self.opacity > 0;
         material: root.osd-material;
         progress-color: PlayerAppearance.platform-windows ? PlayerAppearance.windows-accent-color : Theme.playback-progress-accent;
         osd-enabled: PlayerPreferences.osd-enabled;
@@ -97,7 +98,7 @@ export component PlayerFeedbackLayer inherits Rectangle {
         media-title: root.media-title;
     }
     playback-osd := PlaybackOsd {
-        visible: root.loaded;
+        visible: root.loaded && self.opacity > 0;
         material: root.osd-material;
         viewport-width: parent.width;
         viewport-height: parent.height;
@@ -132,7 +133,7 @@ export component PlayerFeedbackLayer inherits Rectangle {
         aspect-ratio: root.video-display-aspect-ratio;
     }
     screenshot-preview := ScreenshotPreview {
-        visible: root.loaded && !PlayerCropState.crop-editing;
+        visible: root.loaded && !PlayerCropState.crop-editing && self.opacity > 0;
         x: Theme.playback-osd-left;
         y: root.compact-viewport ? min(Theme.playback-osd-top, root.title-row-height + Theme.playback-osd-left)
             : Theme.playback-osd-top;
