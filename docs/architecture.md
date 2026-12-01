@@ -38,6 +38,10 @@ own windows. It measures the displayed font at the window's scale and keeps
 whole graphemes on either side of the ellipsis. Row actions still use the full
 name and media identity. Playback feedback sizes its card from the original
 message so shortening the displayed text cannot change the card's width.
+Playback observations queue typed feedback and format it when the receiving
+player displays it. The player supplies the wording from its Slint translation
+catalog. Media titles and other supplied names remain verbatim. Screenshot and
+subtitle-save confirmations use the same catalog.
 
 `riina-core::Command::plan` routes intents to the playback, seek, audio, video,
 filter, subtitle, playlist, track, capture, network and screenshot modules.

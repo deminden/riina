@@ -3269,3 +3269,96 @@ msgstr "Используйте определённую яркость дисп�
 
 msgid "Choose how HDR brightness is mapped to the display."
 msgstr "Выберите, как яркость HDR будет преобразована для дисплея."
+
+msgid "Unmute"
+msgstr "Включить звук"
+
+msgid "Cleared Playlist"
+msgstr "Плейлист очищен"
+
+msgid "AB-Loop: Cleared"
+msgstr "Цикл A–B сброшен"
+
+msgid "Removed Filter"
+msgstr "Фильтр удалён"
+
+msgid "Aspect Ratio: {}"
+msgstr "Соотношение сторон: {}"
+
+msgid "Crop: {}"
+msgstr "Обрезка: {}"
+
+msgid "Rotate: {}°"
+msgstr "Поворот: {}°"
+
+msgid "Subtitle Scale: {}x"
+msgstr "Масштаб субтитров: {}×"
+
+msgid "Deinterlace: {}"
+msgstr "Деинтерлейсинг: {}"
+
+msgid "Hardware Decoding: {}"
+msgstr "Аппаратное декодирование: {}"
+
+msgid "No Delay"
+msgstr "без задержки"
+
+msgid "{}s Later"
+msgstr "{} с позже"
+
+msgid "{}s Earlier"
+msgstr "{} с раньше"
+
+msgid "Audio Delay: {}"
+msgstr "Задержка аудио: {}"
+
+msgid "Subtitle Delay: {}"
+msgstr "Задержка субтитров: {}"
+
+msgid "Secondary Subtitle Delay: {}"
+msgstr "Задержка вторых субтитров: {}"
+
+msgid "Subtitle Position: {}"
+msgstr "Положение субтитров: {}"
+
+msgid "Secondary Subtitle Position: {}"
+msgstr "Положение вторых субтитров: {}"
+
+msgid "Subtitles Visible"
+msgstr "Субтитры показаны"
+
+msgid "Subtitles Hidden"
+msgstr "Субтитры скрыты"
+
+msgid "Second Subtitles Visible"
+msgstr "Вторые субтитры показаны"
+
+msgid "Second Subtitles Hidden"
+msgstr "Вторые субтитры скрыты"
+
+msgid "Loop: {}"
+msgstr "Повтор: {}"
+
+msgid "AB-Loop: {}"
+msgstr "Цикл A–B: {}"
+
+msgid "AB-Loop: {} {}"
+msgstr "Цикл A–B: {} {}"
+
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgid "Chapter: {}"
+msgstr "Глава: {}"
+
+msgid "Added {} Files to Playlist"
+msgstr "Добавлено файлов в плейлист: {}"
+
+msgid "Added Filter: {}"
+msgstr "Добавлен фильтр: {}"
+
+msgid "Screenshot Captured"
+msgstr "Снимок экрана сделан"
+
+msgid "Subtitle saved"
+msgstr "Субтитры сохранены"

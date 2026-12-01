@@ -1,7 +1,9 @@
 //! Native-value feedback and reference-defined requested aspect feedback.
+mod caption;
 mod observations;
 
 use crate::platform::language::TrackLabels;
+use caption::Caption;
 use observations::changed_all;
 use riina_core::{FilterChange, Phase, Playback};
 use slint::ComponentHandle;
@@ -43,7 +45,7 @@ pub(crate) enum Kind {
 #[derive(Debug, PartialEq)]
 pub(crate) struct Message {
     pub kind: Kind,
-    pub text: String,
+    caption: Caption,
     pub detail: String,
     pub progress: Option<f32>,
 }
@@ -77,13 +79,23 @@ pub(crate) fn present(
 }
 
 impl Message {
+    pub(crate) fn caption(&self, app: &crate::PlayerWindow) -> slint::SharedString {
+        self.caption.render(app)
+    }
+
     pub(crate) fn present(self, app: &crate::PlayerWindow) {
         let visibility = if self.kind == Kind::Aspect {
             Visibility::KeepStopped
         } else {
             Visibility::Normal
         };
-        present(app, self.text, self.detail, self.progress, visibility);
+        present(
+            app,
+            self.caption(app),
+            self.detail,
+            self.progress,
+            visibility,
+        );
     }
 }
 
@@ -92,11 +104,11 @@ pub(crate) fn progress_message(position: Option<f64>, duration: Option<f64>) -> 
     let duration = duration.filter(|value| value.is_finite() && *value > 0.0)?;
     Some(Message {
         kind: Kind::Progress,
-        text: format!(
+        caption: Caption::Verbatim(format!(
             "{} / {}",
             precise_time_label(position),
             precise_time_label(duration)
-        ),
+        )),
         detail: String::new(),
         progress: Some((position / duration).clamp(0.0, 1.0) as f32),
     })
@@ -124,18 +136,15 @@ pub(crate) enum ActionFeedback {
 }
 
 pub(crate) fn action_message(action: ActionFeedback) -> Message {
-    let (kind, text) = match action {
-        ActionFeedback::Stop => (Kind::Stop, "Stop".to_owned()),
-        ActionFeedback::Chapter(title) => (Kind::Chapter, format!("Chapter: {title}")),
-        ActionFeedback::PlaylistAdded(count) => (
-            Kind::PlaylistAdd,
-            format!("Added {count} Files to Playlist"),
-        ),
-        ActionFeedback::PlaylistCleared => (Kind::PlaylistClear, "Cleared Playlist".into()),
+    let (kind, caption) = match action {
+        ActionFeedback::Stop => (Kind::Stop, Caption::Stop),
+        ActionFeedback::Chapter(title) => (Kind::Chapter, Caption::Chapter(title)),
+        ActionFeedback::PlaylistAdded(count) => (Kind::PlaylistAdd, Caption::PlaylistAdded(count)),
+        ActionFeedback::PlaylistCleared => (Kind::PlaylistClear, Caption::PlaylistCleared),
     };
     Message {
         kind,
-        text,
+        caption,
         detail: String::new(),
         progress: None,
     }
@@ -144,7 +153,7 @@ pub(crate) fn action_message(action: ActionFeedback) -> Message {
 pub(crate) fn file_start_message(title: &str, enabled: bool, disabled: bool) -> Option<Message> {
     (enabled && !disabled && !title.is_empty()).then(|| Message {
         kind: Kind::FileStart,
-        text: title.to_owned(),
+        caption: Caption::Verbatim(title.to_owned()),
         detail: String::new(),
         progress: None,
     })
@@ -248,9 +257,9 @@ impl VideoOsd {
         {
             messages.push(Message {
                 kind: Kind::FilterEdit,
-                text: match &feedback.change {
-                    FilterChange::Added(name) => format!("Added Filter: {name}"),
-                    FilterChange::Removed => "Removed Filter".into(),
+                caption: match &feedback.change {
+                    FilterChange::Added(name) => Caption::FilterAdded(name.to_string()),
+                    FilterChange::Removed => Caption::FilterRemoved,
                 },
                 detail: String::new(),
                 progress: None,

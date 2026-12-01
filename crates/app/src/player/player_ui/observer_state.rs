@@ -154,7 +154,7 @@ impl UiObserverState {
             PlaylistChange::Added(count) => ActionFeedback::PlaylistAdded(count.get()),
             PlaylistChange::Cleared => ActionFeedback::PlaylistCleared,
         };
-        super::show_osd_message(app, action_message(action).text, true);
+        super::show_osd_message(app, action_message(action).caption(app), true);
     }
 
     pub(super) fn startup_presentation(

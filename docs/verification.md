@@ -11961,3 +11961,16 @@ AT-SPI reported focus on the viewer frame while the menu was open.
 
 - Linux application SHA-256 `1a1d4e46a157b9d266605b9cae4f7505df55a0600ced2ab2fcf2452500131f91`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Localized playback feedback (2026-12-01)
+
+Playback formats confirmed changes through the receiving player's translation
+catalog when it shows the message. Media names stay intact. The same catalog
+provides screenshot and subtitle-save confirmation labels.
+
+The Windows workspace gate passed formatting, strict Clippy and 1,325 Rust tests.
+The headless check prepared a subtitle-delay message before selecting Russian and
+Arabic. It checked the words and substituted values in both languages and sent
+a chapter caption containing literal braces to the player's OSD text state. The same
+gate verified that the Wayland inline export menu exposes Save Filtered and
+returns focus to its options button in the widget test.

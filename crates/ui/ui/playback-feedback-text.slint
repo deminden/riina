@@ -1,0 +1,67 @@
+export global PlaybackFeedbackText {
+    out property <string> pause: @tr("Pause");
+    out property <string> resume: @tr("Resume");
+    out property <string> mute: @tr("Mute");
+    out property <string> unmute: @tr("Unmute");
+    out property <string> stop: @tr("Stop");
+    out property <string> playlist-cleared: @tr("Cleared Playlist");
+    out property <string> loop-cleared: @tr("AB-Loop: Cleared");
+    out property <string> filter-removed: @tr("Removed Filter");
+    out property <string> screenshot-captured: @tr("Screenshot Captured");
+    out property <string> subtitle-saved: @tr("Subtitle saved");
+    out property <string> brightness: @tr("Brightness");
+    out property <string> contrast: @tr("Contrast");
+    out property <string> saturation: @tr("Saturation");
+    out property <string> gamma: @tr("Gamma");
+    out property <string> hue: @tr("Hue");
+    out property <string> file: @tr("File");
+    out property <string> playlist: @tr("Playlist");
+    out property <string> off: @tr("Off");
+
+    public pure function volume(value: string) -> string { return @tr("Volume: {}", value); }
+    public pure function speed(value: string) -> string { return @tr("Speed: {}x", value); }
+    public pure function aspect(value: string) -> string {
+        return @tr("Aspect Ratio: {}", value == "Default" ? @tr("Default") : value);
+    }
+    public pure function crop(value: string) -> string {
+        let label = value == "" ? @tr("None") : value == "Custom" ? @tr("Custom") : value;
+        return @tr("Crop: {}", label);
+    }
+    public pure function rotation(degrees: string) -> string { return @tr("Rotate: {}°", degrees); }
+    public pure function subtitle-scale(value: string) -> string {
+        return @tr("Subtitle Scale: {}x", value);
+    }
+    public pure function deinterlace(enabled: bool) -> string {
+        return @tr("Deinterlace: {}", enabled ? @tr("On") : @tr("Off"));
+    }
+    public pure function hardware-decoding(enabled: bool) -> string {
+        return @tr("Hardware Decoding: {}", enabled ? @tr("On") : @tr("Off"));
+    }
+    public pure function delay(value: string, later: bool) -> string {
+        if value == "" { return @tr("No Delay"); }
+        return later ? @tr("{}s Later", value) : @tr("{}s Earlier", value);
+    }
+    public pure function audio-delay(value: string) -> string { return @tr("Audio Delay: {}", value); }
+    public pure function subtitle-delay(value: string, secondary: bool) -> string {
+        return secondary ? @tr("Secondary Subtitle Delay: {}", value) : @tr("Subtitle Delay: {}", value);
+    }
+    public pure function subtitle-position(value: string, secondary: bool) -> string {
+        return secondary ? @tr("Secondary Subtitle Position: {}", value) : @tr("Subtitle Position: {}", value);
+    }
+    public pure function subtitles(visible: bool, secondary: bool) -> string {
+        if secondary { return visible ? @tr("Second Subtitles Visible") : @tr("Second Subtitles Hidden"); }
+        return visible ? @tr("Subtitles Visible") : @tr("Subtitles Hidden");
+    }
+    public pure function loop-mode(mode: string) -> string { return @tr("Loop: {}", mode); }
+    public pure function loop-point(point: string, time: string) -> string {
+        return time == "" ? @tr("AB-Loop: {}", point) : @tr("AB-Loop: {} {}", point, time);
+    }
+    public pure function labeled-value(label: string, value: string) -> string {
+        return @tr("{}: {}", label, value);
+    }
+    public pure function chapter(title: string) -> string { return @tr("Chapter: {}", title); }
+    public pure function playlist-added(count: string) -> string {
+        return @tr("Added {} Files to Playlist", count);
+    }
+    public pure function filter-added(name: string) -> string { return @tr("Added Filter: {}", name); }
+}

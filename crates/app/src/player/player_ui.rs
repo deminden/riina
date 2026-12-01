@@ -161,7 +161,8 @@ pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
     {
         crate::video_osd::present(
             app,
-            "Subtitle saved",
+            app.global::<riina_ui::PlaybackFeedbackText>()
+                .get_subtitle_saved(),
             "",
             None,
             crate::video_osd::Visibility::Required,

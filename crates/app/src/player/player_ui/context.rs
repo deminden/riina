@@ -99,7 +99,7 @@ impl PlayerContext {
             Ok(()) => {
                 if let Some(app) = self.app() {
                     let message = action_message(feedback);
-                    show_osd_message(&app, message.text, persistent);
+                    show_osd_message(&app, message.caption(&app), persistent);
                 }
             }
         }

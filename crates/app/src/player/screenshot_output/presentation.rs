@@ -80,7 +80,12 @@ impl Output {
             }
             drop(queue);
             crate::diagnostics::warn!("Could not process the screenshot: {error}");
-            crate::player_ui::show_osd_message(app, "Screenshot Captured", false);
+            crate::player_ui::show_osd_message(
+                app,
+                app.global::<riina_ui::PlaybackFeedbackText>()
+                    .get_screenshot_captured(),
+                false,
+            );
         }
     }
 
@@ -176,7 +181,12 @@ impl Ready {
                 .get_screenshot_show_preview()
         }) else {
             // Capture succeeded even if its pixels could not be displayed.
-            crate::player_ui::show_osd_message(app, "Screenshot Captured", false);
+            crate::player_ui::show_osd_message(
+                app,
+                app.global::<riina_ui::PlaybackFeedbackText>()
+                    .get_screenshot_captured(),
+                false,
+            );
             return;
         };
         let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(

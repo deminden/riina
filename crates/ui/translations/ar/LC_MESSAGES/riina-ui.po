@@ -3275,3 +3275,96 @@ msgstr "استخدم سطوع الشاشة المكتشف أو أدخل قيمة
 
 msgid "Choose how HDR brightness is mapped to the display."
 msgstr "اختر كيفية تحويل سطوع HDR للعرض على الشاشة."
+
+msgid "Unmute"
+msgstr "إلغاء كتم الصوت"
+
+msgid "Cleared Playlist"
+msgstr "مُسحت قائمة التشغيل"
+
+msgid "AB-Loop: Cleared"
+msgstr "أُلغيت حلقة A–B"
+
+msgid "Removed Filter"
+msgstr "أُزيل المرشح"
+
+msgid "Aspect Ratio: {}"
+msgstr "نسبة العرض إلى الارتفاع: {}"
+
+msgid "Crop: {}"
+msgstr "الاقتصاص: {}"
+
+msgid "Rotate: {}°"
+msgstr "الدوران: {}°"
+
+msgid "Subtitle Scale: {}x"
+msgstr "مقياس الترجمة: {}×"
+
+msgid "Deinterlace: {}"
+msgstr "إزالة التشابك: {}"
+
+msgid "Hardware Decoding: {}"
+msgstr "فك الترميز العتادي: {}"
+
+msgid "No Delay"
+msgstr "بلا تأخير"
+
+msgid "{}s Later"
+msgstr "{} ث لاحقًا"
+
+msgid "{}s Earlier"
+msgstr "{} ث مبكرًا"
+
+msgid "Audio Delay: {}"
+msgstr "تأخير الصوت: {}"
+
+msgid "Subtitle Delay: {}"
+msgstr "تأخير الترجمة: {}"
+
+msgid "Secondary Subtitle Delay: {}"
+msgstr "تأخير الترجمة الثانية: {}"
+
+msgid "Subtitle Position: {}"
+msgstr "موضع الترجمة: {}"
+
+msgid "Secondary Subtitle Position: {}"
+msgstr "موضع الترجمة الثانية: {}"
+
+msgid "Subtitles Visible"
+msgstr "الترجمة ظاهرة"
+
+msgid "Subtitles Hidden"
+msgstr "الترجمة مخفية"
+
+msgid "Second Subtitles Visible"
+msgstr "الترجمة الثانية ظاهرة"
+
+msgid "Second Subtitles Hidden"
+msgstr "الترجمة الثانية مخفية"
+
+msgid "Loop: {}"
+msgstr "التكرار: {}"
+
+msgid "AB-Loop: {}"
+msgstr "حلقة A–B: {}"
+
+msgid "AB-Loop: {} {}"
+msgstr "حلقة A–B: {} {}"
+
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgid "Chapter: {}"
+msgstr "الفصل: {}"
+
+msgid "Added {} Files to Playlist"
+msgstr "عدد الملفات المضافة إلى قائمة التشغيل: {}"
+
+msgid "Added Filter: {}"
+msgstr "أُضيف المرشح: {}"
+
+msgid "Screenshot Captured"
+msgstr "التُقطت لقطة شاشة"
+
+msgid "Subtitle saved"
+msgstr "حُفظت الترجمة"

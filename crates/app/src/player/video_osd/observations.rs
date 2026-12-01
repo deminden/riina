@@ -1,7 +1,10 @@
 //! Turn confirmed native changes into ordered feedback.
-use super::{Kind, Message};
+use super::{Caption, Kind, Message};
 use crate::platform::language::{LanguageNames, TrackLabels};
-use riina_core::{Phase, Playback, crop::VideoFilter, video_filters::QUICK_LUT_LABEL};
+use riina_core::{
+    AbLoopPoint, LoopMode, Phase, Playback, crop::VideoFilter, subtitle_controls::SubtitleLane,
+    video_controls::Equalizer, video_filters::QUICK_LUT_LABEL,
+};
 
 pub(super) fn changed_all(
     previous: Option<&Playback>,
@@ -24,7 +27,7 @@ pub(super) fn changed_all(
     {
         messages.push(Message {
             kind: Kind::QuickLut,
-            text: "Added Filter: 3D LUT".into(),
+            caption: Caption::FilterAdded("3D LUT".into()),
             detail: String::new(),
             progress: None,
         });
@@ -131,7 +134,7 @@ fn immediate_feedback(previous: &Playback, state: &Playback) -> Option<Message> 
     if previous.aspect_requests != state.aspect_requests {
         return Some(Message {
             kind: Kind::Aspect,
-            text: format!("Aspect Ratio: {}", state.video_aspect.requested_text()),
+            caption: Caption::Aspect(state.video_aspect.requested_text().into()),
             detail: String::new(),
             progress: None,
         });
@@ -139,7 +142,7 @@ fn immediate_feedback(previous: &Playback, state: &Playback) -> Option<Message> 
     if previous.paused != state.paused {
         return Some(Message {
             kind: Kind::PauseResume,
-            text: if state.paused { "Pause" } else { "Resume" }.into(),
+            caption: Caption::Paused(state.paused),
             detail: format!(
                 "{} / {}",
                 crate::seek_osd::clock(state.position),
@@ -151,7 +154,7 @@ fn immediate_feedback(previous: &Playback, state: &Playback) -> Option<Message> 
     if previous.muted != state.muted {
         return Some(Message {
             kind: Kind::Mute,
-            text: if state.muted { "Mute" } else { "Unmute" }.into(),
+            caption: Caption::Muted(state.muted),
             detail: String::new(),
             progress: None,
         });
@@ -159,7 +162,7 @@ fn immediate_feedback(previous: &Playback, state: &Playback) -> Option<Message> 
     if state.volume.is_finite() && previous.volume.is_finite() && previous.volume != state.volume {
         return Some(Message {
             kind: Kind::Volume,
-            text: format!("Volume: {:.0}", state.volume),
+            caption: Caption::Volume(state.volume),
             detail: String::new(),
             progress: Some((state.volume / 100.0).clamp(0.0, 1.0) as f32),
         });
@@ -173,18 +176,14 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     {
         return Some(Message {
             kind: Kind::Deinterlace,
-            text: format!("Deinterlace: {}", if enabled { "On" } else { "Off" }),
+            caption: Caption::Deinterlace(enabled),
             detail: String::new(),
             progress: None,
         });
     }
     // One native snapshot can coalesce several channels. Display one complete
     // message rather than mixing one channel's label with another's progress.
-    for (index, label) in ["Brightness", "Contrast", "Saturation", "Gamma", "Hue"]
-        .into_iter()
-        .enumerate()
-        .rev()
-    {
+    for (index, control) in Equalizer::ALL.into_iter().enumerate().rev() {
         if let (Some(old), Some(value)) = (
             previous.video_equalizer[index],
             state.video_equalizer[index],
@@ -192,7 +191,7 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
         {
             return Some(Message {
                 kind: Kind::Equalizer,
-                text: format!("{label}: {value}"),
+                caption: Caption::Equalizer(control, value),
                 detail: String::new(),
                 progress: Some((value as f32 + 100.0) / 200.0),
             });
@@ -201,10 +200,7 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     if state.speed != previous.speed {
         return Some(Message {
             kind: Kind::Speed,
-            text: format!(
-                "Speed: {}x",
-                crate::localized_number::format_speed(state.speed)
-            ),
+            caption: Caption::Speed(state.speed),
             detail: String::new(),
             progress: None,
         });
@@ -214,10 +210,7 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     {
         return Some(Message {
             kind: Kind::HardwareDecoding,
-            text: format!(
-                "Hardware Decoding: {}",
-                if mode == "no" { "Off" } else { "On" }
-            ),
+            caption: Caption::HardwareDecoding(mode != "no"),
             detail: String::new(),
             progress: None,
         });
@@ -227,7 +220,7 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     {
         return Some(Message {
             kind: Kind::Rotation,
-            text: format!("Rotate: {rotation}°"),
+            caption: Caption::Rotation(rotation),
             detail: String::new(),
             progress: None,
         });
@@ -242,7 +235,7 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
         let display = (display * 100.0).round() / 100.0;
         return Some(Message {
             kind: Kind::SubtitleScale,
-            text: format!("Subtitle Scale: {}x", compact_number(display)),
+            caption: Caption::SubtitleScale(display),
             detail: String::new(),
             progress: None,
         });
@@ -250,10 +243,9 @@ fn picture_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     if let (Some(old), Some(current)) = (observed_crop_osd(previous), observed_crop_osd(state))
         && old != current
     {
-        let label = current.unwrap_or_else(|| "None".into());
         return Some(Message {
             kind: Kind::Crop,
-            text: format!("Crop: {label}"),
+            caption: Caption::Crop(current),
             detail: String::new(),
             progress: None,
         });
@@ -267,7 +259,7 @@ fn loop_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     {
         return Some(Message {
             kind: Kind::LoopMode,
-            text: format!("Loop: {current}"),
+            caption: Caption::LoopMode(current),
             detail: String::new(),
             progress: None,
         });
@@ -276,21 +268,19 @@ fn loop_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
         let both_cleared = state.ab_loop_a.is_none()
             && state.ab_loop_b.is_none()
             && (previous.ab_loop_a.is_some() || previous.ab_loop_b.is_some());
-        let (label, point) = if previous.ab_loop_a != state.ab_loop_a {
-            ("A", state.ab_loop_a)
+        let (endpoint, point) = if previous.ab_loop_a != state.ab_loop_a {
+            (AbLoopPoint::A, state.ab_loop_a)
         } else {
-            ("B", state.ab_loop_b)
+            (AbLoopPoint::B, state.ab_loop_b)
         };
-        let text = if both_cleared {
-            "AB-Loop: Cleared".into()
-        } else if let Some(point) = point {
-            format!("AB-Loop: {label} {}", riina_core::time_label(Some(point)))
+        let caption = if both_cleared {
+            Caption::LoopCleared
         } else {
-            format!("AB-Loop: {label}")
+            Caption::LoopPoint(endpoint, point)
         };
         return Some(Message {
             kind: Kind::AbLoop,
-            text,
+            caption,
             detail: String::new(),
             progress: None,
         });
@@ -303,13 +293,16 @@ fn timing_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
         && state.audio_delay.is_finite()
         && previous.audio_delay != state.audio_delay
     {
-        return Some(delay_message("Audio Delay", state.audio_delay));
+        return Some(delay_message(None, state.audio_delay));
     }
     if previous.subtitle_delay.is_finite()
         && state.subtitle_delay.is_finite()
         && previous.subtitle_delay != state.subtitle_delay
     {
-        return Some(delay_message("Subtitle Delay", state.subtitle_delay));
+        return Some(delay_message(
+            Some(SubtitleLane::Primary),
+            state.subtitle_delay,
+        ));
     }
     if previous
         .secondary_subtitle_delay
@@ -318,14 +311,14 @@ fn timing_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
         && let Some(delay) = state.secondary_subtitle_delay
         && delay.is_finite()
     {
-        return Some(delay_message("Secondary Subtitle Delay", delay));
+        return Some(delay_message(Some(SubtitleLane::Secondary), delay));
     }
     if previous.subtitle_position.is_some_and(f64::is_finite)
         && previous.subtitle_position != state.subtitle_position
         && let Some(position) = state.subtitle_position
         && position.is_finite()
     {
-        return Some(position_message("Subtitle Position", position));
+        return Some(position_message(SubtitleLane::Primary, position));
     }
     if previous
         .secondary_subtitle_position
@@ -334,17 +327,12 @@ fn timing_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
         && let Some(position) = state.secondary_subtitle_position
         && position.is_finite()
     {
-        return Some(position_message("Secondary Subtitle Position", position));
+        return Some(position_message(SubtitleLane::Secondary, position));
     }
     if previous.subtitle_visible != state.subtitle_visible {
         return Some(Message {
             kind: Kind::SubtitleVisibility,
-            text: if state.subtitle_visible {
-                "Subtitles Visible"
-            } else {
-                "Subtitles Hidden"
-            }
-            .into(),
+            caption: Caption::Subtitles(SubtitleLane::Primary, state.subtitle_visible),
             detail: String::new(),
             progress: None,
         });
@@ -356,12 +344,7 @@ fn timing_feedback(previous: &Playback, state: &Playback) -> Option<Message> {
     {
         return Some(Message {
             kind: Kind::SecondarySubtitleVisibility,
-            text: if visible {
-                "Second Subtitles Visible"
-            } else {
-                "Second Subtitles Hidden"
-            }
-            .into(),
+            caption: Caption::Subtitles(SubtitleLane::Secondary, visible),
             detail: String::new(),
             progress: None,
         });
@@ -391,7 +374,7 @@ fn track_feedback(previous: &Playback, state: &Playback, labels: &TrackLabels) -
             );
             return Some(Message {
                 kind: Kind::Track,
-                text: format!("{label}: {title}"),
+                caption: Caption::Track(label.into(), title),
                 detail: String::new(),
                 progress: None,
             });
@@ -435,54 +418,40 @@ fn observed_crop_osd(state: &Playback) -> Option<Option<String>> {
     Some(Some(label.trim_end_matches('…').to_owned()))
 }
 
-fn delay_message(label: &str, value: f64) -> Message {
-    let text = if value == 0.0 {
-        format!("{label}: No Delay")
-    } else {
-        format!(
-            "{label}: {}s {}",
-            compact_number(value.abs()),
-            if value > 0.0 { "Later" } else { "Earlier" }
-        )
+fn delay_message(lane: Option<SubtitleLane>, value: f64) -> Message {
+    let (kind, caption) = match lane {
+        None => (Kind::AudioDelay, Caption::AudioDelay(value)),
+        Some(SubtitleLane::Primary) => (
+            Kind::SubtitleDelay,
+            Caption::SubtitleDelay(SubtitleLane::Primary, value),
+        ),
+        Some(SubtitleLane::Secondary) => (
+            Kind::SecondarySubtitleDelay,
+            Caption::SubtitleDelay(SubtitleLane::Secondary, value),
+        ),
     };
     Message {
-        kind: match label {
-            "Audio Delay" => Kind::AudioDelay,
-            "Subtitle Delay" => Kind::SubtitleDelay,
-            _ => Kind::SecondarySubtitleDelay,
-        },
-        text,
+        kind,
+        caption,
         detail: String::new(),
         progress: Some(((value + 10.0).clamp(0.0, 20.0) / 20.0) as f32),
     }
 }
 
-fn position_message(label: &str, value: f64) -> Message {
+fn position_message(lane: SubtitleLane, value: f64) -> Message {
     Message {
-        kind: if label == "Subtitle Position" {
-            Kind::SubtitlePosition
-        } else {
-            Kind::SecondarySubtitlePosition
+        kind: match lane {
+            SubtitleLane::Primary => Kind::SubtitlePosition,
+            SubtitleLane::Secondary => Kind::SecondarySubtitlePosition,
         },
-        text: format!("{label}: {}", compact_number(value)),
+        caption: Caption::SubtitlePosition(lane, value),
         detail: String::new(),
         progress: Some((value / 100.0) as f32),
     }
 }
 
-fn compact_number(value: f64) -> String {
-    let mut text = format!("{value:.6}");
-    while text.ends_with('0') {
-        text.pop();
-    }
-    if text.ends_with('.') {
-        text.pop();
-    }
-    text
-}
-
-fn loop_mode(state: &Playback) -> Option<&'static str> {
-    (state.loop_file.is_some() && state.loop_playlist.is_some()).then(|| state.loop_mode().label())
+fn loop_mode(state: &Playback) -> Option<LoopMode> {
+    (state.loop_file.is_some() && state.loop_playlist.is_some()).then(|| state.loop_mode())
 }
 
 fn selected_track(
