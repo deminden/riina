@@ -35,6 +35,7 @@ command_samples! {
     SetResumeLastPosition[true];
     SetPaused[false];
     TogglePause;
+    SetWindowOnTop[true];
     MpvInputAction["seek 5; set pause yes".into()];
     MpvScriptKeys { owner: key_bindings::MpvInputOwner::Console, keys: vec!["É".into(), "ENTER".into()] };
     PluginMpv[sample_plugin_command()];

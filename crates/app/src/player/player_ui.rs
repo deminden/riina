@@ -484,6 +484,9 @@ fn configure_with_engine(
         session.plugin_host_handle.clone(),
         prefs_path.clone(),
     );
+    if player.is_some() {
+        crate::player::window_level::connect(app, command_sender.clone());
+    }
     observer_state.bind_video_filter_compatibility(&context, &application.profile_playback);
     control_actions::install(
         app,

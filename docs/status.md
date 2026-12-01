@@ -581,7 +581,9 @@ Implementation does not imply every state or platform is verified.
 - **Float on top:** Interface Settings can raise the main player during
   playback and lower it when playback pauses. The title-bar pin and Video
   menu set the current window's level for the session. Main and compact
-  playback keep their own pin states.
+  playback keep their own pin states. The main player follows libmpv's `ontop`
+  option at startup and during playback. Its controls update the same engine
+  option for scripts and plugins.
 - **Debug Info:** Help saves one report with playback snapshots from every
   open player in the application. The idle macOS Help menu can save a report
   before playback starts.

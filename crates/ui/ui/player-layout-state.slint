@@ -15,6 +15,9 @@ export global PlayerLayoutState {
     in-out property <float> control-bar-position-horizontal: 0.5;
     in-out property <float> control-bar-position-vertical: 0.1;
 
+    callback request-main-window-on-top(bool);
+    request-main-window-on-top(on-top) => { root.main-window-on-top = on-top; }
+
     public function initialize-music-window-level(on-top: bool) {
         if !root.music-window-level-initialized {
             root.music-window-on-top = on-top;
@@ -26,7 +29,7 @@ export global PlayerLayoutState {
         if PlayerMusicModeState.music-mode {
             root.music-window-on-top = on-top;
         } else {
-            root.main-window-on-top = on-top;
+            root.request-main-window-on-top(on-top);
         }
     }
 }

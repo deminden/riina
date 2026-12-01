@@ -134,6 +134,8 @@ pub struct Playback {
     pub mpv_version: Option<String>,
     /// FFmpeg version reported by the loaded libmpv runtime, when available.
     pub ffmpeg_version: Option<String>,
+    /// The engine's window pin option. The app owns the presentation window.
+    pub window_on_top: Option<bool>,
     pub mpv_console_available: bool,
     pub mpv_console_open: bool,
     pub mpv_console_keys_active: bool,

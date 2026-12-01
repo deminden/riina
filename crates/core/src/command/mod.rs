@@ -60,6 +60,7 @@ pub enum Command {
     SetResumeLastPosition(bool),
     SetPaused(bool),
     TogglePause,
+    SetWindowOnTop(bool),
     /// A validated mpv input.conf action from the active key binding profile.
     MpvInputAction(String),
     MpvScriptKeys {

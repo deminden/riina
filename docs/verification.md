@@ -10402,5 +10402,41 @@ and Apple Silicon.
 
 A separate private Windows test confirmed that an engine-originated `ontop`
 change updates libmpv while the paused player frame stays at normal level.
-Synchronizing that property and testing native macOS window behavior remain
-open.
+The follow-up below covers synchronization. Native macOS window behavior
+remains open.
+
+### Engine window-pin commands (2026-12-01)
+
+IINA observes the `ontop` flag after loading media and routes later changes
+to the main player. Riina publishes that flag in the playback snapshot so
+the owning frame can apply it. The main player's pin controls write the same
+option through the player-specific engine queue. Compact playback retains
+its own pin. [IINA playback observer](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L2380)
+
+On a private Windows desktop, `--mpv-ontop=yes` opened decoded, paused media
+with the actual playback frame pinned and the Video menu checked. A live
+libmpv write lowered that frame. The Video menu raised it again and updated
+libmpv's flag. Three successive menu actions settled at the expected level.
+An engine write in fullscreen left the retained windowed pin intact. Live
+engine changes during Music Mode updated the hidden main pin while the
+compact frame stayed at its own level. The player exited normally and kept
+the saved automatic preference off.
+
+The existing Windows checks for automatic play and pause, manual pinning,
+fullscreen restore, switching Music Mode, and live Settings across two
+frames also passed. All test players closed before the checks ended.
+
+On isolated X11, the paused player requested above-window stacking on
+startup and sent matching requests for three live flag changes. The test
+recorded requests to the window manager. On native Wayland, a paused
+player kept its decoded media and window identity through the same flag
+changes. Desktop stacking remained under compositor control. Both players
+exited normally.
+
+The locked Windows and Linux builds, Windows workspace gate and all 96
+native tests passed. Strict Clippy passed for Linux and Apple Silicon.
+The native tests used the existing libmpv. Native macOS runtime remains open.
+
+A separate Windows probe confirmed the remaining fullscreen gap. A live
+libmpv `fullscreen` write left the playback frame windowed, and entering
+fullscreen through the Video menu left the libmpv flag off.

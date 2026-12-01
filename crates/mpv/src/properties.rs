@@ -180,6 +180,16 @@ macro_rules! property {
 
 pub(super) static OBSERVED: &[ObservedProperty] = &[
     property!(
+        c"ontop",
+        Flag,
+        |state, flag| {
+            state.window_on_top = Some(flag);
+        },
+        |state| {
+            state.window_on_top = None;
+        }
+    ),
+    property!(
         c"idle-active",
         Flag,
         |state, flag| {

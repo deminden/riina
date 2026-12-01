@@ -31,6 +31,7 @@ impl Command {
             }
             Self::SetPaused(paused) => set("pause", flag(*paused)),
             Self::TogglePause => cmd(["cycle", "pause"]),
+            Self::SetWindowOnTop(on_top) => set("ontop", flag(*on_top)),
             Self::SetPlaybackEndPolicy {
                 keep_open_on_file_end,
                 playlist_auto_play_next,

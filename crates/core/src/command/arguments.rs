@@ -14,6 +14,7 @@ impl Command {
             | Self::LoadAtPosition { .. }
             | Self::SetPaused(_)
             | Self::TogglePause
+            | Self::SetWindowOnTop(_)
             | Self::SetPlaybackEndPolicy { .. }
             | Self::Stop(_)
             | Self::Speed(_)
