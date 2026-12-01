@@ -11826,3 +11826,18 @@ of the config row and Advanced help. All four Windows software visual tests
 passed against the reviewed frame. Wider theme coverage, the complete
 scrolled page and matched macOS rendering remain open.
 [Advanced Settings frame](../tests/visual/headless/windows/settings-advanced.png)
+
+### Log Viewer initial and live follow (2026-12-01)
+
+On an isolated Windows desktop with commit `881c5f0e`, the shared viewer
+opened at the last of 98 seeded mpv records. Home revealed the first
+record. Appending another record kept that earlier viewport in place.
+Follow Latest reached the newest record and kept the next append visible.
+The fixture stayed paused and the viewer and player closed normally.
+
+- Windows application SHA-256 `9b6e002b6eb4a26cd45aee6eaf4407c21d27d6821d69cbf6addc4bd7554f5653`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The headless application test opens the same viewer with wrapped rows
+and verifies the last row's alignment before navigation and after an
+append. Native macOS and Wayland behavior remain open.

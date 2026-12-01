@@ -637,9 +637,10 @@ Implementation does not imply every state or platform is verified.
   The footer shows the active subsystem and severity filters. Log Actions
   provides Refresh, Copy and Open Folder. Messages wrap to fit
   the available width. Resizing the Subsystem column leaves the rest of the
-  table for the message. Follow Latest and keyboard navigation use the wrapped
-  rows. New entries keep the end visible when it was already on screen. The
-  viewer remembers its normal window frame across launches.
+  table for the message. The viewer opens at the latest record, and new
+  entries keep the end visible when it was already on screen. Follow Latest
+  and keyboard navigation use the wrapped rows. The viewer remembers its
+  normal window frame across launches.
   The macOS Window menu can open it before playback starts.
 - **Window switching:** the Window menu lists and switches between players on
   Windows and X11, including minimized players. On Wayland it requests
