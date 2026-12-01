@@ -130,6 +130,21 @@ class VisualLedgerTests(unittest.TestCase):
         with self.assertRaises(json.JSONDecodeError):
             self.check()
 
+    def test_verification_heading_links_select_existing_prose(self):
+        notes = self.root / parity.VERIFICATION_NOTES
+        notes.parent.mkdir(parents=True)
+        self.row["current_evidence"] += "; docs/verification.md#matched-player-state-2026-10-19"
+        with self.assertRaisesRegex(ValueError, "Missing verification notes"):
+            self.check()
+        notes.write_text(
+            "```md\n### Matched player state (2026-10-19)\n```\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "Missing verification heading"):
+            self.check()
+        notes.write_text("### Matched player state (2026-10-19)\n", encoding="utf-8")
+        self.assertEqual(self.check(), (1, 1, 2))
+
     def test_paths_cannot_read_outside_the_repository_on_either_platform(self):
         for relative in ("../outside.png", "/outside.png", "C:/outside.png", "C:outside.png", "..\\outside.png", ""):
             with self.subTest(relative=relative), self.assertRaisesRegex(ValueError, "escapes"):

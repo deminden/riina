@@ -146,6 +146,8 @@ fn check_affected_repository(root: &Path, files: &BTreeSet<PathBuf>) -> Result<(
     }
     if files.iter().any(|path| parity_test_input(path)) {
         python(root, &["scripts/check-parity.py"])?;
+    } else if files.iter().any(|path| visual_evidence_test_input(path)) {
+        python(root, &["scripts/check-parity.py", "--visual-only"])?;
     }
     if files.iter().any(|path| path.starts_with("assets")) {
         python(root, &["scripts/check-assets.py"])?;
@@ -225,6 +227,12 @@ fn parity_test_input(path: &Path) -> bool {
         || path == Path::new("docs/history/visual-reference-audit-through-994f14c.csv")
         || path == Path::new("scripts/check-parity.py")
         || path.starts_with("reference/iina-upstream")
+}
+
+fn visual_evidence_test_input(path: &Path) -> bool {
+    path == Path::new("docs/verification.md")
+        || (path.parent() == Some(Path::new("tests/visual"))
+            && path.extension() == Some(OsStr::new("json")))
 }
 
 fn ui(root: &Path) -> Result<(), String> {
@@ -672,6 +680,15 @@ mod scope_tests {
         ] {
             let path = Path::new(name);
             assert!(parity_test_input(path));
+            assert!(!shared_build_input(path));
+        }
+        for name in [
+            "docs/verification.md",
+            "tests/visual/windows-workflows-2026-10-20.json",
+        ] {
+            let path = Path::new(name);
+            assert!(visual_evidence_test_input(path));
+            assert!(!parity_test_input(path));
             assert!(!shared_build_input(path));
         }
         assert!(!parity_test_input(Path::new("docs/status.md")));

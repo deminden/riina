@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "fbcff4df7183b335880396af0655f6bb89d46442"
 VISUAL_ARCHIVE = "docs/history/visual-reference-audit-through-994f14c.csv"
 VISUAL_ARCHIVE_SHA256 = "ea1074c3bab469bc7496111d295e10da6db3199cb4e316bf1a69b4cdaefaf43b"
+VERIFICATION_NOTES = "docs/verification.md"
 REFERENCE_IDENTITY = ("id", "reference", "sha256")
 VISUAL_FIELDS = set(REFERENCE_IDENTITY) | {
     "surface", "upstream", "appearance_claim", "macos_version", "display_scale", "capture_device",
@@ -72,6 +73,28 @@ def local_path(root, relative):
     return path
 
 
+def markdown_heading_anchors(path):
+    anchors = set()
+    fence = None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if fence:
+            if line.lstrip().startswith(fence) and not line.strip().strip(fence[0]):
+                fence = None
+            continue
+        if delimiter := re.match(r"^ {0,3}(`{3,}|~{3,})", line):
+            fence = delimiter[1]
+            continue
+        if heading := re.match(r"^ {0,3}#{1,6}[ \t]+(.*?)[ \t]*#*[ \t]*$", line):
+            slug = re.sub(r"[^\w -]", "", heading[1].lower().strip()).replace(" ", "-")
+            anchor = slug
+            suffix = 1
+            while anchor in anchors:
+                anchor = f"{slug}-{suffix}"
+                suffix += 1
+            anchors.add(anchor)
+    return anchors
+
+
 def validate_visual_rows(rows, original_rows, root, require_references=False):
     ids = [row["id"] for row in rows]
     originals = {row["id"]: row for row in original_rows}
@@ -83,6 +106,7 @@ def validate_visual_rows(rows, original_rows, root, require_references=False):
         raise ValueError("Original visual reference IDs were dropped")
     checked_references = 0
     checked_evidence = set()
+    verification_anchors = None
     for row in rows:
         identity = row["id"]
         original = originals.get(identity)
@@ -127,6 +151,17 @@ def validate_visual_rows(rows, original_rows, root, require_references=False):
             ):
                 raise ValueError(f"GUI evidence lacks date/source identity: {relative}")
             checked_evidence.add(relative)
+        notes = re.findall(r"(?<![\w/])docs/verification\.md#([\w-]+)", row["current_evidence"])
+        if notes and verification_anchors is None:
+            path = local_path(root, VERIFICATION_NOTES)
+            if not path.is_file():
+                raise ValueError(f"Missing verification notes: {VERIFICATION_NOTES}")
+            verification_anchors = markdown_heading_anchors(path)
+        for anchor in notes:
+            link = f"{VERIFICATION_NOTES}#{anchor}"
+            if anchor not in verification_anchors:
+                raise ValueError(f"Missing verification heading: {identity} {link}")
+            checked_evidence.add(link)
     return len(rows), checked_references, len(checked_evidence)
 
 
@@ -145,10 +180,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--require-visual-references", action="store_true",
                         help="Require the local reference files as well as their recorded identities")
+    parser.add_argument("--visual-only", action="store_true",
+                        help="Check visual references and evidence without the upstream source checkout")
     args = parser.parse_args()
-    count = validate_behaviors(ROOT)
+    if not args.visual_only:
+        count = validate_behaviors(ROOT)
+        print(f"{count} atomic requirements have valid traceability. Inventory is incomplete; no universal parity percentage.")
     visual, images, evidence = validate_visual_ledger(ROOT, args.require_visual_references)
-    print(f"{count} atomic requirements have valid traceability. Inventory is incomplete; no universal parity percentage.")
     print(f"{visual} visual identities and {evidence} evidence links verified; {images} local image hashes checked. No visual acceptance inferred.")
 
 
