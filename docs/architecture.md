@@ -589,6 +589,8 @@ finished text, using the same native focus event that retargets History and
 Inspector. Windows also routes activation from the framed video owner.
 
 The compact volume button keeps its place when the slider and level expand.
+Wheel input over the button changes volume in either state. The saved slider
+wheel preference applies to the slider's own hit area.
 The regular scroll dispatcher opens the inline readout only when an artwork
 gesture resolves to volume. A mouse wheel refreshes the OSD timeout. A
 phased trackpad gesture dismisses its readout when the gesture ends. The

@@ -23,11 +23,9 @@ export component MusicModeVolumeControl inherits Rectangle {
         ? Theme.music-mode-volume-surface(PlayerAppearance.dark-theme, PlayerAppearance.active-liquid-glass-osc)
         : transparent;
     TouchArea {
-        enabled: root.expanded;
+        // The compact volume button retains the same wheel route as the expanded container.
         scroll-event(event) => {
-            if !PlayerPreferences.control-disable-volume-slider-scrolling {
-                PlayerControlActions.volume-scroll-action-request(event.delta-x / 1px, event.delta-y / 1px);
-            }
+            PlayerControlActions.volume-scroll-action-request(event.delta-x / 1px, event.delta-y / 1px);
             return accept;
         }
     }
@@ -52,6 +50,7 @@ export component MusicModeVolumeControl inherits Rectangle {
         dark-theme: PlayerAppearance.dark-theme;
         minimum: 0; maximum: root.volume-limit; value: PlaybackAudioState.volume;
         hint: @tr("Volume");
+        scroll-disabled: PlayerPreferences.control-disable-volume-slider-scrolling;
         changed is-dragging => {
             if self.is-dragging { PlayerMusicModeState.music-mode-volume-panel = MusicModeVolumePanel.manual; }
             PlayerControlsState.control-bar-dragging = self.is-dragging;

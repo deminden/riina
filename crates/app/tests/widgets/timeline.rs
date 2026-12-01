@@ -1,6 +1,86 @@
 use super::*;
 
 #[test]
+fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_active() {
+    let app = player(0);
+    app.global::<PlayerControlsState>()
+        .set_controls_visible(true);
+    app.global::<PlaybackAudioState>()
+        .set_has_active_audio_track(true);
+    let timeline = app.global::<PlaybackTimelineState>();
+    timeline.set_seekable(true);
+    timeline.set_duration(100.0);
+    let actions = app.global::<PlayerControlActions>();
+    let requests = Rc::new(RefCell::new(Vec::new()));
+    let recorded = requests.clone();
+    actions.on_seek_scroll_action_request(move |_, _| {
+        recorded.borrow_mut().push("seek");
+        true
+    });
+    let recorded = requests.clone();
+    actions.on_volume_scroll_action_request(move |_, _| {
+        recorded.borrow_mut().push("volume");
+        true
+    });
+    let recorded = requests.clone();
+    actions.on_scroll_action_request(move |_, _| {
+        recorded.borrow_mut().push("window");
+        true
+    });
+    let scroll = |label, role| {
+        let control = element_with_role(&app, label, role);
+        let origin = control.absolute_position();
+        let size = control.size();
+        let position =
+            LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0);
+        app.window()
+            .dispatch_event(WindowEvent::PointerMoved { position });
+        app.window().dispatch_event(WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: 60.0,
+        });
+        flush();
+        requests.take()
+    };
+
+    let check_sliders = || {
+        let prefs = app.global::<PlayerPreferences>();
+        prefs.set_control_disable_play_slider_scrolling(false);
+        prefs.set_control_disable_volume_slider_scrolling(false);
+        flush();
+        assert_eq!(
+            scroll("Playback position", AccessibleRole::Slider),
+            ["seek"]
+        );
+        assert_eq!(scroll("Volume", AccessibleRole::Slider), ["volume"]);
+
+        prefs.set_control_disable_play_slider_scrolling(true);
+        prefs.set_control_disable_volume_slider_scrolling(true);
+        flush();
+        assert!(scroll("Playback position", AccessibleRole::Slider).is_empty());
+        assert!(scroll("Volume", AccessibleRole::Slider).is_empty());
+    };
+
+    check_sliders();
+
+    let music = app.global::<PlayerMusicModeState>();
+    music.set_music_mode(true);
+    app.window().set_size(LogicalSize::new(300.0, 259.0));
+    flush();
+    assert_eq!(scroll("Volume", AccessibleRole::Button), ["volume"]);
+    assert_eq!(
+        music.get_music_mode_volume_panel(),
+        MusicModeVolumePanel::Closed
+    );
+
+    music.set_music_mode_volume_panel(MusicModeVolumePanel::Manual);
+    flush();
+    check_sliders();
+    assert_eq!(scroll("Mute", AccessibleRole::Button), ["volume"]);
+}
+
+#[test]
 fn music_mode_clocks_keep_equal_space_for_longer_time_labels() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(300.0, 259.0));
