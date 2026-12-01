@@ -2,15 +2,17 @@ use super::{Event, Key, Position, ROUTES, Route, lookup, queue};
 use crate::platform::macos::pasteboard;
 use objc2::{
     ffi::object_setClass,
+    msg_send,
     rc::Weak,
     runtime::{AnyClass, AnyObject, Bool, ClassBuilder, ProtocolObject, Sel},
     sel,
 };
-use objc2_app_kit::{NSDragOperation, NSDraggingInfo, NSPasteboardType, NSView};
+use objc2_app_kit::{NSDragOperation, NSDraggingInfo, NSEvent, NSPasteboardType, NSView};
 use objc2_foundation::NSArray;
 use std::rc::Rc;
 
 type DragInfo = ProtocolObject<dyn NSDraggingInfo>;
+const CONTENT_VIEW_CLASS: &std::ffi::CStr = c"RiinaAppKitContentView";
 
 pub(super) struct Attachment {
     key: Key,
@@ -26,7 +28,7 @@ impl Attachment {
         let class = destination_class(original)?;
         let original_types = view.registeredDraggedTypes();
         // SAFETY: only this main-thread view changes class. The subclass adds
-        // no ivars and implements only AppKit's typed drag destination methods.
+        // no ivars and implements AppKit drag and mouse query methods.
         unsafe { AnyObject::set_class(view, class) };
         let key = Key::new(view);
         ROUTES.with_borrow_mut(|routes| routes.insert(key.view, (key, Rc::downgrade(route))));
@@ -78,13 +80,12 @@ impl Drop for Attachment {
 }
 
 fn destination_class(original: &'static AnyClass) -> Option<&'static AnyClass> {
-    let name = c"RiinaAppKitDropContentView";
+    let name = CONTENT_VIEW_CLASS;
     if let Some(class) = AnyClass::get(name) {
         return (class.superclass() == Some(original)).then_some(class);
     }
     let mut class = ClassBuilder::new(name, original)?;
-    // SAFETY: these selectors and signatures match AppKit's NSDraggingDestination
-    // protocol. The resulting class is used only for main-thread NSView instances.
+    // SAFETY: the methods match the AppKit protocols for main-thread NSView instances.
     unsafe {
         class.add_method(sel!(draggingEntered:), entered as DragOperation<'_, '_>);
         class.add_method(sel!(draggingUpdated:), updated as DragOperation<'_, '_>);
@@ -101,6 +102,10 @@ fn destination_class(original: &'static AnyClass) -> Option<&'static AnyClass> {
             sel!(performDragOperation:),
             perform as DropOperation<'_, '_>,
         );
+        class.add_method(
+            sel!(acceptsFirstMouse:),
+            accepts_first_mouse as FirstMouse<'_, '_>,
+        );
     }
     Some(class.register())
 }
@@ -111,6 +116,23 @@ type DragExit<'view, 'drag> = extern "C-unwind" fn(&'view NSView, Sel, Option<&'
 type DragUpdates<'view> = extern "C-unwind" fn(&'view NSView, Sel) -> Bool;
 type DropOperation<'view, 'drag> =
     extern "C-unwind" fn(&'view NSView, Sel, &'drag DragInfo) -> Bool;
+type FirstMouse<'view, 'event> =
+    extern "C-unwind" fn(&'view NSView, Sel, Option<&'event NSEvent>) -> Bool;
+
+extern "C-unwind" fn accepts_first_mouse(view: &NSView, _: Sel, event: Option<&NSEvent>) -> Bool {
+    if let Some(event) = event
+        && let Some((_, route)) = lookup(view)
+        && let Some(accept) = route.first_click(view, event.locationInWindow())
+    {
+        return Bool::new(accept);
+    }
+    let Some(original) = AnyClass::get(CONTENT_VIEW_CLASS).and_then(AnyClass::superclass) else {
+        return Bool::NO;
+    };
+    // SAFETY: the original class is this installed subclass's superclass and
+    // implements NSView's acceptsFirstMouse: selector with a BOOL result.
+    unsafe { msg_send![super(view, original), acceptsFirstMouse: event] }
+}
 
 fn operation(info: &DragInfo) -> NSDragOperation {
     let allowed = info.draggingSourceOperationMask();

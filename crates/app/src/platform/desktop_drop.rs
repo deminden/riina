@@ -21,6 +21,11 @@ pub(crate) struct Registration {
 }
 
 impl Registration {
+    #[cfg(target_os = "macos")]
+    pub(crate) fn set_first_click_player(&self, player: &crate::PlayerWindow) {
+        self.native.set_first_click_player(player);
+    }
+
     pub(crate) fn attach(&self, window: &Window) {
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         self.native.attach(window);

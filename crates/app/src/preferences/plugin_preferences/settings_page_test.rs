@@ -101,7 +101,7 @@ fn plugin_settings_page_persists_native_form_changes_on_close()
     let manifest = Manifest::load_from_directory(&package)?;
     let runtime = PluginPreferences::for_package(&package, &manifest)?;
     let path = plugins.join(".preferences/org.example.form.json");
-    platform::startup::select_shared_backend(&Default::default())?;
+    platform::startup::select_shared_backend()?;
     let owner = PreferencesWindow::new()?;
     let installed = crate::plugin_packages::discover(&plugins, None)
         .plugins

@@ -153,6 +153,8 @@ fn install_window_events(
         playlist_hover.clone(),
     );
     native_drop.attach_owner(native_host);
+    #[cfg(target_os = "macos")]
+    native_drop.set_first_click_player(app);
     let mut script_keys = embedded_input::WindowKeys::default();
     app.window().on_winit_window_event(move |window, event| {
         native_drop.attach(window);

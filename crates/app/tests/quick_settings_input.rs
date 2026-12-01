@@ -55,6 +55,51 @@ fn flush() {
 }
 
 #[test]
+fn activation_click_query_uses_the_visible_video_area() {
+    let app = player(0);
+    app.window().set_size(LogicalSize::new(1120.0, 720.0));
+    app.global::<PlayerAppearance>().set_platform_macos(true);
+    app.set_show_player_title_row(true);
+    app.global::<PlayerLayoutState>().set_osc_position(2);
+    let controls = app.global::<PlayerControlsState>();
+    controls.set_controls_visible(true);
+    flush();
+
+    let hits_video = |x, y| app.invoke_is_video_first_click_target(x, y);
+    assert!(hits_video(560.0, 350.0));
+    assert!(!hits_video(560.0, 10.0));
+    assert!(!hits_video(560.0, 695.0));
+    assert!(!hits_video(-1.0, 350.0));
+
+    controls.set_controls_visible(false);
+    assert!(hits_video(560.0, 695.0));
+    app.global::<PlayerLayoutState>()
+        .set_always_show_on_top_icon(true);
+    flush();
+    assert!(!hits_video(1098.0, 12.0));
+    let sidebars = app.global::<PlayerSidebarState>();
+    sidebars.set_leading_sidebar(4);
+    flush();
+    assert!(!hits_video(40.0, 350.0));
+    assert!(hits_video(560.0, 350.0));
+    app.global::<PlayerDialogState>().set_dialog_open(true);
+    assert!(!hits_video(560.0, 350.0));
+    app.global::<PlayerDialogState>().set_dialog_open(false);
+    sidebars.set_leading_sidebar(0);
+
+    let music = app.global::<PlayerMusicModeState>();
+    music.set_music_mode(true);
+    music.set_music_mode_live_catalog_height(160.0);
+    music.set_music_mode_show_album_art(true);
+    flush();
+    assert!(hits_video(560.0, 200.0));
+    assert!(!hits_video(15.0, 15.0));
+    assert!(!hits_video(560.0, 650.0));
+    music.set_music_mode_show_album_art(false);
+    assert!(!hits_video(560.0, 200.0));
+}
+
+#[test]
 fn sidebar_and_controller_open_the_subtitle_chooser_without_cycling_tracks() {
     let app = player(2);
     let menus = Rc::new(RefCell::new(Vec::new()));

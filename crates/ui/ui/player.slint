@@ -56,6 +56,7 @@ export { DelayLane } from "delay-lane.slint";
 import { PlayerMenuWindow } from "player-menu-window.slint";
 export { PlayerMenuWindow } from "player-menu-window.slint";
 import { PlayerController } from "player-controller.slint";
+import { PlayerInputBounds, PlayerInputBoundsProbe } from "player-input-bounds.slint";
 import { TimelinePreview, TimelinePreviewAnchor, TimelinePreviewViewport } from "timeline-preview.slint";
 import { MusicModeCatalog } from "music-mode-catalog.slint";
 import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
@@ -496,6 +497,12 @@ export component PlayerWindow inherits PlayerMenuWindow {
         height: keys.height,
     };
     private property <TimelinePreviewAnchor> timeline-preview-anchor;
+    private property <PlayerInputBounds> controller-input-bounds;
+    private property <PlayerInputBounds> title-input-bounds;
+    private property <PlayerInputBounds> pin-input-bounds;
+    private property <PlayerInputBounds> leading-sidebar-input-bounds;
+    private property <PlayerInputBounds> trailing-sidebar-input-bounds;
+    private property <PlayerInputBounds> music-actions-input-bounds;
     function track-timeline-preview(anchor: TimelinePreviewAnchor) {
         if anchor.music-mode == root.music-mode {
             root.timeline-preview-anchor = anchor;
@@ -552,6 +559,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
             toggle-settings-pane(pane) => { PlayerMenuActions.toggle-settings-pane(pane); }
             toggle-playlist-pane(pane) => { PlayerMenuActions.toggle-playlist-pane(pane); }
             toggle-fullscreen => { PlayerMenuActions.toggle-fullscreen(); }
+            PlayerInputBoundsProbe {
+                active: PlayerAppearance.platform-macos && PlayerControlsState.controls-visible;
+                width: parent.width; height: parent.height;
+                changed bounds => { root.title-input-bounds = self.bounds; }
+            }
         }
         if (!controls-visible || !loaded) && !crop-editing && !fullscreen &&
             (PlayerLayoutState.window-on-top || PlayerLayoutState.always-show-on-top-icon) : TopmostPin {
@@ -560,6 +572,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
             dark-theme: PlayerAppearance.dark-theme;
             pinned: PlayerLayoutState.window-on-top;
             changed(value) => { PlayerLayoutState.set-window-on-top(value); }
+            PlayerInputBoundsProbe {
+                active: PlayerAppearance.platform-macos;
+                width: parent.width; height: parent.height;
+                changed bounds => { root.pin-input-bounds = self.bounds; }
+            }
         }
         for side in [0, 1] : sidebar-frame := PlayerSidebarFrame {
             // Each side owns its selected pane; catalog callbacks retain their original kind.
@@ -578,6 +595,14 @@ export component PlayerWindow inherits PlayerMenuWindow {
             render-width: root.render-width;
             video-inset-leading: viewport.video-inset-leading;
             video-inset-top: viewport.video-inset-top;
+            PlayerInputBoundsProbe {
+                active: PlayerAppearance.platform-macos && sidebar-frame.visible;
+                width: parent.width; height: parent.height;
+                changed bounds => {
+                    if side == 0 { root.leading-sidebar-input-bounds = self.bounds; }
+                    else { root.trailing-sidebar-input-bounds = self.bounds; }
+                }
+            }
             scroll-memory := SidebarScrollMemory {}
             sidebar-content := PlayerSidebarContent {
                 width: parent.width; height: parent.height;
@@ -671,6 +696,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
         if !music-mode && PlayerControlsState.controls-rendered && loaded
             && !crop-editing && !video-surface.live-text-selected : osc-bar := PlayerController {
+            PlayerInputBoundsProbe {
+                active: PlayerAppearance.platform-macos && PlayerControlsState.controls-visible;
+                width: parent.width; height: parent.height;
+                changed bounds => { root.controller-input-bounds = self.bounds; }
+            }
             geometry: {
                 window-width: root.width,
                 window-height: root.menu-content-height,
@@ -746,6 +776,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
             close-requested => { PlayerMenuActions.close-player(); }
             back-requested => { PlayerMenuActions.toggle-music-mode(); }
             menu-requested(x, y) => { root.open-player-menu(-1, x, y); }
+            PlayerInputBoundsProbe {
+                active: PlayerAppearance.platform-macos;
+                width: parent.input-width; height: parent.height;
+                changed bounds => { root.music-actions-input-bounds = self.bounds; }
+            }
         }
         TimelinePreview {
             x: root.timeline-preview-anchor.x - keys.absolute-position.x;
@@ -812,6 +847,34 @@ export component PlayerWindow inherits PlayerMenuWindow {
     public pure function playlist-popup-bounds() -> PlaylistPopupBounds {
         return { x: playlist-popup.absolute-position.x / 1px, y: playlist-popup.absolute-position.y / 1px,
             width: playlist-popup.width / 1px, height: playlist-popup.height / 1px };
+    }
+    pure function covers(bounds: PlayerInputBounds, x: length, y: length) -> bool {
+        return x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;
+    }
+    public pure function is-video-first-click-target(x: float, y: float) -> bool {
+        let px = x * 1px;
+        let py = y * 1px;
+        let left = keys.absolute-position.x;
+        let top = keys.absolute-position.y;
+        if !root.loaded || root.crop-editing || PlayerDialogState.dialog-open
+            || PlayerDialogState.plugin-interaction-visible || PlaylistPluginPopupState.shown || video-surface.live-text-selected
+            || px < left || px >= left + keys.width || py < top || py >= top + keys.height {
+            return false;
+        }
+        if root.music-mode {
+            return PlayerMusicModeState.music-mode-show-album-art
+                && py < top + root.video-height && !root.covers(root.music-actions-input-bounds, px, py);
+        }
+        if root.covers(root.leading-sidebar-input-bounds, px, py) || root.covers(root.trailing-sidebar-input-bounds, px, py) {
+            return false;
+        }
+        if PlayerControlsState.controls-visible && PlayerControlsState.controls-rendered {
+            return !(root.show-player-title-row && root.covers(root.title-input-bounds, px, py))
+                && !root.covers(root.controller-input-bounds, px, py);
+        }
+        let pin-visible = !PlayerControlsState.controls-visible && !root.fullscreen
+            && (PlayerLayoutState.window-on-top || PlayerLayoutState.always-show-on-top-icon);
+        return !(pin-visible && root.covers(root.pin-input-bounds, px, py));
     }
     changed width => {
         if PlaylistPluginPopupState.shown { PlaylistPluginPopupState.input(PlaylistPopupInput.dismiss, 0, 0, 0); }

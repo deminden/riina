@@ -43,7 +43,7 @@ pub(crate) fn run_player(
     crate::run_shared_player(arguments.players(), loaded, browser, desktop_documents)
 }
 
-pub(crate) fn select_shared_backend(preferences: &Preferences) -> Result<(), PlatformError> {
+pub(crate) fn select_shared_backend() -> Result<(), PlatformError> {
     let backend = BackendSelector::new()
         .backend_name("winit".into())
         .renderer_name("femtovg".into());
@@ -64,17 +64,6 @@ pub(crate) fn select_shared_backend(preferences: &Preferences) -> Result<(), Pla
             attributes.with_transparent(true).with_drag_and_drop(false)
         })
     };
-    #[cfg(target_os = "macos")]
-    let backend = {
-        use slint::winit_030::winit::platform::macos::WindowAttributesExtMacOS;
-
-        let accepts_first_mouse = preferences.controls.accepts_first_mouse;
-        backend.with_winit_window_attributes_hook(move |attributes| {
-            attributes.with_accepts_first_mouse(accepts_first_mouse)
-        })
-    };
-    #[cfg(not(target_os = "macos"))]
-    let _ = preferences;
     backend.select()
 }
 

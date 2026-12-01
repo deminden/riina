@@ -124,7 +124,7 @@ fn run_shared_player(
     desktop_documents: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let media = players.next().ok_or("Missing initial player")?;
-    platform::startup::select_shared_backend(&loaded.preferences)?;
+    platform::startup::select_shared_backend()?;
     let player_manager = player_manager::PlayerManager::new();
     platform::startup::prepare_application(&player_manager, &loaded.preferences);
     let application_menu = platform::startup::ApplicationMenu::new();

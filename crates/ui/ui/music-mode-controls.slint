@@ -67,6 +67,7 @@ export component MusicModeWindowActions inherits Rectangle {
     in property <bool> dark-theme: true;
     in property <bool> translucent;
     in property <color> accent-color: Theme.player-focus-accent;
+    out property <length> input-width: root.show-menu ? menu-tool.x + menu-tool.width : root.width;
     callback close-requested();
     callback back-requested();
     callback menu-requested(float, float);

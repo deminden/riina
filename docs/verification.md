@@ -11881,5 +11881,14 @@ which stayed in view during an append, and Follow Latest returned to the
 newest entry. Both file chooser responses produced the matching exports
 with records appended during the chooser. Playback stayed paused and the
 viewer and player closed normally. The Save Filtered popup was activated
-with a pointer. Its menu item could not be activated through the accessibility
-tree in this session.
+with a pointer and then with Down Arrow and Enter in a separate run. Its
+menu item could not be activated through the accessibility tree in this session.
+
+### macOS video activation click (2026-12-01)
+
+Strict Apple Silicon cross-target Clippy passed for the application and its
+test targets. The AppKit content view reads the receiving player's current
+first-click preference. The shared scene supplies the current bounds of the
+title bar, controller, sidebars, floating pin and Music Mode actions.
+Clicks outside the video target return to Winit's standard activation
+policy. Native background-window input and focus behavior remain open.

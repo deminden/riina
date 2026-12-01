@@ -1,7 +1,8 @@
-//! Route AppKit drags through the live Slint window that receives them.
+//! Route AppKit drag and activation queries through the receiving Slint view.
 mod destination;
 
 use super::view::{content_view, top_left_point};
+use crate::PlayerWindow;
 use crate::platform::desktop_drop::{Hover, OpenDrop};
 use objc2_app_kit::NSView;
 use objc2_foundation::NSPoint;
@@ -18,6 +19,7 @@ struct Route {
     hover: Box<dyn Fn(Hover)>,
     capture: Box<dyn Fn(LogicalPosition) -> Option<OpenDrop>>,
     accepts_drag: Cell<bool>,
+    first_click_player: RefCell<Option<slint::Weak<PlayerWindow>>>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -55,6 +57,7 @@ pub(crate) fn register<T: ComponentHandle + 'static>(
             hover: Box::new(hover),
             capture: Box::new(capture),
             accepts_drag: Cell::new(false),
+            first_click_player: RefCell::new(None),
         }),
         attachment: RefCell::new(None),
     };
@@ -63,6 +66,12 @@ pub(crate) fn register<T: ComponentHandle + 'static>(
 }
 
 impl Registration {
+    pub(crate) fn set_first_click_player(&self, player: &PlayerWindow) {
+        self.route
+            .first_click_player
+            .replace(Some(player.as_weak()));
+    }
+
     pub(crate) fn attach(&self, window: &Window) {
         window.with_winit_window(|window| {
             let Some(view) = content_view(window) else {
@@ -145,6 +154,18 @@ fn queue(key: Key, event: Event) {
 }
 
 impl Route {
+    fn first_click(&self, view: &NSView, window_point: NSPoint) -> Option<bool> {
+        let player = self.first_click_player.borrow().as_ref()?.upgrade()?;
+        let point = Position::new(view, window_point)?.logical(player.window().scale_factor());
+        player
+            .invoke_is_video_first_click_target(point.x, point.y)
+            .then(|| {
+                player
+                    .global::<riina_ui::PlayerPreferences>()
+                    .get_control_accepts_first_mouse()
+            })
+    }
+
     fn deliver(&self, event: Event) {
         let Some(scale) = (self.scale)() else {
             (self.hover)(Hover::Left);

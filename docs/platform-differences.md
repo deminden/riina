@@ -95,6 +95,11 @@ for the ownership and composition invariants.
   Magic Mouse driver does not expose AppKit's device classification, so physical
   gesture feel requires a device comparison; small deltas are never promoted to
   a whole notch on that platform.
+- On macOS, the receiving player's AppKit content view reads the saved
+  first-click preference when AppKit queries the video surface. The shared
+  scene supplies the current video and control bounds. Unrelated windows
+  and non-video targets use the backend's normal activation behavior.
+  Native mouse and trackpad verification remains open.
 - Apple fonts, SF Symbols and restricted artwork are not bundled. Original
   licensed vectors and host typography preserve meaning and geometry; exact
   glyph rasterization remains platform-dependent.
