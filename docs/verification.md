@@ -11996,3 +11996,20 @@ processes closed normally.
 
 - Linux application SHA-256 `84ec5a69c50900342c23c17214ec874e8797444210b1ed4d1875e29c9c2b61b1`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Regional feedback and media-open alerts (2026-12-01)
+
+Audio and subtitle delays, subtitle position and subtitle scale share the
+regional number formatter with playback speed. Media-open alerts use the same
+translated text in the native Windows and macOS dialogs and the Linux window.
+The system and the playback engine still supply their own diagnostic details.
+The video-filter warning explains the memory cost of Auto (Copy) and sizes
+its buttons from the chosen language's label widths.
+
+The full Windows gate passed strict Clippy and 1,326 Rust tests. The headless
+media-open test verified Russian and Arabic warning text and preserved a
+filename with literal braces. The formatter test verified six-decimal round
+trips, including decimal and grouping symbols and Arabic digits. A catalog
+scan found Russian and Arabic translations for all 1,117 marked Slint strings
+it scanned. These checks cover message projection and the catalogs. Native
+dialog rendering is tracked separately.

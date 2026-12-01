@@ -1,5 +1,6 @@
 //! Open failures keep the application alive until the user dismisses the alert.
 use super::close_observer::CloseObserver;
+use riina_ui::MediaOpenErrorWindow;
 use std::{
     cell::{Cell, RefCell},
     collections::VecDeque,
@@ -58,40 +59,46 @@ impl OpenErrors {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
-async fn show(error: &OpenError, _dark: bool) {
-    let (title, detail) = match error {
-        OpenError::Playback(detail) => ("Cannot open this file or stream.", detail.as_str()),
-        OpenError::NothingToOpen => ("Error", "Nothing to open."),
-    };
-    rfd::AsyncMessageDialog::new()
-        .set_level(rfd::MessageLevel::Error)
-        .set_title(title)
-        .set_description(detail)
-        .set_buttons(rfd::MessageButtons::Ok)
-        .show()
-        .await;
+impl OpenError {
+    fn window(&self) -> Result<MediaOpenErrorWindow, slint::PlatformError> {
+        let window = MediaOpenErrorWindow::new()?;
+        match self {
+            Self::Playback(detail) => window.set_detail(detail.as_str().into()),
+            Self::NothingToOpen => window.set_nothing_to_open(true),
+        }
+        Ok(window)
+    }
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 async fn show(error: &OpenError, dark: bool) {
-    if let Err(error) = show_desktop_alert(error, dark).await {
+    if let Err(error) = show_alert(error, dark).await {
         crate::diagnostics::warn!("Could not show the media opening error: {error}");
     }
 }
 
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+async fn show_alert(error: &OpenError, _dark: bool) -> Result<(), slint::PlatformError> {
+    let window = error.window()?;
+    let title = window.get_alert_title();
+    let detail = window.get_alert_detail();
+    drop(window);
+    rfd::AsyncMessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title(title.as_str())
+        .set_description(detail.as_str())
+        .set_buttons(rfd::MessageButtons::Ok)
+        .show()
+        .await;
+    Ok(())
+}
+
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-async fn show_desktop_alert(error: &OpenError, dark: bool) -> Result<(), slint::PlatformError> {
-    use riina_ui::MediaOpenErrorWindow;
+async fn show_alert(error: &OpenError, dark: bool) -> Result<(), slint::PlatformError> {
     use slint::{CloseRequestResponse, ComponentHandle};
 
-    let window = MediaOpenErrorWindow::new()?;
+    let window = error.window()?;
     crate::appearance_preferences::install_system_typography(&window);
     window.set_dark_theme(dark);
-    match error {
-        OpenError::Playback(detail) => window.set_detail(detail.as_str().into()),
-        OpenError::NothingToOpen => window.set_nothing_to_open(true),
-    }
     let (dismiss, response) = tokio::sync::oneshot::channel();
     let dismiss = Rc::new(Cell::new(Some(dismiss)));
     let close = move || {
@@ -108,4 +115,33 @@ async fn show_desktop_alert(error: &OpenError, dark: bool) -> Result<(), slint::
     window.invoke_focus_default();
     let _ = response.await;
     window.hide()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::OpenError;
+
+    #[test]
+    fn media_open_alert_uses_the_selected_language_and_preserves_playback_detail()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let detail = "Opening {0}.mkv";
+        let playback = OpenError::Playback(detail.into()).window()?;
+        let empty = OpenError::NothingToOpen.window()?;
+        for (locale, title, empty_detail) in [
+            (
+                "ru",
+                "Не удалось открыть файл или поток.",
+                "Нечего открывать.",
+            ),
+            ("ar", "تعذّر فتح هذا الملف أو البث.", "لا يوجد شيء لفتحه."),
+        ] {
+            slint::select_bundled_translation(locale)?;
+            assert_eq!(playback.get_alert_title(), title);
+            assert_eq!(playback.get_alert_detail(), detail);
+            assert_eq!(empty.get_alert_detail(), empty_detail);
+        }
+        slint::select_bundled_translation("en")?;
+        Ok(())
+    }
 }

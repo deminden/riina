@@ -1,4 +1,5 @@
 use super::*;
+use crate::localized_number::format_up_to_six_decimals;
 
 thread_local! {
     static ENGLISH_FEEDBACK: crate::PlayerWindow = english_feedback_window();
@@ -29,12 +30,19 @@ fn pending_feedback_uses_the_receiving_windows_language() -> Result<(), Box<dyn 
     state.subtitle_delay = -1.25;
     let delay = changed(Some(&previous), &state).ok_or("Missing subtitle delay feedback")?;
 
+    let amount = format_up_to_six_decimals(1.25);
     slint::select_bundled_translation("ru")?;
-    assert_eq!(delay.caption(&app), "Задержка субтитров: 1.25 с раньше");
+    assert_eq!(
+        delay.caption(&app),
+        format!("Задержка субтитров: {amount} с раньше")
+    );
     assert_eq!(chapter.caption(&app), "Глава: Opening {1}");
 
     slint::select_bundled_translation("ar")?;
-    assert_eq!(delay.caption(&app), "تأخير الترجمة: 1.25 ث مبكرًا");
+    assert_eq!(
+        delay.caption(&app),
+        format!("تأخير الترجمة: {amount} ث مبكرًا")
+    );
     chapter.present(&app);
     assert_eq!(
         app.global::<riina_ui::PlayerOsdState>()
@@ -371,7 +379,7 @@ fn feedback_consumes_each_observation_independently_of_catalog_updates() {
     state.speed = 2.0;
     assert_eq!(
         feedback.observe(&state).unwrap().english_caption(),
-        format!("Speed: {}x", crate::localized_number::format_speed(2.0))
+        format!("Speed: {}x", format_up_to_six_decimals(2.0))
     );
     state.position = Some(4.0);
     assert_eq!(feedback.observe(&state), None);
@@ -536,7 +544,10 @@ fn delay_feedback_preserves_lane_direction_and_progress() {
     state.audio_delay = -0.5;
     let audio = changed(Some(&old), &state).unwrap();
     assert_eq!(audio.kind, Kind::AudioDelay);
-    assert_eq!(audio.english_caption(), "Audio Delay: 0.5s Earlier");
+    assert_eq!(
+        audio.english_caption(),
+        format!("Audio Delay: {}s Earlier", format_up_to_six_decimals(0.5))
+    );
     assert_eq!(audio.progress, Some(0.475));
 
     let mut old = loaded();
@@ -545,7 +556,10 @@ fn delay_feedback_preserves_lane_direction_and_progress() {
     state.subtitle_delay = 1.25;
     let primary = changed(Some(&old), &state).unwrap();
     assert_eq!(primary.kind, Kind::SubtitleDelay);
-    assert_eq!(primary.english_caption(), "Subtitle Delay: 1.25s Later");
+    assert_eq!(
+        primary.english_caption(),
+        format!("Subtitle Delay: {}s Later", format_up_to_six_decimals(1.25))
+    );
     assert_eq!(primary.progress, Some(0.5625));
 
     old.secondary_subtitle_delay = Some(0.0);
@@ -555,7 +569,10 @@ fn delay_feedback_preserves_lane_direction_and_progress() {
     assert_eq!(secondary.kind, Kind::SecondarySubtitleDelay);
     assert_eq!(
         secondary.english_caption(),
-        "Secondary Subtitle Delay: 2s Earlier"
+        format!(
+            "Secondary Subtitle Delay: {}s Earlier",
+            format_up_to_six_decimals(2.0)
+        )
     );
     assert_eq!(secondary.progress, Some(0.4));
 }
@@ -568,7 +585,10 @@ fn subtitle_position_feedback_keeps_primary_and_secondary_lanes_distinct() {
     state.subtitle_position = Some(75.0);
     let primary = changed(Some(&old), &state).unwrap();
     assert_eq!(primary.kind, Kind::SubtitlePosition);
-    assert_eq!(primary.english_caption(), "Subtitle Position: 75");
+    assert_eq!(
+        primary.english_caption(),
+        format!("Subtitle Position: {}", format_up_to_six_decimals(75.0))
+    );
     assert_eq!(primary.progress, Some(0.75));
 
     old.secondary_subtitle_position = Some(30.0);
@@ -578,7 +598,10 @@ fn subtitle_position_feedback_keeps_primary_and_secondary_lanes_distinct() {
     assert_eq!(secondary.kind, Kind::SecondarySubtitlePosition);
     assert_eq!(
         secondary.english_caption(),
-        "Secondary Subtitle Position: 65"
+        format!(
+            "Secondary Subtitle Position: {}",
+            format_up_to_six_decimals(65.0)
+        )
     );
     assert_eq!(secondary.progress, Some(0.65));
 }
@@ -681,7 +704,10 @@ fn rotation_subtitle_scale_and_loop_feedback_use_observed_values() {
     state.subtitle_scale = Some(0.5);
     let scale = changed(Some(&old), &state).unwrap();
     assert_eq!(scale.kind, Kind::SubtitleScale);
-    assert_eq!(scale.english_caption(), "Subtitle Scale: -2x");
+    assert_eq!(
+        scale.english_caption(),
+        format!("Subtitle Scale: {}x", format_up_to_six_decimals(-2.0))
+    );
 
     old.subtitle_scale = state.subtitle_scale;
     old.loop_file = Some("no".into());

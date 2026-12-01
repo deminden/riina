@@ -7,8 +7,8 @@ export enum VideoFilterDecoderChoice { cancel, software, copy }
 export component VideoFilterDecoderWindow inherits Window {
     title: @tr("Hardware Decoding");
     default-font-family: NativeTypography.system-font-family;
-    preferred-width: 460px;
-    min-width: 350px;
+    preferred-width: max(460px, root.min-width);
+    min-width: software.width + copy.width + cancel.width + 48px;
     preferred-height: 164px;
     background: Theme.player-dialog-surface(root.dark-theme);
     in property <bool> dark-theme;
@@ -27,7 +27,8 @@ export component VideoFilterDecoderWindow inherits Window {
             padding: 16px;
             spacing: 12px;
             Text {
-                text: @tr("This video filter needs a different hardware decoding mode.");
+                text: @tr("This video filter needs a different hardware decoding mode.")
+                    + "\n" + @tr("Auto (Copy) uses more memory.");
                 wrap: word-wrap;
                 color: Theme.player-dialog-title(root.dark-theme);
             }
@@ -36,19 +37,19 @@ export component VideoFilterDecoderWindow inherits Window {
                 spacing: 8px;
                 software := JumpDialogButton {
                     label: @tr("Turn Off Hardware Decoding");
-                    width: 180px; height: 28px;
+                    width: max(180px, self.preferred-label-width + 20px); height: 28px;
                     dark-theme: root.dark-theme;
                     activated => { root.answered(VideoFilterDecoderChoice.software); }
                 }
-                JumpDialogButton {
+                copy := JumpDialogButton {
                     label: @tr("Use Auto (Copy)");
-                    width: 116px; height: 28px;
+                    width: max(116px, self.preferred-label-width + 20px); height: 28px;
                     dark-theme: root.dark-theme;
                     activated => { root.answered(VideoFilterDecoderChoice.copy); }
                 }
-                JumpDialogButton {
+                cancel := JumpDialogButton {
                     label: @tr("Cancel");
-                    width: 76px; height: 28px;
+                    width: max(76px, self.preferred-label-width + 20px); height: 28px;
                     dark-theme: root.dark-theme;
                     activated => { root.answered(VideoFilterDecoderChoice.cancel); }
                 }

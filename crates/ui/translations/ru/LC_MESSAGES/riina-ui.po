@@ -3362,3 +3362,54 @@ msgstr "Снимок экрана сделан"
 
 msgid "Subtitle saved"
 msgstr "Субтитры сохранены"
+
+msgid "Always float on top"
+msgstr "Всегда поверх других окон"
+
+msgid "Black out other monitors while in full screen"
+msgstr "Затемнять другие мониторы в полноэкранном режиме"
+
+msgid "Use legacy full screen"
+msgstr "Использовать классический полноэкранный режим"
+
+msgid "This video filter needs a different hardware decoding mode."
+msgstr "Для этого видеофильтра нужен другой режим аппаратного декодирования."
+
+msgid "Turn Off Hardware Decoding"
+msgstr "Выключить аппаратное декодирование"
+
+msgid "Use Auto (Copy)"
+msgstr "Выбрать «Авто (копирование)»"
+
+msgid "Played At column width"
+msgstr "Ширина столбца даты воспроизведения"
+
+msgid "Progress column width"
+msgstr "Ширина столбца хода воспроизведения"
+
+msgid "Decrease {0}"
+msgstr "Уменьшить значение поля «{0}»"
+
+msgid "Increase {0}"
+msgstr "Увеличить значение поля «{0}»"
+
+msgid "Nothing to open."
+msgstr "Нечего открывать."
+
+msgid "Choose mpv config directory"
+msgstr "Выбрать папку конфигурации mpv"
+
+msgid "Preferred language suggestions"
+msgstr "Предлагаемые предпочтительные языки"
+
+msgid "Choose nearby subtitle"
+msgstr "Выбрать файл субтитров из папки видео"
+
+msgid "Remove float on top"
+msgstr "Отключить показ поверх других окон"
+
+msgid "Float on top"
+msgstr "Поверх других окон"
+
+msgid "Auto (Copy) uses more memory."
+msgstr "Режим «Авто (копирование)» использует больше памяти."

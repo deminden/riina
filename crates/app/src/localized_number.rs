@@ -106,7 +106,7 @@ impl NumberLocale {
             .unwrap_or_else(|| fallback_format(value, self.decimal))
     }
 
-    fn format_speed(&self, value: f64) -> String {
+    fn format_up_to_six_decimals(&self, value: f64) -> String {
         self.format_localized(value, FloatPrecision::Magnitude(-6))
             .unwrap_or_else(|| fallback_format(value, self.decimal))
     }
@@ -153,8 +153,8 @@ pub(crate) fn format_delay(value: f64) -> String {
     with_locale(|locale| locale.format(value))
 }
 
-pub(crate) fn format_speed(value: f64) -> String {
-    with_locale(|locale| locale.format_speed(value))
+pub(crate) fn format_up_to_six_decimals(value: f64) -> String {
+    with_locale(|locale| locale.format_up_to_six_decimals(value))
 }
 
 pub(crate) fn format_cache_amount(bytes: u64, binary: bool) -> String {
@@ -312,7 +312,11 @@ mod tests {
             ("ar-EG-u-nu-arab", 1.25, "١٫٢٥"),
         ] {
             let locale = NumberLocale::from_identifier(Some(identifier));
-            assert_eq!(locale.format_speed(value), displayed, "{identifier}");
+            assert_eq!(
+                locale.format_up_to_six_decimals(value),
+                displayed,
+                "{identifier}"
+            );
             let normalized = locale.normalize_entry(displayed).unwrap();
             assert_eq!(
                 speed_controls::from_text(&normalized),

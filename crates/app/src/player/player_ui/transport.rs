@@ -119,7 +119,7 @@ pub(super) fn install_stop_and_steps(
 
 pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
     app.global::<riina_ui::PlaybackTimelineState>()
-        .set_speed_minimum_label(localized_number::format_speed(0.25).into());
+        .set_speed_minimum_label(localized_number::format_up_to_six_decimals(0.25).into());
     bind!(
         context,
         app.global::<PlayerMenuActions>(),

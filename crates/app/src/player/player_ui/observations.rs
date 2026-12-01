@@ -423,7 +423,9 @@ fn update_transport(app: &PlayerWindow, state: &Playback) {
     timeline.set_speed_value(state.speed as f32);
     timeline
         .set_speed_slider_position(riina_core::speed_controls::slider_position(state.speed) as f32);
-    timeline.set_speed_edit_value(crate::localized_number::format_speed(state.speed).into());
+    timeline.set_speed_edit_value(
+        crate::localized_number::format_up_to_six_decimals(state.speed).into(),
+    );
 }
 
 fn update_video_and_artwork(

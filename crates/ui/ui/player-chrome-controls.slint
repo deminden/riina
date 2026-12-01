@@ -32,6 +32,7 @@ export component ToolbarAction inherits Rectangle {
 export component JumpDialogButton inherits FocusScope {
     in property <string> label;
     in property <bool> dark-theme: true;
+    out property <length> preferred-label-width: caption.preferred-width;
     callback activated();
     width: 68px; height: 26px;
     accessible-role: button;
@@ -41,7 +42,7 @@ export component JumpDialogButton inherits FocusScope {
         width: parent.width; height: parent.height; border-radius: 5px;
         border-width: 1px; border-color: Theme.player-dialog-button-border(root.dark-theme, root.has-focus);
         background: Theme.player-dialog-button-surface(root.dark-theme, root.has-focus);
-        Text { text: root.label; width: parent.width; height: parent.height;
+        caption := Text { text: root.label; width: parent.width; height: parent.height;
             color: Theme.player-dialog-button-text(root.dark-theme); font-size: 12px;
             horizontal-alignment: center; vertical-alignment: center; }
     }
@@ -64,7 +65,7 @@ export component TopmostPin inherits Rectangle {
         icon: root.pinned
             ? @image-url("../../../assets/icons/pin-fill.svg")
             : @image-url("../../../assets/icons/pin.svg");
-        hint: root.pinned ? "Remove float on top" : "Float on top";
+        hint: root.pinned ? @tr("Remove float on top") : @tr("Float on top");
         activated => { root.changed(!root.pinned); }
     }
 }

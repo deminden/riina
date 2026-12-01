@@ -1,5 +1,5 @@
 //! Format feedback in the receiving window's language, keeping media names verbatim.
-use crate::PlayerWindow;
+use crate::{PlayerWindow, localized_number::format_up_to_six_decimals};
 use riina_core::{
     AbLoopPoint, LoopMode, subtitle_controls::SubtitleLane, video_controls::Equalizer,
 };
@@ -47,15 +47,15 @@ impl Caption {
             Self::Muted(true) => text.get_mute(),
             Self::Muted(false) => text.get_unmute(),
             Self::Volume(volume) => text.invoke_volume(format!("{volume:.0}").into()),
-            Self::Speed(speed) => {
-                text.invoke_speed(crate::localized_number::format_speed(*speed).into())
-            }
+            Self::Speed(speed) => text.invoke_speed(format_up_to_six_decimals(*speed).into()),
             Self::Deinterlace(enabled) => text.invoke_deinterlace(*enabled),
             Self::HardwareDecoding(enabled) => text.invoke_hardware_decoding(*enabled),
             Self::Equalizer(control, value) => text
                 .invoke_labeled_value(equalizer_label(&text, *control), value.to_string().into()),
             Self::Rotation(value) => text.invoke_rotation(value.to_string().into()),
-            Self::SubtitleScale(value) => text.invoke_subtitle_scale(compact_number(*value)),
+            Self::SubtitleScale(value) => {
+                text.invoke_subtitle_scale(format_up_to_six_decimals(*value).into())
+            }
             Self::Crop(value) => text.invoke_crop(value.as_deref().unwrap_or_default().into()),
             Self::LoopMode(mode) => text.invoke_loop_mode(match mode {
                 LoopMode::Off => text.get_off(),
@@ -76,8 +76,10 @@ impl Caption {
             Self::SubtitleDelay(lane, value) => {
                 text.invoke_subtitle_delay(delay(&text, *value), *lane == SubtitleLane::Secondary)
             }
-            Self::SubtitlePosition(lane, value) => text
-                .invoke_subtitle_position(compact_number(*value), *lane == SubtitleLane::Secondary),
+            Self::SubtitlePosition(lane, value) => text.invoke_subtitle_position(
+                format_up_to_six_decimals(*value).into(),
+                *lane == SubtitleLane::Secondary,
+            ),
             Self::Subtitles(lane, visible) => {
                 text.invoke_subtitles(*visible, *lane == SubtitleLane::Secondary)
             }
@@ -108,12 +110,7 @@ fn delay(text: &PlaybackFeedbackText<'_>, seconds: f64) -> SharedString {
     let value = if seconds == 0.0 {
         SharedString::default()
     } else {
-        compact_number(seconds.abs())
+        format_up_to_six_decimals(seconds.abs()).into()
     };
     text.invoke_delay(value, seconds > 0.0)
-}
-
-fn compact_number(value: f64) -> SharedString {
-    let text = format!("{value:.6}");
-    text.trim_end_matches('0').trim_end_matches('.').into()
 }

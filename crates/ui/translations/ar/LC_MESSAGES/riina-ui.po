@@ -3368,3 +3368,54 @@ msgstr "التُقطت لقطة شاشة"
 
 msgid "Subtitle saved"
 msgstr "حُفظت الترجمة"
+
+msgid "Always float on top"
+msgstr "الإبقاء دائمًا فوق النوافذ الأخرى"
+
+msgid "Black out other monitors while in full screen"
+msgstr "تعتيم الشاشات الأخرى في وضع ملء الشاشة"
+
+msgid "Use legacy full screen"
+msgstr "استخدام وضع ملء الشاشة التقليدي"
+
+msgid "This video filter needs a different hardware decoding mode."
+msgstr "يتطلب مرشح الفيديو هذا وضعًا مختلفًا لفك الترميز بالأجهزة."
+
+msgid "Turn Off Hardware Decoding"
+msgstr "إيقاف فك الترميز بالأجهزة"
+
+msgid "Use Auto (Copy)"
+msgstr "استخدام «تلقائي (نسخ)»"
+
+msgid "Played At column width"
+msgstr "عرض عمود وقت التشغيل"
+
+msgid "Progress column width"
+msgstr "عرض عمود تقدم التشغيل"
+
+msgid "Decrease {0}"
+msgstr "تقليل قيمة «{0}»"
+
+msgid "Increase {0}"
+msgstr "زيادة قيمة «{0}»"
+
+msgid "Nothing to open."
+msgstr "لا يوجد شيء لفتحه."
+
+msgid "Choose mpv config directory"
+msgstr "اختيار مجلد إعدادات mpv"
+
+msgid "Preferred language suggestions"
+msgstr "اقتراحات اللغات المفضلة"
+
+msgid "Choose nearby subtitle"
+msgstr "اختيار ملف ترجمة من مجلد الفيديو"
+
+msgid "Remove float on top"
+msgstr "إيقاف إبقاء النافذة في المقدّمة"
+
+msgid "Float on top"
+msgstr "الإبقاء في المقدّمة"
+
+msgid "Auto (Copy) uses more memory."
+msgstr "يستهلك وضع «تلقائي (نسخ)» ذاكرة أكبر."
