@@ -266,13 +266,19 @@ export component PreferenceChoiceRow inherits Rectangle {
     in property <string> search-key: root.label;
     in property <string> label;
     in property <[string]> options;
+    in property <length> preferred-choice-width: 0px;
     in-out property <int> selected-index: 0;
     callback selected();
     height: 40px;
-    Text { x: 36px; y: 0; width: 134px; height: parent.height;
+    Text { x: 36px; y: 0; width: max(0px, choice.x - 46px); height: parent.height;
         text: root.label; font-size: 12px; color: Theme.settings-control-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
-    ComboBox { x: 180px; y: 7px; width: max(100px, parent.width - 192px); height: 25px;
+    choice := ComboBox {
+        x: root.preferred-choice-width > 0px ? parent.width - self.width - 12px : 180px;
+        y: 7px; height: 25px;
+        width: root.preferred-choice-width > 0px
+            ? clamp(parent.width - 170px, 100px, root.preferred-choice-width)
+            : max(100px, parent.width - 192px);
         accessible-label: root.label;
         model: root.options;
         current-index <=> root.selected-index;
@@ -457,13 +463,21 @@ export component PreferenceSensitivityRow inherits Rectangle {
     in-out property <int> value: 3;
     callback changed();
     height: 38px;
-    Text { x: 36px; y: 0; width: 144px; height: parent.height;
+    Text { x: 36px; y: 0; width: slider.x - 48px; height: parent.height;
         text: root.label; font-size: 12px; color: Theme.settings-control-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
-    PlayerSlider { x: 190px; y: 9px; width: 124px; height: 20px;
+    slider := PlayerSlider {
+        x: parent.width - 118px; y: 9px; width: 100px; height: 20px;
         minimum: 1; maximum: 4; value: root.value;
+        step: 1; tick-count: 4;
+        knob-width: 19px; knob-height: 15px; knob-radius: 8px; track-thickness: 6px;
+        progress-color: Theme.settings-accent;
+        track-color: Theme.settings-input-card-border;
         hint: root.label;
-        changed(value) => { root.value = round(value); root.changed(); }
+        changed(value) => {
+            let selected = round(value);
+            if selected != root.value { root.value = selected; root.changed(); }
+        }
     }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }

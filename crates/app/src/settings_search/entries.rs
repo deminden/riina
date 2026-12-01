@@ -1019,7 +1019,11 @@ pub(super) const ENTRIES: &[Entry] = &[
     control("Scroll", "Scroll vertically to", "mouse wheel up down"),
     control("Scroll", "Scroll horizontally to", "mouse wheel left right"),
     control("Scrolling sensitivity", "Seek type", "keyframe exact auto"),
-    control("Scrolling sensitivity", "Relative seek amount", "skip step"),
+    control(
+        "Scrolling sensitivity",
+        "Sensitivity for normal seek",
+        "relative seek amount skip step",
+    ),
     control(
         "Scrolling sensitivity",
         "Sensitivity for speed",

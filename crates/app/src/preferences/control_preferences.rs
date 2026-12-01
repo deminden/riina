@@ -28,6 +28,14 @@ impl PreferenceSection for Settings {
 
 const SINGLE_CLICK_CHOICES: [MouseAction; 3] =
     [MouseAction::None, MouseAction::Pause, MouseAction::HideOsc];
+const DOUBLE_CLICK_CHOICES: [MouseAction; 6] = [
+    MouseAction::None,
+    MouseAction::Fullscreen,
+    MouseAction::Pause,
+    MouseAction::PictureInPicture,
+    MouseAction::AbLoop,
+    MouseAction::ResetSpeed,
+];
 const RIGHT_CLICK_CHOICES: [MouseAction; 6] = [
     MouseAction::None,
     MouseAction::Pause,
@@ -142,7 +150,10 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         settings.single_click_action,
         &SINGLE_CLICK_CHOICES,
     ));
-    controls.set_control_double_click_choice(settings.double_click_action.index());
+    controls.set_control_double_click_choice(choice_index(
+        settings.double_click_action,
+        &DOUBLE_CLICK_CHOICES,
+    ));
     controls.set_control_right_click_choice(choice_index(
         settings.right_click_action,
         &RIGHT_CLICK_CHOICES,
@@ -174,8 +185,11 @@ pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, Str
             &SINGLE_CLICK_CHOICES,
             "single-click",
         )?,
-        double_click_action: MouseAction::from_index(controls.get_control_double_click_choice())
-            .ok_or_else(|| "Invalid double-click action".to_owned())?,
+        double_click_action: choice(
+            controls.get_control_double_click_choice(),
+            &DOUBLE_CLICK_CHOICES,
+            "double-click",
+        )?,
         right_click_action: choice(
             controls.get_control_right_click_choice(),
             &RIGHT_CLICK_CHOICES,
@@ -215,6 +229,21 @@ mod tests {
     fn popup_choices_match_iina_available_tags() {
         assert_eq!(choice_index(MouseAction::Pause, &SINGLE_CLICK_CHOICES), 1);
         assert_eq!(choice_index(MouseAction::HideOsc, &RIGHT_CLICK_CHOICES), 2);
+        assert_eq!(
+            DOUBLE_CLICK_CHOICES.map(MouseAction::index),
+            [0, 1, 2, 4, 5, 6]
+        );
+        for action in DOUBLE_CLICK_CHOICES {
+            assert_eq!(
+                choice(
+                    choice_index(action, &DOUBLE_CLICK_CHOICES),
+                    &DOUBLE_CLICK_CHOICES,
+                    "double-click"
+                )
+                .unwrap(),
+                action
+            );
+        }
         assert_eq!(
             choice(3, &FORCE_TOUCH_CHOICES, "Force Touch").unwrap(),
             MouseAction::HideOsc

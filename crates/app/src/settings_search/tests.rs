@@ -1131,7 +1131,7 @@ fn localized_subtitle_network_and_control_results_reveal_settings()
             .find(|row| !row.is_header && row.page_index == 6)
             .ok_or("Missing Control result for English alias")?;
         window.invoke_search_result_activated(row.target);
-        assert!((window.get_control_scroll_position() + 280.0).abs() < 0.5);
+        assert!((window.get_control_scroll_position() + 246.0).abs() < 0.5);
     }
     slint::select_bundled_translation("en")?;
     window.hide()?;

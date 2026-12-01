@@ -199,10 +199,10 @@ export component PreferencesWindow inherits Window {
     }
 
     in-out property <length> control-scroll-position: 0px;
-    private property <length> control-content-height: 760px;
+    private property <length> control-content-height: control-sensitivity-y + 208px;
     private property <length> control-mouse-y: 174px;
-    private property <length> control-scroll-y: 418px;
-    private property <length> control-sensitivity-y: 538px;
+    private property <length> control-scroll-y: 420px;
+    private property <length> control-sensitivity-y: 518px;
     public function reveal-control-section(section: int) {
         let heading = section == 1 ? control-mouse-y : section == 2 ? control-scroll-y : section == 3 ? control-sensitivity-y : 16px;
         root.control-scroll-position = max(min(0px, root.height - control-content-height), 16px - heading);

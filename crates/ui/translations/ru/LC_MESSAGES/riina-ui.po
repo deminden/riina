@@ -1698,6 +1698,9 @@ msgstr "Чувствительность прокрутки"
 msgid "Seek type"
 msgstr "Тип перемотки"
 
+msgid "Exact seek is more precise but may lag or use more CPU."
+msgstr "Точная перемотка может вызывать задержки или повышать нагрузку на процессор."
+
 msgid "Keyframe seek"
 msgstr "К ключ. кадрам"
 
@@ -1935,8 +1938,8 @@ msgstr "Параметры командной строки"
 msgid "Format: {0}"
 msgstr "Формат: {0}"
 
-msgid "Relative seek amount"
-msgstr "Величина перемотки"
+msgid "Sensitivity for normal seek"
+msgstr "Чувствительность обычной перемотки"
 
 msgid "Sensitivity for speed"
 msgstr "Чувствительность скорости"

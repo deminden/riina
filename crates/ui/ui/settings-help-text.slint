@@ -59,6 +59,8 @@ export global SettingsHelpText {
         @tr("Restart Riina to apply HTTP proxy changes.");
     out property <string> extractor-path:
         @tr("Search this folder at startup. Restart required.");
+    out property <string> exact-seek:
+        @tr("Exact seek is more precise but may lag or use more CPU.");
     out property <string> mpv-options:
         @tr("Paste an option in key=value format to fill both fields automatically. Changes take effect after restarting Riina.");
     out property <string> restore-alerts:
@@ -116,6 +118,7 @@ export global SettingsHelpText {
         { page-index: 5, target: "HTTP proxy", description: root.proxy-url },
         { page-index: 5, target: "HTTP proxy", description: root.proxy-restart },
         { page-index: 5, target: "Custom youtube-dl path", description: root.extractor-path },
+        { page-index: 6, target: "Seek type", description: root.exact-seek },
         { page-index: 8, target: "Additional mpv options", description: root.mpv-options },
         { page-index: 10, target: "Restore Suppressed Alerts", description: root.restore-alerts },
         { page-index: 10, target: "Clear Saved Playback Progress", description: root.clear-progress },
