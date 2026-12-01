@@ -1,6 +1,7 @@
 import { ScrollView } from "std-widgets.slint";
 import { ScrollReveal } from "scroll-reveal.slint";
 import { PlaybackAudioState } from "playback-audio-state.slint";
+import { QuickSettingsEdit } from "quick-settings-edit.slint";
 import { Theme } from "theme.slint";
 import { VerticalEqualizerSlider } from "shared-controls.slint";
 import { Tool } from "player-tool.slint";
@@ -29,7 +30,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     callback select-audio-equalizer-profile(int);
     callback set-audio-equalizer(int, float);
     callback set-delay(float);
-    callback set-delay-text(string) -> bool;
+    callback set-delay-text(string) -> QuickSettingsEdit;
     callback set-volume-boost(bool);
     in property <color> sidebar-card-material-fill;
     in property <color> sidebar-control-material-fill;

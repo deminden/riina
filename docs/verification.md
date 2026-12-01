@@ -12421,3 +12421,22 @@ and role in its name lookup. Correcting the lookup exposed the slider.
 
 - Linux application SHA-256 `6163b72efe132bd179171b9533f8da153b2bb6bcfba4e93727971ac6982c79af`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Quick Settings timing field formatting (2026-12-01)
+
+The full Windows workspace gate passed strict Clippy and 1,339 Rust tests,
+with 115 ignored. The widget cases exercise submitting an equivalent value
+without an observation changing. The player callback tests check the precision
+of the dispatched delay and the formatting of its display text independently.
+
+On a private Windows desktop, UI Automation populated the focused field and
+the test sent Return to its player window. At an unchanged speed of 1×,
+`1.0000000` displayed as `1`. Each delay field showed `0` after submitting
+`0.0000` at zero delay. Further submissions changed speed to 1.25, audio delay
+to 0.125 seconds, primary subtitle delay to 0.25 seconds, and secondary
+subtitle delay to −0.5 seconds. The primary lane stayed at 0.25 seconds after
+the secondary edit. The original MKV remained paused and the process exited
+normally. The native run verified Return submission from a focused editor.
+
+- Windows application SHA-256 `81a7b7474dab0f19dcd2f9d562342b77589b514480a940363b03bf0236ebf042`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

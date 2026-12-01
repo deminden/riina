@@ -38,6 +38,10 @@ pub fn from_slider(position: f64) -> Result<Command, SpeedInputError> {
 }
 
 pub fn from_text(text: &str) -> Result<Command, SpeedInputError> {
+    parse_speed(text).map(Command::Speed)
+}
+
+pub fn parse_speed(text: &str) -> Result<f64, SpeedInputError> {
     let text = text.trim();
     let speed = if text.is_empty() {
         1.0
@@ -62,7 +66,7 @@ pub fn from_text(text: &str) -> Result<Command, SpeedInputError> {
     command
         .mpv_args()
         .map_err(|_| SpeedInputError::UnsupportedRange)?;
-    Ok(command)
+    Ok(speed)
 }
 
 #[cfg(test)]

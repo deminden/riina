@@ -3,7 +3,7 @@ use crate::{PlayerWindow, localized_number};
 use riina_core::Command;
 use riina_core::speed_controls::{self, SpeedInputError};
 use riina_mpv::CommandSender;
-use riina_ui::PlayerMenuActions;
+use riina_ui::{PlayerMenuActions, QuickSettingsEdit};
 use slint::ComponentHandle;
 
 pub(super) fn install_seek(app: &PlayerWindow, command_sender: &CommandSender) {
@@ -144,20 +144,31 @@ pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
         app.global::<riina_ui::PlayerSidebarActions>(),
         on_set_speed_text,
         |ctx, text| {
+            let Some(app) = ctx.app() else {
+                return QuickSettingsEdit::default();
+            };
+            app.global::<riina_ui::PlayerControlActions>()
+                .invoke_activity();
             let result = localized_number::normalize_entry(text.as_str())
                 .ok_or(SpeedInputError::InvalidNumber)
-                .and_then(|normalized| speed_controls::from_text(&normalized))
+                .and_then(|normalized| speed_controls::parse_speed(&normalized))
                 .map_err(|error| error.to_string())
-                .and_then(|command| ctx.commands().send(command).map_err(String::from));
-            if let Some(app) = ctx.app() {
-                app.global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
-                if let Err(error) = result {
+                .and_then(|speed| {
+                    ctx.commands()
+                        .send(Command::Speed(speed))
+                        .map(|()| speed)
+                        .map_err(String::from)
+                });
+            match result {
+                Ok(speed) => QuickSettingsEdit {
+                    accepted: true,
+                    display_text: localized_number::format_up_to_six_decimals(speed).into(),
+                },
+                Err(error) => {
                     ctx.report(error);
-                    return false;
+                    QuickSettingsEdit::default()
                 }
             }
-            true
         }
     );
 }

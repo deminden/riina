@@ -1,9 +1,9 @@
 import { PlayerSidebarState } from "player-sidebar-state.slint";
+import { QuickSettingsEdit } from "quick-settings-edit.slint";
 import { Theme } from "theme.slint";
 // Shared edit lifecycle for sidebar playback fields.
 export component QuickSettingsInput inherits Rectangle {
     in property <string> observed-value: "0";
-    in property <string> empty-value: "0";
     in property <bool> secondary: false;
     in property <bool> enabled: true;
     in property <bool> dark-theme: true;
@@ -11,7 +11,7 @@ export component QuickSettingsInput inherits Rectangle {
     in property <color> accent-color: Theme.player-focus-accent;
     in property <string> hint;
     in property <length> horizontal-inset: 6px;
-    callback committed(string) -> bool;
+    callback committed(string) -> QuickSettingsEdit;
     callback editing-finished();
     callback focus-entered(length, length);
     private property <bool> dirty: false;
@@ -24,9 +24,11 @@ export component QuickSettingsInput inherits Rectangle {
 
     function submit() -> bool {
         if !root.enabled { return false; }
-        if root.committed(input.text) {
+        let edit = root.committed(input.text);
+        if edit.accepted {
             root.dirty = false;
-            if input.text.is-empty { input.text = root.empty-value; }
+            // An equivalent edit may produce no new native observation.
+            input.text = edit.display-text;
             return true;
         }
         return false;
@@ -80,7 +82,6 @@ export component QuickSettingsInput inherits Rectangle {
                 PlayerSidebarState.quick-settings-input-focused = self.has-focus;
                 if self.has-focus {
                     root.focus-entered(root.absolute-position.y, root.height);
-                    if !root.dirty { self.text = root.observed-value; }
                 } else if root.dirty {
                     if !root.submit() { root.discard-draft(); }
                 }

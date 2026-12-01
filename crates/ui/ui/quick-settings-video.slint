@@ -3,6 +3,7 @@ import { Theme } from "theme.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { Tool } from "player-tool.slint";
 import { QuickSettingsInput } from "quick-settings-input.slint";
+import { QuickSettingsEdit } from "quick-settings-edit.slint";
 import { QuickSettingsRulers } from "quick-settings-rulers.slint";
 import { QuickSettingsTrackList } from "quick-settings-tracks.slint";
 import { VideoControls, HardwareDecodingControls, HdrControls } from "video-controls.slint";
@@ -20,7 +21,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     callback set-hardware-decoding(bool);
     callback set-hdr-enabled(bool);
     callback set-speed-slider(float);
-    callback set-speed-text(string) -> bool;
+    callback set-speed-text(string) -> QuickSettingsEdit;
     callback set-video-aspect(string);
     callback set-video-crop(int);
     callback set-video-equalizer(int, float);
@@ -141,7 +142,6 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     dark-theme: root.dark-theme;
                     windows-acrylic-surface: root.windows-sidebar-material-active;
                     observed-value: root.speed-edit-value;
-                    empty-value: "1";
                     enabled: root.loaded; hint: @tr("Custom playback speed");
                     committed(text) => { return root.set-speed-text(text); }
                     editing-finished => { root.restore-player-focus(); }

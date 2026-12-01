@@ -750,17 +750,36 @@ fn exercise_transport_settings(harness: &Harness) {
     app.global::<riina_ui::PlayerSidebarActions>()
         .invoke_set_speed_slider(16.0);
     harness.expect(Command::Speed(4.0));
-    assert!(
-        app.global::<riina_ui::PlayerSidebarActions>()
-            .invoke_set_speed_text("1.2345675".into())
+    let actions = app.global::<riina_ui::PlayerSidebarActions>();
+    let speed = actions.invoke_set_speed_text("1.2345675".into());
+    assert!(speed.accepted);
+    assert_eq!(
+        speed.display_text.as_str(),
+        crate::localized_number::format_up_to_six_decimals(1.234567)
     );
     harness.expect(Command::Speed(1.234567));
-    assert!(
-        !app.global::<riina_ui::PlayerSidebarActions>()
-            .invoke_set_speed_text("invalid".into())
-    );
+    assert!(!actions.invoke_set_speed_text("invalid".into()).accepted);
     assert_eq!(app.get_status(), "Enter a numeric playback speed");
     harness.expect_idle();
+    for (lane, command) in [
+        (riina_ui::DelayLane::Audio, Command::AudioDelay(1.2345)),
+        (
+            riina_ui::DelayLane::PrimarySubtitle,
+            Command::SubtitleDelay(1.2345),
+        ),
+        (
+            riina_ui::DelayLane::SecondarySubtitle,
+            Command::SecondarySubtitleDelay(1.2345),
+        ),
+    ] {
+        let delay = actions.invoke_set_delay_text(lane, "1.2345000".into());
+        assert!(delay.accepted);
+        assert_eq!(
+            delay.display_text.as_str(),
+            crate::localized_number::format_delay(1.2345)
+        );
+        harness.expect(command);
+    }
     app.global::<PlayerMenuActions>().invoke_cycle_ab_loop();
     harness.expect(Command::CycleAbLoop);
     app.global::<PlayerMenuActions>().invoke_toggle_file_loop();

@@ -1,6 +1,7 @@
 import { DelayLane } from "delay-lane.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { CatalogRow } from "catalog-row.slint";
+import { QuickSettingsEdit } from "quick-settings-edit.slint";
 
 // Every sidebar routes its control actions to the owning player session.
 export global PlayerSidebarActions {
@@ -27,7 +28,7 @@ export global PlayerSidebarActions {
     callback rename-audio-equalizer-profile(string) -> bool;
     callback delete-audio-equalizer-profile();
     callback set-speed-slider(float);
-    callback set-speed-text(string) -> bool;
+    callback set-speed-text(string) -> QuickSettingsEdit;
     callback set-subtitle-font-size(float);
     callback set-subtitle-outline-size(float);
     callback set-subtitle-color(SubtitleColorTarget, color);
@@ -35,7 +36,7 @@ export global PlayerSidebarActions {
     callback dismiss-native-subtitle-color();
     callback set-subtitle-position(bool, float);
     callback set-delay(DelayLane, float);
-    callback set-delay-text(DelayLane, string) -> bool;
+    callback set-delay-text(DelayLane, string) -> QuickSettingsEdit;
     callback format-delay-preview(float) -> string;
     callback reorder-playlist([string], int);
 }

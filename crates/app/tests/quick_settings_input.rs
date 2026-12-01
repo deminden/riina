@@ -247,7 +247,13 @@ fn delay_submissions(app: &PlayerWindow) -> Rc<RefCell<Vec<(DelayLane, String)>>
     app.global::<riina_ui::PlayerSidebarActions>()
         .on_set_delay_text(move |lane, text| {
             recorded.borrow_mut().push((lane, text.to_string()));
-            riina_core::timing_controls::parse_delay_seconds(&text).is_ok()
+            riina_core::timing_controls::parse_delay_seconds(&text).map_or_else(
+                |_| QuickSettingsEdit::default(),
+                |delay| QuickSettingsEdit {
+                    accepted: true,
+                    display_text: delay.to_string().into(),
+                },
+            )
         });
     submissions
 }
@@ -541,6 +547,10 @@ fn empty_submit_resets_and_invalid_submit_remains_editable_until_cancelled() {
     let submissions = delay_submissions(&app);
     let input = field(&app, "Audio delay in seconds");
     focus(&app, &input);
+    input.set_accessible_value("0.0000");
+    key(&app, Key::Return);
+    assert_eq!(input.accessible_value().unwrap(), "0");
+    focus(&app, &input);
     input.set_accessible_value("");
     key(&app, Key::Return);
     assert_eq!(input.accessible_value().unwrap(), "0");
@@ -553,6 +563,7 @@ fn empty_submit_resets_and_invalid_submit_remains_editable_until_cancelled() {
     assert_eq!(
         &*submissions.borrow(),
         &[
+            (DelayLane::Audio, "0.0000".into()),
             (DelayLane::Audio, "".into()),
             (DelayLane::Audio, "bad".into())
         ]

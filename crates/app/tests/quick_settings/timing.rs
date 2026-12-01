@@ -219,7 +219,13 @@ fn timing_fields_handle_accessibility_and_keep_playback_keys_out_of_text_edits()
     let recorded = speed.clone();
     actions.on_set_speed_text(move |value| {
         recorded.borrow_mut().push(value.to_string());
-        riina_core::speed_controls::from_text(&value).is_ok()
+        riina_core::speed_controls::parse_speed(&value).map_or_else(
+            |_| QuickSettingsEdit::default(),
+            |speed| QuickSettingsEdit {
+                accepted: true,
+                display_text: speed.to_string().into(),
+            },
+        )
     });
     let input = field(&app, "Custom playback speed");
     input.set_accessible_value("2.25");
@@ -227,11 +233,13 @@ fn timing_fields_handle_accessibility_and_keep_playback_keys_out_of_text_edits()
     app.global::<PlaybackTimelineState>()
         .set_speed_edit_value("2.25".into());
     flush();
+    input.set_accessible_value("2.2500000");
+    assert_eq!(input.accessible_value().as_deref(), Some("2.25"));
     input.set_accessible_value("bad");
     assert_eq!(input.accessible_value().as_deref(), Some("2.25"));
     input.set_accessible_value("");
     assert_eq!(input.accessible_value().as_deref(), Some("1"));
-    assert_eq!(&*speed.borrow(), &["2.25", "bad", ""]);
+    assert_eq!(&*speed.borrow(), &["2.25", "2.2500000", "bad", ""]);
 
     let shortcuts = Rc::new(Cell::new(0));
     let recorded = shortcuts.clone();
@@ -284,9 +292,12 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
     let edits = Rc::new(Cell::new(0));
     let observed = edits.clone();
     app.global::<PlayerSidebarActions>()
-        .on_set_speed_text(move |_| {
+        .on_set_speed_text(move |value| {
             observed.set(observed.get() + 1);
-            true
+            QuickSettingsEdit {
+                accepted: true,
+                display_text: value,
+            }
         });
     let input = field(&app, "Custom playback speed");
     focus(&app, &input);

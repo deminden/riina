@@ -1,5 +1,6 @@
 import { DelayLane } from "delay-lane.slint";
 import { PlayerSlider } from "shared-controls.slint";
+import { QuickSettingsEdit } from "quick-settings-edit.slint";
 import { QuickSettingsInput } from "quick-settings-input.slint";
 
 export component QuickSettingsDelayEditor inherits HorizontalLayout {
@@ -14,7 +15,7 @@ export component QuickSettingsDelayEditor inherits HorizontalLayout {
     in property <color> accent-color;
     callback format-preview(float) -> string;
     callback set-delay(DelayLane, float);
-    callback set-delay-text(DelayLane, string) -> bool;
+    callback set-delay-text(DelayLane, string) -> QuickSettingsEdit;
     callback focus-entered(length, length);
     callback editing-finished();
 

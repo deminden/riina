@@ -482,9 +482,10 @@ the last requested target during a burst. Earlier observations can arrive
 without resetting it, including after a change of direction. The slider uses
 the native value again after inactivity, loss of focus or an observation
 outside the burst's range. The text editor owns ordinary input and lets Tab
-and Shift-Tab move between controls. Unhandled Control or Command shortcuts
-reach the player. A reset that disappears gives focus to its slider before
-dispatch.
+and Shift-Tab move between controls. Accepted text edits display the localized
+value even when an equivalent edit produces no new native observation.
+Unhandled Control or Command shortcuts reach the player. A reset that
+disappears gives focus to its slider before dispatch.
 
 Speed, subtitle text scale and position, and the video and audio equalizers
 share the pending step logic. Resets for speed, subtitle scale and video

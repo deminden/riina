@@ -290,14 +290,17 @@ export component VideoControls inherits Rectangle {
                             accent-color: root.focus-accent-color;
                             dark-theme: root.dark-theme;
                             windows-acrylic-surface: root.windows-acrylic-surface;
-                            observed-value: root.custom-aspect; empty-value: root.custom-aspect;
+                            observed-value: root.custom-aspect;
                             focus-entered(top, height) => {
                                 aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
                                 root.focus-entered(top, height);
                             }
                             committed(value) => {
                                 if !value.is-empty { root.aspect-changed(value); }
-                                return true;
+                                return {
+                                    accepted: true,
+                                    display-text: value.is-empty ? root.custom-aspect : value,
+                                };
                             }
                             editing-finished => { root.restore-player-focus(); }
                         }
