@@ -11780,3 +11780,22 @@ and left playback paused. Both player windows closed normally.
 
 - Windows application SHA-256 `71cf29b2458f136dcd77969e6e185187dece4d1a8366973d9e11b9bd30c72d2d`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x86-64 app build passed. Isolated X11 and native Wayland
+sessions repeated the two-player workflow with the existing libmpv.
+Searching Settings at 600 × 480 reached both choices and the first
+sensitivity slider. Each player retained its own speed until its video
+received a double click. The gesture set that engine to 1× and left it
+paused. Both players closed normally in each session.
+
+- Linux application SHA-256 `cfdf1913865faec4f244d997bc3f1e432dbf9851866aab426a79657b89cda6c0`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Trackpad and Mouse navigation in Control Settings (2026-12-01)
+
+The Control sidebar shows Trackpad and Mouse. Both rows scroll the same
+page. The selection follows which part of the page is in view and shows
+Mouse when search reveals the lower seek controls. The Windows interaction
+batch passed all 112 tests, including both sidebar actions and scrolling
+at 600 × 480 and 750 × 670. All four Windows software visual tests passed
+with the updated Control frames. [Control evidence record](../tests/visual/control-settings-2026-12-01.json)

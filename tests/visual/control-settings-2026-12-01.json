@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-01",
+  "code_revision": "83b3b5fe",
+  "runtime_source_revision": "9d2a58f8",
+  "reference": {
+    "version": "IINA v1.5.0",
+    "commit": "fbcff4df7183b335880396af0655f6bb89d46442",
+    "captures": ["REF-15a-preferences-control-trackpad", "REF-15c-preferences-control-mouse-bottom"],
+    "scope": "Trackpad and Mouse grouping, pointer actions, and the seek card"
+  },
+  "runtime": {
+    "windows": {
+      "application_sha256": "71cf29b2458f136dcd77969e6e185187dece4d1a8366973d9e11b9bd30c72d2d",
+      "libmpv_sha256": "a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3",
+      "desktop": "Isolated Windows desktop at 300% scale",
+      "checks": ["Full source gate", "Locked workspace build"]
+    },
+    "linux": {
+      "application_sha256": "cfdf1913865faec4f244d997bc3f1e432dbf9851866aab426a79657b89cda6c0",
+      "libmpv_sha256": "84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb",
+      "desktop": "Isolated X11 and native Wayland desktops with 600 × 480 Settings",
+      "checks": ["Locked x86-64 app build"]
+    },
+    "observations": [
+      "Settings saved Reset speed, Exact seek, and the fourth sensitivity step.",
+      "One Settings edit reached both paused players. Each received a video double-click and reset its speed to 1× while paused.",
+      "Both windows closed normally in each session."
+    ]
+  },
+  "sidebar_checks": {
+    "windows_interaction_tests": 112,
+    "windows_software_visual_tests": 4,
+    "frames": [
+      "tests/visual/headless/windows/settings-control.png",
+      "tests/visual/headless/windows/settings-control-seek.png"
+    ],
+    "observations": [
+      "Trackpad and Mouse reveal their sections on one scroll page.",
+      "The selection follows the visible section after scrolling and search.",
+      "The narrow seek frame shows all three sensitivity sliders."
+    ]
+  },
+  "remaining": [
+    "Native macOS behavior, including Force Touch and first-click acceptance",
+    "Full matched macOS rendering, typography, and materials",
+    "Broader themes, DPI, and hardware gesture coverage"
+  ]
+}
