@@ -74,6 +74,9 @@ pub(super) fn create(
             if let Some(cache) = edit.cache {
                 profile.publish_cache(&cache);
             }
+            if let Some(controls) = edit.controls {
+                profile.publish_controls(&controls);
+            }
             if let Some(enabled) = edit.always_float_on_top {
                 profile.publish_always_float_on_top(enabled);
             }

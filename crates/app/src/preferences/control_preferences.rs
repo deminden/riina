@@ -26,6 +26,47 @@ impl PreferenceSection for Settings {
     }
 }
 
+pub(crate) struct ControlEdit {
+    previous: Settings,
+    selected: Settings,
+}
+
+impl ControlEdit {
+    pub(crate) fn between(previous: &Settings, selected: &Settings) -> Option<Self> {
+        (previous != selected).then(|| Self {
+            previous: previous.clone(),
+            selected: selected.clone(),
+        })
+    }
+
+    pub(crate) fn adopt(&self, settings: &mut Settings) {
+        macro_rules! copy_changed {
+            ($($field:ident),+ $(,)?) => {
+                $(if self.previous.$field != self.selected.$field {
+                    settings.$field = self.selected.$field;
+                })+
+            };
+        }
+        copy_changed!(
+            pinch_action,
+            force_touch_action,
+            single_click_action,
+            double_click_action,
+            right_click_action,
+            middle_click_action,
+            accepts_first_mouse,
+            vertical_scroll_action,
+            horizontal_scroll_action,
+            disable_play_slider_scrolling,
+            disable_volume_slider_scrolling,
+            seek_type,
+            relative_seek_amount,
+            volume_sensitivity,
+            speed_sensitivity,
+        );
+    }
+}
+
 const SINGLE_CLICK_CHOICES: [MouseAction; 3] =
     [MouseAction::None, MouseAction::Pause, MouseAction::HideOsc];
 const DOUBLE_CLICK_CHOICES: [MouseAction; 6] = [

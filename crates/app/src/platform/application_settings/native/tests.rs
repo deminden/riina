@@ -70,6 +70,9 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
                 assert_eq!(edit.engine().pause_wait_secs, Some(2.5));
                 let mut cache = riina_core::network_preferences::Cache::default();
                 edit.adopt(&mut cache);
+                let mut controls = riina_core::control_preferences::Settings::default();
+                changes.controls.unwrap().adopt(&mut controls);
+                assert_eq!(controls.relative_seek_amount, 4);
                 assert_eq!(cache.pause_wait_secs, 2.5);
                 assert!(!cache.show_buffering_throbber);
                 assert_eq!(
@@ -94,6 +97,7 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
         latest.advanced.logging_enabled = true;
         latest.screenshot.destinations.copy_to_clipboard = true;
         latest.network.http_proxy = "http://127.0.0.1:8123".into();
+        latest.controls.volume_sensitivity = 2;
         Ok(())
     })
     .unwrap();
@@ -110,6 +114,9 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     network.set_network_rtsp_transport_index(2);
     network.set_network_cache_pause_wait_text("2.5".into());
     network.set_network_show_buffering_throbber(false);
+    window
+        .global::<riina_ui::ControlSettingsState>()
+        .set_control_relative_seek_amount(4);
     window.set_appearance_index(ThemeMaterial::Dark.index());
     let subtitles = window.global::<crate::SubtitleSettingsState>();
     subtitles.set_subtitle_font("Serif".into());
@@ -135,6 +142,8 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     assert_eq!(saved.network.http_proxy, "http://127.0.0.1:8123");
     assert_eq!(saved.network_cache.pause_wait_secs, 2.5);
     assert!(!saved.network_cache.show_buffering_throbber);
+    assert_eq!(saved.controls.relative_seek_amount, 4);
+    assert_eq!(saved.controls.volume_sensitivity, 2);
     assert!(!saved.screenshot.show_preview);
     assert!(saved.screenshot.destinations.copy_to_clipboard);
     assert_eq!(saved.screenshot.encoding, original.screenshot.encoding);

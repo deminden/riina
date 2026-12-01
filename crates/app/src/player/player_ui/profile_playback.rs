@@ -2,6 +2,7 @@
 mod audio;
 mod cache;
 mod connection;
+mod controls;
 
 use super::{PlayerContext, volume_preference::VolumePreference};
 use crate::{PlayerWindow, PreferencesWindow, key_binding_preferences, osc_preferences};
