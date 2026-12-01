@@ -12402,9 +12402,22 @@ Music Mode Volume and Mute buttons changed volume with either setting. The
 compact button's wheel input kept the slider closed. Both instances retained
 the same paused clip and exited normally.
 
-The private Windows desktop exposed the timeline and Music Mode return
-action. The volume controls could not be located in the probe, so the native
-Windows volume outcome remains open.
+On a private Windows desktop, UI Automation exposed the compact Volume
+button after Music Mode finished sizing. One native wheel step moved volume
+from 50 to 52 in both profiles and kept the slider closed. Scrolling over
+the artwork opened the expanded slider. The Volume and Playback position
+sliders followed their prevention settings, and scrolling over the expanded
+Mute button changed volume in both profiles.
+
+At 300% DPI, the windowed and fullscreen main players repeated both slider
+settings. With logical sizing selected, the Double Size menu command gave the
+320 × 180 fixture a 1920 × 1080 controls client. The fullscreen controls
+client measured 3840 × 2159. All six scoped runs kept the original clip
+paused and exited normally. The earlier probe combined the accessible name
+and role in its name lookup. Correcting the lookup exposed the slider.
+
+- Windows application SHA-256 `b10f6c283900f1eb6fa2c78edaeee22c33750217cb86fca78a1710a5be543c6d`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 - Linux application SHA-256 `6163b72efe132bd179171b9533f8da153b2bb6bcfba4e93727971ac6982c79af`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
