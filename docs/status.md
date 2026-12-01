@@ -310,6 +310,10 @@ Implementation does not imply every state or platform is verified.
   file and stream URL items. A filename list with fewer entries gives way to
   the fuller selection. Both workflows also accept the legacy single-URL
   pasteboard format.
+  **Play in New Window** opens the selected entries in one separate player,
+  even when the selection includes the file playing in the source window.
+  Automatic sibling discovery skips the new queue. Activating the current
+  playlist entry reloads it and follows Pause When Open.
 - **Open URL:** one dialog serves the File menu, Welcome and the windowless
   macOS application menu. It previews the default HTTP scheme, offers HTTP
   authentication and can stop a pending load. Stop Loading closes the playback

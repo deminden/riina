@@ -97,6 +97,29 @@ fn pause_when_open_applies_to_replacement_and_batch_without_changing_current_pla
             && state.paused
             && state.playlist.len() == 2
     });
+    let active = batch.active_playlist_item().unwrap().id;
+    harness
+        .send(Command::Seek {
+            seconds: 1.8,
+            absolute: true,
+        })
+        .unwrap();
+    harness.wait(|state| !state.seeking && state.position.is_some_and(|position| position > 1.5));
+    harness.send(Command::SelectPlaylistId(active)).unwrap();
+    let restarted = harness.wait(|state| {
+        state.generation > batch.generation
+            && matches!(state.file_feedback, riina_core::FileFeedback::Restarted(_))
+            && state.phase == Phase::Paused
+            && state.position.is_some_and(|position| position < 0.1)
+    });
+    assert_eq!(restarted.active_playlist_item().unwrap().id, active);
+    assert!(
+        restarted
+            .playlist
+            .iter()
+            .map(|entry| entry.id)
+            .eq(batch.playlist.iter().map(|entry| entry.id))
+    );
     harness
         .send(Command::InsertPlaylistFilesAroundCurrent {
             before: vec![
@@ -118,7 +141,7 @@ fn pause_when_open_applies_to_replacement_and_batch_without_changing_current_pla
             .iter()
             .any(|entry| std::path::Path::new(&entry.filename).ends_with("external-tone.wav"))
     });
-    assert_eq!(appended.generation, batch.generation);
+    assert_eq!(appended.generation, restarted.generation);
     assert_eq!(appended.playlist.len(), 3);
     assert!(appended.paused);
     assert!(appended.explicit_playlist);

@@ -10677,3 +10677,30 @@ AppKit tests use private pasteboards for mixed file and stream items, a
 local-only filename array, repeated entries, and a single legacy URL.
 Running those tests and exercising Finder and Edit menu delivery still
 require a macOS desktop.
+
+### Playlist selection in a new player and current-entry reload (2026-12-01)
+
+The pinned playlist row action opens selected files together with sibling
+discovery disabled. Activating a playlist item uses the native index command
+so the current entry can reload. [IINA playlist row action](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/SidebarPlaylistPane.swift#L534-L542)
+[IINA current-entry activation](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L1596-L1610)
+
+On a private Windows desktop, a paused three-entry source queue opened one
+selected clip in a new paused player. Opening all three rows then created
+one new player even though duplicate players were disabled. Each child
+omitted a fourth sibling with automatic folder addition enabled, and closing
+either child left the original queue and player intact. Selecting the
+current entry from the Playback submenu restarted it from the beginning
+after a seek and kept Pause When Open in effect. The test process exited
+normally after the last window closed.
+
+The existing native pause-on-open regression now also checks reactivating
+the current playlist ID when the same media appears twice in the queue.
+It waits for a new playback restart and confirms that the selected ID and
+queue order survive. The Windows workspace gate and all 100 native tests
+passed. The updated native regression also passed on Linux. The Windows
+checks reused the previously built libmpv. Window-level checks for this
+workflow on macOS and Linux remain open.
+
+- Windows application SHA-256 `344406848927911a5b9bf2e57b90706d0be4e9bfed155ee0fb6eeb8643a89594`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
