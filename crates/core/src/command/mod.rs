@@ -192,7 +192,7 @@ pub enum Command {
     SubtitlePreferredLanguages(String),
     SubtitleEncoding(String),
     NetworkConnection(network_preferences::LiveConnection),
-    NetworkCache(network_preferences::Cache),
+    NetworkCache(network_preferences::LiveCache),
     NetworkOnlineVideos(network_preferences::OnlineVideos),
     VideoEqualizer {
         option: video_controls::Equalizer,

@@ -1,4 +1,7 @@
 //! Typed network-cache settings shared by the UI, persistence, and player.
+mod cache;
+pub use cache::LiveCache;
+
 use crate::PreferenceError;
 
 use serde::{Deserialize, Serialize};
@@ -350,52 +353,10 @@ impl Default for Cache {
 
 impl Cache {
     pub fn validate(&self) -> Result<(), PreferenceError> {
-        if !(0.0..=MAX_CACHE_WAIT_SECS).contains(&self.pause_wait_secs) {
-            return Err(PreferenceError::new(
-                "network_cache",
-                "Buffer-before-start duration is out of range",
-            ));
-        }
-        if self.prefetch_secs > MAX_CACHE_PREFETCH_SECS {
-            return Err(PreferenceError::new(
-                "network_cache",
-                "Prefetch duration is out of range",
-            ));
-        }
-        if self.buffer_size_kib > MAX_CACHE_BUFFER_KIB {
-            return Err(PreferenceError::new(
-                "network_cache",
-                "Cache buffer size is out of range",
-            ));
-        }
-        Ok(())
-    }
-
-    pub fn commands(&self) -> Result<Vec<Vec<String>>, PreferenceError> {
-        Ok(self
-            .engine_options()?
-            .into_iter()
-            .map(|(name, value)| vec!["set".into(), name, value])
-            .collect())
+        LiveCache::all(self).validate()
     }
 
     pub fn engine_options(&self) -> Result<Vec<(String, String)>, PreferenceError> {
-        self.validate()?;
-        Ok(vec![
-            (
-                "cache".into(),
-                if self.enabled { "yes" } else { "no" }.into(),
-            ),
-            (
-                "cache-pause-initial".into(),
-                if self.pause_initial { "yes" } else { "no" }.into(),
-            ),
-            ("cache-pause-wait".into(), self.pause_wait_secs.to_string()),
-            ("cache-secs".into(), self.prefetch_secs.to_string()),
-            (
-                "demuxer-max-bytes".into(),
-                format!("{}KiB", self.buffer_size_kib),
-            ),
-        ])
+        LiveCache::all(self).engine_options()
     }
 }

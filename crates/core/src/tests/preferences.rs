@@ -469,7 +469,7 @@ fn network_cache_preferences_match_reference_defaults_and_reach_native_options()
     assert_eq!(defaults.prefetch_secs, 36_000);
     assert_eq!(defaults.buffer_size_kib, 153_600);
     assert_eq!(
-        Command::NetworkCache(defaults.clone())
+        Command::NetworkCache(network_preferences::LiveCache::all(&defaults))
             .plan(&Playback::default())
             .unwrap()
             .commands,

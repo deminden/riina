@@ -560,7 +560,7 @@ fn cache_steps_preserve_fractional_wait_and_exact_whole_values() {
         .collect::<Vec<_>>();
     assert_eq!(commands.len(), 3);
     assert!(
-        matches!(commands.last(), Some(Command::NetworkCache(cache)) if cache.buffer_size_kib == 1)
+        matches!(commands.last(), Some(Command::NetworkCache(edit)) if edit.buffer_size_kib == Some(1))
     );
 
     form.set_network_cache_size_kib_text(MAX_CACHE_BUFFER_KIB.to_string().into());
@@ -965,7 +965,11 @@ fn cache_edits_apply_only_the_saved_cache_policy() {
             .get_network_cache_enabled(),
         enabled
     );
-    assert_eq!(commands, [Command::NetworkCache(saved.network_cache)]);
+    let edit = riina_core::network_preferences::LiveCache {
+        enabled: Some(enabled),
+        ..Default::default()
+    };
+    assert_eq!(commands, [Command::NetworkCache(edit)]);
 }
 
 #[test]

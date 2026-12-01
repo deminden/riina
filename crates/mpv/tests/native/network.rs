@@ -4,7 +4,7 @@ use super::*;
 #[ignore = "requires provisioned libmpv; verifies the bounds and units of cache options"]
 fn idle_engine_accepts_cache_limits_and_live_updates() {
     use riina_core::network_preferences::{
-        Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
+        Cache, LiveCache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
     };
     use riina_mpv::MpvPropertyFormat;
 
@@ -42,9 +42,29 @@ fn idle_engine_accepts_cache_limits_and_live_updates() {
         ..Cache::default()
     };
     harness
-        .send(Command::NetworkCache(changed.clone()))
+        .send(Command::NetworkCache(LiveCache::between(
+            &maximum, &changed,
+        )))
         .unwrap();
     verify(&changed);
+
+    sender
+        .write_mpv_property(
+            "cache-secs",
+            serde_json::json!(42.0),
+            Instant::now() + Duration::from_secs(2),
+        )
+        .unwrap();
+    let wait = LiveCache {
+        pause_wait_secs: Some(3.25),
+        ..LiveCache::default()
+    };
+    harness.send(Command::NetworkCache(wait)).unwrap();
+    verify(&Cache {
+        pause_wait_secs: 3.25,
+        prefetch_secs: 42,
+        ..changed
+    });
 }
 
 #[test]

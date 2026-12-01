@@ -6,7 +6,7 @@ use crate::{NetworkCacheField, NetworkSettingsState, PlayerWindow, PreferencesWi
 use riina_core::{
     Command, Preferences,
     network_preferences::{
-        Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
+        Cache, LiveCache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS, MAX_CACHE_WAIT_SECS,
     },
 };
 
@@ -32,13 +32,9 @@ impl PreferenceSection for Cache {
     }
 
     fn live_commands(&self, previous: &Self) -> Vec<Command> {
-        if self.enabled != previous.enabled
-            || self.pause_initial != previous.pause_initial
-            || self.pause_wait_secs != previous.pause_wait_secs
-            || self.prefetch_secs != previous.prefetch_secs
-            || self.buffer_size_kib != previous.buffer_size_kib
-        {
-            vec![Command::NetworkCache(self.clone())]
+        let edit = LiveCache::between(previous, self);
+        if edit != LiveCache::default() {
+            vec![Command::NetworkCache(edit)]
         } else {
             Vec::new()
         }

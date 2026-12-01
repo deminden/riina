@@ -11631,3 +11631,36 @@ The [source and visual evidence record](../tests/visual/network-cache-2026-12-01
 links these checks to REF-14a. Broader stream timing, cache changes across
 simultaneous players, native macOS and matched interface details remain
 open.
+
+### Saving cache edits across open players (2026-12-01)
+
+IINA v1.5.0 registers its cache preferences per player and sends the option
+whose preference changed. Riina now sends only the edited cache options.
+After the profile is saved, the application's other players using that
+profile adopt those fields. The buffering and seeking indicators update
+on their own and need no engine command.
+
+The Windows library tests passed. The profile test covers a busy peer,
+several pending edits, an unrelated draft in the peer's Settings window,
+and an independent profile. A newer local edit suppresses the older
+pending value for that option. The peer still receives the other
+pending option.
+
+The pinned-engine test read back the startup limits and live cache
+values. It then set a separate prefetch duration through libmpv and
+confirmed that a later wait edit preserved that running value.
+
+
+The Windows workspace build passed. On a private desktop at 300%,
+two players loaded separate paused fixtures from the same profile.
+One Settings edit changed both engines' waits from one second to 2.5
+seconds. Their prefetch durations stayed at 41 and 42 seconds,
+respectively. Reopening Settings from the second player showed the
+saved wait, and both windows closed normally.
+
+The strict Apple Silicon cross-target check passed, including the
+app-owned Settings publication path. Native macOS runtime verification
+remains open.
+
+- Windows application SHA-256 `45ad2a95d7d8790ad75bf64445f25d5914cc2b76925d6ab04c2af115f09b6492`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

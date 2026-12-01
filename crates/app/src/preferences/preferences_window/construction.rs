@@ -71,6 +71,9 @@ pub(super) fn create(
             if let Some(connection) = edit.connection {
                 profile.publish_connection(&connection);
             }
+            if let Some(cache) = edit.cache {
+                profile.publish_cache(&cache);
+            }
             if let Some(enabled) = edit.always_float_on_top {
                 profile.publish_always_float_on_top(enabled);
             }

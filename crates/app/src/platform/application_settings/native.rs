@@ -2,7 +2,9 @@
 #[cfg(target_os = "macos")]
 mod audio_devices;
 mod fields;
-use crate::preferences::network_connection_preferences::ConnectionEdit;
+use crate::preferences::{
+    network_cache_edit::CacheEdit, network_connection_preferences::ConnectionEdit,
+};
 use crate::preferences_window::profile_window;
 use crate::{PreferencesWindow, windows::close_observer::CloseObserver};
 #[cfg(target_os = "macos")]
@@ -29,6 +31,7 @@ pub(crate) struct ProfileChanges {
     pub(crate) controller: Option<ControllerOptions>,
     pub(crate) audio: Vec<LiveOption>,
     pub(crate) connection: Option<ConnectionEdit>,
+    pub(crate) cache: Option<CacheEdit>,
     #[cfg(target_os = "macos")]
     pub(crate) always_float_on_top: Option<bool>,
     pub(crate) subtitle_font: Option<String>,
@@ -132,6 +135,7 @@ impl Profile {
             controller: (options != self.displayed.control_bar.controller).then_some(options),
             audio,
             connection: ConnectionEdit::between(&self.displayed.network, &edit.network),
+            cache: CacheEdit::between(&self.displayed.network_cache, &edit.network_cache),
             #[cfg(target_os = "macos")]
             always_float_on_top: (edit.always_float_on_top != self.displayed.always_float_on_top)
                 .then_some(edit.always_float_on_top),

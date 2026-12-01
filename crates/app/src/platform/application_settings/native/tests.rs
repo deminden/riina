@@ -66,6 +66,12 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
                         rtsp_transport: Some(RtspTransport::Udp),
                     }
                 );
+                let edit = changes.cache.unwrap();
+                assert_eq!(edit.engine().pause_wait_secs, Some(2.5));
+                let mut cache = riina_core::network_preferences::Cache::default();
+                edit.adopt(&mut cache);
+                assert_eq!(cache.pause_wait_secs, 2.5);
+                assert!(!cache.show_buffering_throbber);
                 assert_eq!(
                     changes.key_bindings.unwrap().current_profile,
                     "Movist Default"
@@ -102,6 +108,8 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     let network = window.global::<NetworkSettingsState>();
     network.set_network_user_agent("Application Settings test".into());
     network.set_network_rtsp_transport_index(2);
+    network.set_network_cache_pause_wait_text("2.5".into());
+    network.set_network_show_buffering_throbber(false);
     window.set_appearance_index(ThemeMaterial::Dark.index());
     let subtitles = window.global::<crate::SubtitleSettingsState>();
     subtitles.set_subtitle_font("Serif".into());
@@ -125,6 +133,8 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     assert_eq!(saved.network.user_agent, "Application Settings test");
     assert_eq!(saved.network.rtsp_transport, RtspTransport::Udp);
     assert_eq!(saved.network.http_proxy, "http://127.0.0.1:8123");
+    assert_eq!(saved.network_cache.pause_wait_secs, 2.5);
+    assert!(!saved.network_cache.show_buffering_throbber);
     assert!(!saved.screenshot.show_preview);
     assert!(saved.screenshot.destinations.copy_to_clipboard);
     assert_eq!(saved.screenshot.encoding, original.screenshot.encoding);

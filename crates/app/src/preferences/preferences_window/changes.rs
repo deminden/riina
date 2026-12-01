@@ -13,6 +13,7 @@ use crate::{
     PlayerWindow, PreferencesWindow,
     preferences::{
         model::{PreferenceModel, PreferenceSection},
+        network_cache_edit::CacheEdit,
         network_connection_preferences::ConnectionEdit,
     },
 };
@@ -26,6 +27,7 @@ pub(super) struct CommittedEdit<'a> {
     pub(super) audio: &'a [LiveOption],
     pub(super) audio_output: Option<LiveOption>,
     pub(super) connection: Option<ConnectionEdit>,
+    pub(super) cache: Option<CacheEdit>,
     pub(super) always_float_on_top: Option<bool>,
     pub(super) subtitle_font: Option<&'a str>,
     pub(super) subtitle_border_style: Option<BorderStyle>,
@@ -45,6 +47,7 @@ impl<'a> CommittedEdit<'a> {
             audio,
             audio_output: current.audio.output_edit(&previous.audio),
             connection: ConnectionEdit::between(&previous.network, &current.network),
+            cache: CacheEdit::between(&previous.network_cache, &current.network_cache),
             always_float_on_top: (previous.always_float_on_top != current.always_float_on_top)
                 .then_some(current.always_float_on_top),
             subtitle_font: (previous.subtitle_font != applied_font).then_some(applied_font),

@@ -341,6 +341,8 @@ Implementation does not imply every state or platform is verified.
   Prefetch seconds and cache size accept whole values within the reference
   and libmpv limits. The three fields have step buttons. Turning off network
   caching disables those fields and the switch for buffering before playback.
+  Saved edits reach the other open players in the application using that profile.
+  Each engine receives only the changed cache options.
 - **Stream feedback:** the player shows when it is opening a stream, buffering
   or seeking. Network Settings controls the buffering and seeking indicators
   independently. The card shows cache fill during a native cache pause and

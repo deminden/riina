@@ -120,7 +120,7 @@ command_samples! {
     SubtitleMarginY[25.0];
     SubtitlePreferredLanguages["eng,fra".into()];
     SubtitleEncoding["SHIFT-JIS".into()];
-    NetworkCache[network_preferences::Cache::default()];
+    NetworkCache[network_preferences::LiveCache::all(&network_preferences::Cache::default())];
     NetworkConnection[network_preferences::LiveConnection {
         user_agent: Some("Riina fixture agent".into()),
         rtsp_transport: Some(network_preferences::RtspTransport::Udp),

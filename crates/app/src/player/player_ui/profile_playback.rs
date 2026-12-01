@@ -1,5 +1,6 @@
 //! Share live playback preferences among players using the same profile.
 mod audio;
+mod cache;
 mod connection;
 
 use super::{PlayerContext, volume_preference::VolumePreference};
@@ -8,7 +9,7 @@ use riina_core::{
     Command, Playback, Preferences,
     audio_preferences::{Driver, LiveOption},
     key_bindings::Settings as KeyBindings,
-    network_preferences::LiveConnection,
+    network_preferences::{LiveCache, LiveConnection},
     osc_preferences::{ControllerOptions, TimePrecision},
     subtitle_controls::{AutoLoadPreferences, BorderStyle},
     video_controls::HardwareDecoder,
@@ -16,7 +17,7 @@ use riina_core::{
 use riina_ui::{PlaybackTimelineState, PlayerControlActions};
 use slint::ComponentHandle;
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::BTreeMap,
     path::{Path, PathBuf},
     rc::{Rc, Weak},
@@ -38,6 +39,8 @@ struct PlayerPreferences {
     retry_audio: slint::Timer,
     pending_connection: RefCell<LiveConnection>,
     retry_connection: slint::Timer,
+    pending_cache: Cell<LiveCache>,
+    retry_cache: slint::Timer,
     retry_font: slint::Timer,
     retry_border_style: slint::Timer,
 }
@@ -253,6 +256,8 @@ impl ProfilePlayback {
             retry_audio: slint::Timer::default(),
             pending_connection: RefCell::default(),
             retry_connection: slint::Timer::default(),
+            pending_cache: Cell::default(),
+            retry_cache: slint::Timer::default(),
             retry_font: slint::Timer::default(),
             retry_border_style: slint::Timer::default(),
         });
