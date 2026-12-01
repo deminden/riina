@@ -1440,8 +1440,26 @@ msgstr "Предусиление ReplayGain (дБ)"
 msgid "ReplayGain preamp in decibels"
 msgstr "Предусиление ReplayGain в децибелах"
 
-msgid "Prevent clipping"
-msgstr "Предотвращать клиппинг"
+msgid "Allow gain to clip"
+msgstr "Разрешить клиппинг при усилении"
+
+msgid "Use ReplayGain tags to normalize the volume of tracks or albums."
+msgstr "Выравнивать громкость дорожек или альбомов по меткам ReplayGain."
+
+msgid "When disabled, lower the gain if it would otherwise cause clipping."
+msgstr "Если выключено, усиление снижается, чтобы избежать клиппинга."
+
+msgid "Apply this gain to files without ReplayGain tags."
+msgstr "Применять это усиление к файлам без меток ReplayGain."
+
+msgid "Reopen the audio device between files. There may be a short pause."
+msgstr "Переоткрывать аудиоустройство между файлами. Возможна короткая пауза."
+
+msgid "Keep the device open between files unless the decoded audio format changes."
+msgstr "Оставлять устройство открытым между файлами, пока формат декодированного звука не меняется."
+
+msgid "Keep the device open with the first file's format. Resample later files if needed."
+msgstr "Использовать формат первого файла. При необходимости менять частоту дискретизации следующих файлов."
 
 msgid "ReplayGain fallback (dB)"
 msgstr "Резервное усиление ReplayGain (дБ)"

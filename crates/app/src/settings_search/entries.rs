@@ -66,7 +66,7 @@ impl Entry {
             }
             (2, "Color and HDR", "Override tone-mapping parameter") => "Tone mapping algorithm",
             (3, "Hardware", "AC-3" | "DTS" | "DTS-HD" | "E-AC-3" | "TrueHD") => "S/PDIF output",
-            (3, "Volume", "ReplayGain preamp (dB)" | "Prevent clipping") => "ReplayGain",
+            (3, "Volume", "ReplayGain preamp (dB)" | "Allow gain to clip") => "ReplayGain",
             (4, "Auto Load", "Priority keywords" | "Search paths") => "Advanced",
             (4, "Text Subtitles", "Blur" | "Font spacing") => "Other styles",
             (4, "Online Subtitles", "Assrt.net token" | "OpenSubtitles API key") => {
@@ -694,7 +694,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         page: "Audio",
         section: "Volume",
         title: "ReplayGain",
-        terms: "initial volume and replay gain track album off normalization",
+        terms: "gain adjustment replay gain track album off normalization",
     },
     Entry {
         page_index: 3,
@@ -707,8 +707,8 @@ pub(super) const ENTRIES: &[Entry] = &[
         page_index: 3,
         page: "Audio",
         section: "Volume",
-        title: "Prevent clipping",
-        terms: "replay gain distortion",
+        title: "Allow gain to clip",
+        terms: "replay gain distortion prevent clipping",
     },
     Entry {
         page_index: 3,

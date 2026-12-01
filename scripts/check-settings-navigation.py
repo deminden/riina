@@ -14,6 +14,7 @@ CONTROLS_SOURCE = (ROOT / "crates/ui/ui/preferences-controls.slint").read_text(e
 UTILITIES_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-utilities.slint").read_text(encoding="utf-8"))
 THEME_SOURCE = (ROOT / "crates/ui/ui/theme.slint").read_text(encoding="utf-8")
 AUDIO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-audio.slint").read_text(encoding="utf-8"))
+AUDIO_VOLUME_SOURCE = (ROOT / "crates/ui/ui/audio-volume-settings.slint").read_text(encoding="utf-8")
 AUDIO_HARDWARE_SOURCE = (ROOT / "crates/ui/ui/audio-hardware-settings.slint").read_text(encoding="utf-8")
 ADVANCED_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-advanced.slint").read_text(encoding="utf-8"))
 VIDEO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-video.slint").read_text(encoding="utf-8"))
@@ -385,7 +386,7 @@ def main():
     assert "if root.selected-pane == 3 : AudioPreferencesPage" in SOURCE, (
         "Audio must remain the fourth Settings page"
     )
-    assert "Allow volume boost (up to 200%)" in AUDIO_SOURCE, (
+    assert "Allow volume boost (up to 200%)" in AUDIO_VOLUME_SOURCE, (
         "The opt-in volume cap belongs with Audio settings"
     )
     audio_body = AUDIO_SOURCE

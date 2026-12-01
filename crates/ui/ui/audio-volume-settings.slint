@@ -1,0 +1,97 @@
+import { AudioSettingsCard, AudioSettingsDivider, AudioSettingsLabel, AudioSettingsNote, AudioSettingsSpacing } from "audio-settings-controls.slint";
+import { AudioSettingsState } from "audio-settings-state.slint";
+import { PreferenceNumericInput, PreferenceSwitch } from "preferences-controls.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
+import { SettingsHelpText } from "settings-help-text.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { ComboBox } from "std-widgets.slint";
+
+export global AudioVolumeLayout {
+    out property <length> startup-height: 88px;
+    out property <length> gain-height: 250px;
+    out property <length> height: self.startup-height + AudioSettingsSpacing.card-gap + self.gain-height;
+}
+
+export component AudioVolumeSettings inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    in-out property <bool> volume-boost;
+    callback settings-changed();
+    private property <bool> replaygain-active: AudioSettingsState.audio-replay-gain-index > 0;
+    height: AudioVolumeLayout.height;
+
+    AudioSettingsCard {
+        x: 0px; y: 0px; width: root.width; height: AudioVolumeLayout.startup-height;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        PreferenceSwitch {
+            x: 14px; y: 5px; width: parent.width - 28px; height: 36px;
+            label: @tr("Initial volume"); search-key: "Initial volume";
+            wrap-label: true; label-right-padding: 120px;
+            checked <=> AudioSettingsState.audio-initial-volume-enabled;
+            toggled => { root.settings-changed(); }
+        }
+        PreferenceNumericInput {
+            x: parent.width - 126px; y: 11px; width: 68px; height: 24px;
+            label: @tr("Initial audio volume"); font-size: 12px;
+            enabled: AudioSettingsState.audio-initial-volume-enabled;
+            text <=> AudioSettingsState.audio-initial-volume-text;
+            accepted => { root.settings-changed(); }
+        }
+        AudioSettingsDivider { x: 14px; y: 43px; width: parent.width - 14px; }
+        PreferenceSwitch {
+            x: 14px; y: 46px; width: parent.width - 28px; height: 36px;
+            label: @tr("Allow volume boost (up to 200%)"); search-key: "Allow volume boost (up to 200%)";
+            wrap-label: true;
+            checked <=> root.volume-boost;
+            toggled => { root.settings-changed(); }
+        }
+    }
+
+    AudioSettingsCard {
+        x: 0px; y: AudioVolumeLayout.startup-height + AudioSettingsSpacing.card-gap;
+        width: root.width; height: AudioVolumeLayout.gain-height;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        AudioSettingsLabel { x: 14px; y: 8px; width: 84px; height: 26px; text: "ReplayGain"; }
+        PreferenceHelpButton { x: 100px; y: 9px; topic: replay-gain; subject: "ReplayGain"; }
+        ComboBox {
+            x: 142px; y: 8px; width: parent.width - 156px; height: 26px; accessible-label: "ReplayGain";
+            model: AudioSettingsState.audio-replay-gain-options;
+            current-index <=> AudioSettingsState.audio-replay-gain-index;
+            selected => { root.settings-changed(); }
+        }
+        AudioSettingsNote { x: 14px; y: 40px; width: parent.width - 28px; height: 28px; text: SettingsHelpText.replaygain; }
+        SettingsSearchAnchor { target: "ReplayGain"; x: 8px; y: 4px; width: parent.width - 16px; height: 66px; }
+        AudioSettingsDivider { x: 14px; y: 72px; width: parent.width - 14px; }
+
+        AudioSettingsLabel { x: 14px; y: 80px; width: parent.width - 110px; height: 26px; text: @tr("ReplayGain preamp (dB)"); }
+        PreferenceNumericInput {
+            x: parent.width - 82px; y: 81px; width: 68px; height: 24px;
+            label: @tr("ReplayGain preamp in decibels"); font-size: 12px; enabled: root.replaygain-active;
+            text <=> AudioSettingsState.audio-replay-gain-preamp-text;
+            accepted => { root.settings-changed(); }
+        }
+        SettingsSearchAnchor { target: "ReplayGain preamp (dB)"; x: 8px; y: 76px; width: parent.width - 16px; height: 34px; }
+        AudioSettingsDivider { x: 14px; y: 113px; width: parent.width - 14px; }
+
+        PreferenceSwitch {
+            x: 14px; y: 117px; width: parent.width - 28px; height: 30px;
+            label: @tr("Allow gain to clip"); search-key: "Allow gain to clip";
+            wrap-label: true;
+            enabled: root.replaygain-active;
+            checked <=> AudioSettingsState.audio-replay-gain-clip;
+            toggled => { root.settings-changed(); }
+        }
+        AudioSettingsNote { x: 14px; y: 148px; width: parent.width - 28px; height: 28px;
+            text: SettingsHelpText.replaygain-clipping; }
+        AudioSettingsDivider { x: 14px; y: 179px; width: parent.width - 14px; }
+
+        AudioSettingsLabel { x: 14px; y: 187px; width: parent.width - 110px; height: 26px; text: @tr("ReplayGain fallback (dB)"); }
+        PreferenceNumericInput {
+            x: parent.width - 82px; y: 188px; width: 68px; height: 24px;
+            label: @tr("ReplayGain fallback in decibels"); font-size: 12px;
+            text <=> AudioSettingsState.audio-replay-gain-fallback-text;
+            accepted => { root.settings-changed(); }
+        }
+        AudioSettingsNote { x: 14px; y: 219px; width: parent.width - 28px; height: 28px; text: SettingsHelpText.replaygain-fallback; }
+        SettingsSearchAnchor { target: "ReplayGain fallback (dB)"; x: 8px; y: 183px; width: parent.width - 16px; height: 63px; }
+    }
+}

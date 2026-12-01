@@ -11414,3 +11414,53 @@ preamp and −40 dB fallback while retaining the same paused media, position
 and volume. Apple Silicon cross-target Clippy passed. Native macOS runtime,
 the driver chooser's visual comparison, and passthrough with a physical
 receiver remain open.
+
+### Audio Volume and Other Settings (2026-12-01)
+
+REF-12b, REF-12c and REF-12d informed the row and card layout. The startup
+volume override and its value now share a row. The separate opt-in switch
+keeps Riina's documented volume ceiling at 100% by default and 200% when
+enabled. ReplayGain mode, preamp, clipping and fallback are grouped, with
+fallback still editable when ReplayGain is off.
+
+The old clipping label described the opposite of the option it controlled.
+The switch now reads “Allow gain to clip”, matching libmpv's
+`replaygain-clip=yes`. With it off, libmpv lowers gain to avoid clipping.
+Searching for “prevent clipping” still finds the switch.
+
+The Other section shows the three gapless device policies and their
+descriptions, which are also searchable. Weak remains the default. The
+preferred-language token editor has its own full-width card.
+
+All 32 focused Settings search tests passed on Windows. The 600 × 480
+widget test checked the startup field's bounds and selected all three
+gapless options. The audio and subtitle autocomplete regression passed.
+Apple Silicon cross-target Clippy passed for the app and its test targets.
+The four Windows software visual tests passed after review of the affected
+Audio frames. At 750 × 670 the Volume view shows the startup and ReplayGain
+cards together. At 600 × 480 all gapless choices and the languages card
+fit in the Other view.
+
+The full Windows source gate, locked workspace build and all 100 pinned
+libmpv tests passed. A private Windows desktop at 300% scale confirmed the
+startup volume field's bounds and saved override, revealed the renamed
+clipping switch through search, and confirmed that ReplayGain Off kept
+the switch inactive. All three gapless choices saved through the native
+window. The player exited normally.
+
+- Windows application SHA-256 `b7d3f79c20029dbe27ac0ab83e76a23412492e5dabf6125e1572edc07ebceda5`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux x64 build ran in isolated X11 and native Wayland sessions.
+Both revealed clipping from its old search wording, selected Track, and
+observed libmpv accept clipping on and off. Both restored ReplayGain Off,
+found the gapless group by its description, and selected Strong, Disabled
+and Weak. Libmpv reported each mode while the same fixture stayed paused.
+The 600 × 480 Settings windows showed the complete gapless group and
+language field. Both players exited normally.
+
+- Linux application SHA-256 `284582f9c0bc8b31b8e48695becf36f0ed2763ab1815cdf3d0c135ebfca9c9bc`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+Matched typography and materials, native macOS interaction, and audible
+gapless transitions on physical output devices remain open.

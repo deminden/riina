@@ -1,3 +1,4 @@
+import { AudioSettingsCard, AudioSettingsDivider, AudioSettingsLabel, AudioSettingsNote, AudioSettingsSpacing } from "audio-settings-controls.slint";
 import { AudioSettingsState } from "audio-settings-state.slint";
 import { GeneralDisclosureRow, PreferenceNumericInput, PreferenceSwitch } from "preferences-controls.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
@@ -9,39 +10,12 @@ import { ComboBox } from "std-widgets.slint";
 export global AudioHardwareLayout {
     out property <length> top: 76px;
     out property <length> decoded-height: 116px;
-    out property <length> card-spacing: 16px;
     out property <length> outputs-closed-height: 224px;
     out property <length> codec-row-height: 36px;
     out property <length> codecs-height: 5 * self.codec-row-height;
     out property <length> outputs-height: self.outputs-closed-height
         + (AudioSettingsState.audio-spdif-expanded ? self.codecs-height : 0px);
-    out property <length> height: self.decoded-height + self.card-spacing + self.outputs-height;
-}
-
-component AudioHardwareCard inherits Rectangle {
-    in property <bool> mica-backdrop-enabled;
-    border-radius: 12px;
-    border-width: 1px;
-    border-color: Theme.settings-audio-card-border;
-    background: Theme.settings-audio-card-surface(root.mica-backdrop-enabled);
-}
-
-component AudioHardwareLabel inherits Text {
-    font-size: 13px;
-    color: Theme.settings-control-label;
-    vertical-alignment: center;
-    overflow: elide;
-}
-
-component AudioHardwareNote inherits Text {
-    color: Theme.settings-section-heading;
-    font-size: 11px;
-    wrap: word-wrap;
-}
-
-component AudioHardwareDivider inherits Rectangle {
-    height: 1px;
-    background: Theme.settings-audio-card-border;
+    out property <length> height: self.decoded-height + AudioSettingsSpacing.card-gap + self.outputs-height;
 }
 
 export component AudioHardwareSettings inherits Rectangle {
@@ -50,37 +24,37 @@ export component AudioHardwareSettings inherits Rectangle {
     callback settings-changed();
     height: AudioHardwareLayout.height;
 
-    AudioHardwareCard {
+    AudioSettingsCard {
         x: 0px; y: 0px; width: parent.width; height: AudioHardwareLayout.decoded-height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
-        AudioHardwareLabel { x: 14px; y: 8px; width: parent.width - 112px; height: 26px; text: @tr("Number of threads"); }
+        AudioSettingsLabel { x: 14px; y: 8px; width: parent.width - 112px; height: 26px; text: @tr("Number of threads"); }
         PreferenceNumericInput { x: parent.width - 82px; y: 9px; width: 68px; height: 24px;
             label: @tr("Audio decoding threads"); font-size: 12px;
             text <=> AudioSettingsState.audio-threads-text; accepted => { root.settings-changed(); } }
-        AudioHardwareNote { x: 14px; y: 37px; width: parent.width - 28px; height: 16px;
+        AudioSettingsNote { x: 14px; y: 37px; width: parent.width - 28px; height: 16px;
             text: @tr("Default: 0 (Auto)"); }
         SettingsSearchAnchor { target: "Audio decoding threads"; x: 8px; y: 4px; width: parent.width - 16px; height: 48px; }
-        AudioHardwareDivider { x: 14px; y: 57px; width: parent.width - 14px; }
-        AudioHardwareLabel { x: 14px; y: 68px; width: 120px; height: 26px; text: @tr("Audio driver"); }
+        AudioSettingsDivider { x: 14px; y: 57px; width: parent.width - 14px; }
+        AudioSettingsLabel { x: 14px; y: 68px; width: 120px; height: 26px; text: @tr("Audio driver"); }
         ComboBox { x: 144px; y: 68px; width: parent.width - 182px; height: 26px;
             accessible-label: @tr("Audio driver"); model: AudioSettingsState.audio-driver-options;
             current-index <=> AudioSettingsState.audio-driver-index; selected => { root.settings-changed(); } }
         PreferenceHelpButton { x: parent.width - 34px; y: 69px; topic: audio-driver; subject: @tr("Audio driver"); }
-        if !root.platform-macos : AudioHardwareNote { x: 14px; y: 98px; width: parent.width - 28px; height: 15px;
+        if !root.platform-macos : AudioSettingsNote { x: 14px; y: 98px; width: parent.width - 28px; height: 15px;
             text: @tr("Restart Riina to apply audio driver changes."); }
         SettingsSearchAnchor { target: "Audio driver"; x: 8px; y: 61px; width: parent.width - 16px; height: 51px; }
     }
 
-    AudioHardwareCard {
-        x: 0px; y: AudioHardwareLayout.decoded-height + AudioHardwareLayout.card-spacing;
+    AudioSettingsCard {
+        x: 0px; y: AudioHardwareLayout.decoded-height + AudioSettingsSpacing.card-gap;
         width: parent.width; height: AudioHardwareLayout.outputs-height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
-        AudioHardwareLabel { x: 14px; y: 6px; width: parent.width - 28px; height: 26px; text: @tr("Preferred audio device"); }
+        AudioSettingsLabel { x: 14px; y: 6px; width: parent.width - 28px; height: 26px; text: @tr("Preferred audio device"); }
         ComboBox { x: 14px; y: 38px; width: parent.width - 28px; height: 26px;
             accessible-label: @tr("Preferred audio device"); model: AudioSettingsState.audio-device-options;
             current-index <=> AudioSettingsState.audio-device-index; selected => { root.settings-changed(); } }
         SettingsSearchAnchor { target: "Preferred audio device"; x: 8px; y: 4px; width: parent.width - 16px; height: 66px; }
-        AudioHardwareDivider { x: 14px; y: 76px; width: parent.width - 14px; }
+        AudioSettingsDivider { x: 14px; y: 76px; width: parent.width - 14px; }
         GeneralDisclosureRow { x: 0px; y: 79px; width: parent.width;
             label: @tr("S/PDIF output"); search-key: "S/PDIF output";
             show-indicator: false;
@@ -96,9 +70,9 @@ export component AudioHardwareSettings inherits Rectangle {
             LineTo { x: expanded ? 7 : 2.5; y: expanded ? 2.5 : 7; }
         }
         PreferenceHelpButton { x: parent.width - 65px; y: 89px; topic: audio-passthrough; subject: @tr("S/PDIF output"); }
-        AudioHardwareNote { x: 14px; y: 124px; width: parent.width - 28px; height: 32px;
+        AudioSettingsNote { x: 14px; y: 124px; width: parent.width - 28px; height: 32px;
             text: SettingsHelpText.passthrough-codecs; }
-        AudioHardwareNote { x: 14px; y: 161px; width: parent.width - 28px; height: 56px;
+        AudioSettingsNote { x: 14px; y: 161px; width: parent.width - 28px; height: 56px;
             text: SettingsHelpText.passthrough-warning; }
         if AudioSettingsState.audio-spdif-expanded : VerticalLayout {
             x: 14px; y: AudioHardwareLayout.outputs-closed-height - 7px;

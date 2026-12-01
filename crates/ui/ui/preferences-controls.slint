@@ -414,8 +414,8 @@ export component PreferenceOptionCard inherits FocusScope {
     accessible-action-default => { if root.enabled { root.activated(); } }
     Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
-        border-width: root.selected ? 2px : 1px;
-        border-color: root.selected ? Theme.settings-accent : Theme.settings-option-border;
+        border-width: root.selected || focus.has-focus ? 2px : 1px;
+        border-color: root.selected || focus.has-focus ? Theme.settings-accent : Theme.settings-option-border;
         border-radius: 6px;
         background: Theme.settings-option-surface(root.selected);
     }

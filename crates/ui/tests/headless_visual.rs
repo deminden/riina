@@ -712,6 +712,9 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
         window.set_selected_pane(index as i32);
         if name == "audio" {
             let audio = window.global::<riina_ui::AudioSettingsState>();
+            let media = window.global::<riina_ui::MediaSettingsText>();
+            audio.set_audio_replay_gain_options(media.get_replay_gain_options());
+            audio.set_audio_gapless_options(media.get_gapless_options());
             audio.set_audio_driver_options(slint::ModelRc::new(slint::VecModel::from(vec![
                 "System Default".into(),
                 "WASAPI".into(),
@@ -727,13 +730,25 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
             PhysicalSize::new(750, 670),
         )?;
         if name == "audio" {
-            window
-                .global::<riina_ui::AudioSettingsState>()
-                .set_audio_spdif_expanded(true);
+            let audio = window.global::<riina_ui::AudioSettingsState>();
+            audio.set_audio_spdif_expanded(true);
             baselines.verify(
                 "settings-audio-passthrough",
                 window.window(),
                 PhysicalSize::new(750, 670),
+            )?;
+            audio.set_audio_spdif_expanded(false);
+            window.invoke_reveal_audio_section(1);
+            baselines.verify(
+                "settings-audio-volume",
+                window.window(),
+                PhysicalSize::new(750, 670),
+            )?;
+            window.invoke_reveal_audio_section(2);
+            baselines.verify(
+                "settings-audio-other",
+                window.window(),
+                PhysicalSize::new(600, 480),
             )?;
         }
         if name == "subtitles" {

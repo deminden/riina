@@ -20,6 +20,9 @@ import { AdvancedSettingsState, AdvancedPreferencesPage } from "preferences-adva
 export { AdvancedSettingsState } from "preferences-advanced.slint";
 import { ControlPreferencesPage } from "preferences-control.slint";
 export { ControlSettingsState } from "preferences-control.slint";
+import { AudioOtherLayout } from "audio-other-settings.slint";
+import { AudioSettingsSpacing } from "audio-settings-controls.slint";
+import { AudioVolumeLayout } from "audio-volume-settings.slint";
 import { AudioPreferencesPage } from "preferences-audio.slint";
 import { AudioHardwareLayout } from "audio-hardware-settings.slint";
 export { AudioSettingsState } from "audio-settings-state.slint";
@@ -225,9 +228,12 @@ export component PreferencesWindow inherits Window {
 
     in-out property <int> selected-audio-section: 0;
     in-out property <length> audio-scroll-position: 0px;
-    private property <length> audio-volume-title-y: AudioHardwareLayout.top + AudioHardwareLayout.height + 24px;
-    private property <length> audio-other-title-y: audio-volume-title-y + 300px;
-    private property <length> audio-content-height: max(audio-other-title-y + 270px, root.height + audio-other-title-y - 16px);
+    private property <length> audio-volume-title-y: AudioHardwareLayout.top + AudioHardwareLayout.height + AudioSettingsSpacing.section-gap;
+    private property <length> audio-other-title-y: audio-volume-title-y + AudioSettingsSpacing.heading-height
+        + AudioVolumeLayout.height + AudioSettingsSpacing.section-gap;
+    private property <length> audio-content-height: max(
+        audio-other-title-y + AudioSettingsSpacing.heading-height + AudioOtherLayout.height + 24px,
+        root.height + audio-other-title-y - 16px);
     public function reveal-audio-section(section: int) {
         root.selected-audio-section = section;
         root.audio-scroll-position = section == 1 ? 16px - audio-volume-title-y : section == 2 ? 16px - audio-other-title-y : 0px;

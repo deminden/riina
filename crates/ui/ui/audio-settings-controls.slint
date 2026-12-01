@@ -1,0 +1,33 @@
+import { Theme } from "theme.slint";
+
+export component AudioSettingsCard inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    border-radius: 12px;
+    border-width: 1px;
+    border-color: Theme.settings-audio-card-border;
+    background: Theme.settings-audio-card-surface(root.mica-backdrop-enabled);
+}
+
+export component AudioSettingsLabel inherits Text {
+    font-size: 13px;
+    color: Theme.settings-control-label;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+export component AudioSettingsNote inherits Text {
+    color: Theme.settings-section-heading;
+    font-size: 11px;
+    wrap: word-wrap;
+}
+
+export component AudioSettingsDivider inherits Rectangle {
+    height: 1px;
+    background: Theme.settings-audio-card-border;
+}
+
+export global AudioSettingsSpacing {
+    out property <length> card-gap: 16px;
+    out property <length> section-gap: 24px;
+    out property <length> heading-height: 26px;
+}

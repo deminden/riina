@@ -1,12 +1,9 @@
-import { AudioSettingsState } from "audio-settings-state.slint";
 import { AudioHardwareSettings, AudioHardwareLayout } from "audio-hardware-settings.slint";
-import { SettingsHelpText } from "settings-help-text.slint";
-import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
+import { AudioOtherSettings } from "audio-other-settings.slint";
+import { AudioSettingsSpacing } from "audio-settings-controls.slint";
+import { AudioVolumeSettings } from "audio-volume-settings.slint";
+import { SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { Theme } from "theme.slint";
-import { PreferenceHelpButton } from "preferences-help.slint";
-import { PreferenceNumericInput } from "preferences-controls.slint";
-import { LanguageTokenEditor } from "preferred-language-editor.slint";
-import { CheckBox, ComboBox } from "std-widgets.slint";
 
 export component AudioPreferencesPage inherits SettingsSearchScrollView {
     search-page: 3;
@@ -19,7 +16,6 @@ export component AudioPreferencesPage inherits SettingsSearchScrollView {
     in property <length> audio-volume-title-y;
     in-out property <bool> volume-boost;
     in property <length> audio-other-title-y;
-    private property <bool> replaygain-active: AudioSettingsState.audio-replay-gain-index > 0;
     callback add-audio-language-token(string);
     callback remove-audio-language-token(int);
 
@@ -32,84 +28,33 @@ export component AudioPreferencesPage inherits SettingsSearchScrollView {
         else if root.audio-scroll-position <= 16px - root.audio-volume-title-y { root.selected-audio-section = 1; }
         else { root.selected-audio-section = 0; }
     }
-    Rectangle { width: parent.width; height: root.audio-content-height;
-    background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-    Text { x: 28px; y: 16px; text: @tr("Audio"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
-    Text { x: 28px; y: 50px; text: @tr("Hardware"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-    AudioHardwareSettings {
-        x: 20px; y: AudioHardwareLayout.top; width: parent.width - 40px;
-        mica-backdrop-enabled: root.mica-backdrop-enabled;
-        platform-macos: root.platform-macos;
-        settings-changed => { root.settings-changed(); }
-    }
-    Text { x: 28px; y: root.audio-volume-title-y; text: @tr("Volume"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
     Rectangle {
-        x: 20px; y: root.audio-volume-title-y + 26px; width: parent.width - 40px; height: 250px;
-        border-radius: 12px; border-width: 1px; border-color: Theme.settings-audio-card-border; background: Theme.settings-audio-card-surface(root.mica-backdrop-enabled);
-        allow-volume-boost-up-to-200-row := CheckBox { x: 14px; y: 12px; height: 24px; text: @tr("Allow volume boost (up to 200%)"); checked <=> root.volume-boost; toggled => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Allow volume boost (up to 200%)"; x: allow-volume-boost-up-to-200-row.x; y: allow-volume-boost-up-to-200-row.y;
-            width: allow-volume-boost-up-to-200-row.width; height: allow-volume-boost-up-to-200-row.height; }
-        initial-volume-label := Text { x: 14px; y: 48px; width: 150px; height: 26px; text: @tr("Initial volume"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        CheckBox { x: 168px; y: 48px; text: @tr("Enable"); checked <=> AudioSettingsState.audio-initial-volume-enabled; toggled => { root.settings-changed(); } }
-        initial-volume-control := PreferenceNumericInput { label: @tr("Initial audio volume"); font-size: 12px; x: 270px; y: 49px; width: 68px; height: 24px; enabled: AudioSettingsState.audio-initial-volume-enabled; text <=> AudioSettingsState.audio-initial-volume-text; accepted => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Initial volume";
-            x: min(initial-volume-label.x, initial-volume-control.x); y: min(initial-volume-label.y, initial-volume-control.y);
-            width: max(initial-volume-label.x + initial-volume-label.width, initial-volume-control.x + initial-volume-control.width) - self.x;
-            height: max(initial-volume-label.y + initial-volume-label.height, initial-volume-control.y + initial-volume-control.height) - self.y; }
-        replaygain-label := Text { x: 14px; y: 86px; width: 150px; height: 26px; text: "ReplayGain"; font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-        replaygain-control := ComboBox { x: 176px; y: 86px; width: parent.width - 224px; height: 25px;
-            accessible-label: "ReplayGain";
-            model: AudioSettingsState.audio-replay-gain-options; current-index <=> AudioSettingsState.audio-replay-gain-index; selected => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "ReplayGain";
-            x: min(replaygain-label.x, replaygain-control.x); y: min(replaygain-label.y, replaygain-control.y);
-            width: max(replaygain-label.x + replaygain-label.width, replaygain-control.x + replaygain-control.width) - self.x;
-            height: max(replaygain-label.y + replaygain-label.height, replaygain-control.y + replaygain-control.height) - self.y; }
-        PreferenceHelpButton { x: parent.width - 42px; y: 86px;
-            topic: replay-gain; subject: "ReplayGain"; }
-        replaygain-preamp-db-label := Text { x: 14px; y: 121px; width: 150px; height: 32px; text: @tr("ReplayGain preamp (dB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-        replaygain-preamp-db-control := PreferenceNumericInput { label: @tr("ReplayGain preamp in decibels"); font-size: 12px; x: 176px; y: 125px; width: 68px; height: 24px; enabled: root.replaygain-active;
-            text <=> AudioSettingsState.audio-replay-gain-preamp-text; accepted => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "ReplayGain preamp (dB)";
-            x: min(replaygain-preamp-db-label.x, replaygain-preamp-db-control.x); y: min(replaygain-preamp-db-label.y, replaygain-preamp-db-control.y);
-            width: max(replaygain-preamp-db-label.x + replaygain-preamp-db-label.width, replaygain-preamp-db-control.x + replaygain-preamp-db-control.width) - self.x;
-            height: max(replaygain-preamp-db-label.y + replaygain-preamp-db-label.height, replaygain-preamp-db-control.y + replaygain-preamp-db-control.height) - self.y; }
-        prevent-clipping-row := CheckBox { x: 14px; y: 158px; height: 24px; text: @tr("Prevent clipping"); enabled: root.replaygain-active; checked <=> AudioSettingsState.audio-replay-gain-clip; toggled => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Prevent clipping"; x: prevent-clipping-row.x; y: prevent-clipping-row.y;
-            width: prevent-clipping-row.width; height: prevent-clipping-row.height; }
-        replaygain-fallback-db-label := Text { x: 14px; y: 194px; width: 150px; height: 38px; text: @tr("ReplayGain fallback (dB)"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-        replaygain-fallback-db-control := PreferenceNumericInput { label: @tr("ReplayGain fallback in decibels"); font-size: 12px; x: 176px; y: 201px; width: 68px; height: 24px; text <=> AudioSettingsState.audio-replay-gain-fallback-text; accepted => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "ReplayGain fallback (dB)";
-            x: min(replaygain-fallback-db-label.x, replaygain-fallback-db-control.x); y: min(replaygain-fallback-db-label.y, replaygain-fallback-db-control.y);
-            width: max(replaygain-fallback-db-label.x + replaygain-fallback-db-label.width, replaygain-fallback-db-control.x + replaygain-fallback-db-control.width) - self.x;
-            height: max(replaygain-fallback-db-label.y + replaygain-fallback-db-label.height, replaygain-fallback-db-control.y + replaygain-fallback-db-control.height) - self.y; }
-    }
-    Text { x: 28px; y: root.audio-other-title-y; text: @tr("Other"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-    Rectangle {
-        x: 20px; y: root.audio-other-title-y + 26px; width: parent.width - 40px; height: 220px;
-        border-radius: 12px; border-width: 1px; border-color: Theme.settings-audio-card-border; background: Theme.settings-audio-card-surface(root.mica-backdrop-enabled);
-        gapless-playback-label := Text { x: 14px; y: 11px; width: 150px; height: 32px; text: @tr("Gapless playback"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-        gapless-playback-control := ComboBox { x: 176px; y: 14px; width: parent.width - 224px; height: 25px;
-            accessible-label: @tr("Gapless playback");
-            model: AudioSettingsState.audio-gapless-options; current-index <=> AudioSettingsState.audio-gapless-index; selected => { root.settings-changed(); } }
-        SettingsSearchAnchor { target: "Gapless playback";
-            x: min(gapless-playback-label.x, gapless-playback-control.x); y: min(gapless-playback-label.y, gapless-playback-control.y);
-            width: max(gapless-playback-label.x + gapless-playback-label.width, gapless-playback-control.x + gapless-playback-control.width) - self.x;
-            height: max(gapless-playback-label.y + gapless-playback-label.height, gapless-playback-control.y + gapless-playback-control.height) - self.y; }
-        PreferenceHelpButton { x: parent.width - 42px; y: 14px;
-            topic: gapless-audio; subject: @tr("Gapless playback"); }
-        preferred-audio-languages-label := Text { x: 14px; y: 52px; width: 150px; height: 34px; text: @tr("Preferred languages"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; wrap: word-wrap; }
-        Text { x: 176px; y: 84px; width: parent.width - 194px; height: 34px; text: SettingsHelpText.audio-languages; font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
-        preferred-audio-languages-control := LanguageTokenEditor { x: 176px; y: 56px; width: parent.width - 194px; height: 24px;
-            tokens: AudioSettingsState.audio-language-tokens;
+        width: parent.width; height: root.audio-content-height;
+        background: Theme.settings-content-surface(root.mica-backdrop-enabled);
+        Text { x: 28px; y: 16px; text: @tr("Audio"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+        Text { x: 28px; y: 50px; text: @tr("Hardware"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+        AudioHardwareSettings {
+            x: 20px; y: AudioHardwareLayout.top; width: parent.width - 40px;
+            mica-backdrop-enabled: root.mica-backdrop-enabled;
+            platform-macos: root.platform-macos;
+            settings-changed => { root.settings-changed(); }
+        }
+        Text { x: 28px; y: root.audio-volume-title-y; text: @tr("Volume"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+        AudioVolumeSettings {
+            x: 20px; y: root.audio-volume-title-y + AudioSettingsSpacing.heading-height; width: parent.width - 40px;
+            mica-backdrop-enabled: root.mica-backdrop-enabled;
+            volume-boost <=> root.volume-boost;
+            settings-changed => { root.settings-changed(); }
+        }
+        Text { x: 28px; y: root.audio-other-title-y; text: @tr("Other"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+        AudioOtherSettings {
+            x: 20px; y: root.audio-other-title-y + AudioSettingsSpacing.heading-height; width: parent.width - 40px;
+            mica-backdrop-enabled: root.mica-backdrop-enabled;
             viewport-top: root.absolute-position.y;
             viewport-height: root.height;
-            add-token(entry) => { root.add-audio-language-token(entry); }
-            remove-token(index) => { root.remove-audio-language-token(index); }
+            settings-changed => { root.settings-changed(); }
+            add-language-token(entry) => { root.add-audio-language-token(entry); }
+            remove-language-token(index) => { root.remove-audio-language-token(index); }
         }
-        SettingsSearchAnchor { target: "Preferred audio languages";
-            x: min(preferred-audio-languages-label.x, preferred-audio-languages-control.x); y: min(preferred-audio-languages-label.y, preferred-audio-languages-control.y);
-            width: max(preferred-audio-languages-label.x + preferred-audio-languages-label.width, preferred-audio-languages-control.x + preferred-audio-languages-control.width) - self.x;
-            height: max(preferred-audio-languages-label.y + preferred-audio-languages-label.height, preferred-audio-languages-control.y + preferred-audio-languages-control.height) - self.y; }
-    }
     }
 }

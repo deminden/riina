@@ -1443,8 +1443,26 @@ msgstr "التضخيم المسبق لـ ReplayGain (ديسيبل)"
 msgid "ReplayGain preamp in decibels"
 msgstr "التضخيم المسبق لـ ReplayGain بالديسيبل"
 
-msgid "Prevent clipping"
-msgstr "منع تشوّه الصوت"
+msgid "Allow gain to clip"
+msgstr "السماح بالقص عند رفع الكسب"
+
+msgid "Use ReplayGain tags to normalize the volume of tracks or albums."
+msgstr "استخدم وسوم ReplayGain لتوحيد مستوى صوت المقاطع أو الألبومات."
+
+msgid "When disabled, lower the gain if it would otherwise cause clipping."
+msgstr "عند تعطيل هذا الخيار، يُخفَّض الكسب لتجنّب القص."
+
+msgid "Apply this gain to files without ReplayGain tags."
+msgstr "طبّق هذا الكسب على الملفات التي لا تحتوي على وسوم ReplayGain."
+
+msgid "Reopen the audio device between files. There may be a short pause."
+msgstr "أعد فتح جهاز الصوت بين الملفات. قد تحدث وقفة قصيرة."
+
+msgid "Keep the device open between files unless the decoded audio format changes."
+msgstr "أبقِ الجهاز مفتوحًا بين الملفات ما لم يتغير تنسيق الصوت بعد فك الترميز."
+
+msgid "Keep the device open with the first file's format. Resample later files if needed."
+msgstr "أبقِ الجهاز مفتوحًا بتنسيق الملف الأول. غيّر معدل أخذ العينات للملفات التالية عند الحاجة."
 
 msgid "ReplayGain fallback (dB)"
 msgstr "القيمة الاحتياطية لـ ReplayGain (ديسيبل)"

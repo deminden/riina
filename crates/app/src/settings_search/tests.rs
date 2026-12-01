@@ -401,7 +401,8 @@ fn audio_search_reveals_codecs_without_changing_their_settings()
     assert_eq!(changed.get(), 1);
     window.invoke_reveal_audio_section(1);
     assert!((window.get_audio_scroll_position() - collapsed_volume).abs() < 0.1);
-    let clipping = find("Prevent clipping").ok_or("Missing ReplayGain clipping control")?;
+    search("prevent clipping", "Allow gain to clip")?;
+    let clipping = find("Allow gain to clip").ok_or("Missing ReplayGain clipping control")?;
     clipping.mock_single_click(PointerEventButton::Left);
     assert!(!audio.get_audio_replay_gain_clip());
     audio.set_audio_replay_gain_index(1);
@@ -412,6 +413,58 @@ fn audio_search_reveals_codecs_without_changing_their_settings()
     update_timers_and_animations();
     clipping.mock_single_click(PointerEventButton::Left);
     assert!(audio.get_audio_replay_gain_clip());
+    window.hide()?;
+    Ok(())
+}
+
+#[test]
+fn narrow_audio_settings_keep_startup_volume_and_gapless_choices_operable()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.set_selected_pane(3);
+    window.show()?;
+    let audio = window.global::<crate::AudioSettingsState>();
+    audio.set_audio_gapless_options(
+        window
+            .global::<riina_ui::MediaSettingsText>()
+            .get_gapless_options(),
+    );
+    let find = |name| ElementHandle::find_by_accessible_label(&window, name).next();
+    window.invoke_reveal_audio_section(1);
+    update_timers_and_animations();
+    let override_switch = find("Initial volume").ok_or("Missing startup volume switch")?;
+    let input = find("Initial audio volume").ok_or("Missing startup volume input")?;
+    assert!(input.absolute_position().x + input.size().width < 600.0);
+    assert!((input.absolute_position().y - override_switch.absolute_position().y).abs() < 10.0);
+    override_switch.invoke_accessible_default_action();
+    assert!(audio.get_audio_initial_volume_enabled());
+    assert!(!window.get_volume_boost());
+
+    window.invoke_reveal_audio_section(2);
+    update_timers_and_animations();
+    assert_eq!(audio.get_audio_gapless_index(), 1);
+    for (index, label) in [
+        (
+            2,
+            "Strong. Keep the device open with the first file's format. Resample later files if needed.",
+        ),
+        (
+            0,
+            "Disabled. Reopen the audio device between files. There may be a short pause.",
+        ),
+        (
+            1,
+            "Weak. Keep the device open between files unless the decoded audio format changes.",
+        ),
+    ] {
+        let card = find(label).ok_or("Missing gapless mode")?;
+        assert!(card.absolute_position().y > 0.0);
+        assert!(card.absolute_position().y + card.size().height < 480.0);
+        card.invoke_accessible_default_action();
+        assert_eq!(audio.get_audio_gapless_index(), index);
+    }
     window.hide()?;
     Ok(())
 }

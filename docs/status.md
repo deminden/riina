@@ -480,8 +480,12 @@ Implementation does not imply every state or platform is verified.
 - **Audio Settings:** Decoding and output use separate cards. The preferred
   device has a full-width selector. The S/PDIF summary explains receiver
   requirements, and codec searches open the disclosure without selecting a
-  codec. ReplayGain preamp and clipping controls are disabled when ReplayGain
-  is off. Preamp accepts −150 to 150 dB and fallback accepts −200 to 60 dB.
+  codec. The startup volume input and its override switch share a row.
+  ReplayGain's clipping switch allows clipping when enabled. Preamp and
+  clipping are disabled when ReplayGain is off. Preamp accepts −150 to
+  150 dB and fallback accepts −200 to 60 dB. Gapless presents all three
+  audio-device policies with explanations. The language editor has a
+  separate full-width card.
 - **Subtitle Settings:** Font, size, bold and italic fit on one row. Color,
   Border and Shadow each have one swatch. Align and Margin expose separate
   X/Y pairs, and the vertical position stepper uses the 0–150 range.

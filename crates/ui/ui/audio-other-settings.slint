@@ -1,0 +1,66 @@
+import { AudioSettingsCard, AudioSettingsLabel, AudioSettingsNote, AudioSettingsSpacing } from "audio-settings-controls.slint";
+import { AudioSettingsState } from "audio-settings-state.slint";
+import { PreferenceOptionCard } from "preferences-controls.slint";
+import { PreferenceHelpButton } from "preferences-help.slint";
+import { LanguageTokenEditor } from "preferred-language-editor.slint";
+import { SettingsHelpText } from "settings-help-text.slint";
+import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+
+export global AudioOtherLayout {
+    out property <length> option-height: 56px;
+    out property <length> option-gap: 4px;
+    out property <length> options-top: 40px;
+    out property <length> gapless-height: self.options-top + 3 * self.option-height + 2 * self.option-gap + 12px;
+    out property <length> language-height: 94px;
+    out property <length> height: self.gapless-height + AudioSettingsSpacing.card-gap + self.language-height;
+}
+
+export component AudioOtherSettings inherits Rectangle {
+    in property <bool> mica-backdrop-enabled;
+    in property <length> viewport-top;
+    in property <length> viewport-height;
+    callback settings-changed();
+    callback add-language-token(string);
+    callback remove-language-token(int);
+    height: AudioOtherLayout.height;
+
+    AudioSettingsCard {
+        x: 0px; y: 0px; width: root.width; height: AudioOtherLayout.gapless-height;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        gapless-label := AudioSettingsLabel {
+            x: 14px; y: 7px; width: parent.width - 66px; height: 26px; text: @tr("Gapless playback");
+        }
+        PreferenceHelpButton {
+            x: min(parent.width - 34px, gapless-label.x + gapless-label.preferred-width + 8px); y: 8px;
+            topic: gapless-audio; subject: @tr("Gapless playback");
+        }
+        SettingsSearchAnchor { target: "Gapless playback"; x: 8px; y: 4px; width: parent.width - 16px; height: parent.height - 8px; }
+        for option[index] in AudioSettingsState.audio-gapless-options : PreferenceOptionCard {
+            x: 14px; y: AudioOtherLayout.options-top + index * (AudioOtherLayout.option-height + AudioOtherLayout.option-gap);
+            width: parent.width - 28px; height: AudioOtherLayout.option-height;
+            title: option; description: SettingsHelpText.gapless-descriptions[index];
+            selected: AudioSettingsState.audio-gapless-index == index;
+            activated => {
+                if AudioSettingsState.audio-gapless-index != index {
+                    AudioSettingsState.audio-gapless-index = index;
+                    root.settings-changed();
+                }
+            }
+        }
+    }
+    AudioSettingsCard {
+        x: 0px; y: AudioOtherLayout.gapless-height + AudioSettingsSpacing.card-gap;
+        width: root.width; height: AudioOtherLayout.language-height;
+        mica-backdrop-enabled: root.mica-backdrop-enabled;
+        AudioSettingsLabel { x: 14px; y: 5px; width: parent.width - 28px; height: 27px; text: @tr("Preferred languages"); }
+        AudioSettingsNote { x: 14px; y: 64px; width: parent.width - 28px; height: 28px; text: SettingsHelpText.audio-languages; }
+        SettingsSearchAnchor { target: "Preferred audio languages"; x: 8px; y: 4px; width: parent.width - 16px; height: 58px; }
+        LanguageTokenEditor {
+            x: 14px; y: 34px; width: parent.width - 28px; height: 24px;
+            tokens: AudioSettingsState.audio-language-tokens;
+            viewport-top: root.viewport-top; viewport-height: root.viewport-height;
+            add-token(entry) => { root.add-language-token(entry); }
+            remove-token(index) => { root.remove-language-token(index); }
+        }
+    }
+}

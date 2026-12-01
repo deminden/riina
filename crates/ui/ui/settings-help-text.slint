@@ -26,6 +26,19 @@ export global SettingsHelpText {
         @tr("Uses the selected algorithm's parameter.");
     out property <string> audio-languages:
         @tr("Comma-separated language codes, in preference order.");
+    out property <string> replaygain:
+        @tr("Use ReplayGain tags to normalize the volume of tracks or albums.");
+    out property <string> replaygain-clipping:
+        @tr("When disabled, lower the gain if it would otherwise cause clipping.");
+    out property <string> replaygain-fallback:
+        @tr("Apply this gain to files without ReplayGain tags.");
+    out property <string> gapless-disabled:
+        @tr("Reopen the audio device between files. There may be a short pause.");
+    out property <string> gapless-weak:
+        @tr("Keep the device open between files unless the decoded audio format changes.");
+    out property <string> gapless-strong:
+        @tr("Keep the device open with the first file's format. Resample later files if needed.");
+    out property <[string]> gapless-descriptions: [root.gapless-disabled, root.gapless-weak, root.gapless-strong];
     out property <string> passthrough-codecs:
         @tr("Choose which compressed audio formats to send directly to your receiver.");
     out property <string> passthrough-warning:
@@ -80,6 +93,12 @@ export global SettingsHelpText {
         { page-index: 2, target: "Tone Mapping", description: root.tone-mapping },
         { page-index: 2, target: "Override tone-mapping parameter", description: root.tone-parameter },
         { page-index: 3, target: "Preferred audio languages", description: root.audio-languages },
+        { page-index: 3, target: "ReplayGain", description: root.replaygain },
+        { page-index: 3, target: "Allow gain to clip", description: root.replaygain-clipping },
+        { page-index: 3, target: "ReplayGain fallback (dB)", description: root.replaygain-fallback },
+        { page-index: 3, target: "Gapless playback", description: root.gapless-disabled },
+        { page-index: 3, target: "Gapless playback", description: root.gapless-weak },
+        { page-index: 3, target: "Gapless playback", description: root.gapless-strong },
         { page-index: 3, target: "S/PDIF output", description: root.passthrough-codecs },
         { page-index: 3, target: "S/PDIF output", description: root.passthrough-warning },
         { page-index: 4, target: "Priority keywords", description: root.subtitle-priority },
