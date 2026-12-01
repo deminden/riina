@@ -311,6 +311,10 @@ Implementation does not imply every state or platform is verified.
   order, even when folders take longer to enumerate. Sort, Shuffle, Play Next,
   row moves, removals, Next and Previous Media, and playing a selected row
   wait for earlier additions to finish preparing.
+  Add URL keeps an invalid draft available for correction and exposes the
+  validation message alongside the field. The prompt shares keyboard traversal
+  and narrow-window layout with Jump to. Submitting a valid address appends it
+  while the current item keeps its playback state.
   Clear cancels unsent additions while preserving earlier changes. A single-file
   open can discover siblings around the current item. Navigating the resulting
   playlist keeps rows the user removed

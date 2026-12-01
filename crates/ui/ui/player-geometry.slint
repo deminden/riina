@@ -17,6 +17,12 @@ export component PlayerGeometry inherits Rectangle {
     // above and below its 12-point small-control frame.
     out property <length> osc-height: PlayerMusicModeState.music-mode ? 90px : min(root.height,
         root.small-video-controller ? 50px : root.compact-ui ? 71px : 78px);
+    // Convert the floating controller's bottom-origin preference to viewport coordinates.
+    out property <length> osc-y: PlayerLayoutState.osc-position == 1
+        ? min(max(0px, root.height - root.osc-height), root.compact-ui ? 30px : 34px)
+        : PlayerLayoutState.osc-position == 2 ? max(0px, root.height - root.osc-height)
+        : max(0px, root.height - min(max(0px, root.height - 67px - 25px),
+            max(0px, root.height * PlayerLayoutState.control-bar-position-vertical)) - root.osc-height);
     out property <length> osc-row-height: root.height < 24px
         ? min(root.height, 10px) : root.small-video-controller ? 14px : 24px;
     out property <length> osc-timeline-height: root.height < 48px ? 0px :

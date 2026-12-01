@@ -706,7 +706,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             geometry: {
                 window-width: root.width,
                 window-height: root.menu-content-height,
-                available-height: parent.height,
+                vertical-origin: viewport.osc-y,
                 video-width: root.video-width,
                 video-inset-leading: viewport.video-inset-leading,
                 video-inset-top: viewport.video-inset-top,
@@ -804,6 +804,11 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
         PlayerFeedbackLayer {
             width: parent.width; height: parent.height;
+            controller-visible: !root.music-mode && PlayerControlsState.controls-rendered
+                && PlayerControlsState.controls-visible && !root.crop-editing && !video-surface.live-text-selected;
+            controller-top: viewport.osc-y;
+            title-row-height: viewport.title-row-height;
+            compact-viewport: viewport.small-video-controller;
             loaded: root.loaded;
             native-video: root.native-video;
             fullscreen: root.fullscreen;

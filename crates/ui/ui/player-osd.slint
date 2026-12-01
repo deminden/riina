@@ -183,21 +183,50 @@ component PlaybackOsdCaption inherits Text {
 export component PlaybackOsd inherits Rectangle {
     in property <OsdMaterial> material;
     in property <length> viewport-width;
+    in property <length> viewport-height;
+    in property <length> controller-top;
+    in property <length> controller-bottom;
+    in property <length> title-row-height;
+    in property <bool> controller-visible;
+    in property <bool> compact-viewport;
     in property <bool> osd-enabled;
     in property <float> osd-text-size;
     in property <color> progress-color;
     in property <duration> osd-fade-duration;
 
     clip: true;
-    x: Theme.playback-osd-left; y: Theme.playback-osd-top;
+    x: Theme.playback-osd-left;
+    y: root.placement();
     width: min(max(0px, root.viewport-width - self.x),
         max(video-message.natural-width, video-detail.natural-width) + 32px);
     private property <bool> has-detail: PlayerOsdState.video-osd-detail != "";
     private property <bool> has-progress: PlayerOsdState.video-osd-progress >= 0;
     private property <length> text-bottom: root.has-detail ? video-detail.y + video-detail.preferred-height
         : video-message.y + video-message.preferred-height;
+    private property <bool> wrapped-caption: PlayerOsdState.video-osd-wrap-text
+        && video-message.natural-width > video-message.width;
+    private property <bool> compact-card: root.wrapped-caption && root.controller-visible && root.compact-viewport;
     private property <length> progress-top: max(35px, root.text-bottom);
-    height: root.has-progress ? root.progress-top + 15px : max(41px, root.text-bottom + 9px);
+    height: root.has-progress ? root.progress-top + (root.compact-card ? 7px : 15px)
+        : max(41px, root.text-bottom + (root.compact-card ? 5px : 9px));
+
+    function placement() -> length {
+        let preferred = Theme.playback-osd-top;
+        let spacing = 4px;
+        if !root.wrapped-caption || !root.controller-visible
+            || preferred + self.height + spacing <= root.controller-top
+            || preferred >= root.controller-bottom + spacing {
+            return preferred;
+        }
+        let first = root.title-row-height + spacing;
+        let above = root.controller-top - self.height - spacing;
+        let below = root.controller-bottom + spacing;
+        if above >= first { return above; }
+        if below + self.height + spacing <= root.viewport-height { return below; }
+        // Keep as much of the controller usable as fits between the title row and video edge.
+        let last = max(first, root.viewport-height - self.height - spacing);
+        return root.controller-top - first >= root.viewport-height - below ? first : last;
+    }
     opacity: PlayerOsdState.video-osd-visible && (root.osd-enabled || PlayerOsdState.video-osd-required) ? 1 : 0;
     animate opacity { duration: root.osd-fade-duration; }
     border-radius: Theme.playback-osd-corner;
@@ -208,7 +237,7 @@ export component PlaybackOsd inherits Rectangle {
         card-y: parent.y;
     }
     video-message := PlaybackOsdCaption {
-        x: 16px; y: 8px; width: max(0px, parent.width - 32px);
+        x: 16px; y: root.compact-card ? 4px : 8px; width: max(0px, parent.width - 32px);
         message: PlayerOsdState.video-osd-text;
         wrap-text: PlayerOsdState.video-osd-wrap-text;
         color: white; font-size: root.osd-text-size * 1px; font-weight: 600;

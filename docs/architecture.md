@@ -42,6 +42,14 @@ Playback observations queue typed feedback and format it when the receiving
 player displays it. The player supplies the wording from its Slint translation
 catalog. Media titles and other supplied names remain verbatim. Screenshot and
 subtitle-save confirmations use the same catalog.
+Setting feedback wraps when its value would otherwise be hidden. The playback
+controller and the feedback layer share the viewport's controller position.
+When a wrapped card intersects the transport, the feedback layer uses the
+space above or below it and reduces card padding in compact windows.
+
+Jump to and Add URL share the same inline text prompt. Their callers own
+validation and dispatch, while the prompt owns focus traversal, compact layout
+and the accessible error description.
 
 `riina-core::Command::plan` routes intents to the playback, seek, audio, video,
 filter, subtitle, playlist, track, capture, network and screenshot modules.

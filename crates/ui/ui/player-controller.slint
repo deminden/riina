@@ -16,7 +16,7 @@ import { TimelinePreviewAnchor } from "timeline-preview.slint";
 struct ControllerGeometry {
     window-width: length,
     window-height: length,
-    available-height: length,
+    vertical-origin: length,
     video-width: length,
     video-inset-leading: length,
     video-inset-top: length,
@@ -113,14 +113,7 @@ export component PlayerController inherits Rectangle {
             osc-video-width * (osc-video-width < 462px ? 0.5 : PlayerLayoutState.control-bar-position-horizontal) - self.width / 2,
             0px, max(0px, osc-video-width - self.width)) : 0px);
     animate x { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-reposition-duration; }
-    // IINA stores this fraction as a bottom inset and clamps its top
-    // edge to 25 points; convert that bottom-origin rule to Slint's
-    // top-origin coordinates before positioning the full visible bar.
-    y: PlayerLayoutState.osc-position == 1 ? min(max(0px, root.geometry.available-height - self.height), PlayerAppearance.compact-ui ? 30px : 34px) :
-        PlayerLayoutState.osc-position == 2 ? max(0px, root.geometry.available-height - self.height) :
-            max(0px, root.geometry.available-height -
-                min(max(0px, root.geometry.available-height - 67px - 25px),
-                    max(0px, root.geometry.available-height * PlayerLayoutState.control-bar-position-vertical)) - self.height);
+    y: root.geometry.vertical-origin;
     opacity: PlayerControlsState.controls-visible ? 1 : 0;
     animate opacity { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-visibility-duration; }
     border-radius: PlayerLayoutState.osc-position == 0 ? 12px : 4px;

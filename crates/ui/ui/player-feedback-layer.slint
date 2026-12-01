@@ -19,6 +19,10 @@ export component PlayerFeedbackLayer inherits Rectangle {
     in property <string> status;
     in property <string> startup-status;
     in property <length> osc-height;
+    in property <length> controller-top;
+    in property <length> title-row-height;
+    in property <bool> controller-visible;
+    in property <bool> compact-viewport;
     in property <string> media-title;
     in property <length> video-inset-leading;
     in property <length> video-inset-top;
@@ -79,6 +83,12 @@ export component PlayerFeedbackLayer inherits Rectangle {
     if loaded : PlaybackOsd {
         material: root.osd-material;
         viewport-width: parent.width;
+        viewport-height: parent.height;
+        controller-top: root.controller-top;
+        controller-bottom: root.controller-top + root.osc-height;
+        title-row-height: root.title-row-height;
+        controller-visible: root.controller-visible;
+        compact-viewport: root.compact-viewport;
         progress-color: PlayerAppearance.platform-windows ? PlayerAppearance.windows-accent-color : Theme.playback-progress-accent;
         osd-enabled: PlayerPreferences.osd-enabled;
         osd-text-size: PlayerPreferences.osd-text-size;

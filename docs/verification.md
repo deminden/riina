@@ -12051,3 +12051,25 @@ closed normally.
 
 - Windows application SHA-256 `cf405e4cf13ab59ca717efe0d522a06d2e555abe82c3eed958019534b3d59aa2`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Wrapped feedback and transport clearance (2026-12-01)
+
+The full Windows gate passed strict Clippy and 1,328 workspace tests, including
+the software pixel comparisons. The narrow player regression checked the
+wrapped audio-delay caption and progress bar against the controller bounds
+in floating, top and bottom positions.
+
+The locked Linux x64 build at `8d4ae6d3` ran with XWayland disabled. The
+320 × 180 player displayed the full Russian delay value and kept the caption
+and progress bar clear of the transport in all three controller positions.
+The wrapped card appeared below the top controller and above the floating
+and bottom controllers. The desktop captures showed the paused video frame
+and the complete transport. The test processes closed normally.
+
+On the same build, the Russian and Arabic playlist prompts showed validation
+for a malformed address and supported cancellation and reopening. With a custom
+`m` shortcut bound to Mirror, typing a valid URL dropped the `m` in both
+languages. The playlist confirmed the truncated address.
+
+- Linux application SHA-256 `1b687d1d89a8e301a717a0cdbc36f427c7841575efffb0356af7a340f59dc55e`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

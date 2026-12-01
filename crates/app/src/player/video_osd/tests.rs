@@ -63,6 +63,7 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
     let app = crate::PlayerWindow::new()?;
     slint::select_bundled_translation("ru")?;
     app.set_loaded(true);
+    app.set_show_player_title_row(false);
     app.global::<riina_ui::PlayerPreferences>()
         .set_osd_text_size(30.0);
     app.window().set_size(LogicalSize::new(285.0, 240.0));
@@ -84,10 +85,26 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
     let progress = ElementHandle::find_by_element_id(&app, "PlaybackOsd::progress-track")
         .next()
         .ok_or("Missing feedback progress")?;
+    let controller = ElementHandle::find_by_element_id(&app, "PlayerWindow::osc-bar")
+        .next()
+        .ok_or("Missing playback controller")?;
     let narrow_height = caption.size().height;
     assert!(caption.absolute_position().y + narrow_height <= progress.absolute_position().y);
     app.window().set_size(LogicalSize::new(800.0, 360.0));
     assert!(narrow_height > caption.size().height);
+
+    let layout = app.global::<riina_ui::PlayerLayoutState>();
+    for (position, height) in [(0, 180.0), (1, 220.0), (2, 180.0)] {
+        app.window().set_size(LogicalSize::new(285.0, height));
+        layout.set_osc_position(position);
+        let transport_top = controller.absolute_position().y;
+        let transport_bottom = transport_top + controller.size().height;
+        if position == 1 {
+            assert!(caption.absolute_position().y >= transport_bottom);
+        } else {
+            assert!(progress.absolute_position().y + progress.size().height <= transport_top);
+        }
+    }
 
     action_message(ActionFeedback::Chapter("Camera notes".into())).present(&app);
     assert!(!osd.get_video_osd_wrap_text());
