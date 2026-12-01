@@ -44,25 +44,30 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
         requests.take()
     };
 
-    let check_sliders = || {
+    let check_timeline = || {
         let prefs = app.global::<PlayerPreferences>();
         prefs.set_control_disable_play_slider_scrolling(false);
-        prefs.set_control_disable_volume_slider_scrolling(false);
         flush();
         assert_eq!(
             scroll("Playback position", AccessibleRole::Slider),
             ["seek"]
         );
-        assert_eq!(scroll("Volume", AccessibleRole::Slider), ["volume"]);
-
         prefs.set_control_disable_play_slider_scrolling(true);
-        prefs.set_control_disable_volume_slider_scrolling(true);
         flush();
         assert!(scroll("Playback position", AccessibleRole::Slider).is_empty());
+    };
+    let check_volume_slider = || {
+        let prefs = app.global::<PlayerPreferences>();
+        prefs.set_control_disable_volume_slider_scrolling(false);
+        flush();
+        assert_eq!(scroll("Volume", AccessibleRole::Slider), ["volume"]);
+        prefs.set_control_disable_volume_slider_scrolling(true);
+        flush();
         assert!(scroll("Volume", AccessibleRole::Slider).is_empty());
     };
 
-    check_sliders();
+    check_timeline();
+    check_volume_slider();
 
     let music = app.global::<PlayerMusicModeState>();
     music.set_music_mode(true);
@@ -76,8 +81,9 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
 
     music.set_music_mode_volume_panel(MusicModeVolumePanel::Manual);
     flush();
-    check_sliders();
+    check_volume_slider();
     assert_eq!(scroll("Mute", AccessibleRole::Button), ["volume"]);
+    check_timeline();
 }
 
 #[test]
