@@ -12319,3 +12319,31 @@ The native engine was reused.
 
 - Linux application SHA-256 `423ee019fff6259a0ae190871c7055d301670d19bd7b63e4d71c507d94327475`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Plugin notifications during media startup (2026-12-01)
+
+The Windows gate for `e6285701` passed strict Clippy and 1,338 Rust tests,
+with 115 ignored. Regressions covered delivery through JavaScript microtasks,
+preservation through loading observations, and retirement on file replacement.
+The player and Settings software image comparisons also passed.
+
+A private Windows desktop used a loopback media fixture that sent headers and
+withheld all media bytes. UI Automation exposed the plugin's startup message
+and package name before the fixture released the body. The card survived
+decoding. The next local file received a fresh notification and the old message
+left the accessible tree. The clip stayed paused and the process closed normally.
+
+- Windows application SHA-256 `cdc0fa76a601823bd7f7576fbd0500a1def8b8a0d1d91a8aef9bc6e70f6347b7`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+The locked Linux build from `576fa13c` used the same production sources.
+On isolated Wayland, AT-SPI exposed the startup text and attribution before
+the loopback fixture released media bytes. The message remained after the
+stream decoded. Loading a new local file replaced the old message with the
+new file's own notification, and the same process closed normally.
+Full desktop captures after the compositor presented each state showed the
+attributed card while the fixture body was withheld, after decoding, and on
+the replacement.
+
+- Linux application SHA-256 `d3263494d4460a03872b1685164426e1093a790c938f8679641d3368026d7e15`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
