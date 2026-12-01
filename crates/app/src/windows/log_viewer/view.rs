@@ -74,8 +74,12 @@ impl View {
         let ids: Vec<_> = visible.iter().map(|entry| entry.id).collect();
         if ids != self.ids {
             if updated_logs && ids.last() > self.ids.last() {
-                // Read the old viewport before a longer list moves its bottom.
-                window.invoke_logs_appending();
+                if self.ids.is_empty() {
+                    // No rows means the viewer is at the end even before layout.
+                    window.set_follow_latest(true);
+                } else {
+                    window.invoke_logs_appending();
+                }
             }
             let appended = ids.starts_with(&self.ids);
             let start = if appended { self.ids.len() } else { 0 };

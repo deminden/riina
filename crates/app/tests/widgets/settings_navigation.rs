@@ -163,7 +163,7 @@ fn settings_help_dispatches_the_visible_topic_without_changing_preferences()
         (5, "Cache buffer size (KiB)", CacheSize),
         (5, "Enable mpv's youtube-dl script", OnlineVideos),
         (7, "Key Bindings", KeyBindings),
-        (8, "Additional mpv options", MpvOptions),
+        (8, "Enable advanced settings", MpvOptions),
     ] {
         settings.set_selected_pane(page);
         super::flush();

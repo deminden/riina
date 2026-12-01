@@ -1143,9 +1143,14 @@ fn localized_key_binding_advanced_plugin_and_utility_search_reveals_controls()
 -> Result<(), Box<dyn std::error::Error>> {
     i_slint_backend_testing::init_no_event_loop();
     let window = PreferencesWindow::new()?;
+    let height = 480.0;
     window
         .window()
-        .set_size(slint::LogicalSize::new(600.0, 480.0));
+        .set_size(slint::LogicalSize::new(600.0, height));
+    let advanced_end = height
+        - window
+            .global::<riina_ui::AdvancedSettingsState>()
+            .get_content_height();
     window
         .global::<riina_ui::KeyBindingSettingsState>()
         .set_key_binding_rows(ModelRc::new(VecModel::from(
@@ -1172,7 +1177,7 @@ fn localized_key_binding_advanced_plugin_and_utility_search_reveals_controls()
         connect(&window);
         let targets = [
             (raw_values, 7, -450.0),
-            (options, 8, -280.0),
+            (options, 8, advanced_end),
             (install, 9, 0.0),
             (thumbnails, 10, -220.0),
         ];

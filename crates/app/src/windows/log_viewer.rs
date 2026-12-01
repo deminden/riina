@@ -97,12 +97,12 @@ impl ApplicationLogViewer {
         };
 
         let window = &*session.window;
-        session.view.borrow_mut().refresh(window, true);
         crate::platform::show_window(window)?;
         if creating {
             self.session.replace(Some(session.clone()));
             session.layout.borrow().place(window, app);
         }
+        session.view.borrow_mut().refresh(window, true);
         crate::platform::enable_log_viewer_acrylic(window);
         window.window().with_winit_window(|window| {
             window.set_minimized(false);

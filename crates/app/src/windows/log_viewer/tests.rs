@@ -107,16 +107,29 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
 
 #[test]
 fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<dyn Error>> {
-    let (window, mut view, dir) = log_with_long_messages()?;
+    let (session, dir) = log_with_long_messages()?;
+    let window = session.window.as_ref();
+    let mut view = session.view.borrow_mut();
     let surface = window.window();
-    view.navigate(&window, LogNavigation::First, false);
+    surface.set_size(LogicalSize::new(900.0, 420.0));
+    let viewport = ElementHandle::find_by_accessible_label(window, "Log entries")
+        .next()
+        .expect("Log viewport was not available");
+    let bottom = |element: &ElementHandle| element.absolute_position().y + element.size().height;
+    let last = ElementHandle::find_by_accessible_label(window, "info core record 35")
+        .next()
+        .expect("Opening the viewer did not reveal the newest record");
+    assert!((bottom(&last) - bottom(&viewport)).abs() <= 2.0);
+    assert!(window.get_follow_latest());
+
+    view.navigate(window, LogNavigation::First, false);
     let long = format!(
         "info core {}",
         "A long decoder diagnostic. ".repeat(22).trim_end()
     );
     let height_at_width = |width| {
         surface.set_size(LogicalSize::new(width, 420.0));
-        ElementHandle::find_by_accessible_label(&window, long.as_str())
+        ElementHandle::find_by_accessible_label(window, long.as_str())
             .next()
             .expect("First log row was not available")
             .size()
@@ -128,18 +141,14 @@ fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<d
         narrow > wide && wide > 21.0,
         "Row heights: {narrow}, {wide}"
     );
-    let divider = ElementHandle::find_by_accessible_label(&window, "Subsystem column width")
+    let divider = ElementHandle::find_by_accessible_label(window, "Subsystem column width")
         .next()
         .expect("Subsystem divider was not available");
     divider.set_accessible_value("240");
     assert_eq!(divider.accessible_value().as_deref(), Some("200"));
 
-    view.navigate(&window, LogNavigation::Last, false);
-    let viewport = ElementHandle::find_by_accessible_label(&window, "Log entries")
-        .next()
-        .expect("Log viewport was not available");
-    let bottom = |element: &ElementHandle| element.absolute_position().y + element.size().height;
-    let last = ElementHandle::find_by_accessible_label(&window, "info core record 35")
+    view.navigate(window, LogNavigation::Last, false);
+    let last = ElementHandle::find_by_accessible_label(window, "info core record 35")
         .next()
         .expect("End did not reach the last row");
     assert_eq!(last.accessible_item_selected(), Some(true));
@@ -152,24 +161,24 @@ fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<d
         .append(true)
         .open(&log)?
         .write_all(b"[0.4][info][core] newest\n")?;
-    view.refresh(&window, false);
-    let newest = ElementHandle::find_by_accessible_label(&window, "info core newest")
+    view.refresh(window, false);
+    let newest = ElementHandle::find_by_accessible_label(window, "info core newest")
         .next()
         .expect("Follow Latest did not show the appended row");
     assert!((bottom(&newest) - bottom(&viewport)).abs() <= 2.0);
     assert!(window.get_follow_latest());
     assert!(view.copy(-1).contains("record 35"));
 
-    view.navigate(&window, LogNavigation::First, false);
+    view.navigate(window, LogNavigation::First, false);
     assert!(!window.get_follow_latest());
     fs::OpenOptions::new()
         .append(true)
         .open(log)?
         .write_all(b"[0.5][info][core] newest again\n")?;
-    view.refresh(&window, false);
+    view.refresh(window, false);
     assert!(!window.get_follow_latest());
     assert!(
-        ElementHandle::find_by_accessible_label(&window, long.as_str())
+        ElementHandle::find_by_accessible_label(window, long.as_str())
             .next()
             .is_some()
     );
@@ -177,7 +186,7 @@ fn log_rows_reflow_and_navigation_follows_the_measured_end() -> Result<(), Box<d
     Ok(())
 }
 
-fn log_with_long_messages() -> Result<(LogViewerWindow, View, TempDir), Box<dyn Error>> {
+fn log_with_long_messages() -> Result<(Session, TempDir), Box<dyn Error>> {
     i_slint_backend_testing::init_no_event_loop();
     let dir = TempDir::new("log-message-wrap")?;
     let log = dir.path().join("native-player.log");
@@ -190,11 +199,14 @@ fn log_with_long_messages() -> Result<(LogViewerWindow, View, TempDir), Box<dyn 
         };
         writeln!(file, "[0.2][info][core] {}", message.trim_end())?;
     }
-    let window = LogViewerWindow::new()?;
-    let mut view = View::new(&window, &dir.path().join("preferences.json"));
-    view.refresh(&window, true);
-    window.show()?;
-    Ok((window, view, dir))
+    let owner = Rc::new(ApplicationLogViewer::default());
+    owner.show(None, &dir.path().join("preferences.json"), LogLevel::Debug)?;
+    let session = owner
+        .session
+        .borrow()
+        .clone()
+        .ok_or("Viewer did not open")?;
+    Ok((session, dir))
 }
 
 #[test]
