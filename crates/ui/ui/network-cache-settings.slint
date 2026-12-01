@@ -7,10 +7,6 @@ import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 
 export enum NetworkCacheField { wait, prefetch, size }
 
-export global NetworkCacheLayout {
-    out property <length> height: 400px;
-}
-
 component CacheSeparator inherits Rectangle {
     x: 44px;
     y: 0px;
@@ -27,36 +23,40 @@ component CacheNumberRow inherits Rectangle {
     in-out property <string> value;
     callback accepted();
     callback stepped(int);
-    height: 48px;
+    private property <length> extra-heading-height: max(0px, caption.preferred-height - 28px);
+    height: root.extra-heading-height + (root.explanation == "" ? 48px : details.height + 54px);
 
     CacheSeparator { width: root.width - self.x; }
-    Text {
-        x: 44px; y: 3px; width: root.width - 188px; height: 28px;
+    caption := Text {
+        x: 44px; y: 3px; width: root.width - 188px; height: 28px + root.extra-heading-height;
         text: root.label; font-size: 12px;
         color: NetworkSettingsState.network-cache-enabled
             ? Theme.settings-control-label : Theme.settings-disabled-control-label;
         vertical-alignment: center; wrap: word-wrap;
     }
     PreferenceHelpButton {
-        x: root.width - 140px; y: 5px;
+        x: root.width - 140px; y: 5px + root.extra-heading-height / 2;
         topic: root.topic; subject: root.label;
     }
     PreferenceNumericInput {
-        x: root.width - 113px; y: 5px; width: 75px; height: 24px;
+        x: root.width - 113px; y: 5px + root.extra-heading-height / 2;
+        width: 75px; height: 24px;
         label: root.input-label; text <=> root.value;
         enabled: NetworkSettingsState.network-cache-enabled;
         font-size: 12px;
         accepted => { root.accepted(); }
     }
     PreferenceStepButtons {
-        x: root.width - 35px; y: 4px;
+        x: root.width - 35px; y: 4px + root.extra-heading-height / 2;
         enabled: NetworkSettingsState.network-cache-enabled;
         increase-label: @tr("Increase {0}", root.input-label);
         decrease-label: @tr("Decrease {0}", root.input-label);
         stepped(delta) => { root.stepped(delta); }
     }
-    if root.explanation != "" : Text {
-        x: 44px; y: 34px; width: root.width - 62px; height: root.height - 54px;
+    details := Text {
+        visible: root.explanation != "";
+        x: 44px; y: 34px + root.extra-heading-height; width: root.width - 62px;
+        height: max(48px, self.preferred-height + 2px);
         text: root.explanation; font-size: 11px; color: Theme.settings-section-heading;
         wrap: word-wrap;
     }
@@ -65,7 +65,7 @@ component CacheNumberRow inherits Rectangle {
         text: root.default-text; font-size: 11px; color: Theme.settings-section-heading;
     }
     SettingsSearchAnchor {
-        x: 43px; y: 3px; width: root.width - 55px; height: 27px;
+        x: 43px; y: 3px; width: root.width - 55px; height: 27px + root.extra-heading-height;
         target: root.label;
     }
 }
@@ -74,7 +74,7 @@ export component NetworkCacheSettings inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
     callback settings-changed();
     callback stepped(NetworkCacheField, int);
-    height: NetworkCacheLayout.height;
+    height: seeking.y + seeking.height + 6px;
     border-radius: 12px;
     border-width: 1px;
     border-color: Theme.settings-network-card-border;
@@ -104,13 +104,13 @@ export component NetworkCacheSettings inherits Rectangle {
         x: root.width - 86px; y: 44px;
         topic: cache-pause-initial; subject: @tr("Buffer before starting playback");
     }
-    Text {
-        x: 44px; y: 70px; width: root.width - 62px; height: 49px;
+    initial-details := Text {
+        x: 44px; y: 70px; width: root.width - 62px; height: max(49px, self.preferred-height + 2px);
         text: SettingsHelpText.buffer-initial; font-size: 11px;
         color: Theme.settings-section-heading; wrap: word-wrap;
     }
-    CacheNumberRow {
-        y: 122px; width: root.width; height: 102px;
+    wait-row := CacheNumberRow {
+        y: initial-details.y + initial-details.height + 3px; width: root.width;
         label: @tr("Seconds to buffer before restarting");
         topic: cache-pause-wait; explanation: SettingsHelpText.buffer-restart;
         default-text: @tr("Default: 1");
@@ -118,16 +118,16 @@ export component NetworkCacheSettings inherits Rectangle {
         accepted => { root.settings-changed(); }
         stepped(delta) => { root.stepped(wait, delta); }
     }
-    CacheNumberRow {
-        y: 224px; width: root.width;
+    prefetch-row := CacheNumberRow {
+        y: wait-row.y + wait-row.height; width: root.width;
         label: @tr("Seconds to prefetch");
         topic: cache-prefetch; default-text: @tr("Default: 36,000");
         value <=> NetworkSettingsState.network-cache-prefetch-secs-text;
         accepted => { root.settings-changed(); }
         stepped(delta) => { root.stepped(prefetch, delta); }
     }
-    CacheNumberRow {
-        y: 272px; width: root.width;
+    size-row := CacheNumberRow {
+        y: prefetch-row.y + prefetch-row.height; width: root.width;
         label: @tr("Cache buffer size (KiB)");
         input-label: @tr("Cache buffer size in KiB");
         topic: cache-size; default-text: @tr("Default: 153,600");
@@ -135,16 +135,16 @@ export component NetworkCacheSettings inherits Rectangle {
         accepted => { root.settings-changed(); }
         stepped(delta) => { root.stepped(size, delta); }
     }
-    CacheSeparator { y: 320px; x: 0px; width: root.width; }
-    PreferenceSwitch {
-        x: 36px; y: 326px; width: root.width - 48px; wrap-label: true;
+    CacheSeparator { y: size-row.y + size-row.height; x: 0px; width: root.width; }
+    buffering := PreferenceSwitch {
+        x: 36px; y: size-row.y + size-row.height + 6px; width: root.width - 48px; wrap-label: true;
         label: @tr("Show throbber when buffering");
         checked <=> NetworkSettingsState.network-show-buffering-throbber;
         toggled => { root.settings-changed(); }
     }
-    CacheSeparator { y: 360px; x: 36px; width: root.width - self.x; }
-    PreferenceSwitch {
-        x: 36px; y: 366px; width: root.width - 48px; wrap-label: true;
+    CacheSeparator { y: buffering.y + buffering.height + 6px; x: 36px; width: root.width - self.x; }
+    seeking := PreferenceSwitch {
+        x: 36px; y: buffering.y + buffering.height + 12px; width: root.width - 48px; wrap-label: true;
         label: @tr("Show throbber when seeking");
         checked <=> NetworkSettingsState.network-show-seeking-throbber;
         toggled => { root.settings-changed(); }

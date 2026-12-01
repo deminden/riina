@@ -10,6 +10,7 @@ import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-
 export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     search-page: 5;
     in property <length> network-content-height;
+    in-out property <length> network-cache-height;
     in-out property <length> network-scroll-position;
     in property <length> network-connection-y;
     in-out property <int> selected-network-section;
@@ -17,6 +18,22 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     in property <bool> mica-backdrop-enabled;
     callback settings-changed();
     callback cache-stepped(NetworkCacheField, int);
+
+    private property <length> measured-cache-height: cache-card.height;
+    function resize-cache-section() {
+        let delta = root.measured-cache-height - root.network-cache-height;
+        if delta != 0px {
+            let hold-lower-section = root.selected-network-section > 0;
+            root.network-cache-height = root.measured-cache-height;
+            // Hold the lower section in place when the cache descriptions above it rewrap.
+            if hold-lower-section {
+                root.network-scroll-position -= delta;
+            }
+        }
+    }
+
+    init => { root.resize-cache-section(); }
+    changed measured-cache-height => { root.resize-cache-section(); }
 
     content-height: root.network-content-height; content-width: self.visible-width;
     content-y <=> root.network-scroll-position;
@@ -31,7 +48,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
     heading := Text { x: 28px; y: 16px; text: @tr("Network"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
     SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; target: heading.text; }
     Text { x: 28px; y: 54px; text: @tr("Cache"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
-    NetworkCacheSettings {
+    cache-card := NetworkCacheSettings {
         x: 20px; y: 80px; width: parent.width - 40px;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         settings-changed => { root.settings-changed(); }

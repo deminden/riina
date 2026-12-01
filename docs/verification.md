@@ -11649,6 +11649,7 @@ pending option.
 The pinned-engine test read back the startup limits and live cache
 values. It then set a separate prefetch duration through libmpv and
 confirmed that a later wait edit preserved that running value.
+The full pinned-libmpv suite passed all 101 tests.
 
 
 The Windows workspace build passed. On a private desktop at 300%,
@@ -11664,3 +11665,15 @@ remains open.
 
 - Windows application SHA-256 `45ad2a95d7d8790ad75bf64445f25d5914cc2b76925d6ab04c2af115f09b6492`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Wrapped cache explanations in narrow Settings (2026-12-01)
+
+The cache card now measures the wrapped explanation and places the later
+rows below it. A narrower viewport can add a line without covering the
+default hint or the next row. Resizing while a lower Network subsection
+is selected keeps that subsection in place.
+
+The 600 × 480 Windows software frame shows the full restart explanation.
+Resizing from 750 × 670 while viewing Connection changed eight scrollbar
+pixels in its 600 × 480 comparison. The existing wide Network frame
+matched. [Narrow Cache frame](../tests/visual/headless/windows/settings-network-cache.png)

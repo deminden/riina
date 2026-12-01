@@ -149,7 +149,10 @@ def main():
         and "network-scroll-position <=> root.network-scroll-position;" in SOURCE
     ), "Network must remain one scrollable page"
     network_body = NETWORK_SOURCE
-    assert "if root.selected-network-section" not in network_body, (
+    assert not re.search(
+        r"\bif\s+[^{}]*\bselected-network-section\b[^{}]*:\s*[\w-]+\s*\{",
+        network_body,
+    ), (
         "Network navigation must reveal sections rather than hide adjacent settings"
     )
     assert all(f"root.reveal-network-section({index})" in NAV_SOURCE for index in range(3)), (

@@ -7,7 +7,7 @@ import { PluginInformation, PluginInformationAction, PluginInformationDialog } f
 export { PluginInformation, PluginInformationAction } from "preferences-plugin-information.slint";
 import { KeyBindingsPreferencesPage } from "preferences-key-binding-page.slint";
 import { NetworkConnectionLayout } from "network-connection-settings.slint";
-import { NetworkCacheField, NetworkCacheLayout } from "network-cache-settings.slint";
+import { NetworkCacheField } from "network-cache-settings.slint";
 export { NetworkCacheField } from "network-cache-settings.slint";
 import { NetworkPreferencesPage } from "preferences-network.slint";
 export { NetworkSettingsState } from "network-settings-state.slint";
@@ -185,7 +185,8 @@ export component PreferencesWindow inherits Window {
     out property <length> interface-pip-threshold: (interface-pip-target + interface-accessibility-target) / 2;
     in-out property <int> selected-network-section: 0;
     in-out property <length> network-scroll-position: 0px;
-    private property <length> network-connection-y: 80px + NetworkCacheLayout.height + 26px;
+    private property <length> network-cache-height: 400px;
+    private property <length> network-connection-y: 80px + network-cache-height + 26px;
     private property <length> network-online-y: network-connection-y + 26px + NetworkConnectionLayout.height + 28px;
     private property <length> network-content-height: max(network-online-y + 390px, root.height + network-online-y - 16px);
     public function reveal-network-section(section: int) {
@@ -700,6 +701,7 @@ export component PreferencesWindow inherits Window {
 
     if root.selected-pane == 5 : NetworkPreferencesPage {
         x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        network-cache-height <=> root.network-cache-height;
         network-content-height: root.network-content-height;
         network-scroll-position <=> root.network-scroll-position;
         network-connection-y: root.network-connection-y;
