@@ -63,7 +63,13 @@ fn activation_click_query_uses_the_visible_video_area() {
     app.global::<PlayerLayoutState>().set_osc_position(2);
     let controls = app.global::<PlayerControlsState>();
     controls.set_controls_visible(true);
-    flush();
+    let update_scene = || {
+        // The headless backend has no paint pass to instantiate conditional overlays.
+        let probes = ElementHandle::find_by_element_id(&app, "PlayerInputBoundsProbe::root");
+        assert!(probes.count() > 0);
+        flush();
+    };
+    update_scene();
 
     let hits_video = |x, y| app.invoke_is_video_first_click_target(x, y);
     assert!(hits_video(560.0, 350.0));
@@ -75,14 +81,14 @@ fn activation_click_query_uses_the_visible_video_area() {
     assert!(hits_video(560.0, 695.0));
     app.global::<PlayerLayoutState>()
         .set_always_show_on_top_icon(true);
-    flush();
+    update_scene();
     assert!(
         !hits_video(1098.0, 12.0),
         "the floating pin owns this point"
     );
     let sidebars = app.global::<PlayerSidebarState>();
     sidebars.set_leading_sidebar(4);
-    flush();
+    update_scene();
     assert!(!hits_video(40.0, 350.0), "the sidebar owns this point");
     assert!(hits_video(560.0, 350.0));
     app.global::<PlayerDialogState>().set_dialog_open(true);
@@ -94,7 +100,7 @@ fn activation_click_query_uses_the_visible_video_area() {
     music.set_music_mode(true);
     music.set_music_mode_live_catalog_height(160.0);
     music.set_music_mode_show_album_art(true);
-    flush();
+    update_scene();
     assert!(hits_video(560.0, 200.0));
     assert!(!hits_video(15.0, 15.0), "Music Mode actions own this point");
     assert!(!hits_video(560.0, 650.0));

@@ -11910,4 +11910,10 @@ test targets. The AppKit content view reads the receiving player's current
 first-click preference. The shared scene supplies the current bounds of the
 title bar, controller, sidebars, floating pin and Music Mode actions.
 Clicks outside the video target return to Winit's standard activation
-policy. Native background-window input and focus behavior remain open.
+policy.
+
+The full Windows workspace gate passed, including 1,328 Rust tests and
+the headless activation test. The test lays out the conditional overlays
+before it checks video, the title and controller, the floating pin, a
+sidebar, a modal dialog, and visible or hidden Music Mode artwork. Native
+background-window input and focus behavior still need a macOS desktop run.
