@@ -11874,3 +11874,12 @@ and the player closed normally.
 
 - Linux application SHA-256 `8ce742dba88ee6ca11c30ec4a78077da058c658e97000bcf879bb483b3beda67`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The same Linux binary passed the Log Viewer workflow in an isolated native
+Wayland session with XWayland disabled. Home reached the older records,
+which stayed in view during an append, and Follow Latest returned to the
+newest entry. Both file chooser responses produced the matching exports
+with records appended during the chooser. Playback stayed paused and the
+viewer and player closed normally. The Save Filtered popup was activated
+with a pointer. Its menu item could not be activated through the accessibility
+tree in this session.
