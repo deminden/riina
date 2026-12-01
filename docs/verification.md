@@ -11744,8 +11744,15 @@ in view when search reveals the sensitivity group.
 
 All 111 Windows interaction tests passed. The four Windows software visual
 tests passed after the Control frame updates and the asset provenance check.
+The locked Windows build passed. On a private desktop at 300%, Settings
+search revealed the double-click and seek controls. The saved profile
+contained Reset speed, Exact seek, and the fourth sensitivity step after
+keyboard input. Both player windows closed normally.
+
 The matched macOS rendering, gesture hardware, and first-click behavior
 remain separate acceptance work.
 
 - [Control page at 750 × 670](../tests/visual/headless/windows/settings-control.png)
 - [Seek controls at 600 × 480](../tests/visual/headless/windows/settings-control-seek.png)
+- Windows application SHA-256 `ede7c7f25487d8cc3ad6a57f4828b16aa7e0f0f88358410e115bb04deb823c6a`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
