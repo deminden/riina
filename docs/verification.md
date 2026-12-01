@@ -8442,7 +8442,17 @@ stayed paused, and the player closed normally using its existing libmpv engine.
 The Windows desktop check repeated the same 2,048-entry workflow at 300%
 display scaling. End revealed the last entry in both views, and Home returned
 to the first. The original clip stayed paused, and the test player closed
-normally. Native Wayland and macOS playlist behavior remain unverified.
+normally.
+
+At 2× scale, an isolated native Wayland session repeated keyboard navigation
+with the locked `576fa13c` build and a 2,048-entry playlist. End revealed the
+last entry with five accessible rows in the sidebar and seven in Music Mode.
+Home returned to the first row in both views. The lead clip stayed paused, the
+native playlist retained all 2,048 entries, and the process exited normally.
+Native macOS playlist behavior remains open.
+
+- Linux application SHA-256 `d3263494d4460a03872b1685164426e1093a790c938f8679641d3368026d7e15`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Playback-speed wheel steps (2026-11-30)
 
@@ -12347,3 +12357,22 @@ the replacement.
 
 - Linux application SHA-256 `d3263494d4460a03872b1685164426e1093a790c938f8679641d3368026d7e15`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Plugin event ownership through file replacement (2026-12-01)
+
+The Windows gate for `77a3c132` passed strict Clippy and 1,338 Rust tests,
+with 115 ignored. The native event bridge test kept the previous file's pause
+event attached to that file when the next file started in the same snapshot.
+The plugin runtime test used a package with global and player entries to
+verify the generation of queued callbacks and their microtasks. The global
+entry retained application-level routing. The separate null-output suite
+passed all 101 cases using the retained native engine.
+
+A private Windows desktop repeated the withheld-media check using a package
+with both entries. The player notification and package attribution appeared
+in UI Automation while the media body was withheld. That notice survived
+decoding. The next local file received its own notice, the first notice left
+the tree, and the same paused player exited normally.
+
+- Windows application SHA-256 `897085a5c087e8aedbf08384536eea3011cdea1987eb9be07fcddddc38a6b10d`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
