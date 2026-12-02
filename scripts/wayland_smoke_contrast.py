@@ -1,5 +1,6 @@
 """Verify startup, live, and restarted portal contrast on a paused player."""
 
+from collections import Counter
 import json
 from pathlib import Path
 import sys
@@ -43,14 +44,16 @@ class ContrastCheck:
         self.portal = start_portal("settings-portal.log")
 
     def verify(self, check, library, ppm_pixels, output_width, player_geometry):
-        window = check.verify_fixture(library)
+        window = check.position_player(check.verify_fixture(library))
         settled = player_geometry(window)
         state = check.playback("filename", "pause", "time-pos")
         background = None
         controller_patch = None
+        menu_ratio = None
 
         def sample(name, opaque, expected=None):
             def capture():
+                nonlocal menu_ratio
                 view = check.player_view()
                 if view is None or view["id"] != window["id"]:
                     return None
@@ -80,6 +83,11 @@ class ContrastCheck:
                     distance = sum(abs(a - b) for c, v in zip(controller, video) for a, b in zip(c, v))
                     valid = solid <= 0.10 and distance > 12 * len(controller)
                 if valid and (expected is None or expected == controller):
+                    if background is None:
+                        menu_ratio = wide_menu_contrast(pixels, output_width, geometry)
+                        # Sway reports the resized geometry before the new client buffer arrives.
+                        if menu_ratio is None:
+                            return None
                     (check.evidence / f"{name}.ppm").write_bytes(frame)
                     print(f"{name}: {solid:.0%} solid controller pixels at {geometry}", flush=True)
                     return controller, video, patch
@@ -88,6 +96,7 @@ class ContrastCheck:
             return check.wait(name, capture)
 
         _, background, controller_patch = sample("contrast-on-at-launch", True)
+        print(f"Wide player menu caption contrast: {menu_ratio:.2f}:1", flush=True)
         self.contrast.write_text("0")
         normal, _, _ = sample("contrast-off-live", False)
         self.contrast.write_text("1")
@@ -109,6 +118,39 @@ class ContrastCheck:
         if json.loads(self.profile.read_text())["liquid_glass"] != SAVED_SURFACES:
             raise RuntimeError("System contrast changed the saved surface choices")
         print(f"Contrast, portal replacement and normal close passed for PID {check.process.pid}")
+        if menu_ratio < 4.5:
+            raise RuntimeError(f"Wide player menu caption contrast {menu_ratio:.2f}:1 is below 4.5:1 at startup")
+
+
+def wide_menu_contrast(pixels, output_width, geometry):
+    left, top, _, _ = geometry
+
+    def colors(x1, x2, y1, y2):
+        return Counter(patch_pixels(pixels, output_width, (left + x1, left + x2, top + y1, top + y2)))
+
+    def luminance(rgb):
+        def linear(channel):
+            value = channel / 255
+            return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+        return sum(weight * linear(channel) for weight, channel in zip((0.2126, 0.7152, 0.0722), rgb))
+
+    # The smoke check fixes the client at 720 × 440 and scale 1. Sample the
+    # first caption and the clear background past the last English menu.
+    background_color = colors(610, 640, 9, 27).most_common(1)[0][0]
+    if not any(background_color):
+        return None
+    background = luminance(background_color)
+    captions = colors(12, 37, 13, 24)
+
+    def contrast(foreground):
+        low, high = sorted((background, luminance(foreground)))
+        return (high + 0.05) / (low + 0.05)
+
+    # Require several pixels of a color so one stray pixel cannot pass.
+    return max((contrast(color) for color, count in captions.items()
+                if color != background_color and count >= 4), default=None)
+
 
 def fraction_of(pixels, color):
     return pixels.count(color) / len(pixels)

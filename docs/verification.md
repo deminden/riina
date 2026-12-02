@@ -12959,6 +12959,9 @@ the first caption measured 17.04:1 in dark mode and 16.84:1 in light mode.
 The earlier light capture measured 1.10:1. The controller and Video Quick
 Settings still switched between solid and translucent fills while the same
 frame stayed paused. Both test players closed normally.
+The reusable contrast check waited for a resized buffer with visible captions
+before sampling. Both themes passed that check, and the same application
+passed the regular visible playback, fullscreen and shutdown run.
 
 The same candidate repeated the Turkish search sequence and exposed one
 AT-SPI action on the filtered local row. Invoking it selected the row, and
