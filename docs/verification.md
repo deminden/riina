@@ -14129,3 +14129,10 @@ dark paused-player image, the filled rail at x=380 moved from rows 554–555 to
 558–561 and the playhead moved with it. The regenerated baselines also cover
 compact and docked controllers and both themes. A matched live capture of the
 corrected rail remains open.
+
+The Windows widget executable on the same source passed all 132 tests,
+including the 14 selected by the timeline filter. Its gesture test kept the
+rail and clocks on the same centerline and checked
+that two unpressed moves on the rail reported different preview times in the
+main player and Music Mode. It also checked that dragging the playhead hid the
+preview and that dragging a loop point sent no seek request.
