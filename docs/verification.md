@@ -14247,6 +14247,15 @@ sidebar after shrinking the client to 285 × 310 logical points. The control
 was visible on arrival. Left and Right Arrow moved it between the two
 sidebars and did nothing when it was already on the requested side.
 
+The locked Windows app build passed a private desktop replay. UI Automation
+moved Layout to the leading side. Right Arrow returned the focused control
+to the trailing side, and Left Arrow moved it back. The paused file and position
+were unchanged. The exact app exited normally and the active desktop stayed
+in place.
+
+- Windows application SHA-256 `d2352765f6105bbf59da6b7e14ca8d8e7910d58461b8d426917847d9af4c7087`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 The isolated app worker exercised native OLE drop callbacks on two hidden
 windows. A URI-list offer reported a playable preview. A mixed file and URL
 selection reached only the receiving window with its order and logical

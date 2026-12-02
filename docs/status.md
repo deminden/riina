@@ -55,7 +55,7 @@ transfer evidence. The macOS minimum describes the linked executables.
 - **Windows Quick Settings Edit.** The private desktop replay verified
   accessibility entry, native Select All and Delete, and explicit Return
   submission during paused playback. A later replay kept the focused subtitle
-  row visible while shrinking the client. The Layout widget check kept its
+  row visible while shrinking the client. The Layout desktop check kept its
   placement control visible and focused after moving to the opposite sidebar.
   [Quick Settings Edit](verification.md#quick-settings-edit-on-windows-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
