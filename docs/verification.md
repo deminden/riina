@@ -14136,3 +14136,23 @@ rail and clocks on the same centerline and checked
 that two unpressed moves on the rail reported different preview times in the
 main player and Music Mode. It also checked that dragging the playhead hid the
 preview and that dragging a loop point sent no seek request.
+
+### AppKit recent-document ownership (2026-12-02)
+
+The Apple Silicon candidate `8be2fff0` passed locked Clippy with warnings
+denied for all Riina targets. The candidate reads AppKit's ordered list for
+the idle and player menus, Welcome and plugins, including the zero-item
+setting. Playback history and the Welcome resume item retain their own storage.
+Opening and clearing the system list and restoring bookmarks still need a native
+bundle run. The package check in the port guide includes both states.
+[Native recent-document procedure](port-development.md#macos-open-recent)
+
+### Contextual edit followed by Wayland composition (2026-12-02)
+
+On the Linux build at `b23301fd`, WebKitGTK 2.54.3 received trusted
+key input, preserved paused playback and accepted contextual replacement on
+both sides of a caret. A transaction that deleted around a selected range and
+started new preedit then timed out waiting for the trusted composition update.
+The recorded browser event was the empty end of the preceding composition.
+The isolated replay cleaned up the exact player on failure. The same replay
+is queued for the new text-input adapter.

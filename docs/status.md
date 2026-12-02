@@ -490,9 +490,10 @@ Implementation does not imply every state or platform is verified.
   plugins. Welcome lists recent documents whenever recording is enabled, and
   keeps the highlighted file when another player changes the order. A local
   path and its file URL share one entry. Open Recent and the Welcome resume
-  item retain the location of files opened with relative paths. The macOS
-  application menu opens and clears recent documents while no player is open.
-  An opt-in AppKit bookmark backup restores an empty system list at launch.
+  item retain the location of files opened with relative paths. On macOS,
+  the menus, Welcome and plugins read AppKit's recent-document list and respect
+  its item limit. The application menu can open and clear the list before a
+  player opens. An opt-in bookmark backup restores an empty system list at launch.
   Linux registers local files with the desktop and preserves registrations by
   other applications when clearing. Settings Utilities clears history, recent
   documents and the saved Welcome resume item together after confirmation.
