@@ -47,18 +47,21 @@ transfer evidence. The macOS minimum describes the linked executables.
 ## Development checks
 
 - **Windows controller and timeline.** Grouped checks covered drag cancellation,
-  saving on release and pointer enter/leave. A later timeline batch passed
-  132 widget tests and six software-rendered comparisons.
+  saving on release, right-to-left placement, narrow-window bounds and pointer
+  enter/leave. The latest batch passed 134 widget tests and six rendered
+  comparisons.
   [Controller checks](verification.md#floating-controller-drag-and-pointer-boundaries-2026-12-02) ?
   [Timeline checks](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
-  timeline hover and contextual composition in a plugin sidebar. The Quick
-  Settings Edit menu still needs a complete native replay.
+  timeline hover, Quick Settings Edit and contextual composition in a plugin
+  sidebar.
   [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ?
+  [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ?
   [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
 - **AppKit recent documents.** The player and application menus, Welcome and
-  plugins use AppKit's recent-document list. Native use, bookmark recovery and
-  the selected symlink-name follow-up still need a Mac run.
+  plugins use AppKit's recent-document list. The selected symlink-name follow-up
+  passed the Apple Silicon source gate. Native use and bookmark recovery still
+  need a Mac run.
   [Build evidence](verification.md#appkit-recent-document-ownership-2026-12-02) ?
   [Native procedure](port-development.md#macos-open-recent)
 

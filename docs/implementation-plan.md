@@ -6,9 +6,10 @@ The baseline remains IINA v1.5.0.
 
 ## Next work
 
-- **Quick Settings and player input.** Complete native editing through the Edit
-  menu, focus traversal, accessibility actions and input-method coverage. Check
-  narrow clients, both sidebar placements and windowed/fullscreen transitions.
+- **Quick Settings and player input.** Extend the native Edit replay to macOS
+  and Windows. Complete focus traversal, accessibility and input-method
+  coverage in narrow clients, both sidebar placements and windowed/fullscreen
+  transitions.
 - **Files, playlists and history.** Finish drag-and-drop between two players in
   the same process on Windows and macOS. Cover insertion, cancellation and
   return to the source playlist. Keep the queue, paused playheads and owner

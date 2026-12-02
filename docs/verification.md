@@ -14006,7 +14006,13 @@ The input regression checked that leaving starts the fade while the pointer
 stays visible, entering renews the time before hiding, and an active drag,
 dialog or disabled auto-hide setting protects the controller.
 
-The locked Linux build of the same source passed both checks on isolated
+The grouped Windows gate at `1f2ef427` passed strict Clippy, 873 application
+unit tests, 134 widget tests and six rendered comparisons. Thirteen
+application tests were ignored. The new widget cases dragged the controller
+from the right-hand leading edge in a right-to-left layout and preserved the
+drag margin when a narrow window made the center snap overlap that margin.
+
+The locked Linux build of `b23301fd` passed both checks on isolated
 Wayland desktops. In a 720 × 440 player, the floating bar followed two native
 pointer moves to offsets `(43, -22)` and `(79, -45)` from its starting point.
 The saved position stayed at `(0.5, 0.1)` during both moves and changed to
@@ -14040,8 +14046,7 @@ the intentional timeline baseline refresh. Decoded comparisons found changes
 in 29 player images, confined to their timeline regions. In the 1000 × 640
 dark paused-player image, the filled rail at x=380 moved from rows 554–555 to
 558–561 and the playhead moved with it. The regenerated baselines also cover
-compact and docked controllers and both themes. A matched live capture of the
-corrected rail remains open.
+compact and docked controllers and both themes.
 
 The Windows widget executable on the same source passed all 132 tests,
 including the 14 selected by the timeline filter. Its gesture test kept the
@@ -14056,6 +14061,15 @@ moved within the rail without pressing. Moving away dismissed the preview.
 The media, paused playhead and player bounds stayed fixed. Both preview states
 were captured at 1280 × 800, and the exact player exited normally.
 
+The same Linux build replayed REF-20 on a 2940 × 1898 Wayland desktop at 2×
+scale. The same green fixture was paused at 9.75 seconds. At x=1306, the
+rail grew from four rows (1655–1658) in the preceding capture to eight rows
+(1664–1671). The pinned IINA rail occupies rows 1667–1674. The replay matched
+its eight-pixel thickness with a three-pixel upward offset. The track color
+and other controller appearance differences remain open. The player exited
+normally after the capture.
+
+- REF-20 replay capture SHA-256 `06a00c42332c1d96b1387e5ddfde2a97670bdab85a90bf139a40ee6244a55b02`
 - Linux application SHA-256 `72d490244c7108cab59b50d6ea04d59d9037ef94f3045087864fb7d32ec07943`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
@@ -14070,6 +14084,11 @@ both Mach-O files as arm64 executables with a macOS 13 minimum. Opening and
 clearing the system list and restoring bookmarks still need a native bundle
 run. The port guide includes those cases.
 [Native recent-document procedure](port-development.md#macos-open-recent)
+
+The later Apple Silicon source gate at `ef3f31a0` passed locked Clippy for all
+Riina targets. It includes the selected symlink-name fix and AppKit's
+right-to-left layout direction for controller placement. The macOS path test
+was compiled by the source gate and still needs to run on a Mac.
 
 - Apple Silicon application SHA-256 `9e53b10b56b78488701f04c4cbba1a3b122588418403c2cf79cca099c4336e58`
 - Apple Silicon launcher SHA-256 `fc2429aa4fff082ffcbefc43cf8f4b526bff6d9cbc07dca23e2fbecd2692faeb`
@@ -14093,3 +14112,18 @@ The same run passed trusted input in a rich-text field, Unicode composition
 and cancellation, password context privacy, sidebar resize and retained form
 state, and paused playback. The exact Riina process exited normally. The Linux
 application and reused engine match the hashes in the timeline hover record.
+
+### Quick Settings Edit on Wayland (2026-12-02)
+
+The locked Linux build at `a4a414c6` passed a native replay on an isolated
+1280 × 800 Wayland desktop. The replay opened the Video tab, clicked the
+custom playback speed field and used a persistent virtual keyboard for
+Control+A and the draft `1.5`. It invoked Select All, Cut and Paste through
+the player Edit menu. Cut cleared the draft and Paste restored it. Escape
+dismissed the menu and restored field focus and the intact draft. The same
+player stayed paused at 0.0 seconds and 1× until Return applied 1.5×. The
+final player client measured 720 × 440, and the exact process exited normally.
+The application and engine match the hashes in the timeline hover record.
+
+- Open Edit menu capture SHA-256 `a5b37d6bcb8021eb61b83e7574e31ed049caf1b3de41f21754d46db494630722`
+- Returned draft capture SHA-256 `2893b6a58849aaed13d580ba493a6ef15782ac0da85c1a7cebc70aadd69d5f6e`
