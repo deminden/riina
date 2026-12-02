@@ -1,4 +1,4 @@
-"""Verify visible playback and normal shutdown in a development macOS bundle."""
+"""Verify visible playback, fullscreen and shutdown in a development macOS bundle."""
 
 import argparse
 import json
@@ -48,7 +48,11 @@ def write_profile(home, endpoint):
     )
 
 
-def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0):
+def same_bounds(left, right):
+    return all(abs(left[axis] - right[axis]) <= 2.0 for axis in ("X", "Y", "Width", "Height"))
+
+
+def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bounds_match=None):
     command = ipc.command
     frame = 0
 
@@ -66,16 +70,41 @@ def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0):
         )
         metadata = json.loads((attempt / "capture-metadata.json").read_text(encoding="utf-8"))
         marker = metadata.get("video_marker")
+        bounds = metadata["selected_window"]["kCGWindowBounds"]
+        if bounds_match is not None and not bounds_match(bounds, metadata["display_bounds"]):
+            return None
         if marker is not None and marker["x_fraction"] >= minimum_x:
             if (
                 position != command("get_property", "time-pos")
                 or command("get_property", "pause") is not True
             ):
                 raise RuntimeError("The playhead moved during a paused capture")
-            return {"position_seconds": position, "marker": marker, "capture": attempt.name}
+            return {"position_seconds": position, "marker": marker, "capture": attempt.name,
+                    "window_bounds": bounds}
         return None
 
     return wait_for("the paused fixture in the player capture", player, observe)
+
+
+def verify_fullscreen(ipc, player, fixture, capture, evidence, observation):
+    windowed = observation["advanced"]
+
+    def fills_display(bounds, displays):
+        return any(same_bounds(bounds, display) for display in displays)
+
+    def restores_window(bounds, _displays):
+        return same_bounds(bounds, windowed["window_bounds"])
+
+    for label, enabled, matches in (
+        ("fullscreen", True, fills_display), ("restored", False, restores_window),
+    ):
+        ipc.command("set_property", "fullscreen", enabled)
+        frame = displayed_frame(ipc, player, fixture, capture, evidence / label, bounds_match=matches)
+        observation[label] = frame
+        if frame["position_seconds"] != windowed["position_seconds"]:
+            raise RuntimeError(f"The paused playhead changed during the {label} transition")
+        if label == "fullscreen" and restores_window(frame["window_bounds"], []):
+            raise RuntimeError("The fullscreen capture already matches the windowed bounds")
 
 
 def verify_playback(executable, capture, fixture, evidence, work):
@@ -111,6 +140,7 @@ def verify_playback(executable, capture, fixture, evidence, work):
                         ipc, player, fixture, capture, evidence / "advanced",
                         minimum_x=initial["marker"]["x_fraction"] + 0.06,
                     )
+                    verify_fullscreen(ipc, player, fixture, capture, evidence, observation)
                     if command("get_property", "filename") != fixture.name:
                         raise RuntimeError("Playback switched fixtures")
             finally:

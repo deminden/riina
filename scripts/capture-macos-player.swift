@@ -53,6 +53,15 @@ var record: [String: Any] = [
 ]
 if let pid = riinaPID {
     record["riina_pid"] = pid
+    record["display_bounds"] = NSScreen.screens.compactMap { screen -> [String: Double]? in
+        guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
+            return nil
+        }
+        // Match the top-left display coordinates used by the window server.
+        let bounds = CGDisplayBounds(number.uint32Value)
+        return ["X": Double(bounds.minX), "Y": Double(bounds.minY),
+                "Width": Double(bounds.width), "Height": Double(bounds.height)]
+    }
 } else {
     record["reference_version"] = "1.5.0"
     record["playback_request"] = ["paused": true, "position_seconds": 2]

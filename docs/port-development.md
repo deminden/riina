@@ -222,10 +222,13 @@ The manual **macOS libmpv integration** workflow also launches this bundle on a
 desktop with screen capture available. It uses the same test libmpv as the native
 decoder tests and a temporary profile. The check observes the playback clock,
 captures two paused positions of the moving-square fixture, verifies the marker
-moved in the player's actual window, and checks normal AppKit shutdown. The
-artifact contains window captures, engine and fixture identities, and the scoped
-observations. Verify dialogs, fullscreen, matched IINA pixels, HDR and audible
-output separately on a suitable desktop.
+moved in the player's actual window, and checks a fullscreen round trip and
+normal AppKit shutdown. It requests fullscreen through the playback engine and
+checks the captured native window against the display bounds and the prior
+windowed bounds. The paused playhead must stay in place. The artifact contains
+window captures, engine and fixture identities, and the scoped observations.
+Verify native fullscreen shortcuts, dialogs, matched IINA pixels, HDR and
+audible output separately on a suitable desktop.
 
 On macOS, open the bundle and check **Open…** and **Open URL…** from the Dock
 while Riina is in the background and again with a player active. Cancel each

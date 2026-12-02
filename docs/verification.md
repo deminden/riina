@@ -13223,6 +13223,13 @@ including filtering unsolicited IPC events and confirming the reference stayed
 paused during capture. Native compilation of the Swift helper, Mac desktop
 execution and matched reference captures remain open.
 
+The bundle smoke also requests fullscreen through the engine and checks the
+captured player's window against the display bounds and the prior windowed
+bounds. The paused playhead must stay fixed. The workflow shell step passed
+syntax validation. Simulated capture inputs exercised the round trip and
+rejected stale fullscreen geometry and a moved playhead. Native AppKit
+fullscreen execution remains open.
+
 ### Linux playback shortcuts and plugin input priority (2026-12-02)
 
 In a rendered Wayland fullscreen player, a fixture plugin received both
