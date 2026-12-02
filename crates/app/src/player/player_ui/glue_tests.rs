@@ -526,7 +526,7 @@ fn exercise_shared_recents(profile: &std::path::Path) -> Result<(), Box<dyn std:
         app.global::<riina_ui::PlayerCatalogState>()
             .get_recent_open_menu_rows()
     };
-    assert_eq!(welcome.get_recent_media().row_count(), 1);
+    await_welcome_resume(&welcome, &old_media)?;
     assert_eq!(welcome.get_recent_documents().row_count(), 0);
     assert_eq!(menu_rows(&first.app).row_count(), 1);
     crate::ui_dialogs::remember_selected_paths(&second.app, std::slice::from_ref(&new_media));
@@ -619,9 +619,33 @@ fn exercise_shared_recents(profile: &std::path::Path) -> Result<(), Box<dyn std:
         saved.recent_media.first().map(|media| media.path.as_str()),
         Some(new_media.as_str())
     );
-    assert_eq!(welcome.get_recent_media().row_count(), 1);
+    await_welcome_resume(&welcome, &new_media)?;
     assert_eq!(welcome.get_recent_documents().row_count(), 0);
     Ok(())
+}
+
+fn await_welcome_resume(
+    welcome: &WelcomeWindow,
+    reference: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        if welcome
+            .get_recent_media()
+            .row_data(0)
+            .is_some_and(|row| row.token.as_str() == reference)
+        {
+            return Ok(());
+        }
+        if Instant::now() >= deadline {
+            return Err("The Welcome resume check did not reach the current file".into());
+        }
+        slint::invoke_from_event_loop(|| {
+            let _ = slint::quit_event_loop();
+        })?;
+        slint::run_event_loop_until_quit()?;
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 fn exercise_startup(profile: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {

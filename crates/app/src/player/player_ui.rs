@@ -608,45 +608,7 @@ impl ApplicationServices {
 
 #[cfg(test)]
 mod welcome_tests {
-    use super::{
-        media_actions::recent::{resumable, visible_documents},
-        startup::resume_engine_options,
-    };
-    use riina_core::RecentMedia;
-
-    #[test]
-    fn resume_item_is_not_repeated_in_recent_documents() {
-        let directory = riina_test_support::TempDir::new("resume-selection").unwrap();
-        let file = directory.path().join("resume.mkv");
-        std::fs::write(&file, b"fixture").unwrap();
-        let history = [RecentMedia {
-            path: file.to_string_lossy().into_owned(),
-            title: "Resume item".into(),
-            position: 12.0,
-        }];
-        let documents = [
-            RecentMedia {
-                path: "different.mkv".into(),
-                title: "Newest document".into(),
-                position: 0.0,
-            },
-            history[0].clone(),
-            RecentMedia {
-                path: url::Url::from_file_path(&file).unwrap().to_string(),
-                ..history[0].clone()
-            },
-        ];
-        let resume = resumable(&history, true);
-        assert_eq!(resume, Some(&history[0]));
-        assert_eq!(
-            visible_documents(&documents, resume).collect::<Vec<_>>(),
-            [&documents[0]]
-        );
-        assert!(resumable(&history, false).is_none());
-        std::fs::remove_file(file).unwrap();
-        assert!(resumable(&history, true).is_none());
-        assert_eq!(visible_documents(&documents, None).count(), 3);
-    }
+    use super::startup::resume_engine_options;
 
     #[test]
     fn startup_options_configure_resume_and_subtitle_autoload() {

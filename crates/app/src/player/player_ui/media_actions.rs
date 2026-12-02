@@ -66,12 +66,7 @@ pub(super) fn install(app: &PlayerWindow, context: Context<'_>) {
     if let Some(welcome) = context.welcome {
         riina_ui::bind_caption_text(welcome);
     }
-    install_resume_preference(
-        app,
-        context.commands,
-        context.welcome,
-        &context.recent.activity,
-    );
+    install_resume_preference(app, context.commands, &context.recent.activity);
     install_pause_on_open(app, context.commands);
     let welcome_window = context.welcome.map(ComponentHandle::as_weak);
     let pending_welcome_open = WelcomeRequests::default();
@@ -94,7 +89,6 @@ pub(super) fn install(app: &PlayerWindow, context: Context<'_>) {
 fn install_resume_preference(
     app: &PlayerWindow,
     commands: &CommandSender,
-    welcome: Option<&WelcomeWindow>,
     recent: &Rc<RecentActivity>,
 ) {
     let resume_player = commands.clone();
@@ -107,8 +101,6 @@ fn install_resume_preference(
             app.invoke_recent_files_visibility_changed();
         }
     });
-    let welcome = welcome.map(WelcomeWindow::as_weak);
-    let weak = app.as_weak();
     #[cfg(target_os = "macos")]
     {
         let native_recents = recent.clone();
@@ -120,12 +112,7 @@ fn install_resume_preference(
     }
     let recent = recent.clone();
     app.on_recent_files_visibility_changed(move || {
-        if let (Some(app), Some(welcome)) = (
-            weak.upgrade(),
-            welcome.as_ref().and_then(slint::Weak::upgrade),
-        ) {
-            recent.refresh_welcome(&app, &welcome);
-        }
+        recent.refresh_welcome_windows();
     });
 }
 
@@ -418,22 +405,19 @@ fn install_welcome_recent(
         let Some(app) = weak.upgrade() else {
             return;
         };
-        if let Some(media) = recent_media_for_open.welcome_selection(&app, token.as_str(), resume) {
+        if let Some(welcome) = recent_welcome.as_ref().and_then(slint::Weak::upgrade)
+            && let Some(media) =
+                recent_media_for_open.welcome_selection(&app, &welcome, token.as_str(), resume)
+        {
             recent_media_for_open.remember_document(&app, media.path.clone(), media.title.clone());
-            let from_welcome = recent_welcome
-                .as_ref()
-                .and_then(slint::Weak::upgrade)
-                .is_some_and(|welcome| welcome.window().is_visible());
-            if from_welcome {
+            if welcome.window().is_visible() {
                 media_open::invalidate(&app);
                 if let Err(error) = show_initial_playback(&app, recent_host.as_ref()) {
                     app.set_status(error.to_string().into());
                     return;
                 }
-                if let Some(welcome) = recent_welcome.as_ref().and_then(slint::Weak::upgrade) {
-                    // Continue releasing session resources if the window is closing.
-                    let _ = welcome.hide();
-                }
+                // Continue releasing session resources if the window is closing.
+                let _ = welcome.hide();
                 let request = PendingWelcomeOpen::Recent(media, resume);
                 submit_welcome_open(&app, &recent_player, &recent_pending, request);
             } else {

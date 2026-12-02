@@ -3,7 +3,7 @@ use crate::player_ui::recent_activity::same_document;
 use crate::{MenuCatalogRow, RecentMediaRow, WelcomeWindow, file_actions::local_media_path};
 use riina_core::{RecentMedia, osc_preferences::ControllerOptions};
 use slint::Model;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 fn welcome_row(item: &RecentMedia, resume: bool) -> RecentMediaRow {
     let path = local_media_path(&item.path);
@@ -46,47 +46,21 @@ fn recent_title(item: &RecentMedia) -> String {
     }
 }
 
-pub(crate) fn resumable(media: &[RecentMedia], enabled: bool) -> Option<&RecentMedia> {
-    let last = enabled.then(|| media.first()).flatten()?;
-    local_media_path(&last.path)
-        .filter(|path| path.is_file())
-        .map(|_| last)
-}
-
-pub(crate) fn visible_documents<'a>(
-    documents: &'a [RecentMedia],
-    resume: Option<&RecentMedia>,
-) -> impl Iterator<Item = &'a RecentMedia> {
-    let canonical_resume = resume.and_then(|entry| canonical_path(&entry.path));
-    documents.iter().filter(move |item| {
-        resume.is_none_or(|entry| !same_document(&entry.path, &item.path))
-            && canonical_resume
-                .as_ref()
-                .is_none_or(|path| canonical_path(&item.path).as_ref() != Some(path))
-    })
-}
-
-fn canonical_path(reference: &str) -> Option<PathBuf> {
-    local_media_path(reference)?.canonicalize().ok()
-}
-
-pub(crate) fn refresh_welcome_history(
+pub(crate) fn present_welcome_history(
     welcome: &WelcomeWindow,
-    media: &[RecentMedia],
+    resume: Option<&RecentMedia>,
     documents: &[RecentMedia],
-    record_recent_files: bool,
-    resume_last_position: bool,
+    pending_resume: bool,
 ) {
-    let resume = resumable(media, record_recent_files && resume_last_position);
-    let documents = if record_recent_files { documents } else { &[] };
     let current = welcome.get_recent_documents();
     let selected = usize::try_from(welcome.get_selection_index())
         .ok()
         .and_then(|index| current.row_data(index));
-    let document_rows = visible_documents(documents, resume)
+    let document_rows = documents
+        .iter()
         .map(|entry| welcome_row(entry, false))
         .collect::<Vec<_>>();
-    let fallback = if resume.is_some() || document_rows.is_empty() {
+    let fallback = if resume.is_some() || pending_resume || document_rows.is_empty() {
         -1
     } else {
         0

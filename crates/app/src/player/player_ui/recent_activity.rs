@@ -1,5 +1,7 @@
 //! Keep Open Recent and the Welcome window in sync across independent players.
-use super::media_actions::recent::{recent_open_menu_rows, refresh_welcome_history};
+mod welcome;
+
+use super::media_actions::recent::recent_open_menu_rows;
 use crate::{
     PlayerWindow, WelcomeWindow, platform, playback_history::PlaybackHistoryState,
     playback_history_window::ApplicationHistory,
@@ -8,7 +10,7 @@ use riina_core::{
     Preferences, RecentMedia, media_reference::absolute_playback_reference, sync::lock,
 };
 use riina_ui::{PlayerCatalogState, PlayerMenuActions, PlayerPreferences};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use std::{
     cell::{Cell, OnceCell, RefCell},
     collections::{HashMap, HashSet},
@@ -49,7 +51,15 @@ pub(super) struct RecentActivity {
 
 struct RecentWindow {
     player: slint::Weak<PlayerWindow>,
-    welcome: Option<slint::Weak<WelcomeWindow>>,
+    welcome: Option<welcome::Welcome>,
+}
+
+impl Drop for RecentWindow {
+    fn drop(&mut self) {
+        if let Some(welcome) = &self.welcome {
+            welcome.cancel();
+        }
+    }
 }
 
 struct RecentHistory {
@@ -88,26 +98,37 @@ impl RecentActivity {
     pub(super) fn attach(&self, app: &PlayerWindow, welcome: Option<&WelcomeWindow>) {
         self.windows.borrow_mut().push(RecentWindow {
             player: app.as_weak(),
-            welcome: welcome.map(ComponentHandle::as_weak),
+            welcome: welcome.map(welcome::Welcome::new),
         });
         self.refresh();
     }
 
-    pub(super) fn refresh_welcome(&self, app: &PlayerWindow, welcome: &WelcomeWindow) {
+    fn refresh_welcome(&self, app: &PlayerWindow, welcome: &welcome::Welcome) {
         let settings = app.global::<PlayerPreferences>();
-        let documents = lock(&self.documents).clone();
-        refresh_welcome_history(
-            welcome,
-            &self.resume.borrow(),
-            &documents,
-            settings.get_record_recent_files(),
-            settings.get_resume_last_position(),
-        );
+        if settings.get_record_recent_files() {
+            let resume = settings
+                .get_resume_last_position()
+                .then(|| self.resume.borrow().first().cloned())
+                .flatten();
+            let documents = lock(&self.documents).clone();
+            welcome.refresh(resume, &documents);
+        } else {
+            welcome.refresh(None, &[]);
+        }
+    }
+
+    pub(super) fn refresh_welcome_windows(&self) {
+        for (app, welcome) in self.live_windows() {
+            if let Some(welcome) = welcome {
+                self.refresh_welcome(&app, &welcome);
+            }
+        }
     }
 
     pub(super) fn welcome_selection(
         &self,
         app: &PlayerWindow,
+        welcome: &WelcomeWindow,
         token: &str,
         resume_selected: bool,
     ) -> Option<RecentMedia> {
@@ -115,15 +136,24 @@ impl RecentActivity {
         if !prefs.get_record_recent_files() {
             return None;
         }
-        let resume = self.resume.borrow();
-        let last =
-            super::media_actions::recent::resumable(&resume, prefs.get_resume_last_position());
         if resume_selected {
-            return last.filter(|entry| entry.path == token).cloned();
+            let choice = welcome.get_recent_media().row_data(0)?;
+            return (prefs.get_resume_last_position() && choice.token.as_str() == token)
+                .then(|| {
+                    self.resume
+                        .borrow()
+                        .first()
+                        .filter(|entry| entry.path == token)
+                        .cloned()
+                })
+                .flatten();
         }
-        super::media_actions::recent::visible_documents(&lock(&self.documents), last)
-            .find(|entry| same_document(&entry.path, token))
-            .cloned()
+        welcome
+            .get_recent_documents()
+            .iter()
+            .any(|row| same_document(row.token.as_str(), token))
+            .then(|| self.document(token))
+            .flatten()
     }
 
     pub(super) fn document(&self, path: &str) -> Option<RecentMedia> {
@@ -345,21 +375,22 @@ impl RecentActivity {
         Ok(())
     }
 
+    fn live_windows(&self) -> Vec<(PlayerWindow, Option<welcome::Welcome>)> {
+        let mut registered = self.windows.borrow_mut();
+        let mut windows = Vec::new();
+        registered.retain(|window| {
+            let Some(app) = window.player.upgrade() else {
+                return false;
+            };
+            windows.push((app, window.welcome.clone()));
+            true
+        });
+        windows
+    }
+
     fn refresh(&self) {
-        let windows = {
-            let mut registered = self.windows.borrow_mut();
-            let mut windows = Vec::new();
-            registered.retain(|window| {
-                let Some(app) = window.player.upgrade() else {
-                    return false;
-                };
-                windows.push((app, window.welcome.as_ref().and_then(slint::Weak::upgrade)));
-                true
-            });
-            windows
-        };
         let rows = recent_open_menu_rows(&lock(&self.documents));
-        for (app, welcome) in windows {
+        for (app, welcome) in self.live_windows() {
             app.global::<PlayerCatalogState>()
                 .set_recent_open_menu_rows(slint::ModelRc::new(slint::VecModel::from(
                     rows.clone(),
