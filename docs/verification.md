@@ -12485,7 +12485,7 @@ The focused Windows source gate for `3277c060` passed strict Clippy and 973
 tests, with 13 ignored. The widget checks cover a compact timeline with both
 the chapter and time visible above the seek control and a scaled thumbnail
 inside the client. The software-rendered light and dark volume states matched
-their 300 × 72 baselines. IINA's pinned minimum content height is 72 points.
+their 300 × 72 baselines. IINA's pinned minimum window height is 72 points.
 The supplied artwork-visible capture has separate geometry and materials
 that still need a matched native comparison.
 
@@ -12497,5 +12497,21 @@ and responded to the wheel. The original fixture stayed paused across those
 transitions. After playback started, toggling artwork preserved the clip and
 play state. The exact test process exited normally.
 
+The locked Linux build repeated the 300 × 72, 372, 559, 259 and 72-point
+states on an isolated X11 desktop. Keyboard and pointer input drove the
+transitions. The original clip stayed paused and the exact process exited
+normally. The artwork-visible window grew downward on this build, which
+provided a baseline for the subsequent window placement change.
+
+The same Linux binary passed the compact size sequence on native Wayland.
+AT-SPI confirmed that the expanded volume slider stayed above the timeline,
+and the wheel changed volume from 53 to 59. Playlist and artwork changes kept
+the original clip paused. After playback started, artwork changes preserved
+the clip and play state. The exact process closed normally. An initial run
+lost player focus before entering Music Mode. The passing run explicitly
+focused the player before sending the shortcut and reused the same binary.
+
 - Windows application SHA-256 `915c6e6927a85f2b251936276180f3bab72fcaddae04e67856351faa06c9c396`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `41c621c58f49a9f3ea1708c379af4e30626dd0a7c303729f0bce38a5c3e887d7`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

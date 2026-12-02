@@ -243,6 +243,10 @@ playlist/artwork toggles and return-to-player action. The supplied REF-22 frame
 measures 600 x 518 pixels. At the inferred 2x scale this suggests 300 x 259 points,
 with about 169 points for artwork and 90 below; scale confirmation remains open.
 Artwork height also depends on media dimensions and the artwork-visibility setting.
+The pinned XIB sets the initial content and minimum window height to 72 points.
+The window controller uses that height when artwork and the catalog are hidden.
+Capture the idle and expanded-volume artwork-hidden states at a recorded scale
+to compare their controls and materials independently of REF-22.
 
 The resting strip shows the title and timeline. REF-22 places the timeline
 center about 73 points below the artwork at the inferred scale. Hovering over
