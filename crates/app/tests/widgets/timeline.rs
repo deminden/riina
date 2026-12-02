@@ -77,6 +77,66 @@ fn floating_controller_follows_the_pointer_and_saves_only_a_completed_drag() {
 }
 
 #[test]
+fn floating_controller_saves_right_to_left_placement_from_the_right_edge() {
+    let app = player(0);
+    let layout = app.global::<PlayerLayoutState>();
+    layout.set_right_to_left(true);
+    layout.set_control_bar_position_horizontal(0.65);
+    flush();
+    let controller = ElementHandle::find_by_element_id(&app, "PlayerController::root")
+        .next()
+        .unwrap();
+    let origin = controller.absolute_position();
+    let center = origin.x + controller.size().width / 2.0;
+    assert!((center - 350.0).abs() < 0.1);
+
+    let start = LogicalPosition::new(origin.x + 32.0, origin.y + 7.0);
+    let end = LogicalPosition::new(start.x + 80.0, start.y);
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: start,
+        button: PointerEventButton::Left,
+    });
+    app.window()
+        .dispatch_event(WindowEvent::PointerMoved { position: end });
+    flush();
+    assert!((controller.absolute_position().x - origin.x - 80.0).abs() < 0.1);
+    assert!((layout.get_control_bar_position_horizontal() - 0.65).abs() < 0.001);
+    app.window().dispatch_event(WindowEvent::PointerReleased {
+        position: end,
+        button: PointerEventButton::Left,
+    });
+    flush();
+    assert!((layout.get_control_bar_position_horizontal() - 0.57).abs() < 0.001);
+    assert!((controller.absolute_position().x - origin.x - 80.0).abs() < 0.1);
+}
+
+#[test]
+fn floating_controller_keeps_its_drag_margin_when_center_snapping_is_enabled() {
+    let app = player(0);
+    app.window().set_size(LogicalSize::new(476.0, 900.0));
+    flush();
+    let controller = ElementHandle::find_by_element_id(&app, "PlayerController::root")
+        .next()
+        .unwrap();
+    let origin = controller.absolute_position();
+    assert!((origin.x - 8.0).abs() < 0.1);
+
+    let start = LogicalPosition::new(origin.x + 32.0, origin.y + 7.0);
+    app.window().dispatch_event(WindowEvent::PointerPressed {
+        position: start,
+        button: PointerEventButton::Left,
+    });
+    app.window().dispatch_event(WindowEvent::PointerMoved {
+        position: LogicalPosition::new(start.x - 8.0, start.y),
+    });
+    flush();
+    assert!((controller.absolute_position().x - 10.0).abs() < 0.1);
+    app.window().dispatch_event(WindowEvent::PointerExited);
+    flush();
+    assert!((controller.absolute_position().x - origin.x).abs() < 0.1);
+}
+
+#[test]
 fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_active() {
     let app = player(0);
     app.global::<PlayerControlsState>()

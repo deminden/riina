@@ -844,6 +844,13 @@ pub(crate) fn configure_player_appearance(app: &PlayerWindow) {
     appearance.set_system_reduce_motion(system_reduce_motion_enabled());
     appearance.set_platform_macos(cfg!(target_os = "macos"));
     appearance.set_platform_windows(cfg!(target_os = "windows"));
+    #[cfg(target_os = "macos")]
+    if let Some(main) = objc2::MainThreadMarker::new() {
+        use objc2_app_kit::{NSApplication, NSUserInterfaceLayoutDirection};
+        let direction = NSApplication::sharedApplication(main).userInterfaceLayoutDirection();
+        app.global::<riina_ui::PlayerLayoutState>()
+            .set_right_to_left(direction == NSUserInterfaceLayoutDirection::RightToLeft);
+    }
     #[cfg(target_os = "linux")]
     refresh_desktop_materials(app);
     #[cfg(target_os = "windows")]
