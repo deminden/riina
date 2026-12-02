@@ -294,6 +294,10 @@ Implementation does not imply every state or platform is verified.
   windowless launch stays open until its alert is dismissed.
   Welcome owns its file picker and stays visible on cancellation or an
   unplayable selection. A playable selection can reuse the initial player.
+  Folder discovery and playlist opens requested by a player belong to that
+  player. In a native Wayland check, closing it during discovery
+  left its peer open and stopped the worker before a new player opened.
+  [Player ownership verification](verification.md#media-preparation-and-player-ownership-2026-12-02)
   Stop closes the playback frame after mpv becomes idle. On Windows, a subsequent open
   reused the exact stopped frame while another player stayed open.
   Stop sent directly to mpv also closes the playback frame after idle.
@@ -716,6 +720,7 @@ Implementation does not imply every state or platform is verified.
   and some runtime messages still need translations.
 - **Linux menus** scroll in short players with either the regular bar or the
   compact Menu button. Menu titles switch on hover while a menu is open.
+  F10 opens the compact menu from a narrow window, fullscreen, or Music Mode.
   Keyboard navigation and a Back control keep overlapping submenus reachable.
   The wide bar pairs its captions with the active palette's background.
   [Wayland menu and History checks](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)

@@ -115,7 +115,7 @@ accepts both in one selection.
 
 | Feature | Current boundary and open evidence |
 |---|---|
-| File dialogs | Owned Windows picker has modality/cancellation evidence; acceptance, owner-close stress and each port still need coverage |
+| File dialogs | Windows and Wayland have owned file and folder picker evidence. Wayland also exercised closing the player during folder discovery. | Native macOS picker acceptance, broader modal interactions and Windows owner-close stress |
 | File associations | Windows uses its Default Apps surface; macOS has bundle/UTI and Launch Services adapters; Linux uses user-scoped desktop/MIME registration. Platform consent and launch behavior require native checks |
 | Recent documents | Shared Open Recent list with native Windows and Linux registration. AppKit registers files and folders and offers opt-in bookmark recovery for an empty native list. Native macOS recovery and document-menu interaction need runtime tests |
 | Float on top | Windows applies the level to the native playback frame. X11 requests above-window stacking from the window manager. Wayland leaves desktop stacking to the compositor. Native macOS runtime remains open |
