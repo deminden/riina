@@ -21,7 +21,9 @@ background-window input, dialog ownership, and normal shutdown. The
 Playlist rows start an in-player reorder. Pinned IINA also copies selected rows
 to another player's playlist through native drag and drop. Windows now hands
 off the ordered references through OLE and reuses the destination's native drop
-validation and insertion. Verify the live two-player gesture, including source
+validation and insertion. IINA writes the rows in source queue order. Its
+destination classifies the references and sorts and deduplicates local files
+before inserting them. Verify the live two-player gesture, including source
 selection and playback, insertion position, cancellation and return to origin.
 The macOS and Linux adapters still need their own outbound drag verification.
 
