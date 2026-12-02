@@ -14278,19 +14278,25 @@ Left Arrow moved it back. Both captures show the placement control visible
 with its focus border. Playback stayed paused at the same position, and the
 exact test app exited normally.
 
-The fullscreen replay on the same binary also moved Layout to the trailing
-side. Returning to the 720 × 320 window put the placement control below the
-visible area. The replay confirmed restored window bounds and normal shutdown.
-The viewport reflow change passed strict Windows Clippy, 135 widget tests
-and six rendered comparisons at `3664c27a`. The Layout regression shrinks
+The viewport reflow change at `3664c27a` passed strict Windows Clippy,
+135 widget tests and six rendered comparisons. The Layout regression shrinks
 the viewport after fullscreen on both sides and checks that the same control
-stays visible and still handles the arrow keys. The native Wayland replay
-remains open.
+stays visible and responds to the arrow keys.
+
+The isolated Sway replay of the locked Linux x64 build at `3664c27a` repeated
+the short-window sequence. It entered fullscreen with the focused placement
+control visible on the leading side and used Right Arrow to move it to the
+trailing side. Escape restored the 720 × 320 client, and both arrow keys
+continued to move the visible control between sides. The same video stayed
+paused at its original position, and the exact process exited normally.
 
 - Linux application SHA-256 `07330db2e40fbc9da9dc41b196f79383ba48f407d08730a30ec7fdfde8f9b5a5`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland leading capture SHA-256 `1b9bb12e0983e5e43966d5569c1496e66653cda4ac2d9c105ba3e86c338aed02`
 - Wayland trailing capture SHA-256 `cb8c949dd09bb605954020197ac63c91a1745ad923aa9e5e1dedfd36c023fbad`
+- Linux fullscreen reflow application SHA-256 `af06d1782c801dd196850349a6abff71d91aef4d84a1c5ccd957ff1506351587`
+- Wayland fullscreen trailing capture SHA-256 `11cf7b7284776ea073d2815f1bdfb3b93d6372ffac03db6c1b87a75bb0f390e3`
+- Wayland windowed restoration capture SHA-256 `6e66f66c47b3bb7e363e6374d9ebbe0d2428535aacb99199db47096f96f72f29`
 
 ### Desktop Open Recent registration (2026-12-02)
 

@@ -8,7 +8,7 @@ application ports are in development.
 | I want to... | Read |
 |---|---|
 | Build or run Riina | [Development](development.md) |
-| See what works and what remains | [Current status](status.md) |
+| Find the current release, verified platforms and open work | [Current status](status.md) |
 | Choose the next implementation task | [Implementation plan](implementation-plan.md) |
 | Understand the acceptance requirements | [Product contract](product-spec.md) |
 | Run checks or review current evidence | [Verification](verification.md) |

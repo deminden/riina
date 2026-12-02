@@ -61,12 +61,13 @@ Full IINA feature, behavior and visual parity remain active goals.
 |---|---|
 | **Windows 11 x64** | Supported installer and portable ZIP. Native D3D11 video by default |
 | macOS | Apple Silicon app and launcher cross-link with a macOS 13 minimum. Native bundle testing remains open |
-| Linux | x64 app builds and runs in isolated X11 and Wayland desktop tests. Port in development |
+| Linux | Development x64 builds run in isolated X11 and Wayland sessions. Wayland tests cover playback, fullscreen and file selection |
 | Other Windows versions and ARM64 | Not verified |
 
-Current work includes interface consistency, missing IINA behaviors, plugin
-compatibility and application ports. HDR/color validation, broader DPI and
-multi-monitor coverage, accessibility and localization still need work.
+Current work includes matched IINA interface comparisons, remaining player
+workflows, plugin compatibility, application ports, accessibility and
+localization. HDR and audio hardware, broader DPI and display combinations
+still need verification.
 
 [Current status](docs/status.md) summarizes evidence and known gaps. The
 [implementation plan](docs/implementation-plan.md) tracks the work, and

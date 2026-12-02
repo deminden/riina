@@ -6,9 +6,12 @@ The baseline remains IINA v1.5.0.
 
 ## Next work
 
-- **Quick Settings and player input.** Verify Edit on macOS and complete focus
-  traversal, accessibility and input-method coverage in narrow clients, both
-  sidebar placements and windowed/fullscreen transitions.
+- **Quick Settings and player input.** Verify Edit on macOS. Extend focus
+  traversal, accessibility and input-method coverage in narrow clients and
+  both sidebar placements. Use the verified Layout fullscreen round trips as
+  regressions.
+  [Windows](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02) ·
+  [Wayland](verification.md#wayland-layout-relocation-2026-12-02)
 - **Files, playlists and history.** Finish drag-and-drop between two players in
   the same process on Windows and macOS. Cover insertion, cancellation and
   return to the source playlist. Keep the queue, paused playheads and owner

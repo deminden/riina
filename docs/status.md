@@ -68,9 +68,9 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Folder ownership](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
-  contextual composition in a plugin sidebar. The windowed Layout replay kept
-  keyboard focus while moving the placement control between sides. Focus
-  visibility after fullscreen restoration still needs verification.
+  contextual composition in a plugin sidebar. The Layout replay kept its
+  focused placement control visible when moving between sides, including
+  during fullscreen and after restoring the short window.
   [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
