@@ -71,6 +71,14 @@ Quick Settings numeric fields give text input priority over profile shortcuts
 without an app-command modifier. Modified commands remain available from the
 focused field.
 
+Each player defers video single-click actions using the same desktop interval
+as Slint's double-click recognizer. The portable click queue keeps each
+deadline separate. A double-click cancels its pending single, and leaving
+and re-entering the player cancels a pending controller hide. The application
+owns the timers and applies the remaining action to that player.
+Run `cargo test -p riina-core --locked control_preferences::clicks` to check
+the queue without compiling the interface.
+
 Screenshot previews size their thumbnail within the player viewport. They
 measure translated file-action labels before choosing a row or stack. The
 active capture owns the file path and exposes the actions when a file exists.

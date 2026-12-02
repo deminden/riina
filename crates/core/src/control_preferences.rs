@@ -1,4 +1,7 @@
 //! Portable input choices mirror IINA's Control page; host adapters own gestures.
+mod clicks;
+pub use clicks::{ClickId, DeferredClicks};
+
 use crate::PreferenceError;
 use serde::{Deserialize, Serialize};
 
