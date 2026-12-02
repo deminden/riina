@@ -18,6 +18,8 @@ pub(crate) mod browser_activation;
 pub(crate) mod clipboard;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(crate) mod desktop_drop;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+mod desktop_recent;
 pub(crate) mod display_blackout;
 pub(crate) mod file_associations;
 pub(crate) mod file_move;
@@ -763,25 +765,17 @@ pub(crate) fn initialize_recent_documents() {
 pub(crate) fn remember_recent_documents<'a>(
     references: impl IntoIterator<Item = &'a str>,
 ) -> std::io::Result<()> {
-    #[cfg(not(target_os = "macos"))]
-    let paths = references
-        .into_iter()
-        .filter_map(crate::file_actions::local_media_path);
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
-        unix::recent_documents::remember(paths)
+        desktop_recent::remember(
+            references
+                .into_iter()
+                .filter_map(crate::file_actions::local_media_path),
+        )
     }
     #[cfg(target_os = "macos")]
     {
         macos::recent_documents::remember(references)
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let mut result = Ok(());
-        for path in paths {
-            result = result.and(windows::recent_documents::remember(&path));
-        }
-        result
     }
 }
 
@@ -795,17 +789,13 @@ pub(crate) fn native_recent_documents() -> std::io::Result<Vec<riina_core::Recen
 
 /// Clear this application's native recent-document list where the OS supports it.
 pub(crate) fn clear_recent_documents() -> std::io::Result<()> {
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
-        windows::recent_documents::clear()
+        desktop_recent::clear()
     }
     #[cfg(target_os = "macos")]
     {
         macos::recent_documents::clear()
-    }
-    #[cfg(target_os = "linux")]
-    {
-        unix::recent_documents::clear()
     }
 }
 

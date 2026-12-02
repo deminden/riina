@@ -16,17 +16,7 @@ use std::{
 const APPLICATION: &std::ffi::CStr = c"Riina";
 const BOOKMARKS_FILE: &str = "recently-used.xbel";
 
-pub(in crate::platform) fn remember(paths: impl Iterator<Item = PathBuf>) -> io::Result<()> {
-    if !recording_enabled() {
-        return Ok(());
-    }
-    let files = paths
-        .filter_map(|path| path.canonicalize().ok())
-        .filter(|path| path.is_file())
-        .collect::<Vec<_>>();
-    if files.is_empty() {
-        return Ok(());
-    }
+pub(in crate::platform) fn register(files: &[PathBuf]) -> io::Result<()> {
     let executable = std::env::current_exe()?;
     let argument = glib::shell_quote(&executable)
         .to_string_lossy()
@@ -37,7 +27,7 @@ pub(in crate::platform) fn remember(paths: impl Iterator<Item = PathBuf>) -> io:
         std::fs::create_dir_all(parent)?;
     }
     update(&path, |bookmarks| {
-        for path in &files {
+        for path in files {
             let uri = gio::File::for_path(path).uri();
             let (content, _) = gio::content_type_guess(Some(path), None);
             let mime = gio::content_type_get_mime_type(&content);
@@ -55,7 +45,7 @@ pub(in crate::platform) fn remember(paths: impl Iterator<Item = PathBuf>) -> io:
     })
 }
 
-fn recording_enabled() -> bool {
+pub(in crate::platform) fn recording_enabled() -> bool {
     if gtk::is_initialized_main_thread()
         && let Some(settings) = gtk::Settings::default()
         && !settings.is_gtk_recent_files_enabled()

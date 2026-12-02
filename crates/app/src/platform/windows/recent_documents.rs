@@ -1,8 +1,4 @@
-use std::{
-    io,
-    os::windows::ffi::OsStrExt,
-    path::{Path, PathBuf},
-};
+use std::{io, os::windows::ffi::OsStrExt, path::PathBuf};
 use windows::{
     Win32::{
         System::Com::{
@@ -26,26 +22,18 @@ pub fn initialize() -> io::Result<()> {
         .map_err(io::Error::other)
 }
 
-pub fn remember(path: &Path) -> io::Result<()> {
-    let Some(path) = recent_media_file_path(path) else {
-        return Ok(());
-    };
-    let path = path
-        .as_os_str()
-        .encode_wide()
-        .chain(Some(0))
-        .collect::<Vec<_>>();
-    // SAFETY: SHARD_PATHW receives a live, NUL-terminated UTF-16 filesystem path.
-    unsafe { SHAddToRecentDocs(SHARD_PATHW.0 as u32, Some(path.as_ptr().cast())) };
-    Ok(())
-}
-
-fn recent_media_file_path(path: &Path) -> Option<PathBuf> {
-    if path.is_file() {
-        path.canonicalize().ok()
-    } else {
-        None
+pub fn register(files: &[PathBuf]) -> io::Result<()> {
+    let _apartment = ShellApartment::new()?;
+    for path in files {
+        let path = path
+            .as_os_str()
+            .encode_wide()
+            .chain(Some(0))
+            .collect::<Vec<_>>();
+        // SAFETY: SHARD_PATHW receives a live, NUL-terminated UTF-16 filesystem path.
+        unsafe { SHAddToRecentDocs(SHARD_PATHW.0 as u32, Some(path.as_ptr().cast())) };
     }
+    Ok(())
 }
 
 fn wide(value: &str) -> Vec<u16> {
@@ -59,20 +47,7 @@ pub fn clear() -> io::Result<()> {
 }
 
 fn clear_on_shell_apartment() -> io::Result<()> {
-    // Jump List interfaces require COM. Use a dedicated STA so the caller's UI
-    // apartment and its event loop are unaffected by Shell initialization.
-    // SAFETY: the reserved argument is null and the guard balances success on this thread.
-    unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
-        .ok()
-        .map_err(io::Error::other)?;
-    struct Apartment;
-    impl Drop for Apartment {
-        fn drop(&mut self) {
-            // SAFETY: the guard is created only after successful initialization on this thread.
-            unsafe { CoUninitialize() };
-        }
-    }
-    let _apartment = Apartment;
+    let _apartment = ShellApartment::new()?;
     // SAFETY: COM is initialized on this thread and the Shell class supports this interface.
     let destinations: IApplicationDestinations =
         unsafe { CoCreateInstance(&ApplicationDestinations, None, CLSCTX_INPROC_SERVER) }
@@ -91,21 +66,21 @@ fn clear_on_shell_apartment() -> io::Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use riina_test_support::TempDir;
-    use std::fs;
+struct ShellApartment;
 
-    #[test]
-    fn recent_document_tracking_ignores_urls_and_missing_paths() {
-        let directory = TempDir::new("recent-document").unwrap();
-        let temp = directory.path().join("recent.mkv");
-        assert!(super::recent_media_file_path(&temp).is_none());
+impl ShellApartment {
+    fn new() -> io::Result<Self> {
+        // SAFETY: the reserved argument is null. The guard stays on the worker thread.
+        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
+            .ok()
+            .map_err(io::Error::other)?;
+        Ok(Self)
+    }
+}
 
-        fs::write(&temp, b"fixture").unwrap();
-        assert_eq!(
-            super::recent_media_file_path(&temp),
-            Some(temp.canonicalize().unwrap())
-        );
+impl Drop for ShellApartment {
+    fn drop(&mut self) {
+        // SAFETY: COM is initialized on this thread and the guard balances it.
+        unsafe { CoUninitialize() };
     }
 }
