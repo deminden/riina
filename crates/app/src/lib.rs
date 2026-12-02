@@ -79,6 +79,7 @@ pub unsafe fn run_from_command_line() -> std::process::ExitCode {
     });
     // SAFETY: the caller establishes single-threaded process startup.
     let result = unsafe { run() };
+    platform::finish_recent_document_clears();
     background::report_running();
     match result {
         Ok(()) => std::process::ExitCode::SUCCESS,

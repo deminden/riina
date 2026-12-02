@@ -41,12 +41,6 @@ fn wide(value: &str) -> Vec<u16> {
 }
 
 pub fn clear() -> io::Result<()> {
-    crate::background::spawn_named("clear-recent-destinations", clear_on_shell_apartment)?
-        .join()
-        .map_err(|_| io::Error::other("Windows Shell recent-document worker panicked"))?
-}
-
-fn clear_on_shell_apartment() -> io::Result<()> {
     let _apartment = ShellApartment::new()?;
     // SAFETY: COM is initialized on this thread and the Shell class supports this interface.
     let destinations: IApplicationDestinations =

@@ -1,4 +1,4 @@
-//! Resolve desktop recent-file entries away from the player event loop.
+//! Resolve paths and serialize desktop recent-file edits off the player event loop.
 #[cfg(target_os = "linux")]
 use super::unix::recent_documents as native;
 #[cfg(target_os = "windows")]
@@ -8,29 +8,35 @@ use std::{
     collections::VecDeque,
     io,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Condvar, Mutex},
+    time::Duration,
 };
 
-static RECENTS: Registrations = Registrations {
-    pending: Mutex::new(Pending {
-        batches: VecDeque::new(),
-        revision: 0,
-        running: false,
-    }),
-    native_write: Mutex::new(()),
-};
+static PENDING: Mutex<Pending> = Mutex::new(Pending {
+    batches: VecDeque::new(),
+    resolved: VecDeque::new(),
+    revision: 0,
+    resolving: false,
+    writing: false,
+    clear_requested: false,
+    clearing: false,
+});
+static CLEAR_FINISHED: Condvar = Condvar::new();
 
 #[derive(Default)]
 struct Pending {
     batches: VecDeque<Vec<PathBuf>>,
+    resolved: VecDeque<Vec<PathBuf>>,
     revision: u64,
-    running: bool,
+    resolving: bool,
+    writing: bool,
+    clear_requested: bool,
+    clearing: bool,
 }
 
-#[derive(Default)]
-struct Registrations {
-    pending: Mutex<Pending>,
-    native_write: Mutex<()>,
+enum Edit {
+    Register(Vec<PathBuf>),
+    Clear,
 }
 
 pub(super) fn remember(paths: impl Iterator<Item = PathBuf>) -> io::Result<()> {
@@ -44,33 +50,55 @@ pub(super) fn remember(paths: impl Iterator<Item = PathBuf>) -> io::Result<()> {
         return Ok(());
     }
 
-    let mut pending = lock(&RECENTS.pending);
+    let mut pending = lock(&PENDING);
     pending.batches.push_back(paths);
-    if !pending.running {
-        if let Err(error) = crate::background::spawn_named("desktop-recent-files", drain) {
+    if !pending.resolving {
+        if let Err(error) = crate::background::spawn_named("resolve-desktop-recents", resolve) {
             pending.batches.clear();
             return Err(error);
         }
-        pending.running = true;
+        pending.resolving = true;
     }
     Ok(())
 }
 
 pub(super) fn clear() -> io::Result<()> {
-    RECENTS.clear(native::clear)
+    let mut pending = lock(&PENDING);
+    pending.request_clear();
+    start_writer(&mut pending)
 }
 
-fn drain() {
-    while let Some((revision, paths)) = RECENTS.next() {
+pub(super) fn finish_clears() {
+    let pending = lock(&PENDING);
+    let (pending, expired) = CLEAR_FINISHED
+        .wait_timeout_while(pending, Duration::from_secs(2), |pending| {
+            pending.writing && (pending.clear_requested || pending.clearing)
+        })
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    drop(pending);
+    if expired.timed_out() {
+        crate::diagnostics::warn!(
+            "The system recent-file list is still clearing at application exit"
+        );
+    }
+}
+
+fn resolve() {
+    loop {
+        let batch = lock(&PENDING).next_batch();
+        let Some((revision, paths)) = batch else {
+            break;
+        };
         let files = paths
             .iter()
-            .take_while(|_| RECENTS.is_current(revision))
+            .take_while(|_| lock(&PENDING).revision == revision)
             .filter_map(|path| resolved_file(path))
             .collect::<Vec<_>>();
-        if !files.is_empty()
-            && let Err(error) = RECENTS.publish(revision, || native::register(&files))
+        let mut pending = lock(&PENDING);
+        if pending.accept_resolved(revision, files)
+            && let Err(error) = start_writer(&mut pending)
         {
-            crate::diagnostics::warn!("Could not update system recent documents: {error}");
+            crate::diagnostics::warn!("Could not queue system recent documents: {error}");
         }
     }
 }
@@ -79,38 +107,70 @@ fn resolved_file(path: &Path) -> Option<PathBuf> {
     path.canonicalize().ok().filter(|path| path.is_file())
 }
 
-impl Registrations {
-    fn next(&self) -> Option<(u64, Vec<PathBuf>)> {
-        let mut pending = lock(&self.pending);
-        if let Some(paths) = pending.batches.pop_front() {
-            return Some((pending.revision, paths));
+fn start_writer(pending: &mut Pending) -> io::Result<()> {
+    if !pending.writing {
+        crate::background::spawn_named("write-desktop-recents", write_edits)?;
+        pending.writing = true;
+    }
+    Ok(())
+}
+
+fn write_edits() {
+    loop {
+        let edit = lock(&PENDING).next_edit();
+        match edit {
+            Some(Edit::Register(files)) => {
+                if let Err(error) = native::register(&files) {
+                    crate::diagnostics::warn!("Could not update system recent documents: {error}");
+                }
+            }
+            Some(Edit::Clear) => {
+                if let Err(error) = native::clear() {
+                    crate::diagnostics::warn!("Could not clear system recent documents: {error}");
+                }
+                lock(&PENDING).clearing = false;
+                CLEAR_FINISHED.notify_all();
+            }
+            None => break,
         }
-        pending.running = false;
+    }
+}
+
+impl Pending {
+    fn next_batch(&mut self) -> Option<(u64, Vec<PathBuf>)> {
+        if let Some(paths) = self.batches.pop_front() {
+            return Some((self.revision, paths));
+        }
+        self.resolving = false;
         None
     }
 
-    fn is_current(&self, revision: u64) -> bool {
-        lock(&self.pending).revision == revision
+    fn request_clear(&mut self) {
+        // A slow lookup cannot hold up the desktop clear or repopulate the list.
+        self.revision = self.revision.wrapping_add(1);
+        self.batches.clear();
+        self.resolved.clear();
+        self.clear_requested = true;
     }
 
-    fn publish(&self, revision: u64, register: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
-        let _write = lock(&self.native_write);
-        if self.is_current(revision) {
-            register()?;
+    fn accept_resolved(&mut self, revision: u64, files: Vec<PathBuf>) -> bool {
+        if self.revision != revision || files.is_empty() {
+            return false;
         }
-        Ok(())
+        self.resolved.push_back(files);
+        true
     }
 
-    fn clear(&self, clear_native: impl FnOnce() -> io::Result<()>) -> io::Result<()> {
-        // Retire requests before the desktop clear. A network lookup in progress
-        // does not hold this write lock and its result cannot repopulate the list.
-        let _write = lock(&self.native_write);
-        {
-            let mut pending = lock(&self.pending);
-            pending.revision = pending.revision.wrapping_add(1);
-            pending.batches.clear();
+    fn next_edit(&mut self) -> Option<Edit> {
+        if std::mem::take(&mut self.clear_requested) {
+            self.clearing = true;
+            return Some(Edit::Clear);
         }
-        clear_native()
+        if let Some(files) = self.resolved.pop_front() {
+            return Some(Edit::Register(files));
+        }
+        self.writing = false;
+        None
     }
 }
 
@@ -131,31 +191,28 @@ mod tests {
     }
 
     #[test]
-    fn clearing_desktop_recents_retires_pending_and_in_flight_paths() {
-        let recents = Registrations::default();
-        lock(&recents.pending)
+    fn clearing_desktop_recents_retires_old_batches_and_precedes_new_registrations() {
+        let mut pending = Pending::default();
+        pending
             .batches
             .extend([vec!["resolving.mkv".into()], vec!["queued.mkv".into()]]);
-        let (retired, resolving) = recents.next().unwrap();
+        let (retired, resolving) = pending.next_batch().unwrap();
         assert_eq!(resolving, [PathBuf::from("resolving.mkv")]);
+        assert!(pending.accept_resolved(retired, vec!["ready.mkv".into()]));
 
-        recents.clear(|| Ok(())).unwrap();
-        lock(&recents.pending)
-            .batches
-            .push_back(vec!["new.mkv".into()]);
-        let (current, new) = recents.next().unwrap();
-        assert_eq!(new, [PathBuf::from("new.mkv")]);
-        assert!(recents.next().is_none());
-        recents
-            .publish(retired, || panic!("a retired lookup tried to register"))
-            .unwrap();
-        let mut published = false;
-        recents
-            .publish(current, || {
-                published = true;
-                Ok(())
-            })
-            .unwrap();
-        assert!(published);
+        pending.request_clear();
+        assert!(pending.batches.is_empty());
+        assert!(pending.resolved.is_empty());
+        assert!(!pending.accept_resolved(retired, resolving));
+
+        pending.batches.push_back(vec!["new.mkv".into()]);
+        let (current, new) = pending.next_batch().unwrap();
+        assert!(pending.accept_resolved(current, new));
+        assert!(matches!(pending.next_edit(), Some(Edit::Clear)));
+        assert!(pending.clearing);
+        pending.clearing = false;
+        assert!(matches!(pending.next_edit(), Some(Edit::Register(files))
+            if files == [PathBuf::from("new.mkv")]));
+        assert!(pending.next_edit().is_none());
     }
 }

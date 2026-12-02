@@ -799,6 +799,11 @@ pub(crate) fn clear_recent_documents() -> std::io::Result<()> {
     }
 }
 
+pub(crate) fn finish_recent_document_clears() {
+    #[cfg(any(target_os = "linux", target_os = "windows"))]
+    desktop_recent::finish_clears();
+}
+
 /// Uses each operating system's mounted-volume metadata for IINA's remote-drive policy.
 pub(crate) fn is_remote_volume(path: &std::path::Path) -> bool {
     #[cfg(target_os = "windows")]
