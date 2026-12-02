@@ -95,7 +95,7 @@ fn check_rust(root: &Path) -> Result<(), String> {
             "warnings",
         ],
     )?;
-    cargo(root, &["test", "--workspace", "--locked"])
+    cargo(root, &["test", "--workspace", "--locked", "--no-fail-fast"])
 }
 
 fn check_repository(root: &Path) -> Result<(), String> {
@@ -186,7 +186,7 @@ fn check_affected_rust(workspace: &Workspace, files: &BTreeSet<PathBuf>) -> Resu
     lint.extend(&selected);
     lint.extend(["--", "-D", "warnings"]);
     cargo(root, &lint)?;
-    let mut tests = vec!["test", "--locked"];
+    let mut tests = vec!["test", "--locked", "--no-fail-fast"];
     tests.extend(selected);
     cargo(root, &tests)
 }
@@ -249,15 +249,18 @@ fn check_ui(root: &Path) -> Result<(), String> {
 }
 
 fn test_ui(root: &Path) -> Result<(), String> {
-    let mut tests = vec!["test", "--locked"];
+    let mut tests = vec!["test", "--locked", "--no-fail-fast"];
     tests.extend_from_slice(UI_TEST_TARGETS);
     cargo(root, &tests)
 }
 
 fn include_ui_consumers(packages: &mut BTreeSet<String>, files: &BTreeSet<PathBuf>) -> bool {
-    if files
-        .iter()
-        .any(|path| path.starts_with("tests/visual/headless"))
+    // On Windows the pixel tests enable additional Slint font features. Keep
+    // app and widget checks on the same build graph so switching scopes reuses it.
+    if packages.contains("riina")
+        || files
+            .iter()
+            .any(|path| path.starts_with("tests/visual/headless"))
     {
         packages.insert("riina-ui".to_owned());
     }
@@ -593,6 +596,17 @@ mod scope_tests {
                 "riina-core".to_owned(),
                 "riina-ui".to_owned()
             ])
+        );
+    }
+
+    #[test]
+    fn app_source_edits_run_the_app_and_ui_on_the_widget_build_graph() {
+        let mut packages = BTreeSet::from(["riina".to_owned()]);
+        let files = BTreeSet::from([PathBuf::from("crates/app/src/player/player_ui.rs")]);
+        assert!(!include_ui_consumers(&mut packages, &files));
+        assert_eq!(
+            packages,
+            BTreeSet::from(["riina".to_owned(), "riina-ui".to_owned()])
         );
     }
 
