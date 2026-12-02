@@ -12705,11 +12705,19 @@ AT-SPI. Its 26-point row occupied Y 113–139 in the 120-point player because th
 scroll view's toolkit minimum extended below the sidebar. The scroll view now
 fits the space the sidebar gives it. The grouped Windows gate passed strict
 Clippy, 122 widget tests and four visual tests. Both short-sidebar widget
-cases now assert the viewport stays inside the client. The native Wayland
-retest of the viewport change is separate.
+cases now assert the viewport stays inside the client.
+
+With the viewport change, a native Wayland pointer focused the primary
+subtitle list and End selected the seventh subtitle while playback stayed
+paused. AT-SPI reported the selected, focused 26-point row at Y 89–115 in
+the 285 × 120 client. The 1280 × 800 desktop capture showed the row inside
+the sidebar and the track-change notification overlapping it. Home restored
+None, the playhead stayed in place and the Riina process exited normally.
 
 - Windows application SHA-256 `11fafdab05e79529d0ba753f23c8f2c107b3254b1ba178f650ede27bdbe9147e`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Wayland application SHA-256 `119b1105b335534023bf5e4b3a8012e76ee79d438d2c2b9e0e2f8ce03396dbc9`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Wayland playback, fullscreen and file-picker round trip (2026-12-02)
 
