@@ -2,10 +2,13 @@
 
 use block2::RcBlock;
 use objc2::{MainThreadMarker, Message, rc::Retained, runtime::ProtocolObject};
-use objc2_app_kit::{NSApplication, NSMenu, NSMenuDidAddItemNotification, NSMenuItem};
+use objc2_app_kit::{
+    NSApplication, NSEventModifierFlags, NSMenu, NSMenuDidAddItemNotification, NSMenuItem,
+};
 use objc2_foundation::{
     NSNotification, NSNotificationCenter, NSNumber, NSObjectProtocol, NSString,
 };
+use riina_ui::menu_alternate_title;
 use std::ptr::NonNull;
 
 pub(super) struct Observer {
@@ -26,7 +29,7 @@ impl Observer {
             // SAFETY: the center passes a valid notification for the callback.
             let notification = unsafe { notification.as_ref() };
             if let Some(item) = added_item(notification, &index_key) {
-                keep_shortcut(&item);
+                configure_item(&item);
             }
         });
         // SAFETY: the block checks the main thread before reading AppKit objects.
@@ -40,7 +43,7 @@ impl Observer {
         };
         if let Some(menu) = NSApplication::sharedApplication(main).mainMenu() {
             for item in menu.itemArray().iter() {
-                keep_shortcut(&item);
+                configure_item(&item);
             }
         }
         Some(Self {
@@ -71,14 +74,35 @@ fn added_item(notification: &NSNotification, key: &NSString) -> Option<Retained<
         .flatten()
 }
 
-fn keep_shortcut(item: &NSMenuItem) {
+fn configure_item(item: &NSMenuItem) {
     if !item.isSeparatorItem() && item.allowsAutomaticKeyEquivalentLocalization() {
         // An item can acquire a profile shortcut after its menu has been installed.
         item.setAllowsAutomaticKeyEquivalentLocalization(false);
     }
+    configure_alternate(item);
     if let Some(submenu) = item.submenu() {
         for child in submenu.itemArray().iter() {
-            keep_shortcut(&child);
+            configure_item(&child);
         }
     }
+}
+
+fn configure_alternate(item: &NSMenuItem) {
+    // Muda replaces changed items. Each new copy carries the marker in its title,
+    // so the active profile and AppKit's Option-key tracking stay independent.
+    let title = item.title();
+    if !title.is_empty()
+        && title.characterAtIndex(0) == 0x1e
+        && let Some(label) = menu_alternate_title(&title.to_string())
+    {
+        item.setTitle(&NSString::from_str(label));
+        set_menu_alternate(item);
+    }
+}
+
+pub(crate) fn set_menu_alternate(item: &NSMenuItem) {
+    if item.keyEquivalent().is_empty() {
+        item.setKeyEquivalentModifierMask(NSEventModifierFlags::Option);
+    }
+    item.setAlternate(true);
 }

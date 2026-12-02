@@ -233,6 +233,14 @@ menu, and returning from the idle application menu. Pinned IINA disables
 AppKit's automatic layout remapping of menu shortcuts. Riina applies the
 equivalent rule to each native menu item as AppKit installs it.
 
+While a paused video is visible, open Playback and press and release Option
+without closing the menu. Check the seek/frame and speed entries where they
+share a row. Repeat in Audio and Subtitles for volume and delay increments.
+Choose a visible alternate with the pointer and check the resulting engine
+value. Repeat with a custom key profile and a second open player to verify
+the active window and profile receive the action. AppKit pairs each alternate
+with the preceding menu item. [AppKit menu alternates](https://developer.apple.com/documentation/appkit/nsmenuitem/isalternate)
+
 Verify background-window clicks with two non-overlapping players on one test
 profile. Pause both on local video and set **Single click to** to the playback
 toggle. With **Accepts first mouse click when not focused** off, click the video

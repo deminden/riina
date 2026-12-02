@@ -8,6 +8,11 @@ use slint_runtime::{
     private_unstable_api::re_exports::{Menu, MenuEntry, MenuFromItemTree, SharedVector},
 };
 
+/// Decode the marker carried by an AppKit alternate in the generated menu tree.
+pub fn menu_alternate_title(raw: &str) -> Option<&str> {
+    raw.strip_prefix("\u{1e}riina-alternate\u{1e}")
+}
+
 const CATALOG_KEY_SEPARATOR: char = '\u{1f}';
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -53,6 +58,7 @@ pub struct PlaybackMenuOptions {
 pub struct PlaybackMenuRow {
     pub title: String,
     pub separator: bool,
+    pub alternate: bool,
     pub idle_action: Option<IdlePlaybackAction>,
     pub shortcut: Keys,
     pub children: Vec<Self>,
@@ -112,8 +118,10 @@ impl PlaybackMenuCatalog {
         } else {
             ("", entry.title.as_str())
         };
+        let alternate = menu_alternate_title(title).filter(|_| depth == 1);
         PlaybackMenuRow {
-            title: title.to_owned(),
+            title: alternate.unwrap_or(title).to_owned(),
+            alternate: alternate.is_some(),
             idle_action: IdlePlaybackAction::from_catalog_key(key),
             separator: entry.is_separator,
             shortcut: entry.shortcut.clone(),

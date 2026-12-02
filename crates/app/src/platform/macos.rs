@@ -33,6 +33,7 @@ pub(crate) use application_menu::MacApplicationMenuObserver;
 pub(crate) use color_panel::MacSubtitleColorPanel;
 pub(crate) use gesture_events::{ControlGesture, GesturePhase, control_gesture};
 pub(crate) use icc_profile::{display_identity, icc_profile_for_window};
+pub(crate) use menu_shortcuts::set_menu_alternate;
 pub(crate) use pip::MacPictureInPicture;
 pub(crate) use plugin_menu::MacPluginMenuObserver;
 pub(crate) use scroll_events::MacScrollEventMonitor;

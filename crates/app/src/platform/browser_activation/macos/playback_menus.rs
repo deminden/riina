@@ -68,6 +68,9 @@ fn append(menu: &NSMenu, target: &LaunchTarget, rows: &[PlaybackMenuRow]) {
         let action_target: Option<&AnyObject> = if action.is_some() { Some(target) } else { None };
         let item = idle_menu::item(main, &row.title, action, &key, action_target);
         item.setKeyEquivalentModifierMask(modifiers);
+        if row.alternate {
+            crate::platform::macos::set_menu_alternate(&item);
+        }
         if !row.children.is_empty() {
             let children = submenu(main, &row.title);
             append(&children, target, &row.children);

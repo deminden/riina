@@ -13094,3 +13094,17 @@ The app binary contains the AppKit dragging-session selector.
 
 - Apple Silicon app SHA-256 `d896d2abca4c76302fe36d19ead49bbf2fc0c8e9c7176e4f51c718753521690c`
 - Apple Silicon launcher SHA-256 `651ff4f5dc06e4504960d7cbd08f869375351a06605457d79757c4b28003b599`
+
+### AppKit playback menu alternates (2026-12-02)
+
+The active player and idle menus project the seek/frame, speed, volume and
+delay pairs as adjacent native items. AppKit gets the alternate flag on the
+second item. A profile-supplied key equivalent retains its modifiers. An
+alternate without a key equivalent uses Option for menu tracking.
+
+The menu catalog checks cover all ten pairs, their profile shortcuts and
+their order across English, Russian and Arabic. The Windows app and UI gate
+passed strict Clippy, 853 app library tests, 122 widget tests and four visual
+tests. Thirteen app library tests were ignored. Strict Clippy passed for all
+Riina targets in the locked Apple Silicon check. Live AppKit menu interaction
+still needs a macOS desktop session. [Native menu checks](port-development.md#macoslinux-development)

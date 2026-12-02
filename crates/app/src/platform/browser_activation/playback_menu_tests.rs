@@ -64,6 +64,20 @@ fn idle_playback_catalog_follows_the_player_sections_and_profile() {
             .collect::<Vec<_>>()
     );
     assert!(playback.children.iter().any(|child| child.separator));
+    for (family, alternate_indices) in [
+        (playback, &[4, 5, 9, 10][..]),
+        (audio, &[35, 36, 40, 41][..]),
+        (subtitles, &[52, 53][..]),
+    ] {
+        let pairs = family.children.windows(2).filter(|pair| pair[1].alternate);
+        let pairs: Vec<_> = pairs.collect();
+        assert_eq!(pairs.len(), alternate_indices.len());
+        for (pair, &index) in pairs.into_iter().zip(alternate_indices) {
+            assert!(!pair[0].alternate && !pair[0].separator);
+            assert!(!pair[1].title.starts_with('\u{1e}'));
+            assert_eq!(pair[1].shortcut, profile[index].shortcut);
+        }
+    }
 
     let mut profile = profile;
     let alternate = Keys::from_parts(["Meta", "p"]).unwrap();
@@ -239,6 +253,7 @@ fn assert_structure(expected: &[PlaybackMenuRow], actual: &[PlaybackMenuRow]) {
     assert_eq!(expected.len(), actual.len());
     for (expected, actual) in expected.iter().zip(actual) {
         assert_eq!(actual.separator, expected.separator);
+        assert_eq!(actual.alternate, expected.alternate);
         assert_eq!(actual.shortcut, expected.shortcut);
         assert_eq!(actual.idle_action, expected.idle_action);
         assert_structure(&expected.children, &actual.children);

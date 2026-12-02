@@ -48,6 +48,13 @@ export component PlayerMenuWindow inherits Window {
     in property <bool> menu-value-live-text-enabled;
     in property <bool> menu-value-loaded;
     in property <bool> menu-value-menu-alternates-visible;
+    private property <[bool]> menu-step-alternates: root.menu-value-primary-shortcut-is-meta
+        ? [false, true] : [root.menu-value-menu-alternates-visible];
+
+    function menu-step-title(label: string, alternate: bool) -> string {
+        // AppKit sets the alternate flag on the native item and removes this prefix.
+        return root.menu-value-primary-shortcut-is-meta && alternate ? "\u{1e}riina-alternate\u{1e}" + label : label;
+    }
     in property <bool> menu-value-paused;
     in property <bool> menu-value-picture-in-picture-active;
     in property <bool> menu-value-picture-in-picture-available;
@@ -267,22 +274,26 @@ export component PlayerMenuWindow inherits Window {
                 shortcut: root.menu-shortcut(1);
                 activated => { PlayerMenuActions.stop(); } }
             MenuSeparator {}
-            MenuItem { title: root.menu-value-menu-alternates-visible ? @tr("Next Frame")
-                    : PlaybackMenuText.seek-step(root.menu-amount(2, "5"), true);
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(alternate ? @tr("Next Frame")
+                    : PlaybackMenuText.seek-step(root.menu-amount(2, "5"), true), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 4 : 2);
+                shortcut: root.menu-shortcut(alternate ? 4 : 2);
                 activated => {
-                    if root.menu-value-menu-alternates-visible { PlayerMenuActions.frame-step(); }
+                    if alternate { PlayerMenuActions.frame-step(); }
                     else if !PlayerMenuActions.profile-menu-step(2) { PlayerMenuActions.seek-relative(5); }
-                } }
-            MenuItem { title: root.menu-value-menu-alternates-visible ? @tr("Previous Frame")
-                    : PlaybackMenuText.seek-step(root.menu-amount(3, "5"), false);
+                }
+            }
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(alternate ? @tr("Previous Frame")
+                    : PlaybackMenuText.seek-step(root.menu-amount(3, "5"), false), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 5 : 3);
+                shortcut: root.menu-shortcut(alternate ? 5 : 3);
                 activated => {
-                    if root.menu-value-menu-alternates-visible { PlayerMenuActions.frame-back-step(); }
+                    if alternate { PlayerMenuActions.frame-back-step(); }
                     else if !PlayerMenuActions.profile-menu-step(3) { PlayerMenuActions.seek-relative(-5); }
-                } }
+                }
+            }
             MenuItem { title: @tr("Jump to Beginning"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 activated => { PlayerMenuActions.seek(0); } }
             MenuItem { title: @tr("Jump to…"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
@@ -290,22 +301,24 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.open-jump-time-dialog(); } }
             MenuSeparator {}
             MenuItem { title: PlaybackMenuText.speed(PlaybackTimelineState.speed-edit-value); enabled: false; }
-            MenuItem { title: PlaybackMenuText.speed-step(root.menu-value-menu-alternates-visible
-                    ? root.menu-amount(9, "1.1") : root.menu-amount(7, "2"), true);
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(PlaybackMenuText.speed-step(alternate
+                    ? root.menu-amount(9, "1.1") : root.menu-amount(7, "2"), true), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 9 : 7);
+                shortcut: root.menu-shortcut(alternate ? 9 : 7);
                 activated => {
-                    let alternate = root.menu-value-menu-alternates-visible;
                     if !PlayerMenuActions.profile-menu-step(alternate ? 9 : 7) { PlayerMenuActions.speed(alternate ? 1.1 : 2); }
-                } }
-            MenuItem { title: PlaybackMenuText.speed-step(root.menu-value-menu-alternates-visible
-                    ? root.menu-amount(10, "0.9") : root.menu-amount(8, "0.5"), false);
+                }
+            }
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(PlaybackMenuText.speed-step(alternate
+                    ? root.menu-amount(10, "0.9") : root.menu-amount(8, "0.5"), false), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 10 : 8);
+                shortcut: root.menu-shortcut(alternate ? 10 : 8);
                 activated => {
-                    let alternate = root.menu-value-menu-alternates-visible;
                     if !PlayerMenuActions.profile-menu-step(alternate ? 10 : 8) { PlayerMenuActions.speed(alternate ? 0.9 : 0.5); }
-                } }
+                }
+            }
             MenuItem { title: @tr("Reset Speed"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(6);
                 activated => { PlayerMenuActions.reset-speed(); } }
@@ -502,36 +515,44 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.browse-files(1); } }
             MenuSeparator {}
             MenuItem { title: PlaybackAudioState.volume-menu-title; enabled: false; }
-            MenuItem { title: PlaybackMenuText.volume-step(root.menu-value-menu-alternates-visible
-                    ? root.menu-amount(35, "1") : root.menu-amount(33, "5"), true);
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(PlaybackMenuText.volume-step(alternate
+                    ? root.menu-amount(35, "1") : root.menu-amount(33, "5"), true), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 35 : 33);
+                shortcut: root.menu-shortcut(alternate ? 35 : 33);
                 activated => {
-                    let alternate = root.menu-value-menu-alternates-visible;
                     if !PlayerMenuActions.profile-menu-step(alternate ? 35 : 33) { PlayerMenuActions.adjust-volume(alternate ? 1 : 5); }
-                } }
-            MenuItem { title: PlaybackMenuText.volume-step(root.menu-value-menu-alternates-visible
-                    ? root.menu-amount(36, "1") : root.menu-amount(34, "5"), false);
+                }
+            }
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(PlaybackMenuText.volume-step(alternate
+                    ? root.menu-amount(36, "1") : root.menu-amount(34, "5"), false), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 36 : 34);
+                shortcut: root.menu-shortcut(alternate ? 36 : 34);
                 activated => {
-                    let alternate = root.menu-value-menu-alternates-visible;
                     if !PlayerMenuActions.profile-menu-step(alternate ? 36 : 34) { PlayerMenuActions.adjust-volume(alternate ? -1 : -5); }
-                } }
+                }
+            }
             MenuItem { title: @tr("Mute"); checkable: true; checked: PlaybackAudioState.muted;
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(37);
                 activated => { PlayerMenuActions.toggle-mute(); } }
             MenuSeparator {}
             MenuItem { title: PlaybackMenuText.audio-delay(PlaybackAudioState.audio-delay-menu-value); enabled: false; }
-            MenuItem { title: root.menu-value-menu-alternates-visible ? @tr("Audio Delay + 0.1s") : @tr("Audio Delay + 0.5s");
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(alternate
+                    ? @tr("Audio Delay + 0.1s") : @tr("Audio Delay + 0.5s"), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 40 : 38);
-                activated => { PlayerMenuActions.adjust-audio-delay(root.menu-value-menu-alternates-visible ? 0.1 : 0.5); } }
-            MenuItem { title: root.menu-value-menu-alternates-visible ? @tr("Audio Delay - 0.1s") : @tr("Audio Delay - 0.5s");
+                shortcut: root.menu-shortcut(alternate ? 40 : 38);
+                activated => { PlayerMenuActions.adjust-audio-delay(alternate ? 0.1 : 0.5); }
+            }
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(alternate
+                    ? @tr("Audio Delay - 0.1s") : @tr("Audio Delay - 0.5s"), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 41 : 39);
-                activated => { PlayerMenuActions.adjust-audio-delay(root.menu-value-menu-alternates-visible ? -0.1 : -0.5); } }
+                shortcut: root.menu-shortcut(alternate ? 41 : 39);
+                activated => { PlayerMenuActions.adjust-audio-delay(alternate ? -0.1 : -0.5); }
+            }
             MenuItem { title: @tr("Reset Audio Delay"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(48);
                 activated => { PlayerMenuActions.reset-audio-delay(); } }
@@ -629,14 +650,20 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.set-subtitle-scale-slider(0); } }
             MenuSeparator {}
             MenuItem { title: PlaybackMenuText.subtitle-delay(PlaybackSubtitleState.subtitle-delay-menu-value); enabled: false; }
-            MenuItem { title: root.menu-value-menu-alternates-visible ? @tr("Subtitle Delay + 0.1s") : @tr("Subtitle Delay + 0.5s");
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(alternate
+                    ? @tr("Subtitle Delay + 0.1s") : @tr("Subtitle Delay + 0.5s"), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 52 : 49);
-                activated => { PlayerMenuActions.adjust-subtitle-delay(root.menu-value-menu-alternates-visible ? 0.1 : 0.5); } }
-            MenuItem { title: root.menu-value-menu-alternates-visible ? @tr("Subtitle Delay - 0.1s") : @tr("Subtitle Delay - 0.5s");
+                shortcut: root.menu-shortcut(alternate ? 52 : 49);
+                activated => { PlayerMenuActions.adjust-subtitle-delay(alternate ? 0.1 : 0.5); }
+            }
+            for alternate in root.menu-step-alternates : MenuItem {
+                title: root.menu-step-title(alternate
+                    ? @tr("Subtitle Delay - 0.1s") : @tr("Subtitle Delay - 0.5s"), alternate);
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.menu-shortcut(root.menu-value-menu-alternates-visible ? 53 : 50);
-                activated => { PlayerMenuActions.adjust-subtitle-delay(root.menu-value-menu-alternates-visible ? -0.1 : -0.5); } }
+                shortcut: root.menu-shortcut(alternate ? 53 : 50);
+                activated => { PlayerMenuActions.adjust-subtitle-delay(alternate ? -0.1 : -0.5); }
+            }
             MenuItem { title: @tr("Reset Subtitle Delay"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(51);
                 activated => { PlayerMenuActions.reset-subtitle-delay(); } }

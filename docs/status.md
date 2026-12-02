@@ -102,8 +102,11 @@ Implementation does not imply every state or platform is verified.
   app disables AppKit automatic window tabbing. Native Dock interaction and
   shutdown checks remain open.
 - **macOS menu shortcuts:** native menu items keep the active key profile's
-  bindings through AppKit menu creation and updates. Physical alternate-layout
-  input and right-to-left menu interaction still need native verification.
+  bindings through AppKit menu creation and updates. Playback, Audio and
+  Subtitles provide native alternates for the seek, frame, speed, volume and
+  delay commands in both the active-player and idle menus. Physical Option-key
+  behavior, alternate keyboard layouts and right-to-left menu interaction
+  still need native verification.
 - **macOS Touch Bar:** the player defines customizable native playback controls,
   time displays, and a scrubber with cached thumbnails. The second clock has
   its own saved mode. AppKit supplies the customization menu on supported Macs.

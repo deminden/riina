@@ -17,6 +17,7 @@ mod playlist_viewport;
 mod settings_search;
 pub use playback_menu::{
     IdlePlaybackAction, PlaybackMenuCatalog, PlaybackMenuOptions, PlaybackMenuRow,
+    menu_alternate_title,
 };
 pub use playlist_viewport::bind_playlist_viewports;
 pub use settings_search::layout_settings_search_results;
