@@ -13786,6 +13786,20 @@ the application menu fill solid. The playlist context menu also kept its own
 solid fill. A Wayland desktop check of the compositor output and native click
 handling is pending for this batch.
 
+### Reopen a folder from Open Recent (2026-12-02)
+
+Source `6ae7e4e4` routes ordinary recent-document actions through the same
+preparation and window selection as the file picker. IINA's AppKit document
+delivery also forwards these selections to its regular media opener.
+[Pinned document delivery](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/AppDelegate.swift#L752-L791)
+[Pinned player opener](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/PlayerCore.swift#L441-L477)
+
+The focused Windows gate passed strict Clippy and the isolated player callback
+suite. The new case invokes the registered recent-menu action with a file URL
+whose folder name contains literal `#` and `%`. The result opens `Clip 2` and
+`Clip 10` in natural order in the existing player and skips a text file.
+Native desktop checks for the folder action remain pending.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
