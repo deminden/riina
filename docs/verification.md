@@ -13413,6 +13413,15 @@ The fast gate passed strict Clippy, 861 app library tests, 125 widget tests and
 four software-rendered visual tests. Thirteen app library tests were ignored.
 The Python check ran 87 tests with two skipped.
 
+The exact Windows application passed ten end-to-end playback and window checks
+on a private desktop in 9.229 seconds. Settings persisted through normal
+shutdown. The moving video stayed visible through volume changes, fullscreen
+controller reveal, fullscreen restoration, and minimize and restore. The
+test reused the pinned development engine and did not verify physical HDR.
+
+- Windows application SHA-256 `db2b302c6e59a55a002d26704c5eb34b38c13f06644e28337d35dc5e4cc24c81`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
