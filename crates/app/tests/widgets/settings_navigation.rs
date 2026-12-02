@@ -6,7 +6,7 @@ use riina_ui::{
     VideoSettingsState, WelcomeWindow,
 };
 use slint::{
-    ComponentHandle, LogicalSize, ModelRc, VecModel,
+    ComponentHandle, LogicalPosition, LogicalSize, ModelRc, VecModel,
     platform::{Key, PointerEventButton, WindowEvent},
 };
 use std::{cell::Cell, error::Error, rc::Rc};
@@ -39,6 +39,63 @@ fn press_key(settings: &PreferencesWindow, key: impl Into<slint::SharedString>) 
         .window()
         .dispatch_event(WindowEvent::KeyReleased { text });
     super::flush();
+}
+
+#[test]
+fn settings_category_arrows_skip_subsections_and_reveal_the_selection() -> Result<(), Box<dyn Error>>
+{
+    i_slint_backend_testing::init_no_event_loop();
+    let settings = PreferencesWindow::new()?;
+    slint::select_bundled_translation("en")?;
+    settings.window().set_size(LogicalSize::new(600.0, 480.0));
+    settings.show()?;
+    super::flush();
+    select(&settings, "General")?;
+
+    let position = LogicalPosition::new(100.0, 220.0);
+    settings
+        .window()
+        .dispatch_event(WindowEvent::PointerMoved { position });
+    settings
+        .window()
+        .dispatch_event(WindowEvent::PointerScrolled {
+            position,
+            delta_x: 0.0,
+            delta_y: -480.0,
+        });
+    super::flush();
+    assert!(button(&settings, "General")?.absolute_position().y < 52.0);
+
+    for category in [
+        "Interface",
+        "Video",
+        "Audio",
+        "Subtitles",
+        "Network",
+        "Control",
+        "Key Bindings",
+        "Advanced",
+        "Plugins",
+        "Utilities",
+    ] {
+        press_key(&settings, Key::DownArrow);
+        let row = button(&settings, category)?;
+        assert_eq!(row.accessible_checked(), Some(true), "{category}");
+        let y = row.absolute_position().y;
+        assert!(
+            y >= 52.0 && y + row.size().height <= 480.0,
+            "{category} {y}"
+        );
+    }
+    press_key(&settings, Key::DownArrow);
+    assert_eq!(settings.get_selected_pane(), 10);
+    press_key(&settings, Key::UpArrow);
+    assert_eq!(
+        button(&settings, "Plugins")?.accessible_checked(),
+        Some(true)
+    );
+    settings.hide()?;
+    Ok(())
 }
 
 #[test]

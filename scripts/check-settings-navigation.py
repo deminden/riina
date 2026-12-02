@@ -61,7 +61,7 @@ def main():
         r'PreferenceNavItem\s*\{[^{}]*label:\s*"([^"]+)";'
         r'[^{}]*icon:\s*@image-url\("([^"]+)"\);'
         r'[^{}]*selected:\s*root\.selected-pane\s*==\s*(\d+);'
-        r'[^{}]*activated\s*=>\s*\{\s*root\.selected-pane\s*=\s*(\d+);',
+        r'[^{}]*category-index:\s*(\d+);[^{}]*activated\s*=>\s*\{\s*root\.choose-category\(\3\);',
         NAV_SOURCE,
         re.DOTALL,
     )

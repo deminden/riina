@@ -496,6 +496,7 @@ export component PreferencesWindow inherits Window {
     }
     in-out property <bool> custom-directory: false;
     navigation := PreferencesNavigation {
+        sidebar-label: root.title;
         x: 0; y: 0; width: 200px; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         search-query <=> root.search-query;
