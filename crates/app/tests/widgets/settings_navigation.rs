@@ -226,6 +226,10 @@ fn utility_actions_dispatch_once_after_confirmation() -> Result<(), Box<dyn Erro
     let key = |key| press_key(&settings, key);
 
     select(&settings, "Clear Saved Playback Progress")?;
+    let general = button(&settings, "General")?;
+    assert_eq!(general.accessible_enabled(), Some(false));
+    general.invoke_accessible_default_action();
+    assert_eq!(settings.get_selected_pane(), 10);
     key(Key::Escape);
     assert_eq!(received.get(), (UtilityAction::None, 0));
     select(&settings, "Clear Playback History")?;
@@ -290,9 +294,21 @@ fn default_application_sheet_keeps_input_and_restores_focus() -> Result<(), Box<
     let key = |key| press_key(&settings, key);
 
     select(&settings, "Set Riina as the Default Application")?;
-    button(&settings, "General")?.mock_single_click(PointerEventButton::Left);
+    let general = button(&settings, "General")?;
+    general.mock_single_click(PointerEventButton::Left);
+    assert_eq!(general.accessible_enabled(), Some(false));
+    general.invoke_accessible_default_action();
+    let search = ElementHandle::find_by_accessible_label(&settings, "Search Settings")
+        .next()
+        .ok_or("Missing Settings search field behind confirmation")?;
+    assert_eq!(search.accessible_enabled(), Some(false));
+    search.set_accessible_value("Resume");
+    let clear_history = button(&settings, "Clear Playback History")?;
+    assert_eq!(clear_history.accessible_enabled(), Some(false));
+    clear_history.invoke_accessible_default_action();
     super::flush();
     assert_eq!(settings.get_selected_pane(), 10);
+    assert!(settings.get_search_query().is_empty());
     assert!(open());
     key(Key::Escape);
     assert!(!open());

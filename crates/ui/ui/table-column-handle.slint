@@ -16,6 +16,7 @@ export component TableColumnHandle inherits TouchArea {
     width: 10px;
     mouse-cursor: ew-resize;
     accessible-role: slider;
+    accessible-enabled: root.enabled;
     accessible-label: root.label;
     accessible-value: root.column-width / 1px;
     accessible-value-minimum: root.lower-width / 1px;
@@ -28,7 +29,7 @@ export component TableColumnHandle inherits TouchArea {
     accessible-action-decrement => { root.apply-width(root.column-width - 8px); }
 
     function apply-width(value: length) {
-        root.resize-to(clamp(value, root.lower-width, root.upper-width));
+        if root.enabled { root.resize-to(clamp(value, root.lower-width, root.upper-width)); }
     }
 
     pointer-event(event) => {
@@ -51,6 +52,7 @@ export component TableColumnHandle inherits TouchArea {
         height: parent.height;
         // The drag handler assigns focus after it captures the pointer.
         focus-on-click: false;
+        enabled: root.enabled;
         key-pressed(event) => {
             if event.modifiers.control || event.modifiers.meta || event.modifiers.alt || event.modifiers.shift {
                 return reject;

@@ -1,0 +1,33 @@
+import { ConfirmationSheet } from "confirmation-sheet.slint";
+
+export enum PlaybackHistoryConfirmationKind { none, clear, remove, trash }
+
+export struct PlaybackHistoryConfirmation {
+    kind: PlaybackHistoryConfirmationKind,
+    count: int,
+    filename: string,
+}
+
+export component HistoryConfirmationSheet inherits ConfirmationSheet {
+    in property <PlaybackHistoryConfirmation> pending;
+    in property <bool> use-recycle-bin;
+    private property <PlaybackHistoryConfirmationKind> kind: root.pending.kind;
+    private property <int> count: root.pending.count;
+    private property <string> filename: "⁨" + root.pending.filename + "⁩";
+    visible: root.kind != PlaybackHistoryConfirmationKind.none;
+    title: root.kind == PlaybackHistoryConfirmationKind.clear ? @tr("Clear Playback History")
+        : root.kind == PlaybackHistoryConfirmationKind.remove ? @tr("Remove from Playback History")
+        : @tr("Move to Trash");
+    description: root.kind == PlaybackHistoryConfirmationKind.clear ? @tr("Delete all recent playback history?")
+        : root.kind == PlaybackHistoryConfirmationKind.remove
+            ? (root.count == 1 ? @tr("Remove this item from the playback history?")
+                : @tr("Remove {n} item from the playback history?"
+                    | "Remove {n} items from the playback history?" % root.count))
+        : root.use-recycle-bin
+            ? (root.count == 1 ? @tr("Move {} to the Recycle Bin?", root.filename)
+                : @tr("Move {n} item to the Recycle Bin?" | "Move {n} items to the Recycle Bin?" % root.count))
+        : (root.count == 1 ? @tr("Move {} to Trash?", root.filename)
+            : @tr("Move {n} item to Trash?" | "Move {n} items to Trash?" % root.count));
+    action: root.kind == PlaybackHistoryConfirmationKind.clear ? @tr("Clear")
+        : root.kind == PlaybackHistoryConfirmationKind.remove ? @tr("Remove") : @tr("Move to Trash");
+}

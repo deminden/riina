@@ -4,6 +4,7 @@ export component HistorySearch inherits Rectangle {
     in-out property <string> query;
     in-out property <int> scope;
     in property <[string]> recent-searches;
+    in property <bool> interactive: true;
     out property <bool> editing: input.has-focus;
     callback submitted();
     callback selected-recent(int);
@@ -22,7 +23,9 @@ export component HistorySearch inherits Rectangle {
     public function focus-query() { input.focus(); }
     public function dismiss-menu() { choices.close(); }
 
-    function open-menu() { choices.show({ x: 0px, y: root.height }); }
+    function open-menu() {
+        if root.interactive { choices.show({ x: 0px, y: root.height }); }
+    }
 
     trigger := FocusScope {
         x: 2px;
@@ -30,8 +33,10 @@ export component HistorySearch inherits Rectangle {
         height: parent.height;
         accessible-role: button;
         accessible-label: @tr("History search options");
+        accessible-enabled: root.interactive;
 
         function open() {
+            if !root.interactive { return; }
             self.focus();
             root.open-menu();
         }
@@ -80,10 +85,12 @@ export component HistorySearch inherits Rectangle {
         width: parent.width - self.x - (clear.visible ? clear.width + 5px : 6px);
         height: parent.height;
         text <=> root.query;
+        read-only: !root.interactive;
         font-size: 12px;
         single-line: true;
         vertical-alignment: center;
         accessible-label: @tr("Search playback history");
+        accessible-enabled: root.interactive;
         accepted => { root.submitted(); }
         key-pressed(event) => {
             if event.text == Key.DownArrow && !event.modifiers.alt && !event.modifiers.control
@@ -103,11 +110,13 @@ export component HistorySearch inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 20px; height: 20px;
         visible: root.query != "";
-        enabled: self.visible;
+        enabled: self.visible && root.interactive;
         accessible-role: button;
         accessible-label: @tr("Clear History search");
+        accessible-enabled: self.enabled;
 
         function clear-query() {
+            if !self.enabled { return; }
             root.query = "";
             input.focus();
         }
@@ -137,6 +146,7 @@ export component HistorySearch inherits Rectangle {
 
     choices := ContextMenuArea {
         width: 0px; height: 0px;
+        enabled: root.interactive;
         Menu {
             MenuItem { title: @tr("Search in"); enabled: false; }
             for label[index] in [@tr("Filename"), @tr("Full Path")] : MenuItem {

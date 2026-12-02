@@ -3,7 +3,7 @@ import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-
 import { Theme } from "theme.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
 import { CheckBox } from "std-widgets.slint";
-import { PreferenceActionButton, UtilitiesActionRow } from "preferences-controls.slint";
+import { PreferenceActionButton, UtilitiesActionRow as UtilityActionControl } from "preferences-controls.slint";
 
 export enum BrowserExtension { chromium, firefox, safari }
 export enum UtilityAction { none, restore-alerts, clear-progress, clear-history, clear-thumbnails }
@@ -51,10 +51,17 @@ export global UtilitySettingsState {
     in-out property <string> utilities-thumbnail-size: "0 B";
     in-out property <string> utilities-status: "";
     in-out property <bool> utilities-default-app-sheet-open: false;
+    in-out property <UtilityAction> active-utility-action: UtilityAction.none;
+    out property <bool> utilities-modal-active: utilities-default-app-sheet-open
+        || active-utility-action != UtilityAction.none;
     in-out property <bool> utilities-default-video: true;
     in-out property <bool> utilities-default-audio: true;
     in-out property <bool> utilities-default-playlist: true;
     in-out property <bool> utilities-safari-available: false;
+}
+
+component UtilitiesActionRow inherits UtilityActionControl {
+    interactive: !UtilitySettingsState.utilities-modal-active;
 }
 
 export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
@@ -129,14 +136,17 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
             HorizontalLayout { x: 47px; y: 76px; spacing: 8px; alignment: start;
                 if UtilitySettingsState.utilities-safari-available : PreferenceActionButton {
                     label: @tr("Safari");
+                    interactive: !UtilitySettingsState.utilities-modal-active;
                     activated => { root.utilities-browser-extension(BrowserExtension.safari); }
                 }
                 PreferenceActionButton {
                     width: 96px; label: @tr("Chrome / Edge");
+                    interactive: !UtilitySettingsState.utilities-modal-active;
                     activated => { root.utilities-browser-extension(BrowserExtension.chromium); }
                 }
                 PreferenceActionButton {
                     label: @tr("Firefox");
+                    interactive: !UtilitySettingsState.utilities-modal-active;
                     activated => { root.utilities-browser-extension(BrowserExtension.firefox); }
                 }
             }
@@ -150,11 +160,12 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
 }
 
 export component UtilityActionDialog inherits ConfirmationSheet {
-    private property <UtilityAction> pending: UtilityAction.none;
+    private property <UtilityAction> pending <=> UtilitySettingsState.active-utility-action;
     private property <string> result;
     callback confirmed(UtilityAction) -> string;
 
     public function open(action: UtilityAction) {
+        if UtilitySettingsState.utilities-modal-active { return; }
         root.pending = action;
         root.result = "";
         root.focus();

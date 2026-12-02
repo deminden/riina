@@ -26,6 +26,7 @@ component SearchHitRegion inherits Rectangle {
 
 export component PreferenceSearchField inherits SearchHitRegion {
     in-out property <string> query: "";
+    in property <bool> interactive: true;
     in property <int> result-count: 0;
     in property <int> selected-index: -1;
     in property <bool> results-open;
@@ -51,9 +52,14 @@ export component PreferenceSearchField inherits SearchHitRegion {
     input := TextInput {
         x: 31px; y: 0px; width: parent.width - 38px; height: parent.height;
         text <=> root.query; single-line: true;
+        read-only: !root.interactive;
         accessible-label: @tr("Search Settings");
-        accessible-action-set-value(value) => { self.text = value; }
+        accessible-enabled: root.interactive;
+        accessible-action-set-value(value) => {
+            if root.interactive { self.text = value; }
+        }
         key-pressed(event) => {
+            if !root.interactive { return reject; }
             if event.text == Key.Escape && !root.query.is-empty {
                 root.query = "";
                 return accept;

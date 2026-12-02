@@ -515,6 +515,8 @@ Implementation does not imply every state or platform is verified.
   media. When all players are idle, Play can launch from History alone.
   Show in File Manager and Move to Trash accept available local files
   and folders. Moving an item to Trash keeps its History record.
+  Remove, Clear and Move to Trash use the active English, Russian or Arabic
+  catalog. The confirmation disables the covered History actions.
   History search matches filenames or decoded paths, with case and accent
   folding. Turkish and Azerbaijani system locales distinguish dotted and
   dotless I. For streams, Filename searches the last path component and Full
@@ -699,9 +701,10 @@ Implementation does not imply every state or platform is verified.
   [Encoding checks](verification.md#subtitle-encoding-and-the-saved-default-2026-12-02)
 - **Utilities:** Settings owns the confirmations for alerts, saved progress,
   history and thumbnails. Cache sizes refresh when the page opens or data is cleared.
-  The Default Application sheet keeps pointer and keyboard input within the
-  confirmation and returns focus to its opening action. Registration feedback
-  is available in English, Russian and Arabic.
+  While a Utilities confirmation is open, the covered navigation, search
+  and utility actions are disabled. The Default Application sheet returns
+  focus to its opening action. Registration feedback is available in English,
+  Russian and Arabic.
 - **Settings help:** Interface, Video, Audio, Subtitles, Network, Key Bindings
   and Advanced provide browser help for their settings. The help controls
   can be activated by pointer, keyboard, and accessibility actions. The

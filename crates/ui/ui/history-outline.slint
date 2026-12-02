@@ -22,6 +22,7 @@ export struct PlaybackHistoryRow {
 
 export component HistoryOutline inherits ListView {
     in property <[PlaybackHistoryRow]> rows;
+    in property <bool> interactive: true;
     in property <length> progress-left;
     in property <length> progress-width;
     in property <length> played-at-left;
@@ -40,14 +41,17 @@ export component HistoryOutline inherits ListView {
 
     horizontal-scrollbar-policy: always-off;
     accessible-label: @tr("Playback History");
+    accessible-enabled: root.interactive;
     accessible-item-count: root.rows.length;
 
     function disclose(key: string) {
+        if !root.interactive { return; }
         root.focus-outline();
         root.toggle-group(key);
     }
 
     function select-media(path: string, index: int, extend: bool, range: bool) {
+        if !root.interactive { return; }
         root.focus-outline();
         root.select-entry(path, index, extend, range);
     }
@@ -64,9 +68,11 @@ export component HistoryOutline inherits ListView {
             color: Theme.history-group-text; font-size: 11px; vertical-alignment: center;
         }
         if row.is-group : TouchArea {
+            enabled: root.interactive;
             width: parent.width; height: parent.height;
             accessible-role: button;
             accessible-label: row.label;
+            accessible-enabled: root.interactive;
             accessible-expanded: !row.collapsed;
             accessible-action-default => { root.disclose(row.group-key); }
             accessible-action-expand => { if row.collapsed { root.disclose(row.group-key); } }
@@ -86,6 +92,7 @@ export component HistoryOutline inherits ListView {
         if !row.is-group : Rectangle {
             width: parent.width; height: parent.height;
             accessible-role: list-item;
+            accessible-enabled: root.interactive;
             accessible-label: row.label;
             accessible-item-index: index;
             accessible-item-selectable: true;
@@ -120,6 +127,7 @@ export component HistoryOutline inherits ListView {
                 vertical-alignment: center; overflow: elide;
             }
             media-target := TouchArea {
+                enabled: root.interactive;
                 width: parent.width; height: parent.height;
                 pointer-event(event) => {
                     if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
@@ -130,6 +138,7 @@ export component HistoryOutline inherits ListView {
                 double-clicked => { root.open-entry(row.path); }
             }
             HistoryActionMenu {
+                enabled: root.interactive;
                 x: 0; y: 0; width: parent.width; height: parent.height;
                 can-play: row.available || root.has-playable-selection;
                 show-play-in-new-window: root.show-play-in-new-window;

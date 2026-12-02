@@ -13448,6 +13448,22 @@ peer stayed open, and closing it ended the exact process with status zero.
 - Linux application SHA-256 `3e09ed4616dbf8ba3e8498a195af4a6cc2bca6f6116bd78ccfcc9cf34ad20934`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+### Confirmation-sheet accessibility and localized Playback History (2026-12-02)
+
+The grouped Windows gate passed strict Clippy, 861 app library tests, 126
+widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored. The Default Application sheet matched its existing pixel
+baseline after the covered actions were disabled for input.
+
+The Settings regression attempted to switch to General, edit Settings search
+and open another Utilities action while a sheet was open. The active sheet
+kept ownership and returned keyboard focus to the opening action. In
+Playback History, the regression checked covered grouping, collapse and
+column-resize actions, then confirmed that the covered controls work again
+after cancellation. A separate widget check verified English, Russian and
+Arabic confirmation wording, including plurals and an unaltered mixed-script
+filename in both platform trash prompts.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS

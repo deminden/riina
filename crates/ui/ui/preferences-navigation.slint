@@ -1,6 +1,7 @@
 import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { PreferenceSearchField } from "preferences-search.slint";
+import { UtilitySettingsState } from "preferences-utilities.slint";
 
 
 export component PreferenceNavItem inherits Rectangle {
@@ -14,20 +15,24 @@ export component PreferenceNavItem inherits Rectangle {
     background: selected ? Theme.settings-nav-selection : touch.has-hover ? Theme.settings-nav-hover : transparent;
     accessible-role: button;
     accessible-label: label;
+    accessible-enabled: !UtilitySettingsState.utilities-modal-active;
     accessible-checkable: true;
     accessible-checked: selected;
-    accessible-action-default => { root.activated(); }
+    accessible-action-default => { root.activate(); }
+    function activate() {
+        if !UtilitySettingsState.utilities-modal-active { root.activated(); }
+    }
     Image { x: 5px; y: 8px; width: 20px; height: 20px; source: root.icon; }
     Text { x: 34px; width: parent.width - 42px; height: parent.height;
         text: root.label; font-size: 13px; font-weight: 600; color: Theme.settings-primary-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
+    touch := TouchArea { clicked => { focus.focus(); root.activate(); } }
     focus := FocusScope {
         width: parent.width; height: parent.height;
         // The TouchArea owns the press and moves keyboard focus on click.
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
+            if event.text == Key.Return || event.text == " " { root.activate(); return accept; }
             return reject;
         }
     }
@@ -43,20 +48,24 @@ export component PreferenceSubNavItem inherits Rectangle {
     background: selected ? Theme.settings-nav-selection : touch.has-hover ? Theme.settings-nav-hover : transparent;
     accessible-role: button;
     accessible-label: label;
+    accessible-enabled: !UtilitySettingsState.utilities-modal-active;
     accessible-checkable: true;
     accessible-checked: selected;
-    accessible-action-default => { root.activated(); }
+    accessible-action-default => { root.activate(); }
+    function activate() {
+        if !UtilitySettingsState.utilities-modal-active { root.activated(); }
+    }
     Rectangle { x: 1px; y: 8px; width: 6px; height: 6px; border-radius: 3px;
         background: root.selected ? Theme.settings-nav-current-marker : Theme.settings-nav-default-marker; }
     Text { x: 20px; width: parent.width - 24px; height: parent.height;
         text: root.label; font-size: 11px; font-weight: root.selected ? 600 : 400;
         color: Theme.settings-nav-subsection-text; vertical-alignment: center; overflow: elide; }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
+    touch := TouchArea { clicked => { focus.focus(); root.activate(); } }
     focus := FocusScope {
         width: parent.width; height: parent.height;
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
+            if event.text == Key.Return || event.text == " " { root.activate(); return accept; }
             return reject;
         }
     }
@@ -117,6 +126,7 @@ export component PreferencesNavigation inherits Rectangle {
     public pure function search-contains(x: length, y: length) -> bool { return search.contains(x, y); }
 
     search := PreferenceSearchField { x: 8px; y: 10px; query <=> root.search-query;
+        interactive: !UtilitySettingsState.utilities-modal-active;
         result-count: root.search-result-count;
         selected-index: root.selected-search-index;
         results-open: root.search-results-open;

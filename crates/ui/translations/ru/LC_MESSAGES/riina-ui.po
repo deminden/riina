@@ -3693,3 +3693,45 @@ msgid_plural "Riina is now the default for {n} selected media types."
 msgstr[0] "Riina стало приложением по умолчанию для {n} выбранного типа мультимедиа."
 msgstr[1] "Riina стало приложением по умолчанию для {n} выбранных типов мультимедиа."
 msgstr[2] "Riina стало приложением по умолчанию для {n} выбранных типов мультимедиа."
+
+msgid "Remove from Playback History"
+msgstr "Удалить из истории воспроизведения"
+
+msgid "Move to Trash"
+msgstr "Переместить в корзину"
+
+msgid "Delete all recent playback history?"
+msgstr "Удалить всю недавнюю историю воспроизведения?"
+
+msgid "Remove this item from the playback history?"
+msgstr "Удалить эту запись из истории воспроизведения?"
+
+msgid "Remove {n} item from the playback history?"
+msgid_plural "Remove {n} items from the playback history?"
+msgstr[0] "Удалить {n} запись из истории воспроизведения?"
+msgstr[1] "Удалить {n} записи из истории воспроизведения?"
+msgstr[2] "Удалить {n} записей из истории воспроизведения?"
+
+msgid "Move {} to Trash?"
+msgstr "Переместить {} в корзину?"
+
+msgid "Move {} to the Recycle Bin?"
+msgstr "Переместить {} в корзину Windows?"
+
+msgid "Move {n} item to Trash?"
+msgid_plural "Move {n} items to Trash?"
+msgstr[0] "Переместить {n} элемент в корзину?"
+msgstr[1] "Переместить {n} элемента в корзину?"
+msgstr[2] "Переместить {n} элементов в корзину?"
+
+msgid "Move {n} item to the Recycle Bin?"
+msgid_plural "Move {n} items to the Recycle Bin?"
+msgstr[0] "Переместить {n} элемент в корзину Windows?"
+msgstr[1] "Переместить {n} элемента в корзину Windows?"
+msgstr[2] "Переместить {n} элементов в корзину Windows?"
+
+msgid "Select an available local file or folder to move to Trash"
+msgstr "Выберите доступный локальный файл или папку для перемещения в корзину"
+
+msgid "Select an available local file or folder to move to the Recycle Bin"
+msgstr "Выберите доступный локальный файл или папку для перемещения в корзину Windows"

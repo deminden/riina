@@ -3723,3 +3723,54 @@ msgstr[2] "أصبح Riina التطبيق الافتراضي لأنواع الو�
 msgstr[3] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
 msgstr[4] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
 msgstr[5] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
+
+msgid "Remove from Playback History"
+msgstr "إزالة من سجل التشغيل"
+
+msgid "Move to Trash"
+msgstr "نقل إلى سلة المهملات"
+
+msgid "Delete all recent playback history?"
+msgstr "هل تريد حذف سجل التشغيل الأخير بالكامل؟"
+
+msgid "Remove this item from the playback history?"
+msgstr "هل تريد إزالة هذا العنصر من سجل التشغيل؟"
+
+msgid "Remove {n} item from the playback history?"
+msgid_plural "Remove {n} items from the playback history?"
+msgstr[0] "هل تريد إزالة {n} عنصر من سجل التشغيل؟"
+msgstr[1] "هل تريد إزالة عنصر واحد من سجل التشغيل؟"
+msgstr[2] "هل تريد إزالة عنصرين من سجل التشغيل؟"
+msgstr[3] "هل تريد إزالة {n} عناصر من سجل التشغيل؟"
+msgstr[4] "هل تريد إزالة {n} عنصرًا من سجل التشغيل؟"
+msgstr[5] "هل تريد إزالة {n} عنصر من سجل التشغيل؟"
+
+msgid "Move {} to Trash?"
+msgstr "هل تريد نقل {} إلى سلة المهملات؟"
+
+msgid "Move {} to the Recycle Bin?"
+msgstr "هل تريد نقل {} إلى سلة المحذوفات؟"
+
+msgid "Move {n} item to Trash?"
+msgid_plural "Move {n} items to Trash?"
+msgstr[0] "هل تريد نقل {n} عنصر إلى سلة المهملات؟"
+msgstr[1] "هل تريد نقل عنصر واحد إلى سلة المهملات؟"
+msgstr[2] "هل تريد نقل عنصرين إلى سلة المهملات؟"
+msgstr[3] "هل تريد نقل {n} عناصر إلى سلة المهملات؟"
+msgstr[4] "هل تريد نقل {n} عنصرًا إلى سلة المهملات؟"
+msgstr[5] "هل تريد نقل {n} عنصر إلى سلة المهملات؟"
+
+msgid "Move {n} item to the Recycle Bin?"
+msgid_plural "Move {n} items to the Recycle Bin?"
+msgstr[0] "هل تريد نقل {n} عنصر إلى سلة المحذوفات؟"
+msgstr[1] "هل تريد نقل عنصر واحد إلى سلة المحذوفات؟"
+msgstr[2] "هل تريد نقل عنصرين إلى سلة المحذوفات؟"
+msgstr[3] "هل تريد نقل {n} عناصر إلى سلة المحذوفات؟"
+msgstr[4] "هل تريد نقل {n} عنصرًا إلى سلة المحذوفات؟"
+msgstr[5] "هل تريد نقل {n} عنصر إلى سلة المحذوفات؟"
+
+msgid "Select an available local file or folder to move to Trash"
+msgstr "اختر ملفًا أو مجلدًا محليًا متاحًا لنقله إلى سلة المهملات"
+
+msgid "Select an available local file or folder to move to the Recycle Bin"
+msgstr "اختر ملفًا أو مجلدًا محليًا متاحًا لنقله إلى سلة المحذوفات"

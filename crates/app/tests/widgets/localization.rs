@@ -1,10 +1,65 @@
 use i_slint_backend_testing::ElementHandle;
 use riina_ui::{
-    AboutWindow, LogViewerWindow, OpenUrlWindow, PlaybackHistoryWindow, PreferencesWindow,
+    AboutWindow, LogViewerWindow, OpenUrlWindow, PlaybackHistoryConfirmation,
+    PlaybackHistoryConfirmationKind as HistoryAction, PlaybackHistoryWindow, PreferencesWindow,
     RecentMediaRow, UtilitySettingsState, VideoFiltersWindow, WelcomeWindow,
 };
 use slint::{ComponentHandle, LogicalSize, ModelRc, VecModel, select_bundled_translation};
 use std::{cell::Cell, rc::Rc};
+
+#[test]
+fn history_confirmations_use_the_active_language_and_preserve_file_names()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let history = PlaybackHistoryWindow::new()?;
+    let filename = "2026 — حلقة #2.avi";
+    for (language, removal, trash) in [
+        (
+            "en",
+            "Remove 2 items from the playback history?",
+            "Move to Trash",
+        ),
+        (
+            "ru",
+            "Удалить 2 записи из истории воспроизведения?",
+            "Переместить в корзину",
+        ),
+        (
+            "ar",
+            "هل تريد إزالة عنصرين من سجل التشغيل؟",
+            "نقل إلى سلة المهملات",
+        ),
+    ] {
+        select_bundled_translation(language)?;
+        history.set_pending_confirmation(PlaybackHistoryConfirmation {
+            kind: HistoryAction::Remove,
+            count: 2,
+            ..Default::default()
+        });
+        assert_eq!(history.get_confirmation_description(), removal);
+
+        history.set_pending_confirmation(PlaybackHistoryConfirmation {
+            kind: HistoryAction::Trash,
+            count: 1,
+            filename: filename.into(),
+        });
+        assert_eq!(history.get_confirmation_button(), trash);
+        for use_recycle_bin in [false, true] {
+            history.set_use_recycle_bin(use_recycle_bin);
+            assert!(
+                history
+                    .get_confirmation_description()
+                    .contains(&format!("\u{2068}{filename}\u{2069}"))
+            );
+        }
+    }
+    select_bundled_translation("en")?;
+    assert_eq!(
+        history.get_confirmation_description(),
+        format!("Move \u{2068}{filename}\u{2069} to the Recycle Bin?")
+    );
+    Ok(())
+}
 
 #[test]
 fn default_application_feedback_localizes_counts_and_keeps_system_details()

@@ -8,16 +8,18 @@ export component ConfirmationSheet inherits FocusScope {
     in property <bool> acknowledgement-only: false;
     callback answered(bool);
     forward-focus: cancel;
+    accessible-role: groupbox;
+    accessible-label: root.title;
 
-    TouchArea {
-        width: parent.width;
-        height: parent.height;
-        scroll-event(_) => { return accept; }
-    }
     Rectangle {
         width: parent.width;
         height: parent.height;
         background: #0005;
+        TouchArea {
+            width: parent.width;
+            height: parent.height;
+            scroll-event(_) => { return accept; }
+        }
     }
     Rectangle {
         width: min(460px, parent.width - 32px);
@@ -65,11 +67,12 @@ export component ConfirmationSheet inherits FocusScope {
         }
     }
 
-    key-pressed(event) => {
+    capture-key-pressed(event) => {
         if event.text == Key.Escape {
-            root.answered(false);
+            if !event.repeat { root.answered(false); }
             return accept;
         }
+        if event.repeat && (event.text == Key.Return || event.text == Key.Space) { return accept; }
         if event.text == Key.Tab || event.text == Key.Backtab {
             if !root.acknowledgement-only && cancel.has-focus {
                 proceed.focus();

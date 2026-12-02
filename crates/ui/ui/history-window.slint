@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { TableColumnHandle } from "table-column-handle.slint";
-import { ConfirmationSheet } from "confirmation-sheet.slint";
+import { HistoryConfirmationSheet, PlaybackHistoryConfirmation } from "history-confirmation.slint";
 import { Button } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.slint";
@@ -8,6 +8,7 @@ import { HistorySearch } from "history-search.slint";
 
 import { HistoryOutline, PlaybackHistoryRow } from "history-outline.slint";
 export { PlaybackHistoryRow } from "history-outline.slint";
+export { PlaybackHistoryConfirmation, PlaybackHistoryConfirmationKind } from "history-confirmation.slint";
 
 export enum PlaybackHistoryNavigation { previous, next, first, last, page-up, page-down, expand, collapse }
 
@@ -67,10 +68,14 @@ export component PlaybackHistoryWindow inherits Window {
     in property <bool> has-local-selection;
     in property <bool> has-collapsed-groups;
     in property <bool> has-expanded-groups;
-    in property <bool> confirmation-visible;
-    in property <string> confirmation-title;
-    in property <string> confirmation-description;
-    in property <string> confirmation-button;
+    in property <PlaybackHistoryConfirmation> pending-confirmation;
+    in property <bool> use-recycle-bin;
+    out property <bool> confirmation-visible: confirmation.visible;
+    out property <string> confirmation-button: confirmation.action;
+    out property <string> confirmation-description: confirmation.description;
+    out property <string> no-trash-target-message: root.use-recycle-bin
+        ? @tr("Select an available local file or folder to move to the Recycle Bin")
+        : @tr("Select an available local file or folder to move to Trash");
     callback search-changed();
     callback search-accepted();
     callback recent-search-selected(int);
@@ -114,6 +119,7 @@ export component PlaybackHistoryWindow inherits Window {
             x: 16px; y: 7px; width: parent.width - 32px; height: 32px; spacing: 6px;
             HistoryToolbarButton {
                 compact: root.compact-toolbar;
+                enabled: !root.confirmation-visible;
                 compact-icon: @image-url("../../../assets/icons/resume-history.svg");
                 caption: @tr("Date");
                 checkable: true;
@@ -122,6 +128,7 @@ export component PlaybackHistoryWindow inherits Window {
             }
             HistoryToolbarButton {
                 compact: root.compact-toolbar;
+                enabled: !root.confirmation-visible;
                 compact-icon: @image-url("../../../assets/icons/config-directory.svg");
                 caption: @tr("Folder & Website");
                 checkable: true;
@@ -130,6 +137,7 @@ export component PlaybackHistoryWindow inherits Window {
             }
             Rectangle { horizontal-stretch: 1; }
             search := HistorySearch {
+                interactive: !root.confirmation-visible;
                 query <=> root.search-text;
                 scope <=> root.search-mode;
                 recent-searches: root.recent-searches;
@@ -140,6 +148,7 @@ export component PlaybackHistoryWindow inherits Window {
             }
             HistoryToolbarButton {
                 compact: root.compact-toolbar;
+                enabled: !root.confirmation-visible;
                 compact-icon: @image-url("../../../assets/icons/trash.svg");
                 caption: @tr("Clear History");
                 clicked => { root.clear-history(); }
@@ -147,8 +156,14 @@ export component PlaybackHistoryWindow inherits Window {
         }
         HorizontalLayout {
             x: 16px; y: root.compact-toolbar ? 41px : 45px; width: parent.width - 32px; height: 32px; spacing: 6px;
-            Button { text: @tr("Expand All"); enabled: root.has-collapsed-groups; clicked => { root.expand-all-groups(); } }
-            Button { text: @tr("Collapse All"); enabled: root.has-expanded-groups; clicked => { root.collapse-all-groups(); } }
+            Button {
+                text: @tr("Expand All"); enabled: root.has-collapsed-groups && !root.confirmation-visible;
+                clicked => { root.expand-all-groups(); }
+            }
+            Button {
+                text: @tr("Collapse All"); enabled: root.has-expanded-groups && !root.confirmation-visible;
+                clicked => { root.collapse-all-groups(); }
+            }
             Rectangle { horizontal-stretch: 1; }
         }
     }
@@ -163,6 +178,7 @@ export component PlaybackHistoryWindow inherits Window {
         Text { x: root.played-at-left; y: 0; width: root.played-at-width - 15px; height: parent.height;
             text: @tr("Played At"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
         TableColumnHandle {
+            enabled: !root.confirmation-visible;
             x: root.progress-left - self.width / 2; height: parent.height;
             label: @tr("Progress column width");
             column-width: root.progress-width;
@@ -172,6 +188,7 @@ export component PlaybackHistoryWindow inherits Window {
             resize-to(value) => { root.progress-column-width = value / 1px; }
         }
         TableColumnHandle {
+            enabled: !root.confirmation-visible;
             x: root.played-at-left - self.width / 2; height: parent.height;
             label: @tr("Played At column width");
             column-width: root.played-at-width;
@@ -197,6 +214,7 @@ export component PlaybackHistoryWindow inherits Window {
     selection-menu := HistoryActionMenu {
         x: 16px; y: root.outline-top; width: outline.visible-width;
         height: parent.height - self.y - (root.status-text == "" ? 12px : 36px);
+        enabled: !root.confirmation-visible;
         can-play: root.has-playable-selection;
         show-play-in-new-window: root.show-play-in-new-window;
         has-local-targets: root.has-local-selection;
@@ -206,6 +224,7 @@ export component PlaybackHistoryWindow inherits Window {
         outline := HistoryOutline {
             x: 0; y: 0; width: root.width - 32px; height: parent.height;
             rows: root.rows;
+            interactive: !root.confirmation-visible;
             progress-left: root.progress-left;
             progress-width: root.progress-width;
             played-at-left: root.played-at-left;
@@ -300,13 +319,11 @@ export component PlaybackHistoryWindow inherits Window {
     }
     }
 
-    confirmation := ConfirmationSheet {
+    confirmation := HistoryConfirmationSheet {
         width: root.width;
         height: root.height;
-        visible: root.confirmation-visible;
-        title: root.confirmation-title;
-        description: root.confirmation-description;
-        action: root.confirmation-button;
+        pending: root.pending-confirmation;
+        use-recycle-bin: root.use-recycle-bin;
         answered(accepted) => { root.answer-confirmation(accepted); }
     }
 }

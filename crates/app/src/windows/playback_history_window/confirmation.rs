@@ -2,6 +2,7 @@
 use super::{
     PlaybackHistoryWindow, WindowConnection, clear_history_selection, report, selection, trash,
 };
+use riina_ui::{PlaybackHistoryConfirmation, PlaybackHistoryConfirmationKind as ConfirmationKind};
 use slint::ComponentHandle;
 use std::{cell::RefCell, collections::BTreeSet, path::PathBuf};
 
@@ -19,9 +20,7 @@ impl Session {
         &self,
         window: &PlaybackHistoryWindow,
         action: Action,
-        title: &str,
-        description: String,
-        button: &str,
+        confirmation: PlaybackHistoryConfirmation,
     ) {
         let mut pending = self.0.borrow_mut();
         if pending.is_some() {
@@ -29,52 +28,50 @@ impl Session {
         }
         *pending = Some(action);
         drop(pending);
-        window.set_confirmation_title(title.into());
-        window.set_confirmation_description(description.into());
-        window.set_confirmation_button(button.into());
-        window.set_confirmation_visible(true);
+        window.set_pending_confirmation(confirmation);
     }
 
     pub(super) fn remove(&self, window: &PlaybackHistoryWindow, paths: Vec<String>) {
-        let description = match paths.len() {
-            0 => return,
-            1 => "Remove this item from the playback history?".to_owned(),
-            count => format!("Remove {count} items from the playback history?"),
-        };
+        if paths.is_empty() {
+            return;
+        }
+        let count = i32::try_from(paths.len()).unwrap_or(i32::MAX);
         self.request(
             window,
             Action::Remove(paths),
-            "Remove from Playback History",
-            description,
-            "Remove",
+            PlaybackHistoryConfirmation {
+                kind: ConfirmationKind::Remove,
+                count,
+                ..Default::default()
+            },
         );
     }
 
     pub(super) fn trash(&self, window: &PlaybackHistoryWindow, paths: Vec<PathBuf>) {
         let items = paths.into_iter().collect::<BTreeSet<_>>();
-        let trash_name = crate::platform::system_trash_name();
         let Some(first) = items.first() else {
-            window.set_status_text(
-                format!("Select an available local file or folder to move to the {trash_name}")
-                    .into(),
-            );
+            window.set_status_text(window.get_no_trash_target_message());
             return;
         };
-        let description = if items.len() == 1 {
-            let name = first
+        let filename = if items.len() == 1 {
+            first
                 .file_name()
                 .unwrap_or(first.as_os_str())
-                .to_string_lossy();
-            format!("Move {name} to the {trash_name}?")
+                .to_string_lossy()
+                .as_ref()
+                .into()
         } else {
-            format!("Move {} items to the {trash_name}?", items.len())
+            slint::SharedString::default()
         };
+        let count = i32::try_from(items.len()).unwrap_or(i32::MAX);
         self.request(
             window,
             Action::Trash(items),
-            "Move to Trash",
-            description,
-            "Move to Trash",
+            PlaybackHistoryConfirmation {
+                kind: ConfirmationKind::Trash,
+                count,
+                filename,
+            },
         );
     }
 }
@@ -84,6 +81,7 @@ pub(super) fn connect(
     context: &WindowConnection,
     selection_anchor: selection::Anchor,
 ) {
+    window.set_use_recycle_bin(cfg!(target_os = "windows"));
     let pending = context.confirmation.clone();
     let weak = window.as_weak();
     window.on_clear_history(move || {
@@ -91,9 +89,10 @@ pub(super) fn connect(
             pending.request(
                 &window,
                 Action::Clear,
-                "Clear Playback History",
-                "Delete all recent playback history?".to_owned(),
-                "Clear",
+                PlaybackHistoryConfirmation {
+                    kind: ConfirmationKind::Clear,
+                    ..Default::default()
+                },
             );
         }
     });
@@ -105,7 +104,7 @@ pub(super) fn connect(
             return;
         };
         let action = context.confirmation.0.borrow_mut().take();
-        window.set_confirmation_visible(false);
+        window.set_pending_confirmation(Default::default());
         if !accepted || !window.window().is_visible() {
             return;
         }
@@ -205,10 +204,12 @@ mod tests {
     use super::*;
     use crate::playback_history::PlaybackHistoryState;
     use crate::playback_history_window::Archive;
+    use i_slint_backend_testing::ElementHandle;
     use riina_core::playback_history::Entry;
     use slint::platform::{Key, WindowEvent};
     use std::{
-        rc::Weak,
+        cell::Cell,
+        rc::{Rc, Weak},
         sync::{Arc, Mutex},
     };
 
@@ -244,6 +245,10 @@ mod tests {
             availability: Default::default(),
         };
         connect(&window, &connection, selection::Anchor::default());
+        window.set_has_expanded_groups(true);
+        let collapses = Rc::new(Cell::new(0));
+        let requested = collapses.clone();
+        window.on_collapse_all_groups(move || requested.set(requested.get() + 1));
         window.show().unwrap();
         let press = |text: slint::SharedString| {
             slint::platform::update_timers_and_animations();
@@ -263,11 +268,30 @@ mod tests {
         connection
             .confirmation
             .remove(&window, vec![paths[0].into()]);
+        slint::platform::update_timers_and_animations();
+        let background = |label| {
+            let element = ElementHandle::find_by_accessible_label(&window, label)
+                .next()
+                .unwrap_or_else(|| panic!("Missing History control {label}"));
+            assert_eq!(element.accessible_enabled(), Some(false), "{label}");
+            element
+        };
+        background("Folder & Website").invoke_accessible_default_action();
+        background("Collapse All").invoke_accessible_default_action();
+        background("Progress column width").invoke_accessible_increment_action();
+        assert_eq!(window.get_group_mode(), 0);
+        assert_eq!(collapses.get(), 0);
+        assert_eq!(window.get_progress_column_width(), 145.0);
         window.invoke_clear_history();
         assert_eq!(window.get_confirmation_button().as_str(), "Remove");
         press(Key::Return.into());
         assert!(!window.get_confirmation_visible());
         assert_eq!(remaining(), 2);
+        ElementHandle::find_by_accessible_label(&window, "Collapse All")
+            .next()
+            .unwrap()
+            .invoke_accessible_default_action();
+        assert_eq!(collapses.get(), 1);
 
         connection
             .confirmation

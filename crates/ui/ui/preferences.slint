@@ -257,6 +257,7 @@ export component PreferencesWindow inherits Window {
     in property <bool> settings-window-active: true;
     callback settings-retains-native-focus() -> bool;
     private property <bool> search-field-focused: navigation.search-field-focused;
+    private property <bool> utilities-modal-active: UtilitySettingsState.utilities-modal-active;
 
     function check-search-focus() {
         if root.search-results-open && (!root.settings-window-active || !root.search-field-focused) {
@@ -268,6 +269,9 @@ export component PreferencesWindow inherits Window {
     }
     changed settings-window-active => { root.check-search-focus(); }
     changed search-field-focused => { root.check-search-focus(); }
+    changed utilities-modal-active => {
+        if root.utilities-modal-active { root.dismiss-search-results(); }
+    }
 
     // Native focus can leave and return during a single activation sequence.
     search-focus-settle := Timer {
@@ -281,6 +285,7 @@ export component PreferencesWindow inherits Window {
     }
 
     function open-search-results() {
+        if root.utilities-modal-active { return; }
         root.search-query-changed(root.search-query);
         search-popup.visible = !root.search-query.is-empty;
     }
@@ -798,8 +803,8 @@ export component PreferencesWindow inherits Window {
         visible: false;
         results: root.search-results;
         selected-index: root.selected-search-index;
-        previewed(index) => { root.search-result-previewed(index); }
-        confirmed(target) => { root.search-result-activated(target); }
+        previewed(index) => { if !root.utilities-modal-active { root.search-result-previewed(index); } }
+        confirmed(target) => { if !root.utilities-modal-active { root.search-result-activated(target); } }
     }
 
     KeyBindingDialogs {
