@@ -1,153 +1,154 @@
 //! Inspector fields that need a read from the active libmpv client.
 use super::sample::Request;
 use riina_mpv::{CommandSender, MpvPropertyFormat};
-use riina_ui::InspectorTab;
+use riina_ui::{InspectorTab, InspectorText};
+use slint::SharedString;
 use std::{
     collections::BTreeMap,
     time::{Duration, Instant},
 };
 
 pub(super) struct Field {
-    pub(super) label: &'static str,
+    pub(super) label: fn(&InspectorText<'_>) -> SharedString,
     pub(super) property: &'static str,
 }
 
 pub(super) const FILE: &[Field] = &[
     Field {
-        label: "Path",
+        label: |text| text.get_path_label(),
         property: "path",
     },
     Field {
-        label: "Size",
+        label: |text| text.get_size_label(),
         property: "file-size",
     },
     Field {
-        label: "Format",
+        label: |text| text.get_format_label(),
         property: "file-format",
     },
     Field {
-        label: "Chapters",
+        label: |text| text.get_chapters_label(),
         property: "chapters",
     },
     Field {
-        label: "Editions",
+        label: |text| text.get_editions_label(),
         property: "editions",
     },
     Field {
-        label: "Title",
+        label: |text| text.get_title_label(),
         property: "media-title",
     },
     Field {
-        label: "Comment",
+        label: |text| text.get_comment_label(),
         property: "metadata/by-key/comment",
     },
 ];
 
 pub(super) const VIDEO: &[Field] = &[
     Field {
-        label: "Codec",
+        label: |text| text.get_codec_label(),
         property: "current-tracks/video/codec",
     },
     Field {
-        label: "Codec description",
+        label: |text| text.get_codec_description_label(),
         property: "current-tracks/video/codec-desc",
     },
     Field {
-        label: "Decoder",
+        label: |text| text.get_decoder_label(),
         property: "hwdec-current",
     },
     Field {
-        label: "Pixel format",
+        label: |text| text.get_pixel_format_label(),
         property: "video-params/pixelformat",
     },
     Field {
-        label: "Hardware pixel format",
+        label: |text| text.get_hardware_pixel_format_label(),
         property: "video-params/hw-pixelformat",
     },
     Field {
-        label: "Color matrix",
+        label: |text| text.get_color_matrix_label(),
         property: "video-params/colormatrix",
     },
     Field {
-        label: "Primaries",
+        label: |text| text.get_primaries_label(),
         property: "video-params/primaries",
     },
     Field {
-        label: "Transfer function",
+        label: |text| text.get_transfer_function_label(),
         property: "video-params/gamma",
     },
     Field {
-        label: "Signal peak",
+        label: |text| text.get_signal_peak_label(),
         property: "video-params/sig-peak",
     },
     Field {
-        label: "Output",
+        label: |text| text.get_output_label(),
         property: "current-vo",
     },
     Field {
-        label: "Frame rate",
+        label: |text| text.get_frame_rate_label(),
         property: "container-fps",
     },
     Field {
-        label: "Bit rate",
+        label: |text| text.get_bit_rate_label(),
         property: "video-bitrate",
     },
 ];
 
 pub(super) const AUDIO: &[Field] = &[
     Field {
-        label: "Codec",
+        label: |text| text.get_codec_label(),
         property: "current-tracks/audio/codec-desc",
     },
     Field {
-        label: "Format",
+        label: |text| text.get_format_label(),
         property: "audio-params/format",
     },
     Field {
-        label: "Output",
+        label: |text| text.get_output_label(),
         property: "current-ao",
     },
     Field {
-        label: "Channels",
+        label: |text| text.get_channels_label(),
         property: "audio-params/channels",
     },
     Field {
-        label: "Sample rate",
+        label: |text| text.get_sample_rate_label(),
         property: "audio-params/samplerate",
     },
     Field {
-        label: "Bit rate",
+        label: |text| text.get_bit_rate_label(),
         property: "audio-bitrate",
     },
 ];
 
 pub(super) const STATUS: &[Field] = &[
     Field {
-        label: "A/V sync",
+        label: |text| text.get_av_sync_label(),
         property: "avsync",
     },
     Field {
-        label: "Total A/V sync correction",
+        label: |text| text.get_av_correction_label(),
         property: "total-avsync-change",
     },
     Field {
-        label: "Dropped frames",
+        label: |text| text.get_dropped_frames_label(),
         property: "frame-drop-count",
     },
     Field {
-        label: "Mistimed frames",
+        label: |text| text.get_mistimed_frames_label(),
         property: "mistimed-frame-count",
     },
     Field {
-        label: "Display refresh rate",
+        label: |text| text.get_display_refresh_label(),
         property: "display-fps",
     },
     Field {
-        label: "Estimated video frame rate",
+        label: |text| text.get_estimated_video_rate_label(),
         property: "estimated-vf-fps",
     },
     Field {
-        label: "Estimated display refresh rate",
+        label: |text| text.get_estimated_display_rate_label(),
         property: "estimated-display-fps",
     },
 ];

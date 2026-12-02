@@ -775,6 +775,8 @@ Implementation does not imply every state or platform is verified.
 - **Inspector** opens from the Window menu and shows the focused player's
   general media details, tracks, file metadata and playback status. Watched
   mpv properties are saved in the profile and update while the window is visible.
+  Russian and Arabic localize the field labels and unavailable states.
+  Screen readers can read the field labels alongside the original values and paths.
   Available watch values support text selection and copy. Arrow keys, Home
   and End move the selected watch when the list has focus. Resizing the window
   reveals more watch rows. The Name column can be resized, and its requested

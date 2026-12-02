@@ -6,6 +6,55 @@ export { InspectorField } from "inspector-watch-table.slint";
 
 export enum InspectorTab { general, tracks, file, status }
 
+export global InspectorText {
+    out property <string> path-label: @tr("Path");
+    out property <string> size-label: @tr("Size");
+    out property <string> format-label: @tr("Format");
+    out property <string> chapters-label: @tr("Chapters");
+    out property <string> editions-label: @tr("Editions");
+    out property <string> title-label: @tr("Title");
+    out property <string> comment-label: @tr("Comment");
+    out property <string> codec-label: @tr("Codec");
+    out property <string> codec-description-label: @tr("Codec description");
+    out property <string> decoder-label: @tr("Decoder");
+    out property <string> pixel-format-label: @tr("Pixel format");
+    out property <string> hardware-pixel-format-label: @tr("Hardware pixel format");
+    out property <string> color-matrix-label: @tr("Color matrix");
+    out property <string> primaries-label: @tr("Primaries");
+    out property <string> transfer-function-label: @tr("Transfer function");
+    out property <string> signal-peak-label: @tr("Signal peak");
+    out property <string> output-label: @tr("Output");
+    out property <string> frame-rate-label: @tr("Frame rate");
+    out property <string> bit-rate-label: @tr("Bit rate");
+    out property <string> channels-label: @tr("Channels");
+    out property <string> sample-rate-label: @tr("Sample rate");
+    out property <string> av-sync-label: @tr("A/V sync");
+    out property <string> av-correction-label: @tr("Total A/V sync correction");
+    out property <string> dropped-frames-label: @tr("Dropped frames");
+    out property <string> mistimed-frames-label: @tr("Mistimed frames");
+    out property <string> display-refresh-label: @tr("Display refresh rate");
+    out property <string> estimated-video-rate-label: @tr("Estimated video frame rate");
+    out property <string> estimated-display-rate-label: @tr("Estimated display refresh rate");
+    out property <string> track-id-label: @tr("Track ID");
+    out property <string> language-label: @tr("Language");
+    out property <string> default-label: @tr("Default");
+    out property <string> forced-label: @tr("Forced");
+    out property <string> selected-label: @tr("Selected");
+    out property <string> external-label: @tr("External");
+    out property <string> external-file-label: @tr("External file");
+    out property <string> source-id-label: @tr("Source ID");
+    out property <string> duration-label: @tr("Duration");
+    out property <string> video-label: @tr("Video");
+    out property <string> dimensions-label: @tr("Dimensions");
+    out property <string> output-colorspace-label: @tr("Output colorspace");
+    out property <string> audio-label: @tr("Audio");
+    out property <string> no-tracks-label: @tr("No tracks available");
+    out property <string> not-available-label: @tr("N/A");
+    out property <string> unavailable-label: @tr("Unavailable");
+    out property <string> yes-label: @tr("Yes");
+    out property <string> no-label: @tr("No");
+}
+
 component InspectorFields inherits ScrollView {
     in property <[InspectorField]> fields;
     out property <length> fields-height: body.preferred-height;
@@ -33,6 +82,9 @@ component InspectorFields inherits ScrollView {
                 text: field.value;
                 read-only: true;
                 single-line: true;
+                accessible-label: field.label;
+                min-width: 0px;
+                horizontal-stretch: 1;
                 vertical-alignment: center;
                 color: Theme.auxiliary-light-content-text;
             }
@@ -50,7 +102,7 @@ component InspectorFields inherits ScrollView {
 }
 
 export component MediaInspectorWindow inherits Window {
-    title: "Inspector";
+    title: @tr("Inspector");
     icon: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
     preferred-width: 468px;
     preferred-height: 481px;
@@ -86,10 +138,10 @@ export component MediaInspectorWindow inherits Window {
             height: 28px;
             spacing: 4px;
             for tab in [
-                { value: InspectorTab.general, label: "General" },
-                { value: InspectorTab.tracks, label: "Tracks" },
-                { value: InspectorTab.file, label: "File" },
-                { value: InspectorTab.status, label: "Status" },
+                { value: InspectorTab.general, label: @tr("General") },
+                { value: InspectorTab.tracks, label: @tr("Tracks") },
+                { value: InspectorTab.file, label: @tr("File") },
+                { value: InspectorTab.status, label: @tr("Status") },
             ] : Button {
                 text: tab.label;
                 checked: root.selected-tab == tab.value;
@@ -129,7 +181,7 @@ export component MediaInspectorWindow inherits Window {
                 height: 27px;
                 spacing: 4px;
                 Button {
-                    text: "Add…";
+                    text: @tr("Add…");
                     clicked => {
                         root.watch-name = "";
                         root.message = "";
@@ -138,7 +190,7 @@ export component MediaInspectorWindow inherits Window {
                     }
                 }
                 Button {
-                    text: "Remove";
+                    text: @tr("Remove");
                     enabled: root.selected-watch >= 0;
                     clicked => { root.watch-removed(root.selected-watch); }
                 }
@@ -200,13 +252,14 @@ export component MediaInspectorWindow inherits Window {
                 height: self.preferred-height;
                 spacing: 6px;
                 Text {
-                    text: "Watch an mpv Property";
+                    text: @tr("Watch an mpv Property");
                     color: Theme.auxiliary-light-content-text;
                     font-weight: 600;
                 }
                 watch-input := LineEdit {
                     text <=> root.watch-name;
-                    placeholder-text: "mpv property name";
+                    placeholder-text: @tr("mpv property name");
+                    accessible-label: @tr("mpv property name");
                     accepted => { root.watch-added(root.watch-name); }
                 }
                 if !root.message.is-empty : Text {
@@ -218,11 +271,11 @@ export component MediaInspectorWindow inherits Window {
                     spacing: 6px;
                     Rectangle { horizontal-stretch: 1; }
                     cancel-watch := Button {
-                        text: "Cancel";
+                        text: @tr("Cancel");
                         clicked => { root.watch-prompt-open = false; }
                     }
                     add-watch := Button {
-                        text: "Add";
+                        text: @tr("Add");
                         clicked => { root.watch-added(root.watch-name); }
                     }
                 }

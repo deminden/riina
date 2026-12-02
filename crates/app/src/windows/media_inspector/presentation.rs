@@ -2,22 +2,26 @@
 use super::{properties, track};
 use crate::{platform, ui_models::set_rows_if_changed};
 use riina_core::{Playback, Track, time_label};
-use riina_ui::{InspectorField, InspectorTab, MediaInspectorWindow};
-use slint::Model;
+use riina_ui::{InspectorField, InspectorTab, InspectorText, MediaInspectorWindow};
+use slint::{ComponentHandle, Model, SharedString};
 
-fn field(label: &str, value: Option<String>, missing: &str) -> InspectorField {
+fn field(
+    label: impl Into<SharedString>,
+    value: Option<String>,
+    missing: &SharedString,
+) -> InspectorField {
     InspectorField {
         label: label.into(),
         web_link: value.as_deref().is_some_and(platform::is_http_url),
         available: value.is_some(),
-        value: value.unwrap_or_else(|| missing.into()).into(),
+        value: value.map_or_else(|| missing.clone(), SharedString::from),
         heading: false,
     }
 }
 
-fn heading(label: &str) -> InspectorField {
+fn heading(label: SharedString) -> InspectorField {
     InspectorField {
-        label: label.into(),
+        label,
         heading: true,
         ..InspectorField::default()
     }
@@ -30,6 +34,8 @@ pub(super) fn render(
     watches: &[String],
     values: &properties::Values,
 ) {
+    let text = window.global::<InspectorText>();
+    let missing = text.get_not_available_label();
     let get = |property: &str| values.get(property).and_then(|value| value.clone());
     let fields = |group: &[properties::Field]| {
         group
@@ -53,7 +59,7 @@ pub(super) fn render(
                     }
                     _ => {}
                 }
-                field(item.label, value, "N/A")
+                field((item.label)(&text), value, &missing)
             })
             .collect::<Vec<_>>()
     };
@@ -61,17 +67,20 @@ pub(super) fn render(
     match window.get_selected_tab() {
         InspectorTab::Tracks => {
             let rows = selected.map_or_else(
-                || vec![heading("No tracks available")],
+                || vec![heading(text.get_no_tracks_label())],
                 |(index, track)| {
-                    let mut rows = track::details(track)
+                    let mut rows = track::details(track, &text)
                         .into_iter()
-                        .map(|(label, value)| field(label, value, "N/A"))
+                        .map(|(label, value)| field(label, value, &missing))
                         .collect::<Vec<_>>();
-                    for (label, key) in [("Source ID", "src-id"), ("Decoder", "decoder-desc")] {
+                    for (label, key) in [
+                        (text.get_source_id_label(), "src-id"),
+                        (text.get_decoder_label(), "decoder-desc"),
+                    ] {
                         rows.push(field(
                             label,
                             get(&format!("track-list/{index}/{key}")),
-                            "N/A",
+                            &missing,
                         ));
                     }
                     rows
@@ -94,26 +103,27 @@ pub(super) fn render(
                 fields(properties::STATUS),
                 |model| window.set_status_fields(model),
             );
+            let unavailable = text.get_unavailable_label();
             let rows = watches
                 .iter()
-                .map(|key| field(key, get(key), "Unavailable"))
+                .map(|key| field(key.as_str(), get(key), &unavailable))
                 .collect();
             update_watch_rows(window, rows);
         }
         InspectorTab::General => {
             let mut rows = vec![field(
-                "Duration",
+                text.get_duration_label(),
                 playback.duration.map(|seconds| time_label(Some(seconds))),
-                "N/A",
+                &missing,
             )];
-            rows.push(heading("Video"));
+            rows.push(heading(text.get_video_label()));
             rows.push(field(
-                "Dimensions",
+                text.get_dimensions_label(),
                 playback
                     .video
                     .as_ref()
                     .map(|video| format!("{} × {}", video.w, video.h)),
-                "N/A",
+                &missing,
             ));
             if let Some(output) = &playback.video_output {
                 let color = output
@@ -124,11 +134,15 @@ pub(super) fn render(
                     .map(String::as_str)
                     .collect::<Vec<_>>();
                 if !color.is_empty() {
-                    rows.push(field("Output colorspace", Some(color.join(" / ")), "N/A"));
+                    rows.push(field(
+                        text.get_output_colorspace_label(),
+                        Some(color.join(" / ")),
+                        &missing,
+                    ));
                 }
             }
             rows.extend(fields(properties::VIDEO));
-            rows.push(heading("Audio"));
+            rows.push(heading(text.get_audio_label()));
             rows.extend(fields(properties::AUDIO));
             set_rows_if_changed(&window.get_general_fields(), rows, |model| {
                 window.set_general_fields(model)
@@ -193,6 +207,98 @@ fn numeric_suffix(value: &str, unit: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use i_slint_backend_testing::{AccessibleRole, ElementHandle};
+
+    #[test]
+    fn localized_inspector_keeps_mpv_values_and_names_accessible()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MediaInspectorWindow::new()?;
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(456.0, 450.0));
+        window.show()?;
+        let path = "/media/画面 с субтитрами и длинным именем файла.mkv";
+        let values = properties::Values::from([
+            ("path".into(), Some(path.into())),
+            ("pause".into(), Some("yes".into())),
+        ]);
+        let playback = Playback::default();
+        let watches = ["pause".to_owned(), "track-list/count".to_owned()];
+        let element = |label, role| {
+            ElementHandle::find_by_accessible_label(&window, label)
+                .find(|item| item.accessible_role() == Some(role))
+                .unwrap_or_else(|| panic!("missing Inspector {role:?} {label:?}"))
+        };
+
+        for (locale, path_label, unavailable, empty_tracks, add, property_name) in [
+            (
+                "en",
+                "Path",
+                "Unavailable",
+                "No tracks available",
+                "Add…",
+                "mpv property name",
+            ),
+            (
+                "ru",
+                "Путь",
+                "Недоступно",
+                "Дорожек нет",
+                "Добавить…",
+                "Имя свойства mpv",
+            ),
+            (
+                "ar",
+                "المسار",
+                "غير متاح",
+                "لا توجد مسارات",
+                "إضافة…",
+                "اسم خاصية mpv",
+            ),
+        ] {
+            slint::select_bundled_translation(locale)?;
+            window.set_selected_tab(InspectorTab::File);
+            render(&window, &playback, None, &watches, &values);
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::ZERO);
+            let entry = element(path_label, AccessibleRole::TextInput);
+            assert_eq!(entry.accessible_value().as_deref(), Some(path));
+            assert!(entry.absolute_position().x + entry.size().width <= 456.0);
+
+            window.set_selected_tab(InspectorTab::Tracks);
+            render(&window, &playback, None, &watches, &values);
+            assert_eq!(
+                window.get_track_fields().row_data(0).unwrap().label,
+                empty_tracks
+            );
+
+            window.set_selected_tab(InspectorTab::Status);
+            render(&window, &playback, None, &watches, &values);
+            let watch_model = window.get_watches();
+            let mut rows = watch_model.iter();
+            let active = rows.next().unwrap();
+            assert_eq!(active.label, "pause");
+            assert_eq!(active.value, "yes");
+            let missing = rows.next().unwrap();
+            assert_eq!(missing.label, "track-list/count");
+            assert_eq!(missing.value, unavailable);
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::ZERO);
+            element(add, AccessibleRole::Button).invoke_accessible_default_action();
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::ZERO);
+            assert!(window.get_watch_prompt_open());
+            assert!(
+                element(property_name, AccessibleRole::TextInput)
+                    .size()
+                    .width
+                    > 0.0
+            );
+            window.set_watch_prompt_open(false);
+        }
+
+        window.hide()?;
+        slint::select_bundled_translation("en")?;
+        Ok(())
+    }
 
     #[test]
     fn inspector_watch_value_refresh_keeps_the_rows_in_place() -> Result<(), slint::PlatformError> {

@@ -3525,3 +3525,135 @@ msgid_plural "Queued {n} subtitle files."
 msgstr[0] "В очередь добавлен {n} файл субтитров."
 msgstr[1] "В очередь добавлено {n} файла субтитров."
 msgstr[2] "В очередь добавлено {n} файлов субтитров."
+
+msgid "Path"
+msgstr "Путь"
+
+msgid "Editions"
+msgstr "Редакции"
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Comment"
+msgstr "Комментарий"
+
+msgid "Codec"
+msgstr "Кодек"
+
+msgid "Codec description"
+msgstr "Описание кодека"
+
+msgid "Decoder"
+msgstr "Декодер"
+
+msgid "Pixel format"
+msgstr "Формат пикселей"
+
+msgid "Hardware pixel format"
+msgstr "Аппаратный формат пикселей"
+
+msgid "Color matrix"
+msgstr "Цветовая матрица"
+
+msgid "Primaries"
+msgstr "Основные цвета"
+
+msgid "Transfer function"
+msgstr "Передаточная функция"
+
+msgid "Signal peak"
+msgstr "Пик сигнала"
+
+msgid "Output"
+msgstr "Вывод"
+
+msgid "Frame rate"
+msgstr "Частота кадров"
+
+msgid "Bit rate"
+msgstr "Битрейт"
+
+msgid "Channels"
+msgstr "Каналы"
+
+msgid "Sample rate"
+msgstr "Частота дискретизации"
+
+msgid "A/V sync"
+msgstr "Синхронизация A/V"
+
+msgid "Total A/V sync correction"
+msgstr "Суммарная коррекция A/V"
+
+msgid "Dropped frames"
+msgstr "Пропущенные кадры"
+
+msgid "Mistimed frames"
+msgstr "Кадры с неверным временем"
+
+msgid "Display refresh rate"
+msgstr "Частота обновления экрана"
+
+msgid "Estimated video frame rate"
+msgstr "Частота кадров (оценка)"
+
+msgid "Estimated display refresh rate"
+msgstr "Частота экрана (оценка)"
+
+msgid "Track ID"
+msgstr "Идентификатор дорожки"
+
+msgid "Forced"
+msgstr "Принудительная"
+
+msgid "Selected"
+msgstr "Выбрана"
+
+msgid "External"
+msgstr "Внешняя"
+
+msgid "External file"
+msgstr "Внешний файл"
+
+msgid "Source ID"
+msgstr "Идентификатор источника"
+
+msgid "Duration"
+msgstr "Длительность"
+
+msgid "Dimensions"
+msgstr "Размеры кадра"
+
+msgid "Output colorspace"
+msgstr "Цветовое пространство вывода"
+
+msgid "No tracks available"
+msgstr "Дорожек нет"
+
+msgid "N/A"
+msgstr "Н/Д"
+
+msgid "Unavailable"
+msgstr "Недоступно"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "No"
+msgstr "Нет"
+
+msgid "Tracks"
+msgstr "Дорожки"
+
+msgid "Status"
+msgstr "Состояние"
+
+msgid "Add…"
+msgstr "Добавить…"
+
+msgid "Watch an mpv Property"
+msgstr "Отслеживание свойства mpv"
+
+msgid "mpv property name"
+msgstr "Имя свойства mpv"

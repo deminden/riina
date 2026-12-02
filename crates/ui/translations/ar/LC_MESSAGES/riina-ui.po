@@ -3543,3 +3543,135 @@ msgstr[2] "أُضيف ملفّا ترجمة إلى قائمة الانتظار."
 msgstr[3] "أُضيفت {n} ملفات ترجمة إلى قائمة الانتظار."
 msgstr[4] "أُضيف {n} ملف ترجمة إلى قائمة الانتظار."
 msgstr[5] "أُضيف {n} ملف ترجمة إلى قائمة الانتظار."
+
+msgid "Path"
+msgstr "المسار"
+
+msgid "Editions"
+msgstr "الإصدارات"
+
+msgid "Title"
+msgstr "العنوان"
+
+msgid "Comment"
+msgstr "التعليق"
+
+msgid "Codec"
+msgstr "المرمّز"
+
+msgid "Codec description"
+msgstr "وصف المرمّز"
+
+msgid "Decoder"
+msgstr "مفكّك الترميز"
+
+msgid "Pixel format"
+msgstr "تنسيق البكسل"
+
+msgid "Hardware pixel format"
+msgstr "تنسيق بكسل العتاد"
+
+msgid "Color matrix"
+msgstr "مصفوفة الألوان"
+
+msgid "Primaries"
+msgstr "الألوان الأولية"
+
+msgid "Transfer function"
+msgstr "دالة النقل"
+
+msgid "Signal peak"
+msgstr "ذروة الإشارة"
+
+msgid "Output"
+msgstr "الإخراج"
+
+msgid "Frame rate"
+msgstr "معدل الإطارات"
+
+msgid "Bit rate"
+msgstr "معدل البت"
+
+msgid "Channels"
+msgstr "القنوات"
+
+msgid "Sample rate"
+msgstr "معدل أخذ العينات"
+
+msgid "A/V sync"
+msgstr "مزامنة الصوت والصورة"
+
+msgid "Total A/V sync correction"
+msgstr "إجمالي تصحيح المزامنة"
+
+msgid "Dropped frames"
+msgstr "الإطارات المتخطّاة"
+
+msgid "Mistimed frames"
+msgstr "الإطارات غير المضبوطة زمنيًا"
+
+msgid "Display refresh rate"
+msgstr "تردد تحديث الشاشة"
+
+msgid "Estimated video frame rate"
+msgstr "معدل إطارات الفيديو المقدّر"
+
+msgid "Estimated display refresh rate"
+msgstr "تردد تحديث الشاشة المقدّر"
+
+msgid "Track ID"
+msgstr "معرّف المسار"
+
+msgid "Forced"
+msgstr "إجباري"
+
+msgid "Selected"
+msgstr "محدّد"
+
+msgid "External"
+msgstr "خارجي"
+
+msgid "External file"
+msgstr "ملف خارجي"
+
+msgid "Source ID"
+msgstr "معرّف المصدر"
+
+msgid "Duration"
+msgstr "المدة"
+
+msgid "Dimensions"
+msgstr "أبعاد الإطار"
+
+msgid "Output colorspace"
+msgstr "فضاء ألوان الإخراج"
+
+msgid "No tracks available"
+msgstr "لا توجد مسارات"
+
+msgid "N/A"
+msgstr "غير متاح"
+
+msgid "Unavailable"
+msgstr "غير متاح"
+
+msgid "Yes"
+msgstr "نعم"
+
+msgid "No"
+msgstr "لا"
+
+msgid "Tracks"
+msgstr "المسارات"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Add…"
+msgstr "إضافة…"
+
+msgid "Watch an mpv Property"
+msgstr "مراقبة خاصية في mpv"
+
+msgid "mpv property name"
+msgstr "اسم خاصية mpv"

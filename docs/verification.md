@@ -13276,6 +13276,14 @@ English Inspector. Matched captures and native localization checks remain open.
 - Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+The grouped Windows gate also passed strict Clippy, 859 app library tests,
+123 widget tests and four software-rendered visual tests. The Inspector
+regression checks English, Russian and Arabic at the 456 × 450 minimum size.
+The localized Path input exposes the complete Unicode value. The Status tab
+keeps the original mpv property keys and values, and the localized Add button
+opens a prompt with an accessible property-name field. Thirteen app library
+tests were ignored.
+
 ### Linux System appearance baseline (2026-12-02)
 
 A controlled Wayland portal returned light appearance and higher contrast
