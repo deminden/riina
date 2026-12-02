@@ -13634,6 +13634,12 @@ AT-SPI returned the visible item order, the RGB probes confirmed the
 fixture remained displayed, and the player exited normally after the last
 menu closed.
 
+REF-30 labels the checked video track `#1 No Title (gif, 960×540, 4fps)`.
+The paired Wayland menu exposes `No Title (gif, 960×540, 4fps)`. The pinned
+menu definition places the track ID and any known localized language ahead
+of its description. Riina uses that format for the controller's subtitle
+menu. Its application menus currently use the Quick Settings row captions.
+
 - Baseline Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Video Track PPM SHA-256 `e1e67d7eae845463d6a20a1c638d7781d4f9ee0c95433c0dec0392d3b5977229`
