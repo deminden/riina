@@ -1,10 +1,11 @@
-//! Recover mouse-event fields omitted by Winit while the AppKit event is current.
+//! Recover native input fields omitted by Winit while the AppKit event is current.
 use super::view::{content_view, top_left_point};
 use crate::platform::player_input::NativeMouseEvent;
-use objc2::MainThreadMarker;
-use objc2_app_kit::{NSApplication, NSEventType};
+use objc2::{MainThreadMarker, rc::Retained};
+use objc2_app_kit::{NSApplication, NSEvent, NSEventType, NSView};
 use slint::winit_030::winit::{
-    event::{ElementState, MouseButton, WindowEvent},
+    event::{ElementState, KeyEvent, MouseButton, WindowEvent},
+    platform::scancode::PhysicalKeyExtScancode,
     window::Window,
 };
 
@@ -18,13 +19,8 @@ pub(in crate::platform) fn mouse_details(
     window: &Window,
     event: &WindowEvent,
 ) -> Option<NativeMouseEvent> {
-    let main = MainThreadMarker::new()?;
     let view = content_view(window)?;
-    let owner = view.window()?;
-    let native = NSApplication::sharedApplication(main).currentEvent()?;
-    if native.window(main).as_deref().map(std::ptr::from_ref) != Some(std::ptr::from_ref(&*owner)) {
-        return None;
-    }
+    let native = current_window_event(view)?;
     let kind = match native.r#type() {
         NSEventType::LeftMouseDown | NSEventType::RightMouseDown | NSEventType::OtherMouseDown => {
             MouseEventKind::Button(ElementState::Pressed)
@@ -76,6 +72,30 @@ pub(in crate::platform) fn mouse_details(
         click_count,
         pressure: if pressure.is_finite() { pressure } else { 0.0 },
     })
+}
+
+pub(in crate::platform) fn key_position(window: &Window, event: &KeyEvent) -> Option<(f32, f32)> {
+    let native = current_window_event(content_view(window)?)?;
+    let expected = match event.state {
+        ElementState::Pressed => NSEventType::KeyDown,
+        ElementState::Released => NSEventType::KeyUp,
+    };
+    if native.r#type() != expected
+        || event.physical_key.to_scancode() != Some(u32::from(native.keyCode()))
+        || (event.state.is_pressed() && native.isARepeat() != event.repeat)
+    {
+        return None;
+    }
+    let point = native.locationInWindow();
+    Some((point.x as f32, point.y as f32))
+}
+
+fn current_window_event(view: &NSView) -> Option<Retained<NSEvent>> {
+    let main = MainThreadMarker::new()?;
+    let owner = view.window()?;
+    let native = NSApplication::sharedApplication(main).currentEvent()?;
+    let event_owner = native.window(main)?;
+    std::ptr::eq(&*event_owner, &*owner).then_some(native)
 }
 
 fn button(number: isize) -> MouseButton {

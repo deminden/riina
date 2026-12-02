@@ -1155,6 +1155,9 @@ The existing window event filter captures macOS mouse data when AppKit's
 current event matches the player and its Winit event. Button transitions carry
 the native click count, window coordinates and pressure. Drag callbacks carry
 the native pointer coordinates and pressure with the associated press count.
+Key callbacks use the matching AppKit event's window coordinates. The player
+matches its window, key code and press or release before taking the sample.
+Other desktop backends use the last observed pointer position for key events.
 Separate move and button samples keep a buffered drag from taking data from
 the following release. The video surface remains the input owner. Focus loss
 and pointer cancellation discard the player's previous gesture and click state.

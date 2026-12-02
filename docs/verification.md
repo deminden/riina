@@ -12540,3 +12540,12 @@ process exited normally.
 
 - Windows application SHA-256 `bf9df26751a3db5de98b9456fa59dd97221bdeb706ab33c60f8c004224ea363d`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### AppKit plugin keyboard coordinates (2026-12-02)
+
+Strict Clippy passed for the Apple Silicon application and all its test
+targets. The adapter matches the AppKit event's window, physical key code,
+press or release phase and repeat flag before reading its window coordinates.
+The compiled regression covers single delivery, phase mismatches and reset.
+Native keyboard delivery and a side-by-side payload comparison with pinned
+IINA still need the [macOS desktop check](port-development.md).

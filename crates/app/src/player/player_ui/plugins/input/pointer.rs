@@ -1,4 +1,4 @@
-//! Keep pointer ownership and native metadata with the player that received them.
+//! Keep input ownership and native metadata with the player that received them.
 use crate::{
     platform,
     plugin_runtime::input::{Arguments, Kind},
@@ -10,7 +10,7 @@ use std::{cell::RefCell, rc::Rc, time::Instant};
 const CODES: [&str; 3] = ["*mouse", "*rightMouse", "*otherMouse"];
 
 #[derive(Clone, Default)]
-pub(in crate::player::player_ui) struct PointerInput(Rc<RefCell<MouseState>>);
+pub(in crate::player::player_ui) struct PointerInput(Rc<RefCell<InputState>>);
 
 impl PointerInput {
     pub(in crate::player::player_ui) fn observe(
@@ -18,6 +18,19 @@ impl PointerInput {
         window: &slint::Window,
         event: &WindowEvent,
     ) {
+        #[cfg(target_os = "macos")]
+        {
+            // Slint routes the key after this filter. A key diverted to another
+            // control must not provide the coordinates for a later event.
+            self.0.borrow_mut().native_key = match event {
+                WindowEvent::KeyboardInput {
+                    event,
+                    is_synthetic: false,
+                    ..
+                } => platform::native_key_position(window, event).map(|point| (event.state, point)),
+                _ => None,
+            };
+        }
         match event {
             WindowEvent::CursorMoved { .. } => {
                 let sample = platform::native_mouse_details(window, event);
@@ -32,8 +45,14 @@ impl PointerInput {
         }
     }
 
+    #[cfg(target_os = "macos")]
+    pub(super) fn take_key_position(&self, released: bool) -> Option<(f32, f32)> {
+        let (state, point) = self.0.borrow_mut().native_key.take()?;
+        (released == (state == ElementState::Released)).then_some(point)
+    }
+
     pub(super) fn reset(&self) {
-        *self.0.borrow_mut() = MouseState::default();
+        *self.0.borrow_mut() = InputState::default();
     }
 
     pub(super) fn event(
@@ -50,7 +69,9 @@ impl PointerInput {
 }
 
 #[derive(Default)]
-struct MouseState {
+struct InputState {
+    #[cfg(target_os = "macos")]
+    native_key: Option<(ElementState, (f32, f32))>,
     buttons: [Button; 3],
     position: Option<(f32, f32)>,
     // Slint can deliver a buffered move just before the following button event.
@@ -66,7 +87,7 @@ struct Button {
     pressed: bool,
 }
 
-impl MouseState {
+impl InputState {
     fn note_motion(&mut self, sample: Option<platform::NativeMouseEvent>) {
         self.retire_release();
         self.native_motion = sample;
@@ -251,14 +272,31 @@ mod tests {
         serde_json::to_value(arguments).unwrap()
     }
 
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn each_native_key_position_belongs_to_one_matching_callback() {
+        let input = PointerInput::default();
+        input.0.borrow_mut().native_key = Some((ElementState::Pressed, (14.0, 27.0)));
+        assert_eq!(input.take_key_position(false), Some((14.0, 27.0)));
+        assert_eq!(input.take_key_position(false), None);
+
+        input.0.borrow_mut().native_key = Some((ElementState::Released, (17.0, 24.0)));
+        assert_eq!(input.take_key_position(false), None);
+        assert_eq!(input.take_key_position(true), None);
+
+        input.0.borrow_mut().native_key = Some((ElementState::Released, (17.0, 24.0)));
+        input.reset();
+        assert_eq!(input.take_key_position(true), None);
+    }
+
     #[test]
     fn native_motion_and_button_metadata_stay_with_their_own_event() {
-        let mut input = MouseState {
+        let mut input = InputState {
             native_button: Some((
                 ElementState::Pressed,
                 sample(Some(MouseButton::Left), Some(3), 0.25),
             )),
-            ..MouseState::default()
+            ..InputState::default()
         };
         let position = (51.0, 459.0);
         let press = payload(
@@ -300,12 +338,12 @@ mod tests {
 
     #[test]
     fn cancellation_and_unmatched_native_samples_preserve_portable_input() {
-        let mut input = MouseState {
+        let mut input = InputState {
             native_button: Some((
                 ElementState::Pressed,
                 sample(Some(MouseButton::Left), Some(3), 0.5),
             )),
-            ..MouseState::default()
+            ..InputState::default()
         };
         let position = (35.0, 40.0);
         input.event(Down, CODES[0], position, 0);
@@ -339,7 +377,7 @@ mod tests {
 
     #[test]
     fn release_outside_the_video_retires_only_its_gesture_after_the_buffered_move() {
-        let mut input = MouseState::default();
+        let mut input = InputState::default();
         input.event(Down, CODES[0], (10.0, 10.0), 0);
         input.note_motion(Some(sample(Some(MouseButton::Left), None, 0.5)));
         input.note_button(ElementState::Released, MouseButton::Left, None);

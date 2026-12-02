@@ -43,6 +43,8 @@ pub(crate) mod playlist_menu;
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod plugin_overlay;
 mod plugin_page;
+#[cfg(target_os = "macos")]
+pub(crate) use player_input::native_key_position;
 pub(crate) use player_input::{
     NativeMouseEvent, NativeScrollEvent, PlayerFocus, PlayerScrollMonitor, WinitWheelInput,
     batched_file_drops, bind_controller_alignment_feedback, bind_controller_arrow_pressure,

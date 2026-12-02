@@ -41,6 +41,17 @@ pub(crate) fn native_mouse_details(
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) fn native_key_position(
+    window: &slint::Window,
+    event: &slint::winit_030::winit::event::KeyEvent,
+) -> Option<(f32, f32)> {
+    use slint::winit_030::WinitWindowAccessor;
+    window
+        .with_winit_window(|native| super::macos::pointer_events::key_position(native, event))
+        .flatten()
+}
+
+#[cfg(target_os = "macos")]
 fn controller_alignment_feedback() {
     use objc2_app_kit::{
         NSHapticFeedbackManager, NSHapticFeedbackPattern, NSHapticFeedbackPerformanceTime,

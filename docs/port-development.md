@@ -189,6 +189,13 @@ player's configured click action. Switch focus mid-drag and confirm the old
 player retires its gesture. Include a menu, an open dialog and two players to
 exercise ownership across native surfaces.
 
+For plugin keyboard checks, register press and release handlers for an unused
+key. Record `x`, `y` and `isRepeat` in each player. Switch between two players
+with the keyboard while the pointer stays still, then press and hold the key.
+Only the receiving player should log the events. Compare their window-relative
+coordinates and repeat sequence with the same plugin in pinned IINA. Repeat
+after a dialog closes to check for stale events from the previous window.
+
 For Quick Settings, open media with multiple tracks and use Tab to reach
 the Audio, Video and both subtitle lists. Change the track model while the
 list has focus and verify that the cursor follows the same stream. In a

@@ -28,6 +28,9 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
 
     let keys = router.clone();
     let location = position.clone();
+    let input = PointerInput::default();
+    #[cfg(target_os = "macos")]
+    let keyboard = input.clone();
     let pending = Rc::new(RefCell::new(None));
     let begin_pending = pending.clone();
     actions.on_begin_plugin_key(
@@ -37,7 +40,10 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
                 return false;
             };
             let kind = if released { Kind::KeyUp } else { Kind::KeyDown };
-            let (x, y) = location.get();
+            let position = location.get();
+            #[cfg(target_os = "macos")]
+            let position = keyboard.take_key_position(released).unwrap_or(position);
+            let (x, y) = position;
             let Some(dispatch) = keys.begin(kind, code, Arguments::Key { x, y, is_repeat }) else {
                 return false;
             };
@@ -59,7 +65,6 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
 
     let pointer = router.clone();
     let player = app.as_weak();
-    let input = PointerInput::default();
     let state = input.clone();
     actions.on_plugin_pointer(move |phase, code, x, y, clicks| {
         position.set((x, y));
