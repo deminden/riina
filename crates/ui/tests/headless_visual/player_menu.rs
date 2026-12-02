@@ -24,12 +24,10 @@ fn application_menu_blends_video_and_retains_solid_selection_in_both_themes()
         player.get_render_width() as u32,
         player.get_render_height() as u32,
     );
-    buffer.make_mut_slice().fill(Rgb8Pixel {
-        r: 32,
-        g: 192,
-        b: 64,
-    });
+    buffer.make_mut_slice().fill(Rgb8Pixel::new(32, 64, 192));
     let video = player.global::<PlayerRenderedVideo>();
+    video.set_video_frame(Image::from_rgb8(buffer.clone()));
+    buffer.make_mut_slice().fill(Rgb8Pixel::new(32, 192, 64));
     video.set_video_blurred_frame(Image::from_rgb8(buffer));
     video.set_video_material_sample_ready(true);
 
@@ -88,6 +86,15 @@ fn application_menu_blends_video_and_retains_solid_selection_in_both_themes()
             i16::from(material[1]) - i16::from(material[0].max(material[2])) > 25,
             "{material:?}"
         );
+
+        video.set_video_material_sample_ready(false);
+        let (unblurred_selection, unblurred) = menu_pixels()?;
+        assert_eq!(unblurred_selection, selection);
+        assert!(
+            i16::from(unblurred[2]) - i16::from(unblurred[0].max(unblurred[1])) > 25,
+            "{unblurred:?}"
+        );
+        video.set_video_material_sample_ready(true);
 
         appearance.set_system_materials_enabled(false);
         assert!(!player.get_player_menu_uses_video_material());

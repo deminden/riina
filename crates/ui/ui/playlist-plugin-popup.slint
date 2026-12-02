@@ -83,7 +83,7 @@ component PopupPanel inherits Rectangle {
     private property <bool> dark: PlayerAppearance.dark-theme;
     height: panel.bounds.height * 1px;
     width: panel.bounds.width * 1px;
-    background: Theme.playlist-sort-surface(dark);
+    background: root.video-material ? transparent : Theme.playlist-sort-surface(dark);
     border-color: Theme.playlist-sort-border(dark);
     border-width: 1px;
     border-radius: 6px;
@@ -99,8 +99,11 @@ component PopupPanel inherits Rectangle {
         width: root.video-bounds.width * 1px;
         height: root.video-bounds.height * 1px;
         image-fit: contain;
-        // Limit the sample contribution so captions stay readable over black and white frames.
-        opacity: root.dark ? 0.27 : 0.30;
+    }
+    // A tint over the opaque blur also works over live video before its blur is available.
+    if root.video-material : Rectangle {
+        width: parent.width; height: parent.height;
+        background: Theme.player-menu-video-tint(root.dark);
     }
 
     TouchArea { width: parent.width; height: parent.height; }
