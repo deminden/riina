@@ -14158,9 +14158,14 @@ The Apple Silicon candidate `8be2fff0` passed locked Clippy with warnings
 denied for all Riina targets. The candidate reads AppKit's ordered list for
 the idle and player menus, Welcome and plugins, including the zero-item
 setting. Playback history and the Welcome resume item retain their own storage.
-Opening and clearing the system list and restoring bookmarks still need a native
-bundle run. The package check in the port guide includes both states.
+The locked cross-build linked both the app and launcher. The packager checked
+both Mach-O files as arm64 executables with a macOS 13 minimum. Opening and
+clearing the system list and restoring bookmarks still need a native bundle
+run. The port guide includes those cases.
 [Native recent-document procedure](port-development.md#macos-open-recent)
+
+- Apple Silicon application SHA-256 `9e53b10b56b78488701f04c4cbba1a3b122588418403c2cf79cca099c4336e58`
+- Apple Silicon launcher SHA-256 `fc2429aa4fff082ffcbefc43cf8f4b526bff6d9cbc07dca23e2fbecd2692faeb`
 
 ### Contextual edit followed by Wayland composition (2026-12-02)
 
