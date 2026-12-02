@@ -14175,4 +14175,14 @@ both sides of a caret. A transaction that deleted around a selected range and
 started new preedit then timed out waiting for the trusted composition update.
 The recorded browser event was the empty end of the preceding composition.
 The isolated replay cleaned up the exact player on failure. The same replay
-is queued for the new text-input adapter.
+passed on the locked `a4a414c6` build once it selected the exact Wayland
+window by process and confirmed the fixture through playback. WebKit received
+a trusted composition update before commit. Committing replaced the selected
+text and one character on either side, leaving `b 仮AXF` with caret and anchor
+both at UTF-8 byte offset 7. A subsequent contextual replacement cleared
+active preedit without exposing the interim text as surrounding context.
+
+The same run passed trusted input in a rich-text field, Unicode composition
+and cancellation, password context privacy, sidebar resize and retained form
+state, and paused playback. The exact Riina process exited normally. The Linux
+application and reused engine match the hashes in the timeline hover record.

@@ -26,8 +26,10 @@ parent support.
 Wayland sidebar editors use the player's compositor connection for text input.
 WebKit renders interim text, commits composition and supplies the
 candidate-window anchor. WebKitGTK 2.54.1 and later can also supply surrounding
-text for replacements and deletion around a caret. Password fields keep
-surrounding text private. Earlier runtimes retain composition support.
+text for replacements and deletion around a caret. A transaction can replace
+a selection and its surrounding characters while beginning a new composition.
+Password fields keep surrounding text private. Earlier runtimes retain
+composition support.
 Deleting around an existing selection while retaining that selection remains
 open because WebKit exposes one contiguous delete range.
 [WebKitGTK 2.54.1 release notes](https://webkitgtk.org/2026/10/02/webkitgtk2.54.1-released.html)
