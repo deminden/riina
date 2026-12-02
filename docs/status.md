@@ -48,16 +48,18 @@ transfer evidence. The macOS minimum describes the linked executables.
 
 - **Windows controller and timeline.** Grouped checks covered drag cancellation,
   saving on release, right-to-left placement, narrow-window bounds and pointer
-  enter/leave. The latest batch passed 134 widget tests and six rendered
+  enter/leave. The latest batch passed 135 widget tests and six rendered
   comparisons.
   [Controller checks](verification.md#floating-controller-drag-and-pointer-boundaries-2026-12-02) ·
   [Timeline checks](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02)
 - **Windows Quick Settings Edit.** The private desktop replay verified
   accessibility entry, native Select All and Delete, and explicit Return
   submission during paused playback. A later replay kept the focused subtitle
-  row visible while shrinking the client.
+  row visible while shrinking the client. The Layout widget check kept its
+  placement control visible and focused after moving to the opposite sidebar.
   [Quick Settings Edit](verification.md#quick-settings-edit-on-windows-2026-12-02) ·
-  [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02)
+  [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
+  [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
   contextual composition in a plugin sidebar.

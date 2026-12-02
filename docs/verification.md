@@ -97,6 +97,8 @@ the full gesture. [Callback evidence](#windows-playlist-drag-handoff-2026-12-02)
   installer and portable packages, and exact source and engine identity.
 - [Windows controller and timeline](#timeline-preview-with-an-unpressed-pointer-2026-12-02)
   covers widget interactions and software-rendered comparisons.
+- [Windows Quick Settings and playlist callbacks](#windows-layout-and-playlist-callbacks-2026-12-02)
+  covers the Layout position control and ordered OLE transfers.
 - [Linux desktop playback](#wayland-smoke-check-and-file-open-preferences-2026-12-02)
   covers playback, fullscreen, file selection and shutdown on isolated Wayland.
   [Playlist transfer](#wayland-playlist-transfer-2026-12-02) and
@@ -12972,6 +12974,10 @@ The focused checks also covered the split native video and controls surfaces
 and registration cleanup. Live pointer transfer between two visible players,
 insertion after hovering and cancellation still require a desktop pass.
 
+The [grouped Windows check](#windows-layout-and-playlist-callbacks-2026-12-02)
+also verified URI-list preview and owner/peer routing through native OLE
+receivers on two hidden windows in one process.
+
 ### Wayland playlist transfer (2026-12-02)
 
 An isolated native Wayland session opened two Riina players with independent
@@ -14228,3 +14234,23 @@ a native run.
 
 - Apple Silicon application SHA-256 `0168abef64e08876c06e1cbc5264eba5bbcad7af0f0a9369f1e14ff8d7cc30f1`
 - Apple Silicon launcher SHA-256 `9ae52ec9a9ab5a69715efd4e3b304e642e470dea927c15d5b9c4ab3229347a55`
+
+### Windows Layout and playlist callbacks (2026-12-02)
+
+The grouped Windows check at `2bd5ad8e` passed strict Clippy, 874 app library
+tests, 135 widget tests and six rendered comparisons. Thirteen app library
+tests were marked ignored in the outer harness. The isolated player worker
+ran through the app tests and passed.
+
+The Layout widget test moved the focused placement control to the opposite
+sidebar after shrinking the client to 285 × 310 logical points. The control
+was visible on arrival. Left and Right Arrow moved it between the two
+sidebars and did nothing when it was already on the requested side.
+
+The isolated app worker exercised native OLE drop callbacks on two hidden
+windows. A URI-list offer reported a playable preview. A mixed file and URL
+selection reached only the receiving window with its order and logical
+coordinates intact. Cancellation produced no insertion. Returning to the
+source reported its position once without copying rows. The
+[pointer procedure](#windows-playlist-pointer-transfer) covers the remaining
+visible-window drag check.
