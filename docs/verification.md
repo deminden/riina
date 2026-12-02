@@ -13398,6 +13398,20 @@ second registration request. The grouped Windows gate passed strict Clippy,
 tests. Thirteen app library tests were ignored. The Python check ran 87 tests
 with two skipped.
 
+The Linux application passed strict Clippy and the locked build. A Wayland
+run pressed F10 in the 720 × 440 Russian player and opened Inspector through
+the compact Window menu. The same Inspector followed two paused players,
+read the second player's Unicode path, and retained its chosen column width
+after reopening. The exact process closed normally.
+
+On the same build, a separate Wayland Settings run cancelled once and then
+registered only Video in an isolated profile. Its pointer and keyboard checks
+passed. A follow-up accessibility action on General behind the reopened
+sheet made the Utilities action disappear while the sheet was open.
+
+- Linux application SHA-256 `3e09ed4616dbf8ba3e8498a195af4a6cc2bca6f6116bd78ccfcc9cf34ad20934`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### Media preparation and player ownership (2026-12-02)
 
 Welcome drops, separate-window folder opens and explicit playlist opens
@@ -13421,6 +13435,18 @@ test reused the pinned development engine and did not verify physical HDR.
 
 - Windows application SHA-256 `db2b302c6e59a55a002d26704c5eb34b38c13f06644e28337d35dc5e4cc24c81`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+An isolated native Wayland session opened two paused players in one process.
+The owner's File menu opened a modal folder picker with its exported Wayland
+parent. A folder containing Clip 10 and Clip 2 opened a third player on Clip 2
+and displayed the paused video. Closing the owner while its next picker was
+open left the owner visible. After cancelling that picker, the check accepted
+another folder with 32,000 subdirectories and observed its discovery thread.
+Closing the owner stopped the thread without opening the selected file. The
+peer stayed open, and closing it ended the exact process with status zero.
+
+- Linux application SHA-256 `3e09ed4616dbf8ba3e8498a195af4a6cc2bca6f6116bd78ccfcc9cf34ad20934`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
