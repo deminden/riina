@@ -12214,6 +12214,15 @@ panes and x=2219 in the paired references. The reference has a soft edge leading
 into that drop. The material, text, glyphs and focus details still differ. The
 isolated test process exited normally.
 
+A second measurement of these captures compared each panel with the exposed
+video in the same image. The floating controller retained 71% of the adjacent
+video's linear-sRGB luminance in IINA and 22% on Wayland. The Audio, Video and
+Subtitles panes retained 52% in IINA and 31% on Wayland. The controller sample
+covered x=1145–1219 and y=1575–1592. Each sidebar sample covered x=2227–2236
+and y=360–579. The video itself was RGB (101, 196, 102) in IINA and
+(52, 199, 89) on Wayland. These are measurements of one green frame. Bright,
+dark and detailed video need separate comparisons before changing the tint.
+
 - Linux application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
