@@ -6,12 +6,12 @@ import { Theme } from "theme.slint";
 export component LinuxPlayerMenuStrip inherits Rectangle {
     in property <[string]> captions;
     in property <bool> compact;
-    in property <bool> overlay;
     out property <length> required-width: title-bar.min-width;
     preferred-height: 40px;
     callback open-family(int, float, float);
     private property <bool> menu-open: PlaylistPluginPopupState.shown && PlaylistPluginPopupState.player-menu;
-    background: root.compact || root.overlay ? Palette.background : transparent;
+    // Keep caption contrast when the player background differs from the native palette.
+    background: Palette.background;
 
     function select(index: int, x: length) {
         if root.menu-open && PlaylistPluginPopupState.player-menu-family == index {

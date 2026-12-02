@@ -508,7 +508,8 @@ Implementation does not imply every state or platform is verified.
   for larger windows. [Compact History checks](verification.md#compact-playback-history-window-2026-12-01)
   Search and grouping changes bring a surviving selection into view or show
   the start of the new outline. Hovering a shortened group, title or filename
-  reveals its full text.
+  reveals its full text. On Wayland, an accessibility action selects a filtered
+  row, and Return opens it in the same player.
   Up and Down can focus group headings even when every group is closed.
   Right opens a group or enters its first item, and Left returns to the
   heading or closes it. Enter or Space on a heading toggles its disclosure.
@@ -689,6 +690,8 @@ Implementation does not imply every state or platform is verified.
 - **Linux menus** scroll in short players with either the regular bar or the
   compact Menu button. Menu titles switch on hover while a menu is open.
   Keyboard navigation and a Back control keep overlapping submenus reachable.
+  The wide bar pairs its captions with the active palette's background.
+  [Wayland menu and History checks](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)
 - **Controller clocks:** Interface Settings controls remaining time, play-speed
   scaling and center snapping. Click the right clock to switch between
   duration and remaining time, and right-click either clock for precision.

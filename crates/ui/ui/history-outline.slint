@@ -47,6 +47,11 @@ export component HistoryOutline inherits ListView {
         root.toggle-group(key);
     }
 
+    function select-media(path: string, index: int, extend: bool, range: bool) {
+        root.focus-outline();
+        root.select-entry(path, index, extend, range);
+    }
+
     for row[index] in root.rows : Rectangle {
         width: root.visible-width; height: root.row-height;
         background: row.selected ? Theme.auxiliary-light-row-selection : row.is-group
@@ -73,76 +78,78 @@ export component HistoryOutline inherits ListView {
             border-width: 1px; border-radius: 3px;
             border-color: Theme.player-focus-accent;
         }
-        if !row.is-group : Rectangle {
-            x: 10px; y: 11px; width: 22px; height: 22px;
-            border-radius: 4px; background: Theme.history-availability-surface(row.available);
-            Text { width: parent.width; height: parent.height;
-                text: row.available ? "▶" : "•"; color: Theme.history-availability-glyph; font-size: 11px;
-                horizontal-alignment: center; vertical-alignment: center; }
-        }
-        if !row.is-group : Text {
-            x: root.progress-left; y: 0; width: root.progress-width - 15px; height: parent.height;
-            text: row.progress; color: Theme.history-progress-text(row.available);
-            font-size: 11px; vertical-alignment: center; overflow: elide;
-        }
-        if !row.is-group && row.progress != "" : Rectangle {
-            x: root.progress-left; y: parent.height - 8px;
-            width: root.progress-width - 33px; height: 3px;
-            border-radius: 2px; background: Theme.history-progress-track;
-            Rectangle {
-                x: 0; y: 0; width: parent.width * row.progress-ratio; height: parent.height;
-                border-radius: 2px; background: Theme.history-progress-value;
-            }
+        if row.is-group : CatalogLabel {
+            x: 24px; y: 0; width: parent.width - 36px; height: parent.height;
+            text: row.label; color: Theme.history-group-text; font-size: 11px; font-weight: 600;
+            show-tooltip: self.preferred-width > self.width;
         }
         if !row.is-group : Rectangle {
-            x: root.played-at-left; y: 0; width: root.played-at-width - 15px;
-            height: parent.height; background: transparent;
-            Text { x: 0; y: 0; width: parent.width; height: parent.height;
-                text: row.played-at; color: Theme.auxiliary-light-secondary-text; font-size: 11px;
-                vertical-alignment: center; overflow: elide; }
-        }
-        if !row.is-group : media-target := TouchArea {
             width: parent.width; height: parent.height;
             accessible-role: list-item;
             accessible-label: row.label;
             accessible-item-index: index;
             accessible-item-selectable: true;
             accessible-item-selected: row.selected;
-            accessible-action-default => { root.focus-outline(); root.select-entry(row.path, index, false, false); }
-            pointer-event(event) => {
-                if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
-                    root.focus-outline();
-                    root.select-entry(row.path, index,
-                        event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+            accessible-action-default => { root.select-media(row.path, index, false, false); }
+
+            Rectangle {
+                x: 10px; y: 11px; width: 22px; height: 22px;
+                border-radius: 4px; background: Theme.history-availability-surface(row.available);
+                Text { width: parent.width; height: parent.height;
+                    text: row.available ? "▶" : "•"; color: Theme.history-availability-glyph; font-size: 11px;
+                    horizontal-alignment: center; vertical-alignment: center; }
+            }
+            Text {
+                x: root.progress-left; y: 0; width: root.progress-width - 15px; height: parent.height;
+                text: row.progress; color: Theme.history-progress-text(row.available);
+                font-size: 11px; vertical-alignment: center; overflow: elide;
+            }
+            if row.progress != "" : Rectangle {
+                x: root.progress-left; y: parent.height - 8px;
+                width: root.progress-width - 33px; height: 3px;
+                border-radius: 2px; background: Theme.history-progress-track;
+                Rectangle {
+                    x: 0; y: 0; width: parent.width * row.progress-ratio; height: parent.height;
+                    border-radius: 2px; background: Theme.history-progress-value;
                 }
             }
-            double-clicked => { root.open-entry(row.path); }
-        }
-        if !row.is-group : HistoryActionMenu {
-            x: 0; y: 0; width: parent.width; height: parent.height;
-            can-play: row.available || root.has-playable-selection;
-            show-play-in-new-window: root.show-play-in-new-window;
-            has-local-targets: row.local-file || row.local-folder || root.has-local-selection;
-            can-remove: true;
-            action(selected) => { root.context-action(selected, row.path); }
-        }
-        if row.is-group : CatalogLabel {
-            x: 24px; y: 0; width: parent.width - 36px; height: parent.height;
-            text: row.label; color: Theme.history-group-text; font-size: 11px; font-weight: 600;
-            show-tooltip: self.preferred-width > self.width;
-        }
-        if !row.is-group : VerticalLayout {
-            x: 40px; y: 5px; width: root.progress-left - 50px; height: 36px; spacing: 1px;
-            MiddleElidedLabel {
-                text: row.label;
-                text-color: Theme.history-media-title(row.available);
-                tooltip-only-when-elided: true;
+            Text {
+                x: root.played-at-left; y: 0; width: root.played-at-width - 15px;
+                height: parent.height;
+                text: row.played-at; color: Theme.auxiliary-light-secondary-text; font-size: 11px;
+                vertical-alignment: center; overflow: elide;
             }
-            if row.detail != "" : MiddleElidedLabel {
-                text: row.detail;
-                text-color: Theme.history-secondary-text;
-                font-size: 10px;
-                tooltip-only-when-elided: true;
+            media-target := TouchArea {
+                width: parent.width; height: parent.height;
+                pointer-event(event) => {
+                    if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                        root.select-media(row.path, index,
+                            event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+                    }
+                }
+                double-clicked => { root.open-entry(row.path); }
+            }
+            HistoryActionMenu {
+                x: 0; y: 0; width: parent.width; height: parent.height;
+                can-play: row.available || root.has-playable-selection;
+                show-play-in-new-window: root.show-play-in-new-window;
+                has-local-targets: row.local-file || row.local-folder || root.has-local-selection;
+                can-remove: true;
+                action(selected) => { root.context-action(selected, row.path); }
+            }
+            VerticalLayout {
+                x: 40px; y: 5px; width: root.progress-left - 50px; height: 36px; spacing: 1px;
+                MiddleElidedLabel {
+                    text: row.label;
+                    text-color: Theme.history-media-title(row.available);
+                    tooltip-only-when-elided: true;
+                }
+                if row.detail != "" : MiddleElidedLabel {
+                    text: row.detail;
+                    text-color: Theme.history-secondary-text;
+                    font-size: 10px;
+                    tooltip-only-when-elided: true;
+                }
             }
         }
     }

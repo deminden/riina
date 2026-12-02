@@ -12950,3 +12950,20 @@ player closed normally.
 
 - Linux application SHA-256 `5287aaf811b61fa77deb426b61b68b037ef659573e090e2f6d0899d2524bc03d`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Wayland menu caption contrast and filtered History action (2026-12-02)
+
+The locked Linux x64 candidate used the native palette for the wide player
+menu. On 1280 × 800 desktop captures of the same 720 × 440 paused player,
+the first caption measured 17.04:1 in dark mode and 16.84:1 in light mode.
+The earlier light capture measured 1.10:1. The controller and Video Quick
+Settings still switched between solid and translucent fills while the same
+frame stayed paused. Both test players closed normally.
+
+The same candidate repeated the Turkish search sequence and exposed one
+AT-SPI action on the filtered local row. Invoking it selected the row, and
+Return opened the expected clip in the same paused player. The archive stayed
+identical and both the History window and the player closed normally.
+
+- Linux application SHA-256 `aac27ad3df9da6505fb976bb9b1836b62ba78e0927dcb23790bb2cbfe57f50d3`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
