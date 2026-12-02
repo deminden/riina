@@ -13256,7 +13256,9 @@ captures showed the final presets and no return chevron on either row.
 The paused fixture, playhead and engine aspect and filter settings stayed
 in place. With the new preset rail, each return chevron was visible and a
 pointer click returned to the first preset without changing the selection.
-Both player processes exited normally.
+Both player processes exited normally. The Windows input suite also exercised
+the return arrows, and all four existing software-rendered visual tests passed
+with the rail aligned to its original left edge.
 
 - Baseline Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
 - Retested Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
@@ -13272,6 +13274,17 @@ that width from disk. The exact process exited normally. This run used the
 English Inspector. Matched captures and native localization checks remain open.
 
 - Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Linux System appearance baseline (2026-12-02)
+
+A controlled Wayland portal returned light appearance and higher contrast
+on the initial settings read. The player in System mode kept the controller
+dark over the paused fixture. The full 1280 × 800 desktop capture showed the
+dark menu and controller with the decoded video still visible. The test stopped
+the isolated application after failing its light controller check.
+
+- Baseline Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### macOS development bundle smoke workflow (2026-12-02)
