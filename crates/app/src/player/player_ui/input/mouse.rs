@@ -7,18 +7,23 @@ use riina_core::{
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerControlActions, PlayerControlsState, PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, Timer, TimerMode, winit_030::winit::event::WindowEvent};
-use std::{cell::Cell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::{Rc, Weak},
+    time::Duration,
+};
 
-#[derive(Clone, Copy)]
 struct DeferredClick {
     index: i32,
-    boundary_crossings: u8,
+    boundary_crossings: Cell<u8>,
+    timer: Timer,
 }
 
-#[derive(Default)]
 pub(super) struct ClickState {
-    pending: Cell<Option<DeferredClick>>,
-    timer: Timer,
+    window: slint::Weak<PlayerWindow>,
+    player: CommandSender,
+    pending: RefCell<Vec<Rc<DeferredClick>>>,
+    latest: RefCell<Weak<DeferredClick>>,
 }
 
 impl ClickState {
@@ -26,32 +31,17 @@ impl ClickState {
         if matches!(
             event,
             WindowEvent::CursorEntered { .. } | WindowEvent::CursorLeft { .. }
-        ) && let Some(mut pending) = self.pending.get()
-        {
-            pending.boundary_crossings = pending.boundary_crossings.saturating_add(1);
-            self.pending.set(Some(pending));
+        ) {
+            for click in self.pending.borrow().iter() {
+                click
+                    .boundary_crossings
+                    .set(click.boundary_crossings.get().saturating_add(1));
+            }
         }
     }
 
-    fn expire(&self, app: &PlayerWindow, player: &CommandSender) {
-        let Some(pending) = self.pending.take() else {
-            return;
-        };
-        // Leaving and returning revealed the controls again after this click.
-        if pending.index != MouseAction::HideOsc.index() || pending.boundary_crossings < 2 {
-            dispatch(app, player, pending.index);
-        }
-    }
-}
-
-pub(super) fn install(app: &PlayerWindow, player: &CommandSender) -> Rc<ClickState> {
-    let clicks = Rc::new(ClickState::default());
-    let actions = app.global::<PlayerControlActions>();
-    let single = clicks.clone();
-    let single_player = player.clone();
-    let single_app = app.as_weak();
-    actions.on_single_click_action(move |index| {
-        let Some(app) = single_app.upgrade() else {
+    fn single(self: &Rc<Self>, index: i32) {
+        let Some(app) = self.window.upgrade() else {
             return;
         };
         if app
@@ -59,51 +49,80 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender) -> Rc<ClickSta
             .get_control_double_click_index()
             == MouseAction::None.index()
         {
-            dispatch(&app, &single_player, index);
+            dispatch(&app, &self.player, index);
             return;
         }
-        single.pending.set(Some(DeferredClick {
+        let click = Rc::new(DeferredClick {
             index,
-            boundary_crossings: 0,
-        }));
-        let state = Rc::downgrade(&single);
-        let player = single_player.clone();
-        let weak = single_app.clone();
-        single.timer.start(
+            boundary_crossings: Cell::new(0),
+            timer: Timer::default(),
+        });
+        let state = Rc::downgrade(self);
+        let pending = Rc::downgrade(&click);
+        self.pending.borrow_mut().push(click.clone());
+        self.latest.replace(pending.clone());
+        click.timer.start(
             TimerMode::SingleShot,
             riina_ui::double_click_interval(app.window()),
             move || {
-                if let (Some(state), Some(app)) = (state.upgrade(), weak.upgrade()) {
-                    state.expire(&app, &player);
+                if let (Some(state), Some(pending)) = (state.upgrade(), pending.upgrade()) {
+                    state.expire(&pending);
                 }
             },
         );
-    });
+    }
 
-    let double = clicks.clone();
-    let double_player = player.clone();
-    let double_app = app.as_weak();
-    actions.on_double_click_action(move |index| {
-        double.timer.stop();
-        double.pending.set(None);
-        let app = double_app.clone();
-        let player = double_player.clone();
+    fn expire(&self, click: &Rc<DeferredClick>) {
+        self.remove(click);
+        // Leaving and returning revealed the controls again after this click.
+        if click.index != MouseAction::HideOsc.index() || click.boundary_crossings.get() < 2 {
+            self.send(click.index);
+        }
+    }
+
+    fn remove(&self, click: &Rc<DeferredClick>) {
+        self.pending
+            .borrow_mut()
+            .retain(|scheduled| !Rc::ptr_eq(scheduled, click));
+    }
+
+    fn double(self: &Rc<Self>, index: i32) {
+        // A double-click supersedes only the most recent deferred single. A
+        // separate click may still be waiting for its own interval to end.
+        if let Some(click) = self.latest.take().upgrade() {
+            self.remove(&click);
+        }
+        let state = Rc::downgrade(self);
         // Fullscreen may move the native surface issuing this pointer release.
         Timer::single_shot(Duration::ZERO, move || {
-            if let Some(app) = app.upgrade() {
-                dispatch(&app, &player, index);
+            if let Some(state) = state.upgrade() {
+                state.send(index);
             }
         });
-    });
+    }
 
-    let button_player = player.clone();
-    let button_app = app.as_weak();
-    actions.on_mouse_button_action(move |index| {
-        if let Some(app) = button_app.upgrade() {
-            dispatch(&app, &button_player, index);
+    fn send(&self, index: i32) {
+        if let Some(app) = self.window.upgrade() {
+            dispatch(&app, &self.player, index);
         }
+    }
+}
+
+pub(super) fn install(app: &PlayerWindow, player: &CommandSender) -> Rc<ClickState> {
+    let state = Rc::new(ClickState {
+        window: app.as_weak(),
+        player: player.clone(),
+        pending: RefCell::default(),
+        latest: RefCell::default(),
     });
-    clicks
+    let actions = app.global::<PlayerControlActions>();
+    let single = state.clone();
+    actions.on_single_click_action(move |index| single.single(index));
+    let double = state.clone();
+    actions.on_double_click_action(move |index| double.double(index));
+    let button = state.clone();
+    actions.on_mouse_button_action(move |index| button.send(index));
+    state
 }
 
 pub(super) fn dispatch(app: &PlayerWindow, player: &CommandSender, index: i32) {
@@ -168,6 +187,48 @@ pub(super) fn dispatch(app: &PlayerWindow, player: &CommandSender, index: i32) {
 mod tests {
     use super::*;
     use slint::winit_030::winit::event::DeviceId;
+
+    #[test]
+    fn unrelated_single_clicks_keep_their_own_deadlines() -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        app.set_loaded(true);
+        app.set_paused(true);
+        let (sender, received) = CommandSender::recording(4);
+        install(&app, &sender);
+        app.global::<PlayerPreferences>()
+            .set_control_double_click_index(MouseAction::Fullscreen.index());
+        let clicks = app.global::<PlayerControlActions>();
+        let delay = riina_ui::double_click_interval(app.window());
+        let advance = |duration| {
+            i_slint_backend_testing::mock_elapsed_time(duration);
+            slint::platform::update_timers_and_animations();
+        };
+
+        clicks.invoke_single_click_action(MouseAction::Pause.index());
+        advance(delay / 2);
+        clicks.invoke_single_click_action(MouseAction::ResetSpeed.index());
+        advance(delay / 2 + Duration::from_millis(1));
+        assert_eq!(received.commands.try_recv(), Ok(Command::SetPaused(false)));
+        assert_eq!(
+            received.commands.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        );
+        advance(delay / 2);
+        assert_eq!(received.commands.try_recv(), Ok(Command::Speed(1.0)));
+
+        clicks.invoke_single_click_action(MouseAction::Pause.index());
+        advance(delay / 2);
+        clicks.invoke_single_click_action(MouseAction::ResetSpeed.index());
+        clicks.invoke_double_click_action(MouseAction::None.index());
+        advance(delay);
+        assert_eq!(received.commands.try_recv(), Ok(Command::SetPaused(false)));
+        assert_eq!(
+            received.commands.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        );
+        Ok(())
+    }
 
     #[test]
     fn reentering_the_player_cancels_only_a_pending_hide() {
