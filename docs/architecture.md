@@ -511,6 +511,10 @@ and Shift-Tab move between controls. Accepted text edits display the localized
 value even when an equivalent edit produces no new native observation.
 Unhandled Control or Command shortcuts reach the player. A reset that
 disappears gives focus to its slider before dispatch.
+The numeric editors and sliders reveal the focused control when Quick Settings
+changes height. The audio equalizer also reveals the focused band when its
+horizontal viewport changes width. Both paths use the existing scroll actions
+and keep focus on the same control.
 
 Speed, subtitle text scale and position, and the video and audio equalizers
 share the pending step logic. Resets for speed, subtitle scale and video
