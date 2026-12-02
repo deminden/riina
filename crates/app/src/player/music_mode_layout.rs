@@ -182,13 +182,15 @@ pub(crate) fn apply_compact_size(
     let offset_y =
         previous_base.map_or(0, |previous| artwork_offset(previous, base, catalog, scale));
     let current = client_size(window);
-    if current == target && offset_y == 0 {
-        return;
-    }
     let size = PixelSize {
         width: target.width,
         height: target.height,
     };
+    if current == target && offset_y == 0 {
+        #[cfg(target_os = "linux")]
+        window_sizing::fit_compact_position(window, size);
+        return;
+    }
     if previous_base.is_none() {
         let before = PixelSize {
             width: current.width,

@@ -12634,8 +12634,34 @@ returned to 300 × 587 on all four runs. The runs covered both outputs at 1×,
 1000-pixel physical height on both outputs. A later manual resize below the
 catalog minimum still closed it and settled at 300 × 259. All four paused
 fixtures kept the original media and their exact processes exited normally.
+The Linux application and all of its test targets passed strict Clippy.
 
 - Linux application SHA-256 `d294d94901ab4e8db460bf4f2a5eee80b426dba7771f233aefbc60d90c372132`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### X11 Music Mode work areas (2026-12-02)
+
+An isolated 900 × 500 X11 display published two workspace work areas. Its active
+workspace reserved space at the left, top and bottom, leaving an 840 × 440 work
+area starting at (60, 32). The scale-aware baseline above expanded the paused
+Music Mode player to 300 × 500 at (24, 0), overlapping those reserved regions.
+The process closed normally after the measurement.
+[EWMH root window properties](https://specifications.freedesktop.org/wm/latest/ar01s03.html)
+
+The updated application fit a 300 × 440 client at (60, 32). Switching to the
+unreserved workspace expanded the client to 300 × 500. Switching back
+restored the reserved bounds. When the reserved area moved to (80, 52) with
+the same height, the window moved with it. Both the standard workspace hints
+and the per-monitor hints supplied by the test desktop passed this sequence.
+A user resize below the catalog threshold still settled at 300 × 259 and
+hid the catalog. Both exact X11 application processes exited normally.
+
+The same build passed a Wayland move between an 800-point output at 1× and a
+500-point output at 1.5×. The 300 × 587 client fit at 300 × 500 on the shorter
+output and restored 300 × 587 on return. A later manual resize hid the catalog
+and settled at 300 × 259. The fixture stayed paused and the process exited normally.
+
+- Linux application SHA-256 `6335a9f85d47d71f3c8bd7e6c2b8eec2a98d74aa1e5b505afbfc2f0945a88afd`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Quick Settings track rows in a short sidebar (2026-12-02)

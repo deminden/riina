@@ -223,6 +223,9 @@ Implementation does not imply every state or platform is verified.
   and restores its preferred height when moved back. Checks cover matching
   scales and moves between 1× and 1.5× or 2× displays.
   [Two-output check](verification.md#music-mode-movement-between-outputs-2026-12-02)
+  On X11, the expanded window also fits the active workspace's reserved
+  work area. An origin change with the same available height moves the window.
+  [X11 work-area checks](verification.md#x11-music-mode-work-areas-2026-12-02)
   Switching between Music Mode and the main player ends the current
   scroll gesture. A seek releases its temporary pause for the same item
   and late gesture events leave the new surface alone.

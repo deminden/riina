@@ -8,7 +8,7 @@ use slint::winit_030::{
 
 mod configure;
 #[cfg(target_os = "linux")]
-pub(crate) use super::unix::compact_resize::DisplayHeightWatch;
+pub(crate) use super::unix::compact_resize::WorkAreaWatch;
 pub(crate) use configure::ResizeRequests;
 
 pub(crate) const USES_NATIVE_RESIZE_FILTER: bool = cfg!(target_os = "windows");
@@ -153,11 +153,18 @@ fn compact_content_position(
         .with_winit_window(|native| native.outer_position().ok())
         .flatten()?;
     let y = origin.y.saturating_add(offset_y);
-    let y = compact_work_area(window).map_or(y, |bounds| {
+    let (x, y) = compact_work_area(window).map_or((origin.x, y), |bounds| {
         let frame = initial_frame_size(window, target).unwrap_or(target);
-        clamp_position(origin.x, y, frame, bounds).1
+        clamp_position(origin.x, y, frame, bounds)
     });
-    (y != origin.y).then_some(slint::PhysicalPosition::new(origin.x, y))
+    ((x, y) != (origin.x, origin.y)).then_some(slint::PhysicalPosition::new(x, y))
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn fit_compact_position(window: &slint::Window, content: PixelSize) {
+    if let Some(position) = compact_content_position(window, content, 0) {
+        window.set_position(position);
+    }
 }
 
 #[cfg(target_os = "windows")]
@@ -196,7 +203,7 @@ pub(crate) fn compact_content_height_limit(window: &slint::Window) -> Option<u32
     Some(display.size.height.saturating_sub(decorations.height))
 }
 
-fn compact_work_area(window: &slint::Window) -> Option<ScreenRect> {
+pub(super) fn compact_work_area(window: &slint::Window) -> Option<ScreenRect> {
     #[cfg(target_os = "macos")]
     if let Some(area) = window
         .with_winit_window(super::macos::view::work_area)
@@ -204,7 +211,13 @@ fn compact_work_area(window: &slint::Window) -> Option<ScreenRect> {
     {
         return Some(area);
     }
-    desktop_bounds(window)
+    let bounds = desktop_bounds(window)?;
+    #[cfg(target_os = "linux")]
+    let bounds = window
+        .with_winit_window(|native| super::unix::x11_work_area::for_monitor(native, bounds))
+        .flatten()
+        .unwrap_or(bounds);
+    Some(bounds)
 }
 
 pub(crate) fn desktop_bounds(window: &slint::Window) -> Option<ScreenRect> {

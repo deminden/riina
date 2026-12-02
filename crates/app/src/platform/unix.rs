@@ -25,6 +25,8 @@ pub(crate) mod services;
 pub(super) mod text_recognition;
 #[cfg(target_os = "linux")]
 pub(crate) mod visibility;
+#[cfg(target_os = "linux")]
+pub(super) mod x11_work_area;
 pub(crate) use dialogs::{save_file_dialog, select_files};
 
 // Unix currently uses the shared GL renderer. A real presentation value keeps

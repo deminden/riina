@@ -13,7 +13,7 @@ pub(super) fn install_window_resize(app: &PlayerWindow) {
     let saved_frame = Cell::new(None::<music_mode_layout::MainWindowFrame>);
     let compact_base_height = Cell::new(None);
     #[cfg(target_os = "linux")]
-    let display_height = crate::platform::window_sizing::DisplayHeightWatch::default();
+    let work_area = crate::platform::window_sizing::WorkAreaWatch::default();
     let weak = app.as_weak();
     app.on_music_mode_changed(move || {
         let Some(app) = weak.upgrade() else { return };
@@ -27,11 +27,11 @@ pub(super) fn install_window_resize(app: &PlayerWindow) {
             }
             music_mode_layout::apply_compact_size(&app, window, None, &compact_base_height);
             #[cfg(target_os = "linux")]
-            display_height.update(&app);
+            work_area.update(&app);
             return;
         }
         #[cfg(target_os = "linux")]
-        display_height.stop();
+        work_area.stop();
         compact_base_height.set(None);
         if let Some(frame) = saved_frame.take() {
             frame.restore(window, None);

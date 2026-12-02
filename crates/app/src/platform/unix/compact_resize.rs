@@ -1,8 +1,8 @@
-//! Observe Music Mode resizing and display heights on Linux.
+//! Observe Music Mode resizing and desktop work areas on Linux.
 use super::visibility::is_wayland_window;
 use crate::{
     PlayerWindow, music_mode_layout,
-    platform::{active_poll::ActivePoll, window_sizing::compact_content_height_limit},
+    platform::{active_poll::ActivePoll, window_sizing::compact_work_area},
     window_aspect::defer_window_update,
 };
 use riina_core::window_aspect::PixelSize;
@@ -11,9 +11,9 @@ use slint::ComponentHandle;
 use std::{cell::Cell, rc::Rc, time::Duration};
 
 #[derive(Default)]
-pub(crate) struct DisplayHeightWatch(ActivePoll);
+pub(crate) struct WorkAreaWatch(ActivePoll);
 
-impl DisplayHeightWatch {
+impl WorkAreaWatch {
     pub(crate) fn update(&self, app: &PlayerWindow) {
         let mode = app.global::<PlayerMusicModeState>();
         if !(mode.get_music_mode_show_album_art() || mode.get_music_mode_show_playlist()) {
@@ -21,18 +21,18 @@ impl DisplayHeightWatch {
             return;
         }
 
-        // Moving between Wayland outputs at the same scale can leave the
-        // window without a move, scale change or configure event.
+        // Same-scale Wayland moves and X11 panel changes can occur without
+        // a configure on the player window.
         const INTERVAL: Duration = Duration::from_millis(250);
-        let mut last_height = compact_content_height_limit(app.window());
+        let mut last_area = compact_work_area(app.window());
         let weak = app.as_weak();
         self.0.start_if_idle(INTERVAL, move || {
             let app = weak.upgrade()?;
             let window = app.window();
             if window.is_visible()
                 && can_resize(&app, window)
-                && let Some(height) = compact_content_height_limit(window)
-                && last_height.replace(height) != Some(height)
+                && let Some(area) = compact_work_area(window)
+                && last_area.replace(area) != Some(area)
             {
                 app.invoke_music_mode_changed();
             }
