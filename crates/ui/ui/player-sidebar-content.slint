@@ -48,6 +48,7 @@ export component PlayerSidebarContent inherits Rectangle {
         }
         if pane-kind == 5 : layout-scroll := LayoutSidebarPage {
             width: parent.width - 20px;
+            leading: root.leading;
             appearance-mode <=> PlayerAppearance.appearance-mode;
             compact-ui <=> PlayerAppearance.compact-ui;
             dark-theme: PlayerAppearance.dark-theme;

@@ -212,7 +212,13 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
     accessible-enabled: root.interactive;
     accessible-checkable: true;
     accessible-checked: leading;
-    accessible-action-default => { if root.interactive { changed(!leading); } }
+    accessible-action-default => { root.choose(!root.leading); }
+    function choose(leading: bool) {
+        if root.interactive && root.leading != leading {
+            root.focus();
+            root.changed(leading);
+        }
+    }
     HorizontalLayout {
         spacing: 8px; cross-axis-alignment: center;
         symbol := Image { source: root.icon; image-fit: contain; width: 16px; height: 16px;
@@ -240,7 +246,7 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
                                 (Theme.sidebar-layout-stepper-glyph(root.dark-theme));
                         }
                     }
-                    TouchArea { enabled: root.interactive; clicked => { root.focus(); root.changed(side); } }
+                    TouchArea { enabled: root.interactive; clicked => { root.choose(side); } }
                 }
             }
         }
@@ -251,10 +257,13 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
     }
     key-pressed(event) => {
         if PlayerDialogState.dialog-open { return reject; }
-        if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
-        if event.text == Key.LeftArrow { changed(true); return accept; }
-        if event.text == Key.RightArrow { changed(false); return accept; }
-        if event.text == Key.Return || event.text == " " { changed(!leading); return accept; }
+        if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
+        if event.text == Key.LeftArrow { root.choose(true); return accept; }
+        if event.text == Key.RightArrow { root.choose(false); return accept; }
+        if event.text == Key.Return || event.text == " " {
+            if !event.repeat { root.choose(!root.leading); }
+            return accept;
+        }
         return reject;
     }
 }

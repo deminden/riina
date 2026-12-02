@@ -736,6 +736,48 @@ fn layout_tab_reveals_lower_switches_in_both_narrow_sidebar_positions() {
 }
 
 #[test]
+fn layout_side_choice_retains_keyboard_focus_after_moving() {
+    let app = player(5);
+    app.window().set_size(LogicalSize::new(285.0, 310.0));
+    let moves = Rc::new(std::cell::Cell::new(0));
+    let received = moves.clone();
+    let weak = app.as_weak();
+    app.on_layout_settings_changed(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let sidebar = app.global::<PlayerSidebarState>();
+        received.set(received.get() + 1);
+        if sidebar.get_settings_at_leading() {
+            sidebar.set_sidebar(0);
+            sidebar.set_leading_sidebar(5);
+        } else {
+            sidebar.set_leading_sidebar(0);
+            sidebar.set_sidebar(5);
+        }
+    });
+    let sidebar = app.global::<PlayerSidebarState>();
+    flush();
+    field(&app, "Settings on leading side").invoke_accessible_default_action();
+    flush();
+    for (leading, same_side, other_side) in [
+        (true, Key::LeftArrow, Key::RightArrow),
+        (false, Key::RightArrow, Key::LeftArrow),
+    ] {
+        i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
+        flush();
+        assert_eq!(sidebar.get_settings_at_leading(), leading);
+        assert_eq!(sidebar.get_leading_sidebar(), if leading { 5 } else { 0 });
+        let choice = field(&app, "Settings on leading side");
+        assert!(choice.absolute_position().y + choice.size().height <= 310.0);
+        let previous = moves.get();
+        key(&app, same_side);
+        assert_eq!(moves.get(), previous);
+        key(&app, other_side);
+        assert_eq!(moves.get(), previous + 1);
+    }
+    assert!(sidebar.get_settings_at_leading());
+}
+
+#[test]
 fn narrow_category_buttons_remain_inside_both_sidebar_headers() {
     let app = player(1);
     connect_settings_tabs(&app);

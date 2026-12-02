@@ -22,6 +22,7 @@ export global PlayerSidebarState {
     in-out property <bool> chapter-rows-focused;
     in-out property <bool> quick-settings-input-focused;
     in-out property <bool> settings-at-leading: false;
+    in-out property <bool> restore-settings-side-focus;
     in-out property <bool> playlist-at-leading: true;
     in-out property <bool> plugins-at-leading: true;
     in-out property <float> leading-sidebar-width: 360;
@@ -55,6 +56,10 @@ export global PlayerSidebarState {
         root.playlist-scroll-row = offset / root.playlist-row-stride;
     }
 
+    private property <bool> layout-visible: root.sidebar == 5 || root.leading-sidebar == 5;
+    changed layout-visible => {
+        if !root.layout-visible { root.restore-settings-side-focus = false; }
+    }
     changed sidebar => { PlaylistInteraction.cancel-playlist-drag(); }
     changed leading-sidebar => { PlaylistInteraction.cancel-playlist-drag(); }
     changed remembered-playlist-pane => { PlaylistInteraction.cancel-playlist-drag(); }

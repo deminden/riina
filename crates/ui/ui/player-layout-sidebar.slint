@@ -1,4 +1,5 @@
 import { PlayerLayoutState } from "player-layout-state.slint";
+import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { LayoutChoice } from "player-layout-choice.slint";
@@ -11,6 +12,7 @@ export component LayoutSidebarPage inherits ScrollView {
     in-out property <bool> compact-ui;
     in property <bool> dark-theme;
     in property <bool> fullscreen;
+    in property <bool> leading;
     in property <color> interactive-accent-color;
     in-out property <bool> layout-scrollbar-visible;
     in-out property <bool> liquid-glass-osc;
@@ -68,6 +70,15 @@ export component LayoutSidebarPage inherits ScrollView {
         triggered => {
             root.layout-scrollbar-visible = false;
             self.stop();
+        }
+    }
+    Timer {
+        // Wait for the destination page to attach before restoring the control.
+        interval: 1ms;
+        running: PlayerSidebarState.restore-settings-side-focus && root.leading == root.settings-at-leading;
+        triggered => {
+            PlayerSidebarState.restore-settings-side-focus = false;
+            if settings-side.interactive { settings-side.focus(); }
         }
     }
     layout-content := VerticalLayout {
@@ -248,12 +259,20 @@ export component LayoutSidebarPage inherits ScrollView {
         VerticalLayout {
             padding: root.compact-ui ? 10px : 12px;
             spacing: root.compact-ui ? 6px : 10px;
-            SidebarSideChoice { label: @tr("Settings"); icon: @image-url("../../../assets/icons/settings.svg");
+            settings-side := SidebarSideChoice { label: @tr("Settings"); icon: @image-url("../../../assets/icons/settings.svg");
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 leading: root.settings-at-leading; dark-theme: root.dark-theme;
                 accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent;
                 accent-foreground: root.windows-accent-foreground;
-                changed(value) => { root.settings-at-leading = value; root.layout-settings-changed(); } }
+                changed(value) => {
+                    let was-focused = self.has-focus;
+                    root.settings-at-leading = value;
+                    root.layout-settings-changed();
+                    if was-focused && root.settings-at-leading == value && value != root.leading {
+                        PlayerSidebarState.restore-settings-side-focus = true;
+                    }
+                }
+            }
             SidebarSideChoice { label: @tr("Playlist and Chapters"); icon: @image-url("../../../assets/icons/playlist.svg");
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 leading: root.playlist-at-leading; dark-theme: root.dark-theme;
