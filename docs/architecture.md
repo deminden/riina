@@ -523,6 +523,11 @@ Sidebar actions, reset buttons, the equalizer profile picker and subtitle
 visibility, timing-lane and appearance controls also reveal existing focus
 on resize. The profile picker takes input only while player dialogs are closed.
 
+During a Windows drag resize, the native menu can wrap as the player narrows.
+The sizing handler queries the non-client area for the proposed width before
+committing the frame. Unlocked resize preserves the minimum client size, and
+locked resize fits the video aspect to the client under the wrapped menu.
+
 Speed, subtitle text scale and position, and the video and audio equalizers
 share the pending step logic. Resets for speed, subtitle scale and video
 equalizer values focus the slider and seed its next step at the neutral value

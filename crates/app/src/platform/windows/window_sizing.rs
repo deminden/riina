@@ -1,6 +1,9 @@
 //! Aspect constraints belong to the native user resize gesture, not WM_SIZE.
 
+mod frame;
+
 use crate::{PlayerWindow, music_mode_layout};
+use frame::{border_at_client_width, frame_size, place_at_drag_edge, size};
 use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{ScreenRect, clamp_position_with_margin},
@@ -97,14 +100,10 @@ unsafe extern "system" fn sizing_proc(
     let compact = music_mode_layout::can_resize(&app);
     let layout = app.global::<riina_ui::PlayerLayoutState>();
     let aspect = f64::from(app.get_video_display_aspect_ratio());
-    if !compact
-        && (layout.get_unlock_window_aspect_ratio()
-            || !layout.get_edge_to_edge_video()
-            || !aspect.is_finite()
-            || aspect <= 0.0)
-    {
-        return result;
-    }
+    let aspect_locked = !layout.get_unlock_window_aspect_ratio()
+        && layout.get_edge_to_edge_video()
+        && aspect.is_finite()
+        && aspect > 0.0;
     let mut outer = RECT::default();
     let mut client = RECT::default();
     // SAFETY: the callback HWND is live and outer is writable.
@@ -129,6 +128,28 @@ unsafe extern "system" fn sizing_proc(
         constrain_compact(&app, proposed, border, scale, wparam.0);
         return LRESULT(1);
     }
+    let minimum = PixelSize {
+        width: (285.0 * scale).round() as u32,
+        height: (120.0 * scale).round() as u32,
+    };
+    let proposed_size = size(*proposed);
+    if !aspect_locked {
+        let client_width = proposed_size
+            .width
+            .saturating_sub(border.width)
+            .max(minimum.width);
+        let border = border_at_client_width(hwnd, client_width, border);
+        let required = frame_size(minimum, border);
+        let frame = PixelSize {
+            width: proposed_size.width.max(required.width),
+            height: proposed_size.height.max(required.height),
+        };
+        if frame == proposed_size {
+            return result;
+        }
+        place_at_drag_edge(proposed, frame, wparam.0);
+        return LRESULT(1);
+    }
     let mut monitor = MONITORINFO {
         cbSize: std::mem::size_of::<MONITORINFO>() as u32,
         ..Default::default()
@@ -141,53 +162,34 @@ unsafe extern "system" fn sizing_proc(
     }
     let margin = (24.0 * scale).round() as u32;
     let work = size(monitor.rcWork);
-    let maximum = PixelSize {
-        width: work
-            .width
-            .saturating_sub(border.width)
-            .saturating_sub(2 * margin),
-        height: work
-            .height
-            .saturating_sub(border.height)
-            .saturating_sub(2 * margin),
+    let maximum = |border: PixelSize| PixelSize {
+        width: work.width.saturating_sub(border.width + 2 * margin),
+        height: work.height.saturating_sub(border.height + 2 * margin),
     };
-    let proposed_size = size(*proposed);
     let requested = PixelSize {
         width: proposed_size.width.saturating_sub(border.width),
         height: proposed_size.height.saturating_sub(border.height),
     };
-    let Some(target) = policy::constrain_resize(client_size, requested, aspect, Some(maximum))
-        .and_then(|target| {
-            policy::bounded_size(
-                target,
-                aspect,
-                PixelSize {
-                    width: (285.0 * scale).round() as u32,
-                    height: (120.0 * scale).round() as u32,
-                },
-                Some(maximum),
-            )
-        })
+    let Some(target) =
+        policy::constrain_resize(client_size, requested, aspect, Some(maximum(border))).and_then(
+            |target| policy::bounded_size(target, aspect, minimum, Some(maximum(border))),
+        )
     else {
         return result;
     };
-    let frame = PixelSize {
-        width: target.width.saturating_add(border.width),
-        height: target.height.saturating_add(border.height),
-    };
-    let x = if matches!(wparam.0, 1 | 4 | 7) {
-        proposed.right.saturating_sub(frame.width as i32)
+    let menu_border = border_at_client_width(hwnd, target.width, border);
+    let adjusted =
+        policy::bounded_size(target, aspect, minimum, Some(maximum(menu_border))).unwrap_or(target);
+    let final_border = if adjusted.width == target.width {
+        menu_border
     } else {
-        proposed.left
+        border_at_client_width(hwnd, adjusted.width, border)
     };
-    let y = if matches!(wparam.0, 3..=5) {
-        proposed.bottom.saturating_sub(frame.height as i32)
-    } else {
-        proposed.top
-    };
+    let frame = frame_size(adjusted, final_border);
+    place_at_drag_edge(proposed, frame, wparam.0);
     let (x, y) = clamp_position_with_margin(
-        x,
-        y,
+        proposed.left,
+        proposed.top,
         frame,
         ScreenRect {
             x: monitor.rcWork.left,
@@ -212,30 +214,16 @@ fn constrain_compact(
     scale: f64,
     edge: usize,
 ) {
-    let width = music_mode_layout::physical(music_mode_layout::WINDOW_WIDTH, scale)
-        .saturating_add(border.width) as i32;
+    let width = music_mode_layout::physical(music_mode_layout::WINDOW_WIDTH, scale);
     let minimum = music_mode_layout::physical(music_mode_layout::base_height(app), scale);
     let height = size(*proposed)
         .height
         .saturating_sub(border.height)
         .max(minimum);
-    let outer_height = height.saturating_add(border.height) as i32;
-    if matches!(edge, 1 | 4 | 7) {
-        proposed.left = proposed.right.saturating_sub(width);
-    } else {
-        proposed.right = proposed.left.saturating_add(width);
-    }
-    if matches!(edge, 3..=5) {
-        proposed.top = proposed.bottom.saturating_sub(outer_height);
-    } else {
-        proposed.bottom = proposed.top.saturating_add(outer_height);
-    }
+    place_at_drag_edge(
+        proposed,
+        frame_size(PixelSize { width, height }, border),
+        edge,
+    );
     music_mode_layout::preview_resize(app, height, scale);
-}
-
-fn size(rect: RECT) -> PixelSize {
-    PixelSize {
-        width: rect.right.saturating_sub(rect.left).max(0) as u32,
-        height: rect.bottom.saturating_sub(rect.top).max(0) as u32,
-    }
 }
