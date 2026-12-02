@@ -14064,3 +14064,14 @@ normally.
 
 - Linux application SHA-256 `5a4f7d024e863cca33a76563599a114e1ed477d877de783e30078ddb3f8c425b`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Floating controller drag and pointer boundaries (2026-12-02)
+
+The grouped Windows gate at `b23301fd` passed strict Clippy, 873 application
+unit tests, 132 widget tests and six software-rendered comparisons. Thirteen
+application tests were ignored. The widget dragged the floating bar through two
+successive pointer positions. Cancelling restored the original position and
+cleared the drag hold. Releasing a second drag saved the new position once.
+The input regression checked that leaving starts the fade while the pointer
+stays visible, entering renews the time before hiding, and an active drag,
+dialog or disabled auto-hide setting protects the controller.
