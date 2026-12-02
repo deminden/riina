@@ -13798,7 +13798,15 @@ The focused Windows gate passed strict Clippy and the isolated player callback
 suite. The new case invokes the registered recent-menu action with a file URL
 whose folder name contains literal `#` and `%`. The result opens `Clip 2` and
 `Clip 10` in natural order in the existing player and skips a text file.
-Native desktop checks for the folder action remain pending.
+
+A private Windows desktop run used the default renderer and selected the
+folder through the native File menu. The decoded clips appeared in exactly
+that order in the original player, which stayed paused. The folder moved to
+the top of Open Recent, the History file was byte-identical and the exact
+player exited normally. The Wayland recent-folder run remains pending.
+
+- Windows application SHA-256 `fbd2fcde3f27656d8b3c057965754043b0712662873abb4c1bcab96234de8c7e`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
@@ -13839,6 +13847,15 @@ checks that the first player keeps its paused media and position and that the
 new player shows its own paused fixture. The Python tests exercised simulated
 success and rejected a missing original window, changed pause state and an
 advancing second player. Native execution of this case remains open.
+
+Source `ddd64dc5` adds `public.folder` to the macOS bundle's document types
+with the alternate viewer rank also used for media files. The packaged
+metadata test checks that registration. The document smoke run now sends a
+folder with `#` and `%` in its name after the two-file case. It requires the
+original player window, the naturally ordered `Clip 2` and `Clip 10`, and a
+paused rendered frame from the first clip. The Python suite passed 89 tests
+with two skipped. The simulated folder case rejected an extra text entry in
+the queue. Native Launch Services delivery and Finder discovery remain open.
 
 ### Linux playback shortcuts and plugin input priority (2026-12-02)
 
