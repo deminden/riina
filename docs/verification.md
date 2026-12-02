@@ -13116,3 +13116,11 @@ passed strict Clippy, 853 app library tests, 122 widget tests and four visual
 tests. Thirteen app library tests were ignored. Strict Clippy passed for all
 Riina targets in the locked Apple Silicon check. Live AppKit menu interaction
 still needs a macOS desktop session. [Native menu checks](port-development.md#macoslinux-development)
+
+The exact `60cfa869` source cross-linked both executables with the playlist
+drag source, menu alternates and narrow sidebar padding. The packager's
+reader confirmed arm64 Mach-O and macOS 13.0 for both. Native bundle and
+desktop verification remain open.
+
+- Apple Silicon app SHA-256 `3d95bc827c21af30183418952a41932046362cf3ad775c07226531122e07ce2a`
+- Apple Silicon launcher SHA-256 `bb47f3a31430b033894e2a9bf598e64309d6c64c7d81133b93983b82d25a62c5`
