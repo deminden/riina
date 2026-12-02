@@ -13540,8 +13540,15 @@ Default Application, Clear Playback History and Restore Suppressed Alerts.
 The first two sheets were cancelled. Restore Alerts ran and acknowledged
 completion. UI Automation reported the covered Settings controls disabled,
 the seeded history archive kept its original bytes, and the exact process
-exited normally. An earlier combined probe timed out locating the seeded
-row in the separate History window. The completed retest covers Utilities.
+exited normally.
+
+A follow-up on the same binary also passed the separate History window
+checks. The earlier probe treated a zero window handle as ready. The retest
+waited for the actual History window, confirmed the covered grouping, search
+and Progress controls were disabled, and cancelled without changing the
+archive. Confirming Remove then removed only the selected entry while its
+media file and the paused playhead stayed intact. The exact process closed
+normally.
 
 - Windows application SHA-256 `4918ffdf152cb7f0224ad93a48e97c4399279604aa6c7cdb684c644fddf78254`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
