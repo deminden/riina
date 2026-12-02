@@ -21,7 +21,7 @@ The same-frame movie comparison and PQ/HLG/SDR file transitions are recorded in
 | Windows window materials | Mica on persistent windows; Desktop Acrylic on selected auxiliary/transient windows | Visible pixels and policy transitions across windows; DWM attribute acceptance alone is insufficient |
 | Playback materials | In-app video-backed blur/tint; native Windows sampling prefers window-scoped Graphics Capture with an mpv fallback | Motion synchronization, readback/GPU cost, nonuniform video, light appearance and matched reference pixels |
 | macOS materials | Video-backed playback materials follow the system Reduce Transparency setting | Live setting changes, AppKit Liquid Glass rendering and matched macOS captures |
-| Linux materials | Available compositor material or documented in-app fallback | Desktop/compositor-specific runtime behavior |
+| Linux materials | Video-backed playback materials use solid fills when the desktop reports higher contrast | Behavior across desktop portal backends and matched reference pixels |
 
 Windows playback overlays must show video beneath them rather than desktop
 wallpaper. SDR samples are bounded to 320 x 180; HDR uses a tint fallback. Grain

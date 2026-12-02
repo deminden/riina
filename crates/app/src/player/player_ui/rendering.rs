@@ -251,26 +251,29 @@ fn project_blur(
                     .get_display_time_and_battery_in_fullscreen()));
     let blur_enabled =
         appearance.get_system_materials_enabled() && (sidebar_blur || controller_blur || osd_blur);
-    if blur_enabled {
-        if let Some(blur) = blur_surface {
-            // SAFETY: both textures belong to this window's current GL context.
-            match unsafe { blur.render(glow::NativeTexture(video.texture_id()), width, height) } {
-                Ok(()) => {
-                    // SAFETY: the blur surface owns this texture from
-                    // the current context, and it is used by this window.
-                    let image = unsafe {
-                        slint::BorrowedOpenGLTextureBuilder::new_gl_2d_rgba_texture(
-                            blur.texture_id(),
-                            (width.div_ceil(4), height.div_ceil(4)).into(),
-                        )
-                        .build()
-                    };
-                    set_video_material_sample(app, image, true);
-                }
-                Err(error) => crate::diagnostics::warn!("Could not render video blur: {error}"),
+    if blur_enabled && let Some(blur) = blur_surface {
+        // SAFETY: both textures belong to this window's current GL context.
+        match unsafe { blur.render(glow::NativeTexture(video.texture_id()), width, height) } {
+            Ok(()) => {
+                // SAFETY: the blur surface owns this texture from the current
+                // context, and it is used by this window.
+                let image = unsafe {
+                    slint::BorrowedOpenGLTextureBuilder::new_gl_2d_rgba_texture(
+                        blur.texture_id(),
+                        (width.div_ceil(4), height.div_ceil(4)).into(),
+                    )
+                    .build()
+                };
+                set_video_material_sample(app, image, true);
+                return;
             }
+            Err(error) => crate::diagnostics::warn!("Could not render video blur: {error}"),
         }
-    } else {
+    }
+    if app
+        .global::<riina_ui::PlayerRenderedVideo>()
+        .get_video_material_sample_ready()
+    {
         set_video_material_sample(app, slint::Image::default(), false);
     }
 }

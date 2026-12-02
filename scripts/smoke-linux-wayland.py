@@ -96,11 +96,17 @@ def player_geometry(view):
     return outer["x"] + client["x"], outer["y"] + client["y"], client["width"], client["height"]
 
 
-def amber_centroid(frame, geometry):
+def ppm_pixels(frame):
     magic, size, maximum, pixels = frame.split(b"\n", 3)
     width, height = (int(value) for value in size.split())
     if (magic, maximum, (width, height)) != (b"P6", b"255", OUTPUT) or len(pixels) != width * height * 3:
         raise RuntimeError("Expected a complete 1280 × 800 RGB desktop capture")
+    return pixels
+
+
+def amber_centroid(frame, geometry):
+    pixels = ppm_pixels(frame)
+    width, height = OUTPUT
     left, top, w, h = geometry
     if not (w > 0 and h > 0 and 0 <= left <= width - w and 0 <= top <= height - h):
         return None
@@ -175,8 +181,7 @@ class DesktopCheck:
     def capture(self, view, name, accepts=None):
         if view is None:
             return None
-        frame = subprocess.check_output(["grim", "-o", "HEADLESS-1", "-t", "ppm", "-"],
-                                       env=self.env, timeout=8)
+        frame = self.desktop_frame()
         centroid = amber_centroid(frame, player_geometry(view))
         if centroid is not None and (accepts is None or accepts(centroid)):
             (self.evidence / f"{name}.ppm").write_bytes(frame)
@@ -184,7 +189,11 @@ class DesktopCheck:
             return centroid
         return None
 
-    def verify(self, library):
+    def desktop_frame(self):
+        return subprocess.check_output(["grim", "-o", "HEADLESS-1", "-t", "ppm", "-"],
+                                       env=self.env, timeout=8)
+
+    def verify_fixture(self, library):
         def decoded_fixture():
             filename, paused, video = self.playback("filename", "pause", "video-params")
             return (filename, paused) == (FIXTURE.name, True) and video and video.get("w") == 320
@@ -196,6 +205,36 @@ class DesktopCheck:
             raise RuntimeError(f"The player did not load the requested engine at {library}")
         initial = self.wait("native Wayland player window", self.player_view)
         self.manage(initial, "focus")
+        return initial
+
+    def position_player(self, initial):
+        self.manage(initial, "resize set width 720 px height 440 px")
+
+        def sized_player():
+            view = self.player_view()
+            return view if view and view["id"] == initial["id"] and player_geometry(view)[2:] == WINDOW else None
+
+        resized = self.wait("resized player client", sized_player)
+        self.manage(resized, "move position 280 px 180 px")
+        self.manage(resized, "focus")
+        return self.wait("positioned and focused player", lambda: self.view_at(resized, (*POSITION, *WINDOW), False))
+
+    def view_at(self, initial, geometry, fullscreen):
+        view = self.player_view()
+        if (view and view["id"] == initial["id"] and view["focused"]
+                and bool(view["fullscreen_mode"]) == fullscreen and player_geometry(view) == geometry):
+            return view
+        return None
+
+    def close_player(self, view):
+        self.manage(view, "kill")
+        if self.process.wait(timeout=10) != 0:
+            raise RuntimeError(f"Riina exited with status {self.process.returncode}")
+        if self.player_view() is not None:
+            raise RuntimeError("The compositor retained a player surface after application exit")
+
+    def verify(self, library):
+        initial = self.verify_fixture(library)
         before = self.wait("first visible frame", lambda: self.capture(self.player_view(), "initial"))
         start, = self.playback("time-pos")
         if start is None:
@@ -219,24 +258,8 @@ class DesktopCheck:
 
         # A startup resize can arrive after the first decoded frame. Drive the
         # desktop resize after confirming playback has advanced on this window.
-        self.manage(initial, "resize set width 720 px height 440 px")
         windowed = (*POSITION, *WINDOW)
-
-        def sized_player():
-            view = self.player_view()
-            return view if view and player_geometry(view)[2:] == WINDOW else None
-
-        def view_at(geometry, fullscreen):
-            view = self.player_view()
-            if (view and view["id"] == initial["id"] and view["focused"]
-                    and bool(view["fullscreen_mode"]) == fullscreen and player_geometry(view) == geometry):
-                return view
-            return None
-
-        resized = self.wait("resized player client", sized_player)
-        self.manage(resized, "move position 280 px 180 px")
-        self.manage(resized, "focus")
-        normal = self.wait("positioned and focused player", lambda: view_at(windowed, False))
+        normal = self.position_player(initial)
         windowed_x = self.wait("visible resized frame",
                                lambda: self.capture(normal, "windowed", lambda x: abs(x - after) < 0.10))
 
@@ -244,22 +267,19 @@ class DesktopCheck:
             return abs(x - windowed_x) < 0.05
 
         self.key("f")
-        full = self.wait("fullscreen bounds on the same player", lambda: view_at((0, 0, *OUTPUT), True))
+        full = self.wait("fullscreen bounds on the same player",
+                         lambda: self.view_at(initial, (0, 0, *OUTPUT), True))
         self.wait("fullscreen frame", lambda: self.capture(full, "fullscreen", matches_frame))
         self.key("Escape")
-        restored = self.wait("restored position and size", lambda: view_at(windowed, False))
+        restored = self.wait("restored position and size", lambda: self.view_at(initial, windowed, False))
         self.wait("restored frame", lambda: self.capture(restored, "restored", matches_frame))
         if self.playback("filename", "pause", "time-pos") != (FIXTURE.name, True, position):
             raise RuntimeError("Fullscreen round trip changed the paused media or position")
-        self.manage(restored, "kill")
-        if self.process.wait(timeout=10) != 0:
-            raise RuntimeError(f"Riina exited with status {self.process.returncode}")
-        if self.player_view() is not None:
-            raise RuntimeError("The compositor retained a player surface after application exit")
+        self.close_player(restored)
         print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
 
 
-def smoke(binary, library, evidence):
+def smoke(binary, library, evidence, *, contrast=False):
     for path in (binary, library, FIXTURE):
         if not path.is_file():
             raise RuntimeError(f"Missing file: {path}")
@@ -282,6 +302,12 @@ def smoke(binary, library, evidence):
                 with path.open("rb") as stream:
                     print(f"{file_digest(stream, 'sha256').hexdigest()}  {label}", file=record)
         env, sway_config = configure(workspace)
+        scenario = None
+        if contrast:
+            from wayland_smoke_contrast import ContrastCheck
+
+            scenario = ContrastCheck(workspace, env, evidence, processes, launch, wait_for)
+
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
         def compositor_sockets():
@@ -295,7 +321,10 @@ def smoke(binary, library, evidence):
         process = processes.enter_context(launch([player, "--no-stdin", fixture], env, evidence / "riina.log"))
         check = DesktopCheck(process, env, workspace / "mpv.sock", evidence)
         try:
-            check.verify(library)
+            if scenario is None:
+                check.verify(library)
+            else:
+                scenario.verify(check, library, ppm_pixels, OUTPUT[0], player_geometry)
         except (RuntimeError, ValueError, subprocess.SubprocessError):
             with (evidence / "failure.ppm").open("wb") as frame:
                 try:
@@ -311,6 +340,7 @@ def main():
     parser.add_argument("binary", type=Path, help="already-built Linux Riina executable")
     parser.add_argument("libmpv", type=Path, help="exact libmpv shared library to use")
     parser.add_argument("evidence", type=Path, help="new directory for captures, hashes and logs")
+    parser.add_argument("--contrast", action="store_true", help="check the desktop high-contrast setting and portal restart")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -321,7 +351,7 @@ def main():
             return subprocess.call(["dbus-run-session", "--", sys.executable, __file__, *sys.argv[1:]], env=env)
         evidence = args.evidence.resolve()
         evidence.mkdir(parents=True)
-        smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence)
+        smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence, contrast=args.contrast)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

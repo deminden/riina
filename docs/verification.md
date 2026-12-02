@@ -12823,3 +12823,34 @@ actions were checked on the Windows desktop above.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `f5ab4a9e9e8c9071fd8c27b6269a7af0c7f5940430a52bfcc397f3e799198a72`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Wayland player contrast and portal restart (2026-12-02)
+
+The locked Linux x64 build and strict app Clippy passed. The
+[Wayland smoke check](port-development.md#isolated-wayland-playback-check)
+ran both modes on the same application and existing libmpv.
+
+On an isolated 1280 × 800 Wayland desktop, the dark floating controller in
+a 320 × 180 player used a solid fill at startup with higher contrast active.
+Live changes alternated between a solid controller sample and the same
+translucent pixels. Restarting the controlled portal with higher contrast
+active restored the solid fill. The next live change restored translucency.
+The same paused frame stayed visible throughout, and the saved surface
+choices, including an independently disabled feedback surface, were retained.
+Full desktop captures confirmed these states. Sampling the actual window
+bounds and exposed video addressed two trial failures caused by an amber
+marker under the controller and a late startup resize.
+
+A separate private D-Bus test of the listener reproduced stale settings
+after a portal replacement in the earlier implementation. The updated
+listener refreshed both contrast and reduced motion and kept receiving
+changes from the new portal.
+
+The standard smoke verified keyboard playback, visible frame advancement
+and fullscreen restoration to 720 × 440. Both exact application processes
+closed normally. The contrast capture covers the dark floating controller
+on the isolated Wayland configuration. Sidebar and light-theme comparisons
+and other desktop portal backends remain open.
+
+- Linux application SHA-256 `b66f0ca180a05f619ee318b53d7cb9e96692fe9b486f6aaa97dcf2a05bc0cf19`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

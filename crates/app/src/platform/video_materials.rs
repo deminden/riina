@@ -95,3 +95,13 @@ pub(crate) fn set_video_material_sample(app: &PlayerWindow, image: slint::Image,
     app.global::<riina_ui::PlayerRenderedVideo>()
         .set_video_material_sample_ready(ready);
 }
+
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) fn apply_system_policy(app: &PlayerWindow, enabled: bool) {
+    let appearance = app.global::<riina_ui::PlayerAppearance>();
+    if appearance.get_system_materials_enabled() != enabled {
+        appearance.set_system_materials_enabled(enabled);
+        // A paused player needs a redraw to retire or recreate its blur sample.
+        app.window().request_redraw();
+    }
+}

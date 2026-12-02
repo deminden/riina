@@ -1,0 +1,179 @@
+"""Verify startup, live, and restarted portal contrast on a paused player."""
+
+import json
+from pathlib import Path
+import sys
+
+
+PORTAL_NAME = "org.freedesktop.portal.Desktop"
+SETTINGS = "org.freedesktop.portal.Settings"
+APPEARANCE = "org.freedesktop.appearance"
+SOLID_CONTROLLER = bytes((32, 32, 37))
+FIXTURE_BLUE = (20, 45, 70)
+SAVED_SURFACES = {"osc": True, "sidebar": True, "osd": False}
+
+
+class ContrastCheck:
+    def __init__(self, workspace, env, evidence, processes, launch, wait_for):
+        self.profile = workspace / "config/riina/preferences.json"
+        prefs = json.loads(self.profile.read_text())
+        prefs.update(
+            theme_material="dark",
+            control_bar={"auto_hide_enabled": False},
+            liquid_glass=SAVED_SURFACES,
+        )
+        self.profile.write_text(json.dumps(prefs))
+        self.contrast = workspace / "contrast"
+        self.ready = workspace / "portal-ready"
+        self.contrast.write_text("1")
+
+        def start_portal(log):
+            self.ready.unlink(missing_ok=True)
+            portal = processes.enter_context(
+                launch([sys.executable, __file__, workspace], env, evidence / log)
+            )
+            wait_for("controlled desktop settings portal", self.ready.exists, portal)
+            return portal
+
+        self.start_portal = start_portal
+        self.portal = start_portal("settings-portal.log")
+
+    def verify(self, check, library, ppm_pixels, output_width, player_geometry):
+        window = check.verify_fixture(library)
+        state = check.playback("filename", "pause", "time-pos")
+        background = None
+        controller_patch = None
+        bounds = None
+
+        def sample(name, opaque, expected=None):
+            def capture():
+                view = check.player_view()
+                if view is None or view["id"] != window["id"]:
+                    return None
+                geometry = player_geometry(view)
+                if bounds is not None and geometry != bounds:
+                    return None
+                frame = check.desktop_frame()
+                pixels = ppm_pixels(frame)
+                left, top, width, height = geometry
+                x = left + width * 3 // 5
+                y = top + height * 2 // 5
+                video = patch_pixels(pixels, output_width, (x - 6, x + 6, y, y + 4))
+                if background is None:
+                    blue = sum(all(abs(a - b) <= 8 for a, b in zip(pixel, FIXTURE_BLUE)) for pixel in video)
+                    if blue < 0.90 * len(video):
+                        return None
+                elif video != background:
+                    return None
+                patch = controller_patch or find_solid_controller(pixels, output_width, geometry)
+                if patch is None:
+                    return None
+                controller = patch_pixels(pixels, output_width, patch)
+                solid = sum(pixel == SOLID_CONTROLLER for pixel in controller) / len(controller)
+                if opaque:
+                    valid = solid >= 0.90
+                else:
+                    # A hidden controller would also fail to match the solid
+                    # color. Check that the tint differs from the bare video.
+                    distance = sum(abs(a - b) for c, v in zip(controller, video) for a, b in zip(c, v))
+                    valid = solid <= 0.10 and distance > 12 * len(controller)
+                if valid and (expected is None or expected == controller):
+                    (check.evidence / f"{name}.ppm").write_bytes(frame)
+                    print(f"{name}: {solid:.0%} solid controller pixels at {geometry}", flush=True)
+                    return controller, video, patch, geometry
+                return None
+
+            return check.wait(name, capture)
+
+        _, background, controller_patch, bounds = sample("contrast-on-at-launch", True)
+        self.contrast.write_text("0")
+        normal, _, _, _ = sample("contrast-off-live", False)
+        self.contrast.write_text("1")
+        sample("contrast-on-live", True)
+        self.contrast.write_text("0")
+        sample("contrast-off-restored", False, normal)
+
+        self.portal.terminate()
+        self.portal.wait(timeout=5)
+        self.contrast.write_text("1")
+        self.start_portal("replacement-settings-portal.log")
+        sample("contrast-on-after-restart", True)
+        self.contrast.write_text("0")
+        sample("contrast-off-after-restart", False, normal)
+
+        if check.playback("filename", "pause", "time-pos") != state:
+            raise RuntimeError("Changing contrast disturbed paused playback")
+        check.close_player(window)
+        if json.loads(self.profile.read_text())["liquid_glass"] != SAVED_SURFACES:
+            raise RuntimeError("System contrast changed the saved surface choices")
+        print(f"Contrast, portal replacement and normal close passed for PID {check.process.pid}")
+
+
+def find_solid_controller(pixels, output_width, geometry):
+    # Inspect the lower part of the observed player bounds. The compositor
+    # may finish arranging the paused player after the first decoded frame.
+    left, top, width, height = geometry
+    x = left + width * 3 // 5
+    for y in range(top + height * 13 // 20, top + height - 4, 2):
+        patch = (x - 6, x + 6, y, y + 4)
+        if all(pixel == SOLID_CONTROLLER for pixel in patch_pixels(pixels, output_width, patch)):
+            return patch
+    return None
+
+
+def patch_pixels(pixels, width, bounds):
+    left, right, top, bottom = bounds
+    return tuple(
+        pixels[offset:offset + 3]
+        for y in range(top, bottom)
+        for offset in range((y * width + left) * 3, (y * width + right) * 3, 3)
+    )
+
+
+def serve_portal(workspace):
+    import dbus
+    import dbus.service
+    from dbus.mainloop.glib import DBusGMainLoop
+    from gi.repository import GLib
+
+    contrast_path = workspace / "contrast"
+
+    class SettingsPortal(dbus.service.Object):
+        def __init__(self, service):
+            super().__init__(service, "/org/freedesktop/portal/desktop")
+            self.contrast = int(contrast_path.read_text())
+
+        @dbus.service.method(SETTINGS, in_signature="as", out_signature="a{sa{sv}}")
+        def ReadAll(self, namespaces):
+            if APPEARANCE not in namespaces:
+                return {}
+            print(f"ReadAll: contrast={self.contrast}", flush=True)
+            return {APPEARANCE: {"contrast": dbus.UInt32(self.contrast)}}
+
+        @dbus.service.signal(SETTINGS, signature="ssv")
+        def SettingChanged(self, namespace, key, value):
+            pass
+
+        def update(self):
+            try:
+                contrast = int(contrast_path.read_text())
+            except ValueError:
+                # The check may be writing the next value.
+                return True
+            if contrast != self.contrast:
+                self.contrast = contrast
+                self.SettingChanged(APPEARANCE, "contrast", dbus.UInt32(contrast))
+                print(f"SettingChanged: contrast={contrast}", flush=True)
+            return True
+
+    DBusGMainLoop(set_as_default=True)
+    bus = dbus.SessionBus()
+    name = dbus.service.BusName(PORTAL_NAME, bus)
+    settings = SettingsPortal(name)
+    (workspace / "portal-ready").touch()
+    GLib.timeout_add(100, settings.update)
+    GLib.MainLoop().run()
+
+
+if __name__ == "__main__":
+    serve_portal(Path(sys.argv[1]))

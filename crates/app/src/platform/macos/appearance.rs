@@ -57,10 +57,5 @@ impl Drop for DisplayMaterialObserver {
 
 fn apply_material_policy(app: &PlayerWindow) {
     let enabled = !NSWorkspace::sharedWorkspace().accessibilityDisplayShouldReduceTransparency();
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
-    if appearance.get_system_materials_enabled() != enabled {
-        appearance.set_system_materials_enabled(enabled);
-        // A paused player needs a redraw to retire or recreate its blur sample.
-        app.window().request_redraw();
-    }
+    super::super::video_materials::apply_system_policy(app, enabled);
 }

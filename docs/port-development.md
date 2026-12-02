@@ -57,7 +57,24 @@ identities for the tested binary, engine and media. This covers the software
 Wayland playback path. File-picker, display hardware and audible-output
 checks have their own acceptance runs.
 
+For the high-contrast check, give the same command a new evidence directory
+and add `--contrast`. This mode needs the Python D-Bus and GObject bindings.
+It starts a controlled settings portal, then verifies a paused controller at
+startup, through live contrast changes, and through a portal restart. The
+captures also verify that the same video frame stays visible.
+
 ## Desktop integration checks
+
+On Linux, the player follows the desktop portal's higher-contrast setting.
+With a paused video and the controller visible, toggle higher contrast and
+check that the controller becomes opaque. Turn higher contrast off and check
+that translucency returns on the same paused frame. Repeat with a sidebar
+open and confirm the profile retains its individual surface choices.
+The listener also refreshes high contrast and reduced motion when a replacement
+portal appears. In a private test session, restart a controlled portal with
+different values and check that the open player follows its initial settings
+and subsequent changes.
+[Desktop Portal Settings interface](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.Settings.html)
 
 To check Music Mode between displays, open the same paused media on the taller
 display and show both artwork and the catalog. Move the expanded window to a

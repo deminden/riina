@@ -40,6 +40,8 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
         Duration::from_millis(500),
         move || {
             let Some(app) = weak.upgrade() else { return };
+            #[cfg(target_os = "linux")]
+            crate::platform::refresh_desktop_materials(&app);
             let reduce_motion = crate::platform::system_reduce_motion_enabled();
             if app
                 .global::<riina_ui::PlayerAppearance>()

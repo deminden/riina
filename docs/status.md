@@ -28,6 +28,10 @@ Wayland checks verified visible playback, fullscreen restoration, file
 selection through a controlled portal with both window-opening preferences,
 and normal shutdown. [Wayland desktop verification](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02)
 
+The dark floating controller follows the Linux higher-contrast setting at
+startup, on live changes, and through a settings portal restart.
+[Wayland contrast verification](verification.md#wayland-player-contrast-and-portal-restart-2026-12-02)
+
 `--shared-gl` selects the shared OpenGL path. Its SDR output and Windows HDR
 composition limitations are documented in the [rendering decisions](README.md#architecture-and-ports).
 

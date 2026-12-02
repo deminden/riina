@@ -851,6 +851,8 @@ pub(crate) fn configure_player_appearance(app: &PlayerWindow) {
     appearance.set_system_reduce_motion(system_reduce_motion_enabled());
     appearance.set_platform_macos(cfg!(target_os = "macos"));
     appearance.set_platform_windows(cfg!(target_os = "windows"));
+    #[cfg(target_os = "linux")]
+    refresh_desktop_materials(app);
     #[cfg(target_os = "windows")]
     {
         appearance.set_system_materials_enabled(native_materials_enabled());
@@ -861,6 +863,11 @@ pub(crate) fn configure_player_appearance(app: &PlayerWindow) {
             appearance.set_windows_accent_foreground(foreground);
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn refresh_desktop_materials(app: &PlayerWindow) {
+    video_materials::apply_system_policy(app, !unix::accessibility::system_high_contrast_enabled());
 }
 
 /// Read the platform motion preference outside the render callback.
