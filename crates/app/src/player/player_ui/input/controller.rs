@@ -46,6 +46,8 @@ fn cursor_left_player(window: &Window, native_host: Option<&Weak<NativeVideoHost
 fn change_visibility(app: &PlayerWindow, boundary: Boundary) {
     let dialog = app.global::<PlayerDialogState>();
     let controls = app.global::<PlayerControlsState>();
+    // Leaving fades the chrome without hiding the desktop pointer.
+    controls.set_pointer_outside_player(matches!(boundary, Boundary::Departed));
     if !app.get_loaded()
         || app.get_picture_in_picture_active()
         || app.global::<PlayerMusicModeState>().get_music_mode()
@@ -100,11 +102,13 @@ mod tests {
         advance(1200);
         leave();
         assert!(!controls.get_controls_visible());
+        assert!(controls.get_cursor_visible());
         enter();
         advance(1000);
         assert!(controls.get_controls_visible());
         advance(1100);
         assert!(!controls.get_controls_visible());
+        assert!(!controls.get_cursor_visible());
         assert!(app.get_paused());
 
         enter();

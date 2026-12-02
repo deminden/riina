@@ -130,6 +130,14 @@ pub(super) fn install(
 }
 
 fn install_controls_fade(app: &PlayerWindow) {
+    let weak = app.as_weak();
+    app.global::<riina_ui::PlayerControlsState>()
+        .on_cursor_visibility_changed(move |visible| {
+            if let Some(app) = weak.upgrade() {
+                app.window()
+                    .with_winit_window(|window| window.set_cursor_visible(visible));
+            }
+        });
     let controls_fade_timer = Rc::new(slint::Timer::default());
     let controls_fade_parent = app.as_weak();
     let controls_fade_timeout = controls_fade_timer.clone();
@@ -138,18 +146,6 @@ fn install_controls_fade(app: &PlayerWindow) {
         let Some(app) = controls_fade_parent.upgrade() else {
             return;
         };
-        // The pointer follows the same interaction-driven deadline as the
-        // controller. Movement shows the controls and restores the pointer.
-        app.window().with_winit_window(|window| {
-            window.set_cursor_visible(
-                visible
-                    || app.global::<riina_ui::PlayerSidebarState>().get_sidebar() != 0
-                    || app
-                        .global::<riina_ui::PlayerSidebarState>()
-                        .get_leading_sidebar()
-                        != 0,
-            );
-        });
         if visible {
             app.global::<riina_ui::PlayerControlsState>()
                 .set_controls_rendered(true);
