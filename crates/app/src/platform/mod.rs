@@ -872,6 +872,11 @@ pub(crate) fn refresh_desktop_materials(app: &PlayerWindow) {
     video_materials::apply_system_policy(app, !unix::accessibility::system_high_contrast_enabled());
 }
 
+#[cfg(target_os = "linux")]
+pub(crate) fn desktop_dark_preference() -> Option<bool> {
+    unix::accessibility::system_dark_preference()
+}
+
 /// Read the platform motion preference outside the render callback.
 pub(crate) fn system_reduce_motion_enabled() -> bool {
     #[cfg(target_os = "windows")]

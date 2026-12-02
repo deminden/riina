@@ -1,4 +1,4 @@
-"""Verify startup, live, and restarted portal contrast on a paused player."""
+"""Verify desktop contrast and System theme settings on a paused player."""
 
 from collections import Counter
 import json
@@ -17,9 +17,9 @@ FIXTURE_BLUE = (20, 45, 70)
 SAVED_SURFACES = {"osc": True, "sidebar": True, "osd": False}
 
 
-class ContrastCheck:
+class AppearanceCheck:
     def __init__(self, workspace, env, evidence, processes, launch, wait_for, theme):
-        self.controller_fill = SOLID_FILLS[theme]
+        self.theme = theme
         self.profile = workspace / "config/riina/preferences.json"
         prefs = json.loads(self.profile.read_text())
         prefs.update(
@@ -29,8 +29,10 @@ class ContrastCheck:
         )
         self.profile.write_text(json.dumps(prefs))
         self.contrast = workspace / "contrast"
+        self.color_scheme = workspace / "color-scheme"
         self.ready = workspace / "portal-ready"
         self.contrast.write_text("1")
+        self.color_scheme.write_text("2" if theme in ("system", "dark") else "1")
 
         def start_portal(log):
             self.ready.unlink(missing_ok=True)
@@ -51,7 +53,9 @@ class ContrastCheck:
         controller_patch = None
         menu_ratio = None
 
-        def sample(name, opaque, expected=None):
+        def sample(name, opaque, theme, expected=None):
+            fill = SOLID_FILLS[theme]
+
             def capture():
                 nonlocal menu_ratio
                 view = check.player_view()
@@ -70,11 +74,11 @@ class ContrastCheck:
                     return None
                 if background is not None and video != background:
                     return None
-                patch = controller_patch or find_solid_controller(pixels, output_width, geometry, self.controller_fill)
+                patch = controller_patch or find_solid_controller(pixels, output_width, geometry, fill)
                 if patch is None:
                     return None
                 controller = patch_pixels(pixels, output_width, patch)
-                solid = fraction_of(controller, self.controller_fill)
+                solid = fraction_of(controller, fill)
                 if opaque:
                     valid = solid >= 0.90
                 else:
@@ -95,29 +99,47 @@ class ContrastCheck:
 
             return check.wait(name, capture)
 
-        _, background, controller_patch = sample("contrast-on-at-launch", True)
+        initial_theme = "light" if self.theme == "system" else self.theme
+        startup = "system-light-at-launch" if self.theme == "system" else "contrast-on-at-launch"
+        _, background, controller_patch = sample(startup, True, initial_theme)
         print(f"Wide player menu caption contrast: {menu_ratio:.2f}:1", flush=True)
-        self.contrast.write_text("0")
-        normal, _, _ = sample("contrast-off-live", False)
-        self.contrast.write_text("1")
-        sample("contrast-on-live", True)
-        self.contrast.write_text("0")
-        sample("contrast-off-restored", False, normal)
 
-        self.portal.terminate()
-        self.portal.wait(timeout=5)
-        self.contrast.write_text("1")
-        self.start_portal("replacement-settings-portal.log")
-        sample("contrast-on-after-restart", True)
-        self.contrast.write_text("0")
-        sample("contrast-off-after-restart", False, normal)
+        def restart_portal(path, value):
+            self.portal.terminate()
+            self.portal.wait(timeout=5)
+            path.write_text(value)
+            self.start_portal("replacement-settings-portal.log")
+
+        if self.theme == "system":
+            self.color_scheme.write_text("1")
+            sample("system-dark-live", True, "dark")
+            self.color_scheme.write_text("2")
+            sample("system-light-live", True, "light")
+            self.color_scheme.write_text("0")
+            sample("system-without-preference", True, "dark")
+            restart_portal(self.color_scheme, "2")
+            sample("system-light-after-restart", True, "light")
+        else:
+            self.color_scheme.write_text("1" if self.theme == "dark" else "2")
+            self.contrast.write_text("0")
+            normal, _, _ = sample("contrast-off-live", False, self.theme)
+            self.color_scheme.write_text("2" if self.theme == "dark" else "1")
+            self.contrast.write_text("1")
+            sample("contrast-on-live", True, self.theme)
+            self.contrast.write_text("0")
+            sample("contrast-off-restored", False, self.theme, normal)
+            restart_portal(self.contrast, "1")
+            sample("contrast-on-after-restart", True, self.theme)
+            self.contrast.write_text("0")
+            sample("contrast-off-after-restart", False, self.theme, normal)
 
         if check.playback("filename", "pause", "time-pos") != state:
-            raise RuntimeError("Changing contrast disturbed paused playback")
+            raise RuntimeError("Changing desktop appearance disturbed paused playback")
         check.close_player(window)
-        if json.loads(self.profile.read_text())["liquid_glass"] != SAVED_SURFACES:
-            raise RuntimeError("System contrast changed the saved surface choices")
-        print(f"Contrast, portal replacement and normal close passed for PID {check.process.pid}")
+        prefs = json.loads(self.profile.read_text())
+        if (prefs["liquid_glass"], prefs["theme_material"]) != (SAVED_SURFACES, self.theme):
+            raise RuntimeError("Desktop appearance changed the saved surface or theme choice")
+        print(f"Desktop appearance, portal replacement and normal close passed for PID {check.process.pid}")
         if menu_ratio < 4.5:
             raise RuntimeError(f"Wide player menu caption contrast {menu_ratio:.2f}:1 is below 4.5:1 at startup")
 
@@ -188,34 +210,33 @@ def serve_portal(workspace):
     from dbus.mainloop.glib import DBusGMainLoop
     from gi.repository import GLib
 
-    contrast_path = workspace / "contrast"
-
     class SettingsPortal(dbus.service.Object):
         def __init__(self, service):
             super().__init__(service, "/org/freedesktop/portal/desktop")
-            self.contrast = int(contrast_path.read_text())
+            self.appearance = {key: int((workspace / key).read_text()) for key in ("contrast", "color-scheme")}
 
         @dbus.service.method(SETTINGS, in_signature="as", out_signature="a{sa{sv}}")
         def ReadAll(self, namespaces):
             if APPEARANCE not in namespaces:
                 return {}
-            print(f"ReadAll: contrast={self.contrast}", flush=True)
-            return {APPEARANCE: {"contrast": dbus.UInt32(self.contrast)}}
+            print(f"ReadAll: {self.appearance}", flush=True)
+            return {APPEARANCE: {key: dbus.UInt32(value) for key, value in self.appearance.items()}}
 
         @dbus.service.signal(SETTINGS, signature="ssv")
         def SettingChanged(self, namespace, key, value):
             pass
 
         def update(self):
-            try:
-                contrast = int(contrast_path.read_text())
-            except ValueError:
-                # The check may be writing the next value.
-                return True
-            if contrast != self.contrast:
-                self.contrast = contrast
-                self.SettingChanged(APPEARANCE, "contrast", dbus.UInt32(contrast))
-                print(f"SettingChanged: contrast={contrast}", flush=True)
+            for key, current in self.appearance.items():
+                try:
+                    value = int((workspace / key).read_text())
+                except ValueError:
+                    # The check may be writing the next value.
+                    continue
+                if value != current:
+                    self.appearance[key] = value
+                    self.SettingChanged(APPEARANCE, key, dbus.UInt32(value))
+                    print(f"SettingChanged: {key}={value}", flush=True)
             return True
 
     DBusGMainLoop(set_as_default=True)

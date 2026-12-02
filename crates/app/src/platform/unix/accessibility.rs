@@ -1,21 +1,24 @@
-//! Follow the desktop's XDG accessibility settings off the UI thread.
+//! Follow the desktop's XDG appearance settings off the UI thread.
 
 use crate::background::CancellableTask;
 use std::{
     io,
-    sync::atomic::{AtomicBool, Ordering},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering},
     time::Duration,
 };
 
 const APPEARANCE_NAMESPACE: &str = "org.freedesktop.appearance";
 const REDUCED_MOTION_KEY: &str = "reduced-motion";
 const CONTRAST_KEY: &str = "contrast";
+const COLOR_SCHEME_KEY: &str = "color-scheme";
+const APPEARANCE_KEYS: [&str; 3] = [REDUCED_MOTION_KEY, CONTRAST_KEY, COLOR_SCHEME_KEY];
 const PORTAL_DESTINATION: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
 const PORTAL_INTERFACE: &str = "org.freedesktop.portal.Settings";
 
 static REDUCED_MOTION: AtomicBool = AtomicBool::new(false);
 static HIGH_CONTRAST: AtomicBool = AtomicBool::new(false);
+static COLOR_SCHEME: AtomicU32 = AtomicU32::new(0);
 
 pub(in crate::platform) fn observe() -> io::Result<CancellableTask> {
     let runtime = tokio::runtime::Builder::new_current_thread()
@@ -38,6 +41,14 @@ pub(crate) fn system_reduce_motion_enabled() -> bool {
 
 pub(in crate::platform) fn system_high_contrast_enabled() -> bool {
     HIGH_CONTRAST.load(Ordering::Relaxed)
+}
+
+pub(in crate::platform) fn system_dark_preference() -> Option<bool> {
+    match COLOR_SCHEME.load(Ordering::Relaxed) {
+        1 => Some(true),
+        2 => Some(false),
+        _ => None,
+    }
 }
 
 async fn watch_settings() {
@@ -97,10 +108,9 @@ fn apply_setting_change(message: &zbus::Message) {
         return;
     };
     if namespace == APPEARANCE_NAMESPACE
-        && let Some(flag) = accessibility_flag(&key)
         && let Ok(value) = value.downcast_ref::<u32>()
     {
-        flag.store(value == 1, Ordering::Relaxed);
+        apply_setting(&key, value);
     }
 }
 
@@ -111,22 +121,21 @@ async fn read_appearance(proxy: &zbus::Proxy<'_>) -> Result<(), zbus::Error> {
     let namespaces = [APPEARANCE_NAMESPACE];
     let settings: Settings = proxy.call("ReadAll", &(&namespaces[..],)).await?;
     let appearance = settings.get(APPEARANCE_NAMESPACE);
-    for (key, flag) in [
-        (REDUCED_MOTION_KEY, &REDUCED_MOTION),
-        (CONTRAST_KEY, &HIGH_CONTRAST),
-    ] {
-        let enabled = appearance
+    for key in APPEARANCE_KEYS {
+        let value = appearance
             .and_then(|values| values.get(key))
-            .is_some_and(|value| value.downcast_ref::<u32>().is_ok_and(|value| value == 1));
-        flag.store(enabled, Ordering::Relaxed);
+            .and_then(|value| value.downcast_ref::<u32>().ok())
+            .unwrap_or_default();
+        apply_setting(key, value);
     }
     Ok(())
 }
 
-fn accessibility_flag(key: &str) -> Option<&'static AtomicBool> {
+fn apply_setting(key: &str, value: u32) {
     match key {
-        REDUCED_MOTION_KEY => Some(&REDUCED_MOTION),
-        CONTRAST_KEY => Some(&HIGH_CONTRAST),
-        _ => None,
+        REDUCED_MOTION_KEY => REDUCED_MOTION.store(value == 1, Ordering::Relaxed),
+        CONTRAST_KEY => HIGH_CONTRAST.store(value == 1, Ordering::Relaxed),
+        COLOR_SCHEME_KEY => COLOR_SCHEME.store(value, Ordering::Relaxed),
+        _ => {}
     }
 }

@@ -35,6 +35,11 @@ on live changes and through a settings portal restart. The Video Quick
 Settings sidebar follows live changes in both themes.
 [Wayland contrast verification](verification.md#wayland-contrast-in-light-and-dark-2026-12-02)
 
+The Linux player's System appearance follows the desktop portal when it
+reports a light or dark preference. X11 and Wayland playback checks covered startup,
+live changes, the fallback when the portal has no preference, and a portal
+restart. [Linux appearance verification](verification.md#linux-system-appearance-2026-12-02)
+
 `--shared-gl` selects the shared OpenGL path. Its SDR output and Windows HDR
 composition limitations are documented in the [rendering decisions](README.md#architecture-and-ports).
 

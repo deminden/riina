@@ -297,7 +297,7 @@ class DesktopCheck:
         print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
 
 
-def smoke(binary, library, evidence, *, contrast=None, accessibility=False):
+def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False):
     for path in (binary, library, FIXTURE):
         if not path.is_file():
             raise RuntimeError(f"Missing file: {path}")
@@ -321,10 +321,11 @@ def smoke(binary, library, evidence, *, contrast=None, accessibility=False):
                     print(f"{file_digest(stream, 'sha256').hexdigest()}  {label}", file=record)
         env, sway_config = configure(workspace)
         scenario = None
-        if contrast:
-            from wayland_smoke_contrast import ContrastCheck
+        if contrast or system_theme:
+            from wayland_smoke_contrast import AppearanceCheck
 
-            scenario = ContrastCheck(workspace, env, evidence, processes, launch, wait_for, contrast)
+            theme = "system" if system_theme else contrast
+            scenario = AppearanceCheck(workspace, env, evidence, processes, launch, wait_for, theme)
         if accessibility:
             from wayland_smoke_accessibility import AccessibilityCheck
 
@@ -367,6 +368,8 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--contrast", nargs="?", const="dark", choices=("dark", "light"),
                        help="check the menu, controller and settings portal restart in the chosen theme")
+    modes.add_argument("--system-theme", action="store_true",
+                       help="check the System theme on live settings changes and portal restart")
     modes.add_argument("--accessibility", action="store_true", help="exercise Quick Settings and History with AT-SPI")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
@@ -379,7 +382,7 @@ def main():
         evidence = args.evidence.resolve()
         evidence.mkdir(parents=True)
         smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
-              contrast=args.contrast, accessibility=args.accessibility)
+              contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

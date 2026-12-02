@@ -21,18 +21,28 @@ where
 
 pub(crate) fn window_is_dark(window: &slint::Window, mode: ThemeMaterial) -> bool {
     let system_is_dark = mode != ThemeMaterial::System
-        || window
-            .with_winit_window(|native| native.theme())
-            .flatten()
+        || desktop_theme()
+            .or_else(|| window.with_winit_window(|native| native.theme()).flatten())
             .is_none_or(|theme| theme == Theme::Dark);
     mode.dark_for(system_is_dark)
+}
+
+fn desktop_theme() -> Option<Theme> {
+    #[cfg(target_os = "linux")]
+    {
+        crate::platform::desktop_dark_preference()
+            .map(|dark| if dark { Theme::Dark } else { Theme::Light })
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
 }
 
 /// Apply explicit themes on choice changes, and refresh native appearance and
 /// motion preferences while following system changes.
 pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
-    let last_mode = Rc::new(Cell::new(None::<ThemeMaterial>));
-    let observed_mode = last_mode.clone();
+    let last_override = Cell::new(None);
     let weak = app.as_weak();
     let timer = Rc::new(slint::Timer::default());
     timer.start(
@@ -57,24 +67,23 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
             ) else {
                 return;
             };
-            let apply_mode = observed_mode.get() != Some(mode);
-            if apply_mode {
-                observed_mode.set(Some(mode));
-            }
+            let system_theme = desktop_theme();
+            let theme_override = match mode {
+                ThemeMaterial::Dark => Some(Theme::Dark),
+                ThemeMaterial::Light => Some(Theme::Light),
+                ThemeMaterial::System => system_theme,
+            };
             let previous_dark = app.global::<riina_ui::PlayerAppearance>().get_dark_theme();
             app.window().with_winit_window(|window| {
-                if apply_mode || mode == ThemeMaterial::System {
-                    let override_theme = match mode {
-                        ThemeMaterial::Dark => Some(Theme::Dark),
-                        ThemeMaterial::Light => Some(Theme::Light),
-                        ThemeMaterial::System => None,
-                    };
-                    window.set_theme(override_theme);
+                if last_override.replace(Some(theme_override)) != Some(theme_override)
+                    || (mode == ThemeMaterial::System && !cfg!(target_os = "linux"))
+                {
+                    window.set_theme(theme_override);
                 }
-                let system_is_dark = window
-                    .theme()
+                let system_is_dark = system_theme
+                    .or_else(|| window.theme())
                     .map(|theme| theme == Theme::Dark)
-                    .unwrap_or(previous_dark);
+                    .unwrap_or(cfg!(target_os = "linux") || previous_dark);
                 let effective_dark = mode.dark_for(system_is_dark);
                 if previous_dark != effective_dark {
                     app.global::<riina_ui::PlayerAppearance>()

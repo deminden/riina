@@ -13284,6 +13284,14 @@ keeps the original mpv property keys and values, and the localized Add button
 opens a prompt with an accessible property-name field. Thirteen app library
 tests were ignored.
 
+Native Wayland retests also passed in Russian and Arabic. One Inspector in
+each session followed both paused players, restored the 310-point Name
+column, and exposed the full Unicode media path under its localized Path
+label at 456 × 450. The full-desktop captures showed the File tab in both
+languages. Both player processes exited normally.
+
+- Retested Linux application SHA-256 `56059315a531d3691f763796047c235f2c06e34e4641de80e4795442333a4b66`
+
 ### Linux System appearance baseline (2026-12-02)
 
 A controlled Wayland portal returned light appearance and higher contrast
@@ -13293,6 +13301,28 @@ dark menu and controller with the decoded video still visible. The test stopped
 the isolated application after failing its light controller check.
 
 - Baseline Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Linux System appearance (2026-12-02)
+
+Linux strict application Clippy and the locked build passed. On isolated
+Wayland, `--system-theme` captured a light controller at startup, live dark
+and light updates, the dark fallback when the portal reported no preference,
+and light again after a portal restart. The adjacent video remained on the
+same paused frame. The replacement portal did not change the saved System
+choice or the individual material choices. The exact process closed normally.
+
+An isolated X11 session repeated the System sequence with the same application,
+engine, and paused fixture in a 720 × 440 client. The menu and controller
+followed the portal through light, dark, no preference, and a portal restart.
+The requested frame stayed visible and the exact process exited normally.
+
+The dark and light `--contrast` runs also passed. Both explicit theme choices
+kept their palette while the portal alternated between light and dark. Higher
+contrast still made the controller opaque and normal contrast restored the
+tinted surface, including after a portal restart.
+
+- Linux application SHA-256 `56059315a531d3691f763796047c235f2c06e34e4641de80e4795442333a4b66`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Default Application sheet input baseline (2026-12-02)

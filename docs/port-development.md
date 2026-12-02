@@ -64,6 +64,12 @@ the paused controller at startup, through live changes and through a portal
 restart. It measures the wide player menu caption against its background in
 the startup capture. The captures verify that the same video frame stays visible.
 
+Use `--system-theme` with the same dependencies to check the controller in
+System appearance. The controlled portal starts with light appearance, sends
+live dark, light and no-preference values, then restarts. The check captures
+each state while the fixture stays paused and confirms the profile still uses
+System appearance after closing the player.
+
 Use `--accessibility` with the Python D-Bus and AT-SPI bindings to run the
 Quick Settings and Playback History actions together. The check enables
 accessibility on its private session bus, selects all four Quick Settings
