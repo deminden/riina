@@ -14281,7 +14281,11 @@ exact test app exited normally.
 The fullscreen replay on the same binary also moved Layout to the trailing
 side. Returning to the 720 × 320 window put the placement control below the
 visible area. The replay confirmed restored window bounds and normal shutdown.
-The viewport reflow change needs its own replay.
+The viewport reflow change passed strict Windows Clippy, 135 widget tests
+and six rendered comparisons at `3664c27a`. The Layout regression shrinks
+the viewport after fullscreen on both sides and checks that the same control
+stays visible and still handles the arrow keys. The native Wayland replay
+remains open.
 
 - Linux application SHA-256 `07330db2e40fbc9da9dc41b196f79383ba48f407d08730a30ec7fdfde8f9b5a5`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
@@ -14306,3 +14310,23 @@ The paused playhead stayed in place and the exact player exited normally.
 - Linux application SHA-256 `40c3aa19eeabfb7044c8ddd22331fded002b70893677f65cce847ae4facd9478`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland desktop capture SHA-256 `393f0a4e61f750291667b2b821f11aa8c17ad45ab9de4857587bd2331a47b2f2`
+
+### Windows fullscreen Layout and folder ownership (2026-12-02)
+
+The private Windows desktop replay at `3664c27a` moved the Layout placement
+control to the leading sidebar and entered fullscreen through libmpv. Right
+Arrow moved the focused control to the trailing sidebar. Leaving fullscreen
+restored the same short window and kept the control visible. Left Arrow moved
+it back to the leading sidebar. The file stayed paused at its original
+position, and the same process exited normally.
+
+On the same binary, two players opened in one process. A native folder picker
+disabled its owner and left the other player available. The owner survived a
+close request while the picker was active. The other player kept its paused
+playhead until it closed, while the picker stayed attached to its owner.
+Cancel restored the same window. Selecting a folder in the next picker
+opened a new player, and closing both remaining windows ended the process.
+Both checks left the active desktop in place.
+
+- Windows application SHA-256 `c1fc939ab8ea7a95cd3d2b791654a1388f374297d31a559125532494341a4445`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

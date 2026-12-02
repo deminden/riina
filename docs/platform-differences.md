@@ -121,7 +121,7 @@ scales remains open. [AppKit visible screen bounds](https://developer.apple.com/
 
 | Feature | Current behavior | Open verification |
 |---|---|---|
-| File dialogs | Windows and Wayland have owned file and folder picker evidence. Wayland also exercised closing the player during folder discovery. | Native macOS picker acceptance, broader modal interactions and Windows owner-close stress |
+| File dialogs | Windows and Wayland have owned file and folder picker evidence. Windows exercised closing another player during a modal folder picker. Wayland exercised closing the owner during folder discovery. | Native macOS picker acceptance and broader modal interactions |
 | File associations | Windows uses Default Apps. macOS uses bundle types and Launch Services. Linux uses user-scoped desktop and MIME registration. | Native consent and launch behavior |
 | Recent documents | Windows and Linux use a profile-local Open Recent list and register documents with the desktop. On macOS, menus, Welcome and plugins read the list from AppKit, with opt-in bookmark recovery. | Native macOS recovery and document-menu interaction |
 | Float on top | Windows sets the native playback frame's level. X11 requests above-window stacking. Wayland leaves desktop stacking to the compositor. | Native macOS runtime |

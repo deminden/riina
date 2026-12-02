@@ -56,10 +56,16 @@ transfer evidence. The macOS minimum describes the linked executables.
   accessibility entry, native Select All and Delete, and explicit Return
   submission during paused playback. A later replay kept the focused subtitle
   row visible while shrinking the client. The Layout desktop check kept its
-  placement control visible and focused after moving to the opposite sidebar.
+  placement control visible and focused across both sides and a fullscreen
+  round trip.
   [Quick Settings Edit](verification.md#quick-settings-edit-on-windows-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
-  [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02)
+  [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02) ·
+  [Fullscreen Layout](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)
+- **Windows folder picker.** With two players open, the picker kept its
+  original owner while the other player closed. Cancel restored that owner,
+  and the next selection opened a new player.
+  [Folder ownership](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
   contextual composition in a plugin sidebar. The windowed Layout replay kept
