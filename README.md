@@ -60,7 +60,7 @@ Full IINA feature, behavior and visual parity remain active goals.
 | Platform | Availability |
 |---|---|
 | **Windows 11 x64** | Supported installer and portable ZIP. Native D3D11 video by default |
-| macOS | Apple Silicon app and launcher cross-build. Native bundle testing remains open |
+| macOS | Apple Silicon app and launcher cross-link with a macOS 13 minimum. Native bundle testing remains open |
 | Linux | x64 app builds and runs in isolated X11 and Wayland desktop tests. Port in development |
 | Other Windows versions and ARM64 | Not verified |
 
