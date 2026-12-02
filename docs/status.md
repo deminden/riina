@@ -20,9 +20,11 @@ with the Matroska field-order fix. [Release downloads](https://github.com/demind
 | Platform | State |
 |---|---|
 | Windows 11 x64 | Supported application target; native D3D11 video is the default |
-| macOS | Apple Silicon app and launcher cross-linked. Native bundle, visible playback and lifecycle acceptance remain open |
+| macOS | Apple Silicon app and launcher cross-linked with a macOS 13 minimum. Native bundle, visible playback and lifecycle acceptance remain open |
 | Linux | Application port in development; isolated X11 workflows and an end-to-end Wayland run have desktop evidence |
 | Other Windows versions and ARM64 | Not verified |
+
+[Apple Silicon build verification](verification.md#apple-silicon-cross-linked-application-and-launcher-2026-12-02)
 
 Wayland checks verified visible playback, fullscreen restoration, file
 selection through a controlled portal with both window-opening preferences,

@@ -12921,3 +12921,15 @@ and search controls still exposed actions. A pointer click and Return opened
 the filtered row in the same paused player, kept the archive unchanged, and
 allowed History and the player to close normally. The missing action affected
 selection through assistive technology even though pointer selection worked.
+
+### Apple Silicon cross-linked application and launcher (2026-12-02)
+
+Strict Clippy passed for the application and all its test targets on
+`aarch64-apple-darwin`. A locked build linked `riina` and `riina-cli` for the
+application source at `a11a2512`. The bundle packager's executable reader
+verified both as macOS arm64 Mach-O images and derived `13.0.0` as their
+common minimum deployment requirement. The native Dock resource build,
+bundle launch, playback and lifecycle checks remain open on macOS.
+
+- Apple Silicon application SHA-256 `9e9e15d50a2167c172b9484e9f5d84b3cd6bbc8fdee90cbb89383f0c972b4258`
+- Apple Silicon launcher SHA-256 `7ef0e34c7d144437aba870af55971898fdcb9c7fc73a28d9a248ddc99446020d`
