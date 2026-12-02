@@ -1,6 +1,6 @@
 # Current status
 
-Updated 2026-12-01. Source version and Windows package **0.5.1**.
+Updated 2026-12-02. Source version and Windows package **0.5.1**.
 Reference **IINA v1.5.0** at `fbcff4df7183b335880396af0655f6bb89d46442`.
 
 Riina is a functioning media player. Full feature, behavior and visual parity
@@ -141,6 +141,10 @@ Implementation does not imply every state or platform is verified.
   playback retain their original text.
   Numeric fields take priority over plain profile shortcuts while focused.
   Modified commands such as window resizing still reach the player.
+  Submitting speed or delay text formats the field immediately, including when
+  the value is equivalent to the last playback observation. The primary and
+  secondary subtitle lanes retain their own values.
+  [Timing field checks](verification.md#quick-settings-timing-field-formatting-2026-12-01)
 - **Localized track captions** use the same bundled strings in Quick Settings,
   native track menus, the controller subtitle menu, track-change messages,
   the Inspector's track list, and plugin track descriptions. The catalogs
@@ -452,6 +456,10 @@ Implementation does not imply every state or platform is verified.
   The search field opens one menu for scope and recent searches. Clearing
   the current query and clearing the saved searches are separate actions.
   The outline renders the rows near the viewport, including in large archives.
+  History can shrink to a 400 × 200 logical client. At narrow widths the
+  grouping and Clear History buttons use icons with the same accessible names.
+  Closing saves the compact window size and retains the chosen column widths
+  for larger windows. [Compact History checks](verification.md#compact-playback-history-window-2026-12-01)
   Search and grouping changes bring a surviving selection into view or show
   the start of the new outline. Hovering a shortened group, title or filename
   reveals its full text.
