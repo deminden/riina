@@ -47,8 +47,8 @@ The macOS and Linux application ports are in development.
 - **Windows controls.** Widget and rendered checks cover controller dragging
   and timeline hover. Private desktop replays verified Quick Settings text entry,
   speed drafts during resize and Layout focus across a fullscreen round trip.
-  The speed slider also handled Right Arrow after resize. Full control bounds
-  in the short Windows client still need confirmation.
+  At 300% scaling, the speed slider fit inside the measured minimum player
+  client and still handled Right Arrow after resize.
   [Controller and timeline](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
   [Speed drafts](verification.md#quick-settings-speed-draft-through-client-resize-2026-12-02) ·
   [Slider and preset focus](verification.md#quick-settings-slider-and-preset-focus-through-client-resize) ·

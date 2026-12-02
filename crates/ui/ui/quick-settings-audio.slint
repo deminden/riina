@@ -12,6 +12,7 @@ import { DelayLane } from "delay-lane.slint";
 import { QuickSettingsTrackList } from "quick-settings-tracks.slint";
 import { AudioEqualizerProfilePicker } from "equalizer-profile-picker.slint";
 import { QuickSettingsAction } from "player-sidebar-controls.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 
 export component AudioQuickSettingsPage inherits VerticalLayout {
     in property <length> card-width;
@@ -72,6 +73,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
         HorizontalLayout { padding-left: 12px; padding-right: 12px;
             padding-top: 11px; padding-bottom: 11px;
             QuickSettingsAction {
+                page-viewport-height: root.viewport-height;
                 height: 24px;
                 label: @tr("Load External Audio Track…");
                 hint: @tr("Load external audio");
@@ -102,6 +104,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
                 font-size: 12px; font-weight: 700; vertical-alignment: center; }
             Rectangle { horizontal-stretch: 1; background: transparent; }
             Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺"; hint: @tr("Reset audio delay");
+                page-viewport-height: root.viewport-height;
                 focus-entered(top, height) => { root.focus-entered(top, height); }
                 visible: PlaybackAudioState.audio-delay != 0;
                 enabled: root.loaded && PlaybackAudioState.audio-delay != 0;
@@ -138,7 +141,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     }
     // Keep the default IINA Audio pane hierarchy unchanged. The
     // optional extension is only surfaced here once the user opts in.
-    if root.volume-boost : Rectangle {
+    if root.volume-boost : boost-row := Rectangle {
         width: root.card-width;
         height: 28px; background: transparent;
         accessible-role: checkbox;
@@ -165,11 +168,16 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
             border-color: root.interactive-accent-color; border-radius: 4px; background: transparent; }
         TouchArea { enabled: !PlayerDialogState.dialog-open;
             clicked => { delay-editor.focus-slider(); root.set-volume-boost(false); } }
+        focus-reveal := SidebarFocusReveal {
+            focused: boost-focus.has-focus && !PlayerDialogState.dialog-open;
+            target-top: boost-row.absolute-position.y;
+            target-height: boost-row.height;
+            viewport-height: root.viewport-height;
+            reveal-target(top, height) => { root.focus-entered(top, height); }
+        }
         boost-focus := FocusScope {
             enabled: !PlayerDialogState.dialog-open;
-            focus-changed-event => {
-                if self.has-focus { root.focus-entered(parent.absolute-position.y, parent.height); }
-            }
+            focus-changed-event => { focus-reveal.refresh(); }
             focus-on-click: false;
             key-pressed(event) => {
                 if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
@@ -198,6 +206,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
                 font-weight: 700; vertical-alignment: center; }
         }
         AudioEqualizerProfilePicker {
+            page-viewport-height: root.viewport-height;
             focus-entered(top, height) => { root.focus-entered(top, height); }
                 width: parent.width - (root.compact-ui ? 20px : 24px);
                 dark-theme: root.dark-theme;

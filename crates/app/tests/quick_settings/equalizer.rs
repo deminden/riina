@@ -99,6 +99,10 @@ fn equalizer_fader_passes_modified_shortcuts_and_tab_reaches_the_profile_picker(
     app.window().dispatch_event(WindowEvent::KeyReleased {
         text: Key::Shift.into(),
     });
+    app.window().set_size(LogicalSize::new(285.0, 145.0));
+    flush();
+    let picker = field(&app, "Equalizer profile: Manual");
+    assert_control_in_settings_viewport(&app, &picker);
     shortcuts.borrow_mut().clear();
     key(&app, Key::Return);
     assert!(

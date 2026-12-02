@@ -519,6 +519,9 @@ The Video aspect ratio, crop and rotation groups use the same vertical reveal
 behavior, along with the decoder and HDR toggles. Each preset rail reveals its
 focused preset using the width between the scroll arrows. The custom aspect
 ratio field follows both viewports and keeps its draft until the user submits it.
+Sidebar actions, reset buttons, the equalizer profile picker and subtitle
+visibility, timing-lane and appearance controls also reveal existing focus
+on resize. The profile picker takes input only while player dialogs are closed.
 
 Speed, subtitle text scale and position, and the video and audio equalizers
 share the pending step logic. Resets for speed, subtitle scale and video

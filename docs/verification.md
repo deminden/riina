@@ -14182,8 +14182,15 @@ and Return applied `1.5×` while playback stayed paused at the same position. A
 separate replay kept the speed slider reachable in the resized client, and a
 Right Arrow press increased playback speed without replacing the paused file or
 moving its playhead. Both test processes exited normally. The slider's UI
-Automation rectangle extended below the controls window in the short client.
-Full visual clearance requires a separate check.
+Automation rectangle extended below the controls window in that run.
+
+A follow-up on the same binary measured both native clients at 288 DPI. At the
+proposed narrow width, menu wrapping consumed 57 additional physical pixels of
+height. After resizing to the measured 855 × 360 physical client, the declared
+285 × 120 logical minimum, the entire UI Automation rectangle fit within the
+aligned controls client. Right Arrow still adjusted the paused clip, and the
+test player exited normally on the private desktop. This check measured native
+bounds and keyboard input. A matched visual capture remains open.
 
 - Windows application SHA-256 `18dc2c00bbbad20a593fd93db52c9e31b9c9b63f1ac2950289150f013503fbf1`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

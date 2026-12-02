@@ -9,9 +9,9 @@ The baseline remains IINA v1.5.0.
 - **Quick Settings and player input.** Verify Edit on macOS. Extend focus
   traversal, accessibility and input-method coverage in narrow clients and
   both sidebar placements. Replay Video presets and custom aspect edits through
-  client resize on a native desktop. Check the speed slider's reported bounds
-  against the actual Windows scroll viewport at high DPI. Keep Layout fullscreen
-  round trips in the regression sweep.
+  client resize on a native desktop. Use the measured Windows client size when
+  checking compact layouts because the native menu can wrap at high DPI. Keep
+  Layout fullscreen round trips in the regression sweep.
   [Windows](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02) ·
   [Wayland](verification.md#wayland-layout-relocation-2026-12-02)
 - **Files, playlists and history.** Finish drag-and-drop between two players in

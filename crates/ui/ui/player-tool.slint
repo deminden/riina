@@ -2,6 +2,7 @@ import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { PlayerControlActions } from "player-control-actions.slint";
 import { PlayerTooltip } from "player-tooltip.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 export component Tool inherits Rectangle {
     in property <string> label;
     in property <bool> elide-label: false;
@@ -23,6 +24,7 @@ export component Tool inherits Rectangle {
     in property <bool> pointer-handles-activation: false;
     callback pointer-input(PointerEvent, bool);
     callback focus-entered(length, length);
+    in property <length> page-viewport-height;
     private property <bool> pointer-focused;
     out property <bool> keyboard-focused: focus.has-focus && !root.pointer-focused;
     width: circular ? circular-size : 30px; height: circular ? circular-size : 28px;
@@ -53,8 +55,15 @@ export component Tool inherits Rectangle {
         border-width: 1px; border-color: root.accent-color;
         border-radius: circular ? circular-size / 2 : 5px; background: transparent;
     }
+    focus-reveal := SidebarFocusReveal {
+        focused: focus.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
     focus := FocusScope {
-        focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
+        focus-changed-event => { focus-reveal.refresh(); }
         changed has-focus => { if !self.has-focus { root.pointer-focused = false; } }
         enabled: root.interactive;
         key-pressed(event) => {

@@ -104,6 +104,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
                 if root.speed-value != 1 : Tool {
+                    page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     accent-color: root.interactive-accent-color;
                     dark-theme: root.dark-theme; width: 16px; height: 16px;
@@ -253,6 +254,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     }
                 }
                 Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; width: 16px; height: 14px; icon-size: 14px;
+                    page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     windows-acrylic-surface: root.windows-sidebar-material-active;
                     icon: @image-url("../../../assets/icons/reset.svg");

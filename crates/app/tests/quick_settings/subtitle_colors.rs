@@ -34,6 +34,9 @@ fn color_popup_focuses_the_first_channel_and_retains_live_edits_on_escape() {
             .next()
             .is_none()
     );
+    app.window().set_size(LogicalSize::new(285.0, 145.0));
+    flush();
+    assert_control_in_settings_viewport(&app, &well);
     key(&app, " ");
     field(&app, "Subtitle text color red");
     subtitles.set_subtitle_text_color_known(false);

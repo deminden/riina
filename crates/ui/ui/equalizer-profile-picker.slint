@@ -1,11 +1,22 @@
 import { Theme } from "theme.slint";
+import { PlayerDialogState } from "player-dialog-state.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 import { Button } from "std-widgets.slint";
 
 // The standard menu owns traversal, scrolling and dismissal. Profile naming
 // remains a typed callback so the player owns validation and persistence.
 export component AudioEqualizerProfilePicker inherits FocusScope {
     callback focus-entered(length, length);
-    focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
+    in property <length> page-viewport-height;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
+    focus-reveal := SidebarFocusReveal {
+        focused: root.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
+    focus-changed-event => { focus-reveal.refresh(); }
     in property <[string]> profile-names;
     in property <int> selected-index: 0;
     in property <int> user-profile-start-index: 23;
@@ -27,6 +38,7 @@ export component AudioEqualizerProfilePicker inherits FocusScope {
     height: 23px;
     accessible-role: button;
     accessible-label: @tr("Equalizer profile: {}", root.profile-caption(root.selected-index));
+    accessible-enabled: root.interactive;
     accessible-action-default => { root.open-menu(); }
 
     pure function profile-caption(index: int) -> string {
@@ -34,6 +46,7 @@ export component AudioEqualizerProfilePicker inherits FocusScope {
     }
 
     function open-menu() {
+        if !root.interactive { return; }
         root.focus();
         choices.show({x: 0px, y: root.height});
     }
@@ -57,6 +70,7 @@ export component AudioEqualizerProfilePicker inherits FocusScope {
         }
     }
     key-pressed(event) => {
+        if !root.interactive { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
         if event.text == Key.Return || event.text == " " || event.text == Key.DownArrow {
             if !event.repeat { root.open-menu(); }
@@ -90,9 +104,10 @@ export component AudioEqualizerProfilePicker inherits FocusScope {
                 width: 8px; height: 8px; transform-rotation: 90deg;
                 colorize: Theme.equalizer-profile-arrow(root.dark-theme); }
         }
-        TouchArea { clicked => { root.open-menu(); } }
+        TouchArea { enabled: root.interactive; clicked => { root.open-menu(); } }
     }
     choices := ContextMenuArea {
+        enabled: root.interactive;
         Menu {
             MenuItem { title: @tr("Save…"); enabled: root.can-save; activated => { root.begin-name(1); } }
             MenuItem { title: @tr("Rename…"); enabled: root.can-edit; activated => { root.begin-name(2); } }

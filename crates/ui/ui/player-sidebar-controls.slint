@@ -1,7 +1,9 @@
 import { PlayerDialogState } from "player-dialog-state.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 import { Theme } from "theme.slint";
 
 export component QuickSettingsAction inherits FocusScope {
+    in property <length> page-viewport-height;
     in property <string> label;
     in property <string> hint;
     in property <bool> dark-theme;
@@ -17,9 +19,14 @@ export component QuickSettingsAction inherits FocusScope {
     accessible-label: root.hint;
     accessible-enabled: root.interactive;
     accessible-action-default => { root.activate(); }
-    focus-changed-event => {
-        if root.has-focus { root.focus-entered(root.absolute-position.y, root.height); }
+    focus-reveal := SidebarFocusReveal {
+        focused: root.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
     }
+    focus-changed-event => { focus-reveal.refresh(); }
     function activate() {
         if root.interactive {
             root.focus();
@@ -282,7 +289,15 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
 
 export component SubtitleVisibilityRow inherits FocusScope {
     callback focus-entered(length, length);
-    focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
+    in property <length> page-viewport-height;
+    focus-reveal := SidebarFocusReveal {
+        focused: root.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
+    focus-changed-event => { focus-reveal.refresh(); }
     in property <string> label;
     in property <string> number;
     in property <bool> checked;
@@ -384,6 +399,7 @@ export component SidebarAction inherits SidebarFocusRegion {
 
 export component SubtitleLaneSegment inherits Rectangle {
     callback focus-entered(length, length);
+    in property <length> page-viewport-height;
     in property <string> label;
     in property <string> hint;
     in property <bool> selected;
@@ -421,8 +437,15 @@ export component SubtitleLaneSegment inherits Rectangle {
         enabled: !PlayerDialogState.dialog-open;
         clicked => { root.activated(); root.take-focus(); }
     }
+    focus-reveal := SidebarFocusReveal {
+        focused: focus.has-focus && !PlayerDialogState.dialog-open;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
     focus := FocusScope {
-        focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
+        focus-changed-event => { focus-reveal.refresh(); }
         focus-on-click: false;
         focus-on-tab-navigation: root.selected;
         key-pressed(event) => {
