@@ -12974,7 +12974,8 @@ archive and normal shutdown.
 
 The focused Windows source gate passed strict Clippy, 120 player and Settings
 widget tests, four software-rendered visual tests and 84 script tests, with
-two script tests skipped.
+two script tests skipped. A separate Windows pass ran all 20 Playback History
+tests, including accessible selection and pointer input on virtualized rows.
 
 - Linux application SHA-256 `aac27ad3df9da6505fb976bb9b1836b62ba78e0927dcb23790bb2cbfe57f50d3`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
