@@ -12979,3 +12979,14 @@ tests, including accessible selection and pointer input on virtualized rows.
 
 - Linux application SHA-256 `aac27ad3df9da6505fb976bb9b1836b62ba78e0927dcb23790bb2cbfe57f50d3`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Playlist row actions and series titles (2026-12-02)
+
+The Windows app and UI gate passed strict Clippy, 851 application library
+tests, 121 widget tests and four software-rendered visual tests. Thirteen app
+library tests were ignored. The widget check activated a series prefix by
+accessibility and keyboard in both the sidebar and Music Mode. Holding the
+activation key caused one change, and the media row exposed the same title,
+artist and path in both views. The large-playlist check retained keyboard focus
+and activated the same row after insertion and reordering in both views.
+Live native screen-reader input and cross-player dragging remain open.

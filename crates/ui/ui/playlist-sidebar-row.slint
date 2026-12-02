@@ -27,8 +27,8 @@ export component CatalogSidebarRow inherits Rectangle {
     private property <length> duration-width: entry.duration-label != "" ? 60px : 0px;
     height: PlayerCatalogState.playlist-metadata-visible ? 38px : 30px;
     background: entry.selected ? Theme.sidebar-row-selection(root.dark-theme) : transparent;
-    accessible-role: list-item; accessible-label: entry.path != ""
-        ? entry.label + (entry.detail != "" ? ", " + entry.detail : "") + ", " + entry.path : entry.label;
+    accessible-role: list-item;
+    accessible-label: PlaylistInteraction.row-description(root.entry);
     accessible-item-selectable: true;
     accessible-item-index: root.index;
     accessible-item-selected: entry.selected;

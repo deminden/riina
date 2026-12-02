@@ -352,7 +352,13 @@ impl Request {
             } else {
                 text.invoke_selected_items(i32::try_from(self.selection.len()).unwrap_or(i32::MAX))
             };
-            row.entries(app, &text, title, rows.row_count())
+            row.entries(
+                app,
+                &text,
+                title,
+                rows.row_count(),
+                self.selection.len() > 1,
+            )
         });
         if self.owner.origin == PlaylistMenuOrigin::Sidebar && target.is_some() {
             let subtitles = interaction.invoke_subtitle_targets(self.token.clone());
@@ -449,8 +455,14 @@ impl Row {
         text: &PlaylistMenuText<'_>,
         title: SharedString,
         count: usize,
+        multiple: bool,
     ) -> Vec<Entry<Action>> {
         let edits = app.global::<ApplicationMenuText>();
+        let remove = if multiple {
+            text.get_remove_selected()
+        } else {
+            text.get_remove()
+        };
         vec![
             Entry::Heading(title.to_string()),
             Entry::Separator,
@@ -458,7 +470,7 @@ impl Row {
             player(text.get_play().as_str(), 12, true),
             player(text.get_play_next().as_str(), 13, count > 1),
             player(text.get_play_new().as_str(), 9, true),
-            player(text.get_remove().as_str(), 1, true),
+            player(remove.as_str(), 1, true),
             Entry::Separator,
             Entry::Heading(edits.get_edit_title().to_string()),
             player(edits.get_cut().as_str(), 7, true),
@@ -630,6 +642,8 @@ mod tests {
             ]
         );
         let offered = titles(&mixed_entries);
+        assert!(offered.contains(&"Remove Selected"));
+        assert!(!offered.contains(&"Remove"));
         let external = offered
             .iter()
             .position(|item| *item == "Open in Browser")
@@ -658,6 +672,8 @@ mod tests {
             ]
         );
         let offered = titles(&stream_entries);
+        assert!(offered.contains(&"Remove"));
+        assert!(!offered.contains(&"Remove Selected"));
         assert!(offered.contains(&"Copy URL"));
         assert!(!offered.contains(&"Open in Browser"));
 

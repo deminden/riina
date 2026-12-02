@@ -145,7 +145,7 @@ fn playlist_model(count: usize) -> slint::ModelRc<CatalogRow> {
     ))
 }
 
-fn switch(app: &PlayerWindow, pane: i32) {
+pub(super) fn switch(app: &PlayerWindow, pane: i32) {
     app.global::<riina_ui::PlayerSidebarState>()
         .set_sidebar(pane);
     flush();

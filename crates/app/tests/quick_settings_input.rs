@@ -38,6 +38,9 @@ mod history_context;
 #[path = "widgets/plugin_menus.rs"]
 mod plugin_menus;
 
+#[path = "widgets/playlist_actions.rs"]
+mod playlist_actions;
+
 #[path = "widgets/playlist_drag.rs"]
 mod playlist_drag;
 

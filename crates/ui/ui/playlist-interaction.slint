@@ -1,3 +1,4 @@
+import { CatalogRow } from "catalog-row.slint";
 import { PlayerSidebarActions } from "player-sidebar-actions.slint";
 
 export enum PlaylistMenuOrigin { sidebar, music-mode }
@@ -37,6 +38,7 @@ export global PlaylistMenuText {
     out property <string> play-next: @tr("Play Next");
     out property <string> play-new: @tr("Play in New Window");
     out property <string> remove: @tr("Remove");
+    out property <string> remove-selected: @tr("Remove Selected");
     out property <string> move-up: @tr("Move Up");
     out property <string> move-down: @tr("Move Down");
     out property <string> clear: @tr("Clear Playlist");
@@ -81,6 +83,11 @@ export global PlaylistInteraction {
     in-out property <length> playlist-drag-x;
     in-out property <length> playlist-drag-y;
     in-out property <PlaylistDropHover> external-drop-hover;
+    public pure function row-description(row: CatalogRow) -> string {
+        let title = row.detail == "" ? row.label : row.label + ", " + row.detail;
+        return row.path == "" ? title : title + ", " + row.path;
+    }
+
     public pure function owns-navigation-shortcut(shortcut: keys) -> bool {
         if root.focused-playlist-token == "" { return false; }
         return shortcut == @keys(UpArrow) || shortcut == @keys(Shift + UpArrow)

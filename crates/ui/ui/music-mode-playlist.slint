@@ -48,7 +48,7 @@ export component MusicModePlaylist inherits Rectangle {
                 y: slot.index * music-rows.row-stride;
                 width: parent.width; height: music-rows.row-stride - 1px;
                 accessible-role: list-item;
-                accessible-label: row-item.entry.label;
+                accessible-label: PlaylistInteraction.row-description(row-item.entry);
                 accessible-item-index: slot.index;
                 accessible-item-selectable: true;
                 accessible-item-selected: row-item.entry.selected;

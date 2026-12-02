@@ -126,7 +126,7 @@ fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> 
     };
     assert!(slots().row_count() < 40);
     assert!(!slots().iter().any(|row| row.token == "2048"));
-    let label = if music_mode { "Two" } else { "Two, Two.mkv" };
+    let label = "Two, Two.mkv";
     ElementHandle::find_by_accessible_label(&app, label)
         .next()
         .unwrap()

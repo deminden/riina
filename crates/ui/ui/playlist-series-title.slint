@@ -1,4 +1,5 @@
 import { CatalogRow } from "catalog-row.slint";
+import { PlayerControlActions } from "player-control-actions.slint";
 import { PlaylistInteraction } from "playlist-interaction.slint";
 import { MiddleElidedLabel } from "player-tooltip.slint";
 
@@ -16,11 +17,17 @@ export component PlaylistSeriesTitle inherits Rectangle {
             max-width: self.label-width;
             horizontal-stretch: 0;
             accessible-role: button;
-            accessible-label: (root.entry.series-expanded ? "Hide series prefix " : "Show series prefix ")
-                + root.entry.series-prefix;
+            accessible-label: root.entry.series-expanded ? @tr("Hide series prefix {}", root.entry.series-prefix)
+                : @tr("Show series prefix {}", root.entry.series-prefix);
             accessible-checkable: true;
             accessible-checked: root.entry.series-expanded;
-            accessible-action-default => { PlaylistInteraction.toggle-series-prefix(root.entry.token); }
+            accessible-action-default => { toggle.activate-prefix(); }
+
+            function activate-prefix() {
+                toggle.focus();
+                PlaylistInteraction.toggle-series-prefix(root.entry.token);
+            }
+
             Rectangle {
                 border-radius: 3px;
                 border-width: toggle.has-focus ? 1px : 0px;
@@ -32,10 +39,7 @@ export component PlaylistSeriesTitle inherits Rectangle {
                     vertical-alignment: center; overflow: elide;
                 }
                 touch := TouchArea {
-                    clicked => {
-                        toggle.focus();
-                        PlaylistInteraction.toggle-series-prefix(root.entry.token);
-                    }
+                    clicked => { toggle.activate-prefix(); }
                     pointer-event(event) => {
                         if event.button == PointerEventButton.right && event.kind == PointerEventKind.up
                             && self.mouse-x >= 0px && self.mouse-x < self.width
@@ -48,11 +52,17 @@ export component PlaylistSeriesTitle inherits Rectangle {
             key-pressed(event) => {
                 if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
                 if event.text == Key.F10 && event.modifiers.shift {
-                    root.open-menu(0px, root.height);
+                    if !event.repeat {
+                        PlayerControlActions.held-control-key = event.text;
+                        root.open-menu(0px, root.height);
+                    }
                     return accept;
                 }
-                if event.text == Key.Return || event.text == " " {
-                    PlaylistInteraction.toggle-series-prefix(root.entry.token);
+                if !event.modifiers.shift && (event.text == Key.Return || event.text == " ") {
+                    if !event.repeat {
+                        PlayerControlActions.held-control-key = event.text;
+                        toggle.activate-prefix();
+                    }
                     return accept;
                 }
                 return reject;
