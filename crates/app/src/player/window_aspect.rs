@@ -601,6 +601,7 @@ fn resize_filter(
             WindowEvent::ScaleFactorChanged { .. } => {
                 resize_requests.clear();
                 if let Some(app) = weak.upgrade() {
+                    native_sizing.observe_scale_change(&app, window);
                     source.0.scale.schedule(&app, &source);
                 }
                 return EventResult::Propagate;

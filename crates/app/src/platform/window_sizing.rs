@@ -284,10 +284,15 @@ pub(crate) struct Guard {
     #[cfg(target_os = "macos")]
     _notifications: super::macos::live_resize::Notifications,
     #[cfg(target_os = "linux")]
-    compact_resize: slint::Timer,
+    compact_resize: super::unix::compact_resize::ResizeObservation,
 }
 
 impl Guard {
+    pub(crate) fn observe_scale_change(&self, _app: &PlayerWindow, _window: &slint::Window) {
+        #[cfg(target_os = "linux")]
+        self.compact_resize.scale_changed(_app, _window);
+    }
+
     pub(crate) fn observe_resize(
         &self,
         _app: &PlayerWindow,
@@ -297,7 +302,7 @@ impl Guard {
         #[cfg(target_os = "macos")]
         super::macos::live_resize::preview(_app, _window, _size.height);
         #[cfg(target_os = "linux")]
-        super::unix::compact_resize::observe(_app, _window, _size, &self.compact_resize);
+        self.compact_resize.observe(_app, _window, _size);
     }
 }
 
@@ -305,7 +310,7 @@ impl Guard {
 pub(crate) fn install(_: &PlayerWindow, _: Option<slint::Weak<NativeVideoHost>>) -> Guard {
     Guard {
         #[cfg(target_os = "linux")]
-        compact_resize: slint::Timer::default(),
+        compact_resize: super::unix::compact_resize::ResizeObservation::default(),
     }
 }
 

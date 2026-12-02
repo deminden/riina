@@ -12627,6 +12627,17 @@ a 500-point output at 2×, with the toolkit's native scale enabled. The client
 shrank from 300 × 587 to 300 × 500 on the shorter output. It remained 300 × 500
 after the compositor moved the original window back to the taller output.
 
+The scale-aware build kept the scale configure separate from manual catalog
+resizing. The same window settled at 300 × 500 on the shorter output and
+returned to 300 × 587 on all four runs. The runs covered both outputs at 1×,
+1× and 1.5×, and two 1× and 2× pairs. One 1× and 2× pair had the same
+1000-pixel physical height on both outputs. A later manual resize below the
+catalog minimum still closed it and settled at 300 × 259. All four paused
+fixtures kept the original media and their exact processes exited normally.
+
+- Linux application SHA-256 `d294d94901ab4e8db460bf4f2a5eee80b426dba7771f233aefbc60d90c372132`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### Quick Settings track rows in a short sidebar (2026-12-02)
 
 A private Windows run opened the original `track-languages.mkv` fixture paused

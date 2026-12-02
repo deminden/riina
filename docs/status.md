@@ -216,7 +216,8 @@ Implementation does not imply every state or platform is verified.
   while retaining its preferred catalog height.
   [Constrained catalog checks](verification.md#music-mode-catalog-in-a-constrained-client-2026-12-02)
   On Wayland, an expanded window also refits when moved to a shorter output
-  at the same scale and restores its preferred height when moved back.
+  and restores its preferred height when moved back. Checks cover matching
+  scales and moves between 1× and 1.5× or 2× displays.
   [Two-output check](verification.md#music-mode-movement-between-outputs-2026-12-02)
   Switching between Music Mode and the main player ends the current
   scroll gesture. A seek releases its temporary pause for the same item
