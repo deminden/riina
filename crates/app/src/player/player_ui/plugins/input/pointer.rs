@@ -5,7 +5,11 @@ use crate::{
 };
 use riina_ui::PlayerPluginPointerPhase;
 use slint::winit_030::winit::event::{ElementState, MouseButton, WindowEvent};
-use std::{cell::RefCell, rc::Rc, time::Instant};
+use std::{
+    cell::RefCell,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 const CODES: [&str; 3] = ["*mouse", "*rightMouse", "*otherMouse"];
 
@@ -61,10 +65,13 @@ impl PointerInput {
         code: &str,
         position: (f32, f32),
         recognized_clicks: i32,
+        window: &slint::Window,
     ) -> Option<(Kind, &'static str, Arguments)> {
-        self.0
-            .borrow_mut()
-            .event(phase, code, position, recognized_clicks)
+        let mut state = self.0.borrow_mut();
+        if phase == PlayerPluginPointerPhase::Down {
+            state.click_interval = Some(riina_ui::double_click_interval(window));
+        }
+        state.event(phase, code, position, recognized_clicks)
     }
 }
 
@@ -78,6 +85,7 @@ struct InputState {
     native_motion: Option<platform::NativeMouseEvent>,
     native_button: Option<(ElementState, platform::NativeMouseEvent)>,
     pending_release: Option<usize>,
+    click_interval: Option<Duration>,
 }
 
 #[derive(Default)]
@@ -152,7 +160,8 @@ impl InputState {
             .filter(|&count| count != 0);
         let button = &mut self.buttons[index];
         let (kind, clicks) = if pressed {
-            button.press(position, native_clicks);
+            let interval = self.click_interval.unwrap_or(Duration::from_millis(500));
+            button.press(position, native_clicks, interval);
             (Kind::MouseDown, button.clicks)
         } else {
             if self.pending_release == Some(index) {
@@ -201,11 +210,11 @@ impl InputState {
 }
 
 impl Button {
-    fn press(&mut self, position: (f32, f32), native_clicks: Option<u32>) {
+    fn press(&mut self, position: (f32, f32), native_clicks: Option<u32>, interval: Duration) {
         let now = Instant::now();
         self.clicks = native_clicks.unwrap_or_else(|| {
             let nearby_click = self.last_down.is_some_and(|(previous, (x, y))| {
-                now.duration_since(previous) <= platform::double_click_interval()
+                now.duration_since(previous) <= interval
                     && (position.0 - x).abs() <= 4.0
                     && (position.1 - y).abs() <= 4.0
             });

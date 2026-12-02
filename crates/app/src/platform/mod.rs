@@ -582,25 +582,6 @@ pub(crate) fn track_plugin_pointer(
     }
 }
 
-/// Use the host's click arbitration deadline before dispatching a single click.
-pub(crate) fn double_click_interval() -> std::time::Duration {
-    #[cfg(target_os = "windows")]
-    {
-        // SAFETY: this system setting has no handle or pointer preconditions.
-        std::time::Duration::from_millis(u64::from(unsafe {
-            ::windows::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime()
-        }))
-    }
-    #[cfg(target_os = "macos")]
-    {
-        std::time::Duration::from_secs_f64(objc2_app_kit::NSEvent::doubleClickInterval())
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        std::time::Duration::from_millis(500)
-    }
-}
-
 pub(crate) fn show_window(
     window: &(impl ComponentHandle + 'static),
 ) -> Result<(), slint::PlatformError> {

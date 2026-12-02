@@ -44,6 +44,14 @@ mod generated {
 
 pub use generated::*;
 
+/// Use the same desktop interval as Slint's pointer recognizer for delayed actions.
+pub fn double_click_interval(window: &slint_runtime::Window) -> std::time::Duration {
+    i_slint_core::window::WindowInner::from_pub(window)
+        .context()
+        .platform()
+        .click_interval()
+}
+
 /// Bind the shared track lists to stable engine IDs when their rows change.
 pub fn bind_track_list_lookup(player: &PlayerWindow) {
     player

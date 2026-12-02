@@ -68,14 +68,17 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
     let state = input.clone();
     actions.on_plugin_pointer(move |phase, code, x, y, clicks| {
         position.set((x, y));
-        if let Some(app) = player.upgrade()
-            && (app.global::<PlayerCropState>().get_crop_editing()
-                || app.global::<PlayerDialogState>().get_dialog_open())
+        let Some(app) = player.upgrade() else {
+            return false;
+        };
+        if app.global::<PlayerCropState>().get_crop_editing()
+            || app.global::<PlayerDialogState>().get_dialog_open()
         {
             state.reset();
             return false;
         }
-        let Some((kind, code, arguments)) = state.event(phase, code.as_str(), (x, y), clicks)
+        let Some((kind, code, arguments)) =
+            state.event(phase, code.as_str(), (x, y), clicks, app.window())
         else {
             return false;
         };
