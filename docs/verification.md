@@ -13553,6 +13553,20 @@ normally.
 - Windows application SHA-256 `4918ffdf152cb7f0224ad93a48e97c4399279604aa6c7cdb684c644fddf78254`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
+The later Wayland capture checks the corrected light Utilities layout in a
+600 × 500 client. The REF-19 window starts at (112, 76) in its source image
+and measures 1200 × 1000 pixels. Sampling both clients at width 600 puts
+the card edges at x=212. The candidate Cache rules run from x=248 to x=587
+at y=377 and y=451, leaving the icon column clear. Both captures put the
+five action backgrounds at rows 90–113, 177–200, 298–321, 386–409 and 460–483.
+The Wayland navigation starts closer to the top of the client and shows a
+neutral selection, while the reference shows the toolbar inset and a blue
+selection. Typography, platform materials and other display scales remain open.
+
+- Wayland application SHA-256 `f62bfb0da3bf266aa6eef9f95679a4a4bbe4076b8f05e147a382115d2a4c544d`
+- Wayland full desktop PPM SHA-256 `7e0d7d8c50484e834a7c60ae08f95edef90bb1714e875553f103b537a26a778e`
+- Wayland Utilities crop SHA-256 `5327bbd6e98874d892401cce7900dfa1025b59c929ba6812af5fc955974da1d9`
+
 ### Player prompt isolation for menus and video controls (2026-12-02)
 
 Strict Windows Clippy and 129 widget tests passed. The new tests exercised
