@@ -13932,3 +13932,31 @@ its player.
 
 - Previous Wayland application SHA-256 `9d0cda6af65d579dcbbef55110f9a762e680b3ba6515acd06e82937bba178d0b`
 - Retested Wayland application SHA-256 `a5fdcee5fc4b3acea8e62b6c1a398dfaa77ab737f6e54bb34704bbe2202fa242`
+
+### Wayland playback menu state after activation (2026-12-02)
+
+An isolated Wayland player at `c29eaabc` applied 4:3 and restored the fixture's
+960 × 540 display geometry with Default. The native aspect override changed
+from the engine's initial sentinel of −2 to the explicit Default value of −1.
+The 90° and 0° choices changed the native rotation. Cancelling the decoder
+prompt kept automatic hardware decoding and the original filter chain.
+Accepting the prompt selected software decoding and added the mirror. Both
+axes could be active together. After removing the mirror, the engine retained
+only the vertical flip, while the reopened menu still displayed both checks.
+
+The menu adapter now presents checkboxes whose values remain bound to observed
+playback and window state. The action callback requests an edit. The confirmed
+state supplies subsequent checks. A headless regression covers activation
+while the state is unchanged, confirmation of each axis, and removal of the
+mirror while the vertical flip stays active. Native confirmation of the
+corrected menu is pending.
+
+The earlier build also displayed the Open Recent submenu at 2× scale over a
+paused GIF. The accessibility tree showed the current clip, `Session #2%20`,
+another standalone clip and Clear Menu. The test stopped at a frame-sampling
+assertion before reopening the folder or exercising Edit. The capture showed
+both File panels. The sampler now scales only the compositor window origin
+because the accessibility bounds already use physical pixels.
+
+- Previous Wayland application SHA-256 `8f59bdc00c6bc2b0b624db79cf37a471fd4127647a12f7b5562e1285c5382f1c`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
