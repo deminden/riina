@@ -181,3 +181,5 @@ impl IDropSource_Impl for DropSource_Impl {
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+pub(crate) use tests::exercise_playlist_drop_callbacks;

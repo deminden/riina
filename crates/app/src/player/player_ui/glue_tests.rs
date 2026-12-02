@@ -450,6 +450,8 @@ fn player_callbacks_and_playback_projection_work_headlessly() -> io::Result<()> 
 #[ignore = "Uses Slint's process-wide event loop in an isolated test process"]
 fn player_glue_worker() -> Result<(), Box<dyn std::error::Error>> {
     i_slint_backend_testing::init_integration_test_with_mock_time();
+    #[cfg(target_os = "windows")]
+    crate::platform::exercise_playlist_drop_callbacks()?;
     let profile = PathBuf::from(
         std::env::var_os("RIINA_TEST_GLUE_PROFILE").ok_or("Expected an isolated test profile")?,
     );

@@ -1141,6 +1141,8 @@ pub(crate) use plugin_sidebar::PluginSidebarPresenter;
 pub(crate) use plugin_sidebar::pump_linux_webview_events;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::file_drop::PlaylistDrag;
+#[cfg(all(test, target_os = "windows"))]
+pub(crate) use windows::file_drop::exercise_playlist_drop_callbacks;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::materials::native_materials_enabled;
 #[cfg(target_os = "windows")]

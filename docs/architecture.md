@@ -552,7 +552,9 @@ callback. The framed Windows video owner registers its own event callback.
 On Windows, the framed video window and its controls share one OLE drop route.
 The window that receives the drop supplies its client coordinates. The route
 preserves playlist hover as the pointer moves between the two windows and
-queues media commands on Slint's event loop.
+queues media commands on Slint's event loop. An advertised URI list can
+reveal the playlist during hover. The receiver decodes the transferred
+references in order when the drop completes.
 [Win32 drop-target interface](https://learn.microsoft.com/en-us/windows/win32/api/oleidl/nn-oleidl-idroptarget)
 
 The player and Welcome window bind desktop drops through the same platform

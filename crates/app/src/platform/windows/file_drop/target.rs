@@ -81,10 +81,9 @@ impl IDropTarget_Impl for DropTarget_Impl {
         }
         let preview = if source::is_playlist_export()
             || (link_only
-                && formats
-                    .iter()
-                    .any(|format| matches!(format.kind, Kind::WideLink | Kind::AnsiLink)))
-        {
+                && formats.iter().any(|format| {
+                    matches!(format.kind, Kind::WideLink | Kind::AnsiLink | Kind::UriList)
+                })) {
             Some(Preview::Playable)
         } else if !link_only {
             Some(Preview::Files(

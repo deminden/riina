@@ -4,6 +4,8 @@ mod source;
 mod target;
 
 pub(crate) use source::PlaylistDrag;
+#[cfg(test)]
+pub(crate) use source::exercise_playlist_drop_callbacks;
 
 use crate::platform::desktop_drop::{Hover, OpenDrop};
 use slint::{
