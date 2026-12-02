@@ -75,7 +75,8 @@ Each player defers video single-click actions using the same desktop interval
 as Slint's double-click recognizer. The portable click queue keeps each
 deadline separate. A double-click cancels its pending single, and leaving
 and re-entering the player cancels a pending controller hide. The application
-owns the timers and applies the remaining action to that player.
+owns the timers. A new open request or engine media generation discards
+clicks still pending for the previous item.
 Run `cargo test -p riina-core --locked control_preferences::clicks` to check
 the queue without compiling the interface.
 

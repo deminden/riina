@@ -165,7 +165,7 @@ pub(super) fn install(
 ) -> InstalledInput {
     let (scroll_input, scroll_monitor) = scroll::install(app, player, latest_playback.clone());
     let seek_gestures = scroll_input.seek.clone();
-    let clicks = mouse::install(app, player);
+    let clicks = mouse::install(app, player, latest_playback.clone());
     let mut gestures = platform::player_gesture_handler(app, player, mouse::dispatch);
     let probe_fullscreen = super::fullscreen::probe_after_window_event(fullscreen);
     // Slint has one Winit callback per window. Keep native gestures and size
