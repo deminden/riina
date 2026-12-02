@@ -328,3 +328,41 @@ fn page_navigation_and_a_shorter_model_keep_the_cursor_in_bounds() {
         "A shortened list must not retain an obsolete token"
     );
 }
+
+#[test]
+fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() {
+    let app = player(1);
+    let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+    for (pane, kind) in [(1, 1), (6, 6), (2, 2), (2, 5)] {
+        app.window().set_size(LogicalSize::new(285.0, 720.0));
+        sidebar.set_sidebar(pane);
+        set_tracks(&app, kind, 8, 0);
+        let viewport = ElementHandle::find_by_element_id(&app, "PlayerWindow::scroll-page")
+            .next()
+            .unwrap();
+        i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
+        flush();
+        // Establish keyboard focus before shrinking, including for the secondary
+        // list, whose first row starts outside the short viewport.
+        track_row(&app, &row_label(kind, 0)).invoke_accessible_default_action();
+        app.window().set_size(LogicalSize::new(285.0, 120.0));
+        flush();
+        let top = viewport.absolute_position().y;
+        let height = viewport.size().height;
+        assert!(
+            (26.0..98.0).contains(&height),
+            "Test viewport height: {height}"
+        );
+
+        for (pressed, index) in [(Key::End, 7), (Key::Home, 0)] {
+            key(&app, pressed);
+            let row = track_row(&app, &row_label(kind, index));
+            let y = row.absolute_position().y;
+            assert!(
+                y >= top && y + row.size().height <= top + height,
+                "Track {index} in list {kind} starts at {y}, viewport spans {top} to {}",
+                top + height,
+            );
+        }
+    }
+}

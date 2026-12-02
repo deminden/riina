@@ -12622,6 +12622,11 @@ normally. Both outputs ran at 1× scale.
 - Linux application SHA-256 `0a2a38a3eb95030ed2fc7f4d74cd3c47332d370c925c107ee07b43b4c4a9b883`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+The same build moved an expanded client between an 800-point output at 1× and
+a 500-point output at 2×, with the toolkit's native scale enabled. The client
+shrank from 300 × 587 to 300 × 500 on the shorter output. It remained 300 × 500
+after the compositor moved the original window back to the taller output.
+
 ### Quick Settings track rows in a short sidebar (2026-12-02)
 
 A private Windows run opened the original `track-languages.mkv` fixture paused
@@ -12630,3 +12635,35 @@ logical points at 300% DPI. End selected the seventh subtitle in libmpv, but the
 last row was outside the accessible viewport. Home selected None again. The
 same clip stayed paused and the exact process exited normally. This baseline
 used the Windows constrained-client build and engine identified above.
+
+With the track reveal change, the same native sequence selected the seventh
+subtitle and exposed the complete 78-pixel row through UI Automation. Its
+screen bounds were Y 1104–1182 inside the client at Y 858–1218. Home restored
+None. The clip stayed paused and the exact process exited normally.
+
+The grouped Windows source gate passed strict Clippy and 975 tests, with 13
+ignored. It includes all four track lists in a short widget client and the
+existing player and Settings pixel comparisons. The revised fixture gives
+each list keyboard focus before shrinking the sidebar.
+
+- Windows application SHA-256 `11fafdab05e79529d0ba753f23c8f2c107b3254b1ba178f650ede27bdbe9147e`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Wayland playback, fullscreen and file-picker round trip (2026-12-02)
+
+An isolated native Wayland session opened the synthetic moving-square fixture
+paused, resized the player to 720 × 440 and used Space to play and pause the
+same file at 1.125 seconds. Full 1280 × 800 compositor captures showed the
+amber square move from 0.149 to 0.295 of the client width. F entered fullscreen
+and the square appeared at 0.294 of that client width. Escape restored the
+720 × 440 client and the same paused position.
+
+The File menu shortcut opened two modal picker requests with exported Wayland
+parents. Cancelling the first kept the clip and its paused position. Accepting
+the second decoded the selected fixture paused in a new player, which matches
+the default window preference. The capture sequence used a controlled portal
+service and software rendering. A complete run through closing both players
+normally remains open for this sequence.
+
+- Linux application SHA-256 `0a2a38a3eb95030ed2fc7f4d74cd3c47332d370c925c107ee07b43b4c4a9b883`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

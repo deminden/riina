@@ -45,13 +45,20 @@ export component QuickSettingsTrackList inherits Rectangle {
         }
         rows.content-y = clamp(rows.content-y, min(0px, rows.visible-height - rows.content-height), 0px);
     }
+    function reveal-focused-row() {
+        // The sidebar can be shorter than this card, even after the list scrolls.
+        root.focus-entered(rows.absolute-position.y + root.cursor * 27px + rows.content-y, 26px);
+    }
     function move(index: int, select: bool) {
         if !root.available { return; }
         root.accessible-cursor = -1;
         root.cursor = clamp(index, 0, root.tracks.length - 1);
         root.cursor-token = root.tracks[root.cursor].token;
         root.reveal();
-        if select { root.selected(root.track-kind, root.cursor-token); }
+        if select {
+            root.reveal-focused-row();
+            root.selected(root.track-kind, root.cursor-token);
+        }
         root.focus-pending = keys.has-focus;
     }
     function reconcile-cursor() {
@@ -147,8 +154,9 @@ export component QuickSettingsTrackList inherits Rectangle {
             root.focus-pending = false;
             rows.has-focus = self.has-focus;
             if self.has-focus {
-                root.move(root.observed-index, false);
                 root.focus-entered(root.absolute-position.y, root.height);
+                root.move(root.observed-index, false);
+                root.reveal-focused-row();
             }
         }
         key-pressed(event) => {
