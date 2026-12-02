@@ -12906,3 +12906,18 @@ wide menu, the background sampled RGB (17, 17, 17) and its darkest caption
 pixels sampled (2, 2, 2), about 1.1:1 contrast. The captions share the native
 palette, while the wide windowed menu allowed the dark player surface to show
 through. The compact menu already used the palette background.
+
+Replaying the planned caption contrast check on that same application at
+720 × 440 measured 18.88:1 in dark mode and reproduced 1.10:1 in light mode.
+The separate playback run still advanced the visible fixture, entered and
+exited fullscreen, and closed normally.
+
+### Wayland Playback History row selection baseline (2026-12-02)
+
+On the same application, a private Wayland accessibility probe found the
+filtered local media item by name and role. Its parent exposed the Selection
+interface, but the individual item exposed zero actions. The date disclosure
+and search controls still exposed actions. A pointer click and Return opened
+the filtered row in the same paused player, kept the archive unchanged, and
+allowed History and the player to close normally. The missing action affected
+selection through assistive technology even though pointer selection worked.
