@@ -12230,8 +12230,18 @@ thumb sit above them. The thumb itself is 30 pixels high in both captures.
 Both clocks round to `00:10`, which provides no evidence that the underlying
 positions match closely enough to compare horizontal thumb placement.
 
+The paired Layout capture (REF-21) has a 52-pixel black strip above the sidebar.
+The Wayland sidebar starts at the top of the output. At x=2370, the first card
+border begins 114 pixels below the reference sidebar's top and 112 below the
+Wayland sidebar's top. At x=2610, the tab capsule spans approximately 72 pixels
+in the reference and 68 on Wayland, with its midpoint six pixels lower on
+Wayland relative to the sidebar. Compare the next layout capture from the
+visible sidebar origin and record fullscreen insets separately. The capture
+pair still differs in material, tab shape, symbols and typography.
+
 - Linux application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland Layout capture SHA-256 `40b40fadd66c0b34212657762c19dd30efe448974e83614be3dbcb2ed088e195`
 
 ### Timeline preview and playback notification overlap (2026-12-01)
 
