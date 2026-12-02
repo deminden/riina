@@ -13556,6 +13556,17 @@ preset, hardware decoding and the HDR toggle while the prompt was open.
 The widgets reported disabled and dispatched no changes. The same actions
 worked after Escape.
 
+An intermediate Linux build confirmed that AT-SPI could dispatch the covered
+Play action while Jump To was open without changing the paused playhead.
+The timeline also reported disabled. Escape restored both controls and the
+same Play action advanced playback. That build predated the menu-strip guard.
+AT-SPI could still open Playback over a second Jump To prompt, and the normal
+close timed out with both surfaces active. The harness terminated that exact
+test process. Native verification of the guarded menu strip remains open.
+
+- Intermediate Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
