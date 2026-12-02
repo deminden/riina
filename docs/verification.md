@@ -12223,6 +12223,13 @@ and y=360–579. The video itself was RGB (101, 196, 102) in IINA and
 (52, 199, 89) on Wayland. These are measurements of one green frame. Bright,
 dark and detailed video need separate comparisons before changing the tint.
 
+A rail cross-section at x=1306 found eight pixels of track centered at
+y=1671 in REF-20 and four centered at y=1657 in the same Wayland capture.
+The reference rail and thumb line up with the clocks. The Wayland rail and
+thumb sit above them. The thumb itself is 30 pixels high in both captures.
+Both clocks round to `00:10`, which provides no evidence that the underlying
+positions match closely enough to compare horizontal thumb placement.
+
 - Linux application SHA-256 `d5f9ac6f7af9dea403c8fe8d78bb8756edea94a0d368a7243617862753102418`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
