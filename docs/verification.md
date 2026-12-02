@@ -13222,8 +13222,8 @@ the player input route. Live Linux profile shortcuts now use the player
 route. Menu snapshots retain the visible shortcut hints.
 
 A Windows headless regression configured the Linux menu strip and pressed
-Space. A consuming listener kept playback paused. A declining listener
-allowed the profile command and the low-priority stage ran afterward.
+Space. A consuming listener prevented the pause command. A declining
+listener allowed the command and the low-priority stage ran afterward.
 Both cases received the key release. Native Wayland verification of the
 change is pending.
 
@@ -13231,6 +13231,11 @@ change is pending.
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Automatic online subtitle search scope (2026-12-02)
+
+The previous Wayland build started the selected fixture plugin provider
+while paused on a displayed 65-second video served from loopback. The test
+recorded the native filename, duration and visible frame before observing
+the plugin call. The Riina process closed normally after the assertion.
 
 Automatic searches now check for a local file before selecting a provider.
 This applies to plugin providers and matches the pinned IINA network-resource
@@ -13242,3 +13247,5 @@ The grouped Windows gate passed strict Clippy, 856 app library tests, 122
 widget tests and four visual tests. Thirteen app library tests were ignored.
 The new tests cover a stream with a plugin selected and stale credential
 results after a file or provider change. Native scope checks are pending.
+
+- Previous Wayland application SHA-256 `9d0cda6af65d579dcbbef55110f9a762e680b3ba6515acd06e82937bba178d0b`
