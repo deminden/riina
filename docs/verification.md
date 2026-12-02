@@ -14002,6 +14002,11 @@ playback paused. With docked Quick Settings, the same click left the panel open
 and resumed playback. These tests closed their exact player processes normally.
 The controller re-entry check hid the controller on an ordinary click, then
 timed out while waiting for the controller to become visible again.
+Full-desktop captures at 1280 × 800 confirmed that ordinary motion and leaving
+and re-entering the same player both left the controller hidden. The profile's
+idle timeout was ten seconds. A Wayland protocol trace recorded motion, leave,
+and enter on the player's own surface after the hide, with no controller redraw.
+Slint 1.19.1 calls the video area's `moved` callback only while it holds a press.
 
 - Previous Wayland application SHA-256 `8f59bdc00c6bc2b0b624db79cf37a471fd4127647a12f7b5562e1285c5382f1c`
 - Retested Wayland application SHA-256 `ef788de09c699d46ca346ba8575ec5e765b605b2018071d4d2760a0fc5c59a9b`

@@ -458,7 +458,43 @@ fn install_video_osd(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::{PlayerOsdState, PlayerPreferences};
+    use riina_ui::{PlayerControlsState, PlayerOsdState, PlayerPreferences};
+
+    #[test]
+    fn video_hover_reveals_the_hidden_controller_and_restarts_its_deadline()
+    -> Result<(), slint::PlatformError> {
+        use slint::{LogicalPosition, LogicalSize, platform::WindowEvent};
+
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        app.set_loaded(true);
+        app.set_paused(true);
+        app.window().set_size(LogicalSize::new(900.0, 700.0));
+        let preferences = app.global::<PlayerPreferences>();
+        preferences.set_disable_animations(true);
+        preferences.set_control_auto_hide_enabled(true);
+        preferences.set_control_auto_hide_timeout_secs(2.0);
+        install_controls_fade(&app);
+        install_controls_deadline(&app);
+        app.show()?;
+        let controls = app.global::<PlayerControlsState>();
+        controls.set_controls_visible(false);
+        slint::platform::update_timers_and_animations();
+        assert!(!controls.get_controls_rendered());
+
+        app.window().dispatch_event(WindowEvent::PointerMoved {
+            position: LogicalPosition::new(200.0, 145.0),
+        });
+        slint::platform::update_timers_and_animations();
+        assert!(controls.get_controls_visible());
+        assert!(controls.get_controls_rendered());
+        assert!(app.get_paused());
+
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(2100));
+        assert!(!controls.get_controls_visible());
+        app.hide()?;
+        Ok(())
+    }
 
     #[test]
     fn saved_subtitle_feedback_survives_disabled_osd_until_its_deadline()

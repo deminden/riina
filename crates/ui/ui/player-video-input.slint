@@ -1,5 +1,4 @@
 import { PlayerControlActions, PlayerPluginPointerPhase } from "player-control-actions.slint";
-import { PlayerControlsState } from "player-controls-state.slint";
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
@@ -15,7 +14,6 @@ export component PlayerVideoInput inherits TouchArea {
     private property <bool> window-dragged;
     private property <bool> previous-press-dragged;
 
-    moved => { PlayerControlsState.controls-visible = true; PlayerControlActions.activity(); }
     // TouchArea reports click recognition before the corresponding pointer-up.
     clicked => { clicked-on-release = true; }
     double-clicked => { double-clicked-on-release = true; }
@@ -67,6 +65,8 @@ export component PlayerVideoInput inherits TouchArea {
             root.window-dragged = false;
             root.window-drag-armed = event.touch-finger-id == 0 && !handled;
         } else if event.kind == PointerEventKind.move && event.touch-finger-id == 0 && !handled {
+            // TouchArea's moved callback only runs while it holds a press.
+            PlayerControlActions.activity();
             root.try-window-drag();
         } else if event.kind == PointerEventKind.cancel {
             root.window-drag-armed = false;
