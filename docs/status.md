@@ -66,11 +66,15 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
   [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
 - **AppKit recent documents.** The player and application menus, Welcome and
-  plugins use AppKit's recent-document list. The selected symlink-name follow-up
-  passed the Apple Silicon source gate. Native use and bookmark recovery still
-  need a Mac run.
+  plugins use AppKit's recent-document list. The Apple Silicon source gate
+  covered both selected symlink names and stale bookmark recovery. Native
+  use still needs a Mac run.
   [Build evidence](verification.md#appkit-recent-document-ownership-2026-12-02) ?
   [Native procedure](port-development.md#macos-open-recent)
+- **Welcome recent files.** File availability and alias checks run in the
+  background. Windows application tests covered resume selection, alias
+  filtering and discarding results after recent files are cleared.
+  [Welcome verification](verification.md#welcome-recent-file-checks-2026-12-02)
 
 ## Remaining acceptance work
 

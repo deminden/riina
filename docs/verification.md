@@ -14185,3 +14185,19 @@ normally.
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland baseline capture SHA-256 `9b8eaef0c2d959742945dfe0d9148b5a4ccdf223bf89d3899f9bbd3a592aa91d`
 - Wayland candidate capture SHA-256 `f90b4d2ed3070bf71a3499cf605ec6a7da206f4803e80034f1057dfce9eaed84`
+
+### Welcome recent file checks (2026-12-02)
+
+The Windows app test harness at `1e70a7d7` passed 874 tests, with 13 marked
+ignored. Its isolated player worker exercised Welcome's pending resume
+check, shared recent-file selection, and clearing history followed by a new
+resume point. The path tests also covered duplicate aliases, a missing
+file, and rejection of a result after the window's recent state was retired.
+The separate Layout widget case still failed after moving to the opposite
+sidebar at this revision.
+
+The Apple Silicon source gate at `1ef21735` passed locked Clippy with
+warnings denied for all Riina targets. That candidate includes the background
+Welcome file check, per-entry replacement of stale AppKit bookmarks, and
+reconstruction of an unavailable folder URL. Native bookmark recovery and
+Welcome behavior on macOS still need a native run.
