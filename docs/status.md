@@ -90,6 +90,9 @@ Implementation does not imply every state or platform is verified.
   copies them at the receiving position. Dragging back into the source moves
   the original rows. [X11 playlist transfer checks](verification.md#x11-playlist-transfer-2026-12-02)
   [Wayland playlist transfer checks](verification.md#wayland-playlist-transfer-2026-12-02)
+  The macOS adapter uses AppKit to send selected file and stream references.
+  Cross-window dragging and cancellation still need native Windows and macOS
+  desktop checks.
 - **macOS Open URL service:** the bundled app advertises **Riina: Open URL**
   in the system Services menu. A selected media address opens in the active
   player or creates one at launch. Finder and File menu routing still follow

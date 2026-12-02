@@ -1,10 +1,12 @@
 //! Route AppKit drag and activation queries through the receiving Slint view.
 mod destination;
+mod source;
 
 use super::view::{content_view, top_left_point};
 use crate::PlayerWindow;
 use crate::platform::desktop_drop::{Hover, OpenDrop};
-use objc2_app_kit::NSView;
+use objc2::rc::Retained;
+use objc2_app_kit::{NSEvent, NSView};
 use objc2_foundation::NSPoint;
 use slint::{ComponentHandle, LogicalPosition, Window, winit_030::WinitWindowAccessor};
 use std::{
@@ -20,7 +22,10 @@ struct Route {
     capture: Box<dyn Fn(LogicalPosition) -> Option<OpenDrop>>,
     accepts_drag: Cell<bool>,
     first_click_player: RefCell<Option<slint::Weak<PlayerWindow>>>,
+    mouse_down: RefCell<Option<Retained<NSEvent>>>,
 }
+
+pub(crate) use source::PlaylistDrag;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 struct Key {
@@ -58,6 +63,7 @@ pub(crate) fn register<T: ComponentHandle + 'static>(
             capture: Box::new(capture),
             accepts_drag: Cell::new(false),
             first_click_player: RefCell::new(None),
+            mouse_down: RefCell::new(None),
         }),
         attachment: RefCell::new(None),
     };
@@ -87,6 +93,7 @@ impl Registration {
             }
             drop(self.attachment.take());
             self.route.accepts_drag.set(false);
+            self.route.mouse_down.take();
             self.attachment
                 .replace(destination::Attachment::new(view, &self.route));
         });
@@ -137,6 +144,7 @@ enum Event {
     Moved(Position),
     Left,
     Dropped(Vec<OsString>, Position),
+    Returned(usize, Position),
 }
 
 fn queue(key: Key, event: Event) {
@@ -184,6 +192,12 @@ impl Route {
                 if let Some(open) = open {
                     open(paths);
                 }
+            }
+            Event::Returned(id, position) => {
+                if let Some(reorder) = source::take_return(id) {
+                    reorder(position.logical(scale));
+                }
+                (self.hover)(Hover::Left);
             }
         }
     }

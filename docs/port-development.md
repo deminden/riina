@@ -107,6 +107,15 @@ playlist and drop below a different row to check in-place reordering.
 [X11 playlist transfer evidence](verification.md#x11-playlist-transfer-2026-12-02)
 [Wayland playlist transfer evidence](verification.md#wayland-playlist-transfer-2026-12-02)
 
+Run the same sequence on macOS with two non-overlapping players in one
+Riina process. Include a mixed local and loopback stream selection. Check that
+Escape cancels while the peer accepts the drag and that a second drag starts
+after cancellation. Drop back into the source playlist to check that it moves
+the original rows. Drag a local-only selection to Finder to verify the file
+references and that the source still contains every row. Finder operations
+belong in a temporary fixture folder. Close both players and check that the
+test application exits normally after Quit.
+
 Playlist clipboard editing has [X11 and Wayland desktop evidence](verification.md#x11-playlist-clipboard-formats-2026-11-25).
 File and stream selections offer `text/uri-list` and plain text on X11 and
 on Wayland compositors with data-control support. On X11, local-file-only

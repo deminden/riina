@@ -1,6 +1,7 @@
-use super::{Event, Key, Position, ROUTES, Route, lookup, queue};
+use super::{Event, Key, Position, ROUTES, Route, lookup, queue, source};
 use crate::platform::macos::pasteboard;
 use objc2::{
+    Message,
     ffi::object_setClass,
     msg_send,
     rc::Weak,
@@ -106,6 +107,8 @@ fn destination_class(original: &'static AnyClass) -> Option<&'static AnyClass> {
             sel!(acceptsFirstMouse:),
             accepts_first_mouse as FirstMouse<'_, '_>,
         );
+        class.add_method(sel!(mouseDown:), mouse_down as MouseInput<'_, '_>);
+        class.add_method(sel!(mouseUp:), mouse_up as MouseInput<'_, '_>);
     }
     Some(class.register())
 }
@@ -118,6 +121,27 @@ type DropOperation<'view, 'drag> =
     extern "C-unwind" fn(&'view NSView, Sel, &'drag DragInfo) -> Bool;
 type FirstMouse<'view, 'event> =
     extern "C-unwind" fn(&'view NSView, Sel, Option<&'event NSEvent>) -> Bool;
+type MouseInput<'view, 'event> = extern "C-unwind" fn(&'view NSView, Sel, &'event NSEvent);
+
+extern "C-unwind" fn mouse_down(view: &NSView, _: Sel, event: &NSEvent) {
+    if let Some((_, route)) = lookup(view) {
+        route.mouse_down.replace(Some(event.retain()));
+    }
+    if let Some(original) = AnyClass::get(CONTENT_VIEW_CLASS).and_then(AnyClass::superclass) {
+        // SAFETY: the installed view's superclass handles mouseDown: with this NSEvent.
+        let (): () = unsafe { msg_send![super(view, original), mouseDown: event] };
+    }
+}
+
+extern "C-unwind" fn mouse_up(view: &NSView, _: Sel, event: &NSEvent) {
+    if let Some((_, route)) = lookup(view) {
+        route.mouse_down.take();
+    }
+    if let Some(original) = AnyClass::get(CONTENT_VIEW_CLASS).and_then(AnyClass::superclass) {
+        // SAFETY: the installed view's superclass handles mouseUp: with this NSEvent.
+        let (): () = unsafe { msg_send![super(view, original), mouseUp: event] };
+    }
+}
 
 extern "C-unwind" fn accepts_first_mouse(view: &NSView, _: Sel, event: Option<&NSEvent>) -> Bool {
     if let Some(event) = event
@@ -134,9 +158,11 @@ extern "C-unwind" fn accepts_first_mouse(view: &NSView, _: Sel, event: Option<&N
     unsafe { msg_send![super(view, original), acceptsFirstMouse: event] }
 }
 
-fn operation(info: &DragInfo) -> NSDragOperation {
+fn operation(key: Key, info: &DragInfo) -> NSDragOperation {
     let allowed = info.draggingSourceOperationMask();
-    if allowed.contains(NSDragOperation::Copy) {
+    if allowed.contains(NSDragOperation::Move) && source::returning(key, info).is_some() {
+        NSDragOperation::Move
+    } else if allowed.contains(NSDragOperation::Copy) {
         NSDragOperation::Copy
     } else {
         allowed & NSDragOperation::Link
@@ -153,7 +179,7 @@ extern "C-unwind" fn entered(view: &NSView, _: Sel, info: &DragInfo) -> NSDragOp
         && let Some(position) = Position::new(view, info.draggingLocation())
     {
         queue(key, Event::Entered(paths, position));
-        operation(info)
+        operation(key, info)
     } else {
         queue(key, Event::Left);
         NSDragOperation::None
@@ -166,7 +192,7 @@ extern "C-unwind" fn updated(view: &NSView, _: Sel, info: &DragInfo) -> NSDragOp
         && let Some(position) = Position::new(view, info.draggingLocation())
     {
         queue(key, Event::Moved(position));
-        return operation(info);
+        return operation(key, info);
     }
     NSDragOperation::None
 }
@@ -185,8 +211,9 @@ extern "C-unwind" fn wants_periodic_updates(_: &NSView, _: Sel) -> Bool {
 
 extern "C-unwind" fn prepare(view: &NSView, _: Sel, info: &DragInfo) -> Bool {
     Bool::new(
-        !operation(info).is_empty()
-            && lookup(view).is_some_and(|(_, route)| route.accepts_drag.get()),
+        lookup(view).is_some_and(|(key, route)| {
+            route.accepts_drag.get() && !operation(key, info).is_empty()
+        }),
     )
 }
 
@@ -195,6 +222,13 @@ extern "C-unwind" fn perform(view: &NSView, _: Sel, info: &DragInfo) -> Bool {
         return Bool::NO;
     };
     route.accepts_drag.set(false);
+    if let (Some(id), Some(position)) = (
+        source::returning(key, info),
+        Position::new(view, info.draggingLocation()),
+    ) {
+        queue(key, Event::Returned(id, position));
+        return Bool::YES;
+    }
     let paths = pasteboard::read_drop(&info.draggingPasteboard());
     if !paths.is_empty()
         && let Some(position) = Position::new(view, info.draggingLocation())

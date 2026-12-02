@@ -9,6 +9,8 @@ use std::{
 use super::macos::file_drop as native;
 #[cfg(target_os = "linux")]
 use super::wayland_drop as native;
+#[cfg(target_os = "macos")]
+pub(crate) use native::PlaylistDrag as MacPlaylistDrag;
 #[cfg(target_os = "linux")]
 mod x11;
 #[cfg(target_os = "windows")]

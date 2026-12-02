@@ -25,8 +25,9 @@ validation and insertion. IINA writes the rows in source queue order. Its
 destination classifies the references and sorts and deduplicates local files
 before inserting them. X11 and Wayland have desktop evidence for the two-player
 gesture, including source selection and playback, insertion, cancellation and
-return to origin. Complete the live Windows pass and implement outbound drag
-on macOS.
+return to origin. The macOS adapter starts an AppKit dragging session and
+distinguishes a peer drop from a return to the original view. Complete the
+live Windows and macOS passes, including two players in the same process.
 
 For interface work, start with the pinned player and Quick Settings captures
 listed below. Use the same fixture and state across the reference and candidate.

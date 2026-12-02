@@ -34,15 +34,16 @@ fn is_boundary(_: &slint::Window, event: &WindowEvent) -> bool {
     matches!(event, WindowEvent::CursorLeft { .. })
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 fn is_boundary(window: &slint::Window, event: &WindowEvent) -> bool {
+    #[cfg(target_os = "linux")]
     if matches!(event, WindowEvent::CursorLeft { .. }) {
         return crate::platform::desktop_drop::x11_window_id(window).is_some();
     }
     let WindowEvent::CursorMoved { position, .. } = event else {
         return false;
     };
-    // Wayland still routes pointer motion to the origin during an implicit grab.
+    // The held button can still route motion to the source outside its frame.
     let size = window.size();
     position.x < 0.0
         || position.y < 0.0
@@ -89,9 +90,12 @@ fn capture_selection(app: &PlayerWindow) -> Option<Selection> {
     })
 }
 
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn begin(app: &PlayerWindow, selection: Selection) {
+    #[cfg(target_os = "windows")]
     use crate::platform::PlaylistDrag;
+    #[cfg(target_os = "macos")]
+    use crate::platform::desktop_drop::MacPlaylistDrag as PlaylistDrag;
     use std::time::Duration;
 
     let Some(drag) = PlaylistDrag::prepare(app.window()) else {
@@ -105,7 +109,7 @@ fn begin(app: &PlayerWindow, selection: Selection) {
         tokens,
         paths,
     } = selection;
-    // Start the modal drag after the pointer-leave dispatch has unwound.
+    // Start native tracking after the Winit input dispatch has unwound.
     slint::Timer::single_shot(Duration::ZERO, move || {
         let Some(app) = owner.upgrade() else {
             return;
@@ -113,17 +117,26 @@ fn begin(app: &PlayerWindow, selection: Selection) {
         if app.get_media_request_generation() != generation {
             return;
         }
-        match drag.run(&paths) {
-            Ok(Some(position)) => {
-                if let Some(slot) = return_slot(&app, generation, position) {
-                    reorder(&app, tokens, slot);
-                }
+        let returned = move |position| {
+            if let Some(app) = owner.upgrade()
+                && let Some(slot) = return_slot(&app, generation, position)
+            {
+                reorder(&app, tokens, slot);
             }
-            Ok(_) => {}
-            Err(error) => crate::diagnostics::report(
-                &app,
-                format!("Could not drag playlist entries: {error}"),
-            ),
+        };
+        #[cfg(target_os = "windows")]
+        let outcome = drag
+            .run(&paths)
+            .map(|position| {
+                if let Some(position) = position {
+                    returned(position);
+                }
+            })
+            .map_err(|error| error.to_string());
+        #[cfg(target_os = "macos")]
+        let outcome = drag.run(&paths, returned);
+        if let Err(error) = outcome {
+            crate::diagnostics::report(&app, format!("Could not drag playlist entries: {error}"));
         }
     });
 }

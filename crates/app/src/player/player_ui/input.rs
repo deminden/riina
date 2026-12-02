@@ -158,7 +158,7 @@ fn install_window_events(
     let mut script_keys = embedded_input::WindowKeys::default();
     app.window().on_winit_window_event(move |window, event| {
         native_drop.attach(window);
-        #[cfg(any(target_os = "linux", target_os = "windows"))]
+        #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         if super::playlist_drag_export::window_event(&event_app, window, event) {
             return EventResult::PreventDefault;
         }

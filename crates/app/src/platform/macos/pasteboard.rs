@@ -28,26 +28,7 @@ pub(in crate::platform) fn write_playlist(
     paths: &[String],
 ) -> Result<(), String> {
     let [_, filename_type, _, _, string_type] = types();
-    let urls = paths
-        .iter()
-        .map(|path| {
-            let has_scheme = path.split_once(':').is_some_and(|(scheme, _)| {
-                !scheme.is_empty()
-                    && scheme.chars().enumerate().all(|(index, character)| {
-                        character.is_ascii_alphabetic()
-                            || (index > 0
-                                && (character.is_ascii_digit()
-                                    || matches!(character, '+' | '.' | '-')))
-                    })
-            });
-            if has_scheme {
-                NSURL::URLWithString(&NSString::from_str(path))
-            } else {
-                Some(NSURL::fileURLWithPath(&NSString::from_str(path)))
-            }
-        })
-        .collect::<Option<Vec<_>>>()
-        .ok_or_else(|| "A playlist reference could not be represented as a URL".to_owned())?;
+    let urls = reference_urls(paths)?;
     let url_objects = urls
         .iter()
         .map(|url| ProtocolObject::from_ref(&**url))
@@ -80,6 +61,29 @@ pub(in crate::platform) fn write_playlist(
         return Err("Could not write playlist references to the pasteboard".into());
     }
     Ok(())
+}
+
+pub(super) fn reference_urls(paths: &[String]) -> Result<Vec<objc2::rc::Retained<NSURL>>, String> {
+    paths
+        .iter()
+        .map(|path| {
+            let has_scheme = path.split_once(':').is_some_and(|(scheme, _)| {
+                !scheme.is_empty()
+                    && scheme.chars().enumerate().all(|(index, character)| {
+                        character.is_ascii_alphabetic()
+                            || (index > 0
+                                && (character.is_ascii_digit()
+                                    || matches!(character, '+' | '.' | '-')))
+                    })
+            });
+            if has_scheme {
+                NSURL::URLWithString(&NSString::from_str(path))
+            } else {
+                Some(NSURL::fileURLWithPath(&NSString::from_str(path)))
+            }
+        })
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(|| "A playlist reference could not be represented as a URL".to_owned())
 }
 
 pub(in crate::platform) fn has_references(board: &NSPasteboard) -> bool {

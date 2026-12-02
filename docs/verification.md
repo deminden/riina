@@ -13055,3 +13055,17 @@ in place. Closing both windows ended the process normally.
 
 - Linux application SHA-256 `35ed3f5b92f40b5f11dedf548a1d895b02f596d6b2bc62902530def35dbf78b1`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### AppKit playlist drag source (2026-12-02)
+
+The macOS adapter starts a native drag using the original mouse-down event
+and publishes the selected file and stream URLs in queue order. Its source
+identity distinguishes a drop back into the original player view from a
+drop into another view in the same process. The shared player validates the
+original media generation before reordering a returning selection.
+
+Strict Clippy passed for all Riina targets in the locked Apple Silicon build.
+The Windows app and UI gate passed strict Clippy, 853 app library tests,
+121 widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored. The native macOS drag, cancellation and ownership checks
+require a macOS desktop session. [Native check sequence](port-development.md#macoslinux-development)
