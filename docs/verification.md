@@ -13047,5 +13047,11 @@ return checks. The Windows gate passed strict Clippy, 853 app library tests,
 121 widget tests and four software-rendered visual tests. Thirteen app library
 tests were ignored.
 
+A separate X11 run opened two playlists in two windows of one Riina process.
+It identified each native window by both title and PID. After a cross-window
+copy and a return to the source, the focused MPRIS queue showed distinct
+outcomes for each window. Both paused playheads and the source selection stayed
+in place. Closing both windows ended the process normally.
+
 - Linux application SHA-256 `35ed3f5b92f40b5f11dedf548a1d895b02f596d6b2bc62902530def35dbf78b1`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
