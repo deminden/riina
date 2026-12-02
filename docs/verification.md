@@ -12588,7 +12588,27 @@ catalog. X11 placed the top at zero and the remaining 59 points extended below
 the output. Wayland also retained the taller window after its configure events
 settled. Both baseline runs closed normally.
 
+The updated Linux application capped both clients at 300 × 500. Hiding artwork
+restored the 300 × 372 client, and showing it again returned to 300 × 500. A
+separate desktop resize below the catalog minimum hid the catalog and settled
+at 300 × 259. The standard-height X11 and Wayland runs retained the earlier
+Music Mode dimensions and live aspect-ratio behavior. All four exact test
+processes closed normally.
+
 - Windows application SHA-256 `bab2a53a1a3d68f6a0dc4f76a5c0f36b383f6025b1bd9f7b17fdf912845c9eb0`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux window-placement baseline SHA-256 `fb29463859f88173ce09e2c9c360c02df6f6b74e550772ba85b91ebe1073c830`
+- Linux constrained-client application SHA-256 `794129d0bc742839e818147a085ccce398887159974d748205256aed54e04010`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The constrained-client changes passed strict Clippy for the Apple Silicon
+application and its test targets. The AppKit limit uses the screen's visible
+frame. Native placement with the Dock and menu bar still needs a macOS run.
+
+### Music Mode movement between outputs (2026-12-02)
+
+An isolated native Wayland session used two outputs at the same scale, with
+logical heights of 800 and 500. The window-placement baseline above opened a
+paused clip in a 300 × 559 client with artwork and the catalog visible. Moving
+that window to the shorter output left its client at 300 × 559. The clip stayed
+paused through the move back to the first output and the process exited normally.

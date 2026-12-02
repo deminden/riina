@@ -208,6 +208,8 @@ Implementation does not imply every state or platform is verified.
   placement. [Window placement checks](verification.md#music-mode-window-placement-2026-12-02)
   In a shorter client, artwork and controls have priority over the catalog.
   Windows verified that both the seek and Hide Playlist controls stay usable.
+  X11 and Wayland verified that an expanded window fits a 500-point output
+  while retaining its preferred catalog height.
   [Constrained catalog checks](verification.md#music-mode-catalog-in-a-constrained-client-2026-12-02)
   Switching between Music Mode and the main player ends the current
   scroll gesture. A seek releases its temporary pause for the same item
