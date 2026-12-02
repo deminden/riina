@@ -12678,3 +12678,17 @@ normally remains open for this sequence.
 
 - Linux application SHA-256 `0a2a38a3eb95030ed2fc7f4d74cd3c47332d370c925c107ee07b43b4c4a9b883`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+A follow-up on the scale-aware build resized the window after playback had
+settled. It paused at 1.083 seconds, kept the amber square at the same
+normalized position in fullscreen and restored the 720 × 440 client after
+Escape. The compositor positioned part of the windowed client beyond the
+output after the desktop-driven resize. The recorded size check does not
+establish placement inside the output.
+
+Both file-picker requests used the original player's Wayland parent. Cancel
+retained the original paused clip. Accept opened a second visible player on
+the selected fixture while the first remained open. Closing the second left
+the first running. Closing the first ended the exact process successfully.
+
+- Linux application SHA-256 `d294d94901ab4e8db460bf4f2a5eee80b426dba7771f233aefbc60d90c372132`
