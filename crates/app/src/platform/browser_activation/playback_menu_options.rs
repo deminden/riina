@@ -1,5 +1,5 @@
-use riina_core::{Preferences, crop, subtitle_controls, video_controls};
-use riina_ui::{CatalogRow, PlaybackMenuOptions};
+use riina_core::{Preferences, crop, video_controls};
+use riina_ui::PlaybackMenuOptions;
 use slint::{ModelRc, SharedString, VecModel};
 
 pub(super) fn shortcuts(name: &str) -> Result<Vec<crate::MenuShortcutRow>, String> {
@@ -15,16 +15,7 @@ pub(super) fn from_profile(preferences: &Preferences) -> PlaybackMenuOptions {
     PlaybackMenuOptions {
         aspects: labels(&video_controls::ASPECT_MENU_PRESETS),
         crops: labels(&crop::MENU_LABELS),
-        subtitle_encodings: model(
-            subtitle_controls::SUBTITLE_ENCODING_CHOICES
-                .iter()
-                .map(|(title, code)| CatalogRow {
-                    label: (*title).into(),
-                    token: (*code).into(),
-                    ..CatalogRow::default()
-                })
-                .collect(),
-        ),
+        subtitle_encodings: crate::subtitle_other_preferences::encoding_menu_options(),
         video_filters: model(saved_filter_rows(&preferences.video_filters.saved, &[])),
         audio_filters: model(saved_filter_rows(&preferences.audio_filters.saved, &[])),
     }

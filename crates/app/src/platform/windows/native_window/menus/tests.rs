@@ -10,11 +10,16 @@ fn opening_menu_refreshes_availability_without_waiting_for_coalescing_timer() {
     app.set_reflection_known(true);
     app.set_video_mirrored(true);
     app.set_screenshot_available(true);
+    app.global::<riina_ui::PlayerPreferences>()
+        .set_subtitle_default_encoding("auto".into());
+    app.global::<riina_ui::PlaybackSubtitleState>()
+        .set_subtitle_encoding("SHIFT-JIS".into());
     app.invoke_native_menu_will_open();
     assert!(host.get_playback_loaded());
     assert!(host.get_reflection_menu_enabled());
     assert!(host.get_video_mirrored());
     assert!(host.get_screenshot_available());
+    assert_eq!(host.get_subtitle_encoding(), "SHIFT-JIS");
     app.global::<riina_ui::PlayerCropState>()
         .set_crop_editing(true);
     app.invoke_native_menu_will_open();

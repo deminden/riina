@@ -103,26 +103,31 @@ pub(crate) fn current_window(
 }
 
 pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &OtherPreferences) {
-    app.global::<riina_ui::PlayerPreferences>()
-        .set_subtitle_preferred_languages(preferences.preferred_languages.clone().into());
-    app.global::<riina_ui::PlayerPreferences>()
-        .set_subtitle_default_encoding(preferences.default_encoding.clone().into());
+    project_player(app, preferences, &preferences.default_encoding);
     app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_subtitle_encoding_options(ModelRc::new(VecModel::from(
-            SUBTITLE_ENCODING_CHOICES
-                .iter()
-                .map(|(label, code)| crate::CatalogRow {
-                    token: (*code).into(),
-                    label: (*label).into(),
-                    detail: String::new().into(),
-                    path: String::new().into(),
-                    language: String::new().into(),
-                    selected: *code == preferences.default_encoding,
-                    playing: false,
-                    ..crate::CatalogRow::default()
-                })
-                .collect::<Vec<_>>(),
-        )));
+        .set_subtitle_encoding_options(encoding_menu_options());
+}
+
+pub(crate) fn encoding_menu_options() -> ModelRc<crate::CatalogRow> {
+    ModelRc::new(VecModel::from(
+        SUBTITLE_ENCODING_CHOICES
+            .iter()
+            .filter(|(_, code)| *code != "auto")
+            .map(|(label, code)| crate::CatalogRow {
+                token: (*code).into(),
+                label: (*label).into(),
+                ..crate::CatalogRow::default()
+            })
+            .collect::<Vec<_>>(),
+    ))
+}
+
+pub(crate) fn project_player(app: &PlayerWindow, preferences: &OtherPreferences, encoding: &str) {
+    let profile = app.global::<riina_ui::PlayerPreferences>();
+    profile.set_subtitle_preferred_languages(preferences.preferred_languages.clone().into());
+    profile.set_subtitle_default_encoding(preferences.default_encoding.clone().into());
+    app.global::<riina_ui::PlaybackSubtitleState>()
+        .set_subtitle_encoding(encoding.into());
 }
 
 pub(crate) fn install_window(
@@ -177,7 +182,7 @@ pub(crate) fn apply(
 
 #[cfg(test)]
 mod tests {
-    use super::{PreferencesWindow, encoding_code, encoding_options};
+    use super::{PreferencesWindow, encoding_code, encoding_menu_options, encoding_options};
     use riina_core::subtitle_controls::SUBTITLE_ENCODING_CHOICES;
     use slint::Model;
 
@@ -192,6 +197,12 @@ mod tests {
         for (index, (title, code)) in SUBTITLE_ENCODING_CHOICES.iter().enumerate() {
             assert_eq!(options.row_data(index), Some((*title).into()));
             assert_eq!(encoding_code(index as i32), Some(*code));
+        }
+        let menu = encoding_menu_options();
+        assert_eq!(menu.row_count(), SUBTITLE_ENCODING_CHOICES.len() - 1);
+        for (row, (title, code)) in menu.iter().zip(&SUBTITLE_ENCODING_CHOICES[1..]) {
+            assert_eq!(row.label.as_str(), *title);
+            assert_eq!(row.token.as_str(), *code);
         }
         assert_eq!(encoding_code(-1), None);
         assert_eq!(encoding_code(SUBTITLE_ENCODING_CHOICES.len() as i32), None);

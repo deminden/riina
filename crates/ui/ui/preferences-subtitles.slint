@@ -177,7 +177,17 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
             preferred-language-label := Text { x: 14px; y: 12px; width: parent.width - 28px; height: 20px; text: @tr("Preferred languages"); font-size: 12px; color: Theme.settings-control-label; }
             Text { x: 14px; y: 68px; width: parent.width - 28px; height: 34px; text: @tr("Comma-separated language codes, in preference order."); font-size: 10px; color: Theme.settings-section-heading; wrap: word-wrap; }
             default-encoding-label := Text { x: 14px; y: 116px; width: 120px; height: 26px; text: @tr("Default encoding"); font-size: 12px; color: Theme.settings-control-label; vertical-alignment: center; }
-            default-encoding-control := ComboBox { x: 148px; y: 116px; width: parent.width - 162px; height: 26px; accessible-label: @tr("Default encoding"); model: SubtitleSettingsState.subtitle-encoding-options; current-index <=> SubtitleSettingsState.subtitle-encoding-index; selected => { root.settings-changed(); } }
+            default-encoding-control := ComboBox {
+                x: 148px; y: 116px; width: parent.width - 162px; height: 26px;
+                accessible-label: @tr("Default encoding");
+                model: SubtitleSettingsState.subtitle-encoding-options;
+                current-index <=> SubtitleSettingsState.subtitle-encoding-index;
+                selected => {
+                    SubtitleSettingsState.default-encoding-selected = true;
+                    root.settings-changed();
+                    SubtitleSettingsState.default-encoding-selected = false;
+                }
+            }
             SettingsSearchAnchor { target: "Default encoding";
                 x: min(default-encoding-label.x, default-encoding-control.x); y: min(default-encoding-label.y, default-encoding-control.y);
                 width: max(default-encoding-label.x + default-encoding-label.width, default-encoding-control.x + default-encoding-control.width) - self.x;

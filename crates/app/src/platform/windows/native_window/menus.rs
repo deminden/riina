@@ -145,7 +145,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
         subtitles.get_secondary_subtitle_visibility_known(),
     );
     host.set_subtitle_scale_known(subtitles.get_subtitle_scale_known());
-    host.set_subtitle_default_encoding(player_preferences.get_subtitle_default_encoding());
+    host.set_subtitle_encoding(subtitles.get_subtitle_encoding());
     sync_catalog_rows(
         subtitles.get_subtitle_tracks(),
         &host.get_subtitle_track_menu_rows(),
@@ -161,7 +161,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     sync_catalog_rows(
         subtitles.get_subtitle_encoding_options(),
         &host.get_subtitle_encoding_menu_rows(),
-        |row| row.selected,
+        |_| false,
         |rows| host.set_subtitle_encoding_menu_rows(rows),
     );
     host.set_music_mode_available(app.get_loaded() && !crop.get_crop_editing());

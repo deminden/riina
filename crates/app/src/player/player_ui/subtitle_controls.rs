@@ -202,8 +202,8 @@ pub(super) fn install_encoding(app: &PlayerWindow, player: &CommandSender) {
                 .invoke_activity();
             match subtitle_encoding_player.send(Command::SubtitleEncoding(encoding.clone())) {
                 Ok(()) => app
-                    .global::<riina_ui::PlayerPreferences>()
-                    .set_subtitle_default_encoding(encoding.into()),
+                    .global::<riina_ui::PlaybackSubtitleState>()
+                    .set_subtitle_encoding(encoding.into()),
                 Err(error) => crate::diagnostics::report(&app, error),
             }
         });

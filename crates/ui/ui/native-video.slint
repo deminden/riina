@@ -154,7 +154,7 @@ export component NativeVideoHost inherits Window {
     in property <bool> secondary-subtitle-visible: false;
     in property <bool> secondary-subtitle-visibility-known: false;
     in property <bool> subtitle-scale-known: false;
-    in property <string> subtitle-default-encoding: "auto";
+    in property <string> subtitle-encoding: "auto";
     callback select-subtitle-track(string);
     callback select-secondary-subtitle(string);
     callback toggle-secondary-subtitle-visibility();
@@ -633,9 +633,14 @@ export component NativeVideoHost inherits Window {
             }
             MenuSeparator {}
             Menu { title: @tr("Encoding"); enabled: root.playback-loaded;
+                MenuItem { title: @tr("Auto detect"); checkable: true;
+                    checked: root.subtitle-encoding == "auto";
+                    activated => { root.set-subtitle-encoding("auto"); }
+                }
+                MenuSeparator {}
                 for row in root.subtitle-encoding-menu-rows : MenuItem {
-                    title: row.token == "auto" ? @tr("Auto detect") : row.label; checkable: true;
-                    checked: root.subtitle-default-encoding == row.token;
+                    title: row.label; checkable: true;
+                    checked: root.subtitle-encoding == row.token;
                     activated => { root.set-subtitle-encoding(row.token); }
                 }
             }

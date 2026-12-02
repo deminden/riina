@@ -49,9 +49,19 @@ fn idle_playback_catalog_follows_the_player_sections_and_profile() {
         Some(IdlePlaybackAction::AudioFilters)
     );
     row(audio, "Mute");
+    let encodings = &row(subtitles, "Encoding").children;
+    assert_eq!(encodings[0].title, "Auto detect");
+    assert!(encodings[1].separator);
     assert_eq!(
-        row(subtitles, "Encoding").children.len(),
-        riina_core::subtitle_controls::SUBTITLE_ENCODING_CHOICES.len()
+        encodings
+            .iter()
+            .filter(|item| !item.separator)
+            .map(|item| item.title.as_str())
+            .collect::<Vec<_>>(),
+        riina_core::subtitle_controls::SUBTITLE_ENCODING_CHOICES
+            .iter()
+            .map(|(title, _)| *title)
+            .collect::<Vec<_>>()
     );
     assert!(playback.children.iter().any(|child| child.separator));
 

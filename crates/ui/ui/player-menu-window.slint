@@ -580,9 +580,14 @@ export component PlayerMenuWindow inherits Window {
             }
             MenuSeparator {}
             Menu { title: @tr("Encoding"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
+                MenuItem { title: @tr("Auto detect"); checkable: true;
+                    checked: PlaybackSubtitleState.subtitle-encoding == "auto";
+                    activated => { PlayerMenuActions.set-subtitle-encoding("auto"); }
+                }
+                MenuSeparator {}
                 for row in PlaybackSubtitleState.subtitle-encoding-options : MenuItem {
-                    title: row.token == "auto" ? @tr("Auto detect") : row.label; checkable: true;
-                    checked: PlayerPreferences.subtitle-default-encoding == row.token;
+                    title: row.label; checkable: true;
+                    checked: PlaybackSubtitleState.subtitle-encoding == row.token;
                     activated => { PlayerMenuActions.set-subtitle-encoding(row.token); }
                 }
             }

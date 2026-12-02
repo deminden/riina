@@ -30,6 +30,7 @@ pub(super) struct Draft {
     position: PositionPreferences,
     previous_other: OtherPreferences,
     other: OtherPreferences,
+    live_other: OtherPreferences,
     auto_load: AutoLoadPreferences,
 }
 
@@ -57,6 +58,25 @@ impl Draft {
         } else {
             previous_size
         };
+        let mut previous_other = read_or_refresh(
+            crate::subtitle_other_preferences::current_player(app),
+            app,
+            window,
+        )?;
+        previous_other.default_encoding = playback.get_subtitle_encoding().to_string();
+        let other = read_or_refresh(model.read_section::<OtherPreferences>(window), app, window)?;
+        let mut live_other = other.clone();
+        // Opening Settings or editing a different field keeps the menu's
+        // temporary encoding. Choosing a default applies it to this player.
+        if other.default_encoding == saved.subtitle_other.default_encoding
+            && !window
+                .global::<crate::SubtitleSettingsState>()
+                .get_default_encoding_selected()
+        {
+            live_other
+                .default_encoding
+                .clone_from(&previous_other.default_encoding);
+        }
         Some(Self {
             previous_font: playback.get_subtitle_font().to_string(),
             saved_font: saved.subtitle_font.clone(),
@@ -83,12 +103,9 @@ impl Draft {
                 app,
                 window,
             )?,
-            previous_other: read_or_refresh(
-                crate::subtitle_other_preferences::current_player(app),
-                app,
-                window,
-            )?,
-            other: read_or_refresh(model.read_section::<OtherPreferences>(window), app, window)?,
+            previous_other,
+            other,
+            live_other,
             auto_load: read_or_refresh(
                 model.read_section::<AutoLoadPreferences>(window),
                 app,
@@ -175,7 +192,7 @@ impl Draft {
 
     pub(super) fn apply_tracks(&self, sender: &CommandSender) -> Result<(), String> {
         crate::subtitle_position_preferences::apply(sender, self.previous_position, self.position)?;
-        crate::subtitle_other_preferences::apply(sender, &self.previous_other, &self.other)
+        crate::subtitle_other_preferences::apply(sender, &self.previous_other, &self.live_other)
             .inspect_err(|_| self.restore_position(sender))
     }
 
@@ -187,9 +204,11 @@ impl Draft {
         if self.position != self.previous_position {
             self.position.write_player(app);
         }
-        if self.other != self.previous_other {
-            self.other.write_player(app);
-        }
+        crate::subtitle_other_preferences::project_player(
+            app,
+            &self.other,
+            &self.live_other.default_encoding,
+        );
         if &self.auto_load == previous_auto_load {
             return None;
         }
@@ -205,7 +224,7 @@ impl Draft {
 
     pub(super) fn restore_tracks(&self, sender: &CommandSender) {
         if let Err(error) =
-            crate::subtitle_other_preferences::apply(sender, &self.other, &self.previous_other)
+            crate::subtitle_other_preferences::apply(sender, &self.live_other, &self.previous_other)
         {
             crate::diagnostics::warn!("Could not restore the previous subtitle settings: {error}");
         }

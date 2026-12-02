@@ -776,12 +776,63 @@ fn app_only_settings_commit_when_the_decoder_queue_is_full() {
 }
 
 #[test]
+fn temporary_encoding_is_preserved_when_opening_settings_and_saving_other_edits() {
+    let transaction = Transaction::new();
+    let app = &transaction.player.app;
+    let playback = app.global::<riina_ui::PlaybackSubtitleState>();
+    let form = transaction.window.global::<crate::SubtitleSettingsState>();
+    app.global::<riina_ui::PlayerMenuActions>()
+        .invoke_set_subtitle_encoding("SHIFT-JIS".into());
+    assert_eq!(
+        transaction
+            .player
+            .engine
+            .commands
+            .try_iter()
+            .collect::<Vec<_>>(),
+        [Command::SubtitleEncoding("SHIFT-JIS".into())]
+    );
+    assert_eq!(playback.get_subtitle_encoding(), "SHIFT-JIS");
+    refresh(&transaction.window, app);
+    assert_eq!(form.get_subtitle_encoding_index(), 0);
+
+    form.set_subtitle_preferred_languages_text("ja".into());
+    assert_eq!(
+        transaction.apply(),
+        [Command::SubtitlePreferredLanguages("ja".into())]
+    );
+    assert_eq!(
+        transaction.profile.read().subtitle_other.default_encoding,
+        "auto"
+    );
+    assert_eq!(playback.get_subtitle_encoding(), "SHIFT-JIS");
+
+    form.set_default_encoding_selected(true);
+    assert_eq!(
+        transaction.apply(),
+        [Command::SubtitleEncoding("auto".into())]
+    );
+    form.set_default_encoding_selected(false);
+    assert_eq!(playback.get_subtitle_encoding(), "auto");
+    assert_eq!(
+        transaction.profile.read().subtitle_other.default_encoding,
+        "auto"
+    );
+    assert!(transaction.apply().is_empty());
+}
+
+#[test]
 fn a_failed_save_restores_the_encoding_and_keeps_subtitle_discovery_unchanged() {
     use riina_core::subtitle_controls::{AutoLoadMode, SUBTITLE_ENCODING_CHOICES};
 
     let transaction = Transaction::new();
     let previous = transaction.profile.read();
     let form = transaction.window.global::<crate::SubtitleSettingsState>();
+    let playback = transaction
+        .player
+        .app
+        .global::<riina_ui::PlaybackSubtitleState>();
+    playback.set_subtitle_encoding("SHIFT-JIS".into());
     let encoding_index = SUBTITLE_ENCODING_CHOICES
         .iter()
         .position(|(_, code)| *code == "UTF-8")
@@ -798,9 +849,11 @@ fn a_failed_save_restores_the_encoding_and_keeps_subtitle_discovery_unchanged() 
         transaction.apply(),
         [
             Command::SubtitleEncoding("UTF-8".into()),
-            Command::SubtitleEncoding(previous.subtitle_other.default_encoding.clone()),
+            Command::SubtitleEncoding("SHIFT-JIS".into()),
         ]
     );
+    assert_eq!(playback.get_subtitle_encoding(), "SHIFT-JIS");
+    assert_eq!(form.get_subtitle_encoding_index(), 0);
     assert_eq!(
         form.get_subtitle_auto_load_mode_index(),
         previous.subtitle_auto_load.mode.index()
@@ -817,6 +870,7 @@ fn a_failed_save_restores_the_encoding_and_keeps_subtitle_discovery_unchanged() 
     );
     let saved = transaction.profile.read();
     assert_eq!(saved.subtitle_other.default_encoding, "UTF-8");
+    assert_eq!(playback.get_subtitle_encoding(), "UTF-8");
     assert_eq!(saved.subtitle_auto_load.mode, AutoLoadMode::Disabled);
 }
 

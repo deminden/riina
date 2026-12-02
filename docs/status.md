@@ -650,6 +650,10 @@ Implementation does not imply every state or platform is verified.
 - **Subtitle border styles:** Text Subtitles offers Outline and Shadow,
   Opaque Box, and Background Box. The default is Outline and Shadow.
   A saved change applies to open players using the same profile.
+- **Subtitle encoding:** the Subtitles menu changes the active player.
+  Settings shows the saved profile default and applies an explicit choice
+  to the active player. Other settings edits preserve the temporary encoding.
+  [Encoding checks](verification.md#subtitle-encoding-and-the-saved-default-2026-12-02)
 - **Utilities:** Settings owns the confirmations for alerts, saved progress,
   history and thumbnails. Cache sizes refresh when the page opens or data is cleared.
 - **Settings help:** Interface, Video, Audio, Subtitles, Network, Key Bindings
@@ -665,7 +669,8 @@ Implementation does not imply every state or platform is verified.
   results and confirmations use these catalogs across all eleven pages.
   Plugin permission descriptions use the same
   catalog as the installation and update reviews. Search accepts translated
-  titles and English aliases. The player encoding menu, other player controls
+  titles and English aliases. The player encoding menu localizes Auto detect
+  and uses the reference labels for named encodings. Other player controls
   and some runtime messages still need translations.
 - **Linux menus** scroll in short players with either the regular bar or the
   compact Menu button. Menu titles switch on hover while a menu is open.

@@ -25,6 +25,7 @@ export global SubtitleSettingsState {
     in-out property <string> open-subtitles-threshold-text: "20";
     in-out property <int> subtitle-encoding-index: 0;
     in property <[string]> subtitle-encoding-options;
+    in-out property <bool> default-encoding-selected;
     out property <[SubtitleEncodingCaption]> encoding-captions: [
         { source: "Universal", localized: @tr("Universal") },
         { source: "Arabic", localized: @tr("Arabic") },

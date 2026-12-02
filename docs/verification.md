@@ -12755,3 +12755,33 @@ started. The Windows menu bridge refreshed its checks from the queue cursor
 when the menu opened. The full Windows workspace gate passed, including
 strict Clippy and the headless pixel comparisons. Visible transitions and
 matched appearance still need desktop checks.
+
+### Subtitle encoding and the saved default (2026-12-02)
+
+The pinned menu changes the active player's encoding and reloads subtitles.
+Settings also saves an explicit default choice for future players. Riina
+keeps that default separate from the current player's encoding. The menu
+puts Auto detect above the separator, then lists the named encodings in
+reference order.
+
+On a private Windows desktop, the baseline opened a paused fixture, selected
+Shift JIS in the Subtitles menu, opened Settings and changed the setting to
+enter fullscreen when opening media. This saved Shift JIS as the profile
+default. The updated binary kept Auto detect as the saved default and
+Shift JIS active in the same paused file after the same edit. Settings
+and both exact test processes closed normally.
+
+The Windows app and UI gate passed, including strict Clippy, 977 tests and
+the headless pixel comparisons. The settings transaction tests covered a
+temporary Shift JIS selection, reopening Settings, editing a preferred
+language, explicitly selecting the saved default, and rollback to the
+previous live encoding after a failed profile write. The menu tests
+checked the live selection in the native bridge and the encoding order
+in the shared menu.
+
+All nine Windows native subtitle tests passed using the existing libmpv.
+They covered reloads and selection in both subtitle lanes.
+
+- Windows baseline SHA-256 `2376cfc9ec9d02e2d1a84c86fc1f1c739a7d9bb76b3dc8c84a2cad4648a9bb48`
+- Windows application SHA-256 `76d359f0aa8bc3b175b31e408929e22c63eed4da4ba58e7d044871f55eaabaa9`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

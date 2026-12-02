@@ -114,9 +114,15 @@ pub(crate) fn connect(
                 .unwrap_or_else(|| model.snapshot());
             model.adopt_committed(|prefs| {
                 prefs.subtitle_font.clone_from(&saved.subtitle_font);
+                prefs
+                    .subtitle_other
+                    .default_encoding
+                    .clone_from(&saved.subtitle_other.default_encoding);
                 prefs.force_dedicated_gpu = saved.force_dedicated_gpu;
                 prefs.audio.clone_from(&saved.audio);
             });
+            app.global::<riina_ui::PlayerPreferences>()
+                .set_subtitle_default_encoding(saved.subtitle_other.default_encoding.into());
             window
                 .global::<crate::SubtitleSettingsState>()
                 .set_subtitle_font(saved.subtitle_font.into());
