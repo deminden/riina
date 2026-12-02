@@ -14062,8 +14062,14 @@ exercised hover reveal, menu editing that preserves an unfinished Quick Settings
 draft, and the placement limit that reserves space for the macOS title bar.
 Thirteen application tests were ignored. The Wayland Quick Settings Edit replay
 closed normally after timing out while locating the speed entry, before typing
-or opening Edit. The next replay opens the Video pane through its own menu
-action and captures the accessibility tree if the entry is unavailable.
+or opening Edit.
+
+The next replay selected Video through its own menu on `b23301fd`. Its 1280 × 800
+desktop capture showed a 720 × 440 player with the Video pane visible through
+Rotation. The native accessibility tree also ended at Rotation. The replay
+had requested a larger client before opening the pane. The follow-up reads
+the live client bounds and scrolls inside the pane to reveal the speed field
+before it exercises keyboard input and the Edit menu.
 
 The locked Linux build of that source passed four replays on isolated Wayland
 desktops. An ordinary click hid the controller on paused video, and both
