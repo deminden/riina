@@ -29,7 +29,7 @@ use std::{
     },
 };
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq, Eq)]
 struct SearchContext {
     media: Media,
     media_path: Option<PathBuf>,
@@ -64,7 +64,7 @@ struct SearchState {
 }
 
 impl SearchState {
-    fn present(
+    fn start(
         &self,
         app: &PlayerWindow,
         slot: &RefCell<Option<OnlineSubtitlesWindow>>,
@@ -72,9 +72,14 @@ impl SearchState {
         playback: &PlaybackStore,
         context: SearchContext,
         query: String,
-    ) -> Option<OnlineSubtitlesWindow> {
+    ) {
         let existing = slot.borrow().as_ref().map(ComponentHandle::clone_strong);
         let window = if let Some(window) = existing {
+            if (window.get_searching() || window.get_downloading())
+                && self.context.borrow().as_ref() == Some(&context)
+            {
+                return;
+            }
             window
         } else {
             let window = match OnlineSubtitlesWindow::new() {
@@ -84,7 +89,7 @@ impl SearchState {
                         app,
                         format!("Could not open online subtitle search: {error}"),
                     );
-                    return None;
+                    return;
                 }
             };
             install_window_callbacks(app, &window, self, sender, playback);
@@ -93,22 +98,18 @@ impl SearchState {
             window
         };
         let provider = context.provider.provider();
+        let can_search = context.media_path.is_some() || source::is_stream_title(&query);
         self.retire(&window);
+        _ = window.hide();
         *self.context.borrow_mut() = Some(context);
         window.set_query(query.into());
         window.set_provider_index(provider_index(provider));
-        window.set_status_text(
-            format!("Search {} by title or filename.", provider_name(provider)).into(),
-        );
-        if let Err(error) = crate::platform::show_window(&window) {
-            crate::diagnostics::report(
-                app,
-                format!("Could not show online subtitle search: {error}"),
-            );
-            return None;
+        window.set_status_text(window.invoke_ready_message(provider_name(provider).into()));
+        if can_search {
+            window.invoke_search();
+        } else if show_search_window(app, &window) {
+            window.invoke_focus_title();
         }
-        crate::platform::enable_online_subtitles_acrylic(&window);
-        Some(window)
     }
 
     fn retire(&self, window: &OnlineSubtitlesWindow) {
@@ -131,6 +132,30 @@ impl SearchState {
     }
 }
 
+fn show_search_window(app: &PlayerWindow, window: &OnlineSubtitlesWindow) -> bool {
+    if window.window().is_visible() {
+        return true;
+    }
+    if let Err(error) = crate::platform::show_window(window) {
+        crate::diagnostics::report(
+            app,
+            format!("Could not show online subtitle search: {error}"),
+        );
+        return false;
+    }
+    crate::platform::enable_online_subtitles_acrylic(window);
+    true
+}
+
+fn update_search_status(
+    app: &PlayerWindow,
+    window: &OnlineSubtitlesWindow,
+    message: slint::SharedString,
+) {
+    window.set_status_text(message.clone());
+    app.set_status(message);
+}
+
 struct Request {
     context: SearchContext,
     counter: Arc<AtomicU64>,
@@ -151,9 +176,7 @@ impl Request {
         {
             Some(app)
         } else {
-            window.set_status_text(
-                "Media changed. Open subtitle search for the current file.".into(),
-            );
+            window.set_status_text(window.invoke_media_changed_message());
             None
         }
     }
@@ -297,17 +320,14 @@ pub(crate) fn connect_player(
                 languages: preferences.get_subtitle_preferred_languages().to_string(),
                 provider: choice,
             };
-            if let Some(window) = search.present(
+            search.start(
                 &app,
                 &window_slot_callback,
                 &sender,
                 &playback_callback,
                 context,
                 query,
-            ) && automatic_generation.is_some()
-            {
-                window.invoke_search();
-            }
+            );
         });
     let requested_provider_for_menu = requested_provider.clone();
     app.global::<PlayerMenuActions>()
@@ -367,7 +387,7 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
         };
         let query = window.get_query().to_string();
         if request.context.media_path.is_none() && !source::is_stream_title(&query) {
-            window.set_status_text("Enter a media title to search for subtitles.".into());
+            window.set_status_text(window.invoke_title_required_message());
             return;
         }
         let provider = request.context.provider;
@@ -375,7 +395,11 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
         let provider_id = provider.provider();
         window.set_searching(true);
         window.set_provider_index(provider_index(provider_id));
-        window.set_status_text(format!("Searching {}…", provider_name(provider_id)).into());
+        update_search_status(
+            &app,
+            &window,
+            window.invoke_searching_message(provider_name(provider_id).into()),
+        );
         window.set_selected_count(0);
         state.selection.borrow_mut().clear();
         riina_core::sync::lock(&state.rows).clear();
@@ -406,20 +430,41 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
                     return;
                 }
                 window.set_searching(false);
-                if request.check(&owner, &window).is_none() {
+                let Some(app) = request.check(&owner, &window) else {
                     return;
-                }
+                };
                 match result {
-                    Ok(found) => show_results(&window, &rows, provider_id, found),
-                    Err(error) => window.set_status_text(error.into()),
+                    Ok(found) => present_results(&app, &window, &rows, provider_id, found),
+                    Err(error) => update_search_status(&app, &window, error.into()),
                 }
             });
         });
         if let Err(error) = started {
             window.set_searching(false);
-            window.set_status_text(format!("Could not start subtitle search: {error}").into());
+            update_search_status(
+                &app,
+                &window,
+                format!("Could not start subtitle search: {error}").into(),
+            );
         }
     });
+}
+
+fn present_results(
+    app: &PlayerWindow,
+    window: &OnlineSubtitlesWindow,
+    rows: &Mutex<Vec<ResultRow>>,
+    provider: Provider,
+    found: Vec<ResultRow>,
+) {
+    let count = found.len();
+    show_results(window, rows, provider, found);
+    if count != 1 {
+        app.set_status(window.get_status_text());
+    }
+    if count > 1 {
+        show_search_window(app, window);
+    }
 }
 
 fn show_results(
@@ -434,24 +479,14 @@ fn show_results(
     window.set_selected_count(0);
     window.set_results(ModelRc::new(VecModel::from(model)));
     match count {
-        0 => window.set_status_text(
-            format!(
-                "No matching subtitles found on {}.",
-                provider_name(provider)
-            )
-            .into(),
-        ),
         1 => {
             window.invoke_select_result(0, false, false);
             window.invoke_download_selected();
         }
-        _ => window.set_status_text(
-            format!(
-                "{count} subtitle matches found on {}.",
-                provider_name(provider)
-            )
-            .into(),
-        ),
+        _ => window.set_status_text(window.invoke_results_message(
+            provider_name(provider).into(),
+            i32::try_from(count).unwrap_or(i32::MAX),
+        )),
     }
 }
 
@@ -468,20 +503,11 @@ fn install_selection(window: &OnlineSubtitlesWindow, state: &SearchState) {
         };
         let mut selection = selection.borrow_mut();
         selection.click(index, rows.len(), extend, range);
-        let selected_count = selection.len();
+        let selected_count = i32::try_from(selection.len()).unwrap_or(i32::MAX);
         let model = ui_rows(&rows, &selection);
         window.set_results(ModelRc::new(VecModel::from(model)));
-        window.set_selected_count(selected_count as i32);
-        window.set_status_text(if selected_count > 1 {
-            format!(
-                "{selected_count} subtitles selected. Use Ctrl/Command-click to change selection."
-            )
-            .into()
-        } else if selected_count == 1 {
-            "1 subtitle selected.".into()
-        } else {
-            "No subtitles selected.".into()
-        });
+        window.set_selected_count(selected_count);
+        window.set_status_text(window.invoke_selection_message(selected_count));
     });
 
     let weak_window = window.as_weak();
@@ -497,8 +523,9 @@ fn install_selection(window: &OnlineSubtitlesWindow, state: &SearchState) {
         let mut selection = selection.borrow_mut();
         selection.select_all(rows.len());
         window.set_results(ModelRc::new(VecModel::from(ui_rows(&rows, &selection))));
-        window.set_selected_count(selection.len() as i32);
-        window.set_status_text(format!("{} subtitles selected.", selection.len()).into());
+        let selected_count = i32::try_from(selection.len()).unwrap_or(i32::MAX);
+        window.set_selected_count(selected_count);
+        window.set_status_text(window.invoke_selection_message(selected_count));
     });
 }
 
@@ -567,250 +594,4 @@ fn ui_row(row: &ResultRow, selected: bool) -> crate::OnlineSubtitleRow {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::Duration;
-
-    #[test]
-    fn a_single_builtin_match_starts_download_while_multiple_matches_wait()
-    -> Result<(), slint::PlatformError> {
-        i_slint_backend_testing::init_no_event_loop();
-        let window = OnlineSubtitlesWindow::new()?;
-        let search = SearchState::default();
-        install_selection(&window, &search);
-        let requested = Rc::new(Cell::new(None));
-        let observed = requested.clone();
-        let selected = search.clone();
-        window.on_download_selected(move || {
-            let rows = riina_core::sync::lock(&selected.rows);
-            let indices = selected.selection.borrow().indices();
-            observed.set(indices.first().map(|index| rows[*index].file_id));
-        });
-        let row = |file_id| ResultRow {
-            provider: ChoiceProvider::Assrt,
-            file_id,
-            file_name: "Episode.srt".into(),
-            language: "English".into(),
-            release: "Episode".into(),
-            year: None,
-            downloads: None,
-            rating: None,
-            uploaded_at: None,
-        };
-
-        show_results(
-            &window,
-            &search.rows,
-            Provider::Assrt,
-            vec![row(10), row(11)],
-        );
-        assert_eq!(requested.get(), None);
-        assert_eq!(window.get_selected_count(), 0);
-        show_results(&window, &search.rows, Provider::Assrt, vec![]);
-        assert_eq!(requested.get(), None);
-        assert!(window.get_status_text().contains("No matching subtitles"));
-        show_results(&window, &search.rows, Provider::Assrt, vec![row(12)]);
-        assert_eq!(requested.get(), Some(12));
-        assert_eq!(window.get_selected_count(), 1);
-        Ok(())
-    }
-
-    #[test]
-    fn plugin_result_chooser_passes_row_selection_to_download() -> Result<(), slint::PlatformError>
-    {
-        use slint::platform::{PointerEventButton, WindowEvent};
-        i_slint_backend_testing::init_no_event_loop();
-        let window = OnlineSubtitlesWindow::new()?;
-        window
-            .window()
-            .set_size(slint::LogicalSize::new(620.0, 430.0));
-        window.set_provider_index(3);
-        window.set_results(ModelRc::new(VecModel::from(vec![
-            crate::OnlineSubtitleRow {
-                file_name: "First subtitle".into(),
-                ..Default::default()
-            },
-            crate::OnlineSubtitleRow {
-                file_name: "Second subtitle".into(),
-                ..Default::default()
-            },
-        ])));
-        window.show()?;
-        let selected = Rc::new(Cell::new(None));
-        let downloads = Rc::new(Cell::new(None));
-        let chosen = selected.clone();
-        let owner = window.as_weak();
-        window.on_select_result(move |index, _, _| {
-            chosen.set(Some(index));
-            if let Some(window) = owner.upgrade() {
-                window.set_selected_count(1);
-            }
-        });
-        let finished = downloads.clone();
-        window.on_download_selected(move || finished.set(selected.get()));
-        let click = |x, y| {
-            let position = slint::LogicalPosition::new(x, y);
-            let button = PointerEventButton::Left;
-            window
-                .window()
-                .dispatch_event(WindowEvent::PointerMoved { position });
-            window
-                .window()
-                .dispatch_event(WindowEvent::PointerPressed { position, button });
-            window
-                .window()
-                .dispatch_event(WindowEvent::PointerReleased { position, button });
-            i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        };
-        click(68.0, 137.0);
-        assert_eq!(window.get_selected_count(), 1);
-        click(555.0, 400.0);
-        assert_eq!(downloads.get(), Some(0));
-        let cancelled = Rc::new(Cell::new(false));
-        let cancel = cancelled.clone();
-        window.on_cancel(move || cancel.set(true));
-        window.set_downloading(true);
-        click(452.0, 400.0);
-        assert!(cancelled.get());
-        window.hide()?;
-        Ok(())
-    }
-
-    #[test]
-    fn subtitle_results_keep_keyboard_selection_visible_and_block_repeat_downloads()
-    -> Result<(), slint::PlatformError> {
-        use i_slint_backend_testing::ElementHandle;
-        use slint::platform::{Key, WindowEvent};
-
-        i_slint_backend_testing::init_no_event_loop();
-        let window = OnlineSubtitlesWindow::new()?;
-        window
-            .window()
-            .set_size(slint::LogicalSize::new(620.0, 320.0));
-        let search = SearchState::default();
-        install_selection(&window, &search);
-        show_results(
-            &window,
-            &search.rows,
-            Provider::OpenSubtitles,
-            (1..=16)
-                .map(|file_id| ResultRow {
-                    provider: ChoiceProvider::OpenSubtitles,
-                    file_id,
-                    file_name: format!("Fixture {file_id:02}.srt"),
-                    language: "English".into(),
-                    release: String::new(),
-                    year: None,
-                    downloads: None,
-                    rating: None,
-                    uploaded_at: None,
-                })
-                .collect(),
-        );
-        window.show()?;
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        let row = |index: i32| {
-            ElementHandle::find_by_accessible_label(
-                &window,
-                &format!("Fixture {index:02}.srt, English"),
-            )
-            .next()
-            .unwrap()
-        };
-        let release = |key: Key| {
-            window
-                .window()
-                .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
-            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(32));
-        };
-        let down = |key: Key| {
-            window
-                .window()
-                .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
-        };
-        let press = |key| {
-            down(key);
-            release(key);
-        };
-        let selection = || search.selection.borrow().indices();
-
-        row(1).invoke_accessible_default_action();
-        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(32));
-        assert_eq!(selection(), [0]);
-        press(Key::End);
-        assert_eq!(selection(), [15]);
-        assert_eq!(row(16).accessible_item_selected(), Some(true));
-        let bottom = row(16).absolute_position().y + row(16).size().height;
-        assert!(bottom <= 264.0, "last subtitle row ends at {bottom}");
-
-        down(Key::Control);
-        press(Key::Home);
-        assert_eq!(selection(), [15]);
-        press(Key::Space);
-        release(Key::Control);
-        assert_eq!(selection(), [0, 15]);
-        down(Key::Shift);
-        press(Key::End);
-        release(Key::Shift);
-        assert_eq!(selection(), (0..16).collect::<Vec<_>>());
-
-        let downloads = Rc::new(Cell::new(0));
-        let calls = downloads.clone();
-        let owner = window.as_weak();
-        window.on_download_selected(move || {
-            calls.set(calls.get() + 1);
-            owner.upgrade().unwrap().set_downloading(true);
-        });
-        let cancelled = Rc::new(Cell::new(false));
-        let cancel = cancelled.clone();
-        window.on_cancel(move || cancel.set(true));
-        press(Key::Return);
-        assert!(window.get_downloading());
-        press(Key::Return);
-        assert_eq!(downloads.get(), 1);
-        assert!(!cancelled.get());
-        press(Key::Escape);
-        assert!(cancelled.get());
-        window.hide()?;
-        Ok(())
-    }
-
-    #[test]
-    fn automatic_search_timer_tracks_the_live_setting() -> Result<(), slint::PlatformError> {
-        i_slint_backend_testing::init_no_event_loop();
-        let app = PlayerWindow::new()?;
-        let playback = Arc::new(Mutex::new(Arc::new(riina_core::Playback::default())));
-        let readiness = Arc::new(Readiness::default());
-        let requested = Rc::new(SearchRequests::default());
-        let timer = install_automatic_search(&app, playback, readiness, requested.clone());
-        assert!(!timer.running());
-
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_open_subtitles_auto_search(true);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        assert!(!timer.running());
-        app.set_loaded(true);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        assert!(timer.running());
-        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
-        assert!(requested.automatic.get().is_none());
-
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_open_subtitles_auto_search(false);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        assert!(!timer.running());
-
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_open_subtitles_auto_search(true);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        assert!(timer.running());
-        app.set_loaded(false);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        assert!(!timer.running());
-        drop(timer);
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_open_subtitles_auto_search(false);
-        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
-        Ok(())
-    }
-}
+mod tests;

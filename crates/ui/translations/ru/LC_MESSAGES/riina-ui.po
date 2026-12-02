@@ -3444,3 +3444,84 @@ msgstr "Настройки видео"
 
 msgid "Subtitle tracks"
 msgstr "Дорожки субтитров"
+
+msgid "Subtitle search title"
+msgstr "Название для поиска субтитров"
+
+msgid "Subtitle results"
+msgstr "Результаты поиска субтитров"
+
+msgid "Language"
+msgstr "Язык"
+
+msgid "Release"
+msgstr "Релиз"
+
+msgid "Uploaded"
+msgstr "Загружено"
+
+msgid "Rating"
+msgstr "Оценка"
+
+msgid "Downloads"
+msgstr "Загрузки"
+
+msgid "Searching…"
+msgstr "Поиск…"
+
+msgid "Downloading…"
+msgstr "Загрузка…"
+
+msgid "Download Selected"
+msgstr "Скачать выбранные"
+
+msgid "Download"
+msgstr "Скачать"
+
+msgid "No subtitle results"
+msgstr "Нет результатов поиска"
+
+msgid "Subtitles provided by Assrt.net"
+msgstr "Субтитры предоставлены Assrt.net"
+
+msgid "Search {} by title or filename."
+msgstr "Поиск в {} по названию или имени файла."
+
+msgid "Searching {}…"
+msgstr "Поиск в {}…"
+
+msgid "Media changed. Open subtitle search for the current file."
+msgstr "Медиафайл изменился. Откройте поиск субтитров для текущего файла."
+
+msgid "Enter a media title to search for subtitles."
+msgstr "Введите название медиафайла для поиска субтитров."
+
+msgid "No matching subtitles found on {}."
+msgstr "Подходящие субтитры в {} не найдены."
+
+msgid "{n} subtitle match found on {}."
+msgid_plural "{n} subtitle matches found on {}."
+msgstr[0] "В {} найдено {n} совпадение."
+msgstr[1] "В {} найдено {n} совпадения."
+msgstr[2] "В {} найдено {n} совпадений."
+
+msgid "No subtitles selected."
+msgstr "Субтитры не выбраны."
+
+msgid "{n} subtitle selected."
+msgid_plural "{n} subtitles selected."
+msgstr[0] "Выбран {n} файл субтитров."
+msgstr[1] "Выбрано {n} файла субтитров."
+msgstr[2] "Выбрано {n} файлов субтитров."
+
+msgid "Downloading {n} subtitle…"
+msgid_plural "Downloading {n} subtitles…"
+msgstr[0] "Загружается {n} файл субтитров…"
+msgstr[1] "Загружаются {n} файла субтитров…"
+msgstr[2] "Загружаются {n} файлов субтитров…"
+
+msgid "Queued {n} subtitle file."
+msgid_plural "Queued {n} subtitle files."
+msgstr[0] "В очередь добавлен {n} файл субтитров."
+msgstr[1] "В очередь добавлено {n} файла субтитров."
+msgstr[2] "В очередь добавлено {n} файлов субтитров."

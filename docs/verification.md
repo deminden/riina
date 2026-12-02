@@ -13220,6 +13220,22 @@ player process exited normally. This is the baseline for the title-focus fix.
 - Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+### Built-in subtitle search entry and localized chooser (2026-12-02)
+
+The built-in menu action starts the search for local media or a recognized
+stream title. A missing stream title opens an editable prompt. The chooser
+opens for multiple matches. One match starts downloading immediately, and
+an empty response reports its status in the player. A second request for
+the same media and provider while busy uses the active search.
+
+The grouped Windows gate passed strict Clippy, 858 app library tests, 122
+widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored. The chooser cases verify result counts and action bounds
+at the minimum width in English, Russian and Arabic. They also verify that
+the provider link exposes an accessibility action, a single match starts
+the download and only multiple matches open the chooser. Native activation,
+stream title focus and rendered locale comparisons need their own checks.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS

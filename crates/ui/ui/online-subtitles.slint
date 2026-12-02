@@ -5,9 +5,17 @@ import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 import { OnlineSubtitleResults, OnlineSubtitleRow } from "online-subtitle-results.slint";
 export { OnlineSubtitleRow } from "online-subtitle-results.slint";
 
+component SubtitleResultHeading inherits Text {
+    font-size: 10px;
+    font-weight: 600;
+    color: Theme.auxiliary-light-column-label;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
 export component OnlineSubtitlesWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
-    title: "Find Online Subtitles";
+    title: @tr("Find Online Subtitles");
     preferred-width: 620px;
     preferred-height: 430px;
     min-width: 620px;
@@ -19,7 +27,7 @@ export component OnlineSubtitlesWindow inherits Window {
     in property <[OnlineSubtitleRow]> results: [];
     in-out property <int> selected-count: 0;
     in-out property <int> provider-index: 0;
-    in-out property <string> status-text: "Search OpenSubtitles by title or filename.";
+    in-out property <string> status-text: root.ready-message("OpenSubtitles");
     in-out property <bool> searching: false;
     in-out property <bool> downloading: false;
     callback search();
@@ -28,6 +36,42 @@ export component OnlineSubtitlesWindow inherits Window {
     callback selection-action(int);
     callback open-assrt-site();
     callback cancel();
+
+    public function focus-title() { search-title.focus(); }
+
+    public pure function ready-message(provider: string) -> string {
+        return @tr("Search {} by title or filename.", provider);
+    }
+
+    public pure function searching-message(provider: string) -> string {
+        return @tr("Searching {}…", provider);
+    }
+
+    public pure function media-changed-message() -> string {
+        return @tr("Media changed. Open subtitle search for the current file.");
+    }
+
+    public pure function title-required-message() -> string {
+        return @tr("Enter a media title to search for subtitles.");
+    }
+
+    public pure function results-message(provider: string, count: int) -> string {
+        return count == 0 ? @tr("No matching subtitles found on {}.", provider)
+            : @tr("{n} subtitle match found on {}." | "{n} subtitle matches found on {}." % count, provider);
+    }
+
+    public pure function selection-message(count: int) -> string {
+        return count == 0 ? @tr("No subtitles selected.")
+            : @tr("{n} subtitle selected." | "{n} subtitles selected." % count);
+    }
+
+    public pure function downloading-message(count: int) -> string {
+        return @tr("Downloading {n} subtitle…" | "Downloading {n} subtitles…" % count);
+    }
+
+    public pure function queued-message(count: int) -> string {
+        return @tr("Queued {n} subtitle file." | "Queued {n} subtitle files." % count);
+    }
 
     changed downloading => { if root.downloading { keys.focus(); } }
 
@@ -43,9 +87,12 @@ export component OnlineSubtitlesWindow inherits Window {
     Rectangle {
         x: 18px; y: 16px; width: parent.width - 36px; height: 34px;
         border-radius: 6px; border-width: 1px; border-color: Theme.subtitle-search-field-border; background: Theme.auxiliary-light-list-surface;
-        if root.provider-index < 2 : TextInput {
+        search-title := TextInput {
             x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
             text <=> root.query; font-size: 13px; color: Theme.auxiliary-light-content-text;
+            visible: root.provider-index < 2;
+            enabled: self.visible;
+            read-only: root.searching || root.downloading;
             accessible-role: text-input;
             accessible-label: @tr("Subtitle search title");
             accepted => { if !root.searching && !root.downloading { root.search(); } }
@@ -56,17 +103,20 @@ export component OnlineSubtitlesWindow inherits Window {
             vertical-alignment: center; overflow: elide;
         }
     }
-    if root.provider-index != 3 : Button {
-        x: parent.width - 114px; y: 58px; width: 96px; height: 28px;
-        text: root.searching ? "Searching…" : "Search";
-        enabled: !root.searching && !root.downloading;
+    search-button := Button {
+        x: parent.width - 18px - self.width; y: 58px;
+        width: max(96px, self.preferred-width); height: 28px;
+        text: root.searching ? @tr("Searching…") : @tr("Search");
+        visible: root.provider-index != 3;
+        enabled: self.visible && !root.searching && !root.downloading;
         clicked => { root.search(); }
     }
     Text {
-        x: 20px; y: 58px; width: parent.width - 158px; height: 30px;
+        x: 20px; y: 58px; height: 30px;
+        width: search-button.visible ? search-button.x - self.x - 12px : parent.width - 40px;
         text: root.status-text; font-size: 11px; color: Theme.subtitle-result-status;
         accessible-role: text; accessible-label: root.status-text;
-        vertical-alignment: center; overflow: elide;
+        vertical-alignment: center; wrap: word-wrap; overflow: elide;
     }
     Rectangle {
         x: 18px; y: 94px; width: parent.width - 36px; height: parent.height - 150px;
@@ -75,11 +125,22 @@ export component OnlineSubtitlesWindow inherits Window {
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: 28px;
             background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.subtitle-result-header;
-            Text { x: 10px; y: 0px; width: 185px; height: parent.height; text: "Subtitle"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
-            if root.provider-index != 3 : Text { x: 204px; y: 0px; width: 62px; height: parent.height; text: "Language"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
-            if root.provider-index != 3 : Text { x: 270px; y: 0px; width: 150px; height: parent.height; text: "Release"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
-            if root.provider-index != 3 : Text { x: parent.width - 158px; y: 0px; width: 72px; height: parent.height; text: root.provider-index == 1 ? "Uploaded" : "Rating"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
-            if root.provider-index == 0 : Text { x: parent.width - 90px; y: 0px; width: 80px; height: parent.height; text: "Downloads"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
+            SubtitleResultHeading {
+                x: 10px; width: 185px; height: parent.height; text: @tr("Subtitle");
+            }
+            if root.provider-index != 3 : SubtitleResultHeading {
+                x: 204px; width: 62px; height: parent.height; text: @tr("Language");
+            }
+            if root.provider-index != 3 : SubtitleResultHeading {
+                x: 270px; width: 150px; height: parent.height; text: @tr("Release");
+            }
+            if root.provider-index != 3 : SubtitleResultHeading {
+                x: parent.width - 158px; width: 72px; height: parent.height;
+                text: root.provider-index == 1 ? @tr("Uploaded") : @tr("Rating");
+            }
+            if root.provider-index == 0 : SubtitleResultHeading {
+                x: parent.width - 90px; width: 80px; height: parent.height; text: @tr("Downloads");
+            }
         }
         OnlineSubtitleResults {
             x: 0px; y: 28px;
@@ -95,27 +156,60 @@ export component OnlineSubtitlesWindow inherits Window {
         }
         if root.results.length == 0 && !root.searching : Text {
             x: 12px; y: 38px; width: parent.width - 24px; height: 30px;
-            text: "No subtitle results"; font-size: 12px; color: Theme.subtitle-result-empty;
+            text: @tr("No subtitle results"); font-size: 12px; color: Theme.subtitle-result-empty;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
-    Button {
-        x: parent.width - 214px; y: parent.height - 44px; width: 90px; height: 28px;
-        text: "Cancel"; clicked => { root.cancel(); }
+    if root.provider-index == 1 : Rectangle {
+        x: 20px; y: parent.height - 44px;
+        width: min(cancellation.x - self.x - 12px, provider-label.preferred-width + 8px);
+        height: 28px;
+        border-width: provider-keys.has-focus ? 1px : 0px;
+        border-color: Theme.player-focus-accent;
+        accessible-role: button;
+        accessible-label: provider-label.text;
+        accessible-action-default => { root.open-assrt-site(); }
+        forward-focus: provider-keys;
+        provider-label := Text {
+            x: 4px; width: parent.width - 8px; height: parent.height;
+            text: @tr("Subtitles provided by Assrt.net");
+            color: Theme.subtitle-provider-link;
+            font-size: 11px;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Rectangle {
+            x: 4px; y: parent.height - 5px; width: provider-label.width; height: 1px;
+            background: Theme.subtitle-provider-link;
+        }
+        TouchArea {
+            width: parent.width; height: parent.height; mouse-cursor: pointer;
+            clicked => { root.open-assrt-site(); }
+        }
+        provider-keys := FocusScope {
+            width: 0px;
+            key-pressed(event) => {
+                if event.text == Key.Return || event.text == Key.Space {
+                    if !event.repeat { root.open-assrt-site(); }
+                    return accept;
+                }
+                return reject;
+            }
+        }
     }
-    Button {
-        x: parent.width - 112px; y: parent.height - 44px; width: 94px; height: 28px;
-        text: root.downloading ? "Downloading…" : (root.selected-count > 1 ? "Download Selected" : "Download");
+    cancellation := Button {
+        x: download-button.x - 12px - self.width; y: parent.height - 44px;
+        width: max(90px, self.preferred-width); height: 28px;
+        text: @tr("Cancel"); clicked => { root.cancel(); }
+    }
+    download-button := Button {
+        x: parent.width - 18px - self.width; y: parent.height - 44px;
+        width: max(94px, self.preferred-width); height: 28px;
+        text: root.downloading ? @tr("Downloading…")
+            : root.selected-count > 1 ? @tr("Download Selected") : @tr("Download");
         enabled: root.selected-count > 0 && !root.searching && !root.downloading;
         clicked => { root.start-download(); }
-    }
-    if root.provider-index == 1 : Text {
-        x: 20px; y: parent.height - 42px; width: 178px; height: 24px;
-        text: "Subtitles provided by Assrt.net"; color: Theme.subtitle-provider-link; font-size: 11px;
-        vertical-alignment: center;
-        Rectangle { x: 0px; y: parent.height - 2px; width: 140px; height: 1px; background: Theme.subtitle-provider-link; }
-        TouchArea { width: parent.width; height: parent.height;
-            clicked => { root.open-assrt-site(); } }
     }
 
     key-pressed(event) => {

@@ -140,7 +140,7 @@ impl Search {
         window.set_query(label);
         window.set_results(ModelRc::default());
         window.set_selected_count(0);
-        app.set_status(format!("Searching {}…", request.label).into());
+        app.set_status(window.invoke_searching_message(request.label.clone().into()));
         self.owner.search(&window, request);
     }
 }
@@ -259,7 +259,7 @@ impl Owner {
             }
             Ok(None) => return,
             Ok(Some(items)) if items.is_empty() => {
-                app.set_status("No matching subtitles found".into());
+                app.set_status(window.invoke_results_message(request.label.clone().into(), 0));
                 return;
             }
             Ok(Some(items)) => items,
@@ -270,8 +270,10 @@ impl Owner {
         }
         if let Some(results) = lock(&self.active).as_mut() {
             results.items = items;
-            window
-                .set_status_text(format!("{} subtitle matches found", results.items.len()).into());
+            window.set_status_text(window.invoke_results_message(
+                request.label.clone().into(),
+                i32::try_from(results.items.len()).unwrap_or(i32::MAX),
+            ));
             project(window, results);
         }
         if let Err(error) = crate::platform::show_window(window) {
@@ -289,10 +291,12 @@ impl Owner {
             return;
         };
         let (reply, response) = mpsc::sync_channel(1);
+        let count = i32::try_from(indices.len()).unwrap_or(i32::MAX);
         let job = request.job(Operation::Download { indices, reply });
         window.set_downloading(true);
-        window.set_status_text("Downloading subtitles…".into());
-        app.set_status("Downloading subtitles…".into());
+        let message = window.invoke_downloading_message(count);
+        window.set_status_text(message.clone());
+        app.set_status(message);
         let weak = window.as_weak();
         let owner = self.clone();
         self.plugin
@@ -349,11 +353,7 @@ impl Owner {
         match result {
             Ok(count) => {
                 app.set_status(
-                    format!(
-                        "Queued {count} subtitle file{}",
-                        if count == 1 { "" } else { "s" }
-                    )
-                    .into(),
+                    window.invoke_queued_message(i32::try_from(count).unwrap_or(i32::MAX)),
                 );
                 _ = window.hide();
             }

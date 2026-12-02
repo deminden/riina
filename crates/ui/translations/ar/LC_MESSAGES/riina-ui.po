@@ -3450,3 +3450,96 @@ msgstr "إعدادات الفيديو"
 
 msgid "Subtitle tracks"
 msgstr "مسارات الترجمة"
+
+msgid "Subtitle search title"
+msgstr "عنوان البحث عن الترجمة"
+
+msgid "Subtitle results"
+msgstr "نتائج البحث عن الترجمة"
+
+msgid "Language"
+msgstr "اللغة"
+
+msgid "Release"
+msgstr "الإصدار"
+
+msgid "Uploaded"
+msgstr "تاريخ الرفع"
+
+msgid "Rating"
+msgstr "التقييم"
+
+msgid "Downloads"
+msgstr "التنزيلات"
+
+msgid "Searching…"
+msgstr "جارٍ البحث…"
+
+msgid "Downloading…"
+msgstr "جارٍ التنزيل…"
+
+msgid "Download Selected"
+msgstr "تنزيل المحدد"
+
+msgid "Download"
+msgstr "تنزيل"
+
+msgid "No subtitle results"
+msgstr "لا توجد نتائج للترجمة"
+
+msgid "Subtitles provided by Assrt.net"
+msgstr "الترجمات مقدّمة من Assrt.net"
+
+msgid "Search {} by title or filename."
+msgstr "ابحث في {} بالعنوان أو باسم الملف."
+
+msgid "Searching {}…"
+msgstr "جارٍ البحث في {}…"
+
+msgid "Media changed. Open subtitle search for the current file."
+msgstr "تغيّر ملف الوسائط. افتح البحث عن ترجمة للملف الحالي."
+
+msgid "Enter a media title to search for subtitles."
+msgstr "أدخل عنوان الوسائط للبحث عن ترجمة."
+
+msgid "No matching subtitles found on {}."
+msgstr "لم يُعثر على ترجمات مطابقة في {}."
+
+msgid "{n} subtitle match found on {}."
+msgid_plural "{n} subtitle matches found on {}."
+msgstr[0] "لم يُعثر على ترجمات مطابقة في {}."
+msgstr[1] "عُثر على ترجمة مطابقة واحدة في {}."
+msgstr[2] "عُثر على ترجمتين مطابقتين في {}."
+msgstr[3] "عُثر على {n} ترجمات مطابقة في {}."
+msgstr[4] "عُثر على {n} ترجمة مطابقة في {}."
+msgstr[5] "عُثر على {n} ترجمة مطابقة في {}."
+
+msgid "No subtitles selected."
+msgstr "لم تُحدّد أي ترجمة."
+
+msgid "{n} subtitle selected."
+msgid_plural "{n} subtitles selected."
+msgstr[0] "لم تُحدّد أي ترجمة."
+msgstr[1] "حُدّدت ترجمة واحدة."
+msgstr[2] "حُدّدت ترجمتان."
+msgstr[3] "حُدّدت {n} ترجمات."
+msgstr[4] "حُدّدت {n} ترجمة."
+msgstr[5] "حُدّدت {n} ترجمة."
+
+msgid "Downloading {n} subtitle…"
+msgid_plural "Downloading {n} subtitles…"
+msgstr[0] "لا توجد ترجمات للتنزيل."
+msgstr[1] "جارٍ تنزيل ترجمة واحدة…"
+msgstr[2] "جارٍ تنزيل ترجمتين…"
+msgstr[3] "جارٍ تنزيل {n} ترجمات…"
+msgstr[4] "جارٍ تنزيل {n} ترجمة…"
+msgstr[5] "جارٍ تنزيل {n} ترجمة…"
+
+msgid "Queued {n} subtitle file."
+msgid_plural "Queued {n} subtitle files."
+msgstr[0] "لم يُضَف أي ملف ترجمة إلى قائمة الانتظار."
+msgstr[1] "أُضيف ملف ترجمة واحد إلى قائمة الانتظار."
+msgstr[2] "أُضيف ملفّا ترجمة إلى قائمة الانتظار."
+msgstr[3] "أُضيفت {n} ملفات ترجمة إلى قائمة الانتظار."
+msgstr[4] "أُضيف {n} ملف ترجمة إلى قائمة الانتظار."
+msgstr[5] "أُضيف {n} ملف ترجمة إلى قائمة الانتظار."

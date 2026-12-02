@@ -1,5 +1,5 @@
 //! Download selected built-in results and commit one media-scoped attachment.
-use super::{Player, Request, SearchState, provider_credential};
+use super::{Player, Request, SearchState, provider_credential, update_search_status};
 use crate::OnlineSubtitlesWindow;
 use crate::{
     assrt_subtitles::Download,
@@ -41,8 +41,11 @@ pub(super) fn install(
         let (credential, cached) = provider_credential(&app, request.context.provider);
         let total = selected_rows.len();
         window.set_downloading(true);
-        let suffix = if total == 1 { "" } else { "s" };
-        window.set_status_text(format!("Downloading {total} selected subtitle{suffix}…").into());
+        update_search_status(
+            &app,
+            &window,
+            window.invoke_downloading_message(i32::try_from(total).unwrap_or(i32::MAX)),
+        );
         let weak_window = window.as_weak();
         let owner = owner.clone();
         let sender = sender.clone();
@@ -92,7 +95,11 @@ pub(super) fn install(
         });
         if let Err(error) = started {
             window.set_downloading(false);
-            window.set_status_text(format!("Could not start subtitle download: {error}").into());
+            update_search_status(
+                &app,
+                &window,
+                format!("Could not start subtitle download: {error}").into(),
+            );
         }
     });
 }
@@ -123,13 +130,19 @@ impl Downloads {
         if count != 0
             && let Err(error) = request.context.media.attach(sender, self.paths)
         {
-            window.set_status_text(format!("Could not load downloaded subtitles: {error}").into());
+            update_search_status(
+                &app,
+                window,
+                format!("Could not load downloaded subtitles: {error}").into(),
+            );
             return;
         }
         if let Some(error) = self.failure {
             let total = self.total;
             let completed = self.completed;
-            window.set_status_text(
+            update_search_status(
+                &app,
+                window,
                 format!(
                     "Queued {count} subtitle tracks from {completed} of {total} results. {error}"
                 )
@@ -137,8 +150,7 @@ impl Downloads {
             );
             return;
         }
-        let suffix = if count == 1 { "" } else { "s" };
-        app.set_status(format!("Downloaded and queued {count} subtitle{suffix}.").into());
+        app.set_status(window.invoke_queued_message(i32::try_from(count).unwrap_or(i32::MAX)));
         let _ = window.hide();
     }
 }
