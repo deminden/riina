@@ -13236,6 +13236,17 @@ the provider link exposes an accessibility action, a single match starts
 the download and only multiple matches open the chooser. Native activation,
 stream title focus and rendered locale comparisons need their own checks.
 
+### Video preset return arrows on Wayland (2026-12-02)
+
+In a 720 × 440 Wayland player, clicking the forward arrow panned each of
+the Aspect Ratio and Crop preset rows to its far end. The full desktop
+captures showed the final presets and no return chevron on either row.
+The paused fixture, playhead and engine aspect and filter settings stayed
+in place. The exact player process exited normally.
+
+- Baseline Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
