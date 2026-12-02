@@ -192,6 +192,7 @@ fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
     timeline.set_seekable(true);
     timeline.set_duration(100.0);
     timeline.set_position(20.0);
+    timeline.set_position_label("0:20".into());
     timeline.set_ab_loop_a_known(true);
     timeline.set_ab_loop_a(80.0);
     let music = app.global::<PlayerMusicModeState>();
@@ -212,13 +213,17 @@ fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
     actions
         .on_set_ab_loop_point(move |point, seconds| recorded.borrow_mut().push((point, seconds)));
 
-    for compact in [false, true] {
-        music.set_music_mode(compact);
+    for (music_mode, height) in [(false, 24.0), (true, 20.0)] {
+        music.set_music_mode(music_mode);
         flush();
         gestures.take();
         let slider = field(&app, "Playback position");
         let origin = slider.absolute_position();
         let size = slider.size();
+        let clock = field(&app, "Elapsed time: 0:20");
+        let clock_center = clock.absolute_position().y + clock.size().height / 2.0;
+        assert!((size.height - height).abs() < 0.1);
+        assert!((origin.y + size.height / 2.0 - clock_center).abs() < 0.1);
         let at = |fraction| {
             LogicalPosition::new(
                 origin.x + 1.5 + (size.width - 3.0) * fraction,
@@ -243,8 +248,20 @@ fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
         };
         let move_to = |position| dispatch(WindowEvent::PointerMoved { position });
 
+        move_to(at(0.18));
+        assert!(
+            previews
+                .take()
+                .iter()
+                .any(|seconds| (*seconds - 18.0).abs() < 0.1)
+        );
         move_to(at(0.3));
-        assert!(previews.take().iter().any(|seconds| *seconds > 0.0));
+        assert!(
+            previews
+                .take()
+                .iter()
+                .any(|seconds| (*seconds - 30.0).abs() < 0.1)
+        );
         press(at(0.3));
         move_to(at(0.55));
         assert!(controls.get_control_bar_dragging());

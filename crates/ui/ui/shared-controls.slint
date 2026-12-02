@@ -190,12 +190,11 @@ export component PlayerSlider inherits Rectangle {
             * (root.maximum - root.minimum);
     }
     private property <float> pointer-value: root.value-at(touch.mouse-x);
-    changed preview-hovered => {
-        if root.preview-hovered { root.preview-requested(pointer-value); }
+    // TouchArea.moved only runs during a grab. Observe the hover coordinate itself.
+    private property <float> preview-time: root.preview-hovered ? root.pointer-value : -1;
+    changed preview-time => {
+        if root.preview-time >= 0 { root.preview-requested(root.preview-time); }
         else { root.preview-dismissed(); }
-    }
-    changed maximum => {
-        if root.preview-hovered { root.preview-requested(pointer-value); }
     }
     private property <length> play-knob-x: clamp(track-inset + track-width * fraction - knob-width / 2,
         0px, root.width - knob-width);
@@ -269,7 +268,7 @@ export component PlayerSlider inherits Rectangle {
         x: clamp(track-inset + track-width *
             (chapter-time - root.minimum) / max(0.001, root.maximum - root.minimum) - 0.5px,
             track-inset, root.width - track-inset - 1px);
-        y: track-center-y - 1px; width: 1px; height: 2px;
+        y: track-center-y - track-thickness / 2; width: 1px; height: track-thickness;
         background: Theme.timeline-time-label-surface(root.dark-theme);
     }
     if loop-a-visible : LoopMarkerKnob {
@@ -363,7 +362,6 @@ export component PlayerSlider inherits Rectangle {
                 if root.is-dragging { root.move-thumb(root.pointer-value); }
                 else if root.grabbed-marker != LoopMarker.none { root.move-marker(); }
             }
-            if root.preview-hovered { root.preview-requested(pointer-value); }
         }
     }
     if root.hovered-marker != LoopMarker.none : Tooltip {

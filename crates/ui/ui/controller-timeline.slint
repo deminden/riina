@@ -53,11 +53,12 @@ export component ControllerTimeline inherits HorizontalLayout {
     }
     slider := PlayerSlider {
         dark-theme: PlayerAppearance.dark-theme;
-        height: root.music-mode ? 20px : root.small ? 14px : 13px;
+        // Fill the padded row so the rail and playhead share the clocks' centerline.
+        height: root.small ? 14px : root.height;
         knob-width: 3px;
         knob-height: root.small ? 12px : 15px;
         knob-radius: 1px;
-        track-thickness: root.music-mode ? 4px : 2px;
+        track-thickness: root.small ? 2px : 4px;
         track-color: root.music-mode ? Theme.controller-time-text(PlayerAppearance.dark-theme).with-alpha(0.45)
             : Theme.slider-track(PlayerAppearance.dark-theme);
         progress-color: root.music-mode ? transparent : Theme.timeline-range-marker(self.enabled);
