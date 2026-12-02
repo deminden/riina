@@ -13535,6 +13535,17 @@ reference to within one pixel. Only the Utilities and Default Application
 sheet baselines changed. All four visual tests passed against the inspected
 baselines. Native matched captures, typography and materials remain open.
 
+On a private Windows desktop, pointer clicks on the updated buttons opened
+Default Application, Clear Playback History and Restore Suppressed Alerts.
+The first two sheets were cancelled. Restore Alerts ran and acknowledged
+completion. UI Automation reported the covered Settings controls disabled,
+the seeded history archive kept its original bytes, and the exact process
+exited normally. An earlier combined probe timed out locating the seeded
+row in the separate History window. The completed retest covers Utilities.
+
+- Windows application SHA-256 `4918ffdf152cb7f0224ad93a48e97c4399279604aa6c7cdb684c644fddf78254`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 ### Player prompt isolation for menus and video controls (2026-12-02)
 
 Strict Windows Clippy and 129 widget tests passed. The new tests exercised
