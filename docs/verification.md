@@ -13193,5 +13193,21 @@ reads the current secure store. The search status is available to assistive
 technology. The automatic search timer still uses the active preferences.
 
 The grouped Windows gate passed strict Clippy, 853 app library tests, 122 widget
-tests and four visual tests. Thirteen app library tests were ignored. The native
-Wayland checks exercise each search without an external network connection.
+tests and four visual tests. Thirteen app library tests were ignored. Native
+Wayland retests for both providers are pending in a private network namespace.
+
+### macOS development bundle smoke workflow (2026-12-02)
+
+The manual integration workflow reuses compiler outputs from the macOS
+application job. It assembles the development bundle, launches it with a
+temporary profile and the recorded libmpv, then captures the player window by
+process ID. The smoke check requires a moving fixture marker, an advancing
+playhead and a normal AppKit quit. The reference capture workflow uses the same
+window tool and retains its separate capture and observation metadata.
+
+Both workflow definitions and their shell steps passed syntax checks. The
+Python suite passed 84 tests with two skipped. A simulated socket and capture
+tool exercised the new application smoke and the existing reference checks,
+including filtering unsolicited IPC events and confirming the reference stayed
+paused during capture. Native compilation of the Swift helper, Mac desktop
+execution and matched reference captures remain open.
