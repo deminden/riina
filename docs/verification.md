@@ -13151,8 +13151,13 @@ its initial failure. The probe used a private bus and a temporary collection.
 
 The grouped Windows gate passed strict Clippy, 853 app library tests, 122
 widget tests and four visual tests. Thirteen app library tests were ignored.
-The locked Linux app-library Clippy check passed. The full Linux player retest
-through the plugin API is in progress.
+The locked Linux app-library Clippy check and application build passed. On
+Wayland, the same running player started with Secret Service unavailable and
+the plugin successfully wrote and read its fixture credential once the daemon
+started. A separate pair of player sessions verified persistence through the
+plugin API and namespace isolation with both fixture plugins. Each of the
+three player processes closed normally.
 
 - Previous Wayland application SHA-256 `119b1105b335534023bf5e4b3a8012e76ee79d438d2c2b9e0e2f8ce03396dbc9`
+- Retested Wayland application SHA-256 `c4f00199a46c4e7057de7d9238b97c18fadaca71191c95b036bb0aa8047f04d9`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
