@@ -15,6 +15,7 @@ import time
 
 
 FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/moving-square.avi"
+FIXTURE_SIZE = (320, 180)
 OUTPUT = (1280, 800)
 WINDOW = (720, 440)
 POSITION = (280, 180)
@@ -196,7 +197,8 @@ class DesktopCheck:
     def verify_fixture(self, library):
         def decoded_fixture():
             filename, paused, video = self.playback("filename", "pause", "video-params")
-            return (filename, paused) == (FIXTURE.name, True) and video and video.get("w") == 320
+            return ((filename, paused) == (FIXTURE.name, True) and video
+                    and (video.get("w"), video.get("h")) == FIXTURE_SIZE)
 
         self.wait("paused fixture to decode", decoded_fixture)
         mappings = Path(f"/proc/{self.process.pid}/maps").read_text().splitlines()
@@ -205,7 +207,22 @@ class DesktopCheck:
             raise RuntimeError(f"The player did not load the requested engine at {library}")
         initial = self.wait("native Wayland player window", self.player_view)
         self.manage(initial, "focus")
-        return initial
+
+        # Wait for the startup configure to reach the fixture's normal window,
+        # so the first input and capture do not target the provisional bounds.
+        since = time.monotonic()
+
+        def settled():
+            nonlocal since
+            view = self.player_view()
+            now = time.monotonic()
+            if not (view and view["id"] == initial["id"] and view["focused"]
+                    and player_geometry(view)[2:] == FIXTURE_SIZE):
+                since = now
+                return None
+            return view if now - since >= 1.0 else None
+
+        return self.wait("focused player at the fixture's initial size", settled)
 
     def position_player(self, initial):
         self.manage(initial, "resize set width 720 px height 440 px")
@@ -279,7 +296,7 @@ class DesktopCheck:
         print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
 
 
-def smoke(binary, library, evidence, *, contrast=False):
+def smoke(binary, library, evidence, *, contrast=None):
     for path in (binary, library, FIXTURE):
         if not path.is_file():
             raise RuntimeError(f"Missing file: {path}")
@@ -306,7 +323,7 @@ def smoke(binary, library, evidence, *, contrast=False):
         if contrast:
             from wayland_smoke_contrast import ContrastCheck
 
-            scenario = ContrastCheck(workspace, env, evidence, processes, launch, wait_for)
+            scenario = ContrastCheck(workspace, env, evidence, processes, launch, wait_for, contrast)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -340,7 +357,8 @@ def main():
     parser.add_argument("binary", type=Path, help="already-built Linux Riina executable")
     parser.add_argument("libmpv", type=Path, help="exact libmpv shared library to use")
     parser.add_argument("evidence", type=Path, help="new directory for captures, hashes and logs")
-    parser.add_argument("--contrast", action="store_true", help="check the desktop high-contrast setting and portal restart")
+    parser.add_argument("--contrast", nargs="?", const="dark", choices=("dark", "light"),
+                        help="check the controller and settings portal restart in the chosen theme")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")

@@ -58,10 +58,10 @@ Wayland playback path. File-picker, display hardware and audible-output
 checks have their own acceptance runs.
 
 For the high-contrast check, give the same command a new evidence directory
-and add `--contrast`. This mode needs the Python D-Bus and GObject bindings.
-It starts a controlled settings portal, then verifies a paused controller at
-startup, through live contrast changes, and through a portal restart. The
-captures also verify that the same video frame stays visible.
+and add `--contrast dark` or `--contrast light`. This mode needs the Python
+D-Bus and GObject bindings. It starts a controlled settings portal and checks
+the paused controller at startup, through live changes and through a portal
+restart. The captures verify that the same video frame stays visible.
 
 ## Desktop integration checks
 

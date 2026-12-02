@@ -12882,3 +12882,27 @@ normally.
 - Linux baseline application SHA-256 `b66f0ca180a05f619ee318b53d7cb9e96692fe9b486f6aaa97dcf2a05bc0cf19`
 - Linux application SHA-256 `5287aaf811b61fa77deb426b61b68b037ef659573e090e2f6d0899d2524bc03d`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Wayland contrast in light and dark (2026-12-02)
+
+The same Linux application and libmpv ran in dark and light mode on private
+1280 × 800 Wayland desktops. In each theme the floating controller used a
+solid fill at startup and after replacing the settings portal. Each live
+change restored the expected fill on the same paused frame.
+
+A virtual pointer opened the Video Quick Settings pane in the 720 × 440
+client. Live changes alternated between its solid fill and the same
+translucent pixels in both themes. The uncovered video pixels, paused
+position and saved surface preferences stayed the same. Both exact
+processes closed normally. These checks cover one software-rendered Wayland
+configuration with a controlled portal.
+
+The reusable smoke check passed its dark and light controller modes and
+its regular playback and fullscreen mode. It waits for the focused player
+to reach the fixture's initial size before sending input or capturing.
+
+The light captures also showed an independent menu contrast defect. In the
+wide menu, the background sampled RGB (17, 17, 17) and its darkest caption
+pixels sampled (2, 2, 2), about 1.1:1 contrast. The captions share the native
+palette, while the wide windowed menu allowed the dark player surface to show
+through. The compact menu already used the palette background.

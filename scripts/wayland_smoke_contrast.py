@@ -8,17 +8,21 @@ import sys
 PORTAL_NAME = "org.freedesktop.portal.Desktop"
 SETTINGS = "org.freedesktop.portal.Settings"
 APPEARANCE = "org.freedesktop.appearance"
-SOLID_CONTROLLER = bytes((32, 32, 37))
+SOLID_FILLS = {
+    "dark": bytes((32, 32, 37)),
+    "light": bytes((242, 242, 242)),
+}
 FIXTURE_BLUE = (20, 45, 70)
 SAVED_SURFACES = {"osc": True, "sidebar": True, "osd": False}
 
 
 class ContrastCheck:
-    def __init__(self, workspace, env, evidence, processes, launch, wait_for):
+    def __init__(self, workspace, env, evidence, processes, launch, wait_for, theme):
+        self.controller_fill = SOLID_FILLS[theme]
         self.profile = workspace / "config/riina/preferences.json"
         prefs = json.loads(self.profile.read_text())
         prefs.update(
-            theme_material="dark",
+            theme_material=theme,
             control_bar={"auto_hide_enabled": False},
             liquid_glass=SAVED_SURFACES,
         )
@@ -40,10 +44,10 @@ class ContrastCheck:
 
     def verify(self, check, library, ppm_pixels, output_width, player_geometry):
         window = check.verify_fixture(library)
+        settled = player_geometry(window)
         state = check.playback("filename", "pause", "time-pos")
         background = None
         controller_patch = None
-        bounds = None
 
         def sample(name, opaque, expected=None):
             def capture():
@@ -51,7 +55,7 @@ class ContrastCheck:
                 if view is None or view["id"] != window["id"]:
                     return None
                 geometry = player_geometry(view)
-                if bounds is not None and geometry != bounds:
+                if geometry != settled:
                     return None
                 frame = check.desktop_frame()
                 pixels = ppm_pixels(frame)
@@ -59,17 +63,15 @@ class ContrastCheck:
                 x = left + width * 3 // 5
                 y = top + height * 2 // 5
                 video = patch_pixels(pixels, output_width, (x - 6, x + 6, y, y + 4))
-                if background is None:
-                    blue = sum(all(abs(a - b) <= 8 for a, b in zip(pixel, FIXTURE_BLUE)) for pixel in video)
-                    if blue < 0.90 * len(video):
-                        return None
-                elif video != background:
+                if background is None and not is_fixture_blue(video):
                     return None
-                patch = controller_patch or find_solid_controller(pixels, output_width, geometry)
+                if background is not None and video != background:
+                    return None
+                patch = controller_patch or find_solid_controller(pixels, output_width, geometry, self.controller_fill)
                 if patch is None:
                     return None
                 controller = patch_pixels(pixels, output_width, patch)
-                solid = sum(pixel == SOLID_CONTROLLER for pixel in controller) / len(controller)
+                solid = fraction_of(controller, self.controller_fill)
                 if opaque:
                     valid = solid >= 0.90
                 else:
@@ -80,14 +82,14 @@ class ContrastCheck:
                 if valid and (expected is None or expected == controller):
                     (check.evidence / f"{name}.ppm").write_bytes(frame)
                     print(f"{name}: {solid:.0%} solid controller pixels at {geometry}", flush=True)
-                    return controller, video, patch, geometry
+                    return controller, video, patch
                 return None
 
             return check.wait(name, capture)
 
-        _, background, controller_patch, bounds = sample("contrast-on-at-launch", True)
+        _, background, controller_patch = sample("contrast-on-at-launch", True)
         self.contrast.write_text("0")
-        normal, _, _, _ = sample("contrast-off-live", False)
+        normal, _, _ = sample("contrast-off-live", False)
         self.contrast.write_text("1")
         sample("contrast-on-live", True)
         self.contrast.write_text("0")
@@ -108,15 +110,23 @@ class ContrastCheck:
             raise RuntimeError("System contrast changed the saved surface choices")
         print(f"Contrast, portal replacement and normal close passed for PID {check.process.pid}")
 
+def fraction_of(pixels, color):
+    return pixels.count(color) / len(pixels)
 
-def find_solid_controller(pixels, output_width, geometry):
+
+def is_fixture_blue(pixels):
+    blue = sum(all(abs(a - b) <= 8 for a, b in zip(pixel, FIXTURE_BLUE)) for pixel in pixels)
+    return blue >= 0.90 * len(pixels)
+
+
+def find_solid_controller(pixels, output_width, geometry, fill):
     # Inspect the lower part of the observed player bounds. The compositor
     # may finish arranging the paused player after the first decoded frame.
     left, top, width, height = geometry
     x = left + width * 3 // 5
     for y in range(top + height * 13 // 20, top + height - 4, 2):
         patch = (x - 6, x + 6, y, y + 4)
-        if all(pixel == SOLID_CONTROLLER for pixel in patch_pixels(pixels, output_width, patch)):
+        if all(pixel == fill for pixel in patch_pixels(pixels, output_width, patch)):
             return patch
     return None
 
