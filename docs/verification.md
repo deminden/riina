@@ -13994,8 +13994,14 @@ differences from the pinned AppKit menu.
 
 Native pointer events verified that two separated clicks within the double-click
 interval toggled pause twice. At one position, a double-click entered fullscreen
-without sending either pause command. The click-interval and Video menu runs
-closed their exact player processes normally.
+without sending either pause command. Both gestures completed within 290 ms.
+Dragging the video background moved the 720 × 440 window from `(280, 180)` to
+`(368, 234)` without changing the paused playhead. A separate click resumed
+playback. Clicking the video dismissed edge-to-edge Quick Settings while keeping
+playback paused. With docked Quick Settings, the same click left the panel open
+and resumed playback. These tests closed their exact player processes normally.
+The controller re-entry check hid the controller on an ordinary click, then
+timed out while waiting for the controller to become visible again.
 
 - Previous Wayland application SHA-256 `8f59bdc00c6bc2b0b624db79cf37a471fd4127647a12f7b5562e1285c5382f1c`
 - Retested Wayland application SHA-256 `ef788de09c699d46ca346ba8575ec5e765b605b2018071d4d2760a0fc5c59a9b`
