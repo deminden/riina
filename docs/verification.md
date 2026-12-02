@@ -13474,6 +13474,44 @@ paused playhead unchanged. The exact test process exited normally.
 - Windows application SHA-256 `cb4a57c656587086f8863bf2338ebdb31b29a0c187cf1f8a0f944d518ed983e4`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
+In an isolated Wayland session, the Default Application sheet blocked a
+pointer click on General Settings. AT-SPI also delivered a default action to
+the covered navigation item while the sheet was open. Utilities stayed
+selected. Keyboard confirmation registered only Video in the temporary
+profile. A separate Russian Playback History run confirmed that covered
+controls were disabled, Escape preserved both seeded records, and Tab and
+Return removed only the selected record. Both test processes exited normally.
+
+- Linux application SHA-256 `7908d20cfb1bb43f89e5885de6ea78a96c5e488f995445f5df724c50ac46e218`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Jump To player accessibility gap (2026-12-02)
+
+On the Windows application and libmpv above, a private desktop probe opened
+Jump To from the Playback menu at a paused playhead of 0.000 seconds.
+Windows UI Automation reported the covered Play action as enabled. Invoking
+it started playback and advanced the playhead to 0.417 seconds while the
+prompt remained open. The probe dismissed the prompt and the exact process
+exited normally. Player prompt input isolation remains open.
+
+### Utilities layout baseline (2026-12-02)
+
+The Wayland confirmation run also captured the light Utilities page before
+opening the sheet. The 600 × 500 client at scale 1 was cropped from a
+1280 × 800 desktop capture. REF-19 shows the corresponding page in a
+1200 × 1000 client. The reference capture has no recorded scale, so the
+comparison normalizes by client width.
+
+The navigation/content divider sits one third of the way across both clients.
+At a normalized width of 600 pixels, the candidate cards start at x=220 and
+the reference cards at about x=212. The reference aligns the Restore and
+described Cache row icons and actions with their titles. The candidate
+centers them vertically across each row. The reference Cache dividers start
+at the title column. The candidate rules span the card.
+
+- REF-19 SHA-256 `7b659eee584cef14dd38146b5e7026aabb3dafdb934b16f7b3c9477ef919b16e`
+- Wayland Utilities crop SHA-256 `bd6ae7b29826fff0940665a603a2083841613bbc131b405f72e05d01fd3f80d2`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
