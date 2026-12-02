@@ -86,6 +86,8 @@ after more than three logical points of motion. The host window system owns
 the move and the release has no click action. On Windows the framed video
 window moves and the existing positioning path keeps its controls aligned.
 Fullscreen, crop editing and player prompts disable this background gesture.
+An ordinary single click on the visible video dismisses open sidebars only
+in edge-to-edge layout. That dismissal consumes the player's click action.
 
 Screenshot previews size their thumbnail within the player viewport. They
 measure translated file-action labels before choosing a row or stack. The

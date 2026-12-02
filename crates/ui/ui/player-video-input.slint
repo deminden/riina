@@ -1,5 +1,6 @@
 import { PlayerControlActions, PlayerPluginPointerPhase } from "player-control-actions.slint";
 import { PlayerControlsState } from "player-controls-state.slint";
+import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
@@ -19,16 +20,20 @@ export component PlayerVideoInput inherits TouchArea {
     clicked => { clicked-on-release = true; }
     double-clicked => { double-clicked-on-release = true; }
 
-    function perform-left-click(single: bool, double: bool) {
-        if !single { return; }
+    function perform-left-click(clicks: int) {
+        if clicks == 0 { return; }
         if root.dismiss-text-selection() { return; }
         PlayerControlActions.activity();
-        // TouchArea emits clicked for both releases in a double click.
-        if !double { PlayerControlActions.single-click-action(PlayerPreferences.control-single-click-index); }
-        if PlayerSidebarState.sidebar != 0 || PlayerSidebarState.leading-sidebar != 0 {
+        if clicks == 1 && PlayerLayoutState.edge-to-edge-video && !PlayerMusicModeState.music-mode
+            && (PlayerSidebarState.sidebar != 0 || PlayerSidebarState.leading-sidebar != 0) {
             root.restore-player-focus(); PlayerSidebarState.sidebar = 0; PlayerSidebarState.leading-sidebar = 0;
+            return;
         }
-        if double { PlayerControlActions.double-click-action(PlayerPreferences.control-double-click-index); }
+        if clicks == 1 {
+            PlayerControlActions.single-click-action(PlayerPreferences.control-single-click-index);
+        } else {
+            PlayerControlActions.double-click-action(PlayerPreferences.control-double-click-index);
+        }
     }
 
     function try-window-drag() {
@@ -74,7 +79,7 @@ export component PlayerVideoInput inherits TouchArea {
             }
             if !handled {
                 if event.button == PointerEventButton.left {
-                    root.perform-left-click(clicks > 0, clicks > 1);
+                    root.perform-left-click(clicks);
                 } else if event.button == PointerEventButton.right {
                     PlayerControlActions.activity(); PlayerControlActions.mouse-button-action(PlayerPreferences.control-right-click-index);
                 } else if event.button == PointerEventButton.middle {

@@ -1,4 +1,5 @@
 use super::*;
+use riina_ui::{PlayerAppearance, PlayerLayoutState, PlayerSidebarState};
 use slint::{
     LogicalPosition, LogicalSize,
     platform::{PointerEventButton, WindowEvent as PointerEvent},
@@ -73,6 +74,60 @@ fn video_drag_moves_the_window_once_and_preserves_the_next_click()
     motion(100.0);
     release(100.0);
     assert_eq!((drags.get(), singles.get(), doubles.get()), (1, 3, 0));
+    app.hide()?;
+    Ok(())
+}
+
+#[test]
+fn video_click_dismisses_only_edge_to_edge_sidebars() -> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    app.set_loaded(true);
+    app.window().set_size(LogicalSize::new(900.0, 700.0));
+    app.global::<PlayerAppearance>()
+        .set_animations_disabled(true);
+    app.show()?;
+    let panels = app.global::<PlayerSidebarState>();
+    let layout = app.global::<PlayerLayoutState>();
+    let singles = Rc::new(Cell::new(0));
+    let single_count = singles.clone();
+    app.global::<PlayerControlActions>()
+        .on_single_click_action(move |_| single_count.set(single_count.get() + 1));
+    let click_between_sidebars = || {
+        panels.set_leading_sidebar(4);
+        panels.set_sidebar(6);
+        slint::platform::update_timers_and_animations();
+        let position = LogicalPosition::new(450.0, 145.0);
+        let button = PointerEventButton::Left;
+        app.window()
+            .dispatch_event(PointerEvent::PointerPressed { position, button });
+        app.window()
+            .dispatch_event(PointerEvent::PointerReleased { position, button });
+    };
+
+    click_between_sidebars();
+    assert_eq!(
+        (
+            panels.get_leading_sidebar(),
+            panels.get_sidebar(),
+            singles.get()
+        ),
+        (0, 0, 0)
+    );
+
+    i_slint_backend_testing::mock_elapsed_time(
+        riina_ui::double_click_interval(app.window()) + Duration::from_millis(1),
+    );
+    layout.set_edge_to_edge_video(false);
+    click_between_sidebars();
+    assert_eq!(
+        (
+            panels.get_leading_sidebar(),
+            panels.get_sidebar(),
+            singles.get()
+        ),
+        (4, 6, 1)
+    );
     app.hide()?;
     Ok(())
 }
