@@ -52,6 +52,10 @@ transfer evidence. The macOS minimum describes the linked executables.
   comparisons.
   [Controller checks](verification.md#floating-controller-drag-and-pointer-boundaries-2026-12-02) ?
   [Timeline checks](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02)
+- **Windows Quick Settings Edit.** The private desktop replay verified
+  accessibility entry, native Select All and Delete, and explicit Return
+  submission during paused playback.
+  [Quick Settings](verification.md#quick-settings-edit-on-windows-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit and contextual composition in a plugin
   sidebar.

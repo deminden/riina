@@ -14127,3 +14127,16 @@ The application and engine match the hashes in the timeline hover record.
 
 - Open Edit menu capture SHA-256 `a5b37d6bcb8021eb61b83e7574e31ed049caf1b3de41f21754d46db494630722`
 - Returned draft capture SHA-256 `2893b6a58849aaed13d580ba493a6ef15782ac0da85c1a7cebc70aadd69d5f6e`
+
+### Quick Settings Edit on Windows (2026-12-02)
+
+The Windows app from `1f2ef427` passed a private desktop replay. A test click
+activated the Video speed field, and UI Automation supplied a `1.25` draft.
+Native Edit commands selected and deleted the draft. The media, paused
+position and 1× speed stayed fixed. UI Automation supplied `1.5`, and Return
+alone applied 1.5×. The exact app exited normally, and the active desktop
+remained unchanged. This replay covered accessibility value entry and menu
+routing. Physical keyboard text entry remains a separate check.
+
+- Windows application SHA-256 `21d70e93dbffd2509f626f3641026be5ed3ce38096b5c794f17f96ffef13423c`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
