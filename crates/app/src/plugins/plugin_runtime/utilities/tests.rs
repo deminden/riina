@@ -67,7 +67,7 @@ fn credential_targets_separate_plugins_services_and_accounts() {
 #[cfg(windows)]
 #[test]
 fn windows_plugin_credentials_persist_across_realms_and_remain_private() {
-    struct Cleanup(keyring::Entry);
+    struct Cleanup(crate::credential_store::Entry);
     impl Drop for Cleanup {
         fn drop(&mut self) {
             let _ = self.0.delete_credential();

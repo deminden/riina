@@ -1,3 +1,4 @@
+use crate::credential_store::{self, Error};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -19,10 +20,10 @@ impl Origin {
     }
 
     pub(super) fn load(&self) -> Result<Option<Account>, String> {
-        let entry = keyring::Entry::new(SERVICE, &self.0).map_err(store_error)?;
+        let entry = credential_store::entry(SERVICE, &self.0).map_err(store_error)?;
         let payload = match entry.get_password() {
             Ok(payload) => payload,
-            Err(keyring::Error::NoEntry) => return Ok(None),
+            Err(Error::NoEntry) => return Ok(None),
             Err(error) => return Err(store_error(error)),
         };
         serde_json::from_str(&payload)
@@ -33,12 +34,12 @@ impl Origin {
     pub(super) fn store(&self, account: &Account) -> Result<(), String> {
         let payload = serde_json::to_string(account)
             .map_err(|_| "The sign-in could not be saved".to_owned())?;
-        let entry = keyring::Entry::new(SERVICE, &self.0).map_err(store_error)?;
+        let entry = credential_store::entry(SERVICE, &self.0).map_err(store_error)?;
         entry.set_password(&payload).map_err(store_error)
     }
 }
 
-fn store_error(_: keyring::Error) -> String {
+fn store_error(_: Error) -> String {
     "The system credential store is unavailable".to_owned()
 }
 

@@ -1,45 +1,47 @@
 //! Store the OpenSubtitles key in the operating system's secure credential store.
 
+use crate::credential_store::{self, Entry, Error};
+
 const SERVICE: &str = "com.riina.player";
 const ACCOUNT: &str = "opensubtitles-api-key";
 const ASSRT_ACCOUNT: &str = "assrt-token";
 
 pub(crate) fn load() -> Result<Option<String>, String> {
-    let entry = keyring::Entry::new(SERVICE, ACCOUNT)
+    let entry = credential_store::entry(SERVICE, ACCOUNT)
         .map_err(|error| format!("Could not access the system credential store: {error}"))?;
     load_entry(&entry)
 }
 
-fn load_entry(entry: &keyring::Entry) -> Result<Option<String>, String> {
+fn load_entry(entry: &Entry) -> Result<Option<String>, String> {
     match entry.get_password() {
         Ok(secret) => Ok(Some(secret)),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(Error::NoEntry) => Ok(None),
         Err(error) => Err(format!("Could not read the OpenSubtitles key: {error}")),
     }
 }
 
 pub(crate) fn store(secret: &str) -> Result<(), String> {
-    let entry = keyring::Entry::new(SERVICE, ACCOUNT)
+    let entry = credential_store::entry(SERVICE, ACCOUNT)
         .map_err(|error| format!("Could not access the system credential store: {error}"))?;
     store_entry(&entry, secret)
 }
 
 pub(crate) fn load_assrt() -> Result<Option<String>, String> {
-    let entry = keyring::Entry::new(SERVICE, ASSRT_ACCOUNT)
+    let entry = credential_store::entry(SERVICE, ASSRT_ACCOUNT)
         .map_err(|error| format!("Could not access the system credential store: {error}"))?;
     match entry.get_password() {
         Ok(secret) => Ok(Some(secret)),
-        Err(keyring::Error::NoEntry) => Ok(None),
+        Err(Error::NoEntry) => Ok(None),
         Err(error) => Err(format!("Could not read the Assrt token: {error}")),
     }
 }
 
 pub(crate) fn store_assrt(secret: &str) -> Result<(), String> {
-    let entry = keyring::Entry::new(SERVICE, ASSRT_ACCOUNT)
+    let entry = credential_store::entry(SERVICE, ASSRT_ACCOUNT)
         .map_err(|error| format!("Could not access the system credential store: {error}"))?;
     if secret.trim().is_empty() {
         match entry.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
             Err(error) => Err(format!("Could not remove the Assrt token: {error}")),
         }
     } else {
@@ -49,10 +51,10 @@ pub(crate) fn store_assrt(secret: &str) -> Result<(), String> {
     }
 }
 
-fn store_entry(entry: &keyring::Entry, secret: &str) -> Result<(), String> {
+fn store_entry(entry: &Entry, secret: &str) -> Result<(), String> {
     if secret.trim().is_empty() {
         match entry.delete_credential() {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
             Err(error) => Err(format!("Could not remove the OpenSubtitles key: {error}")),
         }
     } else {
@@ -72,15 +74,15 @@ pub(crate) fn restore_preferences(preferences: &mut riina_core::Preferences) -> 
 mod tests {
     #[test]
     fn windows_credential_store_persists_and_deletes_a_unique_entry() {
-        use super::{load_entry, store_entry};
+        use super::{Entry, credential_store, load_entry, store_entry};
 
         let stamp = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let account = format!("test-{}-{stamp}", std::process::id());
-        let entry = keyring::Entry::new(super::SERVICE, &account).unwrap();
-        struct Cleanup(keyring::Entry);
+        let entry = credential_store::entry(super::SERVICE, &account).unwrap();
+        struct Cleanup(Entry);
         impl Drop for Cleanup {
             fn drop(&mut self) {
                 let _ = self.0.delete_credential();

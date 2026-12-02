@@ -5239,6 +5239,7 @@ dependencies = [
  "icu_properties",
  "image",
  "keyring",
+ "keyring-core",
  "libc",
  "libloading 0.9.1",
  "md-5",
@@ -5295,6 +5296,7 @@ dependencies = [
  "wry",
  "x11rb 0.14.0",
  "zbus 6.5.0",
+ "zbus-secret-service-keyring-store",
  "zip",
 ]
 

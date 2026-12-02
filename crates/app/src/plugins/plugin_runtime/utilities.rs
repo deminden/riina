@@ -174,9 +174,13 @@ fn install_credentials<'js>(native: &Object<'js>, files: &PluginFiles) -> rquick
     )
 }
 
-fn credential(identity: Option<&str>, service: &str, name: &str) -> Option<keyring::Entry> {
+fn credential(
+    identity: Option<&str>,
+    service: &str,
+    name: &str,
+) -> Option<crate::credential_store::Entry> {
     let (service, account) = credential_target(identity?, service, name)?;
-    keyring::Entry::new(&service, &account).ok()
+    crate::credential_store::entry(&service, &account).ok()
 }
 
 fn credential_target(identity: &str, service: &str, name: &str) -> Option<(String, String)> {

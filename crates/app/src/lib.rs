@@ -3,6 +3,7 @@
 mod background;
 mod browser_links;
 mod cli;
+mod credential_store;
 mod debug_dump;
 mod diagnostics;
 mod file_actions;

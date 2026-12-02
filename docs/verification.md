@@ -13132,3 +13132,27 @@ desktop verification remain open.
 
 - Apple Silicon app SHA-256 `3d95bc827c21af30183418952a41932046362cf3ad775c07226531122e07ce2a`
 - Apple Silicon launcher SHA-256 `bb47f3a31430b033894e2a9bf598e64309d6c64c7d81133b93983b82d25a62c5`
+
+### Linux credential service startup and restart (2026-12-02)
+
+An isolated Wayland player verified plugin keychain write, read and persistence
+across application and GNOME Keyring restarts. Two fixture plugins exercised
+separate plugin, service and account identities. A second run started the same
+player build before Secret Service was available. Its plugin reported the store
+unavailable, then both write and read still failed once the daemon owned an
+unlocked collection. All player sessions closed normally.
+
+Riina now opens Linux credential entries against the current Secret Service
+session for each operation. In a separate process test against GNOME Keyring,
+the new code recovered from a failed first request, read and wrote the fixture
+credential, detected the stopped daemon, then read and deleted the fixture
+after a restart. The previous default-store path in the same process retained
+its initial failure. The probe used a private bus and a temporary collection.
+
+The grouped Windows gate passed strict Clippy, 853 app library tests, 122
+widget tests and four visual tests. Thirteen app library tests were ignored.
+The locked Linux app-library Clippy check passed. The full Linux player retest
+through the plugin API is in progress.
+
+- Previous Wayland application SHA-256 `119b1105b335534023bf5e4b3a8012e76ee79d438d2c2b9e0e2f8ce03396dbc9`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
