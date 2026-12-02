@@ -14266,3 +14266,14 @@ coordinates intact. Cancellation produced no insertion. Returning to the
 source reported its position once without copying rows. The
 [pointer procedure](#windows-playlist-pointer-transfer) covers the remaining
 visible-window drag check.
+
+### Wayland Layout relocation (2026-12-02)
+
+The locked Linux x64 app at `2bd5ad8e` built successfully and displayed the
+paused fixture on an isolated Wayland desktop. The Video menu opened Quick
+Settings and AT-SPI listed the Layout tab. The replay timed out selecting
+Layout, so it never reached the placement control. The exact test app exited
+normally. Wayland placement and focus remain open.
+
+- Linux application SHA-256 `07330db2e40fbc9da9dc41b196f79383ba48f407d08730a30ec7fdfde8f9b5a5`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

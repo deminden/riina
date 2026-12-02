@@ -62,11 +62,13 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
-  contextual composition in a plugin sidebar.
+  contextual composition in a plugin sidebar. The Layout placement replay
+  still needs a successful tab selection.
   [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
-  [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
+  [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02) ·
+  [Layout relocation](verification.md#wayland-layout-relocation-2026-12-02)
 - **AppKit recent documents.** The player and application menus, Welcome and
   plugins use AppKit's recent-document list. Selected symlink names and
   stale bookmark recovery are included in the checked Apple Silicon build.
