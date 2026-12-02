@@ -1,5 +1,5 @@
 //! Download selected built-in results and commit one media-scoped attachment.
-use super::{Player, Request, SearchState};
+use super::{Player, Request, SearchState, provider_credential};
 use crate::OnlineSubtitlesWindow;
 use crate::{
     assrt_subtitles::Download,
@@ -38,9 +38,7 @@ pub(super) fn install(
         if selected_rows.is_empty() {
             return;
         }
-        let preferences = app.global::<riina_ui::PlayerPreferences>();
-        let key = preferences.get_open_subtitles_api_key().to_string();
-        let assrt_token = preferences.get_assrt_token().to_string();
+        let (credential, cached) = provider_credential(&app, request.context.provider);
         let total = selected_rows.len();
         window.set_downloading(true);
         let suffix = if total == 1 { "" } else { "s" };
@@ -56,6 +54,10 @@ pub(super) fn install(
                         .media
                         .is_observed(&riina_core::sync::lock(&owner.playback))
             };
+            if !request.active() {
+                return;
+            }
+            let secret = credential.resolve(cached);
             let mut paths = Vec::with_capacity(total);
             let mut completed = 0;
             let mut failure = None;
@@ -63,7 +65,11 @@ pub(super) fn install(
                 if !current() {
                     break;
                 }
-                match download_row(row, &key, &assrt_token, &current) {
+                let result = match &secret {
+                    Ok(secret) => download_row(row, secret, &current),
+                    Err(error) => Err(error.clone()),
+                };
+                match result {
                     Ok(files) => {
                         completed += 1;
                         paths.extend(files);
@@ -139,16 +145,17 @@ impl Downloads {
 
 fn download_row(
     row: &ResultRow,
-    key: &str,
-    token: &str,
+    credential: &str,
     current: &impl Fn() -> bool,
 ) -> Result<Vec<String>, String> {
     let files = match row.provider {
         ChoiceProvider::OpenSubtitles => {
-            let (name, data) = download(key, row.file_id)?;
+            let (name, data) = download(credential, row.file_id)?;
             vec![Download::Single { name, data }]
         }
-        ChoiceProvider::Assrt => crate::assrt_subtitles::download(token, row.file_id, current)?,
+        ChoiceProvider::Assrt => {
+            crate::assrt_subtitles::download(credential, row.file_id, current)?
+        }
     };
     if !current() {
         return Err("The subtitle download was cancelled.".into());

@@ -7,11 +7,14 @@ mod source;
 use super::{
     ChoiceProvider, ResultRow, provider_from_index, provider_index, provider_name, search_provider,
 };
-use crate::{OnlineSubtitlesWindow, PlaybackStore, PlayerWindow, subtitle_discovery::Readiness};
+use crate::{
+    OnlineSubtitlesWindow, PlaybackStore, PlayerWindow, online_subtitles_credentials::Credential,
+    subtitle_discovery::Readiness,
+};
 use media::Media;
 use riina_core::online_subtitles::{Provider, ResultSelection};
 use riina_mpv::CommandSender;
-use riina_ui::PlayerMenuActions;
+use riina_ui::{PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, ModelRc, Timer, VecModel, Weak};
 use source::Source;
 use std::{
@@ -31,6 +34,18 @@ struct SearchContext {
     media_path: Option<PathBuf>,
     languages: String,
     provider: ChoiceProvider,
+}
+
+fn provider_credential(app: &PlayerWindow, provider: ChoiceProvider) -> (Credential, String) {
+    let preferences = app.global::<PlayerPreferences>();
+    let (credential, cached) = match provider {
+        ChoiceProvider::OpenSubtitles => (
+            Credential::OpenSubtitles,
+            preferences.get_open_subtitles_api_key(),
+        ),
+        ChoiceProvider::Assrt => (Credential::Assrt, preferences.get_assrt_token()),
+    };
+    (credential, cached.to_string())
 }
 
 #[derive(Clone, Default)]
@@ -339,15 +354,8 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
             window.set_status_text("Enter a media title to search for subtitles.".into());
             return;
         }
-        let key = app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_open_subtitles_api_key()
-            .to_string();
-        let assrt_token = app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_assrt_token()
-            .to_string();
         let provider = request.context.provider;
+        let (credential, cached) = provider_credential(&app, provider);
         let provider_id = provider.provider();
         window.set_searching(true);
         window.set_provider_index(provider_index(provider_id));
@@ -363,14 +371,19 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
             if !request.active() {
                 return;
             }
-            let result = search_provider(
-                provider,
-                &key,
-                &assrt_token,
-                request.context.media_path.as_deref(),
-                &query,
-                &request.context.languages,
-            );
+            let secret = credential.resolve(cached);
+            if !request.active() {
+                return;
+            }
+            let result = secret.and_then(|secret| {
+                search_provider(
+                    provider,
+                    &secret,
+                    request.context.media_path.as_deref(),
+                    &query,
+                    &request.context.languages,
+                )
+            });
             // The result has no recipient once its window or event loop closes.
             let _ = crate::background::to_ui(weak_window, move |window| {
                 if !request.active() {

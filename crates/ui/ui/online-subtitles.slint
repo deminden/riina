@@ -63,6 +63,7 @@ export component OnlineSubtitlesWindow inherits Window {
     Text {
         x: 20px; y: 58px; width: parent.width - 158px; height: 30px;
         text: root.status-text; font-size: 11px; color: Theme.subtitle-result-status;
+        accessible-role: text; accessible-label: root.status-text;
         vertical-alignment: center; overflow: elide;
     }
     Rectangle {

@@ -188,15 +188,14 @@ fn search_url(media_path: Option<&Path>, title: &str, languages: &str) -> Result
 
 fn search_provider(
     provider: ChoiceProvider,
-    opensubtitles_key: &str,
-    assrt_token: &str,
+    credential: &str,
     media_path: Option<&Path>,
     title: &str,
     languages: &str,
 ) -> Result<Vec<ResultRow>, String> {
     match provider {
-        ChoiceProvider::OpenSubtitles => search(opensubtitles_key, media_path, title, languages),
-        ChoiceProvider::Assrt => crate::assrt_subtitles::search(assrt_token, title).map(|rows| {
+        ChoiceProvider::OpenSubtitles => search(credential, media_path, title, languages),
+        ChoiceProvider::Assrt => crate::assrt_subtitles::search(credential, title).map(|rows| {
             rows.into_iter()
                 .map(|row| ResultRow {
                     provider: ChoiceProvider::Assrt,

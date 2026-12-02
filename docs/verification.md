@@ -13184,3 +13184,14 @@ captures remain open.
 
 - Retested Wayland application SHA-256 `9146b4de127fc4470b29839fde24d4317de261c6e657ab03069f42decbe0c4a9`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Built-in subtitle search and credential recovery (2026-12-02)
+
+Manual OpenSubtitles and Assrt searches and downloads use their own provider's
+credential. When the player's cached credential is empty, the background request
+reads the current secure store. The search status is available to assistive
+technology. The automatic search timer still uses the active preferences.
+
+The grouped Windows gate passed strict Clippy, 853 app library tests, 122 widget
+tests and four visual tests. Thirteen app library tests were ignored. The native
+Wayland checks exercise each search without an external network connection.
