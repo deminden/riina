@@ -1,4 +1,7 @@
 //! Snapshot projection state belongs to the UI thread for each player session.
+mod media_preparation;
+
+use self::media_preparation::MediaPreparation;
 use super::{
     context::PlayerContext,
     features::PlaybackTimers,
@@ -17,7 +20,7 @@ use std::{
     collections::BTreeMap,
     rc::{Rc, Weak},
     sync::{
-        Arc, Weak as SyncWeak,
+        Arc,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
 };
@@ -29,8 +32,7 @@ thread_local! {
 struct Observer {
     window: slint::Weak<crate::PlayerWindow>,
     state: Weak<RefCell<UiObserverState>>,
-    discovery: SyncWeak<AtomicBool>,
-    drop_preparation: SyncWeak<AtomicBool>,
+    preparation: MediaPreparation,
     playlist_edits: Rc<RefCell<playlist_edits::Queue>>,
     idle_media: Option<Rc<Cell<Availability>>>,
     parked: Rc<Cell<bool>>,
@@ -55,21 +57,6 @@ impl IdleClose {
                 self.stream_attempt == Some(stream_attempt)
             }
             _ => playback.generation > self.superseded_through,
-        }
-    }
-}
-
-impl Observer {
-    fn cancel_discovery(&self) {
-        if let Some(cancelled) = self.discovery.upgrade() {
-            cancelled.store(true, Ordering::Relaxed);
-        }
-        self.cancel_drop_preparation();
-    }
-
-    fn cancel_drop_preparation(&self) {
-        if let Some(cancelled) = self.drop_preparation.upgrade() {
-            cancelled.store(true, Ordering::Relaxed);
         }
     }
 }
@@ -245,32 +232,41 @@ impl ObserverId {
     }
 
     pub(in crate::player) fn begin_discovery(self) -> Arc<AtomicBool> {
-        let cancelled = Arc::<AtomicBool>::default();
         OBSERVERS.with(|observers| {
-            if let Some(observer) = observers.borrow_mut().get_mut(&self.0) {
-                observer.discovery = Arc::downgrade(&cancelled);
-            }
-        });
-        cancelled
+            observers
+                .borrow_mut()
+                .get_mut(&self.0)
+                .map(|observer| observer.preparation.begin_current())
+                .unwrap_or_default()
+        })
     }
 
     pub(in crate::player) fn cancel_discovery(self) {
         OBSERVERS.with(|observers| {
             if let Some(observer) = observers.borrow().get(&self.0) {
-                observer.cancel_discovery();
+                observer.preparation.cancel_current();
             }
         });
     }
 
     pub(in crate::player) fn begin_drop_preparation(self) -> Arc<AtomicBool> {
-        let cancelled = Arc::<AtomicBool>::default();
         OBSERVERS.with(|observers| {
-            if let Some(observer) = observers.borrow_mut().get_mut(&self.0) {
-                observer.cancel_drop_preparation();
-                observer.drop_preparation = Arc::downgrade(&cancelled);
-            }
-        });
-        cancelled
+            observers
+                .borrow_mut()
+                .get_mut(&self.0)
+                .map(|observer| observer.preparation.begin_drop())
+                .unwrap_or_default()
+        })
+    }
+
+    pub(in crate::player) fn begin_separate_preparation(self) -> Arc<AtomicBool> {
+        OBSERVERS.with(|observers| {
+            observers
+                .borrow_mut()
+                .get_mut(&self.0)
+                .map(|observer| observer.preparation.separate())
+                .unwrap_or_default()
+        })
     }
 
     pub(in crate::player) fn supersede_media(self) {
@@ -502,8 +498,7 @@ impl ObserverRegistration {
                 Observer {
                     window: app.as_weak(),
                     state: Rc::downgrade(&state),
-                    discovery: SyncWeak::new(),
-                    drop_preparation: SyncWeak::new(),
+                    preparation: MediaPreparation::default(),
                     playlist_edits: Rc::default(),
                     idle_media: None,
                     parked: parked.clone(),
@@ -523,6 +518,14 @@ impl ObserverRegistration {
 
     pub(super) fn id(&self) -> ObserverId {
         self.id
+    }
+
+    pub(super) fn retire_media_preparation(&self) {
+        let _ = OBSERVERS.try_with(|observers| {
+            if let Some(observer) = observers.borrow_mut().get_mut(&self.id.0) {
+                observer.preparation.retire();
+            }
+        });
     }
 
     pub(super) fn bind_stop(&self, callback: impl Fn(u32) + 'static) {
@@ -607,10 +610,7 @@ impl ObserverRegistration {
 impl Drop for ObserverRegistration {
     fn drop(&mut self) {
         let _ = OBSERVERS.try_with(|observers| {
-            let observer = observers.borrow_mut().remove(&self.id.0);
-            if let Some(observer) = observer {
-                observer.cancel_discovery();
-            }
+            observers.borrow_mut().remove(&self.id.0);
         });
     }
 }
@@ -641,6 +641,8 @@ mod tests {
         let second_id = ObserverId::for_window(&second_app).unwrap();
         let first_scan = first_id.begin_discovery();
         let second_scan = second_id.begin_discovery();
+        let first_separate = first_id.begin_separate_preparation();
+        let second_separate = second_id.begin_separate_preparation();
         let before_drop = first_id.begin_drop_preparation();
         let latest_drop = first_id.begin_drop_preparation();
         assert!(before_drop.load(Ordering::Relaxed));
@@ -649,6 +651,16 @@ mod tests {
         assert!(latest_drop.load(Ordering::Relaxed));
         assert!(first_scan.load(Ordering::Relaxed));
         assert!(!second_scan.load(Ordering::Relaxed));
+        assert!(!first_separate.load(Ordering::Relaxed));
+        assert!(Arc::ptr_eq(
+            &first_separate,
+            &first_id.begin_separate_preparation()
+        ));
+        first.retire_media_preparation();
+        assert!(first_separate.load(Ordering::Relaxed));
+        assert!(!second_separate.load(Ordering::Relaxed));
+        let reopened_separate = first_id.begin_separate_preparation();
+        assert!(!reopened_separate.load(Ordering::Relaxed));
         let replacement_scan = first_id.begin_discovery();
         let last_drop = first_id.begin_drop_preparation();
         first_id.lookup().unwrap().borrow_mut().displayed = Some(Arc::default());
@@ -656,6 +668,8 @@ mod tests {
         drop(first);
         assert!(last_drop.load(Ordering::Relaxed));
         assert!(replacement_scan.load(Ordering::Relaxed));
+        assert!(reopened_separate.load(Ordering::Relaxed));
+        assert!(!second_separate.load(Ordering::Relaxed));
         assert!(!second_scan.load(Ordering::Relaxed));
         assert!(ObserverId::for_window(&first_app).is_none());
         assert!(first_id.lookup().is_none());

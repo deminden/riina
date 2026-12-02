@@ -110,6 +110,7 @@ impl UiSession {
             crate::diagnostics::report(app, error.to_string());
             return false;
         }
+        self.observer_state.retire_media_preparation();
         true
     }
 

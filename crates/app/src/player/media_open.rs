@@ -187,6 +187,7 @@ impl WelcomeDrop {
     pub(crate) fn prepare(
         paths: Vec<OsString>,
         preferences: &riina_core::Preferences,
+        cancelled: impl Fn() -> bool,
     ) -> Result<Self, String> {
         let paths = paths
             .into_iter()
@@ -194,7 +195,7 @@ impl WelcomeDrop {
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| "A media path contains invalid Unicode".to_owned())?;
         if preferences.allow_multiple_windows {
-            let mut players = prepare_new_players(paths, preferences, || false)?.into_iter();
+            let mut players = prepare_new_players(paths, preferences, cancelled)?.into_iter();
             let first = players
                 .next()
                 .ok_or("Drop a playable file or folder to open it.")?;
@@ -203,7 +204,7 @@ impl WelcomeDrop {
                 new_players: players.collect(),
             });
         }
-        let paths = file_selection::prepare(paths, true)?;
+        let paths = file_selection::prepare_cancellable(paths, true, cancelled)?;
         if paths.is_empty() {
             return Err("Drop a playable file or folder to open it.".into());
         }
@@ -514,7 +515,7 @@ mod tests {
         );
         assert!(matches!(current, Ok(Command::OpenPlaylist(paths)) if paths == expected));
 
-        let new = prepare_explicit_player(paths).unwrap();
+        let new = prepare_explicit_player(paths, || false).unwrap();
         let [player] = new.as_slice() else {
             panic!("History opens one player")
         };
@@ -534,13 +535,13 @@ mod tests {
             group_simultaneous_opens_in_playlist: false,
             ..Preferences::default()
         };
-        let split = WelcomeDrop::prepare(paths(), &prefs).unwrap();
+        let split = WelcomeDrop::prepare(paths(), &prefs, || false).unwrap();
         assert_eq!(split.command, Command::OpenFiles(vec!["a.mkv".into()]));
         assert_eq!(split.new_players.len(), 1);
         assert_eq!(split.new_players[0].paths, ["b.mkv"]);
 
         prefs.group_simultaneous_opens_in_playlist = true;
-        let grouped = WelcomeDrop::prepare(paths(), &prefs).unwrap();
+        let grouped = WelcomeDrop::prepare(paths(), &prefs, || false).unwrap();
         assert_eq!(
             grouped.command,
             Command::OpenFiles(vec!["a.mkv".into(), "b.mkv".into()])
@@ -549,7 +550,7 @@ mod tests {
 
         prefs.allow_multiple_windows = false;
         prefs.group_simultaneous_opens_in_playlist = false;
-        let single_player = WelcomeDrop::prepare(paths(), &prefs).unwrap();
+        let single_player = WelcomeDrop::prepare(paths(), &prefs, || false).unwrap();
         assert_eq!(single_player.command, grouped.command);
         assert!(single_player.new_players.is_empty());
     }
@@ -563,15 +564,62 @@ mod tests {
             allow_multiple_windows: true,
             ..Preferences::default()
         };
-        assert!(WelcomeDrop::prepare(vec!["subtitles.srt".into()], &prefs).is_err());
+        assert!(WelcomeDrop::prepare(vec!["subtitles.srt".into()], &prefs, || false).is_err());
         let mixed = WelcomeDrop::prepare(
             vec!["a.mkv".into(), "b.mkv".into(), "subtitles.srt".into()],
             &prefs,
+            || false,
         )
         .unwrap();
         assert_eq!(mixed.command, Command::OpenFiles(vec!["a.mkv".into()]));
         assert_eq!(mixed.new_players.len(), 1);
         assert_eq!(mixed.new_players[0].paths, ["b.mkv"]);
+    }
+
+    #[test]
+    fn cancelled_welcome_and_explicit_playlist_opens_discard_partial_preparation() {
+        use super::{WelcomeDrop, prepare_explicit_player};
+        use riina_core::Preferences;
+        use std::cell::Cell;
+
+        for separate in [false, true] {
+            let prefs = Preferences {
+                allow_multiple_windows: separate,
+                ..Preferences::default()
+            };
+            let calls = Cell::new(0);
+            let drop = WelcomeDrop::prepare(
+                vec!["first.mkv".into(), "second.avi".into()],
+                &prefs,
+                || calls.replace(calls.get() + 1) != 0,
+            );
+            assert!(matches!(drop, Err(message) if message == "Media selection was cancelled"));
+        }
+        let calls = Cell::new(0);
+        let open = prepare_explicit_player(vec!["first.mkv".into(), "second.avi".into()], || {
+            calls.replace(calls.get() + 1) != 0
+        });
+        assert!(matches!(open, Err(message) if message == "Media selection was cancelled"));
+    }
+
+    #[test]
+    fn a_closed_file_picker_owner_does_not_begin_a_separate_open() {
+        use super::file_dialog_selection;
+        use riina_ui::PlayerPreferences;
+        use slint::ComponentHandle;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let app = crate::PlayerWindow::new().unwrap();
+        app.set_player_manager_ready(false);
+        app.set_status("Closing".into());
+        app.global::<PlayerPreferences>()
+            .set_open_in_new_player(true);
+        let (sender, engine) = riina_mpv::CommandSender::recording(2);
+
+        file_dialog_selection(&app, vec!["replacement.avi".into()], false, sender, None);
+
+        assert_eq!(app.get_status(), "Closing");
+        assert!(engine.commands.try_recv().is_err());
     }
 
     #[test]

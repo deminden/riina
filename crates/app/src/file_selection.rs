@@ -4,10 +4,6 @@ mod internet_shortcut;
 use riina_core::media_reference::{file_url_path, is_file_url_candidate};
 use std::path::Path;
 
-pub fn prepare(paths: Vec<String>, open_media: bool) -> Result<Vec<String>, String> {
-    prepare_cancellable(paths, open_media, || false)
-}
-
 pub(crate) fn prepare_cancellable(
     paths: Vec<String>,
     open_media: bool,
@@ -147,10 +143,13 @@ mod tests {
         let invalid = "file:///x%00.mkv";
         let mixed = [uri(&folder)?, invalid.into(), native(&late)].into();
         assert_eq!(
-            super::prepare(mixed, true)?,
+            super::prepare_cancellable(mixed, true, || false)?,
             [native(&early), native(&late)]
         );
-        assert_eq!(super::prepare(vec![uri(&early)?], true)?, [native(&early)]);
+        assert_eq!(
+            super::prepare_cancellable(vec![uri(&early)?], true, || false)?,
+            [native(&early)]
+        );
         for invalid in ["file://", "file:relative.mkv", "file:///x%00.mkv"] {
             assert!(
                 super::resolve_reference(invalid.into()).is_err(),
@@ -158,7 +157,7 @@ mod tests {
             );
         }
         assert_eq!(
-            super::prepare(vec![invalid.into(), "https://[".into()], true),
+            super::prepare_cancellable(vec![invalid.into(), "https://[".into()], true, || false),
             Err("Enter a valid absolute file URL".into())
         );
         Ok(())
@@ -167,9 +166,10 @@ mod tests {
     #[test]
     fn native_filename_order_is_used_for_shared_selection() {
         assert_eq!(
-            super::prepare(
+            super::prepare_cancellable(
                 vec!["media/clip10.mkv".into(), "media/clip2.mkv".into()],
                 true,
+                || false,
             )
             .unwrap(),
             ["media/clip2.mkv", "media/clip10.mkv"]
@@ -194,7 +194,7 @@ mod tests {
         let selected = || vec![path.clone()];
         for open in [true, false] {
             assert_eq!(
-                super::prepare(selected(), open).unwrap(),
+                super::prepare_cancellable(selected(), open, || false).unwrap(),
                 ["https://example.test/%E7%89%87%20%7B50%25%7D.mkv?sig=A%2fb+Z"]
             );
         }

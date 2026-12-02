@@ -1,7 +1,7 @@
 //! File, URL, recent-document and welcome-window actions share one command sender.
 pub(super) mod recent;
 
-use super::{help_menu_url, recent_activity::RecentActivity, startup::SessionRecents};
+use super::{ObserverId, help_menu_url, recent_activity::RecentActivity, startup::SessionRecents};
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow, media_open, platform,
     player::surface::show_initial_playback,
@@ -17,7 +17,7 @@ use slint::{
 use std::{
     path::PathBuf,
     rc::Rc,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::Ordering},
 };
 
 pub(super) struct Context<'a> {
@@ -181,6 +181,9 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
             return;
         }
         let generation = media_open::invalidate(&app);
+        let cancellation = ObserverId::for_window(&app)
+            .map(ObserverId::begin_discovery)
+            .unwrap_or_default();
         welcome_window.set_drop_error("".into());
         let (welcome, player, sender, pending, host, prefs_path) = (
             welcome.clone(),
@@ -194,13 +197,16 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
             let result = crate::preference_load::read_valid(&prefs_path)
                 .map_err(|error| error.to_string())
                 .and_then(|prefs| {
-                    media_open::WelcomeDrop::prepare(paths, &prefs.unwrap_or_default())
+                    media_open::WelcomeDrop::prepare(paths, &prefs.unwrap_or_default(), || {
+                        cancellation.load(Ordering::Relaxed)
+                    })
                 });
             let _ = crate::background::to_ui(player, move |app| {
                 let Some(welcome) = welcome.upgrade() else {
                     return;
                 };
-                if app.get_media_request_generation() != generation
+                if cancellation.load(Ordering::Relaxed)
+                    || app.get_media_request_generation() != generation
                     || !welcome.window().is_visible()
                 {
                     return;

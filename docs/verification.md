@@ -13398,6 +13398,21 @@ second registration request. The grouped Windows gate passed strict Clippy,
 tests. Thirteen app library tests were ignored. The Python check ran 87 tests
 with two skipped.
 
+### Media preparation and player ownership (2026-12-02)
+
+Welcome drops, separate-window folder opens and explicit playlist opens
+cancel filesystem preparation when their window closes. A player that parks
+on Stop also retires its outstanding requests. Reopening that player starts
+with fresh requests. Opening a different file in a still-open originating
+player leaves the independent separate-window request intact.
+
+Windows tests exercised cancellation partway through Welcome and explicit
+playlist preparation, rejected a picker result after its owner closed, and
+checked that retirement cancels only the originating player's requests.
+The fast gate passed strict Clippy, 861 app library tests, 125 widget tests and
+four software-rendered visual tests. Thirteen app library tests were ignored.
+The Python check ran 87 tests with two skipped.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS

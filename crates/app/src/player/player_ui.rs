@@ -208,6 +208,7 @@ pub(crate) struct UiSession {
 
 impl UiSession {
     pub(super) fn prepare_to_close(&self) {
+        self.observer_state.retire_media_preparation();
         self.features.display_blackout.retire();
         self.features.fullscreen.retire();
         self.debug_information.retire();

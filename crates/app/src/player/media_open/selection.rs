@@ -20,7 +20,7 @@ enum NewPlayerSource {
 }
 
 fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlayerSource) {
-    if paths.is_empty() {
+    if paths.is_empty() || !app.get_player_manager_ready() {
         return;
     }
     let file_dialog = matches!(source, NewPlayerSource::FileDialog);
@@ -41,38 +41,43 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
         .invoke_activity();
     app.set_status("Preparing media for a new player…".into());
     let weak = app.as_weak();
-    let failure = weak.clone();
+    let cancellation = ObserverId::for_window(app)
+        .map(ObserverId::begin_separate_preparation)
+        .unwrap_or_default();
     let started = crate::background::spawn_named("new-player-media-discovery", move || {
+        let cancelled = || cancellation.load(Ordering::Relaxed);
         let result = match source {
-            NewPlayerSource::Playlist => prepare_explicit_player(paths),
-            NewPlayerSource::FileDialog => prepare_file_dialog_players(paths),
+            NewPlayerSource::Playlist => prepare_explicit_player(paths, cancelled),
+            NewPlayerSource::FileDialog => preferences_for_open()
+                .and_then(|prefs| prepare_new_players(paths, &prefs, cancelled)),
         };
-        // The result has no recipient once its window or event loop closes.
-        let _ = crate::background::to_ui(weak, move |app| match result {
-            Ok(players) if players.is_empty() => {
-                report_selection_error(&app, SelectionFailure::Empty, file_dialog);
+        let _ = crate::background::to_ui(weak, move |app| {
+            if cancellation.load(Ordering::Relaxed) || !app.get_player_manager_ready() {
+                return;
             }
-            Ok(players) => {
-                if let Err(error) = open_new_players(&app, players) {
-                    report_selection_error(&app, error.into(), file_dialog);
+            match result {
+                Ok(players) if players.is_empty() => {
+                    report_selection_error(&app, SelectionFailure::Empty, file_dialog);
                 }
+                Ok(players) => {
+                    if let Err(error) = open_new_players(&app, players) {
+                        report_selection_error(&app, error.into(), file_dialog);
+                    }
+                }
+                Err(error) => report_selection_error(&app, error.into(), file_dialog),
             }
-            Err(error) => report_selection_error(&app, error.into(), file_dialog),
         });
     });
-    if let Err(error) = started
-        && let Some(app) = failure.upgrade()
-    {
-        report_selection_error(&app, error.to_string().into(), file_dialog);
+    if let Err(error) = started {
+        report_selection_error(app, error.to_string().into(), file_dialog);
     }
 }
 
-fn prepare_file_dialog_players(paths: Vec<String>) -> Result<Vec<PlayerSelection>, String> {
-    prepare_new_players(paths, &preferences_for_open()?, || false)
-}
-
-pub(super) fn prepare_explicit_player(paths: Vec<String>) -> Result<Vec<PlayerSelection>, String> {
-    let paths = file_selection::prepare(paths, true)?;
+pub(super) fn prepare_explicit_player(
+    paths: Vec<String>,
+    cancelled: impl Fn() -> bool,
+) -> Result<Vec<PlayerSelection>, String> {
+    let paths = file_selection::prepare_cancellable(paths, true, cancelled)?;
     Ok((!paths.is_empty())
         .then_some(PlayerSelection {
             paths,
@@ -117,7 +122,7 @@ pub(in crate::player) fn prepare_application_documents(
     let players = if new_player {
         prepare_new_players(paths, preferences, || false)?
     } else {
-        let paths = file_selection::prepare(paths, true)?;
+        let paths = file_selection::prepare_cancellable(paths, true, || false)?;
         (!paths.is_empty())
             .then_some(PlayerSelection {
                 paths,
@@ -247,6 +252,7 @@ pub(super) fn selection_at(
     let discovery = ObserverId::for_window(app)
         .map(ObserverId::begin_discovery)
         .unwrap_or_default();
+    let delivery = discovery.clone();
     let weak = app.as_weak();
     let commands = sender.clone();
     let (ready, result) = tokio::sync::oneshot::channel();
@@ -255,8 +261,9 @@ pub(super) fn selection_at(
     if let Err(error) = slint::spawn_local(async move {
         let prepared = result.await;
         let Some(app) = weak.upgrade() else { return };
-        // A newer accepted selection or Stop owns the player now.
-        if app.get_media_request_generation() != generation
+        // A prepared result can arrive after this player has closed.
+        if delivery.load(Ordering::Relaxed)
+            || app.get_media_request_generation() != generation
             || (file_dialog && !app.get_player_manager_ready())
         {
             return;
