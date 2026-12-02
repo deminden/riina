@@ -738,7 +738,7 @@ fn layout_tab_reveals_lower_switches_in_both_narrow_sidebar_positions() {
 #[test]
 fn layout_side_choice_retains_keyboard_focus_after_moving() {
     let app = player(5);
-    app.window().set_size(LogicalSize::new(285.0, 310.0));
+    app.window().set_size(LogicalSize::new(285.0, 900.0));
     let moves = Rc::new(std::cell::Cell::new(0));
     let received = moves.clone();
     let weak = app.as_weak();
@@ -757,6 +757,7 @@ fn layout_side_choice_retains_keyboard_focus_after_moving() {
     let sidebar = app.global::<PlayerSidebarState>();
     flush();
     field(&app, "Settings on leading side").invoke_accessible_default_action();
+    app.window().set_size(LogicalSize::new(285.0, 310.0));
     flush();
     for (leading, same_side, other_side) in [
         (true, Key::LeftArrow, Key::RightArrow),
