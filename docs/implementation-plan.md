@@ -8,8 +8,10 @@ The baseline remains IINA v1.5.0.
 
 - **Quick Settings and player input.** Verify Edit on macOS. Extend focus
   traversal, accessibility and input-method coverage in narrow clients and
-  both sidebar placements. Use the verified Layout fullscreen round trips as
-  regressions.
+  both sidebar placements. Replay Video presets and custom aspect edits through
+  client resize on a native desktop. Check the speed slider's reported bounds
+  against the actual Windows scroll viewport at high DPI. Keep Layout fullscreen
+  round trips in the regression sweep.
   [Windows](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02) ·
   [Wayland](verification.md#wayland-layout-relocation-2026-12-02)
 - **Files, playlists and history.** Finish drag-and-drop between two players in
@@ -17,8 +19,9 @@ The baseline remains IINA v1.5.0.
   return to the source playlist. Keep the queue, paused playheads and owner
   windows under observation. Use the [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer)
   and [macOS desktop integration](port-development.md#desktop-integration-checks)
-  procedures. Check folder selection and recent-document behavior through
-  native platform services.
+  procedures. Check AppKit recent-document and bookmark recovery behavior with
+  the [native Open Recent procedure](port-development.md#macos-open-recent).
+  Extend the isolated Wayland desktop bookmark coverage to other environments.
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
   appearance and size. Include focus and interaction in each comparison.
@@ -32,7 +35,6 @@ The baseline remains IINA v1.5.0.
 
 Use the per-revision [verification record](verification.md) to choose which
 checks to repeat. Group related implementation and verification locally.
-
 
 ## Work order
 

@@ -1,12 +1,12 @@
 # Shared GL application ports
 
-Accepted 2026-10-10. macOS/Linux application builds are under validation;
-runtime support is not established.
+The macOS and Linux ports use shared OpenGL composition. Follow the
+[current platform status](../status.md#platforms) for build and runtime evidence.
 
 The shared Slint UI, controller and GL composition should build before native HDR
 backends are added. The dialog Purpose belongs to shared application behavior;
 Windows retains its existing owned COM picker, while macOS/Linux use pinned
-rfd 0.17.2 asynchronous native panels/desktop portals. The realized parent window
+rfd 0.18.0 asynchronous native panels and desktop portals. The realized parent window
 is retained through the request. The shared dialog-open gate prevents duplicate
 requests and parent close while a picker is pending. Acceptance uses the same
 background discovery and typed commands as Windows.
@@ -53,12 +53,12 @@ Mac run. [Apple Launch Services registration](https://developer.apple.com/docume
 [UTI declarations](https://developer.apple.com/documentation/bundleresources/information-property-list/utimportedtypedeclarations),
 [current NSWorkspace setter](https://developer.apple.com/documentation/appkit/nsworkspace/setdefaultapplication%28at%3Atoopen%3Acompletion%3A).
 
-Application CI now lints all targets, runs workspace unit tests and links the full
-application on macOS/Linux. This must succeed before claiming build portability.
-Playback, dialogs, fullscreen, GL surface lifecycle, accessibility, DPI, graceful
-shutdown, HDR and reference visual comparison still require real runtime evidence.
+Application CI lints all targets, runs workspace unit tests and links the full
+application on macOS and Linux. Port acceptance includes native playback, dialogs,
+fullscreen, GL surface lifecycle, accessibility, DPI, shutdown, HDR and reference
+visual comparisons. [Port acceptance procedures](../port-development.md)
 
-API references: [rfd async dialog](https://docs.rs/rfd/0.17.2/rfd/struct.AsyncFileDialog.html),
+API references: [rfd async dialog](https://docs.rs/rfd/0.18.0/rfd/struct.AsyncFileDialog.html),
 [dirs configuration directory](https://docs.rs/dirs/7.0.0/dirs/fn.config_dir.html),
 [XDG base directories](https://specifications.freedesktop.org/basedir/0.8/).
 Filename sorting: [Foundation localizedStandardCompare](https://developer.apple.com/documentation/foundation/nsstring/localizedstandardcompare(_:)),

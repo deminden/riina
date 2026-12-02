@@ -1,12 +1,8 @@
 # Visual reference audit
 
-The [current CSV ledger](visual-reference-audit.csv) describes implementation,
-verification scope and remaining gaps for all 69 reference records. It is a
-snapshot, not a progress diary. No row currently establishes full visual parity.
-
-The [historical ledger](history/README.md) preserves the earlier observations and
-capture links separately. Historical capture failures and superseded gaps are
-not current blockers unless reproduced in the current ledger.
+The [CSV ledger](visual-reference-audit.csv) describes implementation,
+verification scope and remaining gaps for all 69 reference records. Full visual
+parity remains open.
 
 ## Reading the current ledger
 
@@ -34,14 +30,13 @@ and their limits.
 Unrecorded lower viewports and dialogs, independent subtitle timing keyboard
 edits, user equalizer profiles, broader themes, complete menu states and matched
 macOS geometry remain open. A successful build does not close these gaps.
-Dated reports preserve earlier findings at their tested revision; only the
-maintained CSV describes current gaps.
+The ledger links each scoped report to the current gaps for that surface.
 
 ## Integrity check
 
-`python scripts/check-parity.py` preserves all original reference identities,
-the canonical historical archive and valid dated/source-identified evidence
-links. It verifies image hashes when local reference files exist. Use
+`python scripts/check-parity.py` validates reference identities, the pinned
+capture inventory and evidence links. It verifies image hashes when local
+reference files exist. Use
 `--require-visual-references` before a local comparison to require those files;
 ordinary CI can validate the ledger without private captures. Missing and failed
 references remain blocked. This check validates records, not visual fidelity.

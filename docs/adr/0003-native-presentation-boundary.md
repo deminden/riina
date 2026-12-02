@@ -30,7 +30,7 @@ build machine's source checkout to remain present. Library discovery stays behin
 the platform module; native redistribution and packaging are separate open gates.
 
 The Windows menu subclass consumes `WM_SETREDRAW` on the native playback host.
-Slint 1.18.1/Muda uses it to batch menu rebuilds, including volume-label changes
+Slint's Muda integration uses it to batch menu rebuilds, including volume-label changes
 and fullscreen menu visibility. The default Windows handler removes/restores
 `WS_VISIBLE`, also changing visibility of mpv's child surface. Menu batching must
 not interrupt native video presentation. The host has no Slint client controls

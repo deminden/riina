@@ -7,25 +7,25 @@ application ports are in development.
 
 | I want to... | Read |
 |---|---|
-| Build or run Riina | [Development](development.md) |
-| Find the current release, verified platforms and open work | [Current status](status.md) |
+| Install the current Windows release | [Riina 0.5.1](release-notes/0.5.1.md) |
+| Build and run from source | [Development](development.md) |
+| Check platform support, verified workflows and open work | [Current status](status.md) |
 | Choose the next implementation task | [Implementation plan](implementation-plan.md) |
 | Understand the acceptance requirements | [Product contract](product-spec.md) |
 | Run checks or review current evidence | [Verification](verification.md) |
 
 ## Feature and interface parity
 
-- [Requirement inventory](parity.csv): individual requirements, implementation,
-  tests and remaining differences. The inventory is incomplete.
-- [Interface checklist](interface-parity-plan.md): surfaces and states to compare.
-- [Visual specification](visual-spec.md): reference geometry and design rules.
-- [Reference audit](visual-reference-audit.md): capture sets and comparison ledger.
-- [Manual capture index](macos-manual-reference-index.md): the supplied menu and
-  window screenshots.
-- [Reference capture procedure](reference-capture.md): reproducible upstream captures.
-- [Upstream source map](upstream-audit.md): pinned source locations and defaults.
-- [Platform differences](platform-differences.md): deliberate adaptations and gaps.
-- [Plugin compatibility](plugin-compatibility.csv): API coverage and limitations.
+- Find individual requirements, implementation, tests and remaining differences in the
+  [requirement inventory](parity.csv).
+- Choose surfaces and states from the [interface checklist](interface-parity-plan.md)
+  and look up geometry in the [visual specification](visual-spec.md).
+- Find captured states in the [reference audit](visual-reference-audit.md) and
+  [manual capture index](macos-manual-reference-index.md). Use the
+  [capture procedure](reference-capture.md) to reproduce them.
+- Look up pinned source and defaults in the [upstream source map](upstream-audit.md).
+- Check [platform differences](platform-differences.md) and
+  [plugin compatibility](plugin-compatibility.csv) for known gaps.
 
 ## Architecture and ports
 
@@ -51,7 +51,6 @@ See [Architecture](architecture.md) for subsystem ownership and
 
 ## Keeping these docs useful
 
-Update the page that owns the information. Keep status short, the plan actionable,
-and verification tied to a revision and environment. Keep dated evidence in
-the verification records. The README, status and plan describe current use,
-verified coverage and outstanding work.
+Update the page that owns the information. Keep the README, status and plan
+focused on current use and outstanding work. Record exact package identities,
+tested revisions and environments in [Verification](verification.md).

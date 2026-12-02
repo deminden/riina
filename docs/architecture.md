@@ -515,6 +515,10 @@ The numeric editors and sliders reveal the focused control when Quick Settings
 changes height. The audio equalizer also reveals the focused band when its
 horizontal viewport changes width. Both paths use the existing scroll actions
 and keep focus on the same control.
+The Video aspect ratio, crop and rotation groups use the same vertical reveal
+behavior, along with the decoder and HDR toggles. Each preset rail reveals its
+focused preset using the width between the scroll arrows. The custom aspect
+ratio field follows both viewports and keeps its draft until the user submits it.
 
 Speed, subtitle text scale and position, and the video and audio equalizers
 share the pending step logic. Resets for speed, subtitle scale and video

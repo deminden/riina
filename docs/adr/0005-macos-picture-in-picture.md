@@ -1,8 +1,7 @@
 # macOS Picture-in-Picture surface
 
-Status: implementation experiment present; full Mac application build and
-visible PiP/lifecycle verification are still required. This is not a supported
-runtime path.
+The Apple Silicon application includes an AVKit Picture-in-Picture path.
+Visible playback and lifecycle verification require a native Mac run.
 
 ## Reference behavior
 
@@ -19,7 +18,7 @@ the Slint player window. The pinned libmpv render contract permits only one rend
 context per player core and requires every OpenGL render call to use the context
 that created that render context. Creating another window and passing it the same
 texture is therefore not a supported multi-window design without a proven shared
-context and resource lifetime. Slint 1.18.1's pinned Winit/FemtoVG backend creates
+context and resource lifetime. Slint's pinned Winit/FemtoVG backend creates
 a new GL display context for each window; it does not request a shared context.
 The borrowed texture cannot be assumed to work in a second Slint window either.
 `riina-mpv` now exposes a same-context render operation for a caller-owned,
@@ -44,15 +43,15 @@ When the player is occluded, hidden, or minimized, a main-thread timer borrows
 the same libmpv surface, makes its CGL context current for the IOSurface draw,
 and restores the previous context afterward. The renderer notifier still owns
 the context and retires the offscreen source during rendering teardown. The
-path passes Apple Silicon source checks. Linking and playback on macOS remain
-open.
+path is included in the linked Apple Silicon application. Verify playback and
+the window lifecycle in a native bundle. [Platform status](../status.md#platforms)
 
 Apple's public `AVPictureInPictureController` accepts an `AVPlayerLayer` or an
 `AVSampleBufferDisplayLayer` as its content source. Riina now supplies the
 sample-buffer layer and timed producer described above; the borrowed Slint
 texture alone is not a media source. The bridge also supplies a playback
 delegate. macOS 14 and later use the layer's `sampleBufferRenderer` APIs.
-macOS 12 and 13 use the older layer queue APIs. Riina checks runtime
+macOS 13 uses the layer queue APIs. Riina checks runtime
 availability and handles a controller that rejects the content source.
 The producer bounds queued buffers using the renderer readiness state.
 [Apple controller initialization](https://developer.apple.com/documentation/avkit/avpictureinpicturecontroller/init%28contentsource%3A%29)
@@ -66,14 +65,11 @@ a claim that OpenGL is an appropriate long-term macOS rendering backend. If the
 current macOS target cannot run that path, renderer migration is part of the
 port rather than a reason to fall back to per-frame CPU copies.
 
-## Required implementation experiment
+## Runtime acceptance
 
-Keep the existing single-renderer path until a macOS experiment demonstrates a
-public-API PiP surface that displays the same decoder output, preserves timestamps,
-color/HDR metadata, and playback controls, and restores the main window correctly.
-Evaluate a GPU-backed IOSurface/sample-buffer bridge and the documented Cocoa
-video-output path. Measure frame pacing and GPU copies. Do not use per-frame CPU
-readback, create a second unsynchronized player, or present a static image as PiP.
+Verify that AVKit shows the same decoder output and keeps timestamps and playback
+controls synchronized. Measure frame pacing and GPU copies during visible playback
+and while the original player is hidden, minimized or occluded.
 
 The macOS adapter uses the shared window policy after confirmed entry. AppKit
 handles hide, minimize, and restore. The AVKit Return control requests the
@@ -91,7 +87,7 @@ verification.
   `reference/iina-upstream/iina.xcodeproj/project.pbxproj`.
 - Pinned libmpv render contract: `tools/mpv/include/mpv/render.h`, “Context and
   handle lifecycle” and OpenGL threading requirements.
-- Slint 1.18.1 Winit/FemtoVG backend: `i-slint-backend-winit`'s
+- Slint Winit/FemtoVG backend: `i-slint-backend-winit`'s
   `renderer/femtovg/glcontext.rs` creates a GL context per window without a
   shared-context handle.
 - [Apple AVPictureInPictureController](https://developer.apple.com/documentation/avkit/avpictureinpicturecontroller)

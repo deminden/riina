@@ -7,16 +7,15 @@
 
 **An independent Rust media player bringing the IINA experience to Windows.**
 
-Riina targets the interface and behavior of **IINA 1.5.0**, with libmpv for
-playback and Slint for the interface. Windows 11 x64 is the supported platform.
-The macOS and Linux application ports are in development.
+Riina uses libmpv for playback and Slint for its interface. **Windows 11 x64**
+is supported. Riina targets the behavior and interface of **IINA 1.5.0**.
 
 [**Download Riina 0.5.1 for Windows**](https://github.com/deminden/riina/releases/tag/v0.5.1) ·
-[What's working](docs/status.md) ·
+[Project status](docs/status.md) ·
 [Build from source](#build-from-source) ·
 [Documentation](docs/README.md)
 
-## Watch, listen, adjust
+## What Riina can do
 
 - **Play files, folders and URLs.** Use playlists, chapters, playback history and
   resume to pick up where you left off.
@@ -37,10 +36,10 @@ for individual requirements and limitations.
 
 ## Download and run
 
-1. Open the [Riina 0.5.1 release page](https://github.com/deminden/riina/releases/tag/v0.5.1).
-2. Choose **Windows x86_64 Setup EXE** to install Riina, or the **portable ZIP**.
-3. Run Setup and open Riina from Start, or extract the whole ZIP and run `riina.exe`.
-4. Open a media file through the player or drag it onto the window.
+1. Choose the **Windows installer** or **portable ZIP** on the
+   [0.5.1 release page](https://github.com/deminden/riina/releases/tag/v0.5.1).
+2. Run Setup and open Riina from Start, or extract the whole ZIP and run `riina.exe`.
+3. Open a media file through the player or drag it onto the window.
 
 Keep the executable beside the libraries and other files supplied in the archive.
 Both packages include the same application and playback engine. Available formats
@@ -53,25 +52,18 @@ Windows Settings → Apps. Your preferences, history and media files are preserv
 The release page includes checksums and verification reports. Read the
 [0.5.1 release notes](docs/release-notes/0.5.1.md) for package details.
 
-## Where the project stands
+## Platform support
 
-Full IINA feature, behavior and visual parity remain active goals.
-
-| Platform | Availability |
+| Platform | Status |
 |---|---|
-| **Windows 11 x64** | Supported installer and portable ZIP. Native D3D11 video by default |
-| macOS | Apple Silicon app and launcher cross-link with a macOS 13 minimum. Native bundle testing remains open |
-| Linux | Development x64 builds run in isolated X11 and Wayland sessions. Wayland tests cover playback, fullscreen and file selection |
-| Other Windows versions and ARM64 | Not verified |
+| **Windows 11 x64** | Supported. Installer and portable ZIP use native D3D11 video by default |
+| macOS | In development for Apple Silicon. The linked app and launcher target macOS 13 or later. Native bundle verification remains open |
+| Linux x64 | In development. The application has run on isolated X11 and Wayland desktops |
+| Other Windows versions and Windows on ARM64 | Verification pending |
 
-Current work includes matched IINA interface comparisons, remaining player
-workflows, plugin compatibility, application ports, accessibility and
-localization. HDR and audio hardware, broader DPI and display combinations
-still need verification.
-
-[Current status](docs/status.md) summarizes evidence and known gaps. The
-[implementation plan](docs/implementation-plan.md) tracks the work, and
-[verification](docs/verification.md) records checks by revision and platform.
+Full IINA feature, behavior and visual parity remain active goals. See the
+[current status](docs/status.md) for verified workflows and open work, and the
+[implementation plan](docs/implementation-plan.md) for development priorities.
 
 ## Build from source
 
@@ -89,9 +81,9 @@ cargo run -p riina --locked -- "C:\media\movie.mkv"
 The setup script downloads the pinned development engine. To inspect the pinned
 IINA reference for compatibility work, also run `./scripts/fetch-reference.ps1`.
 
-Run `cargo xtask check --fast` during development and `cargo xtask check` for
-the full repository gate. Run `cargo xtask native` separately to test the
-pinned playback engine.
+Use `cargo xtask check --fast` after a group of related changes. Run
+`cargo xtask check` at integration points and `cargo xtask native` separately
+for the pinned playback engine.
 
 See [Development](docs/development.md) for workspace-local tool setup, architecture,
 checks and release packaging. See [Port development](docs/port-development.md) for

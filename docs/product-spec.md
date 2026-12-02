@@ -75,8 +75,7 @@ Windows defaults to native D3D11 presentation ([ADR
 0002](adr/0002-native-d3d11-experiment.md)). The shared OpenGL route is SDR and remains
 the provisional macOS/Linux application path ([ADR
 0004](adr/0004-shared-gl-application-ports.md)). Native presentation ownership and
-teardown follow [ADR 0003](adr/0003-native-presentation-boundary.md). The earlier OpenGL
-feasibility experiment is historical, not a pending renderer choice.
+teardown follow [ADR 0003](adr/0003-native-presentation-boundary.md).
 
 Respect the pinned `client.h`, `render.h` and `render_gl.h` contracts. mpv's native
 video outputs are distinct from its render API; do not invent a D3D/Vulkan/wgpu
@@ -485,6 +484,4 @@ local work, cache, test-session and publishing rules.
 - Release claims identify the exact revision, environment and remaining gaps.
   A polished candidate with known gaps remains a candidate with known gaps.
 
-Foundation/playback feasibility is already established. Continue from current code and
-evidence rather than restarting those milestones. The [implementation
-plan](implementation-plan.md) owns the next tasks.
+See the [implementation plan](implementation-plan.md) for next tasks.

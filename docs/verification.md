@@ -9,33 +9,26 @@ Dates, platforms and exact scope are recorded per batch.
 ### Portable and workspace checks
 
 ```powershell
-cargo fmt --all -- --check
-python scripts/check-line-length.py
-cargo clippy --workspace --all-targets --locked -- -D warnings
-cargo test --workspace --locked
+cargo xtask check --fast
+cargo xtask check
 cargo build --workspace --locked
-python -m unittest discover -s scripts/tests -p 'test_*.py'
-python scripts/check-parity.py
-python scripts/check-fixtures.py
-python scripts/check-assets.py
 ```
 
-Use [the development wrapper](development.md#windows-setup) when the toolchain
-is checkout-local. Run the asset check with `--staged` after staging asset changes
-and before publishing. Launch long checks asynchronously, continue independent
-work and record the revision covered. Do not start duplicate runs for status.
+Use the fast gate after a batch and the full gate at integration points. See
+[check selection](development.md#checks) and the [Windows setup](development.md#windows-setup)
+for the checkout-local wrapper. Run `python scripts/check-assets.py --staged`
+after staging asset changes and before publishing. Launch long checks
+asynchronously and record their exact revisions.
 
 ### Native playback
 
 ```powershell
-$env:RIINA_TEST_MPV_LIBRARY = (Resolve-Path tools/mpv/libmpv-2.dll).Path
-$env:RIINA_TEST_MPV_AUDIO_OUTPUT = 'null'
-cargo test -p riina-mpv --test native --locked -- --ignored --test-threads=1
-cargo test -p riina-mpv --lib --locked -- --ignored --test-threads=1
+cargo xtask native
 ```
 
-These tests exercise real decoding and commands. Null output does not prove
-visible presentation, audible output, pass-through audio or HDR luminance.
+The suite exercises real decoding and commands with null audio output. Verify
+visible presentation, audible output, pass-through audio and HDR luminance
+separately. Set `RIINA_TEST_MPV_LIBRARY` to use another provisioned engine.
 See [port development](port-development.md) for other-platform library paths.
 
 ### Extracted application and desktop checks
@@ -104,6 +97,9 @@ the full gesture. [Callback evidence](#windows-playlist-drag-handoff-2026-12-02)
   [Playlist transfer](#wayland-playlist-transfer-2026-12-02) and
   [text composition](#contextual-edit-followed-by-wayland-composition-2026-12-02)
   have their own native replays.
+- [Desktop recent-file registration and clearing](#desktop-open-recent-registration-2026-12-02)
+  covers Windows and Linux source checks plus an isolated Wayland replay with
+  a delayed desktop bookmark read and a pending clear at shutdown.
 - [Apple Silicon app and launcher](#welcome-recent-file-checks-2026-12-02)
   covers linked binaries and the deployment minimum. Native bundle and playback
   checks remain open.
@@ -164,221 +160,6 @@ These tests simulate display observations; they do not certify physical HDR
 presentation or establish the cause of the reported movie contrast difference.
 The [review record](../tests/visual/windows-hdr-display-review-2026-11-09.json)
 records checks and remaining runtime acceptance.
-
-## Input and plugin preferences review 2026-10-23
-
-The [input review record](../tests/visual/windows-input-review-2026-10-23.json)
-identifies this local batch based on `fc17fed`. The 1616-line key binding module
-now separates profile data/loading, event conversion, compiled bindings, typed
-dispatch, menus and editing. Each editor operation reads a profile once. The
-plugin preferences coordinator separates inventory, update/recovery and permission
-review/storage. Existing callbacks and all 18 tests across both modules remain.
-
-Slint sends encoded special-key scalars, while the dispatcher/recorder expected
-printable names. The event boundary now maps arrows, navigation, function and
-editing keys to portable mpv names and ignores modifier-only events. Keyboard
-lookup reuses a compiled normalized index. Menu accelerators use the last mapping
-for each key, retaining the first key's menu order as required by IINA v1.5.0;
-shadowed entries cannot override a profile through the native menu. Malformed
-modifier sequences no longer silently override unmodified keys.
-
-Plugin grant saves now share one read/modify/write path under a stable file lock.
-The lock coordinates independent player processes; installation, updates and
-rollback preserve other plugins' entries. The old code's concurrent regression
-retained only 12 of 72 updates. Existing permission denials remain denied on update,
-and malformed persisted state is rejected without being overwritten.
-
-Formatting, strict all-target Clippy and the locked workspace build passed.
-The normal parallel workspace suite passed 709 tests with 57 default ignores;
-four successful child-helper invocations are excluded. All nine new regressions
-passed. All 52 native integration and two native library tests passed explicitly
-with the pinned development DLL and null audio. Script tests passed 68 checks.
-Traceability passed for 260 requirements, 69 visual identities, 15 evidence links
-and 68 local image hashes. Staged asset provenance passed for 74 records.
-
-All ten automated Windows state checks passed in 9432 ms, including encoded Enter
-and Escape dispatch through the active profile into native fullscreen and back.
-The run used the pinned development DLL, null audio and an isolated profile/fixture;
-normal shutdown left no Riina process. No desktop images were captured. These are
-callback/state checks: physical keyboard layouts/delivery, interactive profile/plugin
-dialogs, visible pixel/HDR parity, shared-GL and macOS/Linux application acceptance
-remain separate work. Grant
-concurrency is stressed with six independent file handles in threads; the new grant
-path was not separately exercised across processes.
-
-## Preferences and feedback review 2026-10-22
-
-The [preferences review record](../tests/visual/windows-preferences-review-2026-10-22.json)
-records this local batch based on `e561502`, completed 2026-10-23. The former
-1957-line screenshot
-preferences module now handles only screenshot intent. Preferences window ownership,
-key binding actions, live decoder changes, refresh and edit commit handling have
-separate modules. Shared validation routing replaces 21 repeated error branches;
-callback-owned saved values no longer use redundant shared reference counts.
-All 23 existing preferences callback registrations are retained.
-
-Music Mode's automatic switching, playlist and artwork choices now save immediately.
-Their live setters run after successful persistence, so a failed write cannot change
-playback policy or resize the Music Mode window. Two persistence regressions failed
-against the old save behavior, including a failed-write retry. Queued speed and
-pause feedback is now discarded when its category is disabled, preserving unrelated
-messages. OSD observation rules and regression coverage have separate modules;
-all 20 existing OSD tests are retained, with two queue regressions added.
-
-The plugin file module also separates player snapshots/event diffs, strict encoding
-and tests from file capabilities. Accepted identifiers differing beyond character
-128 previously shared a private storage directory. A standalone harness compiled
-from the original storage-name function demonstrates the collision. Conversion
-now hashes the complete identifier instead of truncating/replacing characters;
-uppercase and Windows filename aliases are handled too. Ordinary paths stay stable;
-ambiguous legacy directories are not migrated. New tests check private file
-isolation for accepted long identifiers and non-aliasing portable storage keys.
-
-Formatting, strict all-target Clippy and the locked workspace build passed.
-The normal parallel workspace suite passed 700 tests with 57 default ignores;
-four successful child-helper invocations are excluded. All six new regressions
-passed, along with 68 Python script tests. Traceability passed for 260 requirements,
-69 visual identities, 15 evidence links and 68 local image hashes. Staged asset
-provenance passed for 74 records. The native integration suite was not rerun:
-native/core behavior is unchanged; the preceding batch records 54 native tests.
-
-All eight automated Windows playback/window checks passed in 8109 ms with the
-pinned development DLL, null audio and an isolated profile/fixture. Playback,
-volume, menus, fullscreen, controls, automatic minimize/restore and clean shutdown
-were checked; no Riina process remained. No desktop images were captured. These
-checks do not establish visible pixel/compositor/HDR acceptance. The Preferences
-editor regressions run headlessly; interactive pane/dialog acceptance remains open.
-No shared-GL, macOS or Linux desktop check was run in this batch.
-
-## Player controller review 2026-10-22
-
-The [player-controller record](../tests/visual/windows-player-controller-review-2026-10-22.json)
-identifies the exact source and executable based on local commit `af5c906`.
-The player root falls from 4826 to 3061 lines. Input/focus, lifecycle/system media,
-controller feedback, LiveText, media discovery and rendering now have separate
-modules. Both presentation paths use one session constructor, retaining native
-presentation/HDR timers, GL ownership and resource teardown order. All 19 existing
-player-module tests and the source's 118 direct plus 14 macro callback registrations
-are retained.
-
-This batch corrects automatic restore/focus resume, including a restore before its
-pause acknowledgement, and polls the framed Windows playback owner for minimization.
-LiveText waits for fresh capture results, rejects recognition from earlier paused
-positions/seeks and copies pixels only for new jobs. Native captures acknowledge
-rejection, success and failure so serial capture can recover. Settings panels now
-override stale hover without bypassing controller-hide guards. Subtitle scans use
-request identities; older files/settings cannot replace newer completion state,
-and disabling/re-enabling discovery starts a fresh scan.
-
-Formatting, strict all-target Clippy and the locked workspace build passed.
-The final workspace suite passed 694 tests with 57 default ignores, using two
-threads; its normal parallel rerun also passed. Four successful child-helper runs
-are excluded from the total. Thirteen regressions were added and existing discovery
-and native capture tests expanded. The two resume regressions failed before the
-policy fix. All 52 native integration and two native library tests passed explicitly
-with the pinned development DLL and null audio; 68 script tests also passed.
-Traceability passed for 260 requirements, 69 visual identities, 15 evidence links
-and 68 local image hashes.
-
-One earlier default-parallel application test process terminated in `ucrtbase.dll`
-with `0xc0000409`. The final runs did not reproduce it; the cause is unestablished
-and the failed run remains in the local evidence rather than being counted as passed.
-
-The byte-identical rebuilt application passed eight automated Windows checks in
-7879 ms, including minimizing the actual native owner, observing playback pause,
-restoring it and observing resume. The isolated fixture/profile used null audio.
-Normal shutdown left no Riina process. No desktop captures were taken; visual
-parity, audible output and HDR are unverified by this batch. Native macOS lifecycle,
-manual OCR interaction and a new shared-GL desktop run remain separate acceptance
-work. This focused review does not establish an exhaustive repository audit.
-
-## History and plugin quality review 2026-10-22
-
-The [quality-review record](../tests/visual/windows-quality-review-2026-10-22.json)
-identifies the exact source and executable based on local commit `8c713ac`.
-This focused review fixes an inverted history/recent-media lock order, expired
-plugin timers being postponed by queued events, per-row history saves during
-selection removal, and external-file creation races. Plugin text reads now bound
-the actual read as well as checking file size. History clear actions serialize
-disk and memory changes and preserve plugin-refresh failures in their status.
-
-History persistence and plugin snapshot conversion have separate modules. The
-plugin host falls from 2350 to 1023 lines, retaining all 12 existing tests across
-the extracted modules. The player and history-window callback registrations and
-session resource order are unchanged. Seven new regressions cover scheduling,
-lock contention, successful/failed history batches and file-operation limits.
-The timer regression failed before the fix, with its callback delayed until all
-eight queued player events had run.
-
-Formatting, strict all-target Clippy, the locked workspace build and 681 workspace
-tests passed (57 default ignores; four successful child-helper invocations
-excluded). Core/native source is unchanged; ignored native tests were not repeated.
-Traceability passed for 260 requirements, 69 visual identities, 15 evidence links
-and 68 local image hashes. Inventory completeness remains unchanged.
-
-A byte-identical copy of the rebuilt application with the pinned development DLL
-passed all six automated playback/settings/fullscreen/shutdown checks in 5989 ms.
-The run used an isolated profile and media fixture with null audio, and normal
-shutdown left no Riina process. No desktop captures were taken in this batch;
-these checks do not establish visual parity, physical audio or HDR acceptance.
-Manual history-window interaction, third-party plugin GUI behavior and macOS/Linux
-application verification remain separate work. This is not an exhaustive audit.
-
-## Runtime and player review 2026-10-22
-
-The [continuation record](../tests/visual/windows-runtime-review-2026-10-22.json)
-identifies the exact source and executable based on local commit `41dda63`.
-This batch fixes stalled Promise continuations, the deleted package `require()`
-bridge, shutdown waiting behind plugin callbacks, and network workers releasing
-their concurrency slots before result delivery. Nine regressions cover these
-boundaries; the first five failed against the preceding implementation.
-
-Player observations, media catalogs, materials, plugin integration and
-audio/video/subtitle callbacks now have separate modules. The player root falls
-from 7416 to 4840 lines, preserving all 130 callback registrations, 13 existing
-tests and the exact session resource layout. The plugin-runtime root falls from
-4016 to 448 lines, with 24 existing runtime tests retained beside the extracted
-APIs and worker. The remaining player setup is still a candidate for further
-subsystem extraction; this is not an exhaustive repository audit.
-
-Formatting, strict all-target Clippy, the locked workspace build and 674 workspace
-tests passed (57 default ignores; four successful child-helper runs excluded).
-The 18 previously verified core/native files are unchanged; the 54 native tests
-were not repeated in this continuation. Traceability checks passed for all 260
-requirement records and 69 visual identities; inventory completeness is unchanged.
-
-A byte-identical copy of the rebuilt executable with the pinned development DLL
-passed all six automated playback/settings/fullscreen/shutdown checks in 5956 ms
-using an isolated profile and null audio. Normal shutdown left no Riina process.
-The three 3840 × 2160 desktop captures passed non-black probes but showed unrelated
-fullscreen content before, during and after the test. They were inspected and
-rejected as Riina visual evidence; no visible-playback or compositor acceptance is
-claimed. Raw captures stay local. Physical audio/HDR, third-party plugin GUI,
-matched IINA pixels and macOS/Linux application acceptance remain unverified.
-
-## Local review 2026-10-22
-
-The [review record](../tests/visual/windows-code-review-2026-10-22.json) identifies
-the local source changes based on `0de1be3`, executable and pinned development DLL.
-The review fixes premature public shutdown, lost Auto seek decisions, disabled
-plugin-menu descendants and stale non-finite clock observations. It separates
-core contracts, native property decoding and plugin menus into focused modules;
-all 20 exported core types and the 70 extracted tests are retained.
-
-Locked build, formatting and strict all-target Clippy passed. The workspace run
-passed 665 tests with 57 ignored entries; 52 native integration and two native
-library tests also passed explicitly with null audio. The remaining default
-ignores are two clipboard checks and a child-process helper whose parent runs it
-four times. All 68 Python tooling tests, 260 requirement records, 69 visual
-identities, 16 fixture hashes and 74 asset provenance records passed their checks.
-
-A byte-identical copy of the rebuilt executable, paired with the pinned development
-DLL in a fresh test folder, passed the desktop playback/settings/fullscreen/shutdown
-smoke in 5896 ms. Full-desktop before/fullscreen/after captures were inspected at
-3840 × 2160 with valid non-black probes. Video and the revealed controller were
-visible together; normal exit left no Riina window or process. Raw desktop images
-remain local. This is development verification, not release-package, physical
-audio/HDR, live plugin-menu GUI, matched IINA pixel or macOS/Linux acceptance.
 
 ## Linux virtual display 2026-11-21
 
@@ -874,25 +655,6 @@ or invalid UTF-8. Each run showed the recovery notice, preserved the original
 bytes in quarantine, and exited normally. A separate startup with an invalid
 DLL recorded the failure, showed the native startup dialog, and exited with
 code 1. These runs used the isolated desktop and disposable profiles.
-
-### App-only compilation time
-
-On the Windows development machine, `cargo check -p riina --locked` took
-61.70 and 11.33 seconds at `9c7f48c` and 1.95 and 1.83 seconds at `a83c518`
-after refreshing the modification time of `seek_osd.rs`. Each checkout used
-its own warmed build directory, four build jobs, and the pinned toolchain.
-The source bytes were identical before and after each trial. The prep check
-took 14.06 seconds for the baseline and 69.07 seconds for the current tree.
-These timings measure an app-file edit with built dependencies. Background
-builds during the measurements and the baseline's spread limit precision.
-
-The earlier profile comparison used the same `9c7f48c` source for both
-configurations and independent empty build directories. A locked application
-build took 358.68 seconds and used 7.41 GiB with Cargo defaults. The line-table
-profile took 565.16 seconds and used 3.92 GiB. After priming both caches,
-repeated app-file checks took 38.89 and 14.99 seconds with Cargo defaults, and
-14.67 and 15.91 seconds with the line-table profile. This comparison isolates
-the profile change from the later separation of application and UI compilation.
 
 ## Linux x64 application checks
 
@@ -14356,6 +14118,18 @@ by the outer harness. The desktop recent-file queue regression checks that
 clearing retires both unresolved paths and registrations that were already
 prepared. New registrations follow the clear on the desktop writer.
 
+The locked Linux x64 build at `bb4cadcd` passed strict Clippy and 17
+recent-file tests. Its isolated Wayland replay delayed a read in the desktop
+bookmark store while using Clear Menu. A playback key started the paused clip
+while the read was pending. After the read resumed, the desktop list contained
+the later file and the seeded entry for the other application. A second clear
+completed during orderly shutdown of the same player process and preserved the
+other application entry.
+
+- Linux application SHA-256 `ac3d599a1ecb440fc844bf68ddc3665d5bc881ecfee4e80e86f223bbf0944814`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland desktop capture SHA-256 `83c6a0cc9b81f9ddef6627a242804cd7e16fd13fbc1204c26a8e018dc647dca`
+
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 
 The private Windows desktop replay at `3664c27a` moved the Layout placement
@@ -14391,4 +14165,25 @@ at the original playhead, the player exited normally, and the active desktop
 stayed in place.
 
 - Windows application SHA-256 `8e8601bcc9d67b26468d40fde773bbad84e41b593d932543d2d16e75ccb42021`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Quick Settings slider and preset focus through client resize
+
+The December 2 grouped Windows gate at `7e07cd73` passed strict Clippy,
+136 widget tests and six rendered comparisons. The widget cases cover keyboard
+steps after shrinking the focused speed slider, an equalizer band revealed in
+both directions, and a Video preset rail that keeps its focused item visible
+without firing a selection when the window narrows. The custom aspect field
+stays visible with its draft intact when both viewports shrink.
+
+A private desktop replay on the linked Windows application repeated the speed
+edit with native Select All, Delete and Return. The draft survived the resize
+and Return applied `1.5×` while playback stayed paused at the same position. A
+separate replay kept the speed slider reachable in the resized client, and a
+Right Arrow press increased playback speed without replacing the paused file or
+moving its playhead. Both test processes exited normally. The slider's UI
+Automation rectangle extended below the controls window in the short client.
+Full visual clearance requires a separate check.
+
+- Windows application SHA-256 `18dc2c00bbbad20a593fd93db52c9e31b9c9b63f1ac2950289150f013503fbf1`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
