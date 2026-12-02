@@ -557,6 +557,14 @@ reveal the playlist during hover. The receiver decodes the transferred
 references in order when the drop completes.
 [Win32 drop-target interface](https://learn.microsoft.com/en-us/windows/win32/api/oleidl/nn-oleidl-idroptarget)
 
+The Windows playlist source posts the start to its attached HWND. The native
+drag loop can then dispatch the receiving player's events with Winit's handler
+available. A Windows timer advances Slint during the drag. This lets the
+receiving playlist reveal itself while the pointer holds still before release.
+Closing the source retires its pending start. Slint resumes its normal event
+loop timing when OLE returns.
+[Win32 drag loop](https://learn.microsoft.com/en-us/windows/win32/api/ole2/nf-ole2-dodragdrop)
+
 The player and Welcome window bind desktop drops through the same platform
 registration. It attaches the correct native windows on Windows or macOS and
 retains the Wayland data-device route. On X11, an Xdnd proxy receives URI lists

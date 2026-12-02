@@ -24,10 +24,12 @@ installation, reinstall, profile preservation and uninstall.
 | Other Windows targets | Outside the verified platform scope | Windows on ARM64 and other Windows versions |
 
 Linux Wayland evidence covers visible playback, fullscreen restoration, file
-selection and normal shutdown. X11 and Wayland both have native playlist
-transfer evidence. The macOS minimum describes the linked executables.
+selection and normal shutdown. On X11 and Wayland, a drag between two players
+opens the receiving playlist before release, and cancellation preserves both
+queues. The macOS minimum describes the linked executables.
 [Wayland playback](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ·
-[Linux playlist transfer](verification.md#wayland-playlist-transfer-2026-12-02) ·
+[Wayland transfer](verification.md#wayland-playlist-transfer-2026-12-02) ·
+[X11 transfer](verification.md#x11-playlist-transfer-2026-12-02) ·
 [Apple Silicon build](verification.md#welcome-recent-file-checks-2026-12-02)
 
 ## Implemented workflows
@@ -67,6 +69,10 @@ transfer evidence. The macOS minimum describes the linked executables.
   original owner while the other player closed. Cancel restored that owner,
   and the next selection opened a new player.
   [Folder ownership](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)
+- **Windows playlist drag.** The isolated Windows test verified that the
+  receiving player's hover timer can fire during a native drag loop. The
+  full pointer transfer between visible players remains open.
+  [Drag handoff](verification.md#windows-playlist-drag-handoff-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
   contextual composition in a plugin sidebar. The Layout replay kept its

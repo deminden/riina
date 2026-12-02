@@ -12978,6 +12978,14 @@ The [grouped Windows check](#windows-layout-and-playlist-callbacks-2026-12-02)
 also verified URI-list preview and owner/peer routing through native OLE
 receivers on two hidden windows in one process.
 
+The grouped Windows gate at `99835609` passed strict Clippy, 876 app tests,
+135 widget tests and six rendered comparisons. Thirteen app tests were ignored
+by the outer harness. An isolated Winit test queued the source start through
+its HWND, sent a real OLE receiver callback to a hidden peer and held a native
+message loop open. The peer received the playable offer and its stationary
+hover timer fired before the nested loop ended. The full physical pointer
+gesture between visible Windows players still needs a desktop run.
+
 ### Wayland playlist transfer (2026-12-02)
 
 An isolated native Wayland session opened two Riina players with independent
@@ -13022,6 +13030,19 @@ processes exited normally.
 - GTK receiver check used Linux application SHA-256 `9d0cda6af65d579dcbbef55110f9a762e680b3ba6515acd06e82937bba178d0b`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+The isolated Sway replay at `3664c27a` started with the receiving playlist
+closed. Holding the pointer at the receiving window's right edge opened the
+playlist before release. Leaving the window and releasing in the gap closed
+the temporary playlist and preserved both queues. The next drag revealed it
+again and copied both selected rows before the second item. The temporary pane
+closed after insertion and reopened through the normal player shortcut.
+Returning a drag to the source reordered its original rows. Both playheads
+stayed paused and closing both windows ended the one Riina process.
+
+- Linux application SHA-256 `af06d1782c801dd196850349a6abff71d91aef4d84a1c5ccd957ff1506351587`
+- Wayland before-release capture SHA-256 `65516ccddf15746b1c473cb67226fa2b5288fc9e465f98e6c6a6751ed5ed1bf0`
+- Wayland after-insertion capture SHA-256 `3eec1751e3b7586a253ff739c93490fd3500e87a707ec01b9da7b01c1c651c3e`
+
 ### X11 playlist transfer (2026-12-02)
 
 The locked Linux x64 build passed strict Clippy. An isolated Xvfb and Openbox
@@ -13050,6 +13071,18 @@ in place. Closing both windows ended the process normally.
 
 - Linux application SHA-256 `35ed3f5b92f40b5f11dedf548a1d895b02f596d6b2bc62902530def35dbf78b1`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The isolated Xvfb and Openbox replay of `3664c27a` opened the receiving
+playlist by holding the pointer at the receiving window's right edge. Escape
+closed the temporary playlist while the button was still down and left both
+queues intact. A new drag reopened it and copied two entries before the second
+row. The source selection and both paused playheads stayed in place. A return
+drag reordered the original entries, and closing both windows ended the one
+Riina process.
+
+- Linux application SHA-256 `af06d1782c801dd196850349a6abff71d91aef4d84a1c5ccd957ff1506351587`
+- X11 before-release capture SHA-256 `8ad7c9ae7242c32881a3653ae475f96edc4a198938c598f0fb7748838fe64cb3`
+- X11 after-insertion capture SHA-256 `7db47c43c540b337ec04a3df6dbab951989ab3bcbb297f01e92fd214c404c15d`
 
 ### AppKit playlist drag source (2026-12-02)
 
