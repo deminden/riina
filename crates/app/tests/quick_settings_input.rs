@@ -486,8 +486,20 @@ fn tab_commits_a_dirty_field_once() {
 }
 
 #[test]
-fn speed_uses_the_same_draft_and_escape_lifecycle() {
+fn speed_draft_survives_observations_and_a_shorter_viewport() {
     let app = player(6);
+    let submissions = Rc::new(RefCell::new(Vec::new()));
+    let recorded = submissions.clone();
+    app.global::<PlayerSidebarActions>()
+        .on_set_speed_text(move |value| {
+            recorded.borrow_mut().push(value.clone());
+            QuickSettingsEdit {
+                accepted: true,
+                display_text: value,
+            }
+        });
+    i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
+    flush();
     let input = field(&app, "Custom playback speed");
     focus(&app, &input);
     input.set_accessible_value("1.");
@@ -501,6 +513,23 @@ fn speed_uses_the_same_draft_and_escape_lifecycle() {
         app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
         6
     );
+
+    focus(&app, &input);
+    input.set_accessible_value("1.5");
+    let short_height = 240.0;
+    assert!(input.absolute_position().y > short_height);
+    app.window().set_size(LogicalSize::new(720.0, short_height));
+    flush();
+    let viewport = ElementHandle::find_by_element_id(&app, "PlayerWindow::scroll-page")
+        .next()
+        .unwrap();
+    let y = input.absolute_position().y;
+    let viewport_top = viewport.absolute_position().y;
+    assert!(y >= viewport_top && y + input.size().height <= viewport_top + viewport.size().height);
+    assert_eq!(input.accessible_value().as_deref(), Some("1.5"));
+    assert!(submissions.borrow().is_empty());
+    key(&app, Key::Return);
+    assert_eq!(&*submissions.borrow(), &[slint::SharedString::from("1.5")]);
 }
 
 #[test]

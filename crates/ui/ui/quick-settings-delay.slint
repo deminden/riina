@@ -9,6 +9,7 @@ export component QuickSettingsDelayEditor inherits HorizontalLayout {
     in property <string> delay-text;
     in property <string> label;
     in property <length> field-width: 50px;
+    in property <length> page-viewport-height;
     in property <bool> enabled;
     in property <bool> dark-theme;
     in property <bool> windows-acrylic-surface;
@@ -59,6 +60,7 @@ export component QuickSettingsDelayEditor inherits HorizontalLayout {
     }
     input := QuickSettingsInput {
         width: root.field-width;
+        page-viewport-height: root.page-viewport-height;
         accent-color: root.accent-color;
         dark-theme: root.dark-theme;
         windows-acrylic-surface: root.windows-acrylic-surface;

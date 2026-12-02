@@ -108,6 +108,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
                 activated => { delay-editor.focus-slider(); root.reset-audio-delay(); } }
         }
         delay-editor := QuickSettingsDelayEditor {
+            page-viewport-height: root.viewport-height;
             lane: DelayLane.audio;
             label: @tr("Audio delay");
             delay: PlaybackAudioState.audio-delay;

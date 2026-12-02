@@ -214,6 +214,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                     } }
             }
             delay-editor := QuickSettingsDelayEditor {
+                page-viewport-height: root.viewport-height;
                 lane: root.secondary ? DelayLane.secondary-subtitle : DelayLane.primary-subtitle;
                 label: root.secondary ? @tr("Secondary subtitle delay") : @tr("Subtitle delay");
                 delay: root.selected-delay;

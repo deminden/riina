@@ -139,6 +139,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     }
                 }
                 QuickSettingsInput { width: 50px; height: 18px;
+                    page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     accent-color: root.interactive-accent-color;
                     dark-theme: root.dark-theme;
