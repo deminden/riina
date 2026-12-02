@@ -55,10 +55,11 @@ export component PreferencesWindow inherits Window {
     preferred-height: 620px;
     min-width: 600px;
     min-height: 480px;
-    out property <bool> dark-appearance: Palette.color-scheme == ColorScheme.dark;
-    init => { SettingsTheme.dark = root.dark-appearance; }
-    changed dark-appearance => { SettingsTheme.dark = root.dark-appearance; }
+    out property <bool> dark-appearance: SettingsTheme.dark;
+    // Slint's implicit desktop palette is shared by the event-loop context.
+    init => { root.set-desktop-dark(false); }
     public function set-desktop-dark(dark: bool) {
+        SettingsTheme.dark = dark;
         Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
     }
     in-out property <bool> mica-backdrop-enabled: false;

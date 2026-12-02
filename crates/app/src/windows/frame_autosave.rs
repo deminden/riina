@@ -54,6 +54,14 @@ pub(crate) fn show_settings(
             owner,
             Restore::Bounds,
             move |window| {
+                #[cfg(not(target_os = "linux"))]
+                if let Some(theme) = window
+                    .window()
+                    .with_winit_window(|native| native.theme())
+                    .flatten()
+                {
+                    crate::appearance_preferences::apply_settings_desktop_theme(window, theme);
+                }
                 #[cfg(target_os = "windows")]
                 {
                     let settings = window.as_weak();
@@ -68,7 +76,7 @@ pub(crate) fn show_settings(
                 window.window().on_winit_window_event(move |window, event| {
                     placement.handle_event(window, event, Restore::Bounds);
                     if let Some(settings) = settings.upgrade() {
-                        observe_settings_search(&settings, &cursor, event);
+                        observe_settings_window(&settings, &cursor, event);
                     }
                     EventResult::Propagate
                 });
@@ -78,12 +86,17 @@ pub(crate) fn show_settings(
     Ok(())
 }
 
-fn observe_settings_search(
+fn observe_settings_window(
     settings: &PreferencesWindow,
     cursor: &Cell<Option<PhysicalPosition<f64>>>,
     event: &WindowEvent,
 ) {
     let press = match event {
+        #[cfg(not(target_os = "linux"))]
+        WindowEvent::ThemeChanged(theme) => {
+            crate::appearance_preferences::apply_settings_desktop_theme(settings, *theme);
+            None
+        }
         WindowEvent::CursorMoved { position, .. } => {
             cursor.set(Some(*position));
             None

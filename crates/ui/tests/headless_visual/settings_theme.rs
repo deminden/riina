@@ -1,4 +1,5 @@
 use super::OffscreenPlatform;
+use i_slint_core::{items::ColorScheme, window::WindowInner};
 use riina_ui::{PreferencesWindow, UtilitySettingsState};
 use slint::{ComponentHandle, PhysicalSize, Rgba8Pixel, SharedPixelBuffer, Window};
 use std::error::Error;
@@ -22,8 +23,11 @@ fn desktop_appearance_recolors_settings_in_place() -> Result<(), Box<dyn Error>>
     settings.window().set_size(PhysicalSize::new(750, 670));
     settings.show()?;
     let independent = PreferencesWindow::new()?;
-    independent.invoke_set_desktop_dark(false);
-
+    let toolkit_context = WindowInner::from_pub(independent.window()).context();
+    // A native theme event on another window can update the shared toolkit context.
+    toolkit_context.set_color_scheme(ColorScheme::Dark);
+    assert!(!settings.get_dark_appearance());
+    assert!(!independent.get_dark_appearance());
     let light = snapshot(settings.window())?;
     for (x, y) in [(2, 45), (747, 4)] {
         assert!(
@@ -34,6 +38,7 @@ fn desktop_appearance_recolors_settings_in_place() -> Result<(), Box<dyn Error>>
     }
 
     settings.invoke_set_desktop_dark(true);
+    toolkit_context.set_color_scheme(ColorScheme::Light);
     assert!(settings.get_dark_appearance());
     assert!(!independent.get_dark_appearance());
     // The Appearance control edits playback preferences.

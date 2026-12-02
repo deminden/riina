@@ -39,6 +39,14 @@ fn desktop_theme() -> Option<Theme> {
     }
 }
 
+/// Use the appearance of the Settings window independently of other windows.
+pub(crate) fn apply_settings_desktop_theme(window: &crate::PreferencesWindow, theme: Theme) {
+    let dark = theme == Theme::Dark;
+    if window.get_dark_appearance() != dark {
+        window.invoke_set_desktop_dark(dark);
+    }
+}
+
 /// Apply the Linux settings portal to the Settings client and native decorations.
 #[cfg(target_os = "linux")]
 pub(crate) fn refresh_settings_desktop_theme(
@@ -47,10 +55,7 @@ pub(crate) fn refresh_settings_desktop_theme(
 ) {
     // Keep Settings readable with the original light fallback when no portal reports an appearance.
     let theme = desktop_theme().unwrap_or(Theme::Light);
-    let dark = theme == Theme::Dark;
-    if window.get_dark_appearance() != dark {
-        window.invoke_set_desktop_dark(dark);
-    }
+    apply_settings_desktop_theme(window, theme);
     if *native_theme != Some(theme)
         && window
             .window()
