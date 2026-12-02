@@ -114,29 +114,46 @@ def verify_fullscreen(ipc, player, fixture, capture, evidence, observation):
             raise RuntimeError("The fullscreen capture already matches the windowed bounds")
 
 
-def verify_document_open(ipc, player, fixture, capture, evidence, work, observation):
-    documents = (work / f"01 Native # file{fixture.suffix}", work / f"02 Native % file{fixture.suffix}")
-    for path in documents:
-        shutil.copyfile(fixture, path)
-    subprocess.run([capture, "--open-riina", str(player.pid), *documents], check=True, timeout=15)
+def open_in_existing_window(ipc, player, capture, output, selection, queue, window_number):
+    subprocess.run([capture, "--open-riina", str(player.pid), *selection], check=True, timeout=15)
 
     command = ipc.command
 
     def observe():
         playlist = command("get_property", "playlist")
-        if not isinstance(playlist, list) or len(playlist) != len(documents):
+        if not isinstance(playlist, list) or len(playlist) != len(queue):
             return None
         queued = tuple(Path(item["filename"]).resolve() for item in playlist)
-        return (queued == documents and command("get_property", "filename") == documents[0].name
+        return (queued == queue and command("get_property", "filename") == queue[0].name
                 and command("get_property", "pause") is True)
 
-    wait_for("two native documents in the paused player", player, observe)
-    frame = displayed_frame(ipc, player, documents[0], capture, evidence / "native-documents")
-    if frame["window_number"] != observation["restored"]["window_number"]:
+    wait_for("the ordered native selection in the paused player", player, observe)
+    frame = displayed_frame(ipc, player, queue[0], capture, output)
+    if frame["window_number"] != window_number:
         raise RuntimeError("Native document delivery opened a different window")
     if not observe():
         raise RuntimeError("The document queue changed during capture")
-    observation["native_documents"] = {"queue": [document.name for document in documents], **frame}
+    return {"queue": [document.name for document in queue], **frame}
+
+
+def verify_document_open(ipc, player, fixture, capture, evidence, work, observation):
+    documents = (work / f"01 Native # file{fixture.suffix}", work / f"02 Native % file{fixture.suffix}")
+    for path in documents:
+        shutil.copyfile(fixture, path)
+    window_number = observation["restored"]["window_number"]
+    observation["native_documents"] = open_in_existing_window(
+        ipc, player, capture, evidence / "native-documents", documents, documents, window_number,
+    )
+
+    folder = work / "Native # folder %20"
+    folder.mkdir()
+    clips = (folder / f"Clip 2{fixture.suffix}", folder / f"Clip 10{fixture.suffix}")
+    for path in reversed(clips):
+        shutil.copyfile(fixture, path)
+    (folder / "notes.txt").write_text("Skip this file\n", encoding="utf-8")
+    observation["native_folder"] = open_in_existing_window(
+        ipc, player, capture, evidence / "native-folder", (folder,), clips, window_number,
+    )
 
 
 def verify_peer_document(ipc, player, fixture, capture, evidence, work, observation):

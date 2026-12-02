@@ -43,9 +43,12 @@ tool, package the development app and put its selected libmpv in
 `Riina.app/Contents/Frameworks`. Run the smoke check with Riina closed. It
 starts the bundle with a temporary profile, observes visible playback and a
 fullscreen round trip, and asks Launch Services to open two documents with
-literal `#` and `%` in their names. The check requires the ordered queue and
-the first paused frame in the original player window before requesting an
-AppKit quit. A second isolated profile opens a document in a new player.
+literal `#` and `%` in their names, followed by a folder with two numbered
+clips and a text file. The check requires both ordered queues and the first
+paused frame in the original player window before requesting an AppKit quit.
+The bundle declares folders as an alternate Launch Services viewer, like the
+other document types. [Apple handler ranking](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundledocumenttypes/lshandlerrank)
+A second isolated profile opens a document in a new player.
 The check requires both windows to be visible in the same process, the
 original playback to stay paused and the new player's first frame to remain
 in place across two captures. It records the window numbers and package

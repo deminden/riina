@@ -105,7 +105,7 @@ class ApplicationPortsTests(unittest.TestCase):
                     }])
                     packages = [
                         item for item in metadata["CFBundleDocumentTypes"]
-                        if "iinaplgz" in item["CFBundleTypeExtensions"]
+                        if "iinaplgz" in item.get("CFBundleTypeExtensions", ())
                     ]
                     self.assertEqual(len(packages), 1)
                     self.assertEqual(packages[0]["LSItemContentTypes"], ["io.iina.iinaplgz"])
@@ -115,6 +115,14 @@ class ApplicationPortsTests(unittest.TestCase):
                         if declaration["UTTypeIdentifier"] == "io.iina.iinaplgz"
                     )
                     self.assertEqual(imported_package["UTTypeConformsTo"], ["com.pkware.zip-archive"])
+                    folders = [
+                        item for item in metadata["CFBundleDocumentTypes"]
+                        if "public.folder" in item["LSItemContentTypes"]
+                    ]
+                    self.assertEqual(folders, [{
+                        "CFBundleTypeName": "Folder", "CFBundleTypeRole": "Viewer",
+                        "LSHandlerRank": "Alternate", "LSItemContentTypes": ["public.folder"],
+                    }])
                     if opt_in:
                         self.assertEqual(metadata["CFBundleURLTypes"][0]["CFBundleURLSchemes"], ["riina"])
                     else:

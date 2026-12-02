@@ -165,7 +165,12 @@ def make_info_plist(
     extensions_by_category: dict[str, list[str]],
     browser_links: bool = False,
 ) -> dict:
-    document_types = []
+    document_types = [{
+        "CFBundleTypeName": "Folder",
+        "CFBundleTypeRole": "Viewer",
+        "LSHandlerRank": "Alternate",
+        "LSItemContentTypes": ["public.folder"],
+    }]
     for category, name in (("video", "Video"), ("audio", "Audio"), ("playlist", "Playlist")):
         selected = [row for row in records if row[0] == category]
         document_types.append(
