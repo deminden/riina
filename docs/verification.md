@@ -14038,3 +14038,20 @@ for `xcrun`. The linker used the configured SDK 26 libraries and frameworks.
 
 The combined source at `33cc60d9` passed formatting, the Python verifier suite
 with 90 passes and two skips, and the requirement and reference ledger checks.
+
+The locked Linux build of that source passed four replays on isolated Wayland
+desktops. An ordinary click hid the controller on paused video, and both
+motion inside the window and re-entry without another move revealed it. Leaving
+and re-entering before a pending single-click hide kept the controller visible.
+Full 1280 × 800 captures recorded these states on the same paused fixture.
+
+Two distinct clicks toggled pause twice. A double-click at the same point
+entered fullscreen without sending a pause command. The video background
+drag again moved the 720 × 440 frame from `(280, 180)` to `(368, 234)` with
+playback paused. With edge-to-edge Quick Settings, an outside click dismissed
+the pane and kept playback paused. The same click with docked Quick Settings
+kept the pane open and resumed playback. Each test closed its exact player
+normally.
+
+- Linux application SHA-256 `5a4f7d024e863cca33a76563599a114e1ed477d877de783e30078ddb3f8c425b`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
