@@ -307,6 +307,7 @@ fn register_media_resize(
                             resize_overlay(&resize_target, &app),
                             size,
                             minimum,
+                            maximum,
                             geometry,
                             &source,
                         ) else {

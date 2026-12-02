@@ -16,6 +16,22 @@ with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
     VERIFY_PEER = FUNCTIONS["verify_peer_document"]
 
 
+class MacOSWorkAreaSmokeTests(unittest.TestCase):
+    def test_requires_a_centered_frame_with_one_axis_at_the_work_area_limit(self):
+        area = {"X": -2770, "Y": 40, "Width": 2770, "Height": 1500}
+        centered = {"X": -2647, "Y": 40, "Width": 2524, "Height": 1500}
+        fits = FUNCTIONS["fills_work_area"]
+        self.assertTrue(fits(centered, [area]))
+        for bounds in (
+            {**centered, "Y": 10},
+            {**centered, "X": -2760},
+            {**centered, "Height": 1580},
+            {"X": -2285, "Y": 240, "Width": 1800, "Height": 1100},
+        ):
+            with self.subTest(bounds=bounds):
+                self.assertFalse(fits(bounds, [area]))
+
+
 class MacOSDocumentSmokeTests(unittest.TestCase):
     def exercise(self, root, *, reverse=False, window=42, changes_during_capture=False, include_text=False):
         fixture = root / "moving-square.avi"

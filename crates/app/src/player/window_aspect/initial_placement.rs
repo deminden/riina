@@ -27,6 +27,7 @@ pub(super) fn apply(
     overlay: Option<&slint::Window>,
     base: PixelSize,
     minimum: PixelSize,
+    maximum: Option<PixelSize>,
     geometry: InitialGeometry,
     source: &MediaGeometry,
 ) -> Option<PixelSize> {
@@ -39,13 +40,22 @@ pub(super) fn apply(
     } else {
         window_sizing::desktop_bounds(window)
     };
+    let client_limit = maximum.filter(|_| cfg!(target_os = "macos"));
     let Some((screen, placement)) = screen.and_then(|screen| {
         Some((
             screen,
-            initial_placement(base, aspect, scale, screen, minimum, geometry)?,
+            initial_placement(base, aspect, scale, screen, minimum, client_limit, geometry)?,
         ))
     }) else {
-        let size = initial_content_size(base, aspect, scale, None, minimum, geometry.size)?;
+        let size = initial_content_size(
+            base,
+            aspect,
+            scale,
+            None,
+            minimum,
+            client_limit,
+            geometry.size,
+        )?;
         window.set_size(PhysicalSize::new(size.width, size.height));
         window.request_redraw();
         return Some(size);

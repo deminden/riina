@@ -108,6 +108,7 @@ mod tests {
                 width: 300,
                 height: 120,
             },
+            None,
             geometry,
         )
         .unwrap();

@@ -255,14 +255,15 @@ impl Default for Settings {
 }
 
 /// Apply the optional initial geometry to a video-sized client area.
-/// Percent sizes are relative to the selected screen's usable extent; point
-/// values are converted by the platform window's current scale factor.
+/// Percent sizes use the full work area. A platform may limit the client more
+/// tightly so the decorated frame stays inside that area.
 pub fn initial_placement(
     base_size: PixelSize,
     aspect: f64,
     display_scale: f64,
     screen: ScreenRect,
     minimum: PixelSize,
+    client_limit: Option<PixelSize>,
     geometry: InitialGeometry,
 ) -> Option<Placement> {
     let size = initial_content_size(
@@ -271,6 +272,7 @@ pub fn initial_placement(
         display_scale,
         Some(screen.size),
         minimum,
+        client_limit,
         geometry.size,
     )?;
     let (x, y) = if let Some(position) = geometry.position {
@@ -346,10 +348,12 @@ pub fn initial_content_size(
     display_scale: f64,
     screen: Option<PixelSize>,
     minimum: PixelSize,
+    client_limit: Option<PixelSize>,
     initial: Option<InitialSize>,
 ) -> Option<PixelSize> {
     if !base_size.valid()
         || screen.is_some_and(|screen| !screen.valid())
+        || client_limit.is_some_and(|limit| !limit.valid())
         || !minimum.valid()
         || !crate::window_aspect::valid_aspect(aspect)
         || !display_scale.is_finite()
@@ -375,7 +379,14 @@ pub fn initial_content_size(
                 f64::from(span) * f64::from(initial.value) / 100.0
             }
             // Until the desktop reports its output, the video size is usable.
-            (GeometryUnit::ScreenPercent, None) => return Some(base_size),
+            (GeometryUnit::ScreenPercent, None) => {
+                return match client_limit {
+                    Some(limit) => {
+                        crate::window_aspect::bounded_size(base_size, aspect, minimum, Some(limit))
+                    }
+                    None => Some(base_size),
+                };
+            }
         };
         let requested = f64::from(pixels(requested));
         width = match initial.axis {
@@ -384,13 +395,20 @@ pub fn initial_content_size(
         };
     }
 
-    let mut size = size_at_aspect(width, aspect, screen);
+    let maximum = match (screen, client_limit) {
+        (Some(screen), Some(limit)) => Some(PixelSize {
+            width: screen.width.min(limit.width),
+            height: screen.height.min(limit.height),
+        }),
+        _ => client_limit.or(screen),
+    };
+    let mut size = size_at_aspect(width, aspect, maximum);
     let min_scale = (f64::from(minimum.width) / f64::from(size.width))
         .max(f64::from(minimum.height) / f64::from(size.height));
     if min_scale > 1.0 {
-        size = size_at_aspect(f64::from(size.width) * min_scale, aspect, screen);
+        size = size_at_aspect(f64::from(size.width) * min_scale, aspect, maximum);
     }
-    crate::window_aspect::bounded_size(size, aspect, minimum, screen)
+    crate::window_aspect::bounded_size(size, aspect, minimum, maximum)
 }
 
 /// Keep a resized window inside its monitor while preserving its intended position.
@@ -812,7 +830,7 @@ mod tests {
             unit: GeometryUnit::ScreenPercent,
         };
         let size = |screen, geometry| {
-            initial_content_size(video, 16.0 / 9.0, 2.0, screen, minimum, geometry)
+            initial_content_size(video, 16.0 / 9.0, 2.0, screen, minimum, None, geometry)
         };
 
         assert_eq!(size(None, None), Some(video));
@@ -976,11 +994,74 @@ mod tests {
                 width: 520,
                 height: 300,
             },
+            None,
             InitialGeometry::default(),
         )
         .unwrap();
 
         assert_eq!((placement.x, placement.y), (64, 36));
+    }
+
+    #[test]
+    fn initial_geometry_reserves_chrome_without_reducing_the_percentage_basis() {
+        let screen = ScreenRect {
+            x: -2800,
+            y: 30,
+            size: PixelSize {
+                width: 2800,
+                height: 1500,
+            },
+        };
+        let client_limit = PixelSize {
+            width: 2800,
+            height: 1420,
+        };
+        let place = |value| {
+            initial_placement(
+                PixelSize {
+                    width: 960,
+                    height: 540,
+                },
+                16.0 / 9.0,
+                2.0,
+                screen,
+                PixelSize {
+                    width: 570,
+                    height: 240,
+                },
+                Some(client_limit),
+                InitialGeometry {
+                    size: Some(InitialSize {
+                        axis: SizeAxis::Height,
+                        value,
+                        unit: GeometryUnit::ScreenPercent,
+                    }),
+                    position: None,
+                },
+            )
+            .unwrap()
+        };
+
+        assert_eq!(
+            place(50).size,
+            PixelSize {
+                width: 1333,
+                height: 750
+            }
+        );
+        let largest = place(100).size;
+        assert_eq!(
+            largest,
+            PixelSize {
+                width: 2524,
+                height: 1420
+            }
+        );
+        let frame = PixelSize {
+            height: largest.height + 80,
+            ..largest
+        };
+        assert_eq!(centered_window_position(screen, frame, screen), (-2662, 30));
     }
 
     #[test]
@@ -1004,6 +1085,7 @@ mod tests {
                 width: 520,
                 height: 300,
             },
+            None,
             InitialGeometry {
                 size: Some(InitialSize {
                     axis: SizeAxis::Width,
@@ -1047,6 +1129,7 @@ mod tests {
                 width: 520,
                 height: 300,
             },
+            None,
             InitialGeometry {
                 size: None,
                 position: Some(InitialPosition {
@@ -1072,6 +1155,7 @@ mod tests {
                 width: 520,
                 height: 300,
             },
+            None,
             InitialGeometry {
                 size: None,
                 position: Some(InitialPosition {
@@ -1109,6 +1193,7 @@ mod tests {
                 width: 520,
                 height: 300,
             },
+            None,
             InitialGeometry {
                 size: None,
                 position: Some(InitialPosition {
@@ -1404,6 +1489,7 @@ mod tests {
             1.0,
             screen,
             minimum,
+            None,
             InitialGeometry {
                 size: Some(InitialSize {
                     axis: SizeAxis::Height,
@@ -1440,6 +1526,7 @@ mod tests {
                 1.0,
                 screen,
                 minimum,
+                None,
                 invalid,
             )
             .is_none()

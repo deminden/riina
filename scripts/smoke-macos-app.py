@@ -27,31 +27,51 @@ def wait_for(description, player, observe, timeout=20):
     raise RuntimeError(f"Timed out waiting for {description}")
 
 
-def write_profile(home, endpoint, *, open_in_new_window=False):
+def write_profile(home, endpoint, *, open_in_new_window=False, check_work_area=False):
     profile = home / "Library/Application Support/riina"
     profile.mkdir(parents=True)
     (profile / "software-update.json").write_text(
         '{"permission":"disabled","seen_launch":true}', encoding="utf-8"
     )
-    (profile / "preferences.json").write_text(
-        json.dumps({
-            "pause_when_open": True,
-            "record_recent_files": False,
-            "record_playback_history": False,
-            "allow_multiple_windows": open_in_new_window,
-            "playlist_auto_add": False,
-            "thumbnail_preview": {"enabled": False},
-            "advanced": {"enabled": True, "user_options": [
-                {"name": "ao", "value": "null"},
-                {"name": "input-ipc-server", "value": str(endpoint)},
-            ]},
-        }),
-        encoding="utf-8",
-    )
+    settings = {
+        "pause_when_open": True,
+        "record_recent_files": False,
+        "record_playback_history": False,
+        "allow_multiple_windows": open_in_new_window,
+        "playlist_auto_add": False,
+        "thumbnail_preview": {"enabled": False},
+        "advanced": {"enabled": True, "user_options": [
+            {"name": "ao", "value": "null"},
+            {"name": "input-ipc-server", "value": str(endpoint)},
+        ]},
+    }
+    if check_work_area:
+        settings["window_resize"] = {"initial_geometry": {
+            "size": {"axis": "height", "value": 100, "unit": "screen_percent"},
+        }}
+    (profile / "preferences.json").write_text(json.dumps(settings), encoding="utf-8")
 
 
 def same_bounds(left, right):
     return all(abs(left[axis] - right[axis]) <= 2.0 for axis in ("X", "Y", "Width", "Height"))
+
+
+def fills_work_area(bounds, work_areas):
+    width, height = bounds["Width"], bounds["Height"]
+    if width <= 0 or height <= 0:
+        return False
+    for area in work_areas:
+        horizontal_gap = area["Width"] - width
+        vertical_gap = area["Height"] - height
+        if min(horizontal_gap, vertical_gap) < -2.0 or min(horizontal_gap, vertical_gap) > 2.0:
+            continue
+        expected = {
+            "X": area["X"] + horizontal_gap / 2.0, "Y": area["Y"] + vertical_gap / 2.0,
+            "Width": width, "Height": height,
+        }
+        if same_bounds(bounds, expected):
+            return True
+    return False
 
 
 def capture_window(capture, output, fixture, player):
@@ -63,7 +83,10 @@ def capture_window(capture, output, fixture, player):
     return json.loads((output / "capture-metadata.json").read_text(encoding="utf-8"))
 
 
-def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bounds_match=None):
+def displayed_frame(
+    ipc, player, fixture, capture, output, minimum_x=0.0, *,
+    bounds_match=None, use_work_area=False,
+):
     command = ipc.command
     frame = 0
 
@@ -78,8 +101,10 @@ def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bou
         marker = metadata.get("video_marker")
         captured_window = metadata["selected_window"]
         bounds = captured_window["kCGWindowBounds"]
-        if bounds_match is not None and not bounds_match(bounds, metadata["display_bounds"]):
-            return None
+        if bounds_match is not None:
+            region_key = "display_work_areas" if use_work_area else "display_bounds"
+            if not bounds_match(bounds, metadata[region_key]):
+                return None
         if marker is not None and marker["x_fraction"] >= minimum_x:
             if (
                 position != command("get_property", "time-pos")
@@ -201,10 +226,14 @@ def verify_peer_document(ipc, player, fixture, capture, evidence, work, observat
     }
 
 
-def verify_playback(executable, capture, fixture, evidence, work, *, open_in_new_window=False):
+def verify_playback(
+    executable, capture, fixture, evidence, work, *, open_in_new_window=False, check_work_area=False,
+):
     endpoint = work / "mpv.sock"
     home = work / "home"
-    write_profile(home, endpoint, open_in_new_window=open_in_new_window)
+    write_profile(
+        home, endpoint, open_in_new_window=open_in_new_window, check_work_area=check_work_area,
+    )
     evidence.mkdir(parents=True, exist_ok=True)
     observation = {}
     with (evidence / "riina.log").open("wb") as log:
@@ -222,8 +251,14 @@ def verify_playback(executable, capture, fixture, evidence, work, *, open_in_new
                         and isinstance(command("get_property", "time-pos"), (int, float)),
                     )
                     observation["mpv_version"] = command("get_property", "mpv-version")
-                    initial = displayed_frame(ipc, player, fixture, capture, evidence / "initial")
+                    initial = displayed_frame(
+                        ipc, player, fixture, capture, evidence / "initial",
+                        bounds_match=fills_work_area if check_work_area else None,
+                        use_work_area=check_work_area,
+                    )
                     observation["initial"] = initial
+                    if check_work_area:
+                        observation["initial_fits_work_area"] = True
                     if open_in_new_window:
                         verify_peer_document(ipc, player, fixture, capture, evidence, work, observation)
                     else:
@@ -265,6 +300,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("bundle", "capture", "fixture", "evidence"):
         parser.add_argument(argument, type=Path)
+    parser.add_argument("--check-work-area", action="store_true",
+                        help="Start with a 100 percent height and verify the decorated window fits")
     args = parser.parse_args()
     executable = args.bundle.resolve() / "Contents/MacOS/riina"
     capture = args.capture.resolve()
@@ -273,7 +310,10 @@ def main():
     evidence.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="riina-macos-smoke-", dir="/tmp") as work:
         root = Path(work).resolve()
-        verify_playback(executable, capture, fixture, evidence, root / "reuse")
+        verify_playback(
+            executable, capture, fixture, evidence, root / "reuse",
+            check_work_area=args.check_work_area,
+        )
         verify_playback(
             executable, capture, fixture, evidence / "new-window", root / "new",
             open_in_new_window=True,

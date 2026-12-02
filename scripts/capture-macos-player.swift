@@ -77,15 +77,24 @@ var record: [String: Any] = [
 ]
 if let pid = riinaPID {
     record["riina_pid"] = pid
-    record["display_bounds"] = NSScreen.screens.compactMap { screen -> [String: Double]? in
+    let displays = NSScreen.screens.compactMap { screen -> (bounds: CGRect, workArea: CGRect)? in
         guard let number = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else {
             return nil
         }
-        // Match the top-left display coordinates used by the window server.
+        // Convert AppKit's bottom-left insets to the window server's coordinates.
         let bounds = CGDisplayBounds(number.uint32Value)
-        return ["X": Double(bounds.minX), "Y": Double(bounds.minY),
-                "Width": Double(bounds.width), "Height": Double(bounds.height)]
+        let visible = screen.visibleFrame
+        let workArea = CGRect(x: bounds.minX + visible.minX - screen.frame.minX,
+                              y: bounds.minY + screen.frame.maxY - visible.maxY,
+                              width: visible.width, height: visible.height)
+        return (bounds, workArea)
     }
+    func rectData(_ rect: CGRect) -> [String: Double] {
+        ["X": Double(rect.minX), "Y": Double(rect.minY),
+         "Width": Double(rect.width), "Height": Double(rect.height)]
+    }
+    record["display_bounds"] = displays.map { rectData($0.bounds) }
+    record["display_work_areas"] = displays.map { rectData($0.workArea) }
 } else {
     record["reference_version"] = "1.5.0"
     record["playback_request"] = ["paused": true, "position_seconds": 2]

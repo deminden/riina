@@ -54,6 +54,13 @@ original playback to stay paused and the new player's first frame to remain
 in place across two captures. It records the window numbers and package
 process IDs with the captures.
 
+Use `--check-work-area` with the same command to request an initial height of
+100 percent in the existing-window run. It checks that the visible decorated
+frame is centered within the AppKit work area and reaches its width or height
+limit. The capture records both the full display and its work area in the window
+server's coordinates. Repeat with the Dock on the side when checking a second
+display layout.
+
 ```sh
 xcrun swiftc scripts/capture-macos-player.swift -o /tmp/capture-macos-player
 python3 scripts/smoke-macos-app.py /absolute/path/Riina.app /tmp/capture-macos-player \
