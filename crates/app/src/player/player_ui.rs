@@ -27,6 +27,7 @@ pub(crate) use idle_media::StopDisposition;
 pub(crate) mod lifecycle;
 mod live_text;
 mod media_actions;
+mod media_scope;
 mod music_mode;
 mod playback_mailbox;
 mod playlist_actions;

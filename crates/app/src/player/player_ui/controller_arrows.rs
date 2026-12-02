@@ -1,5 +1,5 @@
 //! Route the on-screen arrows and macOS controls through one player session.
-use super::PlayerContext;
+use super::{PlayerContext, media_scope::MediaScope};
 use crate::PlayerWindow;
 use riina_core::{
     Command, Phase, Playback,
@@ -13,15 +13,9 @@ use riina_ui::{
 use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc, time::Instant};
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-struct Media {
-    generation: u64,
-    open_request: i32,
-}
-
 #[derive(Default)]
 struct State {
-    media: Option<Media>,
+    media: Option<MediaScope>,
     speed: ArrowSpeed,
     pressed_at: Option<Instant>,
 }
@@ -90,7 +84,7 @@ impl Session {
         direction: ArrowDirection,
         phase: ControllerArrowPhase,
     ) {
-        let media = media(app, playback);
+        let media = MediaScope::current(app, playback);
         let start = matches!(
             phase,
             ControllerArrowPhase::Pressed | ControllerArrowPhase::Activated
@@ -164,7 +158,7 @@ impl Session {
             .set_controller_arrow_pressed(false);
         if let Some(origin) = previous.media
             && previous.pressed_at.is_some()
-            && origin == media(app, playback)
+            && origin.matches(app, playback)
             && has_active_media(playback)
         {
             self.send(
@@ -182,7 +176,7 @@ impl Session {
             return false;
         };
         let playback = lock(self.context.playback()).clone();
-        let media = media(&app, &playback);
+        let media = MediaScope::current(&app, &playback);
         let mut state = self.state.borrow_mut();
         if state.pressed_at.is_none() {
             return false;
@@ -204,7 +198,7 @@ impl Session {
         true
     }
 
-    fn send(&self, media: Media, command: Command) {
+    fn send(&self, media: MediaScope, command: Command) {
         self.context.activity();
         if let Err(error) = self
             .context
@@ -219,13 +213,6 @@ impl Session {
 fn arrow_action(app: &PlayerWindow) -> ArrowAction {
     ArrowAction::from_index(app.global::<PlayerPreferences>().get_control_arrow_action())
         .unwrap_or_default()
-}
-
-fn media(app: &PlayerWindow, playback: &Playback) -> Media {
-    Media {
-        generation: playback.generation,
-        open_request: app.get_media_request_generation(),
-    }
 }
 
 fn has_active_media(playback: &Playback) -> bool {

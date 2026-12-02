@@ -1,33 +1,13 @@
 //! A seek gesture owns any temporary pause for its original media only.
-use crate::{PlaybackStore, PlayerWindow};
+use crate::{PlaybackStore, PlayerWindow, player_ui::media_scope::MediaScope};
 use riina_core::{Command, Phase, Playback};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
 use std::cell::Cell;
 
 #[derive(Clone, Copy)]
-struct Media {
-    native_generation: u64,
-    open_request: i32,
-}
-
-impl Media {
-    fn current(app: &PlayerWindow, playback: &Playback) -> Self {
-        Self {
-            native_generation: playback.generation,
-            open_request: app.get_media_request_generation(),
-        }
-    }
-
-    fn matches(self, app: &PlayerWindow, playback: &Playback) -> bool {
-        self.native_generation == playback.generation
-            && self.open_request == app.get_media_request_generation()
-    }
-}
-
-#[derive(Clone, Copy)]
 struct Pointer {
-    media: Media,
+    media: MediaScope,
     paused: bool,
 }
 
@@ -37,7 +17,7 @@ enum Finger {
     Idle,
     AwaitingRoute,
     Active {
-        media: Media,
+        media: MediaScope,
         paused: bool,
     },
     Retired,
@@ -47,8 +27,8 @@ enum Finger {
 pub(crate) struct Gesture {
     finger: Cell<Finger>,
     pointer: Cell<Option<Pointer>>,
-    momentum: Cell<Option<Media>>,
-    resume_on_focus: Cell<Option<Media>>,
+    momentum: Cell<Option<MediaScope>>,
+    resume_on_focus: Cell<Option<MediaScope>>,
 }
 
 #[derive(Clone, Copy)]
@@ -68,7 +48,7 @@ pub(super) enum Input {
 
 impl Gesture {
     pub(crate) fn owns_pause(&self, app: &PlayerWindow, playback: &Playback) -> bool {
-        let current = |media: Media| media.matches(app, playback);
+        let current = |media: MediaScope| media.matches(app, playback);
         matches!(self.finger.get(), Finger::Active { media, paused: true } if current(media))
             || self
                 .pointer
@@ -99,7 +79,7 @@ impl Gesture {
             return;
         }
         let state = riina_core::sync::lock(playback);
-        let media = Media::current(app, &state);
+        let media = MediaScope::current(app, &state);
         let inherited_pause = playhead && self.owns_pause(app, &state);
         let should_pause = playhead && can_pause(&state);
         drop(state);
@@ -119,8 +99,8 @@ impl Gesture {
         let owner = self
             .pointer
             .get()
-            .map_or_else(|| Media::current(app, state), |p| p.media);
-        owner.matches(app, state).then_some(owner.native_generation)
+            .map_or_else(|| MediaScope::current(app, state), |p| p.media);
+        owner.matches(app, state).then_some(owner.generation)
     }
 
     pub(crate) fn end_pointer(
@@ -167,7 +147,7 @@ impl Gesture {
             return;
         }
         let state = riina_core::sync::lock(playback);
-        let media = Media::current(app, &state);
+        let media = MediaScope::current(app, &state);
         let should_pause = seeking && can_pause(&state);
         drop(state);
         let paused = should_pause && send(app, player, media, Command::SetPaused(true));
@@ -205,7 +185,7 @@ impl Gesture {
         app: &PlayerWindow,
         player: &CommandSender,
         playback: &PlaybackStore,
-        media: Media,
+        media: MediaScope,
         reason: End,
     ) {
         if matches!(reason, End::FocusLost)
@@ -260,18 +240,18 @@ impl Gesture {
     }
 }
 
-fn send(app: &PlayerWindow, player: &CommandSender, media: Media, command: Command) -> bool {
-    if app.get_media_request_generation() != media.open_request {
+fn send(app: &PlayerWindow, player: &CommandSender, media: MediaScope, command: Command) -> bool {
+    if !media.request_is_current(app) {
         return false;
     }
-    if let Err(error) = player.send_for_media(media.native_generation, command) {
+    if let Err(error) = player.send_for_media(media.generation, command) {
         crate::diagnostics::report(app, error);
         return false;
     }
     true
 }
 
-fn resume(app: &PlayerWindow, player: &CommandSender, playback: &PlaybackStore, media: Media) {
+fn resume(app: &PlayerWindow, player: &CommandSender, playback: &PlaybackStore, media: MediaScope) {
     let state = riina_core::sync::lock(playback);
     let current = media.matches(app, &state)
         && matches!(

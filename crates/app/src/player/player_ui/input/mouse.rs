@@ -1,5 +1,5 @@
 //! Resolve clicks within the native double-click interval in the owning player.
-use crate::{PlaybackStore, PlayerWindow};
+use crate::{PlaybackStore, PlayerWindow, player_ui::media_scope::MediaScope};
 use riina_core::{
     Command,
     control_preferences::{DeferredClicks, MouseAction, MouseEffect},
@@ -15,12 +15,6 @@ pub(super) struct ClickState {
     player: CommandSender,
     playback: PlaybackStore,
     clicks: RefCell<DeferredClicks<Timer>>,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-struct MediaScope {
-    open_request: i32,
-    generation: u64,
 }
 
 impl ClickState {
@@ -86,10 +80,7 @@ impl ClickState {
     }
 
     fn media_scope(&self, app: &PlayerWindow) -> MediaScope {
-        MediaScope {
-            open_request: app.get_media_request_generation(),
-            generation: lock(&self.playback).generation,
-        }
+        MediaScope::current(app, &lock(&self.playback))
     }
 
     fn perform_for_media(&self, action: MouseAction, media: MediaScope) {

@@ -76,7 +76,8 @@ as Slint's double-click recognizer. The portable click queue keeps each
 deadline separate. A double-click cancels its pending single, and leaving
 and re-entering the player cancels a pending controller hide. The application
 owns the timers. A new open request or engine media generation discards
-clicks still pending for the previous item.
+clicks still pending for the previous item. Clicks, seek gestures and
+controller arrows use the same media identity to enforce that boundary.
 Run `cargo test -p riina-core --locked control_preferences::clicks` to check
 the queue without compiling the interface.
 
