@@ -13212,6 +13212,11 @@ keyring and seeding a fixture credential let the same player reach the expected
 network error on its next search. Both playheads stayed paused in place and the
 exact processes exited normally. Live provider responses remain unverified.
 
+A loopback video served at a URL with no filename opened an empty title field.
+The focused dialog did not report keyboard focus on that field. The full
+desktop capture showed the empty dialog over the paused stream, and the exact
+player process exited normally. This is the baseline for the title-focus fix.
+
 - Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
