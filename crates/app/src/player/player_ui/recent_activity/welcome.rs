@@ -48,7 +48,8 @@ impl Input {
 }
 
 struct Checked {
-    paths: Paths,
+    revision: u64,
+    resume_path: String,
     available: bool,
     aliases: HashSet<String>,
     complete: bool,
@@ -57,16 +58,28 @@ struct Checked {
 #[derive(Default)]
 struct State {
     input: Input,
+    revision: u64,
     checked: Option<Checked>,
     running: bool,
 }
 
 impl State {
+    fn replace_input(&mut self, input: Input) {
+        // A reopened Welcome window can request the same paths as a retired check.
+        if self.input.paths != input.paths {
+            self.revision = self.revision.wrapping_add(1);
+        }
+        self.input = input;
+        if self.input.paths.is_none() {
+            self.checked = None;
+        }
+    }
+
     fn unchecked(&self) -> Option<&Paths> {
-        self.input.paths.as_ref().filter(|paths| {
+        self.input.paths.as_ref().filter(|_| {
             self.checked
                 .as_ref()
-                .is_none_or(|checked| checked.paths != **paths || !checked.complete)
+                .is_none_or(|checked| checked.revision != self.revision || !checked.complete)
         })
     }
 
@@ -75,7 +88,7 @@ impl State {
             self.input
                 .paths
                 .as_ref()
-                .is_some_and(|paths| paths.resume == checked.paths.resume)
+                .is_some_and(|paths| paths.resume == checked.resume_path)
         });
         let resume = cached
             .filter(|checked| checked.available)
@@ -128,10 +141,7 @@ impl Welcome {
     pub(super) fn refresh(&self, resume: Option<RecentMedia>, documents: &[RecentMedia]) {
         let start = {
             let mut state = lock(&self.state);
-            state.input = Input::new(resume, documents);
-            if state.input.paths.is_none() {
-                state.checked = None;
-            }
+            state.replace_input(Input::new(resume, documents));
             let start = !state.running && state.unchecked().is_some();
             state.running |= start;
             start
@@ -151,27 +161,25 @@ impl Welcome {
     }
 
     pub(super) fn cancel(&self) {
-        let mut state = lock(&self.state);
-        state.input = Input::default();
-        state.checked = None;
+        lock(&self.state).replace_input(Input::default());
     }
 
     fn run(&self) {
         loop {
-            let paths = {
+            let (revision, paths) = {
                 let mut state = lock(&self.state);
                 let Some(paths) = state.unchecked().cloned() else {
                     state.running = false;
                     return;
                 };
-                paths
+                (state.revision, paths)
             };
             let file = local_media_path(&paths.resume).filter(|path| path.is_file());
             let Some(file) = file else {
-                self.publish(&paths, false, Some(HashSet::new()));
+                self.publish(revision, &paths.resume, false, Some(HashSet::new()));
                 continue;
             };
-            if !self.publish(&paths, true, None) {
+            if !self.publish(revision, &paths.resume, true, None) {
                 continue;
             }
             // The resume row is already available if a subsequent alias lookup is slow.
@@ -181,7 +189,7 @@ impl Welcome {
                     paths
                         .documents
                         .iter()
-                        .take_while(|_| lock(&self.state).input.paths.as_ref() == Some(&paths))
+                        .take_while(|_| lock(&self.state).revision == revision)
                         .filter(|entry| {
                             local_media_path(entry).is_some_and(|path| {
                                 path.canonicalize().is_ok_and(|path| path == resolved)
@@ -191,14 +199,20 @@ impl Welcome {
                         .collect()
                 },
             );
-            self.publish(&paths, true, Some(aliases));
+            self.publish(revision, &paths.resume, true, Some(aliases));
         }
     }
 
-    fn publish(&self, paths: &Paths, available: bool, aliases: Option<HashSet<String>>) -> bool {
+    fn publish(
+        &self,
+        revision: u64,
+        resume_path: &str,
+        available: bool,
+        aliases: Option<HashSet<String>>,
+    ) -> bool {
         {
             let mut state = lock(&self.state);
-            if state.input.paths.as_ref() != Some(paths) {
+            if state.revision != revision {
                 return false;
             }
             let complete = aliases.is_some();
@@ -206,11 +220,12 @@ impl Welcome {
                 state
                     .checked
                     .take()
-                    .filter(|checked| checked.paths.resume == paths.resume && available)
+                    .filter(|checked| checked.resume_path == resume_path && available)
                     .map_or_else(HashSet::new, |checked| checked.aliases)
             });
             state.checked = Some(Checked {
-                paths: paths.clone(),
+                revision,
+                resume_path: resume_path.to_owned(),
                 available,
                 aliases,
                 complete,
@@ -279,7 +294,7 @@ mod tests {
 
         fs::remove_file(file).unwrap();
         welcome.cancel();
-        lock(&state).input = Input::new(Some(resume), &documents);
+        lock(&state).replace_input(Input::new(Some(resume), &documents));
         welcome.run();
         let missing = projection(&state);
         assert!(missing.resume.is_none());
@@ -289,21 +304,29 @@ mod tests {
     #[test]
     fn a_result_for_retired_preferences_cannot_restore_recent_rows() {
         let entry = recent(Path::new("resume.mkv"));
+        let input = || Input::new(Some(entry.clone()), std::slice::from_ref(&entry));
         let state = Arc::new(Mutex::new(State {
-            input: Input::new(Some(entry.clone()), &[entry]),
+            input: input(),
             running: true,
             ..State::default()
         }));
-        let paths = lock(&state).input.paths.clone().unwrap();
+        let revision = lock(&state).revision;
         let welcome = Welcome {
             view: slint::Weak::default(),
             state: state.clone(),
         };
         welcome.cancel();
-        assert!(!welcome.publish(&paths, true, Some(HashSet::new())));
+        assert!(!welcome.publish(revision, &entry.path, true, Some(HashSet::new())));
         let current = projection(&state);
         assert!(current.resume.is_none());
         assert!(current.documents.is_empty());
         assert!(!current.pending_resume);
+
+        lock(&state).replace_input(input());
+        assert!(!welcome.publish(revision, &entry.path, true, Some(HashSet::new())));
+        let reopened = projection(&state);
+        assert!(reopened.resume.is_none());
+        assert_eq!(reopened.documents, [entry]);
+        assert!(reopened.pending_resume);
     }
 }
