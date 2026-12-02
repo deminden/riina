@@ -332,26 +332,35 @@ fn page_navigation_and_a_shorter_model_keep_the_cursor_in_bounds() {
 #[test]
 fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() -> Result<(), &'static str>
 {
-    short_sidebar_track_navigation(false)
+    short_sidebar_track_navigation(false, false)
 }
 
 #[test]
 fn keyboard_reveals_track_rows_below_the_in_window_menu() -> Result<(), &'static str> {
-    short_sidebar_track_navigation(true)
+    short_sidebar_track_navigation(true, true)
 }
 
-fn short_sidebar_track_navigation(in_window_menu: bool) -> Result<(), &'static str> {
-    let app = player(1);
+fn short_sidebar_track_navigation(in_window_menu: bool, leading: bool) -> Result<(), &'static str> {
+    let app = player(0);
     let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+    sidebar.set_settings_at_leading(leading);
     if in_window_menu {
         app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
             "File".into(),
             "Playback".into(),
         ])));
     }
+    let requests = Rc::new(RefCell::new(Vec::new()));
+    let received = requests.clone();
+    app.global::<PlayerMenuActions>()
+        .on_select_item(move |_, token| received.borrow_mut().push(token.to_string()));
     for (pane, kind) in [(1, 1), (6, 6), (2, 2), (2, 5)] {
         app.window().set_size(LogicalSize::new(285.0, 720.0));
-        sidebar.set_sidebar(pane);
+        if leading {
+            sidebar.set_leading_sidebar(pane);
+        } else {
+            sidebar.set_sidebar(pane);
+        }
         set_tracks(&app, kind, 8, 0);
         let viewport = ElementHandle::find_by_element_id(&app, "PlayerWindow::scroll-page")
             .next()
@@ -361,6 +370,8 @@ fn short_sidebar_track_navigation(in_window_menu: bool) -> Result<(), &'static s
         // Establish keyboard focus before shrinking, including for the secondary
         // list, whose first row starts outside the short viewport.
         track_row(&app, &row_label(kind, 0)).invoke_accessible_default_action();
+        key(&app, Key::End);
+        requests.borrow_mut().clear();
         let client_height = 120.0;
         app.window()
             .set_size(LogicalSize::new(285.0, client_height));
@@ -377,8 +388,7 @@ fn short_sidebar_track_navigation(in_window_menu: bool) -> Result<(), &'static s
             top + height,
         );
 
-        for (pressed, index) in [(Key::End, 7), (Key::Home, 0)] {
-            key(&app, pressed);
+        let visible = |index| {
             let row = track_row(&app, &row_label(kind, index));
             let y = row.absolute_position().y;
             assert!(
@@ -386,7 +396,25 @@ fn short_sidebar_track_navigation(in_window_menu: bool) -> Result<(), &'static s
                 "Track {index} in list {kind} with in-window menu={in_window_menu} starts at {y}, viewport spans {top} to {}",
                 top + height,
             );
-        }
+        };
+        visible(7);
+        let source = tracks(8, 0);
+        let reordered = slint::ModelRc::new(slint::VecModel::from(
+            [0, 7, 1, 2, 3, 4, 5, 6]
+                .into_iter()
+                .filter_map(|index| slint::Model::row_data(&source, index))
+                .collect::<Vec<_>>(),
+        ));
+        set_track_model(&app, kind, reordered, 0);
+        visible(7);
+        assert!(
+            requests.borrow().is_empty(),
+            "Reflow must not switch tracks"
+        );
+        key(&app, Key::Return);
+        assert_eq!(&*requests.borrow(), &["7"]);
+        key(&app, Key::Home);
+        visible(0);
     }
     Ok(())
 }

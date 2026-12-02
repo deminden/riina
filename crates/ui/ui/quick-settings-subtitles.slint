@@ -15,6 +15,7 @@ import { PlayerMenuActions, SubtitleMenuSource } from "player-menu-actions.slint
 
 export component SubtitleQuickSettingsPage inherits VerticalLayout {
     in property <length> sidebar-width;
+    in property <length> viewport-height;
     callback choose-subtitle-font();
     in property <bool> compact-ui;
     in property <bool> dark-theme;
@@ -74,6 +75,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
             changed(value) => { root.toggle-subtitle-visibility(); } }
         QuickSettingsTrackList { width: parent.width; tracks: PlaybackSubtitleState.subtitle-tracks;
             focus-entered(top, height) => { root.focus-entered(top, height); }
+            page-viewport-height: root.viewport-height;
             observed-index: PlaybackSubtitleState.subtitle-track-selected-index;
             hint: @tr("Primary subtitle tracks");
             describe-track(label) => { return @tr("Primary subtitle: {}", label); }
@@ -95,6 +97,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
             changed(value) => { root.toggle-secondary-subtitle-visibility(); } }
         QuickSettingsTrackList { width: parent.width;
             focus-entered(top, height) => { root.focus-entered(top, height); }
+            page-viewport-height: root.viewport-height;
             tracks: PlaybackSubtitleState.secondary-subtitle-tracks;
             observed-index: PlaybackSubtitleState.secondary-subtitle-track-selected-index;
             hint: @tr("Secondary subtitle tracks");

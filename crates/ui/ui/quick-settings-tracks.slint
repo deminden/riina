@@ -11,6 +11,7 @@ import { TrackText } from "track-text.slint";
 export component QuickSettingsTrackList inherits Rectangle {
     in property <[CatalogRow]> tracks;
     in property <int> observed-index: 0;
+    in property <length> page-viewport-height;
     in property <int> track-kind;
     in property <string> hint;
     pure callback describe-track(string) -> string;
@@ -58,8 +59,8 @@ export component QuickSettingsTrackList inherits Rectangle {
         root.cursor = clamp(index, 0, root.tracks.length - 1);
         root.cursor-token = root.tracks[root.cursor].token;
         root.reveal();
+        root.reveal-focused-row();
         if select {
-            root.reveal-focused-row();
             root.selected(root.track-kind, root.cursor-token);
         }
         root.focus-pending = keys.has-focus;
@@ -79,6 +80,9 @@ export component QuickSettingsTrackList inherits Rectangle {
             root.reveal();
         }
         root.focus-pending = keys.has-focus && root.available;
+    }
+    changed page-viewport-height => {
+        if keys.has-focus && root.available { root.reveal-focused-row(); }
     }
     changed available => {
         if !root.available {
@@ -157,9 +161,7 @@ export component QuickSettingsTrackList inherits Rectangle {
             root.focus-pending = false;
             rows.has-focus = self.has-focus;
             if self.has-focus {
-                root.focus-entered(root.absolute-position.y, root.height);
                 root.move(root.observed-index, false);
-                root.reveal-focused-row();
             }
         }
         key-pressed(event) => {

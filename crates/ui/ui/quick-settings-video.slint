@@ -10,6 +10,7 @@ import { VideoControls, HardwareDecodingControls, HdrControls } from "video-cont
 
 export component VideoQuickSettingsPage inherits VerticalLayout {
     in property <length> sidebar-width;
+    in property <length> viewport-height;
     in property <bool> animations-disabled;
     in property <bool> compact-ui;
     in property <bool> dark-theme;
@@ -43,6 +44,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     spacing: root.compact-ui ? 16px : 18px;
     QuickSettingsTrackList {
         focus-entered(top, height) => { root.focus-entered(top, height); }
+        page-viewport-height: root.viewport-height;
         width: parent.width;
         tracks: PlaybackVideoState.video-tracks; observed-index: PlaybackVideoState.video-track-selected-index;
         track-kind: 6; hint: @tr("Video tracks"); enabled: root.loaded;

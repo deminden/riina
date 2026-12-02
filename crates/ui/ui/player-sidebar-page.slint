@@ -37,6 +37,7 @@ export component PlayerSidebarPage inherits VerticalLayout {
     cross-axis-alignment: quick-settings-pane ? center : start;
     if pane-kind == 1 : AudioQuickSettingsPage {
         card-width: root.sidebar-width - (PlayerAppearance.compact-ui ? 28px : 32px);
+        viewport-height: root.viewport-height;
         compact-ui: PlayerAppearance.compact-ui;
         dark-theme: PlayerAppearance.dark-theme;
         focus-entered(top, height) => { root.focus-entered(top, height); }
@@ -103,6 +104,7 @@ export component PlayerSidebarPage inherits VerticalLayout {
     }
     if pane-kind == 6 : VideoQuickSettingsPage {
         sidebar-width: root.sidebar-width;
+        viewport-height: root.viewport-height;
         animations-disabled: PlayerAppearance.animations-disabled;
         compact-ui: PlayerAppearance.compact-ui;
         dark-theme: PlayerAppearance.dark-theme;
@@ -131,6 +133,7 @@ export component PlayerSidebarPage inherits VerticalLayout {
     }
     if pane-kind == 2 : SubtitleQuickSettingsPage {
         sidebar-width: root.sidebar-width;
+        viewport-height: root.viewport-height;
         choose-subtitle-font => { PlayerMenuActions.choose-subtitle-font(); }
         compact-ui: PlayerAppearance.compact-ui;
         dark-theme: PlayerAppearance.dark-theme;

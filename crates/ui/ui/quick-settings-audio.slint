@@ -15,6 +15,7 @@ import { QuickSettingsAction } from "player-sidebar-controls.slint";
 
 export component AudioQuickSettingsPage inherits VerticalLayout {
     in property <length> card-width;
+    in property <length> viewport-height;
     in property <bool> compact-ui;
     in property <bool> dark-theme;
     callback delete-audio-equalizer-profile();
@@ -46,6 +47,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     cross-axis-alignment: center;
     QuickSettingsTrackList {
         focus-entered(top, height) => { root.focus-entered(top, height); }
+        page-viewport-height: root.viewport-height;
         width: root.card-width;
         tracks: PlaybackAudioState.audio-tracks; observed-index: PlaybackAudioState.audio-track-selected-index;
         track-kind: 1; hint: @tr("Audio tracks"); enabled: root.loaded;
