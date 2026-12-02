@@ -69,7 +69,8 @@ fn settings_category_arrows_skip_subsections_and_reveal_the_selection() -> Resul
     // A clipped row is omitted from the visible accessibility query.
     assert!(general.absolute_position().y + general.size().height <= 52.0);
 
-    for category in [
+    for (index, category) in [
+        "General",
         "Interface",
         "Video",
         "Audio",
@@ -80,9 +81,15 @@ fn settings_category_arrows_skip_subsections_and_reveal_the_selection() -> Resul
         "Advanced",
         "Plugins",
         "Utilities",
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    .skip(1)
+    {
         press_key(&settings, Key::DownArrow);
-        let row = button(&settings, category)?;
+        let row = ElementHandle::find_by_accessible_label(&settings, category)
+            .find(|row| row.accessible_item_index() == Some(index))
+            .ok_or_else(|| format!("Missing visible Settings category {category}"))?;
         assert_eq!(row.accessible_checked(), Some(true), "{category}");
         let y = row.absolute_position().y;
         assert!(
