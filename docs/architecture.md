@@ -534,7 +534,9 @@ six-place half-down quantization. The editor, playback menu and on-screen
 feedback format the observed rate through the same regional formatter.
 
 The track lists retain the focused engine ID across model changes. When it
-vanishes, focus clamps its former position to the remaining rows. A page keeps
+vanishes, focus clamps its former position to the remaining rows. When the
+focused row moves or the page viewport changes height, the list reveals that
+row in the outer scroll view without requesting a track change. A page keeps
 the latest focus reveal requested during scroll restoration and applies it to
 the same pane after restoring its offset.
 The four Quick Settings categories and the subtitle timing lanes expose
