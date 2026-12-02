@@ -412,9 +412,17 @@ fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
     });
     flush();
     button(&app, "Reset playback speed").invoke_accessible_default_action();
+    i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
+    let speed = field(&app, "Playback speed");
+    assert!(speed.absolute_position().y > 240.0);
+    app.window().set_size(LogicalSize::new(720.0, 240.0));
+    flush();
+    assert_control_in_settings_viewport(&app, &speed);
     key(&app, Key::RightArrow);
     assert_eq!(edits.take(), [9.0]);
+    app.window().set_size(LogicalSize::new(1000.0, 900.0));
+    flush();
 
     let subtitles = app.global::<PlaybackSubtitleState>();
     subtitles.set_secondary_subtitle_delay_known(true);

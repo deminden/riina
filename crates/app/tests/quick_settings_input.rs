@@ -211,6 +211,29 @@ fn field(app: &PlayerWindow, label: &str) -> ElementHandle {
     field
 }
 
+#[expect(
+    clippy::unwrap_used,
+    reason = "The Quick Settings scroll viewport is part of the widget under test"
+)]
+fn assert_control_in_settings_viewport(app: &PlayerWindow, control: &ElementHandle) {
+    let viewport = ElementHandle::find_by_element_id(app, "PlayerWindow::scroll-page")
+        .next()
+        .unwrap();
+    let origin = viewport.absolute_position();
+    let viewport_size = viewport.size();
+    let position = control.absolute_position();
+    let size = control.size();
+    assert!(
+        size.width > 0.0
+            && size.height > 0.0
+            && position.x >= origin.x - 0.1
+            && position.y >= origin.y - 0.1
+            && position.x + size.width <= origin.x + viewport_size.width + 0.1
+            && position.y + size.height <= origin.y + viewport_size.height + 0.1,
+        "Control {position:?} {size:?} is clipped by viewport {origin:?} {viewport_size:?}"
+    );
+}
+
 fn focus(app: &PlayerWindow, field: &ElementHandle) {
     let position = field.absolute_position();
     let size = field.size();
@@ -526,12 +549,7 @@ fn speed_draft_survives_observations_and_a_shorter_viewport() {
     assert!(input.absolute_position().y > short_height);
     app.window().set_size(LogicalSize::new(720.0, short_height));
     flush();
-    let viewport = ElementHandle::find_by_element_id(&app, "PlayerWindow::scroll-page")
-        .next()
-        .unwrap();
-    let y = input.absolute_position().y;
-    let viewport_top = viewport.absolute_position().y;
-    assert!(y >= viewport_top && y + input.size().height <= viewport_top + viewport.size().height);
+    assert_control_in_settings_viewport(&app, &input);
     assert_eq!(input.accessible_value().as_deref(), Some("1.5"));
     assert!(submissions.borrow().is_empty());
     key(&app, Key::Return);

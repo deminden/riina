@@ -113,6 +113,30 @@ fn equalizer_fader_passes_modified_shortcuts_and_tab_reaches_the_profile_picker(
     );
 }
 
+#[test]
+fn focused_equalizer_band_stays_visible_when_both_viewports_shrink() {
+    let app = player(1);
+    profiles(&app);
+    let bands = Rc::new(RefCell::new(Vec::new()));
+    let recorded = bands.clone();
+    app.global::<PlayerSidebarActions>()
+        .on_set_audio_equalizer(move |index, _| recorded.borrow_mut().push(index));
+    i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
+    flush();
+    let last_band = field(&app, "16k Hz equalizer gain");
+    assert_control_in_settings_viewport(&app, &last_band);
+    focus(&app, &last_band);
+    bands.borrow_mut().clear();
+
+    assert!(last_band.absolute_position().y > 260.0);
+    app.window().set_size(LogicalSize::new(285.0, 260.0));
+    flush();
+    assert_control_in_settings_viewport(&app, &last_band);
+    assert!(bands.borrow().is_empty());
+    key(&app, Key::UpArrow);
+    assert_eq!(bands.take(), [9]);
+}
+
 fn activate_save(app: &PlayerWindow) {
     i_slint_backend_testing::testing_backend::mock_elapsed_time(1);
     key(app, Key::DownArrow);

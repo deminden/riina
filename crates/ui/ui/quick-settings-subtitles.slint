@@ -244,6 +244,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
             }
             // IINA exposes a 0–100 slider even when mpv accepts larger values.
             position-slider := PlayerSlider { dark-theme: root.dark-theme; minimum: 0; maximum: 100; step: 1;
+                page-viewport-height: root.viewport-height;
                 accumulate-steps: true;
                 focus-entered(top, height) => { root.focus-entered(top, height); }
                 value: clamp(root.secondary
@@ -268,6 +269,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                 Text { text: @tr("Scale"); color: Theme.sidebar-heading-text(root.dark-theme);
                     font-size: 12px; font-weight: 700; vertical-alignment: center; }
                 scale-slider := PlayerSlider { dark-theme: root.dark-theme; minimum: -5; maximum: 5; step: 0.05;
+                    page-viewport-height: root.viewport-height;
                     value: PlaybackSubtitleState.subtitle-scale-slider;
                     accumulate-steps: true;
                     focus-entered(top, height) => { root.focus-entered(top, height); }

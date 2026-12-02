@@ -39,6 +39,7 @@ export component QuickSettingsDelayEditor inherits HorizontalLayout {
 
     slider := PlayerSlider {
         height: 24px;
+        page-viewport-height: root.page-viewport-height;
         dark-theme: root.dark-theme;
         minimum: -5; maximum: 5;
         step: root.lane == DelayLane.audio ? 0.05 : 0.1;

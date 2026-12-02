@@ -229,6 +229,8 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
             for label[index] in ["32", "64", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"] : VerticalLayout {
                 width: 24px;
                 VerticalEqualizerSlider { horizontal-stretch: 1; vertical-stretch: 1;
+                    page-viewport-height: root.viewport-height;
+                    equalizer-viewport-width: equalizer-scroll.visible-width;
                     focus-entered(top, height) => {
                         let start = self.absolute-position.x - equalizer-scroll.absolute-position.x;
                         equalizer-scroll.content-x = ScrollReveal.offset(equalizer-scroll.content-x, start,

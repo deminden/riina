@@ -121,6 +121,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
             Rectangle { height: 18px; background: transparent; }
             HorizontalLayout { spacing: 8px; height: 20px;
                 speed-slider := PlayerSlider { dark-theme: root.dark-theme; height: 20px;
+                    page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     minimum: 0; maximum: 24; step: 1;
                     accumulate-steps: true;
@@ -236,6 +237,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                     color: Theme.sidebar-heading-text(root.dark-theme);
                     vertical-alignment: center; }
                 band-slider := PlayerSlider { dark-theme: root.dark-theme; height: 14px; minimum: -100; maximum: 100; step: 1;
+                    page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     accumulate-steps: true;
                     neutral-mark: true;

@@ -3,6 +3,7 @@ import { Theme } from "theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { PlayerTooltip } from "player-tooltip.slint";
 import { SliderStepSequence } from "slider-step-sequence.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 // Slint uses RRGGBBAA. These neutral fills must not use Windows ARGB order.
 export global AuxiliaryPalette {
     out property <color> light-acrylic-fill: Theme.auxiliary-light-acrylic;
@@ -47,6 +48,7 @@ export component PlayerSlider inherits Rectangle {
     in property <bool> enabled: true;
     private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <string> hint;
+    in property <length> page-viewport-height;
     in property <bool> neutral-mark: false;
     in property <int> tick-count: 0;
     in property <length> tick-offset: 2px;
@@ -305,8 +307,15 @@ export component PlayerSlider inherits Rectangle {
         horizontal-alignment: center; vertical-alignment: center;
     }
     if focus.has-focus : Rectangle { border-width: 1px; border-color: Theme.player-focus-accent; border-radius: 3px; background: transparent; }
+    focus-reveal := SidebarFocusReveal {
+        focused: focus.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
     focus := FocusScope {
-        focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
+        focus-changed-event => { focus-reveal.refresh(); }
         changed has-focus => {
             if !self.has-focus {
                 root.pointer-focused = false;
@@ -378,6 +387,8 @@ export component VerticalEqualizerSlider inherits Rectangle {
     private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <bool> dark-theme: true;
     in property <string> hint;
+    in property <length> page-viewport-height;
+    in property <length> equalizer-viewport-width;
     callback changed(float);
     callback focus-entered(length, length);
     width: 22px;
@@ -431,8 +442,16 @@ export component VerticalEqualizerSlider inherits Rectangle {
         background: Theme.equalizer-knob(root.dark-theme, root.enabled); }
     if focus.has-focus : Rectangle { border-width: 1px; border-color: Theme.player-focus-accent;
         border-radius: 3px; background: transparent; }
+    focus-reveal := SidebarFocusReveal {
+        focused: focus.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        rail-width: root.equalizer-viewport-width;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
     focus := FocusScope {
-        focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
+        focus-changed-event => { focus-reveal.refresh(); }
         x: 0; y: 0; width: root.width; height: root.height;
         enabled: root.interactive;
         changed has-focus => { if !self.has-focus { steps.reset(); } }

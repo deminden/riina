@@ -1,0 +1,17 @@
+// Keep the focused control in view when its containing scroll region changes size.
+export component SidebarFocusReveal inherits Rectangle {
+    width: 0px; height: 0px;
+    in property <bool> focused;
+    in property <length> target-top;
+    in property <length> target-height;
+    in property <length> viewport-height;
+    in property <length> rail-width;
+    callback reveal-target(length, length);
+
+    public function refresh() {
+        if root.focused { root.reveal-target(root.target-top, root.target-height); }
+    }
+
+    changed viewport-height => { if root.viewport-height > 0px { root.refresh(); } }
+    changed rail-width => { if root.rail-width > 0px { root.refresh(); } }
+}

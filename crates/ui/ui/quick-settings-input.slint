@@ -2,6 +2,7 @@ import { PlayerDialogState } from "player-dialog-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { PlaylistPluginPopupState } from "playlist-plugin-popup.slint";
 import { QuickSettingsEdit } from "quick-settings-edit.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 import { Theme } from "theme.slint";
 // Shared edit lifecycle for sidebar playback fields.
 export component QuickSettingsInput inherits Rectangle {
@@ -41,10 +42,12 @@ export component QuickSettingsInput inherits Rectangle {
         root.dirty = false;
         input.text = root.observed-value;
     }
-    function reveal-focused-input() {
-        if input.has-focus && root.interactive {
-            root.focus-entered(root.absolute-position.y, root.height);
-        }
+    focus-reveal := SidebarFocusReveal {
+        focused: input.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
     }
     pure function player-shortcut(event: KeyEvent) -> bool {
         // Slint resolves AltGr text input before the editor and this focus scope.
@@ -56,9 +59,6 @@ export component QuickSettingsInput inherits Rectangle {
     changed observed-value => { if !root.dirty { input.text = root.observed-value; } }
     changed secondary => { root.discard-draft(); }
     changed enabled => { if !root.enabled { root.discard-draft(); } }
-    changed page-viewport-height => {
-        if root.page-viewport-height > 0px { root.reveal-focused-input(); }
-    }
     TouchArea { enabled: root.interactive; clicked => { input.focus(); } }
     field-scope := FocusScope {
         width: parent.width; height: parent.height; forward-focus: input;
@@ -94,7 +94,7 @@ export component QuickSettingsInput inherits Rectangle {
             changed has-focus => {
                 PlayerSidebarState.quick-settings-input-focused = self.has-focus;
                 if self.has-focus {
-                    root.reveal-focused-input();
+                    focus-reveal.refresh();
                 } else if root.dirty && !(PlaylistPluginPopupState.shown && PlaylistPluginPopupState.player-menu) {
                     // The client menu temporarily borrows focus to route editing to this field.
                     if !root.submit() { root.discard-draft(); }
