@@ -12804,5 +12804,13 @@ closed normally. The Windows app and UI gate passed strict Clippy and 979
 tests, including the comparison that keeps the existing Quick Settings
 precision separate from the menu readouts.
 
+The locked Linux x64 build and strict app Clippy passed for the same source
+batch. The Wayland playback smoke verified an advancing video marker,
+keyboard play and pause, fullscreen restoration to 720 × 440, and normal
+shutdown. This run exercised playback and window lifecycle. The profile menu
+actions were checked on the Windows desktop above.
+
 - Windows application SHA-256 `c6556da0491a486358d0ec207d1ae34e6fbca3a674fe430ee135ed1a23f3d0bf`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `f5ab4a9e9e8c9071fd8c27b6269a7af0c7f5940430a52bfcc397f3e799198a72`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
