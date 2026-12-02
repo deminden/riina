@@ -1,0 +1,275 @@
+{
+  "date": "2026-12-02",
+  "code_revision": "7b210d6f34a07247e4679bba63602bb1bb87116e",
+  "environment": "isolated Sway on native Wayland, software rendering, light appearance at scale 2",
+  "application_sha256": "f62bfb0da3bf266aa6eef9f95679a4a4bbe4076b8f05e147a382115d2a4c544d",
+  "libmpv_sha256": "84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb",
+  "fixture_sha256": "5084cef216a115b823e058a5b4bea1ed02b351e3dc358f6461b5f23cd274302a",
+  "paused_position_seconds": 9.75,
+  "logical_bounds": [
+    0,
+    0,
+    1468,
+    882
+  ],
+  "desktop_pixels": [
+    2940,
+    1912
+  ],
+  "matched_captures": [
+    {
+      "menu": "Playback",
+      "outer_widths_px": [
+        400,
+        406
+      ],
+      "AT-SPI_widths_px": [
+        384,
+        390
+      ],
+      "reference_widths_approx_px": [
+        486,
+        376
+      ],
+      "scanlines_confirming_full_interior_width": [
+        698,
+        21
+      ],
+      "reference_id": "REF-29-playback-menu",
+      "reference_sha256": "f5bd0d74ebf2b4bab1716c9c4596f2798eed5eaf797ff59d484000519fa3f3f6",
+      "capture_sha256": "af5d2a876c9d6d4b6fb94b78020f829b894b62b533195ff975d9206216647b4c",
+      "current_file": "sample-test-pattern.gif",
+      "rgb_probes": [
+        [
+          53,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ]
+      ]
+    },
+    {
+      "menu": "Video Track",
+      "outer_widths_px": [
+        426,
+        454
+      ],
+      "AT-SPI_widths_px": [
+        410,
+        438
+      ],
+      "reference_widths_approx_px": [
+        540,
+        480
+      ],
+      "scanlines_confirming_full_interior_width": [
+        714,
+        51
+      ],
+      "reference_id": "REF-30-video-menu",
+      "reference_sha256": "d985e3f245f9912f5e4cc7eace58d69b367214691c1c1dccc3a50c5bd4f15617",
+      "capture_sha256": "106c174f1bb714c00b927586fdfc77f58ffc1691cc118c46471ba778cc5708be",
+      "rgb_probes": [
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ]
+      ],
+      "checked_rows": [
+        "No Title (gif, 960×540, 4fps)"
+      ]
+    },
+    {
+      "menu": "Aspect Ratio",
+      "outer_widths_px": [
+        426,
+        198
+      ],
+      "AT-SPI_widths_px": [
+        410,
+        182
+      ],
+      "reference_widths_approx_px": [
+        540,
+        180
+      ],
+      "scanlines_confirming_full_interior_width": [
+        719,
+        296
+      ],
+      "reference_id": "REF-31-aspect-ratio-menu",
+      "reference_sha256": "74c22614b564724d932a9fa266d56948367e2225d8351910ed3da28dd9dcd837",
+      "capture_sha256": "113d6a3125103846bf1ce4010037082eb5a4bd37e198595ac615c9f443f3322a",
+      "rgb_probes": [
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ]
+      ],
+      "checked_rows": [
+        "Default"
+      ]
+    },
+    {
+      "menu": "Crop",
+      "outer_widths_px": [
+        426,
+        226
+      ],
+      "AT-SPI_widths_px": [
+        410,
+        210
+      ],
+      "reference_widths_approx_px": [
+        540,
+        210
+      ],
+      "scanlines_confirming_full_interior_width": [
+        719,
+        340
+      ],
+      "reference_id": "REF-32-crop-menu",
+      "reference_sha256": "5d178932f7fc5d798e961f118ded21a6a15268348c79dab1b3022d2f4ab40cd7",
+      "capture_sha256": "9fcb4438b7ea77a347f63df373680893da1461c80d22f8dc509961a1af9a30a9",
+      "rgb_probes": [
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ]
+      ],
+      "checked_rows": [
+        "None"
+      ]
+    },
+    {
+      "menu": "Rotation",
+      "outer_widths_px": [
+        426,
+        168
+      ],
+      "AT-SPI_widths_px": [
+        410,
+        152
+      ],
+      "reference_widths_approx_px": [
+        540,
+        150
+      ],
+      "scanlines_confirming_full_interior_width": [
+        714,
+        116
+      ],
+      "reference_id": "REF-33-rotation-menu",
+      "reference_sha256": "ad79f6d449f2a6f29289b0ce655355c8ede4ef139a21d49b78731512fd8efd78",
+      "capture_sha256": "e478cef6214ef67464ff60414020269fbd6cfbd92d93633ee1733e8f200adaff",
+      "rgb_probes": [
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ]
+      ],
+      "checked_rows": [
+        "0°"
+      ]
+    },
+    {
+      "menu": "Flip",
+      "outer_widths_px": [
+        426,
+        330
+      ],
+      "AT-SPI_widths_px": [
+        410,
+        314
+      ],
+      "reference_widths_approx_px": [
+        540,
+        290
+      ],
+      "scanlines_confirming_full_interior_width": [
+        719,
+        48
+      ],
+      "reference_id": "REF-34-flip-menu",
+      "reference_sha256": "3f0b794f115e48887cea9446665f745ef1d2b5c2895f22884c507805f5cae118",
+      "capture_sha256": "070857eef391ed4eeb83e3e48c0550402b320e071856645cba7d462eb074771c",
+      "rgb_probes": [
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ],
+        [
+          52,
+          199,
+          89
+        ]
+      ],
+      "checked_rows": []
+    }
+  ],
+  "open_gaps": [
+    "Long parent captions elide alongside some shortcuts.",
+    "The rendered menu still uses a solid fill and a neutral selection.",
+    "The physical Ctrl+J shortcut leaves Jump To closed in this build.",
+    "Broader keyboard, themes, contrast, Video command transitions and macOS verification remain open."
+  ]
+}

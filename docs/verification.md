@@ -13648,6 +13648,39 @@ menu. Its application menus currently use the Quick Settings row captions.
 - Rotation PPM SHA-256 `daa3d52dc631b357f4529b56fd83ba6149b8aa0eb4bd3068fea10fdd6d424f5c`
 - Flip PPM SHA-256 `048b500d6489effadd8c54d2764e90916300041d9923196e585867921870dd57`
 
+### Content-sized player menus on Wayland (2026-12-02)
+
+Source `7b210d6f` passed the grouped Windows check with strict Clippy, 862
+app library tests, 130 widget tests and four software-rendered visual tests.
+Thirteen library tests were ignored. The locked Linux application build
+reused the existing libmpv.
+
+The paired Wayland captures show the fixture paused at 9.75 seconds in a
+1468 × 882 logical player on a 2940 × 1912 desktop. Playback and Playlist
+measured 400 and 406 pixels. The Playlist row identified the current file
+and showed its checkmark. The visible captions included `Ctrl+J`, `Ctrl+]`
+and directional arrow glyphs. The same test closed the menu and exited the
+player normally. Some longer parent labels still elided next to shortcuts.
+
+The Video parent panel measured 426 pixels. Its five submenus measured
+454, 198, 226, 168 and 330 pixels respectively for Video Track, Aspect Ratio,
+Crop, Rotation and Flip. Pixel scans confirmed each width. Accessibility
+observations checked the current track, default aspect, no crop, 0° rotation
+and unchecked flip axes. The paused playhead stayed fixed and the exact
+player exited normally. Dynamic Video actions and the translucent reference
+appearance remain open.
+
+On the same Linux application, physical Ctrl+J left Jump To closed. Opening
+the prompt through Playback disabled the accessible Play action, timeline
+slider and Playback menu. A direct accessibility action could be dispatched
+without changing playback or reopening the menu. A compositor close request
+left the modal prompt and player in place. Escape dismissed the prompt and
+the next close exited normally. The pinned IINA Jump To uses an application
+modal alert. The Settings Utilities check independently confirmed video-only
+registration and blocked background navigation while its sheet was active.
+
+[Wayland menu captures and widths](../tests/visual/wayland-player-menu-sizing-2026-12-02.json)
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
