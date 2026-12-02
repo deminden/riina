@@ -67,13 +67,17 @@ impl PlayerManager {
         }
     }
 
-    pub(crate) fn show_application_open_url(&self) {
+    pub(crate) fn show_application_open_url(&self, alternative: bool) {
         if self.is_quitting() {
             return;
         }
         if let Some((app, _display)) = self.services().history.browser_destination() {
-            app.global::<riina_ui::PlayerMenuActions>()
-                .invoke_open_url_dialog();
+            let menu = app.global::<riina_ui::PlayerMenuActions>();
+            if alternative {
+                menu.invoke_open_url_alternative();
+            } else {
+                menu.invoke_open_url_dialog();
+            }
             return;
         }
         let result = (|| -> Result<(), Box<dyn std::error::Error>> {
@@ -203,6 +207,21 @@ impl PlayerManager {
             let loaded = preference_load::load(&path).map_err(|error| error.to_string())?;
             self.services()
                 .clear_application_documents(&path, &loaded.preferences)
+        })();
+        if let Err(error) = result {
+            crate::diagnostics::warn!("{error}");
+        }
+    }
+
+    pub(crate) fn restore_application_recents(&self, documents: &[riina_core::RecentMedia]) {
+        if self.is_quitting() {
+            return;
+        }
+        let result = (|| -> Result<(), String> {
+            let path = crate::platform::preferences_path().map_err(|error| error.to_string())?;
+            let loaded = preference_load::load(&path).map_err(|error| error.to_string())?;
+            self.services()
+                .restore_application_documents(&path, &loaded.preferences, documents)
         })();
         if let Err(error) = result {
             crate::diagnostics::warn!("{error}");

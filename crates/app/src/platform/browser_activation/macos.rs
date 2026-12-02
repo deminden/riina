@@ -247,10 +247,10 @@ define_class!(
         }
 
         #[unsafe(method(riinaIdleOpenURL:))]
-        fn idle_open_url(&self, _sender: Option<&AnyObject>) {
+        fn idle_open_url(&self, sender: Option<&NSMenuItem>) {
             let launch = self.ivars();
             launch.default_action.take();
-            launch.manager.show_application_open_url();
+            launch.manager.show_application_open_url(sender.is_some_and(NSMenuItem::isAlternate));
         }
 
         #[unsafe(method(riinaIdleRecent:))]
@@ -515,7 +515,14 @@ fn finish_launch(
     let target = target.clone();
     let ready = move |main: MainThreadMarker| {
         if restore_recents {
-            recent_documents::restore(main);
+            let restored = recent_documents::restore(main);
+            if !restored.is_empty() {
+                target
+                    .ivars()
+                    .manager
+                    .restore_application_recents(&restored);
+                idle_menu::refresh();
+            }
         }
         let application = NSApplication::sharedApplication(main);
         // SAFETY: the target implements the advertised Services selector and

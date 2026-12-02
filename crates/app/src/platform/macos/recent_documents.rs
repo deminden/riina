@@ -5,6 +5,7 @@ use objc2_foundation::{
     NSArray, NSData, NSObject, NSString, NSURL, NSURLBookmarkCreationOptions,
     NSURLBookmarkResolutionOptions, NSURLPathKey, NSUserDefaults,
 };
+use riina_core::RecentMedia;
 use std::path::PathBuf;
 
 fn workaround_enabled(defaults: &NSUserDefaults) -> bool {
@@ -54,15 +55,15 @@ pub(in crate::platform) fn clear() -> std::io::Result<()> {
     Ok(())
 }
 
-pub(in crate::platform) fn restore(main: MainThreadMarker) {
+pub(in crate::platform) fn restore(main: MainThreadMarker) -> Vec<RecentMedia> {
     let defaults = NSUserDefaults::standardUserDefaults();
     if !workaround_enabled(&defaults) {
-        return;
+        return Vec::new();
     }
     let controller = NSDocumentController::sharedDocumentController(main);
     let limit = controller.maximumRecentDocumentCount();
     if limit == 0 {
-        return;
+        return Vec::new();
     }
     let backup = defaults.arrayForKey(backup_key());
     let current = controller.recentDocumentURLs();
@@ -70,10 +71,10 @@ pub(in crate::platform) fn restore(main: MainThreadMarker) {
         if backup.is_none() {
             save(&current, &defaults);
         }
-        return;
+        return Vec::new();
     }
     let Some(backup) = backup else {
-        return;
+        return Vec::new();
     };
     let urls = backup
         .iter()
@@ -86,6 +87,19 @@ pub(in crate::platform) fn restore(main: MainThreadMarker) {
     }
     // Keep the saved bookmarks until a real document open. Recapturing a
     // recovered path here would request metadata from an unavailable volume.
+    urls.iter().filter_map(|url| restored_media(url)).collect()
+}
+
+fn restored_media(url: &NSURL) -> Option<RecentMedia> {
+    let path = url.absoluteString()?.to_string();
+    let title = url
+        .lastPathComponent()
+        .map_or_else(|| path.clone(), |name| name.to_string());
+    Some(RecentMedia {
+        path,
+        title,
+        position: 0.0,
+    })
 }
 
 fn save(urls: &NSArray<NSURL>, defaults: &NSUserDefaults) {

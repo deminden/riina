@@ -173,6 +173,17 @@ impl ApplicationServices {
             .clear_documents()
     }
 
+    pub(crate) fn restore_application_documents(
+        &self,
+        profile: &std::path::Path,
+        preferences: &riina_core::Preferences,
+        documents: &[riina_core::RecentMedia],
+    ) -> Result<(), String> {
+        self.recents
+            .for_profile(profile, preferences, true)
+            .restore_documents(documents)
+    }
+
     pub(crate) fn show_application_logs(
         &self,
         path: &std::path::Path,

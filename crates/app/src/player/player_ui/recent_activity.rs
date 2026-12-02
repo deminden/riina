@@ -176,6 +176,36 @@ impl RecentActivity {
             return Ok(());
         }
         let documents = distinct_documents(documents.iter().rev()).collect::<Vec<_>>();
+        if !self.save_documents(&documents)? {
+            return Ok(());
+        }
+        let mut failure = self
+            .sync_plugins()
+            .err()
+            .map(|error| format!("Could not update plugin recent files: {error}"));
+        if self.use_system_services
+            && let Err(error) = platform::remember_recent_documents(
+                documents.iter().rev().map(|entry| entry.path.as_str()),
+            )
+        {
+            failure.get_or_insert_with(|| {
+                format!("Could not update system recent documents: {error}")
+            });
+        }
+        failure.map_or(Ok(()), Err)
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub(super) fn restore_documents(&self, documents: &[RecentMedia]) -> Result<(), String> {
+        let restored = distinct_documents(documents).collect::<Vec<_>>();
+        if !restored.is_empty() && self.save_documents(&restored)? {
+            self.sync_plugins()
+                .map_err(|error| format!("Could not update plugin recent files: {error}"))?;
+        }
+        Ok(())
+    }
+
+    fn save_documents(&self, documents: &[&RecentMedia]) -> Result<bool, String> {
         let mut updated = None;
         crate::preference_store::update_automatically(
             &self.path,
@@ -193,25 +223,12 @@ impl RecentActivity {
             },
         )
         .map_err(|error| format!("Could not save Open Recent: {error}"))?;
-        let Some(updated) = updated else {
-            return Ok(());
-        };
-        *lock(&self.documents) = updated;
-        self.refresh();
-        let mut failure = self
-            .sync_plugins()
-            .err()
-            .map(|error| format!("Could not update plugin recent files: {error}"));
-        if self.use_system_services
-            && let Err(error) = platform::remember_recent_documents(
-                documents.iter().rev().map(|entry| entry.path.as_str()),
-            )
-        {
-            failure.get_or_insert_with(|| {
-                format!("Could not update system recent documents: {error}")
-            });
+        if let Some(updated) = updated {
+            *lock(&self.documents) = updated;
+            self.refresh();
+            return Ok(true);
         }
-        failure.map_or(Ok(()), Err)
+        Ok(false)
     }
 
     pub(super) fn clear_documents(&self) -> Result<(), String> {
@@ -407,6 +424,66 @@ mod tests {
         assert!(cleared.recent_open_documents.is_empty());
         assert!(lock(player_recents.documents()).is_empty());
         assert_eq!(cleared.recent_media, [resume]);
+    }
+
+    #[test]
+    fn restored_documents_follow_native_order_without_replacing_resume() {
+        let directory = TempDir::new("restored-recent-documents").unwrap();
+        let path = directory.path().join("preferences.json");
+        let folder = directory.path().join("Session #2%20");
+        let folder_path = folder.to_str().unwrap();
+        let folder_reference = url::Url::from_directory_path(&folder).unwrap().to_string();
+        let original = RecentMedia {
+            path: folder_path.into(),
+            title: "Previous folder title".into(),
+            position: 0.0,
+        };
+        let paused = RecentMedia {
+            path: directory.path().join("paused.mkv").to_str().unwrap().into(),
+            title: "Paused".into(),
+            position: 34.0,
+        };
+        let prefs = Preferences {
+            recent_open_documents: vec![original, paused.clone()],
+            recent_media: vec![paused.clone()],
+            ..Preferences::default()
+        };
+        std::fs::write(&path, serde_json::to_vec(&prefs).unwrap()).unwrap();
+
+        let activity = RecentActivity::new(&path, &prefs, false);
+        let restored_folder = RecentMedia {
+            path: folder_reference,
+            title: "Session #2%20".into(),
+            position: 0.0,
+        };
+        let restored_clip = RecentMedia {
+            path: directory
+                .path()
+                .join("new clip.mkv")
+                .to_str()
+                .unwrap()
+                .into(),
+            title: "new clip.mkv".into(),
+            position: 0.0,
+        };
+        activity
+            .restore_documents(&[restored_folder.clone(), restored_clip.clone()])
+            .unwrap();
+        let expected = vec![restored_folder, restored_clip, paused.clone()];
+        assert_eq!(*lock(activity.documents()), expected);
+        let saved = crate::preference_load::read_valid(&path).unwrap().unwrap();
+        assert_eq!(saved.recent_open_documents, expected);
+        assert_eq!(saved.recent_media, [paused]);
+
+        let stopped_recording = Preferences {
+            record_recent_files: false,
+            ..saved
+        };
+        std::fs::write(&path, serde_json::to_vec(&stopped_recording).unwrap()).unwrap();
+        activity.restore_documents(&expected[1..2]).unwrap();
+        assert_eq!(*lock(activity.documents()), expected);
+        let saved = crate::preference_load::read_valid(&path).unwrap().unwrap();
+        assert_eq!(saved.recent_open_documents, expected);
     }
 
     #[test]
