@@ -114,7 +114,7 @@ fn exercise_live_hover() -> Result<(), Box<dyn std::error::Error>> {
         BackendSelector, Timer, winit_030::winit::platform::windows::EventLoopBuilderExtWindows,
     };
 
-    let mut builder = slint::winit_030::EventLoopBuilder::default();
+    let mut builder = slint::winit_030::winit::event_loop::EventLoop::with_user_event();
     builder.with_any_thread(true);
     BackendSelector::new()
         .backend_name("winit".into())
