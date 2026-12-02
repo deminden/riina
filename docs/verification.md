@@ -14121,3 +14121,11 @@ pointer grab. The replay distinguishes ordinary motion from a new entry or a
 seek drag.
 
 - First timeline hover capture SHA-256 `4829eb2861ad431e9021a08263bb254f272520f4539952722b39e632b02713fd`
+
+The Windows software renderer at `1b704fe7` passed all six pixel tests after
+the intentional timeline baseline refresh. Decoded comparisons found changes
+in 29 player images, confined to their timeline regions. In the 1000 × 640
+dark paused-player image, the filled rail at x=380 moved from rows 554–555 to
+558–561 and the playhead moved with it. The regenerated baselines also cover
+compact and docked controllers and both themes. A matched live capture of the
+corrected rail remains open.
