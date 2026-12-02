@@ -12692,6 +12692,14 @@ ignored. It includes all four track lists in a short widget client and the
 existing player and Settings pixel comparisons. The revised fixture gives
 each list keyboard focus before shrinking the sidebar.
 
+A follow-up Wayland desktop run reproduced clipping below the 40-point
+in-window menu in a 285 × 120-point client. End selected the seventh subtitle
+in libmpv, but the desktop capture showed the row extending past the bottom
+of the player. The sidebar now reduces vertical padding in short track panes.
+The focused Windows source gate passed strict Clippy, 122 widget tests and
+four software-rendered visual tests. The widget cases exercise all four track
+lists with and without the in-window menu. The native Wayland retest is separate.
+
 - Windows application SHA-256 `11fafdab05e79529d0ba753f23c8f2c107b3254b1ba178f650ede27bdbe9147e`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 

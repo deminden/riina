@@ -330,16 +330,32 @@ fn page_navigation_and_a_shorter_model_keep_the_cursor_in_bounds() {
 }
 
 #[test]
-fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() {
+fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() -> Result<(), &'static str>
+{
+    short_sidebar_track_navigation(false)
+}
+
+#[test]
+fn keyboard_reveals_track_rows_below_the_in_window_menu() -> Result<(), &'static str> {
+    short_sidebar_track_navigation(true)
+}
+
+fn short_sidebar_track_navigation(in_window_menu: bool) -> Result<(), &'static str> {
     let app = player(1);
     let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+    if in_window_menu {
+        app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
+            "File".into(),
+            "Playback".into(),
+        ])));
+    }
     for (pane, kind) in [(1, 1), (6, 6), (2, 2), (2, 5)] {
         app.window().set_size(LogicalSize::new(285.0, 720.0));
         sidebar.set_sidebar(pane);
         set_tracks(&app, kind, 8, 0);
         let viewport = ElementHandle::find_by_element_id(&app, "PlayerWindow::scroll-page")
             .next()
-            .unwrap();
+            .ok_or("Missing Quick Settings scroll page")?;
         i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
         flush();
         // Establish keyboard focus before shrinking, including for the secondary
@@ -351,7 +367,7 @@ fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() {
         let height = viewport.size().height;
         assert!(
             (26.0..98.0).contains(&height),
-            "Test viewport height: {height}"
+            "Viewport height with in-window menu={in_window_menu}: {height}"
         );
 
         for (pressed, index) in [(Key::End, 7), (Key::Home, 0)] {
@@ -360,9 +376,10 @@ fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() {
             let y = row.absolute_position().y;
             assert!(
                 y >= top && y + row.size().height <= top + height,
-                "Track {index} in list {kind} starts at {y}, viewport spans {top} to {}",
+                "Track {index} in list {kind} with in-window menu={in_window_menu} starts at {y}, viewport spans {top} to {}",
                 top + height,
             );
         }
     }
+    Ok(())
 }

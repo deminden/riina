@@ -6,6 +6,7 @@ import { PlayerSidebarTabs } from "player-sidebar-tabs.slint";
 import { PlayerPluginSidebarState, PlayerPluginSidebarView } from "player-plugin-sidebar.slint";
 import { LayoutSidebarPage } from "player-layout-sidebar.slint";
 import { PlaylistSidebarControls } from "playlist-sidebar-controls.slint";
+import { Theme } from "theme.slint";
 
 export component PlayerSidebarContent inherits Rectangle {
     in property <int> pane-kind;
@@ -18,17 +19,24 @@ export component PlayerSidebarContent inherits Rectangle {
     callback fit-window-to-video();
     callback layout-settings-changed();
 
+    private property <length> vertical-spacing: PlayerAppearance.compact-ui ? 6px : 8px;
+    private property <length> normal-vertical-padding: PlayerAppearance.compact-ui ? 9px : 12px;
+    // Keep room for a focused track when the in-window menu limits the sidebar.
+    private property <length> vertical-padding: quick-settings-pane && pane-kind != 5
+        ? clamp((root.height - tabs.preferred-height - vertical-spacing - Theme.quick-settings-track-row-height) / 2,
+            0px, normal-vertical-padding) : normal-vertical-padding;
+
     VerticalLayout {
         // IINA's tab row uses 10-point side margins; card widths are
         // explicit, so this does not change their measured insets.
         padding-left: quick-settings-pane ? 10px : (PlayerAppearance.compact-ui ? 9px : 12px);
         padding-right: quick-settings-pane ? 10px : (PlayerAppearance.compact-ui ? 9px : 12px);
-        padding-top: PlayerAppearance.compact-ui ? 9px : 12px;
-        padding-bottom: PlayerAppearance.compact-ui ? 9px : 12px;
+        padding-top: root.vertical-padding;
+        padding-bottom: root.vertical-padding;
         width: parent.width; height: parent.height;
-        spacing: PlayerAppearance.compact-ui ? 6px : 8px;
+        spacing: root.vertical-spacing;
         cross-axis-alignment: pane-kind == 1 ? center : start;
-        PlayerSidebarTabs {
+        tabs := PlayerSidebarTabs {
             width: parent.width - 2px * (quick-settings-pane ? 10 : PlayerAppearance.compact-ui ? 9 : 12);
             leading: root.leading;
             pane-kind: root.pane-kind;

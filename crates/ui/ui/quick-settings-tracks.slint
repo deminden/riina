@@ -27,6 +27,7 @@ export component QuickSettingsTrackList inherits Rectangle {
     private property <int> accessible-cursor: -1;
     private property <bool> focus-pending: false;
     private property <bool> available: root.enabled && root.tracks.length > 0;
+    private property <length> row-step: Theme.quick-settings-track-row-height + 1px;
     height: 98px;
     border-radius: 8px; border-width: 1px; border-color: card-edge;
     background: card-fill; clip: true;
@@ -38,16 +39,17 @@ export component QuickSettingsTrackList inherits Rectangle {
     accessible-delegate-focus: accessible-cursor;
 
     function reveal() {
-        let top = root.cursor * 27px;
+        let top = root.cursor * root.row-step;
         if top + rows.content-y < 0px { rows.content-y = -top; }
-        else if top + 26px + rows.content-y > rows.visible-height {
-            rows.content-y = rows.visible-height - top - 26px;
+        else if top + Theme.quick-settings-track-row-height + rows.content-y > rows.visible-height {
+            rows.content-y = rows.visible-height - top - Theme.quick-settings-track-row-height;
         }
         rows.content-y = clamp(rows.content-y, min(0px, rows.visible-height - rows.content-height), 0px);
     }
     function reveal-focused-row() {
         // The sidebar can be shorter than this card, even after the list scrolls.
-        root.focus-entered(rows.absolute-position.y + root.cursor * 27px + rows.content-y, 26px);
+        root.focus-entered(rows.absolute-position.y + root.cursor * root.row-step + rows.content-y,
+            Theme.quick-settings-track-row-height);
     }
     function move(index: int, select: bool) {
         if !root.available { return; }
@@ -95,7 +97,7 @@ export component QuickSettingsTrackList inherits Rectangle {
     rows := ScrollView {
         x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
         accessible-role: none;
-        content-height: root.tracks.length * 27px;
+        content-height: root.tracks.length * root.row-step;
         content-width: self.visible-width;
         vertical-scrollbar-policy: always-off;
         horizontal-scrollbar-policy: always-off;
@@ -103,7 +105,7 @@ export component QuickSettingsTrackList inherits Rectangle {
             for row[index] in root.tracks : Rectangle {
                 property <string> track-caption: row.token == "no" && row.label == "<None>"
                     ? TrackText.none : row.label;
-                height: 26px; background: transparent;
+                height: Theme.quick-settings-track-row-height; background: transparent;
                 accessible-role: list-item;
                 accessible-label: root.describe-track(self.track-caption);
                 accessible-enabled: root.available;
@@ -163,7 +165,7 @@ export component QuickSettingsTrackList inherits Rectangle {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
             root.reconcile-cursor();
             if event.text == Key.Return || event.text == " " { root.move(root.cursor, true); return accept; }
-            let page = max(1, floor(rows.visible-height / 27px));
+            let page = max(1, floor(rows.visible-height / root.row-step));
             if event.text == Key.UpArrow { root.move(root.cursor - 1, true); return accept; }
             if event.text == Key.DownArrow { root.move(root.cursor + 1, true); return accept; }
             if event.text == Key.Home { root.move(0, true); return accept; }

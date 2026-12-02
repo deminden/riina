@@ -166,7 +166,9 @@ Implementation does not imply every state or platform is verified.
 - **Quick Settings track navigation:** the list and its outer sidebar both
   scroll as needed to reveal the focused row. The same control serves Audio,
   Video and both subtitle lists. Windows verified End and Home in a 285 × 120
-  client at 300% DPI. [Short sidebar checks](verification.md#quick-settings-track-rows-in-a-short-sidebar-2026-12-02)
+  client at 300% DPI. When an in-window menu reduces the available height,
+  the sidebar can reduce its vertical padding to leave room for a full row.
+  [Short sidebar checks](verification.md#quick-settings-track-rows-in-a-short-sidebar-2026-12-02)
 - **Localized track captions** use the same bundled strings in Quick Settings,
   native track menus, the controller subtitle menu, track-change messages,
   the Inspector's track list, and plugin track descriptions. The catalogs
