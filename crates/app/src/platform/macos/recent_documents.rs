@@ -1,4 +1,4 @@
-//! Keep AppKit's recent-document list across changes to the bundle signature.
+//! Use AppKit's recent documents and preserve the optional signature-change backup.
 use objc2::{MainThreadMarker, rc::Retained, runtime::AnyObject};
 use objc2_app_kit::NSDocumentController;
 use objc2_foundation::{
@@ -6,7 +6,6 @@ use objc2_foundation::{
     NSURLBookmarkResolutionOptions, NSURLPathKey, NSUserDefaults,
 };
 use riina_core::RecentMedia;
-use std::path::PathBuf;
 
 fn workaround_enabled(defaults: &NSUserDefaults) -> bool {
     defaults.boolForKey(objc2_foundation::ns_string!(
@@ -18,31 +17,39 @@ fn backup_key() -> &'static NSString {
     objc2_foundation::ns_string!("recentDocumentBookmarks")
 }
 
-pub(in crate::platform) fn remember(
-    paths: impl IntoIterator<Item = PathBuf>,
+pub(in crate::platform) fn remember<'a>(
+    references: impl IntoIterator<Item = &'a str>,
 ) -> std::io::Result<()> {
     let main = MainThreadMarker::new().ok_or_else(|| {
         std::io::Error::other("Recent documents must be updated on the macOS main thread")
     })?;
     let controller = NSDocumentController::sharedDocumentController(main);
+    if controller.maximumRecentDocumentCount() == 0 {
+        return Ok(());
+    }
     let mut changed = false;
-    for path in paths {
-        let Ok(path) = path.canonicalize() else {
-            continue;
-        };
-        let directory = path.is_dir();
-        if directory || path.is_file() {
-            let path = NSString::from_str(&path.to_string_lossy());
-            let url = NSURL::fileURLWithPath_isDirectory(&path, directory);
-            controller.noteNewRecentDocumentURL(&url);
-            changed = true;
-        }
+    for url in references.into_iter().filter_map(document_url) {
+        controller.noteNewRecentDocumentURL(&url);
+        changed = true;
     }
     let defaults = NSUserDefaults::standardUserDefaults();
     if changed && workaround_enabled(&defaults) {
         save(&controller.recentDocumentURLs(), &defaults);
     }
     Ok(())
+}
+
+fn document_url(reference: &str) -> Option<Retained<NSURL>> {
+    if let Some(path) = crate::file_actions::local_media_path(reference) {
+        let path = path.canonicalize().ok()?;
+        let directory = path.is_dir();
+        return (directory || path.is_file()).then(|| {
+            let path = NSString::from_str(&path.to_string_lossy());
+            NSURL::fileURLWithPath_isDirectory(&path, directory)
+        });
+    }
+    let address = riina_core::stream_address::explicit_stream_url(reference)?;
+    NSURL::URLWithString(&NSString::from_str(&address))
 }
 
 pub(in crate::platform) fn clear() -> std::io::Result<()> {
@@ -55,15 +62,15 @@ pub(in crate::platform) fn clear() -> std::io::Result<()> {
     Ok(())
 }
 
-pub(in crate::platform) fn restore(main: MainThreadMarker) -> Vec<RecentMedia> {
+pub(in crate::platform) fn restore(main: MainThreadMarker) {
     let defaults = NSUserDefaults::standardUserDefaults();
     if !workaround_enabled(&defaults) {
-        return Vec::new();
+        return;
     }
     let controller = NSDocumentController::sharedDocumentController(main);
     let limit = controller.maximumRecentDocumentCount();
     if limit == 0 {
-        return Vec::new();
+        return;
     }
     let backup = defaults.arrayForKey(backup_key());
     let current = controller.recentDocumentURLs();
@@ -71,10 +78,10 @@ pub(in crate::platform) fn restore(main: MainThreadMarker) -> Vec<RecentMedia> {
         if backup.is_none() {
             save(&current, &defaults);
         }
-        return Vec::new();
+        return;
     }
     let Some(backup) = backup else {
-        return Vec::new();
+        return;
     };
     let urls = backup
         .iter()
@@ -85,12 +92,23 @@ pub(in crate::platform) fn restore(main: MainThreadMarker) -> Vec<RecentMedia> {
     for url in urls.iter().rev() {
         controller.noteNewRecentDocumentURL(url);
     }
-    // Keep the saved bookmarks until a real document open. Recapturing a
-    // recovered path here would request metadata from an unavailable volume.
-    urls.iter().filter_map(|url| restored_media(url)).collect()
 }
 
-fn restored_media(url: &NSURL) -> Option<RecentMedia> {
+pub(in crate::platform) fn snapshot(main: MainThreadMarker) -> Vec<RecentMedia> {
+    let controller = NSDocumentController::sharedDocumentController(main);
+    let limit = controller.maximumRecentDocumentCount();
+    if limit == 0 {
+        return Vec::new();
+    }
+    controller
+        .recentDocumentURLs()
+        .iter()
+        .take(limit)
+        .filter_map(|url| media(&url))
+        .collect()
+}
+
+fn media(url: &NSURL) -> Option<RecentMedia> {
     let path = url.absoluteString()?.to_string();
     let title = url
         .lastPathComponent()
@@ -109,16 +127,18 @@ fn save(urls: &NSArray<NSURL>, defaults: &NSUserDefaults) {
     let keys = path_keys();
     let bookmarks: Vec<Retained<NSObject>> = urls
         .iter()
-        .filter(|url| url.isFileURL())
         .filter_map(|url| {
-            url.bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
-                NSURLBookmarkCreationOptions::WithoutImplicitSecurityScope,
-                Some(&keys),
-                None,
-            )
-            .ok()
-            .map(Retained::into_super)
-            .or_else(|| url.absoluteString().map(Retained::into_super))
+            if url.isFileURL()
+                && let Ok(bookmark) = url
+                    .bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
+                        NSURLBookmarkCreationOptions::WithoutImplicitSecurityScope,
+                        Some(&keys),
+                        None,
+                    )
+            {
+                return Some(Retained::into_super(bookmark));
+            }
+            url.absoluteString().map(Retained::into_super)
         })
         .collect();
     let bookmarks = NSArray::from_retained_slice(&bookmarks);
@@ -134,7 +154,12 @@ fn restore_url(value: Retained<AnyObject>) -> Option<Retained<NSURL>> {
             NSURL::URLWithString(&url)
         }
     }
-    .filter(|url| url.isFileURL())
+    .filter(|url| {
+        url.isFileURL()
+            || url.absoluteString().is_some_and(|address| {
+                riina_core::stream_address::explicit_stream_url(&address.to_string()).is_some()
+            })
+    })
 }
 
 fn resolve_bookmark(data: &NSData) -> Option<Retained<NSURL>> {

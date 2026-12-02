@@ -67,6 +67,22 @@ python3 scripts/smoke-macos-app.py /absolute/path/Riina.app /tmp/capture-macos-p
   tests/fixtures/moving-square.avi /absolute/path/riina-macos-evidence
 ```
 
+### macOS Open Recent
+
+Use a test login or a test bundle with a separate bundle identifier to isolate
+the macOS recent-document list. Turn on recent files and open a folder with
+literal `#` and `%` characters, then play two named clips. Check the newest-first
+order in the player's File menu, the application File menu with no player open,
+and the Welcome window. Confirm that the Welcome resume row excludes its file
+from the regular rows and still resumes at the saved position.
+
+Quit and reopen the same bundle. Confirm that it reads the existing AppKit list
+with the optional bookmark workaround off. Change the system Recent Items limit
+and return to the player. Check the new list size, including a zero limit. Use
+Clear Menu and confirm that the separate Playback History and resume position
+remain available. Run with the bookmark workaround on separately when checking
+recovery across a bundle signature change.
+
 ## Isolated Wayland playback check
 
 On Linux, use the Wayland smoke check with an existing application binary and

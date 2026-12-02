@@ -515,15 +515,13 @@ fn finish_launch(
     let target = target.clone();
     let ready = move |main: MainThreadMarker| {
         if restore_recents {
-            let restored = recent_documents::restore(main);
-            if !restored.is_empty() {
-                target
-                    .ivars()
-                    .manager
-                    .restore_application_recents(&restored);
-                idle_menu::refresh();
-            }
+            recent_documents::restore(main);
         }
+        target
+            .ivars()
+            .manager
+            .project_application_recents(&recent_documents::snapshot(main));
+        idle_menu::refresh();
         let application = NSApplication::sharedApplication(main);
         // SAFETY: the target implements the advertised Services selector and
         // the registration keeps it alive while AppKit dispatches requests.

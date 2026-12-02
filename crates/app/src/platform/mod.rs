@@ -759,10 +759,11 @@ pub(crate) fn initialize_recent_documents() {
     }
 }
 
-/// Add locally opened files to the platform's recent documents.
+/// Add opened media to the platform's recent documents.
 pub(crate) fn remember_recent_documents<'a>(
     references: impl IntoIterator<Item = &'a str>,
 ) -> std::io::Result<()> {
+    #[cfg(not(target_os = "macos"))]
     let paths = references
         .into_iter()
         .filter_map(crate::file_actions::local_media_path);
@@ -772,7 +773,7 @@ pub(crate) fn remember_recent_documents<'a>(
     }
     #[cfg(target_os = "macos")]
     {
-        macos::recent_documents::remember(paths)
+        macos::recent_documents::remember(references)
     }
     #[cfg(target_os = "windows")]
     {
@@ -782,6 +783,14 @@ pub(crate) fn remember_recent_documents<'a>(
         }
         result
     }
+}
+
+#[cfg(target_os = "macos")]
+pub(crate) fn native_recent_documents() -> std::io::Result<Vec<riina_core::RecentMedia>> {
+    let main = objc2::MainThreadMarker::new().ok_or_else(|| {
+        std::io::Error::other("Recent documents must be read on the macOS main thread")
+    })?;
+    Ok(macos::recent_documents::snapshot(main))
 }
 
 /// Clear this application's native recent-document list where the OS supports it.

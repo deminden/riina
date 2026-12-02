@@ -1,6 +1,6 @@
 //! Keep application commands available when there is no Slint player menu.
 use super::{LaunchTarget, playback_menus, plugin_menu};
-use crate::platform::macos::{edit_menu, menu_labels::MenuLabels};
+use crate::platform::macos::{edit_menu, menu_labels::MenuLabels, recent_documents};
 use objc2::{
     DefinedClass, MainThreadMarker, MainThreadOnly,
     rc::Retained,
@@ -431,7 +431,8 @@ fn rebuild_recent_documents(
         return;
     };
     menu.removeAllItems();
-    for document in crate::player_ui::distinct_documents(&preferences.recent_open_documents) {
+    let documents = recent_documents::snapshot(main);
+    for document in crate::player_ui::distinct_documents(&documents) {
         let title = if document.title.is_empty() {
             &document.path
         } else {
@@ -445,7 +446,7 @@ fn rebuild_recent_documents(
         }
         menu.addItem(&row);
     }
-    let any_documents = !preferences.recent_open_documents.is_empty();
+    let any_documents = !documents.is_empty();
     if any_documents {
         menu.addItem(&NSMenuItem::separatorItem(main));
     }

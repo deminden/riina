@@ -213,7 +213,7 @@ impl PlayerManager {
         }
     }
 
-    pub(crate) fn restore_application_recents(&self, documents: &[riina_core::RecentMedia]) {
+    pub(crate) fn project_application_recents(&self, documents: &[riina_core::RecentMedia]) {
         if self.is_quitting() {
             return;
         }
@@ -221,7 +221,7 @@ impl PlayerManager {
             let path = crate::platform::preferences_path().map_err(|error| error.to_string())?;
             let loaded = preference_load::load(&path).map_err(|error| error.to_string())?;
             self.services()
-                .restore_application_documents(&path, &loaded.preferences, documents)
+                .project_application_documents(&path, &loaded.preferences, documents)
         })();
         if let Err(error) = result {
             crate::diagnostics::warn!("{error}");

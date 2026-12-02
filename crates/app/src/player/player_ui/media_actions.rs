@@ -109,6 +109,15 @@ fn install_resume_preference(
     });
     let welcome = welcome.map(WelcomeWindow::as_weak);
     let weak = app.as_weak();
+    #[cfg(target_os = "macos")]
+    {
+        let native_recents = recent.clone();
+        app.on_recent_player_activated(move || {
+            if let Err(error) = native_recents.refresh_native_documents() {
+                crate::diagnostics::warn!("{error}");
+            }
+        });
+    }
     let recent = recent.clone();
     app.on_recent_files_visibility_changed(move || {
         if let (Some(app), Some(welcome)) = (

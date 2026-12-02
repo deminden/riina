@@ -61,11 +61,7 @@ impl RecentActivity {
     fn new(path: &Path, prefs: &Preferences, use_system_services: bool) -> Self {
         Self {
             path: path.to_path_buf(),
-            documents: Arc::new(Mutex::new(
-                distinct_documents(&prefs.recent_open_documents)
-                    .cloned()
-                    .collect(),
-            )),
+            documents: Arc::new(Mutex::new(profile_documents(prefs, use_system_services))),
             resume: RefCell::new(prefs.recent_media.clone()),
             revision: Cell::new(prefs.recent_resume_revision),
             windows: RefCell::new(Vec::new()),
@@ -176,6 +172,10 @@ impl RecentActivity {
             return Ok(());
         }
         let documents = distinct_documents(documents.iter().rev()).collect::<Vec<_>>();
+        #[cfg(target_os = "macos")]
+        if self.use_system_services {
+            return self.record_native_documents(&documents);
+        }
         if !self.save_documents(&documents)? {
             return Ok(());
         }
@@ -195,14 +195,44 @@ impl RecentActivity {
         failure.map_or(Ok(()), Err)
     }
 
-    #[cfg(any(target_os = "macos", test))]
-    pub(super) fn restore_documents(&self, documents: &[RecentMedia]) -> Result<(), String> {
-        let restored = distinct_documents(documents).collect::<Vec<_>>();
-        if !restored.is_empty() && self.save_documents(&restored)? {
-            self.sync_plugins()
-                .map_err(|error| format!("Could not update plugin recent files: {error}"))?;
+    #[cfg(target_os = "macos")]
+    fn record_native_documents(&self, documents: &[&RecentMedia]) -> Result<(), String> {
+        if crate::preference_load::read_valid(&self.path)
+            .map_err(|error| format!("Could not read the recent files setting: {error}"))?
+            .is_some_and(|preferences| !preferences.record_recent_files)
+        {
+            return Ok(());
         }
-        Ok(())
+        platform::remember_recent_documents(
+            documents.iter().rev().map(|entry| entry.path.as_str()),
+        )
+        .map_err(|error| format!("Could not update system recent documents: {error}"))?;
+        self.refresh_native_documents()
+    }
+
+    #[cfg(target_os = "macos")]
+    pub(super) fn refresh_native_documents(&self) -> Result<(), String> {
+        if !self.use_system_services {
+            return Ok(());
+        }
+        let current = platform::native_recent_documents()
+            .map_err(|error| format!("Could not read system recent documents: {error}"))?;
+        self.project_native_documents(&current)
+    }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub(super) fn project_native_documents(&self, documents: &[RecentMedia]) -> Result<(), String> {
+        let replacement: Vec<_> = distinct_documents(documents).cloned().collect();
+        {
+            let mut current = lock(&self.documents);
+            if *current == replacement {
+                return Ok(());
+            }
+            *current = replacement;
+        }
+        self.refresh();
+        self.sync_plugins()
+            .map_err(|error| format!("Could not update plugin recent files: {error}"))
     }
 
     fn save_documents(&self, documents: &[&RecentMedia]) -> Result<bool, String> {
@@ -274,9 +304,7 @@ impl RecentActivity {
             && self.revision.replace(saved.recent_resume_revision) != saved.recent_resume_revision
         {
             self.resume.replace(saved.recent_media);
-            *lock(&self.documents) = distinct_documents(&saved.recent_open_documents)
-                .cloned()
-                .collect();
+            *lock(&self.documents) = profile_documents(&saved, self.use_system_services);
             self.refresh();
         }
         self.revision.get()
@@ -342,6 +370,23 @@ impl RecentActivity {
             }
         }
     }
+}
+
+fn profile_documents(preferences: &Preferences, use_system_services: bool) -> Vec<RecentMedia> {
+    #[cfg(target_os = "macos")]
+    if use_system_services {
+        return match platform::native_recent_documents() {
+            Ok(documents) => distinct_documents(&documents).cloned().collect(),
+            Err(error) => {
+                crate::diagnostics::warn!("Could not read system recent documents: {error}");
+                Vec::new()
+            }
+        };
+    }
+    let _ = use_system_services;
+    distinct_documents(&preferences.recent_open_documents)
+        .cloned()
+        .collect()
 }
 
 fn stored_reference(reference: String) -> String {
@@ -427,7 +472,7 @@ mod tests {
     }
 
     #[test]
-    fn restored_documents_follow_native_order_without_replacing_resume() {
+    fn native_snapshot_replaces_recent_rows_without_changing_resume_or_profile() {
         let directory = TempDir::new("restored-recent-documents").unwrap();
         let path = directory.path().join("preferences.json");
         let folder = directory.path().join("Session #2%20");
@@ -448,7 +493,8 @@ mod tests {
             recent_media: vec![paused.clone()],
             ..Preferences::default()
         };
-        std::fs::write(&path, serde_json::to_vec(&prefs).unwrap()).unwrap();
+        let initial_profile = serde_json::to_vec(&prefs).unwrap();
+        std::fs::write(&path, &initial_profile).unwrap();
 
         let activity = RecentActivity::new(&path, &prefs, false);
         let restored_folder = RecentMedia {
@@ -466,24 +512,21 @@ mod tests {
             title: "new clip.mkv".into(),
             position: 0.0,
         };
-        activity
-            .restore_documents(&[restored_folder.clone(), restored_clip.clone()])
-            .unwrap();
-        let expected = vec![restored_folder, restored_clip, paused.clone()];
+        let mut expected = vec![restored_folder, restored_clip];
+        expected.extend((0..10).map(|index| RecentMedia {
+            path: format!("https://example.test/clip-{index}.mp4"),
+            title: format!("clip-{index}.mp4"),
+            position: 0.0,
+        }));
+        let mut snapshot = expected.clone();
+        snapshot.extend(prefs.recent_open_documents[..1].iter().cloned());
+        activity.project_native_documents(&snapshot).unwrap();
         assert_eq!(*lock(activity.documents()), expected);
-        let saved = crate::preference_load::read_valid(&path).unwrap().unwrap();
-        assert_eq!(saved.recent_open_documents, expected);
-        assert_eq!(saved.recent_media, [paused]);
+        assert_eq!(*activity.resume.borrow(), [paused]);
 
-        let stopped_recording = Preferences {
-            record_recent_files: false,
-            ..saved
-        };
-        std::fs::write(&path, serde_json::to_vec(&stopped_recording).unwrap()).unwrap();
-        activity.restore_documents(&expected[1..2]).unwrap();
-        assert_eq!(*lock(activity.documents()), expected);
-        let saved = crate::preference_load::read_valid(&path).unwrap().unwrap();
-        assert_eq!(saved.recent_open_documents, expected);
+        activity.project_native_documents(&[]).unwrap();
+        assert!(lock(activity.documents()).is_empty());
+        assert_eq!(std::fs::read(path).unwrap(), initial_profile);
     }
 
     #[test]

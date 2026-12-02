@@ -173,7 +173,7 @@ impl ApplicationServices {
             .clear_documents()
     }
 
-    pub(crate) fn restore_application_documents(
+    pub(crate) fn project_application_documents(
         &self,
         profile: &std::path::Path,
         preferences: &riina_core::Preferences,
@@ -181,7 +181,7 @@ impl ApplicationServices {
     ) -> Result<(), String> {
         self.recents
             .for_profile(profile, preferences, true)
-            .restore_documents(documents)
+            .project_native_documents(documents)
     }
 
     pub(crate) fn show_application_logs(
