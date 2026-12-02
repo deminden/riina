@@ -13724,7 +13724,8 @@ after that prompt are still open for this revision.
 
 The live desktop contrast check changed the paused player's controller from
 solid to video-backed. Both menu panels retained their solid fill. The
-physical Ctrl+J probe also left the Jump To prompt closed. These remain open.
+physical Ctrl+J probe left Jump To closed. The native retest below exercised
+the shortcut after the virtual keyboard had attached to the player.
 
 - Linux application SHA-256 `38240199b3e6330dea95cfb18904b4c582ccd115acbc674d147a32b2f31896b6`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
@@ -13744,7 +13745,26 @@ The visual checks compared the existing light baselines and verified dark
 appearance across all eleven pages and an open Default Applications sheet.
 Changing the toolkit's shared color scheme left each Settings window's own
 palette in place. Switching the sheet to light kept it open on the same
-page. Native desktop appearance and keyboard checks remain open.
+page.
+
+The locked Linux build of the same revision reused libmpv. On an isolated
+Wayland desktop, native arrow input traversed all eleven Settings categories
+in both directions in a 600 × 480 window and revealed each selected row. A
+separate 600 × 500 run measured light at startup, live dark, live light and
+dark with the Default Applications sheet open, light when the portal
+reported no preference, and dark after the portal restarted. Escape dismissed
+the sheet. The saved player theme, paused fixture and playhead stayed fixed.
+Both exact Riina processes exited normally.
+
+Native Ctrl+J also opened Jump To while the fixture was paused. The prompt
+prevented the accessible Play action from starting playback and prevented the
+Playback menu from opening. A close request preserved the prompt. After Escape,
+the same Play action started playback and the exact process exited normally.
+The full Video action rerun stopped at a compositor capture timeout. Windows
+and macOS desktop appearance still need native checks.
+
+- Linux application SHA-256 `3070bf3fff8c48d33a8730c7e39c1bd72b6476e511095fa6cac470be87a18e4d`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
