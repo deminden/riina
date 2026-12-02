@@ -112,6 +112,58 @@ fn player_routes_keys_and_video_clicks_without_stealing_protected_input() {
 }
 
 #[test]
+fn composited_menu_profile_keys_use_plugin_priority_before_playback() {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new().unwrap();
+    crate::key_binding_preferences::install_player(
+        &app,
+        &riina_core::key_bindings::Settings::default(),
+        crate::PlaybackStore::default(),
+    );
+    app.set_native_video(false);
+    app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
+        "Playback".into(),
+    ])));
+    app.set_loaded(true);
+    app.show().unwrap();
+    app.invoke_focus_player();
+    slint::platform::update_timers_and_animations();
+
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let controls = app.global::<PlayerControlActions>();
+    let consume = Rc::new(Cell::new(true));
+    let plugin_events = events.clone();
+    let plugin_consume = consume.clone();
+    controls.on_begin_plugin_key(move |text, _, _, _, _, _, released| {
+        assert_eq!(text.as_str(), " ");
+        plugin_events
+            .borrow_mut()
+            .push(if released { "up" } else { "high" });
+        plugin_consume.get()
+    });
+    let playback = events.clone();
+    app.global::<riina_ui::PlayerMenuActions>()
+        .on_toggle_pause(move || playback.borrow_mut().push("pause"));
+    let low = events.clone();
+    controls.on_finish_plugin_key(move || {
+        low.borrow_mut().push("low");
+        false
+    });
+
+    let space = || {
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: " ".into() });
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text: " ".into() });
+        events.take()
+    };
+    assert_eq!(space(), ["high", "up"]);
+    consume.set(false);
+    assert_eq!(space(), ["high", "pause", "low", "up"]);
+    app.hide().unwrap();
+}
+
+#[test]
 fn video_surface_delivers_pointer_events_to_the_plugin_and_honors_consumption() {
     i_slint_backend_testing::init_no_event_loop();
     let app = PlayerWindow::new().unwrap();

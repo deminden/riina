@@ -13211,3 +13211,34 @@ tool exercised the new application smoke and the existing reference checks,
 including filtering unsolicited IPC events and confirming the reference stayed
 paused during capture. Native compilation of the Swift helper, Mac desktop
 execution and matched reference captures remain open.
+
+### Linux playback shortcuts and plugin input priority (2026-12-02)
+
+In a rendered Wayland fullscreen player, a fixture plugin received both
+events for `u`. The same plugin registered a high-priority Space listener,
+but Space started playback and the plugin received neither Space event.
+The hidden Slint menu can dispatch profile accelerators before reaching
+the player input route. Live Linux profile shortcuts now use the player
+route. Menu snapshots retain the visible shortcut hints.
+
+A Windows headless regression configured the Linux menu strip and pressed
+Space. A consuming listener kept playback paused. A declining listener
+allowed the profile command and the low-priority stage ran afterward.
+Both cases received the key release. Native Wayland verification of the
+change is pending.
+
+- Previous Wayland application SHA-256 `9146b4de127fc4470b29839fde24d4317de261c6e657ab03069f42decbe0c4a9`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Automatic online subtitle search scope (2026-12-02)
+
+Automatic searches now check for a local file before selecting a provider.
+This applies to plugin providers and matches the pinned IINA network-resource
+gate. An eligible local file without subtitles waits for discovery and one
+credential check when the cached value is empty. The result belongs to that
+file and provider. An explicit search takes priority for the same file.
+
+The grouped Windows gate passed strict Clippy, 856 app library tests, 122
+widget tests and four visual tests. Thirteen app library tests were ignored.
+The new tests cover a stream with a plugin selected and stale credential
+results after a file or provider change. Native scope checks are pending.

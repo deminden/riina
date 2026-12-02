@@ -1,4 +1,5 @@
 //! Player-owned subtitle search window and its provider callbacks.
+mod automatic_search;
 mod builtin_download;
 mod media;
 mod plugin_search;
@@ -11,6 +12,7 @@ use crate::{
     OnlineSubtitlesWindow, PlaybackStore, PlayerWindow, online_subtitles_credentials::Credential,
     subtitle_discovery::Readiness,
 };
+use automatic_search::install_automatic_search;
 use media::Media;
 use riina_core::online_subtitles::{Provider, ResultSelection};
 use riina_mpv::CommandSender;
@@ -25,7 +27,6 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicU64, Ordering},
     },
-    time::Duration,
 };
 
 #[derive(Clone)]
@@ -34,6 +35,12 @@ struct SearchContext {
     media_path: Option<PathBuf>,
     languages: String,
     provider: ChoiceProvider,
+}
+
+#[derive(Default)]
+struct SearchRequests {
+    automatic: Cell<Option<u64>>,
+    manual: Cell<Option<u64>>,
 }
 
 fn provider_credential(app: &PlayerWindow, provider: ChoiceProvider) -> (Credential, String) {
@@ -189,7 +196,7 @@ pub(crate) fn connect_player(
     let window_slot = Rc::new(RefCell::new(None::<crate::OnlineSubtitlesWindow>));
     let search = SearchState::default();
     let shooter = shooter::Search::default();
-    let auto_search_request = Rc::new(Cell::new(false));
+    let requests = Rc::new(SearchRequests::default());
     let requested_provider = Rc::new(Cell::new(None::<Provider>));
     let plugin_search =
         plugins.map(|host| plugin_search::Search::new(app, host, sender.clone(), playback.clone()));
@@ -197,8 +204,13 @@ pub(crate) fn connect_player(
         let built_in = window_slot.clone();
         let search = search.clone();
         let shooter = shooter.clone();
+        let requests = requests.clone();
+        let playback = playback.clone();
         app.global::<PlayerMenuActions>()
             .on_find_online_subtitles_with_plugin(move |key| {
+                requests
+                    .manual
+                    .set(Some(riina_core::sync::lock(&playback).generation));
                 shooter.cancel();
                 if let Some(window) = built_in.borrow().as_ref() {
                     search.retire(window);
@@ -211,18 +223,27 @@ pub(crate) fn connect_player(
     let app_weak_for_provider = app.as_weak();
     let window_slot_callback = window_slot.clone();
     let playback_callback = playback.clone();
-    let auto_search_request_for_open = auto_search_request.clone();
+    let requests_for_open = requests.clone();
     let requested_provider_for_open = requested_provider.clone();
     let callback_search = search.clone();
     let callback_plugin = plugin_search.clone();
     let callback_shooter = shooter.clone();
     app.global::<PlayerMenuActions>()
         .on_find_online_subtitles(move || {
-            let should_search_after_open = auto_search_request_for_open.replace(false);
+            let automatic_generation = requests_for_open.automatic.take();
             let requested_provider = requested_provider_for_open.replace(None);
             let Some(app) = app_weak.upgrade() else {
                 return;
             };
+            let playback = riina_core::sync::lock(&playback_callback).clone();
+            if automatic_generation.is_none() {
+                requests_for_open.manual.set(Some(playback.generation));
+            }
+            if automatic_generation.is_some_and(|generation| {
+                generation != playback.generation || !source::has_local_media(&playback)
+            }) {
+                return;
+            }
             let search = &callback_search;
             if let Some(plugin) = &callback_plugin {
                 let key = app
@@ -242,7 +263,6 @@ pub(crate) fn connect_player(
                 }
                 plugin.close();
             }
-            let playback = riina_core::sync::lock(&playback_callback).clone();
             let preferences = app.global::<riina_ui::PlayerPreferences>();
             let provider = requested_provider.unwrap_or_else(|| {
                 provider_from_index(preferences.get_open_subtitles_provider_index())
@@ -270,10 +290,6 @@ pub(crate) fn connect_player(
                     return;
                 }
             };
-            // A pending local automatic search must not begin on a stream.
-            if should_search_after_open && media_path.is_none() {
-                return;
-            }
             callback_shooter.cancel();
             let context = SearchContext {
                 media,
@@ -288,7 +304,7 @@ pub(crate) fn connect_player(
                 &playback_callback,
                 context,
                 query,
-            ) && should_search_after_open
+            ) && automatic_generation.is_some()
             {
                 window.invoke_search();
             }
@@ -313,7 +329,7 @@ pub(crate) fn connect_player(
             app,
             playback,
             subtitle_discovery_ready,
-            auto_search_request,
+            requests,
         ),
     }
 }
@@ -517,118 +533,6 @@ fn install_auxiliary_actions(
     });
 }
 
-fn install_automatic_search(
-    app: &PlayerWindow,
-    playback: PlaybackStore,
-    subtitle_discovery_ready: Arc<Readiness>,
-    trigger_search: Rc<Cell<bool>>,
-) -> Rc<Timer> {
-    let pending_search = Rc::new(RefCell::new(None::<(u64, std::time::Instant)>));
-    let weak_app = app.as_weak();
-    let pending_for_tick = pending_search.clone();
-    let searched_generation = Cell::new(None::<u64>);
-    let auto_timer = Rc::new(Timer::default());
-    auto_timer.start(
-        slint::TimerMode::Repeated,
-        Duration::from_millis(500),
-        move || {
-            let Some(app) = weak_app.upgrade() else {
-                return;
-            };
-            let Ok(settings) = crate::online_subtitles_preferences::current_player(&app) else {
-                return;
-            };
-            let Ok(auto_load) = crate::subtitle_auto_load_preferences::current_player(&app) else {
-                return;
-            };
-            let plugin_available = settings.plugin_provider.as_deref().is_some_and(|key| {
-                crate::online_subtitles_preferences::plugin_label(&app, key).is_some()
-            });
-            let credentials_available = plugin_available
-                || match settings.provider {
-                    Provider::OpenSubtitles => !settings.api_key.trim().is_empty(),
-                    Provider::Assrt => !settings.assrt_token.trim().is_empty(),
-                    Provider::Shooter => true,
-                };
-            if !settings.auto_search || !credentials_available {
-                *pending_for_tick.borrow_mut() = None;
-                return;
-            }
-            let state = riina_core::sync::lock(&playback).clone();
-            let duration = state.duration.unwrap_or_default();
-            if !matches!(
-                state.phase,
-                riina_core::Phase::Playing | riina_core::Phase::Paused
-            ) || duration < f64::from(settings.auto_search_threshold_minutes) * 60.0
-                || source::current_entry(&state).is_none_or(|entry| {
-                    !plugin_available && source::local_path(&entry.filename).is_none()
-                })
-                || searched_generation.get() == Some(state.generation)
-            {
-                *pending_for_tick.borrow_mut() = None;
-                return;
-            }
-            if state
-                .tracks
-                .iter()
-                .any(|track| track.kind == riina_core::TrackKind::Sub)
-            {
-                *pending_for_tick.borrow_mut() = None;
-                searched_generation.set(Some(state.generation));
-                return;
-            }
-            if auto_load.mode != riina_core::subtitle_controls::AutoLoadMode::Disabled
-                && !subtitle_discovery_ready.is_ready(state.generation)
-            {
-                *pending_for_tick.borrow_mut() = None;
-                return;
-            }
-            let now = std::time::Instant::now();
-            let mut pending = pending_for_tick.borrow_mut();
-            match *pending {
-                Some((generation, since))
-                    if generation == state.generation
-                        && now.duration_since(since) >= Duration::from_millis(500) =>
-                {
-                    *pending = None;
-                    searched_generation.set(Some(state.generation));
-                }
-                Some((generation, _)) if generation == state.generation => return,
-                _ => {
-                    *pending = Some((state.generation, now));
-                    return;
-                }
-            }
-            drop(pending);
-            trigger_search.set(true);
-            app.global::<PlayerMenuActions>()
-                .invoke_find_online_subtitles();
-        },
-    );
-    if !app.get_loaded()
-        || !app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_open_subtitles_auto_search()
-    {
-        auto_timer.stop();
-    }
-    let weak_timer = Rc::downgrade(&auto_timer);
-    app.on_open_subtitles_auto_search_changed(move |enabled| {
-        let Some(timer) = weak_timer.upgrade() else {
-            return;
-        };
-        if enabled {
-            if !timer.running() {
-                timer.restart();
-            }
-        } else {
-            timer.stop();
-            pending_search.borrow_mut().take();
-        }
-    });
-    auto_timer
-}
-
 fn ui_rows(rows: &[ResultRow], selection: &ResultSelection) -> Vec<crate::OnlineSubtitleRow> {
     rows.iter()
         .enumerate()
@@ -665,6 +569,7 @@ fn ui_row(row: &ResultRow, selected: bool) -> crate::OnlineSubtitleRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Duration;
 
     #[test]
     fn a_single_builtin_match_starts_download_while_multiple_matches_wait()
@@ -777,7 +682,7 @@ mod tests {
         let app = PlayerWindow::new()?;
         let playback = Arc::new(Mutex::new(Arc::new(riina_core::Playback::default())));
         let readiness = Arc::new(Readiness::default());
-        let requested = Rc::new(Cell::new(false));
+        let requested = Rc::new(SearchRequests::default());
         let timer = install_automatic_search(&app, playback, readiness, requested.clone());
         assert!(!timer.running());
 
@@ -789,7 +694,7 @@ mod tests {
         i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         assert!(timer.running());
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
-        assert!(!requested.get());
+        assert!(requested.automatic.get().is_none());
 
         app.global::<riina_ui::PlayerPreferences>()
             .set_open_subtitles_auto_search(false);

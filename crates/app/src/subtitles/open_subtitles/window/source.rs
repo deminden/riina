@@ -60,6 +60,10 @@ pub(super) fn current_entry(state: &Playback) -> Option<&PlaylistEntry> {
     state.active_playlist_item()
 }
 
+pub(super) fn has_local_media(state: &Playback) -> bool {
+    current_entry(state).is_some_and(|entry| local_path(&entry.filename).is_some())
+}
+
 pub(super) fn local_path(reference: &str) -> Option<PathBuf> {
     if reference == "-" {
         return None;

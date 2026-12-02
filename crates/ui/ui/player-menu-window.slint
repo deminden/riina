@@ -77,9 +77,11 @@ export component PlayerMenuWindow inherits Window {
     function menu-shortcut(index: int) -> keys {
         if index < 0 || index >= root.menu-value-menu-shortcuts.length { return @keys(); }
         let binding = root.menu-value-menu-shortcuts[index];
-        // Printable profile bindings must reach the focused editor before a menu action.
-        if !root.menu-value-snapshot-shortcuts && PlayerSidebarState.quick-settings-visible
-            && PlayerSidebarState.quick-settings-input-focused && !binding.has-command-modifier {
+        // The Linux strip displays snapshot hints. Let the player dispatch its live profile keys
+        // so focused controls and plugin listeners get their normal input order.
+        if !root.menu-value-snapshot-shortcuts && (root.has-player-menu-strip
+            || (PlayerSidebarState.quick-settings-visible && PlayerSidebarState.quick-settings-input-focused
+                && !binding.has-command-modifier)) {
             return @keys();
         }
         return root.player-shortcut(binding.shortcut);
