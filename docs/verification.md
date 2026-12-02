@@ -13350,6 +13350,15 @@ The grouped Windows gate passed strict Clippy, 859 app library tests, 125
 widget tests and four software-rendered visual tests. Thirteen app library
 tests were ignored. The Python check ran 87 tests with two skipped.
 
+The same build passed ten application smoke checks on a private Windows
+desktop. The moving-square fixture played through volume changes, controller
+reveal, fullscreen entry and exit, and minimize and restore. The checks took
+9.293 seconds. Saved settings survived and the exact process exited normally.
+The run used the existing engine and fell back to mpv sampling for materials.
+
+- Windows application SHA-256 `86f720dcec5ae7f124e918024698ea2e50fddc49cc216c6bb2af05af75525d71`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
