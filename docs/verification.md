@@ -13032,7 +13032,17 @@ The grouped Windows gate also passed strict Clippy, 853 app library tests,
 121 widget tests and four software-rendered visual tests. Thirteen app library
 tests were ignored.
 
+A later locked Linux build opened two playlists as distinct native Wayland
+windows in one Riina process. Dropping into the peer copied both selected
+rows at the receiving position. Releasing in the gap between the windows
+preserved both queues. Returning to the source moved the same row identities
+while leaving the peer queue in place. The peer copy and cancellation kept the
+source selection. All three gestures preserved both paused playheads. The
+1280 × 800 desktop captures showed the copy and return, and the process exited
+normally after both windows closed.
+
 - Linux application SHA-256 `0b89afaacbcdb99fc81bf4cbfb5dfdf51674dd687bcae60a955938ce20bf0322`
+- Same-process Linux application SHA-256 `b1f13a89d97e760fca47a90f7949670f522d00de48d004c5e55b0efd10832507`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### X11 playlist transfer (2026-12-02)
@@ -13077,3 +13087,10 @@ The Windows app and UI gate passed strict Clippy, 853 app library tests,
 121 widget tests and four software-rendered visual tests. Thirteen app library
 tests were ignored. The native macOS drag, cancellation and ownership checks
 require a macOS desktop session. [Native check sequence](port-development.md#macoslinux-development)
+
+The locked cross-build linked the app and launcher. The packager's executable
+reader confirmed both are arm64 Mach-O images with a macOS 13.0 minimum.
+The app binary contains the AppKit dragging-session selector.
+
+- Apple Silicon app SHA-256 `d896d2abca4c76302fe36d19ead49bbf2fc0c8e9c7176e4f51c718753521690c`
+- Apple Silicon launcher SHA-256 `651ff4f5dc06e4504960d7cbd08f869375351a06605457d79757c4b28003b599`
