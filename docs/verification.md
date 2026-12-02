@@ -12698,7 +12698,15 @@ in libmpv, but the desktop capture showed the row extending past the bottom
 of the player. The sidebar now reduces vertical padding in short track panes.
 The focused Windows source gate passed strict Clippy, 122 widget tests and
 four software-rendered visual tests. The widget cases exercise all four track
-lists with and without the in-window menu. The native Wayland retest is separate.
+lists with and without the in-window menu.
+
+A second Wayland probe reported the seventh track as selected and focused in
+AT-SPI. Its 26-point row occupied Y 113–139 in the 120-point player because the
+scroll view's toolkit minimum extended below the sidebar. The scroll view now
+fits the space the sidebar gives it. The grouped Windows gate passed strict
+Clippy, 122 widget tests and four visual tests. Both short-sidebar widget
+cases now assert the viewport stays inside the client. The native Wayland
+retest of the viewport change is separate.
 
 - Windows application SHA-256 `11fafdab05e79529d0ba753f23c8f2c107b3254b1ba178f650ede27bdbe9147e`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

@@ -361,13 +361,20 @@ fn short_sidebar_track_navigation(in_window_menu: bool) -> Result<(), &'static s
         // Establish keyboard focus before shrinking, including for the secondary
         // list, whose first row starts outside the short viewport.
         track_row(&app, &row_label(kind, 0)).invoke_accessible_default_action();
-        app.window().set_size(LogicalSize::new(285.0, 120.0));
+        let client_height = 120.0;
+        app.window()
+            .set_size(LogicalSize::new(285.0, client_height));
         flush();
         let top = viewport.absolute_position().y;
         let height = viewport.size().height;
         assert!(
             (26.0..98.0).contains(&height),
             "Viewport height with in-window menu={in_window_menu}: {height}"
+        );
+        assert!(
+            top >= 0.0 && top + height <= client_height,
+            "Viewport ends at {} in a {client_height}-point client with in-window menu={in_window_menu}",
+            top + height,
         );
 
         for (pressed, index) in [(Key::End, 7), (Key::Home, 0)] {

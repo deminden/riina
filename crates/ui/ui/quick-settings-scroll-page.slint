@@ -12,6 +12,8 @@ export component SidebarScrollMemory inherits Rectangle {
 // Quick Settings positions belong to the sidebar. Catalog positions follow the
 // player between the sidebar and Music Mode.
 export component QuickSettingsScrollPage inherits PlaylistDropScrollView {
+    // The toolkit's minimum can put the viewport below a short sidebar.
+    min-height: 0px;
     in property <int> page-kind;
     in property <length> audio-y;
     in property <length> video-y;
