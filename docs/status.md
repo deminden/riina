@@ -196,6 +196,11 @@ Implementation does not imply every state or platform is verified.
   readout. Scrolling the artwork shows that readout when the gesture changes
   volume. Touchpad volume feedback follows the gesture even when the first
   event has no movement. The compact timeline routes scrolling to seek.
+  With artwork hidden, the control strip is 72 points tall. It keeps the
+  expanded volume above the timeline and can show a thumbnail with the time
+  and chapter on one line. Windows checks covered playlist and artwork
+  changes while paused, and artwork changes during playback.
+  [Compact Music Mode verification](verification.md#artwork-hidden-music-mode-2026-12-02)
   Switching between Music Mode and the main player ends the current
   scroll gesture. A seek releases its temporary pause for the same item
   and late gesture events leave the new surface alone.

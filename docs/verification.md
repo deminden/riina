@@ -12478,3 +12478,24 @@ widths. The original clip stayed paused and the exact process exited normally.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `372adb78dfaaae0a742faf57ca4e1caefaf18d7c62af41d802e4d1d84b79d797`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Artwork-hidden Music Mode (2026-12-02)
+
+The focused Windows source gate for `3277c060` passed strict Clippy and 973
+tests, with 13 ignored. The widget checks cover a compact timeline with both
+the chapter and time visible above the seek control and a scaled thumbnail
+inside the client. The software-rendered light and dark volume states matched
+their 300 × 72 baselines. IINA's pinned minimum content height is 72 points.
+The supplied artwork-visible capture has separate geometry and materials
+that still need a matched native comparison.
+
+The private Windows desktop run reached a 300 × 72 logical client at 300% DPI.
+Opening the playlist increased the height to 372 points. Showing artwork then
+increased it to 559 points. Closing the playlist and hiding artwork returned
+through 259 and 72 points. The expanded volume slider stayed above the timeline
+and responded to the wheel. The original fixture stayed paused across those
+transitions. After playback started, toggling artwork preserved the clip and
+play state. The exact test process exited normally.
+
+- Windows application SHA-256 `915c6e6927a85f2b251936276180f3bab72fcaddae04e67856351faa06c9c396`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
