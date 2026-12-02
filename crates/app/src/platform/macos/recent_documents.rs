@@ -1,9 +1,13 @@
 //! Use AppKit's recent documents and preserve the optional signature-change backup.
-use objc2::{MainThreadMarker, rc::Retained, runtime::AnyObject};
+use objc2::{
+    MainThreadMarker,
+    rc::Retained,
+    runtime::{AnyObject, Bool},
+};
 use objc2_app_kit::NSDocumentController;
 use objc2_foundation::{
-    NSArray, NSData, NSObject, NSString, NSURL, NSURLBookmarkCreationOptions,
-    NSURLBookmarkResolutionOptions, NSURLPathKey, NSUserDefaults,
+    NSArray, NSData, NSNumber, NSString, NSURL, NSURLBookmarkCreationOptions,
+    NSURLBookmarkResolutionOptions, NSURLIsDirectoryKey, NSURLPathKey, NSUserDefaults,
 };
 use riina_core::RecentMedia;
 
@@ -85,14 +89,32 @@ pub(in crate::platform) fn restore(main: MainThreadMarker) {
     let Some(backup) = backup else {
         return;
     };
-    let urls = backup
-        .iter()
-        .filter_map(restore_url)
-        .take(limit)
-        .collect::<Vec<_>>();
+    let keys = bookmark_keys();
+    let mut entries = backup.to_vec();
+    let mut urls = Vec::new();
+    let mut refreshed = false;
+    for entry in &mut entries {
+        if urls.len() == limit {
+            break;
+        }
+        let Some(document) = restore_url(entry, &keys) else {
+            continue;
+        };
+        // Keep unresolved bookmarks so they can be recovered when the volume returns.
+        if document.stale
+            && let Some(data) = file_bookmark(&document.url, &keys)
+        {
+            *entry = data.into();
+            refreshed = true;
+        }
+        urls.push(document.url);
+    }
     // AppKit gives each added document first place in the recent list.
     for url in urls.iter().rev() {
         controller.noteNewRecentDocumentURL(url);
+    }
+    if refreshed {
+        write_backup(&entries, &defaults);
     }
 }
 
@@ -126,46 +148,60 @@ fn save(urls: &NSArray<NSURL>, defaults: &NSUserDefaults) {
     if urls.is_empty() {
         return;
     }
-    let keys = path_keys();
-    let bookmarks: Vec<Retained<NSObject>> = urls
+    let keys = bookmark_keys();
+    let bookmarks: Vec<Retained<AnyObject>> = urls
         .iter()
         .filter_map(|url| {
-            if url.isFileURL()
-                && let Ok(bookmark) = url
-                    .bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
-                        NSURLBookmarkCreationOptions::WithoutImplicitSecurityScope,
-                        Some(&keys),
-                        None,
-                    )
-            {
-                return Some(Retained::into_super(bookmark));
-            }
-            url.absoluteString().map(Retained::into_super)
+            file_bookmark(&url, &keys)
+                .map(Into::into)
+                .or_else(|| url.absoluteString().map(Into::into))
         })
         .collect();
-    let bookmarks = NSArray::from_retained_slice(&bookmarks);
-    // SAFETY: the array contains immutable property-list data and strings.
+    write_backup(&bookmarks, defaults);
+}
+
+fn file_bookmark(url: &NSURL, keys: &NSArray<NSString>) -> Option<Retained<NSData>> {
+    if !url.isFileURL() {
+        return None;
+    }
+    url.bookmarkDataWithOptions_includingResourceValuesForKeys_relativeToURL_error(
+        NSURLBookmarkCreationOptions::WithoutImplicitSecurityScope,
+        Some(keys),
+        None,
+    )
+    .ok()
+}
+
+fn write_backup(entries: &[Retained<AnyObject>], defaults: &NSUserDefaults) {
+    let bookmarks = NSArray::from_retained_slice(entries);
+    // SAFETY: the entries are property-list values from defaults or new bookmarks and URLs.
     unsafe { defaults.setObject_forKey(Some(&bookmarks), backup_key()) };
 }
 
-fn restore_url(value: Retained<AnyObject>) -> Option<Retained<NSURL>> {
-    match value.downcast::<NSData>() {
-        Ok(bookmark) => resolve_bookmark(&bookmark),
-        Err(value) => {
-            let url = value.downcast::<NSString>().ok()?;
-            NSURL::URLWithString(&url)
-        }
-    }
-    .filter(|url| {
-        url.isFileURL()
-            || url.absoluteString().is_some_and(|address| {
-                riina_core::stream_address::explicit_stream_url(&address.to_string()).is_some()
-            })
-    })
+struct RestoredDocument {
+    url: Retained<NSURL>,
+    stale: bool,
 }
 
-fn resolve_bookmark(data: &NSData) -> Option<Retained<NSURL>> {
-    // SAFETY: the bookmark is retained for the call. A null stale pointer is supported.
+fn restore_url(value: &AnyObject, keys: &NSArray<NSString>) -> Option<RestoredDocument> {
+    let document = if let Some(bookmark) = value.downcast_ref::<NSData>() {
+        resolve_bookmark(bookmark, keys)?
+    } else {
+        RestoredDocument {
+            url: NSURL::URLWithString(value.downcast_ref::<NSString>()?)?,
+            stale: false,
+        }
+    };
+    let supported = document.url.isFileURL()
+        || document.url.absoluteString().is_some_and(|address| {
+            riina_core::stream_address::explicit_stream_url(&address.to_string()).is_some()
+        });
+    supported.then_some(document)
+}
+
+fn resolve_bookmark(data: &NSData, keys: &NSArray<NSString>) -> Option<RestoredDocument> {
+    let mut stale = Bool::NO;
+    // SAFETY: the bookmark and writable freshness flag are valid for the call.
     let result = unsafe {
         NSURL::URLByResolvingBookmarkData_options_relativeToURL_bookmarkDataIsStale_error(
             data,
@@ -173,24 +209,38 @@ fn resolve_bookmark(data: &NSData) -> Option<Retained<NSURL>> {
                 | NSURLBookmarkResolutionOptions::WithoutMounting
                 | NSURLBookmarkResolutionOptions::WithoutImplicitStartAccessing,
             None,
-            std::ptr::null_mut(),
+            &raw mut stale,
         )
     };
-    result.ok().or_else(|| {
-        let keys = path_keys();
-        let values = NSURL::resourceValuesForKeys_fromBookmarkData(&keys, data)?;
-        // SAFETY: NSURLPathKey is an immutable system constant.
-        let path = values
-            .objectForKey(unsafe { NSURLPathKey })?
-            .downcast::<NSString>()
-            .ok()?;
-        Some(NSURL::fileURLWithPath_isDirectory(&path, false))
-    })
+    match result {
+        Ok(url) => Some(RestoredDocument {
+            url,
+            stale: stale.as_bool(),
+        }),
+        Err(_) => Some(RestoredDocument {
+            url: last_known_file_url(data, keys)?,
+            stale: false,
+        }),
+    }
 }
 
-fn path_keys() -> Retained<NSArray<NSString>> {
-    // SAFETY: NSURLPathKey is an immutable system constant.
-    NSArray::from_slice(&[unsafe { NSURLPathKey }])
+fn last_known_file_url(data: &NSData, keys: &NSArray<NSString>) -> Option<Retained<NSURL>> {
+    let values = NSURL::resourceValuesForKeys_fromBookmarkData(keys, data)?;
+    // SAFETY: Foundation exports both keys as immutable strings.
+    let path = values
+        .objectForKey(unsafe { NSURLPathKey })?
+        .downcast::<NSString>()
+        .ok()?;
+    let is_directory = values
+        .objectForKey(unsafe { NSURLIsDirectoryKey })
+        .and_then(|value| value.downcast::<NSNumber>().ok())
+        .is_some_and(|value| value.boolValue());
+    Some(NSURL::fileURLWithPath_isDirectory(&path, is_directory))
+}
+
+fn bookmark_keys() -> Retained<NSArray<NSString>> {
+    // SAFETY: Foundation exports both keys as immutable strings.
+    NSArray::from_slice(&unsafe { [NSURLPathKey, NSURLIsDirectoryKey] })
 }
 
 #[cfg(test)]
@@ -218,6 +268,28 @@ mod tests {
         assert_eq!(entry.title, "Selected #% clip.avi");
         assert!(entry.path.ends_with("Selected%20%23%25%20clip.avi"));
         assert_eq!(to_url(&entry.path)?.absoluteString(), url.absoluteString());
+        Ok(())
+    }
+
+    #[test]
+    fn bookmark_fallback_keeps_the_escaped_directory_url() -> io::Result<()> {
+        let temporary = tempfile::tempdir()?;
+        let root = temporary.path().canonicalize()?;
+        let folder = root.join("Folder #%");
+        std::fs::create_dir(&folder)?;
+        let reference = folder
+            .to_str()
+            .ok_or_else(|| io::Error::other("Expected a UTF-8 test path"))?;
+        let url = document_url(reference)
+            .ok_or_else(|| io::Error::other("Expected a recent folder URL"))?;
+        let keys = bookmark_keys();
+        let data = file_bookmark(&url, &keys)
+            .ok_or_else(|| io::Error::other("Expected a recent folder bookmark"))?;
+        std::fs::remove_dir(&folder)?;
+        let fallback = last_known_file_url(&data, &keys)
+            .and_then(|url| url.absoluteString())
+            .ok_or_else(|| io::Error::other("Expected the bookmark's last known folder URL"))?;
+        assert!(fallback.to_string().ends_with("Folder%20%23%25/"));
         Ok(())
     }
 }

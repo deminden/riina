@@ -327,10 +327,13 @@ AppKit recent-document recovery is off by default. To enable it for the
 packaged app, run `defaults write org.riina.player enableRecentDocumentsWorkaround -bool true`
 while Riina is closed. On an isolated macOS profile, open two different media
 files, relaunch with an empty system recent list and check the restored order
-in the Dock. Include a renamed file and an unavailable volume. Then clear
-Open Recent inside Riina and confirm the system list stays empty on relaunch.
+in the Dock. Include a renamed file and a folder on an unavailable volume.
+Resolve and reopen the renamed file, then restore a second time to check the
+refreshed bookmark. Reconnect the volume and check that its folder still
+reopens. Finally clear Open Recent inside Riina and confirm the system list
+stays empty on relaunch.
 [AppKit recent documents](https://developer.apple.com/documentation/appkit/nsdocumentcontroller/recentdocumenturls)
-[Foundation bookmark resolution](https://developer.apple.com/documentation/foundation/nsurl/bookmarkresolutionoptions)
+[Foundation bookmark resolution](https://developer.apple.com/documentation/foundation/nsurl/urlbyresolvingbookmarkdata%3Aoptions%3Arelativetourl%3Abookmarkdataisstale%3Aerror%3A?language=objc)
 
 Plugin pointer checks on macOS need a physical mouse or pressure-capable
 trackpad. Use a local player plugin that records mouse-down, drag and mouse-up
