@@ -14153,3 +14153,21 @@ routing. Physical keyboard text entry remains a separate check.
 
 - Windows application SHA-256 `21d70e93dbffd2509f626f3641026be5ed3ce38096b5c794f17f96ffef13423c`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Quick Settings track focus through client resize (2026-12-02)
+
+The Windows widget gate at `600e98d5` passed strict Clippy, 134 widget tests
+and six rendered comparisons. The widget cases select the last track in each
+of the four lists, shrink the client, then reorder the model. The same row
+stays visible and keeps its token. Neither layout changes nor model updates
+request a track switch.
+
+The Windows private desktop replay selected primary subtitle 7 before
+shrinking the client to 285 × 120 logical points at 300% scale. On the prior
+app, the final row disappeared from the accessible list. The candidate kept
+the whole 78-pixel row at Y 1104–1182 inside the client at Y 858–1218 with both
+sidebar-placement preferences. Home restored None, playback stayed paused at
+the same position, and each exact player exited normally.
+
+- Windows application SHA-256 `52445600cfbd3382ca949a79b7fedab6a996f23594ce5f640cbb44a25b5cb984`
+- Windows baseline and reused engine match the hashes in the preceding Edit replay.
