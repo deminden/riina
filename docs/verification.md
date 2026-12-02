@@ -13203,9 +13203,17 @@ technology. The automatic search timer still uses the active preferences.
 
 The grouped Windows gate passed strict Clippy, 853 app library tests, 122 widget
 tests and four visual tests. Thirteen app library tests were ignored. The locked
-Linux build and strict Clippy passed. A native test opened both provider windows
-without an external route. It did not observe the credential status transitions,
-so desktop verification of manual search remains open.
+Linux build and strict Clippy passed.
+
+Separate native Wayland runs exercised manual OpenSubtitles and Assrt searches
+without an external route. Enter in the title field started the search, and
+AT-SPI reported that the credential store was unavailable. Starting a private
+keyring and seeding a fixture credential let the same player reach the expected
+network error on its next search. Both playheads stayed paused in place and the
+exact processes exited normally. Live provider responses remain unverified.
+
+- Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
@@ -13269,6 +13277,17 @@ range selection, a single download request and keyboard cancellation.
 A follow-up moved focus to the dialog during a download. The four focused
 Windows tests passed and confirmed that a second Return leaves the active
 download alone while Escape still cancels it. Strict app Clippy passed.
+
+The locked Linux build and strict app Clippy passed. In an isolated Wayland
+session, a fixture plugin returned 16 rows. An AT-SPI default action selected
+the first row. A native End key event selected and revealed the last row, which was
+fully inside the list in the 1280 × 800 desktop capture. Return dismissed the
+chooser and attached exactly one external subtitle. Its cache bytes matched
+the fixture plugin output. The played media and paused position stayed fixed,
+and the exact player process exited normally.
+
+- Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Automatic online subtitle search scope (2026-12-02)
 
