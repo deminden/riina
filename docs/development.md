@@ -554,8 +554,3 @@ The source and package license scopes are settled; see [licensing](licensing.md)
 Use the immutable application tag, Cargo lockfile, native manifest and public
 upstream sources for [source access](SOURCE-ACCESS.md). Do not duplicate native
 or vendored Rust source trees in release assets.
-
-## Resolved review findings
-
-See the [hardening review status](hardening-status.md) for findings, local
-commits, and open verification work.

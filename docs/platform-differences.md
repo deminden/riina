@@ -17,7 +17,8 @@ The same-frame movie comparison and PQ/HLG/SDR file transitions are recorded in
 | Area | Implementation or adaptation | Still needs verification |
 |---|---|---|
 | Windows video | Native D3D11 presentation is the default; `--shared-gl` selects SDR GL composition | HDR/color calibration, display changes, drivers and full DPI/monitor coverage |
-| macOS/Linux video | Shared Slint/OpenGL application path behind portable presentation boundaries | Full native application playback, dialogs, fullscreen and shutdown acceptance |
+| macOS video | The Apple Silicon app and launcher cross-link. The player uses shared Slint/OpenGL rendering | Playback, dialogs, fullscreen and shutdown in a native bundle |
+| Linux video | The shared Slint/OpenGL app runs on isolated X11 and Wayland desktops | Wider compositor, desktop service and hardware coverage |
 | Windows window materials | Mica on persistent windows; Desktop Acrylic on selected auxiliary/transient windows | Visible pixels and policy transitions across windows; DWM attribute acceptance alone is insufficient |
 | Playback materials | In-app video-backed blur/tint; native Windows sampling prefers window-scoped Graphics Capture with an mpv fallback | Motion synchronization, readback/GPU cost, nonuniform video, light appearance and matched reference pixels |
 | macOS materials | Video-backed playback materials follow the system Reduce Transparency setting | Live setting changes, AppKit Liquid Glass rendering and matched macOS captures |

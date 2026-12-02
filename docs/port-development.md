@@ -1,10 +1,9 @@
 # macOS/Linux development
 
-Windows is the supported application target. Linux has a full x64 application
-build and playback, file-dialog and shutdown evidence on isolated X11 and native
-Wayland displays. macOS needs full application and runtime verification.
-See [Verification](verification.md) for the tested configurations and open
-checks.
+Windows 11 x64 is the supported application target. Linux has a full x64 app
+build and isolated X11 and Wayland desktop evidence. The Apple Silicon app and
+launcher cross-link with a macOS 13 minimum. Native macOS bundle and playback
+checks remain open. [Current platform evidence](status.md#platforms)
 
 Use the repository's pinned Rust toolchain and lockfile:
 
@@ -373,13 +372,9 @@ sudo apt-get install libgtk-3-dev libwebkit2gtk-4.1-dev pkg-config
 pkg-config --modversion gtk+-3.0 webkit2gtk-4.1
 ```
 
-The application-port workflow installs and probes these dependencies before
-linting the full workspace. On 2026-10-20, revision `f674279` passed strict
-application lint on Linux and both macOS runners; Linux also passed the unit
-tests and full application build. macOS unit tests exposed ordinary relative
-paths being rewritten by alias resolution. Revision `948fd34` preserves those
-targets. The [release record](../tests/visual/windows-release-4.2.0-2026-10-20.json)
-separates those source follow-ups from the Windows binary built at `5910648`.
+The [application-port workflow](../.github/workflows/application-ports.yml)
+installs and probes these dependencies on Linux. It runs strict workspace lint,
+tests and a locked application build on the configured Linux and macOS runners.
 
 Library discovery uses `libmpv.so.2` on Linux and `libmpv.2.dylib` on macOS. A
 library beside the executable takes precedence. macOS also checks an application

@@ -6,88 +6,28 @@ The baseline remains IINA v1.5.0.
 
 ## Next work
 
-Close end-to-end behavior gaps in Quick Settings input, folder/playlist/history
-flows and window transitions, then compare the main player and its menus against
-the pinned captures. Keep each batch local until related changes and checks fit.
+- **Quick Settings and player input.** Complete native editing through the Edit
+  menu, focus traversal, accessibility actions and input-method coverage. Check
+  narrow clients, both sidebar placements and windowed/fullscreen transitions.
+- **Files, playlists and history.** Finish drag-and-drop between two players in
+  the same process on Windows and macOS. Cover insertion, cancellation and
+  return to the source playlist. Keep the queue, paused playheads and owner
+  windows under observation. Check folder selection and recent-document
+  behavior through native platform services.
+- **Player interface.** Compare the floating controller, Music Mode, Quick
+  Settings and the application menus against the same IINA media, frame,
+  appearance and size. Include focus and interaction in each comparison.
+- **Application ports.** Run the bundled Apple Silicon app on a Mac. Check
+  visible playback, background-window input, dialog ownership, fullscreen,
+  recent documents and shutdown. Extend the Linux coverage across X11,
+  Wayland and desktop services.
+- **Release acceptance.** Run the source gate, native engine suite and exact
+  package checks before publishing. Physical HDR, pass-through audio and
+  broader DPI and display combinations need equipment.
 
-Start each follow-up from the dated [verification record](verification.md).
-The November and December batches exercised playlist editing, Control settings,
-and the Log Viewer on Windows and isolated Linux desktops. Carry the remaining
-input and accessibility cases forward when extending those workflows. For the
-native macOS pass, use the built application bundle to check visible playback,
-background-window input, dialog ownership, and normal shutdown. The
-[port development guide](port-development.md) lists the reproduction steps.
+Use the per-revision [verification record](verification.md) to choose which
+checks to repeat. Group related implementation and verification locally.
 
-Playlist rows start an in-player reorder. Pinned IINA also copies selected rows
-to another player's playlist through native drag and drop. Windows now hands
-off the ordered references through OLE and reuses the destination's native drop
-validation and insertion. IINA writes the rows in source queue order. Its
-destination classifies the references and sorts and deduplicates local files
-before inserting them. X11 and Wayland have desktop evidence for the two-player
-gesture, including source selection and playback, insertion, cancellation and
-return to origin. The macOS adapter starts an AppKit dragging session and
-distinguishes a peer drop from a return to the original view. Complete the
-live Windows and macOS passes, including two players in the same process.
-
-For interface work, start with the pinned player and Quick Settings captures
-listed below. Use the same fixture and state across the reference and candidate.
-Keep narrow layout, focus, and interaction checks with the surface being changed.
-
-## Earlier playback workflow batches
-
-The 4.1.0 release collects these completed batches:
-
-- [Quick Settings numeric editing and focus](../tests/visual/windows-quick-settings-input-2026-10-19.json):
-  delay/speed drafts, submission/cancellation, observed updates and controller auto-hide.
-- [Category traversal](../tests/visual/windows-quick-settings-navigation-2026-10-19.json):
-  one category Tab stop, arrows/Home/End, visible focus and narrow scrolling.
-- [Windows menu input](../tests/visual/windows-system-menu-alt-2026-10-19.json):
-  framed-owner routing and lost Alt release recovery after the native menu loop.
-  Retain Windows menu-bar navigation between the first and second Escape.
-- [Player proportions](../tests/visual/windows-player-proportions-2026-10-19.json):
-  balanced floating transport, bounded theme selection, aligned Layout symbols,
-  centered controller previews and explicit narrow scroll-page geometry.
-
-Use those records for tested scope and remaining gaps. Other DPI, input layouts,
-IME, cross-application cancellation and matched macOS interaction remain separate
-acceptance work. Next exercise folder/playlist/history and window transitions as
-complete workflows, retaining the playback/fullscreen regression gates below.
-
-The [track-list follow-up](../tests/visual/windows-quick-settings-tracks-2026-10-19.json)
-adds shared Audio/Video/subtitle list ownership, repeated-key traversal, row reveal
-and flexible language badges. Native checks cover all four selectors and narrow
-light Audio. Continue Quick Settings work on the remaining page focus graph,
-modified native-menu shortcuts while a panel owns focus, accessibility action
-bounds and matched macOS control geometry. The local
-[settings/viewport follow-up](../tests/visual/windows-settings-viewport-2026-10-20.json)
-clips Windows artwork above the controls and playlist and removes it when
-hidden. The compact controller now keeps the timeline and metadata visible at
-rest, and its timeline follows the measured REF-22 placement. Continue with
-matched typography and materials, audio/video playlist handoffs, no-art and
-subtitle states, and application-port runtime.
-
-The 4.2.0 workflow batch adds keyboard-operated equalizer naming, optical
-play-glyph centering, separate Music Mode transport/window controls, independent
-pane scroll positions and visible playlist rows with a compact six-action footer.
-The original portable-only 4.2.0 package reset Audio after Layout in a 285 x 141 client despite
-headless coverage. The local follow-up now tracks animated positions and passed
-Audio/Layout and Audio/Video round trips in a 285 x 160 client at 300% DPI.
-The [refreshed 4.2.0 release](../tests/visual/windows-release-4.2.0-refresh-2026-10-20.json)
-includes that follow-up and the playback-input fixes, with installer and portable
-downloads verified against the same application source and engine.
-Broader page/side/DPI combinations and model/geometry changes remain acceptance
-work. Fit to Screen is shrink-only upstream; verify centering and client bounds
-without expecting a small window to enlarge.
-It also fixes first-click slider input, quiet paused-media Music Mode transitions
-and Windows watch-later path identity. See the dated workflow record in
-[verification](verification.md) for final tested scope rather than treating these
-implementation changes as complete acceptance.
-
-Windows 11 x64 is the supported release target. Isolated Linux desktop sessions
-cover specific application playback and lifecycle workflows. The Apple Silicon
-cross-build links the application and launcher. See [verification](verification.md)
-for the tested scope. Physical HDR, pass-through audio and other display and DPI
-combinations still need equipment.
 
 ## Work order
 

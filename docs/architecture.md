@@ -1506,9 +1506,9 @@ resume revision under the preference lock. Clearing history advances the
 revision so a player that was already open cannot restore the cleared entry
 at shutdown.
 
-`RecentActivity` owns each profile's Open Recent list and Welcome resume
-projection at application scope. Player menus, Welcome and plugin snapshots
-use the same document list. A local path and its file URL share a document
+`RecentActivity` projects Open Recent and Welcome resume state at application
+scope. Player menus, Welcome and plugin snapshots use the same document list.
+A local path and its file URL share a document
 identity. The newest entry retains the reference it was opened with. Welcome
 preserves selection across those aliases and changes from other players. Resume
 uses its own reference and time. A file already shown as Resume is omitted from the
@@ -1516,15 +1516,14 @@ document list, including when it was opened through a file URL or symlink.
 Reopening a recent document uses the same media preparation and window routing
 as the file picker. A saved folder expands off the UI thread and opens its
 playable files together in natural order.
-The idle macOS File menu reads the profile list and sends opens and clears
-through the shared services. Manual groups update the profile in one
-transaction. Windows registers local files with the Shell and macOS registers
-files and folders through AppKit. The default-off macOS recovery stores local
-bookmarks as an application preference and restores them on launch if AppKit's
-list is empty. It resolves bookmarks without opening dialogs or mounting disks.
-Clearing recents deletes the backup along with the native list. Linux updates
-the desktop XBEL store and clears only Riina's registrations, keeping entries
-registered by other applications.
+Windows and Linux persist Open Recent in the profile. A manual selection updates
+that list in one transaction. Windows also registers local files with the Shell.
+Linux updates the desktop XBEL store and clears Riina's own registrations.
+On macOS, AppKit owns the list and its item limit. The idle and player menus,
+Welcome and plugins read its ordered entries. The default-off recovery stores
+bookmarks and restores them on launch when AppKit's list is empty. Bookmark
+resolution avoids opening dialogs or mounting disks. Clearing recents removes
+the backup along with the native list.
 Open Recent can clear independently.
 Settings Utilities also clears the shared Playback History archive and the
 resume entries. The separate History window's Clear action edits the archive.
