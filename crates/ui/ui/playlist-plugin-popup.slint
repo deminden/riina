@@ -163,7 +163,8 @@ component PopupPanel inherits Rectangle {
                     font-weight: 600;
                     overflow: elide;
                     vertical-alignment: center;
-                    color: Theme.playlist-sort-caption(root.dark);
+                    color: PlaylistPluginPopupState.player-menu ? Theme.player-menu-shortcut-text(root.dark)
+                        : Theme.playlist-sort-caption(root.dark);
                     accessible-role: text;
                     accessible-label: row.title;
                 }
