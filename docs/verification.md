@@ -13602,6 +13602,13 @@ new divider in the generated Playback menu. Strict Windows Clippy, 130
 widget tests and all four visual tests passed. A native Wayland retest of the
 updated captions and panel geometry remains open.
 
+On a private Windows desktop, the loaded player's native Playback menu
+reported a separator between Previous Media and Show Chapters Panel. The
+same refreshed menu opened Jump To. Escape closed the prompt at the
+unchanged paused position, and the exact application process exited normally.
+
+- Windows application SHA-256 `773c46cdfad9937608f93df5313b6b1813e569ed45a4de5682a358ae4af91863`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
 - Wayland diagnostic desktop PPM SHA-256 `f83f05dcf0f27206bf7d584ccdea8c69f6eb4e45caffbc6f76307a55cd593f63`
 - Settled Wayland menu desktop PPM SHA-256 `3d0ed9e50f3fa998988ed804f9f4a9f069c62420fee3bddf607f383928a68cdb`
