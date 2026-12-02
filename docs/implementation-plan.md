@@ -18,6 +18,12 @@ native macOS pass, use the built application bundle to check visible playback,
 background-window input, dialog ownership, and normal shutdown. The
 [port development guide](port-development.md) lists the reproduction steps.
 
+Playlist rows currently start an in-player reorder. Pinned IINA also copies
+selected rows to another player's playlist through native drag and drop.
+Keep the source selection and playback unchanged and insert the references in
+queue order at the receiving player's drop position. Reuse its native drop
+validation and ordered insertion for the transfer.
+
 For interface work, start with the pinned player and Quick Settings captures
 listed below. Use the same fixture and state across the reference and candidate.
 Keep narrow layout, focus, and interaction checks with the surface being changed.

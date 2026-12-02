@@ -12972,5 +12972,9 @@ pages, collapsed and expanded the History outline, and opened a restored row
 through AT-SPI selection and Return. It also checked the paused playhead,
 archive and normal shutdown.
 
+The focused Windows source gate passed strict Clippy, 120 player and Settings
+widget tests, four software-rendered visual tests and 84 script tests, with
+two script tests skipped.
+
 - Linux application SHA-256 `aac27ad3df9da6505fb976bb9b1836b62ba78e0927dcb23790bb2cbfe57f50d3`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
