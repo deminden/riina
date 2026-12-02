@@ -1,6 +1,7 @@
 // Capture a fixture window owned by the reference or the exact test process.
 import AppKit
 import CoreGraphics
+import Dispatch
 import Foundation
 import ImageIO
 
@@ -12,6 +13,29 @@ if arguments.first == "--quit-riina" {
         exit(5)
     }
     exit(0)
+}
+if arguments.first == "--open-riina" {
+    guard arguments.count >= 3, let pid = pid_t(arguments[1]), pid > 0 else { exit(64) }
+    let running = NSRunningApplication.runningApplications(withBundleIdentifier: "org.riina.player")
+    guard running.count == 1, let player = running.first,
+          player.processIdentifier == pid, let bundle = player.bundleURL else {
+        FileHandle.standardError.write(Data("Expected exactly the Riina instance started for the smoke test.\n".utf8))
+        exit(6)
+    }
+    let documents = arguments.dropFirst(2).map { URL(fileURLWithPath: $0) }
+    let configuration = NSWorkspace.OpenConfiguration()
+    configuration.activates = false
+    configuration.addsToRecentItems = false
+    configuration.createsNewApplicationInstance = false
+    NSWorkspace.shared.open(documents, withApplicationAt: bundle, configuration: configuration) { app, error in
+        if let error {
+            FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8))
+            exit(7)
+        }
+        guard app?.processIdentifier == pid else { exit(8) }
+        exit(0)
+    }
+    dispatchMain()
 }
 guard arguments.count >= 2 else { exit(64) }
 let output = URL(fileURLWithPath: arguments[0], isDirectory: true)

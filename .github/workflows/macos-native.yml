@@ -48,7 +48,7 @@ jobs:
           mkdir -p "$app/Contents/Frameworks"
           ln -s "$RIINA_TEST_MPV_LIBRARY" "$app/Contents/Frameworks/libmpv.2.dylib"
           xcrun swiftc scripts/capture-macos-player.swift -o "$RUNNER_TEMP/capture-macos-player"
-      - name: Verify displayed playback, fullscreen and AppKit shutdown
+      - name: Verify displayed playback, fullscreen, document delivery and AppKit shutdown
         run: |
           evidence="$RUNNER_TEMP/riina-macos-smoke"
           mkdir -p "$evidence"

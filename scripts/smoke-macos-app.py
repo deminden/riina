@@ -1,9 +1,10 @@
-"""Verify visible playback, fullscreen and shutdown in a development macOS bundle."""
+"""Verify visible playback, fullscreen, document delivery and macOS bundle shutdown."""
 
 import argparse
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 from tempfile import TemporaryDirectory
 import time
@@ -37,6 +38,7 @@ def write_profile(home, endpoint):
             "pause_when_open": True,
             "record_recent_files": False,
             "record_playback_history": False,
+            "allow_multiple_windows": False,
             "playlist_auto_add": False,
             "thumbnail_preview": {"enabled": False},
             "advanced": {"enabled": True, "user_options": [
@@ -70,7 +72,8 @@ def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bou
         )
         metadata = json.loads((attempt / "capture-metadata.json").read_text(encoding="utf-8"))
         marker = metadata.get("video_marker")
-        bounds = metadata["selected_window"]["kCGWindowBounds"]
+        captured_window = metadata["selected_window"]
+        bounds = captured_window["kCGWindowBounds"]
         if bounds_match is not None and not bounds_match(bounds, metadata["display_bounds"]):
             return None
         if marker is not None and marker["x_fraction"] >= minimum_x:
@@ -80,7 +83,7 @@ def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bou
             ):
                 raise RuntimeError("The playhead moved during a paused capture")
             return {"position_seconds": position, "marker": marker, "capture": attempt.name,
-                    "window_bounds": bounds}
+                    "window_bounds": bounds, "window_number": captured_window["kCGWindowNumber"]}
         return None
 
     return wait_for("the paused fixture in the player capture", player, observe)
@@ -105,6 +108,31 @@ def verify_fullscreen(ipc, player, fixture, capture, evidence, observation):
             raise RuntimeError(f"The paused playhead changed during the {label} transition")
         if label == "fullscreen" and restores_window(frame["window_bounds"], []):
             raise RuntimeError("The fullscreen capture already matches the windowed bounds")
+
+
+def verify_document_open(ipc, player, fixture, capture, evidence, work, observation):
+    documents = (work / f"01 Native # file{fixture.suffix}", work / f"02 Native % file{fixture.suffix}")
+    for path in documents:
+        shutil.copyfile(fixture, path)
+    subprocess.run([capture, "--open-riina", str(player.pid), *documents], check=True, timeout=15)
+
+    command = ipc.command
+
+    def observe():
+        playlist = command("get_property", "playlist")
+        if not isinstance(playlist, list) or len(playlist) != len(documents):
+            return None
+        queued = tuple(Path(item["filename"]).resolve() for item in playlist)
+        return (queued == documents and command("get_property", "filename") == documents[0].name
+                and command("get_property", "pause") is True)
+
+    wait_for("two native documents in the paused player", player, observe)
+    frame = displayed_frame(ipc, player, documents[0], capture, evidence / "native-documents")
+    if frame["window_number"] != observation["restored"]["window_number"]:
+        raise RuntimeError("Native document delivery opened a different window")
+    if not observe():
+        raise RuntimeError("The document queue changed during capture")
+    observation["native_documents"] = {"queue": [document.name for document in documents], **frame}
 
 
 def verify_playback(executable, capture, fixture, evidence, work):
@@ -143,6 +171,7 @@ def verify_playback(executable, capture, fixture, evidence, work):
                     verify_fullscreen(ipc, player, fixture, capture, evidence, observation)
                     if command("get_property", "filename") != fixture.name:
                         raise RuntimeError("Playback switched fixtures")
+                    verify_document_open(ipc, player, fixture, capture, evidence, work, observation)
             finally:
                 observation["normal_exit"] = False
                 try:
@@ -173,7 +202,7 @@ def main():
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="riina-macos-smoke-", dir="/tmp") as work:
-        verify_playback(executable, capture, fixture, evidence, Path(work))
+        verify_playback(executable, capture, fixture, evidence, Path(work).resolve())
 
 
 if __name__ == "__main__":

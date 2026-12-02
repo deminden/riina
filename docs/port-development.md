@@ -36,6 +36,24 @@ The pinned Slint backend selects X11 when it detects WSL. An isolated native
 Wayland lab can hide those detection markers in the test's private mount
 namespace. Record the actual surface protocol when reporting Wayland results.
 
+## Native macOS bundle smoke check
+
+On a Mac with a desktop session and screen recording access for the capture
+tool, package the development app and put its selected libmpv in
+`Riina.app/Contents/Frameworks`. Run the smoke check with Riina closed. It
+starts the bundle with a temporary profile, observes visible playback and a
+fullscreen round trip, and asks Launch Services to open two documents with
+literal `#` and `%` in their names. The check requires the ordered queue and
+the first paused frame in the original player window before requesting an
+AppKit quit. It records the window number and package process ID with the
+captured frames.
+
+```sh
+xcrun swiftc scripts/capture-macos-player.swift -o /tmp/capture-macos-player
+python3 scripts/smoke-macos-app.py /absolute/path/Riina.app /tmp/capture-macos-player \
+  tests/fixtures/moving-square.avi /absolute/path/riina-macos-evidence
+```
+
 ## Isolated Wayland playback check
 
 On Linux, use the Wayland smoke check with an existing application binary and

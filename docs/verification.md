@@ -13671,6 +13671,15 @@ syntax validation. Simulated capture inputs exercised the round trip and
 rejected stale fullscreen geometry and a moved playhead. Native AppKit
 fullscreen execution remains open.
 
+The document-delivery check uses Launch Services to open two local fixtures
+with literal `#` and `%` in their names. The isolated profile selects reuse of
+the existing player. The helper requires the exact test process, and the
+smoke check requires the ordered queue, paused playback and the original
+window number. The Python suite passed 87 tests with two skipped. Its
+simulated document check rejected a reordered queue, a replacement window
+and a queue change during capture. Native Swift compilation and document
+delivery remain open on macOS.
+
 ### Linux playback shortcuts and plugin input priority (2026-12-02)
 
 In a rendered Wayland fullscreen player, a fixture plugin received both
