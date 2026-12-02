@@ -1,5 +1,5 @@
 use super::*;
-use riina_ui::{PlayerAppearance, PlayerLayoutState, PlayerSidebarState};
+use riina_ui::{PlayerLayoutState, PlayerPreferences, PlayerSidebarState};
 use slint::{
     LogicalPosition, LogicalSize,
     platform::{PointerEventButton, WindowEvent as PointerEvent},
@@ -84,8 +84,8 @@ fn video_click_dismisses_only_edge_to_edge_sidebars() -> Result<(), slint::Platf
     let app = PlayerWindow::new()?;
     app.set_loaded(true);
     app.window().set_size(LogicalSize::new(900.0, 700.0));
-    app.global::<PlayerAppearance>()
-        .set_animations_disabled(true);
+    app.global::<PlayerPreferences>()
+        .set_disable_animations(true);
     app.show()?;
     let panels = app.global::<PlayerSidebarState>();
     let layout = app.global::<PlayerLayoutState>();

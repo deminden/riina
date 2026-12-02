@@ -764,7 +764,11 @@ pub(crate) fn resize_centered(
         .flatten();
     let (position, current_frame, target_frame) =
         frame.unwrap_or((window.position(), current, target));
-    let bounds = screen_bounds(window, None);
+    let bounds = if cfg!(target_os = "macos") {
+        window_sizing::work_area(window)
+    } else {
+        window_sizing::desktop_bounds(window)
+    };
     let margin = window
         .with_winit_window(|native| (24.0 * native.scale_factor()).round().max(0.0) as u32)
         .unwrap_or(0);
@@ -779,16 +783,12 @@ pub(crate) fn resize_centered(
         position.y.saturating_add(offset_y / 2),
     );
     let position = bounds
-        .map(|(origin, size)| {
+        .map(|bounds| {
             let (x, y) = riina_core::window_resize::clamp_position_with_margin(
                 centered.x,
                 centered.y,
                 target_frame,
-                riina_core::window_resize::ScreenRect {
-                    x: origin.x,
-                    y: origin.y,
-                    size,
-                },
+                bounds,
                 margin,
             );
             PhysicalPosition::new(x, y)

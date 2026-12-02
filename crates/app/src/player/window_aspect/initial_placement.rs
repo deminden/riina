@@ -1,6 +1,6 @@
 //! Apply initial media geometry to the platform's accepted window frame.
 
-use super::{MediaGeometry, WindowTarget, can_resize_window, screen_bounds, with_target_window};
+use super::{MediaGeometry, WindowTarget, can_resize_window, with_target_window};
 use crate::{
     PlayerWindow,
     platform::window_sizing::{self, ResizeAnchor},
@@ -34,11 +34,11 @@ pub(super) fn apply(
     let scale = f64::from(window.scale_factor());
     // The full work area controls position. The smaller content limit used
     // for the video target would shift the center toward the top edge.
-    let screen = screen_bounds(window, None).map(|(origin, size)| ScreenRect {
-        x: origin.x,
-        y: origin.y,
-        size,
-    });
+    let screen = if cfg!(target_os = "macos") {
+        window_sizing::work_area(window)
+    } else {
+        window_sizing::desktop_bounds(window)
+    };
     let Some((screen, placement)) = screen.and_then(|screen| {
         Some((
             screen,
