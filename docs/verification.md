@@ -12871,4 +12871,14 @@ Filename search missed the decoded last component of the saved archive
 stream while matching its query parameter and website. The baseline player
 closed normally using the existing libmpv.
 
+The locked Linux x64 candidate passed the same search cases under a
+private Turkish UTF-8 locale. Each Turkish spelling found its own local
+file. Filename and Full Path found the decoded archive stream name, and
+Filename excluded the host and query parameter. A click and Return on the
+filtered local result opened it paused in the same Wayland player. The
+archive stayed byte-for-byte identical. The player and History closed
+normally.
+
 - Linux baseline application SHA-256 `b66f0ca180a05f619ee318b53d7cb9e96692fe9b486f6aaa97dcf2a05bc0cf19`
+- Linux application SHA-256 `5287aaf811b61fa77deb426b61b68b037ef659573e090e2f6d0899d2524bc03d`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
