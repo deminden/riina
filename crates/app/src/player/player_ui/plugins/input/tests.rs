@@ -88,6 +88,8 @@ fn player_routes_keys_and_video_clicks_without_stealing_protected_input() {
     });
     let click_events = events.clone();
     controls.on_single_click_action(move |_| click_events.borrow_mut().push("single click"));
+    let double_click_events = events.clone();
+    controls.on_double_click_action(move |_| double_click_events.borrow_mut().push("double click"));
     let click = |position: LogicalPosition| {
         app.window().dispatch_event(WindowEvent::PointerPressed {
             position,
@@ -107,6 +109,10 @@ fn player_routes_keys_and_video_clicks_without_stealing_protected_input() {
     assert_eq!(
         click(LogicalPosition::new(110.0, 145.0)),
         ["mouse down", "mouse up", "single click"]
+    );
+    assert_eq!(
+        click(LogicalPosition::new(110.0, 145.0)),
+        ["mouse down", "mouse up", "double click"]
     );
     app.hide().unwrap();
 }
