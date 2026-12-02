@@ -76,7 +76,7 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     let _ole = Apartment::new()?;
     let received = Rc::new(RefCell::new(Vec::new()));
     let previews = Rc::new(Cell::new(0));
-    let route = |owner| {
+    let route = |owner: bool| {
         let received = received.clone();
         let previews = previews.clone();
         Rc::new(Route {
