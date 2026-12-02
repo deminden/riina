@@ -1,6 +1,6 @@
 use super::*;
 use slint::winit_030::winit::event::DeviceId;
-use std::cell::Cell;
+use std::{cell::Cell, sync::Arc};
 
 #[test]
 fn unrelated_single_clicks_keep_their_own_deadlines() -> Result<(), slint::PlatformError> {
@@ -131,7 +131,7 @@ fn replacing_media_discards_the_old_deferred_action() -> Result<(), slint::Platf
     );
 
     clicks.invoke_single_click_action(MouseAction::Pause.index());
-    lock(&playback).generation += 1;
+    Arc::make_mut(&mut lock(&playback)).generation += 1;
     advance();
     assert_eq!(
         received.commands.try_recv(),
