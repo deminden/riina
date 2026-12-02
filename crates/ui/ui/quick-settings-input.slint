@@ -1,5 +1,6 @@
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
+import { PlaylistPluginPopupState } from "playlist-plugin-popup.slint";
 import { QuickSettingsEdit } from "quick-settings-edit.slint";
 import { Theme } from "theme.slint";
 // Shared edit lifecycle for sidebar playback fields.
@@ -85,7 +86,8 @@ export component QuickSettingsInput inherits Rectangle {
                 PlayerSidebarState.quick-settings-input-focused = self.has-focus;
                 if self.has-focus {
                     root.focus-entered(root.absolute-position.y, root.height);
-                } else if root.dirty {
+                } else if root.dirty && !(PlaylistPluginPopupState.shown && PlaylistPluginPopupState.player-menu) {
+                    // The client menu temporarily borrows focus to route editing to this field.
                     if !root.submit() { root.discard-draft(); }
                 }
             }
