@@ -1,8 +1,13 @@
 //! Profile shortcuts for the two player menu surfaces.
+mod numeric;
+#[cfg(test)]
+mod tests;
+
 use super::bindings::Bindings;
 use super::keys::shortcut_keys;
 use crate::MenuShortcutRow;
-use riina_core::key_bindings::ActionKind;
+use riina_core::key_bindings::{ActionKind, Mapping};
+use std::collections::HashMap;
 
 // This order is shared with the `menu-shortcut(index)` calls in the two player
 // menu surfaces. Keep it stable so profile changes update the same actions in
@@ -71,28 +76,58 @@ pub(super) const MENU_SHORTCUT_ACTIONS: [(ActionKind, &str); 61] = [
     (ActionKind::Riina, "save-downloaded-sub"),
 ];
 
+#[cfg(any(target_os = "macos", test))]
 pub(crate) fn menu_shortcut_rows(mappings: &Bindings) -> Vec<MenuShortcutRow> {
-    MENU_SHORTCUT_ACTIONS
+    compile(mappings).rows
+}
+
+pub(super) struct ProfileMenu {
+    pub(super) rows: Vec<MenuShortcutRow>,
+    pub(super) steps: HashMap<i32, Mapping>,
+}
+
+pub(super) fn compile(mappings: &Bindings) -> ProfileMenu {
+    let candidates: Vec<_> = mappings
+        .effective()
+        .filter_map(|mapping| {
+            let shortcut = shortcut_keys(&mapping.key)?;
+            Some((mapping, shortcut, numeric::Step::from_mapping(mapping)))
+        })
+        .collect();
+    let mut steps = HashMap::new();
+    let rows = MENU_SHORTCUT_ACTIONS
         .iter()
-        .map(|(kind, action)| {
+        .enumerate()
+        .map(|(index, (kind, action))| {
             // Prefer the first effective alias, after duplicate-key precedence.
             // An overridden entry must not install a conflicting menu accelerator.
-            let shortcut = mappings
-                .effective()
-                .filter(|mapping| {
-                    mapping.kind == *kind && menu_action_matches(action, mapping.action.trim())
-                })
-                .find_map(|mapping| shortcut_keys(&mapping.key))
-                .unwrap_or_default();
+            let matched = candidates.iter().find_map(|(mapping, shortcut, numeric)| {
+                if mapping.kind != *kind {
+                    return None;
+                }
+                let amount = numeric.and_then(|step| step.amount(index));
+                (amount.is_some() || menu_action_matches(action, mapping.action.trim()))
+                    .then_some((*mapping, shortcut, amount))
+            });
+            let Some((mapping, shortcut, amount)) = matched else {
+                return MenuShortcutRow::default();
+            };
+            if amount.is_some() && !menu_action_matches(action, mapping.action.trim()) {
+                steps.insert(index as i32, mapping.clone());
+            }
             let has_command_modifier = shortcut
                 .to_parts()
                 .any(|part| matches!(part, "Control" | "Alt" | "Meta"));
             MenuShortcutRow {
-                shortcut,
+                shortcut: shortcut.clone(),
                 has_command_modifier,
+                amount: amount.map_or_else(Default::default, |value| {
+                    crate::localized_number::format_up_to_six_decimals(value).into()
+                }),
             }
         })
-        .collect()
+        .collect();
+    ProfileMenu { rows, steps }
 }
 
 fn menu_action_matches(expected: &str, candidate: &str) -> bool {

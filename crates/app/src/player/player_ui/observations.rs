@@ -435,7 +435,9 @@ fn update_transport(app: &PlayerWindow, state: &Playback) {
         .set_ab_loop_b_known(state.ab_loop_b.is_some());
     let audio = app.global::<riina_ui::PlaybackAudioState>();
     audio.set_volume(state.volume as f32);
-    audio.set_volume_menu_value(crate::localized_number::format_delay(state.volume).into());
+    audio.set_volume_menu_value(
+        crate::localized_number::format_up_to_six_decimals(state.volume).into(),
+    );
     audio.set_muted(state.muted);
     timeline.set_speed_value(state.speed as f32);
     timeline
@@ -553,14 +555,17 @@ fn update_video_and_artwork(
 
 fn update_delays_and_subtitle_style(app: &PlayerWindow, state: &Playback) {
     let subtitles = app.global::<riina_ui::PlaybackSubtitleState>();
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_audio_delay(state.audio_delay as f32);
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_audio_delay_text(crate::localized_number::format_delay(state.audio_delay).into());
+    let audio = app.global::<riina_ui::PlaybackAudioState>();
+    let (audio_editor, audio_menu) =
+        crate::localized_number::format_delay_readouts(state.audio_delay);
+    audio.set_audio_delay(state.audio_delay as f32);
+    audio.set_audio_delay_text(audio_editor.into());
+    audio.set_audio_delay_menu_value(audio_menu.into());
+    let (subtitle_editor, subtitle_menu) =
+        crate::localized_number::format_delay_readouts(state.subtitle_delay);
     subtitles.set_subtitle_delay(state.subtitle_delay as f32);
-    subtitles.set_subtitle_delay_text(
-        crate::localized_number::format_delay(state.subtitle_delay).into(),
-    );
+    subtitles.set_subtitle_delay_text(subtitle_editor.into());
+    subtitles.set_subtitle_delay_menu_value(subtitle_menu.into());
     subtitles.set_subtitle_scale_known(state.subtitle_scale.is_some());
     subtitles.set_subtitle_font_size_known(state.subtitle_font_size.is_some());
     subtitles.set_subtitle_font_known(state.subtitle_font.is_some());
@@ -633,6 +638,48 @@ fn update_hdr_source(app: &PlayerWindow, state: &Playback, first_loaded: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn playback_menu_readouts_use_decoder_precision_without_changing_editors()
+    -> Result<(), slint::PlatformError> {
+        use crate::localized_number::{format_delay, format_up_to_six_decimals};
+        use riina_ui::{PlaybackAudioState, PlaybackSubtitleState, PlaybackTimelineState};
+
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        let state = Playback {
+            volume: 112.345_678,
+            speed: 1.234_568,
+            audio_delay: -1.234_567,
+            subtitle_delay: 0.023_456,
+            secondary_subtitle_delay: Some(-0.034_567),
+            ..Playback::default()
+        };
+        update_transport(&app, &state);
+        update_delays_and_subtitle_style(&app, &state);
+        let audio = app.global::<PlaybackAudioState>();
+        let timeline = app.global::<PlaybackTimelineState>();
+        let subtitles = app.global::<PlaybackSubtitleState>();
+        for (text, value) in [
+            (audio.get_volume_menu_value(), state.volume),
+            (timeline.get_speed_edit_value(), state.speed),
+            (audio.get_audio_delay_menu_value(), state.audio_delay),
+            (
+                subtitles.get_subtitle_delay_menu_value(),
+                state.subtitle_delay,
+            ),
+        ] {
+            assert_eq!(text.as_str(), format_up_to_six_decimals(value));
+        }
+        for (text, value) in [
+            (audio.get_audio_delay_text(), state.audio_delay),
+            (subtitles.get_subtitle_delay_text(), state.subtitle_delay),
+            (subtitles.get_secondary_subtitle_delay_text(), -0.034_567),
+        ] {
+            assert_eq!(text.as_str(), format_delay(value));
+        }
+        Ok(())
+    }
 
     #[test]
     fn external_feedback_survives_its_own_loading_snapshots_and_retires_on_replacement()

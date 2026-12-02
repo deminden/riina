@@ -379,6 +379,13 @@ pub(super) fn install_playback(host: &NativeVideoHost, app: &PlayerWindow) {
         app.global::<PlayerMenuActions>()
             .invoke_seek_relative(seconds);
     });
+    let player = app.as_weak();
+    host.on_profile_menu_step(move |index| {
+        player.upgrade().is_some_and(|app| {
+            app.global::<PlayerMenuActions>()
+                .invoke_profile_menu_step(index)
+        })
+    });
     forward!(host, app, on_seek, |seconds| {
         app.global::<PlayerMenuActions>().invoke_seek(seconds);
     });

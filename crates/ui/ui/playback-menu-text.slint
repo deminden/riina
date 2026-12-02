@@ -7,6 +7,18 @@ export global PlaybackMenuText {
         return @tr("Speed: {}x", value);
     }
 
+    public pure function seek-step(value: string, forward: bool) -> string {
+        return forward ? @tr("Step Forward {}s", value) : @tr("Step Backward {}s", value);
+    }
+
+    public pure function speed-step(value: string, increase: bool) -> string {
+        return increase ? @tr("Speed Up by {}x", value) : @tr("Speed Down by {}x", value);
+    }
+
+    public pure function volume-step(value: string, increase: bool) -> string {
+        return increase ? @tr("Volume + {}%", value) : @tr("Volume - {}%", value);
+    }
+
     public pure function volume(value: string, muted: bool) -> string {
         return muted ? @tr("Volume: {} (Muted)", value) : @tr("Volume: {}", value);
     }

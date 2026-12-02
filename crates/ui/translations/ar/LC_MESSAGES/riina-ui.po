@@ -383,14 +383,14 @@ msgstr "إيقاف ومسح قوائم التشغيل"
 msgid "Next Frame"
 msgstr "الإطار التالي"
 
-msgid "Step Forward 5s"
-msgstr "تقديم 5 ثوانٍ"
+msgid "Step Forward {}s"
+msgstr "تقديم ⁦{}⁩ ث"
 
 msgid "Previous Frame"
 msgstr "الإطار السابق"
 
-msgid "Step Backward 5s"
-msgstr "رجوع 5 ثوانٍ"
+msgid "Step Backward {}s"
+msgstr "رجوع ⁦{}⁩ ث"
 
 msgid "Jump to Beginning"
 msgstr "الانتقال إلى البداية"
@@ -413,17 +413,11 @@ msgstr "أدخل وقتًا صالحًا مثل 20:35 أو 1:02:03.500."
 msgid "Speed: {}x"
 msgstr "السرعة: {}×"
 
-msgid "Speed Up by 1.1x"
-msgstr "زيادة السرعة بمعامل 1.1"
+msgid "Speed Up by {}x"
+msgstr "زيادة السرعة بمعامل ⁦{}⁩"
 
-msgid "Speed Up by 2x"
-msgstr "مضاعفة السرعة"
-
-msgid "Speed Down by 0.9x"
-msgstr "خفض السرعة إلى 90٪"
-
-msgid "Speed Down by 0.5x"
-msgstr "خفض السرعة إلى النصف"
+msgid "Speed Down by {}x"
+msgstr "خفض السرعة بمعامل ⁦{}⁩"
 
 msgid "Reset Speed"
 msgstr "إعادة ضبط السرعة"
@@ -599,17 +593,11 @@ msgstr "الترجمة الخارجية غير مدعومة."
 msgid "Volume: {}"
 msgstr "مستوى الصوت: {}"
 
-msgid "Volume + 1%"
-msgstr "رفع الصوت 1٪"
+msgid "Volume + {}%"
+msgstr "رفع الصوت ⁦{}٪⁩"
 
-msgid "Volume + 5%"
-msgstr "رفع الصوت 5٪"
-
-msgid "Volume - 1%"
-msgstr "خفض الصوت 1٪"
-
-msgid "Volume - 5%"
-msgstr "خفض الصوت 5٪"
+msgid "Volume - {}%"
+msgstr "خفض الصوت ⁦{}٪⁩"
 
 msgid "Mute"
 msgstr "كتم الصوت"

@@ -31,7 +31,7 @@ export struct SavedFilterMenuRow {
     shortcut-key: string,
     shortcut-modifiers: int,
 }
-export struct MenuShortcutRow { shortcut: keys, has-command-modifier: bool }
+export struct MenuShortcutRow { shortcut: keys, has-command-modifier: bool, amount: string }
 
 // The native video window owns OS-level menus while the shared chrome provides controls.
 export component NativeVideoHost inherits Window {
@@ -80,6 +80,11 @@ export component NativeVideoHost inherits Window {
         if index < 0 || index >= root.menu-shortcuts.length { return @keys(); }
         return root.menu-shortcuts[index].shortcut;
     }
+    function menu-amount(index: int, fallback: string) -> string {
+        if index < 0 || index >= root.menu-shortcuts.length { return fallback; }
+        let value = root.menu-shortcuts[index].amount;
+        return value.is-empty ? fallback : value;
+    }
     callback open-url-dialog();
     callback open-url-alternative();
     in property <bool> primary-shortcut-is-meta: false;
@@ -114,6 +119,7 @@ export component NativeVideoHost inherits Window {
     callback toggle-pause();
     callback stop();
     callback seek-relative(float);
+    callback profile-menu-step(int) -> bool;
     callback seek(float);
     callback frame-step();
     callback frame-back-step();
@@ -329,14 +335,22 @@ export component NativeVideoHost inherits Window {
                 shortcut: root.menu-shortcut(1);
                 activated => { root.stop(); } }
             MenuSeparator {}
-            MenuItem { title: root.menu-alternates-visible ? @tr("Next Frame") : @tr("Step Forward 5s");
+            MenuItem { title: root.menu-alternates-visible ? @tr("Next Frame")
+                    : PlaybackMenuText.seek-step(root.menu-amount(2, "5"), true);
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(root.menu-alternates-visible ? 4 : 2);
-                activated => { if root.menu-alternates-visible { root.frame-step(); } else { root.seek-relative(5); } } }
-            MenuItem { title: root.menu-alternates-visible ? @tr("Previous Frame") : @tr("Step Backward 5s");
+                activated => {
+                    if root.menu-alternates-visible { root.frame-step(); }
+                    else if !root.profile-menu-step(2) { root.seek-relative(5); }
+                } }
+            MenuItem { title: root.menu-alternates-visible ? @tr("Previous Frame")
+                    : PlaybackMenuText.seek-step(root.menu-amount(3, "5"), false);
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(root.menu-alternates-visible ? 5 : 3);
-                activated => { if root.menu-alternates-visible { root.frame-back-step(); } else { root.seek-relative(-5); } } }
+                activated => {
+                    if root.menu-alternates-visible { root.frame-back-step(); }
+                    else if !root.profile-menu-step(3) { root.seek-relative(-5); }
+                } }
             MenuItem { title: @tr("Jump to Beginning"); enabled: root.playback-loaded;
                 activated => { root.seek(0); } }
             MenuItem { title: @tr("Jump to…"); enabled: root.playback-loaded;
@@ -344,14 +358,22 @@ export component NativeVideoHost inherits Window {
                 activated => { root.open-jump-time-dialog(); } }
             MenuSeparator {}
             MenuItem { title: PlaybackMenuText.speed("1"); enabled: false; }
-            MenuItem { title: root.menu-alternates-visible ? @tr("Speed Up by 1.1x") : @tr("Speed Up by 2x");
+            MenuItem { title: PlaybackMenuText.speed-step(root.menu-alternates-visible
+                    ? root.menu-amount(9, "1.1") : root.menu-amount(7, "2"), true);
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(root.menu-alternates-visible ? 9 : 7);
-                activated => { root.set-speed(root.menu-alternates-visible ? 1.1 : 2); } }
-            MenuItem { title: root.menu-alternates-visible ? @tr("Speed Down by 0.9x") : @tr("Speed Down by 0.5x");
+                activated => {
+                    let alternate = root.menu-alternates-visible;
+                    if !root.profile-menu-step(alternate ? 9 : 7) { root.set-speed(alternate ? 1.1 : 2); }
+                } }
+            MenuItem { title: PlaybackMenuText.speed-step(root.menu-alternates-visible
+                    ? root.menu-amount(10, "0.9") : root.menu-amount(8, "0.5"), false);
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(root.menu-alternates-visible ? 10 : 8);
-                activated => { root.set-speed(root.menu-alternates-visible ? 0.9 : 0.5); } }
+                activated => {
+                    let alternate = root.menu-alternates-visible;
+                    if !root.profile-menu-step(alternate ? 10 : 8) { root.set-speed(alternate ? 0.9 : 0.5); }
+                } }
             MenuItem { title: @tr("Reset Speed"); enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(6);
                 activated => { root.reset-speed(); } }
@@ -536,14 +558,22 @@ export component NativeVideoHost inherits Window {
             MenuSeparator {}
             // The Windows menu adapter refreshes this label in place on opening.
             MenuItem { title: PlaybackMenuText.volume("100", false); enabled: false; }
-            MenuItem { title: root.menu-alternates-visible ? @tr("Volume + 1%") : @tr("Volume + 5%");
+            MenuItem { title: PlaybackMenuText.volume-step(root.menu-alternates-visible
+                    ? root.menu-amount(35, "1") : root.menu-amount(33, "5"), true);
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(root.menu-alternates-visible ? 35 : 33);
-                activated => { root.adjust-volume(root.menu-alternates-visible ? 1 : 5); } }
-            MenuItem { title: root.menu-alternates-visible ? @tr("Volume - 1%") : @tr("Volume - 5%");
+                activated => {
+                    let alternate = root.menu-alternates-visible;
+                    if !root.profile-menu-step(alternate ? 35 : 33) { root.adjust-volume(alternate ? 1 : 5); }
+                } }
+            MenuItem { title: PlaybackMenuText.volume-step(root.menu-alternates-visible
+                    ? root.menu-amount(36, "1") : root.menu-amount(34, "5"), false);
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(root.menu-alternates-visible ? 36 : 34);
-                activated => { root.adjust-volume(root.menu-alternates-visible ? -1 : -5); } }
+                activated => {
+                    let alternate = root.menu-alternates-visible;
+                    if !root.profile-menu-step(alternate ? 36 : 34) { root.adjust-volume(alternate ? -1 : -5); }
+                } }
             MenuItem { title: @tr("Mute"); checkable: true; checked: root.playback-muted;
                 enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(37);

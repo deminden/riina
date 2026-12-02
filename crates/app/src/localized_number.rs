@@ -153,6 +153,16 @@ pub(crate) fn format_delay(value: f64) -> String {
     with_locale(|locale| locale.format(value))
 }
 
+pub(crate) fn format_delay_readouts(value: f64) -> (String, String) {
+    // Quick Settings uses three significant digits. Menus show decoder precision.
+    with_locale(|locale| {
+        (
+            locale.format(value),
+            locale.format_up_to_six_decimals(value),
+        )
+    })
+}
+
 pub(crate) fn format_up_to_six_decimals(value: f64) -> String {
     with_locale(|locale| locale.format_up_to_six_decimals(value))
 }
@@ -279,6 +289,7 @@ mod tests {
         assert_eq!(german.format(1_234.5), "1.230");
         assert_eq!(german.normalize_entry("1.234,5"), Some("1234.5".into()));
         assert_eq!(german.format(12.3456), "12,3");
+        assert_eq!(german.format_up_to_six_decimals(12.3456789), "12,345679");
         assert_eq!(german.format(1.0), "1");
     }
 

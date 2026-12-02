@@ -2,7 +2,7 @@
 use super::{
     Bindings,
     keys::{normalize_profile_key, recorded_key},
-    mappings_for, menu_shortcut_rows,
+    mappings_for, menus,
 };
 use crate::{PlayerWindow, preferences::model::PreferenceSection};
 use riina_core::key_bindings::{
@@ -50,7 +50,18 @@ pub(crate) fn install_bindings(
     app.set_plugin_input_bindings(input_bindings.clone());
     // Player entries can start before Slint delivers property change callbacks.
     app.invoke_plugin_input_bindings_changed(input_bindings);
-    app.set_menu_shortcuts(ModelRc::new(VecModel::from(menu_shortcut_rows(&mappings))));
+    let menu = menus::compile(&mappings);
+    app.set_menu_shortcuts(ModelRc::new(VecModel::from(menu.rows)));
+    let player = app.as_weak();
+    let menu_playback = latest_playback.clone();
+    app.global::<PlayerMenuActions>()
+        .on_profile_menu_step(move |index| {
+            let (Some(app), Some(mapping)) = (player.upgrade(), menu.steps.get(&index)) else {
+                return false;
+            };
+            dispatch_action(&app, mapping, runtime_action(mapping), &menu_playback);
+            true
+        });
     let profile = mappings.clone();
     app.on_profile_has_shortcut(move |key| {
         profile.get(&normalize_profile_key(key.as_str())).is_some()

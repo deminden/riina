@@ -23,6 +23,7 @@ fn plugin_sidebar_owns_keys_and_pointer_input_until_they_return_to_playback()
     app.set_menu_shortcuts(ModelRc::new(VecModel::from(vec![MenuShortcutRow {
         shortcut: slint::Keys::from_parts(["Space"])?,
         has_command_modifier: false,
+        ..MenuShortcutRow::default()
     }])));
     let pause = Rc::new(Cell::new(0));
     let recorded = pause.clone();

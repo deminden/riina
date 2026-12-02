@@ -19,6 +19,7 @@ pub(crate) use editor::{
     remove_mapping, search, select_profile,
 };
 pub(crate) use keys::{plugin_event_key, plugin_key_binding, recorded_key, shortcut_keys};
+#[cfg(any(target_os = "macos", test))]
 pub(crate) use menus::menu_shortcut_rows;
 
 impl PreferenceSection for Settings {

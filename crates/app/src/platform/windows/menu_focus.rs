@@ -314,13 +314,13 @@ fn refresh_popup(app: &PlayerWindow, hwnd: HWND, wparam: WPARAM) {
         ),
         (
             &[text.invoke_audio_delay(marker.clone())][..],
-            text.invoke_audio_delay(audio.get_audio_delay_text()),
+            text.invoke_audio_delay(audio.get_audio_delay_menu_value()),
         ),
         (
             &[text.invoke_subtitle_delay(marker)][..],
             text.invoke_subtitle_delay(
                 app.global::<PlaybackSubtitleState>()
-                    .get_subtitle_delay_text(),
+                    .get_subtitle_delay_menu_value(),
             ),
         ),
     ];

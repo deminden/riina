@@ -12785,3 +12785,24 @@ They covered reloads and selection in both subtitle lanes.
 - Windows baseline SHA-256 `2376cfc9ec9d02e2d1a84c86fc1f1c739a7d9bb76b3dc8c84a2cad4648a9bb48`
 - Windows application SHA-256 `76d359f0aa8bc3b175b31e408929e22c63eed4da4ba58e7d044871f55eaabaa9`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Profile menu steps and playback readouts (2026-12-02)
+
+The menus use the active profile's first compatible seek, speed or volume
+binding in the reference ranges. The shared menu test checked the label,
+shortcut and dispatch for custom values, including relative exact seek.
+Absolute seek, out-of-range values and commands with a different OSD policy
+kept their separate profile bindings. Replacing the profile removed its
+custom actions and restored the default labels.
+
+On the private Windows desktop, VLC Default showed and applied a ten-second
+seek and a 1.5× speed change from the Playback menu. Movist Default showed
+and applied a ten-point volume change from the Audio menu. Its live readouts
+showed the decoder's observed volume of 61.234566 and delays of −0.123456 s
+and 0.023456 s. The fixture stayed paused in each run, and both test processes
+closed normally. The Windows app and UI gate passed strict Clippy and 979
+tests, including the comparison that keeps the existing Quick Settings
+precision separate from the menu readouts.
+
+- Windows application SHA-256 `c6556da0491a486358d0ec207d1ae34e6fbca3a674fe430ee135ed1a23f3d0bf`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

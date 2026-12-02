@@ -380,14 +380,14 @@ msgstr "Остановить и очистить плейлисты"
 msgid "Next Frame"
 msgstr "Следующий кадр"
 
-msgid "Step Forward 5s"
-msgstr "На 5 с вперёд"
+msgid "Step Forward {}s"
+msgstr "На {} с вперёд"
 
 msgid "Previous Frame"
 msgstr "Предыдущий кадр"
 
-msgid "Step Backward 5s"
-msgstr "На 5 с назад"
+msgid "Step Backward {}s"
+msgstr "На {} с назад"
 
 msgid "Jump to Beginning"
 msgstr "Перейти к началу"
@@ -410,17 +410,11 @@ msgstr "Введите корректное время, например 20:35 �
 msgid "Speed: {}x"
 msgstr "Скорость: {}×"
 
-msgid "Speed Up by 1.1x"
-msgstr "Ускорить в 1,1 раза"
+msgid "Speed Up by {}x"
+msgstr "Увеличить скорость ({}×)"
 
-msgid "Speed Up by 2x"
-msgstr "Ускорить в 2 раза"
-
-msgid "Speed Down by 0.9x"
-msgstr "Снизить скорость до 90 %"
-
-msgid "Speed Down by 0.5x"
-msgstr "Снизить скорость вдвое"
+msgid "Speed Down by {}x"
+msgstr "Снизить скорость ({}×)"
 
 msgid "Reset Speed"
 msgstr "Сбросить скорость"
@@ -596,17 +590,11 @@ msgstr "Внешние субтитры не поддерживаются."
 msgid "Volume: {}"
 msgstr "Громкость: {}"
 
-msgid "Volume + 1%"
-msgstr "Громкость + 1 %"
+msgid "Volume + {}%"
+msgstr "Громкость + {} %"
 
-msgid "Volume + 5%"
-msgstr "Громкость + 5 %"
-
-msgid "Volume - 1%"
-msgstr "Громкость − 1 %"
-
-msgid "Volume - 5%"
-msgstr "Громкость − 5 %"
+msgid "Volume - {}%"
+msgstr "Громкость − {} %"
 
 msgid "Mute"
 msgstr "Отключить звук"
