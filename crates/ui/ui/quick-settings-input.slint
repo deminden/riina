@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { QuickSettingsEdit } from "quick-settings-edit.slint";
 import { Theme } from "theme.slint";
@@ -6,6 +7,7 @@ export component QuickSettingsInput inherits Rectangle {
     in property <string> observed-value: "0";
     in property <bool> secondary: false;
     in property <bool> enabled: true;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <bool> dark-theme: true;
     in property <bool> windows-acrylic-surface: false;
     in property <color> accent-color: Theme.player-focus-accent;
@@ -23,7 +25,7 @@ export component QuickSettingsInput inherits Rectangle {
     border-color: input.has-focus ? root.accent-color : Theme.sidebar-material-border(dark-theme);
 
     function submit() -> bool {
-        if !root.enabled { return false; }
+        if !root.interactive { return false; }
         let edit = root.committed(input.text);
         if edit.accepted {
             root.dirty = false;
@@ -47,7 +49,7 @@ export component QuickSettingsInput inherits Rectangle {
     changed observed-value => { if !root.dirty { input.text = root.observed-value; } }
     changed secondary => { root.discard-draft(); }
     changed enabled => { if !root.enabled { root.discard-draft(); } }
-    TouchArea { enabled: root.enabled; clicked => { input.focus(); } }
+    TouchArea { enabled: root.interactive; clicked => { input.focus(); } }
     field-scope := FocusScope {
         width: parent.width; height: parent.height; forward-focus: input;
         // The text input gets the first chance to handle editing commands.
@@ -62,14 +64,15 @@ export component QuickSettingsInput inherits Rectangle {
         input := TextInput {
             x: root.horizontal-inset; width: parent.width - 2 * root.horizontal-inset; height: parent.height;
             text: root.observed-value;
-            enabled: root.enabled;
+            enabled: root.interactive;
+            accessible-enabled: root.interactive;
             font-size: 12px;
             color: Theme.sidebar-action-text(root.dark-theme, root.enabled);
             vertical-alignment: center;
             single-line: true;
             accessible-label: root.hint;
             accessible-action-set-value(value) => {
-                if root.enabled {
+                if root.interactive {
                     self.text = value;
                     root.dirty = true;
                     if !self.has-focus && !root.submit() {

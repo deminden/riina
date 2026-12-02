@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { CatalogLabel } from "player-tooltip.slint";
 import { CatalogPlayAction } from "catalog-play-action.slint";
 import { CatalogRow, CatalogSelection } from "catalog-row.slint";
@@ -91,12 +92,14 @@ export component ChapterRows inherits FocusScope {
         border-color: PlayerAppearance.interactive-accent-color;
         border-radius: 3px;
         accessible-role: list-item;
+        accessible-enabled: !PlayerDialogState.dialog-open;
         accessible-label: self.chapter.label;
         accessible-description: self.chapter.detail;
         accessible-item-index: self.index;
         accessible-item-selectable: true;
         accessible-item-selected: cursor-here;
         accessible-action-default => {
+            if PlayerDialogState.dialog-open { return; }
             if row.cursor-here { PlayerSidebarState.chapter-cursor = -1; }
             else { root.select(row.index); }
             root.focus();

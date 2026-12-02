@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 // Assistive technology can play a selection without simulating a mouse double-click.
 export component CatalogPlayAction inherits Rectangle {
     in property <string> title;
@@ -7,5 +8,6 @@ export component CatalogPlayAction inherits Rectangle {
     accessible-role: button;
     accessible-label: @tr("Play {0}", root.title);
     accessible-description: root.description;
-    accessible-action-default => { root.play(); }
+    accessible-enabled: !PlayerDialogState.dialog-open;
+    accessible-action-default => { if !PlayerDialogState.dialog-open { root.play(); } }
 }

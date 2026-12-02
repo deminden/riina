@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { CatalogRow } from "catalog-row.slint";
@@ -26,7 +27,7 @@ export component QuickSettingsTrackList inherits Rectangle {
     private property <string> cursor-token;
     private property <int> accessible-cursor: -1;
     private property <bool> focus-pending: false;
-    private property <bool> available: root.enabled && root.tracks.length > 0;
+    private property <bool> available: root.enabled && !PlayerDialogState.dialog-open && root.tracks.length > 0;
     private property <length> row-step: Theme.quick-settings-track-row-height + 1px;
     height: 98px;
     border-radius: 8px; border-width: 1px; border-color: card-edge;

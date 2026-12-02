@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 component QuickSettingsTab inherits FocusScope {
     in property <string> label;
@@ -13,6 +14,7 @@ component QuickSettingsTab inherits FocusScope {
     private property <bool> pointer-focus-request: false;
     callback activated();
     callback navigate(int);
+    enabled: !PlayerDialogState.dialog-open;
     focus-on-tab-navigation: selected;
     selected-tab-label-measure := Text {
         text: root.label; font-size: 12px; font-weight: 600; visible: false;
@@ -23,9 +25,11 @@ component QuickSettingsTab inherits FocusScope {
     height: 28px;
     accessible-role: tab;
     accessible-label: label;
+    accessible-enabled: root.enabled;
     accessible-item-selectable: true;
     accessible-item-selected: selected;
     accessible-action-default => {
+        if !root.enabled { return; }
         root.focus();
         root.activated();
     }
@@ -51,6 +55,7 @@ component QuickSettingsTab inherits FocusScope {
                 vertical-alignment: center; }
         }
         touch := TouchArea {
+            enabled: root.enabled;
             clicked => {
                 root.pointer-focus-request = true;
                 root.focus();

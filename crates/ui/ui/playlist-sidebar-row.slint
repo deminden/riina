@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { CatalogPlayAction } from "catalog-play-action.slint";
 import { Theme } from "theme.slint";
@@ -28,6 +29,7 @@ export component CatalogSidebarRow inherits Rectangle {
     height: PlayerCatalogState.playlist-metadata-visible ? 38px : 30px;
     background: entry.selected ? Theme.sidebar-row-selection(root.dark-theme) : transparent;
     accessible-role: list-item;
+    accessible-enabled: !PlayerDialogState.dialog-open;
     accessible-label: PlaylistInteraction.row-description(root.entry);
     accessible-item-selectable: true;
     accessible-item-index: root.index;
@@ -45,6 +47,7 @@ export component CatalogSidebarRow inherits Rectangle {
         accent: root.interactive-accent-color;
     }
     accessible-action-default => {
+        if PlayerDialogState.dialog-open { return; }
         row-focus.focus();
         PlaylistInteraction.select-row(root.index, root.entry.selected, false);
     }

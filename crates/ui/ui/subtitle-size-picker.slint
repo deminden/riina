@@ -17,11 +17,11 @@ export component SubtitleSizePicker inherits SidebarFocusRegion {
     accessible-role: button;
     accessible-label: root.hint;
     accessible-value: root.display-value;
-    accessible-enabled: root.enabled;
+    accessible-enabled: root.interactive;
     accessible-action-default => { root.open-menu(); }
 
     function open-menu() {
-        if root.enabled {
+        if root.interactive {
             root.focus();
             choices.show({ x: 0px, y: root.height });
         }
@@ -59,19 +59,19 @@ export component SubtitleSizePicker inherits SidebarFocusRegion {
                 colorize: Theme.sidebar-action-text(root.dark-theme, root.enabled);
             }
         }
-        TouchArea { enabled: root.enabled; clicked => { root.open-menu(); } }
+        TouchArea { enabled: root.interactive; clicked => { root.open-menu(); } }
     }
 
     // A custom mpv value remains visible without pretending it is a preset.
     choices := ContextMenuArea {
-        enabled: root.enabled;
+        enabled: root.interactive;
         Menu {
             for value in root.presets : MenuItem {
                 title: value;
                 checkable: true;
                 checked: root.value-known && root.observed-value == value.to-float();
                 activated => {
-                    if root.enabled {
+                    if root.interactive {
                         root.selected(value.to-float());
                         root.focus();
                     }

@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { PlayerTooltip } from "player-tooltip.slint";
@@ -44,6 +45,7 @@ export component PlayerSlider inherits Rectangle {
     in property <float> value: 0;
     in property <float> step: 1;
     in property <bool> enabled: true;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <string> hint;
     in property <bool> neutral-mark: false;
     in property <int> tick-count: 0;
@@ -94,16 +96,16 @@ export component PlayerSlider inherits Rectangle {
     background: transparent;
     accessible-role: slider;
     accessible-label: hint;
-    accessible-enabled: enabled;
+    accessible-enabled: root.interactive;
     accessible-value: display-value;
     accessible-value-minimum: minimum;
     accessible-value-maximum: maximum;
     accessible-value-step: step;
     accessible-action-set-value(text) => {
-        if enabled && text.is-float() { root.request-step-value(clamp(text.to-float(), minimum, maximum)); }
+        if root.interactive && text.is-float() { root.request-step-value(clamp(text.to-float(), minimum, maximum)); }
     }
-    accessible-action-increment => { if enabled { root.adjust-by(step); } }
-    accessible-action-decrement => { if enabled { root.adjust-by(-step); } }
+    accessible-action-increment => { if root.interactive { root.adjust-by(step); } }
+    accessible-action-decrement => { if root.interactive { root.adjust-by(-step); } }
     private property <float> drag-value: 0;
     private property <bool> pointer-focused;
     private property <bool> drag-value-active: false;
@@ -120,7 +122,7 @@ export component PlayerSlider inherits Rectangle {
         }
     }
     public function take-focus() {
-        if root.enabled {
+        if root.interactive {
             steps.reset();
             root.pointer-focused = false;
             focus.focus();
@@ -153,7 +155,7 @@ export component PlayerSlider inherits Rectangle {
         observed: root.value;
         tolerance: root.step-observation-tolerance;
     }
-    changed enabled => { if !root.enabled { root.cancel-gesture(); } }
+    changed interactive => { if !root.interactive { root.cancel-gesture(); } }
     function move-thumb(value: float) {
         if root.commit-on-release {
             root.drag-value = clamp(round(value / max(0.0001, root.drag-step)) * root.drag-step,
@@ -276,7 +278,7 @@ export component PlayerSlider inherits Rectangle {
         border-radius: knob-radius; background: root.loop-knob-color;
         label: root.loop-a-label; value: root.shown-loop-a;
         minimum: root.minimum; maximum: root.maximum; step: root.step;
-        enabled: root.enabled && !root.gesture-active;
+        enabled: root.interactive && !root.gesture-active;
         changed(value) => { root.loop-a-moved(value); }
     }
     if loop-b-visible : LoopMarkerKnob {
@@ -285,7 +287,7 @@ export component PlayerSlider inherits Rectangle {
         border-radius: knob-radius; background: root.loop-knob-color;
         label: root.loop-b-label; value: root.shown-loop-b;
         minimum: root.minimum; maximum: root.maximum; step: root.step;
-        enabled: root.enabled && !root.gesture-active;
+        enabled: root.interactive && !root.gesture-active;
         changed(value) => { root.loop-b-moved(value); }
     }
     Rectangle {
@@ -312,7 +314,7 @@ export component PlayerSlider inherits Rectangle {
                 steps.reset();
             }
         }
-        enabled: root.enabled;
+        enabled: root.interactive;
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
             if event.text == Key.RightArrow { root.adjust-by(root.step); return accept; }
@@ -321,7 +323,7 @@ export component PlayerSlider inherits Rectangle {
         }
     }
     touch := TouchArea {
-        enabled: root.enabled;
+        enabled: root.interactive;
         pointer-event(event) => {
             if event.kind == PointerEventKind.cancel && root.gesture-active { root.cancel-gesture(); }
             else if event.button == PointerEventButton.left && event.kind == PointerEventKind.down {
@@ -349,8 +351,8 @@ export component PlayerSlider inherits Rectangle {
             }
         }
         scroll-event(event) => {
-            if root.enabled && root.scroll-disabled { return accept; }
-            if root.enabled && root.scroll-override-enabled
+            if root.interactive && root.scroll-disabled { return accept; }
+            if root.interactive && root.scroll-override-enabled
                 && root.scroll-request(event.delta-x / 1px, event.delta-y / 1px) {
                 return accept;
             }
@@ -375,6 +377,7 @@ export component VerticalEqualizerSlider inherits Rectangle {
     in property <float> value: 0;
     in property <float> step: 0.1;
     in property <bool> enabled: true;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <bool> dark-theme: true;
     in property <string> hint;
     callback changed(float);
@@ -383,17 +386,17 @@ export component VerticalEqualizerSlider inherits Rectangle {
     height: 104px;
     accessible-role: slider;
     accessible-label: hint;
-    accessible-enabled: enabled;
+    accessible-enabled: root.interactive;
     accessible-value: value;
     accessible-value-minimum: minimum;
     accessible-value-maximum: maximum;
     accessible-value-step: step;
     accessible-action-set-value(text) => {
-        if enabled && text.is-float() { root.request-value(text.to-float()); }
+        if root.interactive && text.is-float() { root.request-value(text.to-float()); }
     }
-    accessible-action-increment => { if enabled { root.adjust-by(step); } }
-    accessible-action-decrement => { if enabled { root.adjust-by(-step); } }
-    changed enabled => { if !root.enabled { steps.reset(); } }
+    accessible-action-increment => { if root.interactive { root.adjust-by(step); } }
+    accessible-action-decrement => { if root.interactive { root.adjust-by(-step); } }
+    changed interactive => { if !root.interactive { steps.reset(); } }
     steps := SliderStepSequence {
         observed: root.value;
         // The engine's filter representation rounds gains to hundredths.
@@ -433,7 +436,7 @@ export component VerticalEqualizerSlider inherits Rectangle {
     focus := FocusScope {
         focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
         x: 0; y: 0; width: root.width; height: root.height;
-        enabled: root.enabled;
+        enabled: root.interactive;
         changed has-focus => { if !self.has-focus { steps.reset(); } }
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
@@ -448,7 +451,7 @@ export component VerticalEqualizerSlider inherits Rectangle {
     }
     TouchArea {
         x: 0; y: 0; width: root.width; height: root.height;
-        enabled: root.enabled;
+        enabled: root.interactive;
         pointer-event(event) => {
             if event.button == PointerEventButton.left
                 && (event.kind == PointerEventKind.down || event.kind == PointerEventKind.up) {
@@ -469,6 +472,7 @@ export component SubtitleColorWell inherits Rectangle {
     callback focus-entered(length, length);
     in property <color> observed-color;
     in property <bool> enabled: true;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <string> hint;
     in property <bool> native-color-panel: false;
     in property <SubtitleColorTarget> color-target;
@@ -479,6 +483,7 @@ export component SubtitleColorWell inherits Rectangle {
     callback edited(color);
     callback native-color-requested(SubtitleColorTarget, color);
     function open-editor() {
+        if !root.interactive { return; }
         focus.focus();
         if self.native-color-panel {
             self.native-color-requested(self.color-target, self.observed-color);
@@ -490,7 +495,7 @@ export component SubtitleColorWell inherits Rectangle {
             editor.show();
         }
     }
-    changed enabled => { if !root.enabled { editor.close(); } }
+    changed interactive => { if !root.interactive { editor.close(); } }
     function submit() {
         self.edited(rgba(round(self.red-channel), round(self.green-channel),
             round(self.blue-channel), self.alpha-channel / 255));
@@ -499,8 +504,8 @@ export component SubtitleColorWell inherits Rectangle {
     border-radius: 4px; border-width: 1px;
     border-color: focus.has-focus ? Theme.player-focus-accent : Theme.subtitle-color-well-border;
     background: Theme.subtitle-color-checker-light;
-    accessible-role: button; accessible-label: hint; accessible-enabled: enabled;
-    accessible-action-default => { if enabled { root.open-editor(); } }
+    accessible-role: button; accessible-label: hint; accessible-enabled: root.interactive;
+    accessible-action-default => { root.open-editor(); }
     // Checkerboard distinguishes transparent black from opaque black.
     Rectangle { x: 4px; y: 4px; width: (root.width - 8px) / 2; height: 8px; background: Theme.subtitle-color-checker-dark; }
     Rectangle { x: root.width / 2; y: 12px; width: (root.width - 8px) / 2; height: 8px; background: Theme.subtitle-color-checker-dark; }
@@ -508,14 +513,14 @@ export component SubtitleColorWell inherits Rectangle {
         background: root.observed-color; opacity: root.enabled ? 1 : 0.4; }
     focus := FocusScope {
         focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
-        enabled: root.enabled;
+        enabled: root.interactive;
         key-pressed(event) => {
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
             if event.text == Key.Return || event.text == " " { root.open-editor(); return accept; }
             return reject;
         }
     }
-    TouchArea { enabled: root.enabled; clicked => { root.open-editor(); } }
+    TouchArea { enabled: root.interactive; clicked => { root.open-editor(); } }
     editor := PopupWindow {
         x: root.width - self.width; y: root.height;
         width: 240px; height: 176px;

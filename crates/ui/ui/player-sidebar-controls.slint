@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 
 export component QuickSettingsAction inherits FocusScope {
@@ -8,18 +9,19 @@ export component QuickSettingsAction inherits FocusScope {
     in property <color> fill: transparent;
     callback activated();
     callback focus-entered(length, length);
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     height: 30px;
     horizontal-stretch: 1;
     focus-on-click: false;
     accessible-role: button;
     accessible-label: root.hint;
-    accessible-enabled: root.enabled;
+    accessible-enabled: root.interactive;
     accessible-action-default => { root.activate(); }
     focus-changed-event => {
         if root.has-focus { root.focus-entered(root.absolute-position.y, root.height); }
     }
     function activate() {
-        if root.enabled {
+        if root.interactive {
             root.focus();
             root.activated();
         }
@@ -39,8 +41,9 @@ export component QuickSettingsAction inherits FocusScope {
         border-radius: 4px;
         background: transparent;
     }
-    TouchArea { enabled: root.enabled; clicked => { root.activate(); } }
+    TouchArea { enabled: root.interactive; clicked => { root.activate(); } }
     key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
         if event.text == Key.Return || event.text == " " {
             if !event.repeat { root.activate(); }
@@ -51,6 +54,8 @@ export component QuickSettingsAction inherits FocusScope {
 }
 
 export component SidebarFocusRegion inherits FocusScope {
+    // Sidebar controls retain their appearance behind a player dialog.
+    out property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <length> focus-left: root.absolute-position.x;
     in property <length> focus-width: root.width;
     callback focus-entered(length, length, length, length);
@@ -79,9 +84,10 @@ export component SidebarTab inherits SidebarFocusRegion {
     horizontal-stretch: 1;
     accessible-role: button;
     accessible-label: label;
+    accessible-enabled: root.interactive;
     accessible-item-selectable: true;
     accessible-item-selected: selected;
-    accessible-action-default => { activated(); }
+    accessible-action-default => { if root.interactive { activated(); } }
     Rectangle {
         border-radius: 5px;
         background: root.selected ? root.accent-color :
@@ -92,6 +98,7 @@ export component SidebarTab inherits SidebarFocusRegion {
                 (Theme.sidebar-inactive-tab-text(root.dark-theme));
             font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
         touch := TouchArea {
+            enabled: root.interactive;
             clicked => {
                 root.pointer-focus-request = true;
                 root.focus();
@@ -105,6 +112,7 @@ export component SidebarTab inherits SidebarFocusRegion {
         else if !self.has-focus { root.pointer-focus-request = false; }
     }
     key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
         root.pointer-focus-request = false;
         root.focus-visible = true;
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
@@ -149,9 +157,10 @@ export component SidebarPositionToggle inherits SidebarFocusRegion {
     height: mini ? 16px : 30px;
     accessible-role: checkbox;
     accessible-label: label;
+    accessible-enabled: root.interactive;
     accessible-checkable: true;
     accessible-checked: leading;
-    accessible-action-default => { changed(!leading); }
+    accessible-action-default => { if root.interactive { changed(!leading); } }
     HorizontalLayout {
         spacing: 8px; cross-axis-alignment: center;
         if root.icon.width > 0 : symbol := Image {
@@ -174,12 +183,13 @@ export component SidebarPositionToggle inherits SidebarFocusRegion {
             }
         }
     }
-    TouchArea { clicked => { root.focus(); root.changed(!root.leading); } }
+    TouchArea { enabled: root.interactive; clicked => { root.focus(); root.changed(!root.leading); } }
     if root.has-focus : Rectangle {
         background: transparent; border-width: 1px;
         border-color: root.accent-color; border-radius: 3px;
     }
     key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
         if event.text == Key.Return || event.text == " " { changed(!leading); return accept; }
         return reject;
@@ -199,9 +209,10 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
     height: 24px;
     accessible-role: checkbox;
     accessible-label: @tr("{} on leading side", label);
+    accessible-enabled: root.interactive;
     accessible-checkable: true;
     accessible-checked: leading;
-    accessible-action-default => { changed(!leading); }
+    accessible-action-default => { if root.interactive { changed(!leading); } }
     HorizontalLayout {
         spacing: 8px; cross-axis-alignment: center;
         symbol := Image { source: root.icon; image-fit: contain; width: 16px; height: 16px;
@@ -229,7 +240,7 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
                                 (Theme.sidebar-layout-stepper-glyph(root.dark-theme));
                         }
                     }
-                    TouchArea { clicked => { root.focus(); root.changed(side); } }
+                    TouchArea { enabled: root.interactive; clicked => { root.focus(); root.changed(side); } }
                 }
             }
         }
@@ -239,6 +250,7 @@ export component SidebarSideChoice inherits SidebarFocusRegion {
         border-color: root.accent-color; border-radius: 3px;
     }
     key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
         if event.text == Key.LeftArrow { changed(true); return accept; }
         if event.text == Key.RightArrow { changed(false); return accept; }
@@ -257,15 +269,16 @@ export component SubtitleVisibilityRow inherits FocusScope {
     in property <color> accent-color: Theme.sidebar-layout-choice-accent;
     in property <color> focus-accent-color: Theme.player-focus-accent;
     callback changed(bool);
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     height: 16px;
     accessible-role: checkbox;
     accessible-label: label + " subtitles";
-    accessible-enabled: root.enabled;
+    accessible-enabled: root.interactive;
     accessible-checkable: true;
     accessible-checked: checked;
     accessible-action-default => { root.activate(); }
     function activate() {
-        if root.enabled {
+        if root.interactive {
             root.focus();
             root.changed(!root.checked);
         }
@@ -299,8 +312,9 @@ export component SubtitleVisibilityRow inherits FocusScope {
         border-width: 1px; border-radius: 3px;
         border-color: root.focus-accent-color; background: transparent;
     }
-    TouchArea { enabled: root.enabled; clicked => { root.activate(); } }
+    TouchArea { enabled: root.interactive; clicked => { root.activate(); } }
     key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
         if !root.enabled { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
         if event.text == Key.Return || event.text == " " {
@@ -322,8 +336,8 @@ export component SidebarAction inherits SidebarFocusRegion {
     horizontal-stretch: 1;
     accessible-role: button;
     accessible-label: label;
-    accessible-enabled: root.enabled;
-    accessible-action-default => { if root.enabled { activated(); } }
+    accessible-enabled: root.interactive;
+    accessible-action-default => { if root.interactive { activated(); } }
     Rectangle {
         border-radius: 5px;
         background: Theme.sidebar-action-button-surface(root.dark-theme, root.windows-acrylic-surface, touch.has-hover && root.enabled);
@@ -337,11 +351,12 @@ export component SidebarAction inherits SidebarFocusRegion {
             font-size: 12px; vertical-alignment: center; }
         if root.has-focus : Rectangle { border-width: 1px; border-color: root.accent-color;
             border-radius: 5px; background: transparent; }
-        touch := TouchArea { enabled: root.enabled; clicked => { root.focus(); root.activated(); } }
+        touch := TouchArea { enabled: root.interactive; clicked => { root.focus(); root.activated(); } }
     }
     key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
-        if event.text == Key.Return || event.text == " " { if root.enabled { activated(); } return accept; }
+        if event.text == Key.Return || event.text == " " { if root.interactive { activated(); } return accept; }
         return reject;
     }
 }
@@ -372,18 +387,25 @@ export component SubtitleLaneSegment inherits Rectangle {
     accessible-label: hint;
     accessible-item-selectable: true;
     accessible-item-selected: selected;
-    accessible-action-default => { root.activated(); root.take-focus(); }
+    accessible-enabled: !PlayerDialogState.dialog-open;
+    accessible-action-default => {
+        if !PlayerDialogState.dialog-open { root.activated(); root.take-focus(); }
+    }
     Text { text: label; font-size: 12px;
         color: root.selected ? root.accent-foreground : Theme.sidebar-action-text(root.dark-theme, true);
         horizontal-alignment: center; vertical-alignment: center; }
     if focus.has-focus : Rectangle { border-width: 1px; border-color: root.focus-accent-color;
         border-radius: 4px; background: transparent; }
-    touch := TouchArea { clicked => { root.activated(); root.take-focus(); } }
+    touch := TouchArea {
+        enabled: !PlayerDialogState.dialog-open;
+        clicked => { root.activated(); root.take-focus(); }
+    }
     focus := FocusScope {
         focus-changed-event => { if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); } }
         focus-on-click: false;
         focus-on-tab-navigation: root.selected;
         key-pressed(event) => {
+        if PlayerDialogState.dialog-open { return reject; }
             // Lane choice is idempotent; modified player shortcuts still bubble.
             if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
             if event.text == Key.Return || event.text == " " {

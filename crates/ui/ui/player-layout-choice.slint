@@ -15,7 +15,8 @@ export component LayoutChoice inherits SidebarFocusRegion {
     accessible-role: button;
     accessible-label: label;
     accessible-checked: selected;
-    accessible-action-default => { activated(); }
+    accessible-enabled: root.interactive;
+    accessible-action-default => { if root.interactive { activated(); } }
     Rectangle {
         // IINA keeps a one-point inactive outline and eight-point corners.
         border-radius: 8px;
@@ -52,9 +53,10 @@ export component LayoutChoice inherits SidebarFocusRegion {
                 : Theme.layout-choice-text(root.dark-theme);
                 font-size: 11px; horizontal-alignment: center; }
         }
-        touch := TouchArea { clicked => { root.focus(); root.activated(); } }
+        touch := TouchArea { enabled: root.interactive; clicked => { root.focus(); root.activated(); } }
     }
     key-pressed(event) => {
+        if !root.interactive { return reject; }
         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
         if event.text == Key.Return || event.text == " " { activated(); return accept; }
         return reject;

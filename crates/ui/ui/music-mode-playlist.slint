@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { CatalogPlayAction } from "catalog-play-action.slint";
 import { Theme } from "theme.slint";
@@ -48,11 +49,13 @@ export component MusicModePlaylist inherits Rectangle {
                 y: slot.index * music-rows.row-stride;
                 width: parent.width; height: music-rows.row-stride - 1px;
                 accessible-role: list-item;
+                accessible-enabled: !PlayerDialogState.dialog-open;
                 accessible-label: PlaylistInteraction.row-description(row-item.entry);
                 accessible-item-index: slot.index;
                 accessible-item-selectable: true;
                 accessible-item-selected: row-item.entry.selected;
                 accessible-action-default => {
+                    if PlayerDialogState.dialog-open { return; }
                     music-row-focus.focus();
                     PlaylistInteraction.select-row(slot.index, row-item.entry.selected, false);
                 }

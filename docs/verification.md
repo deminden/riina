@@ -13485,14 +13485,29 @@ Return removed only the selected record. Both test processes exited normally.
 - Linux application SHA-256 `7908d20cfb1bb43f89e5885de6ea78a96c5e488f995445f5df724c50ac46e218`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
-### Jump To player accessibility gap (2026-12-02)
+### Jump To player accessibility (2026-12-02)
 
 On the Windows application and libmpv above, a private desktop probe opened
 Jump To from the Playback menu at a paused playhead of 0.000 seconds.
 Windows UI Automation reported the covered Play action as enabled. Invoking
 it started playback and advanced the playhead to 0.417 seconds while the
 prompt remained open. The probe dismissed the prompt and the exact process
-exited normally. Player prompt input isolation remains open.
+exited normally.
+
+After the change, the grouped Windows gate passed strict Clippy, 127 widget
+tests and four software-rendered visual tests. The new widget regression
+invokes covered Play, Volume, Playback Position and Video tab actions while
+Jump To and Add URL to Playlist are open. Both prompts keep their Cancel
+action available. The covered controls work again after dismissal.
+
+On the updated Windows application, UI Automation reported both Play and
+the timeline slider as disabled behind Jump To. Attempting both actions
+left the prompt open and the playhead paused at 0.000 seconds. Escape
+dismissed the prompt, both controls reported enabled, and invoking the
+same Play action advanced playback. The exact process exited normally.
+
+- Retested Windows application SHA-256 `7b213528bd9b9ea34d9f480fcdcf89660eaa8b2c6a288d7dc600ac422b84cc8c`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 ### Utilities layout baseline (2026-12-02)
 

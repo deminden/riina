@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { CatalogRow } from "catalog-row.slint";
 import { PlayerControlActions } from "player-control-actions.slint";
 import { PlaylistInteraction } from "playlist-interaction.slint";
@@ -16,7 +17,9 @@ export component PlaylistSeriesTitle inherits Rectangle {
             min-width: self.label-width;
             max-width: self.label-width;
             horizontal-stretch: 0;
+            enabled: !PlayerDialogState.dialog-open;
             accessible-role: button;
+            accessible-enabled: toggle.enabled;
             accessible-label: root.entry.series-expanded ? @tr("Hide series prefix {}", root.entry.series-prefix)
                 : @tr("Show series prefix {}", root.entry.series-prefix);
             accessible-checkable: true;
@@ -24,6 +27,7 @@ export component PlaylistSeriesTitle inherits Rectangle {
             accessible-action-default => { toggle.activate-prefix(); }
 
             function activate-prefix() {
+                if !toggle.enabled { return; }
                 toggle.focus();
                 PlaylistInteraction.toggle-series-prefix(root.entry.token);
             }
@@ -39,6 +43,7 @@ export component PlaylistSeriesTitle inherits Rectangle {
                     vertical-alignment: center; overflow: elide;
                 }
                 touch := TouchArea {
+                    enabled: toggle.enabled;
                     clicked => { toggle.activate-prefix(); }
                     pointer-event(event) => {
                         if event.button == PointerEventButton.right && event.kind == PointerEventKind.up

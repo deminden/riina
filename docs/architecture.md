@@ -64,6 +64,9 @@ validation and dispatch, while the prompt owns focus traversal, compact layout
 and the accessible error description. Slint dispatches menu accelerators before
 the focused item, so the live player menu suspends them while a dialog owns
 input. Menu snapshots retain the active profile's shortcut labels.
+The player dialog state also disables covered transport, sliders and sidebar
+actions. The widgets check that state when handling accessibility actions
+because a client can still dispatch a previously discovered action.
 Quick Settings numeric fields give text input priority over profile shortcuts
 without an app-command modifier. Modified commands remain available from the
 focused field.

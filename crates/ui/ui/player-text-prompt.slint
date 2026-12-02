@@ -15,6 +15,8 @@ export component PlayerTextPrompt inherits FocusScope {
     callback dismissed();
     callback draft-edited();
     private property <bool> dark-theme: PlayerAppearance.dark-theme;
+    accessible-role: groupbox;
+    accessible-label: root.title;
 
     public function edit() {
         input.focus();
@@ -40,8 +42,10 @@ export component PlayerTextPrompt inherits FocusScope {
         return reject;
     }
 
-    Rectangle { width: parent.width; height: parent.height; background: Theme.player-dialog-scrim; }
-    TouchArea { width: parent.width; height: parent.height; scroll-event(_) => { return accept; } }
+    Rectangle {
+        width: parent.width; height: parent.height; background: Theme.player-dialog-scrim;
+        TouchArea { width: parent.width; height: parent.height; scroll-event(_) => { return accept; } }
+    }
     panel := Rectangle {
         private property <bool> show-instructions: self.height >= 160px;
         private property <bool> show-title: self.height >= 112px;
