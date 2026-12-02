@@ -14128,6 +14128,19 @@ The application and engine match the hashes in the timeline hover record.
 - Open Edit menu capture SHA-256 `a5b37d6bcb8021eb61b83e7574e31ed049caf1b3de41f21754d46db494630722`
 - Returned draft capture SHA-256 `2893b6a58849aaed13d580ba493a6ef15782ac0da85c1a7cebc70aadd69d5f6e`
 
+The same build also replayed Layout, Audio, Video and Subtitles on the same
+paused REF-20 fixture used for the rail comparison. Each page exposed its
+expected accessible control. Across all four 2940 × 1898 captures, the first
+abrupt edge was one physical pixel right of the pinned reference. The flat
+green-frame sidebar sample retained 31.11% of the adjacent video luminance on
+Wayland and 52.11% in IINA. The process exited normally. This single background
+leaves material and edge treatment open.
+
+- Layout capture SHA-256 `662715f4c385a4371a7402fdc7aa74c38790d8cd0ce23612650a8ee8196d764e`
+- Audio capture SHA-256 `2fd30c6a4fdcb6041cf5562bed10daf0c0c110a2742e41cfc58f0fbfa1e941a1`
+- Video capture SHA-256 `ffa02237f28deffdb6e4b6bb6ef22ecc9889019769868538e63f3c19374d3cfe`
+- Subtitles capture SHA-256 `ae68cc0f7a6414712aa1e74540e2425cbc8eae1c937a7bc3dbc7091df07553d7`
+
 ### Quick Settings Edit on Windows (2026-12-02)
 
 The Windows app from `1f2ef427` passed a private desktop replay. A test click

@@ -87,7 +87,10 @@ cargo run -p riina --locked -- "C:\media\movie.mkv"
 
 The setup script downloads the pinned development engine. To inspect the pinned
 IINA reference for compatibility work, also run `./scripts/fetch-reference.ps1`.
-The reference checkout is used for compatibility work.
+
+Run `cargo xtask check --fast` during development and `cargo xtask check` for
+the full repository gate. Run `cargo xtask native` separately to test the
+pinned playback engine.
 
 See [Development](docs/development.md) for workspace-local tool setup, architecture,
 checks and release packaging. See [Port development](docs/port-development.md) for
