@@ -75,6 +75,8 @@ literal `#` and `%` characters, then play two named clips. Check the newest-firs
 order in the player's File menu, the application File menu with no player open,
 and the Welcome window. Confirm that the Welcome resume row excludes its file
 from the regular rows and still resumes at the saved position.
+With tracking of all opened files enabled, open a media symlink from the
+command line. Check that Open Recent lists the link name and reopens it.
 
 Quit and reopen the same bundle. Confirm that it reads the existing AppKit list
 with the optional bookmark workaround off. Change the system Recent Items limit

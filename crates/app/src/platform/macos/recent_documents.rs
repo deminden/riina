@@ -41,12 +41,14 @@ pub(in crate::platform) fn remember<'a>(
 
 fn document_url(reference: &str) -> Option<Retained<NSURL>> {
     if let Some(path) = crate::file_actions::local_media_path(reference) {
-        let path = path.canonicalize().ok()?;
-        let directory = path.is_dir();
-        return (directory || path.is_file()).then(|| {
-            let path = NSString::from_str(&path.to_string_lossy());
-            NSURL::fileURLWithPath_isDirectory(&path, directory)
-        });
+        // Register the selected path so links keep their own names in Open Recent.
+        let path = std::path::absolute(path).ok()?;
+        let kind = path.metadata().ok()?.file_type();
+        if !kind.is_dir() && !kind.is_file() {
+            return None;
+        }
+        let path = NSString::from_str(path.to_str()?);
+        return Some(NSURL::fileURLWithPath_isDirectory(&path, kind.is_dir()));
     }
     let address = riina_core::stream_address::explicit_stream_url(reference)?;
     NSURL::URLWithString(&NSString::from_str(&address))
@@ -189,4 +191,33 @@ fn resolve_bookmark(data: &NSData) -> Option<Retained<NSURL>> {
 fn path_keys() -> Retained<NSArray<NSString>> {
     // SAFETY: NSURLPathKey is an immutable system constant.
     NSArray::from_slice(&[unsafe { NSURLPathKey }])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{io, os::unix::fs::symlink};
+
+    #[test]
+    fn recent_document_keeps_selected_link_name_and_file_url_identity() -> io::Result<()> {
+        let directory = tempfile::tempdir()?;
+        let target = directory.path().join("Original.avi");
+        std::fs::write(&target, b"")?;
+        let link = directory.path().join("Selected #% clip.avi");
+        symlink(&target, &link)?;
+
+        let to_url = |reference| {
+            document_url(reference)
+                .ok_or_else(|| io::Error::other("Expected a recent document URL"))
+        };
+        let url = to_url(
+            link.to_str()
+                .ok_or_else(|| io::Error::other("Expected UTF-8 test path"))?,
+        )?;
+        let entry = media(&url).ok_or_else(|| io::Error::other("Expected a recent document"))?;
+        assert_eq!(entry.title, "Selected #% clip.avi");
+        assert!(entry.path.ends_with("Selected%20%23%25%20clip.avi"));
+        assert_eq!(to_url(&entry.path)?.absoluteString(), url.absoluteString());
+        Ok(())
+    }
 }
