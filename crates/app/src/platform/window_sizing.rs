@@ -1,6 +1,6 @@
 //! Platform placement and resize operations shared by window-aspect policy.
 use crate::{NativeVideoHost, PlayerWindow};
-use riina_core::window_aspect::PixelSize;
+use riina_core::{window_aspect::PixelSize, window_resize::ScreenRect};
 use slint::winit_030::{
     WinitWindowAccessor,
     winit::{monitor::MonitorHandle, window::Window},
@@ -35,7 +35,10 @@ pub(crate) fn auxiliary_work_area(
 pub(crate) enum ResizeAnchor {
     WindowCenter,
     ScreenCenter,
-    TopLeft,
+    #[cfg(target_os = "windows")]
+    TopLeft {
+        offset_y: i32,
+    },
     InitialPosition(riina_core::window_resize::InitialPosition),
 }
 
@@ -112,6 +115,49 @@ pub(crate) fn resize_native_content(
     None
 }
 
+pub(crate) fn resize_compact_content(
+    window: &slint::Window,
+    target: PixelSize,
+    offset_y: i32,
+    overlay: Option<&slint::Window>,
+) {
+    #[cfg(target_os = "windows")]
+    if resize_native_content(window, target, ResizeAnchor::TopLeft { offset_y }, overlay)
+        .is_some_and(|result| result.is_ok())
+    {
+        return;
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = overlay;
+
+    // Wayland supplies no position because the compositor places toplevels.
+    let position = compact_content_position(window, target, offset_y);
+    window.set_size(slint::PhysicalSize::new(target.width, target.height));
+    if let Some(position) = position {
+        window.set_position(position);
+    }
+    // A paused Wayland surface needs a frame to commit the new geometry.
+    window.request_redraw();
+}
+
+fn compact_content_position(
+    window: &slint::Window,
+    target: PixelSize,
+    offset_y: i32,
+) -> Option<slint::PhysicalPosition> {
+    use riina_core::window_resize::clamp_position;
+
+    let origin = window
+        .with_winit_window(|native| native.outer_position().ok())
+        .flatten()?;
+    let y = origin.y.saturating_add(offset_y);
+    let y = desktop_bounds(window).map_or(y, |bounds| {
+        let frame = initial_frame_size(window, target).unwrap_or(target);
+        clamp_position(origin.x, y, frame, bounds).1
+    });
+    (y != origin.y).then_some(slint::PhysicalPosition::new(origin.x, y))
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>> {
     Some(
@@ -135,7 +181,27 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
     })
 }
 
-pub(crate) fn sizing_monitor(window: &Window) -> Option<MonitorHandle> {
+pub(crate) fn desktop_bounds(window: &slint::Window) -> Option<ScreenRect> {
+    super::window_work_area(window).or_else(|| {
+        window
+            .with_winit_window(|native| {
+                let monitor = sizing_monitor(native)?;
+                let origin = monitor.position();
+                let size = monitor.size();
+                Some(ScreenRect {
+                    x: origin.x,
+                    y: origin.y,
+                    size: PixelSize {
+                        width: size.width,
+                        height: size.height,
+                    },
+                })
+            })
+            .flatten()
+    })
+}
+
+fn sizing_monitor(window: &Window) -> Option<MonitorHandle> {
     window.current_monitor().or_else(|| {
         // Wayland can advertise the output before associating the toplevel
         // with it. A sole output is unambiguous during that interval.

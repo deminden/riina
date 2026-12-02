@@ -1,14 +1,11 @@
-use crate::{
-    PlayerWindow,
-    platform::window_sizing::{self, ResizeAnchor},
-    window_aspect,
-};
+use crate::{PlayerWindow, platform::window_sizing, window_aspect};
 use riina_core::window_aspect::PixelSize;
 use riina_ui::PlayerMusicModeState;
 use slint::{
     ComponentHandle, PhysicalSize, Window,
     winit_030::{WinitWindowAccessor, winit::dpi::LogicalSize},
 };
+use std::cell::Cell;
 
 pub(crate) const WINDOW_WIDTH: f64 = 300.0;
 pub(crate) const DEFAULT_CATALOG_HEIGHT: f32 = 300.0;
@@ -87,14 +84,17 @@ pub(crate) fn client_size(window: &slint::Window) -> slint::PhysicalSize {
 }
 
 pub(crate) fn compact_size(app: &PlayerWindow, scale: f64) -> PhysicalSize {
-    let mode = app.global::<PlayerMusicModeState>();
-    let height = base_height(app)
-        + if mode.get_music_mode_show_playlist() {
-            f64::from(mode.get_music_mode_catalog_height())
-        } else {
-            0.0
-        };
+    let height = base_height(app) + visible_catalog_height(app);
     PhysicalSize::new(physical(WINDOW_WIDTH, scale), physical(height, scale))
+}
+
+fn visible_catalog_height(app: &PlayerWindow) -> f64 {
+    let mode = app.global::<PlayerMusicModeState>();
+    if mode.get_music_mode_show_playlist() {
+        f64::from(mode.get_music_mode_catalog_height())
+    } else {
+        0.0
+    }
 }
 
 pub(crate) fn base_height(app: &PlayerWindow) -> f64 {
@@ -152,7 +152,7 @@ pub(crate) fn apply_compact_size(
     app: &PlayerWindow,
     window: &Window,
     overlay: Option<&Window>,
-    entering: bool,
+    previous_base_height: &Cell<Option<f64>>,
 ) {
     window.with_winit_window(|native| {
         native.set_min_inner_size(Some(LogicalSize::new(WINDOW_WIDTH, base_height(app))));
@@ -161,29 +161,38 @@ pub(crate) fn apply_compact_size(
     if mode.get_music_mode_live_catalog_height() >= 0.0 {
         return;
     }
-    let target = compact_size(app, f64::from(window.scale_factor()));
+    let scale = f64::from(window.scale_factor());
+    let base = base_height(app);
+    let previous_base = previous_base_height.replace(Some(base));
+    let catalog = visible_catalog_height(app);
+    let offset_y =
+        previous_base.map_or(0, |previous| artwork_offset(previous, base, catalog, scale));
+    let target = compact_size(app, scale);
     let current = client_size(window);
-    if current == target {
+    if current == target && offset_y == 0 {
         return;
     }
     let size = PixelSize {
         width: target.width,
         height: target.height,
     };
-    if entering {
+    if previous_base.is_none() {
         let before = PixelSize {
             width: current.width,
             height: current.height,
         };
         window_aspect::resize_centered(window, before, size, overlay);
-    } else if !window_sizing::resize_native_content(window, size, ResizeAnchor::TopLeft, overlay)
-        .is_some_and(|result| result.is_ok())
-    {
-        // Adjustments to the drawer grow down from the current top edge.
-        window.set_size(target);
-        // A paused Wayland surface needs a frame to commit the new geometry.
-        window.request_redraw();
+    } else {
+        window_sizing::resize_compact_content(window, size, offset_y, overlay);
     }
+}
+
+fn artwork_offset(previous_base: f64, base: f64, catalog: f64, scale: f64) -> i32 {
+    // Keep the new catalog height in both terms. It only grows below the
+    // controls, but it affects how each complete client rounds to pixels.
+    let previous = i64::from(physical(previous_base + catalog, scale));
+    let current = i64::from(physical(base + catalog, scale));
+    (previous - current).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
 }
 
 fn artwork_height(aspect_ratio: f64) -> f64 {
@@ -227,6 +236,21 @@ mod tests {
     fn unknown_dimensions_use_the_square_artwork_region() {
         assert_eq!(artwork_height(0.0), 300.0);
         assert_eq!(artwork_height(f64::NAN), 300.0);
+    }
+
+    #[test]
+    fn artwork_changes_move_the_top_edge_by_the_base_delta() {
+        for scale in [1.0, 1.25, 1.5, 3.0] {
+            for catalog in [0.0, 200.5, 300.0] {
+                let opened = artwork_offset(72.0, 259.0, catalog, scale);
+                assert!(opened < 0);
+                assert_eq!(opened, -artwork_offset(259.0, 72.0, catalog, scale));
+                assert_eq!(artwork_offset(259.0, 259.0, catalog, scale), 0);
+                let before = 600 + i64::from(physical(72.0 + catalog, scale));
+                let after = 600 + i64::from(opened) + i64::from(physical(259.0 + catalog, scale));
+                assert_eq!(before, after);
+            }
+        }
     }
 
     #[test]

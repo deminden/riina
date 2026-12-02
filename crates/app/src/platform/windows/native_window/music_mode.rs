@@ -18,6 +18,7 @@ pub(super) fn install(host: &NativeVideoHost, app: &PlayerWindow, menu: &Slot<Me
         }
     });
     let saved_frame = Rc::new(Cell::new(None));
+    let compact_base_height = Rc::new(Cell::new(None));
     let pending = Rc::new(Cell::new(false));
     let music_host = host.as_weak();
     let music_app = app.as_weak();
@@ -29,9 +30,10 @@ pub(super) fn install(host: &NativeVideoHost, app: &PlayerWindow, menu: &Slot<Me
         let host = music_host.clone();
         let menu = music_menu.clone();
         let saved_frame = saved_frame.clone();
+        let compact_base_height = compact_base_height.clone();
         defer_window_update(&app, &pending, move |app| {
             if let Some(host) = host.upgrade() {
-                apply(&host, &app, &menu, &saved_frame);
+                apply(&host, &app, &menu, &saved_frame, &compact_base_height);
             }
         });
     });
@@ -42,6 +44,7 @@ fn apply(
     app: &PlayerWindow,
     menu: &Slot<MenuFocus>,
     saved_frame: &Cell<Option<MainWindowFrame>>,
+    compact_base_height: &Cell<Option<f64>>,
 ) {
     let window = host.window();
     let active = app.global::<PlayerMusicModeState>().get_music_mode();
@@ -62,9 +65,10 @@ fn apply(
         if let Some(frame) = entering {
             saved_frame.set(Some(frame));
         }
-        music_mode_layout::apply_compact_size(app, window, Some(app.window()), entering.is_some());
+        music_mode_layout::apply_compact_size(app, window, Some(app.window()), compact_base_height);
         align(window, app);
     } else {
+        compact_base_height.set(None);
         if let Some(frame) = saved_frame.take() {
             frame.restore(window, Some(app.window()));
             align(window, app);

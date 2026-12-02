@@ -12515,3 +12515,28 @@ focused the player before sending the shortcut and reused the same binary.
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - Linux application SHA-256 `41c621c58f49a9f3ea1708c379af4e30626dd0a7c303729f0bce38a5c3e887d7`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Music Mode window placement (2026-12-02)
+
+The focused Windows source gate passed strict Clippy and 984 Rust tests,
+with 13 ignored. The window sizing tests cover artwork offsets at four
+display scales and with fractional catalog heights. The Windows tests compare
+the constrained frame and client dimensions used by the native surfaces.
+
+On a private Windows desktop at 300% DPI, the catalog held the top edge and
+artwork held the bottom edge. Opening and closing both restored the original
+300 × 72 client position. Separate runs against the top and bottom work-area
+insets kept the controls on screen. The expanded volume still cleared the
+timeline and responded to the wheel.
+
+Changing the paused video's display aspect from 16:9 to 4:3 grew the client
+from 300 × 259 to 300 × 315. The top moved upward 168 physical pixels and
+the bottom stayed in place. Resetting the aspect restored the original frame.
+The first aspect run reached the top clamp because the fixture started too
+close to that edge. The passing run used the same binary and moved the fixture
+into the work area's interior before changing the aspect. The original clip
+also stayed active when artwork was toggled during playback. The exact test
+process exited normally.
+
+- Windows application SHA-256 `bf9df26751a3db5de98b9456fa59dd97221bdeb706ab33c60f8c004224ea363d`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

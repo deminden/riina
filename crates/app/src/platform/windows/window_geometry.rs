@@ -53,7 +53,7 @@ pub(crate) fn resize_content(
             i64::from(outer.left) + i64::from(outer.right),
             i64::from(outer.top) + i64::from(outer.bottom),
         ),
-        ResizeAnchor::TopLeft | ResizeAnchor::InitialPosition(_) => {
+        ResizeAnchor::TopLeft { .. } | ResizeAnchor::InitialPosition(_) => {
             (i64::from(outer.left), i64::from(outer.top))
         }
     };
@@ -68,9 +68,10 @@ pub(crate) fn resize_content(
     // uses its measured frame. Both passes retain the original anchor.
     for _ in 0..2 {
         let (outer, client) = rectangles(hwnd)?;
-        let frame = target_frame(size(outer), size(client), target, area, margin);
+        let (frame, accepted_client) =
+            target_dimensions(size(outer), size(client), target, area, margin);
         let (x, y) = match anchor {
-            ResizeAnchor::TopLeft => origin,
+            ResizeAnchor::TopLeft { offset_y } => (origin.0, origin.1 + i64::from(offset_y)),
             ResizeAnchor::InitialPosition(position) => {
                 let (x, y) = initial_screen_position(frame, scale, area, position)
                     .ok_or("The initial window position is out of range")?;
@@ -94,7 +95,7 @@ pub(crate) fn resize_content(
                 x,
                 y,
                 frame,
-                target,
+                accepted_client,
                 &visible_mpv_child_windows(hwnd),
             )?;
         } else {
@@ -508,23 +509,31 @@ fn size(rect: RECT) -> PixelSize {
     }
 }
 
-fn target_frame(
+fn target_dimensions(
     outer: PixelSize,
     client: PixelSize,
     target: PixelSize,
     area: ScreenRect,
     margin: u32,
-) -> PixelSize {
-    PixelSize {
+) -> (PixelSize, PixelSize) {
+    let frame_width = outer.width.saturating_sub(client.width);
+    let frame_height = outer.height.saturating_sub(client.height);
+    let frame = PixelSize {
         width: target
             .width
-            .saturating_add(outer.width.saturating_sub(client.width))
+            .saturating_add(frame_width)
             .min(area.size.width.saturating_sub(margin.saturating_mul(2))),
         height: target
             .height
-            .saturating_add(outer.height.saturating_sub(client.height))
+            .saturating_add(frame_height)
             .min(area.size.height.saturating_sub(margin.saturating_mul(2))),
-    }
+    };
+    // Both native surfaces must follow the constrained frame in the same resize.
+    let client = PixelSize {
+        width: frame.width.saturating_sub(frame_width),
+        height: frame.height.saturating_sub(frame_height),
+    };
+    (frame, client)
 }
 
 #[cfg(test)]
@@ -647,11 +656,14 @@ mod tests {
             },
         };
         assert_eq!(
-            target_frame(outer, client, target, area, 72),
-            PixelSize {
-                width: 891,
-                height: 1738
-            }
+            target_dimensions(outer, client, target, area, 72),
+            (
+                PixelSize {
+                    width: 891,
+                    height: 1738,
+                },
+                target,
+            ),
         );
     }
 
@@ -666,7 +678,7 @@ mod tests {
             },
         };
         assert_eq!(
-            target_frame(
+            target_dimensions(
                 PixelSize {
                     width: 891,
                     height: 1738
@@ -682,10 +694,16 @@ mod tests {
                 area,
                 72,
             ),
-            PixelSize {
-                width: 3696,
-                height: 1872
-            }
+            (
+                PixelSize {
+                    width: 3696,
+                    height: 1872,
+                },
+                PixelSize {
+                    width: 3660,
+                    height: 1654,
+                },
+            ),
         );
     }
 }

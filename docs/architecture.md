@@ -580,7 +580,13 @@ height to the controls and artwork during resize. Windows settles it after the
 sizing loop, and AppKit reports the end of live resize. On Linux the shared
 presenter uses the last changed client size after configure events settle. The resize
 updates the current window. Explicit show and hide actions update the
-profile through its existing preference transaction.
+profile through its existing preference transaction. Changes to artwork open
+space above the controls, and catalog changes open space below them. The
+window owner tracks the last compact base height so both changes keep their
+placement rules when applied together. Desktop bounds take priority if either
+edge would move offscreen. Wayland delegates placement to its compositor.
+Windows sizes the native video host and its controls against the same
+constrained frame during a batched resize.
 
 The compact controls have their own lifecycle. The main player's idle timer
 can hide its controller while Music Mode keeps the title and timeline mounted.

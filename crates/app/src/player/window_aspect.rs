@@ -713,25 +713,12 @@ fn screen_bounds(
     window: &slint::Window,
     usable_size: Option<PixelSize>,
 ) -> Option<(PhysicalPosition, PixelSize)> {
-    if let Some(bounds) = crate::platform::window_work_area(window) {
-        return Some((
+    window_sizing::desktop_bounds(window).map(|bounds| {
+        (
             PhysicalPosition::new(bounds.x, bounds.y),
             usable_size.unwrap_or(bounds.size),
-        ));
-    }
-    window
-        .with_winit_window(|native| {
-            window_sizing::sizing_monitor(native).map(|monitor| {
-                let origin = monitor.position();
-                let screen_size = monitor.size();
-                let size = usable_size.unwrap_or(PixelSize {
-                    width: screen_size.width,
-                    height: screen_size.height,
-                });
-                (PhysicalPosition::new(origin.x, origin.y), size)
-            })
-        })
-        .flatten()
+        )
+    })
 }
 
 fn pixel_size(size: PhysicalSize) -> PixelSize {

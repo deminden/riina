@@ -11,6 +11,7 @@ pub(super) fn install_window_resize(app: &PlayerWindow) {
         }
     });
     let saved_frame = Cell::new(None::<music_mode_layout::MainWindowFrame>);
+    let compact_base_height = Cell::new(None);
     let weak = app.as_weak();
     app.on_music_mode_changed(move || {
         let Some(app) = weak.upgrade() else { return };
@@ -19,13 +20,13 @@ pub(super) fn install_window_resize(app: &PlayerWindow) {
             .global::<riina_ui::PlayerMusicModeState>()
             .get_music_mode()
         {
-            let entering = saved_frame.get().is_none();
-            if entering {
+            if saved_frame.get().is_none() {
                 saved_frame.set(Some(music_mode_layout::MainWindowFrame::leave(window)));
             }
-            music_mode_layout::apply_compact_size(&app, window, None, entering);
+            music_mode_layout::apply_compact_size(&app, window, None, &compact_base_height);
             return;
         }
+        compact_base_height.set(None);
         if let Some(frame) = saved_frame.take() {
             frame.restore(window, None);
         }
