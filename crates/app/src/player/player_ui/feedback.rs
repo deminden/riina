@@ -538,7 +538,7 @@ mod tests {
     }
 }
 
-fn install_controls_deadline(app: &PlayerWindow) {
+pub(super) fn install_controls_deadline(app: &PlayerWindow) {
     let idle_timer = Rc::new(slint::Timer::default());
     let weak = app.as_weak();
     let activity_timer = idle_timer.clone();

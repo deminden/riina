@@ -12,7 +12,7 @@ use std::{
 mod drop_position;
 #[cfg(target_os = "macos")]
 mod mac_gestures;
-pub(crate) use drop_position::file_drop_position;
+pub(crate) use drop_position::{cursor_in_client, file_drop_position};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct NativeMouseEvent {

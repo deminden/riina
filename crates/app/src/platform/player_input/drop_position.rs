@@ -1,4 +1,4 @@
-//! Winit's file-drop event carries a path only. Sample the native cursor before batching it.
+//! Sample the native cursor for events without coordinates.
 use slint::{
     LogicalPosition,
     winit_030::{WinitWindowAccessor, winit},
@@ -13,6 +13,19 @@ pub(crate) fn file_drop_position(window: &slint::Window) -> Option<LogicalPositi
         position.0 as f32 / scale,
         position.1 as f32 / scale,
     ))
+}
+
+pub(crate) fn cursor_in_client(window: &slint::Window) -> Option<bool> {
+    window
+        .with_winit_window(|native| {
+            let (x, y) = physical_cursor_position(native)?;
+            let size = native.inner_size();
+            Some(
+                (0.0..f64::from(size.width)).contains(&x)
+                    && (0.0..f64::from(size.height)).contains(&y),
+            )
+        })
+        .flatten()
 }
 
 #[cfg(target_os = "windows")]

@@ -50,7 +50,8 @@ pub(crate) use player_input::native_key_position;
 pub(crate) use player_input::{
     NativeMouseEvent, NativeScrollEvent, PlayerFocus, PlayerScrollMonitor, WinitWheelInput,
     batched_file_drops, bind_controller_alignment_feedback, bind_controller_arrow_pressure,
-    file_drop_position, native_mouse_details, player_gesture_handler, winit_wheel_input,
+    cursor_in_client, file_drop_position, native_mouse_details, player_gesture_handler,
+    winit_wheel_input,
 };
 mod plugin_presentation;
 pub(crate) use plugin_presentation::{

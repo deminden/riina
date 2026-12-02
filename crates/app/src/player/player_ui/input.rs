@@ -1,4 +1,5 @@
 //! Native input, focus registration and gesture state belong to one player window.
+mod controller;
 mod mouse;
 mod scroll;
 mod timeline;
@@ -88,7 +89,7 @@ fn install_window_events(
         event_playback.clone(),
         playlist_hover.clone(),
     );
-    native_drop.attach_owner(native_host);
+    native_drop.attach_owner(native_host.clone());
     #[cfg(target_os = "macos")]
     native_drop.set_first_click_player(app);
     let mut script_keys = embedded_input::WindowKeys::default();
@@ -98,6 +99,7 @@ fn install_window_events(
         if super::playlist_drag_export::window_event(&event_app, window, event) {
             return EventResult::PreventDefault;
         }
+        controller::observe(&event_app, native_host.as_ref(), window, event);
         if scroll_input.window_event(window, event) {
             return EventResult::PreventDefault;
         }
