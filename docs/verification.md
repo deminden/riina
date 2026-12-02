@@ -13958,5 +13958,13 @@ assertion before reopening the folder or exercising Edit. The capture showed
 both File panels. The sampler now scales only the compositor window origin
 because the accessibility bounds already use physical pixels.
 
+Both captures use a 2940 × 1912 desktop and show the green test pattern. The
+Wayland File panel spans about 660 physical pixels, with a 392-pixel recent
+submenu. REF-27 measures about 522 and 392 pixels, respectively. Linux exposes
+the alternative open commands directly and includes Open Folder. The reference
+shows the primary open commands, the Finder action and recent-document icons.
+The different layouts and material colors remain visible.
+
 - Previous Wayland application SHA-256 `8f59bdc00c6bc2b0b624db79cf37a471fd4127647a12f7b5562e1285c5382f1c`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland File and Open Recent capture SHA-256 `2f9a2a7cc0ac51a502f41a8acf7e3e6347368381d1bce32e592b6a3b7fad286c`
