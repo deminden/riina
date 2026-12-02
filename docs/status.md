@@ -695,6 +695,9 @@ Implementation does not imply every state or platform is verified.
   [Encoding checks](verification.md#subtitle-encoding-and-the-saved-default-2026-12-02)
 - **Utilities:** Settings owns the confirmations for alerts, saved progress,
   history and thumbnails. Cache sizes refresh when the page opens or data is cleared.
+  The Default Application sheet keeps pointer and keyboard input within the
+  confirmation and returns focus to its opening action. Registration feedback
+  is available in English, Russian and Arabic.
 - **Settings help:** Interface, Video, Audio, Subtitles, Network, Key Bindings
   and Advanced provide browser help for their settings. The help controls
   can be activated by pointer, keyboard, and accessibility actions. The

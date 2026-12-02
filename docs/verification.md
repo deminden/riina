@@ -13271,7 +13271,7 @@ One Inspector followed the focused player and exposed the active filename
 and pause property through AT-SPI. The Name column width was set to 310 points
 through its accessibility action. Closing and reopening the Inspector restored
 that width from disk. The exact process exited normally. This run used the
-English Inspector. Matched captures and native localization checks remain open.
+English Inspector. Matched IINA captures remain open.
 
 - Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
@@ -13332,6 +13332,23 @@ and clicked the General entry behind the sheet. Settings moved to General
 while the confirmation was still open. The test stopped at that assertion
 before it could exercise the keyboard. It used a recorded callback in place
 of the system registration action.
+
+### Default Application sheet input and catalog repair (2026-12-02)
+
+In the Windows widget test, a click on the covered General row left Utilities
+selected. Escape cancelled and returned focus to the action that opened the
+sheet. Return reopened it, Tab and Shift+Tab cycled through the sheet, and
+Space changed the checked categories. Return confirmed the selected video
+category once with a checkbox focused. The test used a recorded callback.
+
+The feedback test exercised translated registration counts and kept the original
+system error details in English, Russian and Arabic. The catalog check guards
+against Unicode text being replaced by question marks, which affected 13
+playlist and player captions in each of the Russian and Arabic catalogs.
+
+The grouped Windows gate passed strict Clippy, 859 app library tests, 125
+widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored. The Python check ran 87 tests with two skipped.
 
 ### macOS development bundle smoke workflow (2026-12-02)
 

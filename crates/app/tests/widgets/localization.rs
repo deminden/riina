@@ -1,10 +1,47 @@
 use i_slint_backend_testing::ElementHandle;
 use riina_ui::{
-    AboutWindow, LogViewerWindow, OpenUrlWindow, PlaybackHistoryWindow, RecentMediaRow,
-    VideoFiltersWindow, WelcomeWindow,
+    AboutWindow, LogViewerWindow, OpenUrlWindow, PlaybackHistoryWindow, PreferencesWindow,
+    RecentMediaRow, UtilitySettingsState, VideoFiltersWindow, WelcomeWindow,
 };
 use slint::{ComponentHandle, LogicalSize, ModelRc, VecModel, select_bundled_translation};
 use std::{cell::Cell, rc::Rc};
+
+#[test]
+fn default_application_feedback_localizes_counts_and_keeps_system_details()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    let feedback = window.global::<UtilitySettingsState>();
+    let detail = "/tmp/音声 & video.mkv: EACCES";
+    for (language, updating, error_prefix) in [
+        ("en", "Updating file associations…", "Could not register"),
+        (
+            "ru",
+            "Обновление сопоставлений файлов…",
+            "Не удалось зарегистрировать",
+        ),
+        ("ar", "جارٍ تحديث اقترانات الملفات…", "تعذر تسجيل"),
+    ] {
+        select_bundled_translation(language)?;
+        assert_eq!(feedback.get_default_app_updating(), updating);
+        let error = feedback.invoke_default_app_registration_failed(detail.into());
+        assert!(error.starts_with(error_prefix));
+        assert!(error.contains(&format!("\u{2068}{detail}\u{2069}")));
+        for count in [1, 2, 5, 17] {
+            let replies = [
+                feedback.invoke_default_app_windows_ready(count),
+                feedback.invoke_default_app_macos_ready(count),
+                feedback.invoke_default_app_linux_ready(count),
+            ];
+            for reply in replies {
+                assert!(reply.contains(&count.to_string()));
+                assert!(!reply.contains("{n}"));
+            }
+        }
+    }
+    select_bundled_translation("en")?;
+    Ok(())
+}
 
 #[test]
 fn bundled_languages_render_labels_and_preserve_actions_in_narrow_dialogs()

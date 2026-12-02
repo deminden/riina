@@ -14,6 +14,30 @@ export global UtilitySettingsState {
     out property <length> cache-y: 268px;
     out property <length> extensions-y: 514px;
     out property <string> alerts-restored: @tr("Restored.");
+    out property <string> default-app-updating: @tr("Updating file associations…");
+    out property <string> default-app-select-categories: @tr("Select at least one media type.");
+    public pure function default-app-worker-failed(detail: string) -> string {
+        return @tr("Could not start file-association update: {}", "⁨" + detail + "⁩");
+    }
+    public pure function default-app-registration-failed(detail: string) -> string {
+        return @tr("Could not register Riina file types: {}", "⁨" + detail + "⁩");
+    }
+    public pure function default-app-windows-ready(count: int) -> string {
+        return @tr("Registered {n} file type. Choose Riina for the selected type in Windows Default Apps."
+            | "Registered {n} file types. Choose Riina for the selected types in Windows Default Apps." % count);
+    }
+    public pure function default-app-windows-settings-failed(count: int, detail: string) -> string {
+        return @tr("Registered {n} file type, but could not open Windows Default Apps: {}"
+            | "Registered {n} file types, but could not open Windows Default Apps: {}" % count, "⁨" + detail + "⁩");
+    }
+    public pure function default-app-macos-ready(count: int) -> string {
+        return @tr("Launch Services set Riina as the default for {n} media type."
+            | "Launch Services set Riina as the default for {n} media types." % count);
+    }
+    public pure function default-app-linux-ready(count: int) -> string {
+        return @tr("Riina is now the default for {n} selected media type."
+            | "Riina is now the default for {n} selected media types." % count);
+    }
     public pure function progress-cleared(size: string) -> string {
         return @tr("Saved playback progress cleared ({0} removed).", "⁦" + size + "⁩");
     }
@@ -40,6 +64,11 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
     callback utilities-open-default-apps();
     callback utility-requested(UtilityAction);
     callback utilities-browser-extension(BrowserExtension);
+    private property <bool> default-app-sheet-open: UtilitySettingsState.utilities-default-app-sheet-open;
+
+    changed default-app-sheet-open => {
+        if !root.default-app-sheet-open { default-apps.focus(); }
+    }
 
     content-height: UtilitySettingsState.content-height; content-width: self.visible-width;
     content-y <=> root.scroll-position;
@@ -52,7 +81,7 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
         Text { x: 20px; y: 52px; text: @tr("Default Application"); font-size: 12px; font-weight: 600; color: Theme.settings-section-heading; }
         Rectangle { x: 20px; y: 81px; width: parent.width - 40px; height: 42px;
             border-width: 1px; border-color: Theme.settings-card-border; border-radius: 12px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
-            UtilitiesActionRow { width: parent.width; height: parent.height;
+            default-apps := UtilitiesActionRow { width: parent.width; height: parent.height;
                 icon: @image-url("../../../assets/icons/interface.svg"); title: @tr("Set Riina as the Default Application"); search-key: "Set Riina as the Default Application";
                 activated => { root.utilities-open-default-apps(); }
             }
@@ -115,6 +144,7 @@ export component UtilitiesPreferencesPage inherits SettingsSearchScrollView {
         if !UtilitySettingsState.utilities-status.is-empty : Text {
             x: 20px; y: 660px; width: parent.width - 40px; height: 20px;
             text: UtilitySettingsState.utilities-status; font-size: 10px; color: Theme.settings-status-text; wrap: word-wrap;
+            accessible-live-region: polite;
         }
     }
 }
@@ -160,14 +190,74 @@ export component UtilityActionDialog inherits ConfirmationSheet {
     }
 }
 
-export component DefaultAppDialog inherits Rectangle {
+component DefaultAppChoice inherits FocusScope {
+    in property <string> label;
+    in-out property <bool> checked;
+
+    focus-on-click: false;
+    accessible-role: checkbox;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.focus(); root.checked = !root.checked; }
+    key-pressed(event) => {
+        // Space changes the choice. Return remains the sheet's default action.
+        if event.text == Key.Space { root.checked = !root.checked; return accept; }
+        return reject;
+    }
+    CheckBox {
+        width: parent.width; height: parent.height;
+        text: root.label; checked <=> root.checked;
+        accessible-role: none;
+        toggled => { root.focus(); }
+    }
+    Rectangle {
+        width: parent.width; height: parent.height;
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Theme.settings-accent;
+        border-radius: 4px;
+    }
+}
+
+export component DefaultAppDialog inherits FocusScope {
     in-out property <bool> video;
     in-out property <bool> audio;
     in-out property <bool> playlist;
     callback cancelled();
     callback confirmed(bool, bool, bool);
 
-    background: Theme.settings-modal-scrim;
+    private property <int> focused-choice: video-choice.has-focus ? 0 : audio-choice.has-focus ? 1
+        : playlist-choice.has-focus ? 2 : cancel.has-focus ? 3 : apply.has-focus ? 4 : -1;
+    focus-on-click: false;
+    accessible-role: groupbox;
+    accessible-label: @tr("Set Riina as the Default Application");
+    init => { root.focus(); }
+
+    key-pressed(event) => {
+        if event.text == Key.Escape { root.cancelled(); return accept; }
+        if event.text == Key.Return { root.confirmed(root.video, root.audio, root.playlist); return accept; }
+        if event.text == Key.Tab || event.text == Key.Backtab {
+            let backwards = event.text == Key.Backtab || event.modifiers.shift;
+            let next = backwards ? (root.focused-choice <= 0 ? 4 : root.focused-choice - 1)
+                : Math.mod(root.focused-choice + 1, 5);
+            if next == 0 { video-choice.focus(); }
+            else if next == 1 { audio-choice.focus(); }
+            else if next == 2 { playlist-choice.focus(); }
+            else if next == 3 { cancel.focus(); }
+            else { apply.focus(); }
+            return accept;
+        }
+        return reject;
+    }
+
+    Rectangle {
+        width: parent.width; height: parent.height;
+        background: Theme.settings-modal-scrim;
+        TouchArea {
+            width: parent.width; height: parent.height;
+            scroll-event(_) => { return accept; }
+        }
+    }
     Rectangle {
         x: (parent.width - 440px) / 2; y: (parent.height - 252px) / 2;
         width: 440px; height: 252px;
@@ -179,17 +269,17 @@ export component DefaultAppDialog inherits Rectangle {
         Text { x: 20px; y: 47px; width: parent.width - 40px; height: 38px;
             text: @tr("Choose the media types you want Riina to open. Your system controls the final default selection.");
             font-size: 11px; color: Theme.settings-modal-message; wrap: word-wrap; }
-        CheckBox { x: 24px; y: 96px; width: parent.width - 48px; height: 22px;
-            text: @tr("Video"); checked <=> root.video; }
-        CheckBox { x: 24px; y: 122px; width: parent.width - 48px; height: 22px;
-            text: @tr("Audio"); checked <=> root.audio; }
-        CheckBox { x: 24px; y: 148px; width: parent.width - 48px; height: 22px;
-            text: @tr("Playlists"); checked <=> root.playlist; }
-        PreferenceActionButton {
+        video-choice := DefaultAppChoice { x: 24px; y: 96px; width: parent.width - 48px; height: 22px;
+            label: @tr("Video"); checked <=> root.video; }
+        audio-choice := DefaultAppChoice { x: 24px; y: 122px; width: parent.width - 48px; height: 22px;
+            label: @tr("Audio"); checked <=> root.audio; }
+        playlist-choice := DefaultAppChoice { x: 24px; y: 148px; width: parent.width - 48px; height: 22px;
+            label: @tr("Playlists"); checked <=> root.playlist; }
+        cancel := PreferenceActionButton {
             x: parent.width - 178px; y: 204px; label: @tr("Cancel");
             activated => { root.cancelled(); }
         }
-        PreferenceActionButton {
+        apply := PreferenceActionButton {
             x: parent.width - 92px; y: 204px; label: @tr("OK");
             activated => { root.confirmed(root.video, root.audio, root.playlist); }
         }

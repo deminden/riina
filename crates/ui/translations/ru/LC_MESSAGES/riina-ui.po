@@ -2824,13 +2824,13 @@ msgid "Play Next"
 msgstr "Воспроизвести следующим"
 
 msgid "Remove Selected"
-msgstr "??????? ?????????"
+msgstr "Удалить выбранное"
 
 msgid "Hide series prefix {}"
-msgstr "?????? ??????? ??????? {}"
+msgstr "Скрыть префикс серии {}"
 
 msgid "Show series prefix {}"
-msgstr "???????? ??????? ??????? {}"
+msgstr "Показать префикс серии {}"
 
 msgid "Move Up"
 msgstr "Переместить вверх"
@@ -3127,34 +3127,34 @@ msgid "{} ({}/s)"
 msgstr "{} ({}/с)"
 
 msgid "Toggle Picture-in-Picture"
-msgstr "??????????? ????????? ? ?????????"
+msgstr "Переключить режим «Картинка в картинке»"
 
 msgid "Switch Subtitle Track"
-msgstr "??????????? ??????? ?????????"
+msgstr "Переключить дорожку субтитров"
 
 msgid "Take Screenshot"
-msgstr "??????? ?????? ??????"
+msgstr "Сделать снимок экрана"
 
 msgid "Show plugins panel"
-msgstr "???????? ?????? ????????"
+msgstr "Показать панель плагинов"
 
 msgid "Hide playlist"
-msgstr "?????? ????????"
+msgstr "Скрыть плейлист"
 
 msgid "Show playlist"
-msgstr "???????? ????????"
+msgstr "Показать плейлист"
 
 msgid "Hide album art"
-msgstr "?????? ??????? ???????"
+msgstr "Скрыть обложку альбома"
 
 msgid "Show album art"
-msgstr "???????? ??????? ???????"
+msgstr "Показать обложку альбома"
 
 msgid "Close player"
-msgstr "??????? ?????????????"
+msgstr "Закрыть проигрыватель"
 
 msgid "Return to player"
-msgstr "????????? ? ?????????????"
+msgstr "Вернуться к проигрывателю"
 
 msgid "Log Save Options"
 msgstr "Варианты сохранения журнала"
@@ -3657,3 +3657,39 @@ msgstr "Отслеживание свойства mpv"
 
 msgid "mpv property name"
 msgstr "Имя свойства mpv"
+
+msgid "Updating file associations…"
+msgstr "Обновление сопоставлений файлов…"
+
+msgid "Select at least one media type."
+msgstr "Выберите хотя бы один тип мультимедиа."
+
+msgid "Could not start file-association update: {}"
+msgstr "Не удалось запустить обновление сопоставлений файлов: {}"
+
+msgid "Could not register Riina file types: {}"
+msgstr "Не удалось зарегистрировать типы файлов Riina: {}"
+
+msgid "Registered {n} file type. Choose Riina for the selected type in Windows Default Apps."
+msgid_plural "Registered {n} file types. Choose Riina for the selected types in Windows Default Apps."
+msgstr[0] "Зарегистрирован {n} тип файлов. Выберите Riina для этого типа в разделе приложений по умолчанию Windows."
+msgstr[1] "Зарегистрировано {n} типа файлов. Выберите Riina для выбранных типов в разделе приложений по умолчанию Windows."
+msgstr[2] "Зарегистрировано {n} типов файлов. Выберите Riina для выбранных типов в разделе приложений по умолчанию Windows."
+
+msgid "Registered {n} file type, but could not open Windows Default Apps: {}"
+msgid_plural "Registered {n} file types, but could not open Windows Default Apps: {}"
+msgstr[0] "Зарегистрирован {n} тип файлов. Не удалось открыть настройки приложений по умолчанию Windows: {}"
+msgstr[1] "Зарегистрировано {n} типа файлов. Не удалось открыть настройки приложений по умолчанию Windows: {}"
+msgstr[2] "Зарегистрировано {n} типов файлов. Не удалось открыть настройки приложений по умолчанию Windows: {}"
+
+msgid "Launch Services set Riina as the default for {n} media type."
+msgid_plural "Launch Services set Riina as the default for {n} media types."
+msgstr[0] "Служба Launch Services назначила Riina приложением по умолчанию для {n} типа мультимедиа."
+msgstr[1] "Служба Launch Services назначила Riina приложением по умолчанию для {n} типов мультимедиа."
+msgstr[2] "Служба Launch Services назначила Riina приложением по умолчанию для {n} типов мультимедиа."
+
+msgid "Riina is now the default for {n} selected media type."
+msgid_plural "Riina is now the default for {n} selected media types."
+msgstr[0] "Riina стало приложением по умолчанию для {n} выбранного типа мультимедиа."
+msgstr[1] "Riina стало приложением по умолчанию для {n} выбранных типов мультимедиа."
+msgstr[2] "Riina стало приложением по умолчанию для {n} выбранных типов мультимедиа."

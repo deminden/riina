@@ -2827,13 +2827,13 @@ msgid "Play Next"
 msgstr "تشغيل تاليًا"
 
 msgid "Remove Selected"
-msgstr "????? ??????"
+msgstr "إزالة العناصر المحددة"
 
 msgid "Hide series prefix {}"
-msgstr "????? ????? ??????? {}"
+msgstr "إخفاء بادئة السلسلة {}"
 
 msgid "Show series prefix {}"
-msgstr "????? ????? ??????? {}"
+msgstr "إظهار بادئة السلسلة {}"
 
 msgid "Move Up"
 msgstr "نقل لأعلى"
@@ -3133,34 +3133,34 @@ msgid "{} ({}/s)"
 msgstr "{} ({}/ث)"
 
 msgid "Toggle Picture-in-Picture"
-msgstr "????? ???? ???? ????"
+msgstr "تبديل وضع صورة داخل صورة"
 
 msgid "Switch Subtitle Track"
-msgstr "????? ???? ???????"
+msgstr "تبديل مسار الترجمة"
 
 msgid "Take Screenshot"
-msgstr "?????? ???? ????"
+msgstr "التقاط لقطة شاشة"
 
 msgid "Show plugins panel"
-msgstr "????? ???? ????????"
+msgstr "إظهار لوحة الإضافات"
 
 msgid "Hide playlist"
-msgstr "????? ????? ???????"
+msgstr "إخفاء قائمة التشغيل"
 
 msgid "Show playlist"
-msgstr "????? ????? ???????"
+msgstr "إظهار قائمة التشغيل"
 
 msgid "Hide album art"
-msgstr "????? ???? ???????"
+msgstr "إخفاء غلاف الألبوم"
 
 msgid "Show album art"
-msgstr "????? ???? ???????"
+msgstr "إظهار غلاف الألبوم"
 
 msgid "Close player"
-msgstr "????? ???????"
+msgstr "إغلاق المشغّل"
 
 msgid "Return to player"
-msgstr "?????? ??? ???????"
+msgstr "العودة إلى المشغّل"
 
 msgid "Log Save Options"
 msgstr "خيارات حفظ السجل"
@@ -3675,3 +3675,51 @@ msgstr "مراقبة خاصية في mpv"
 
 msgid "mpv property name"
 msgstr "اسم خاصية mpv"
+
+msgid "Updating file associations…"
+msgstr "جارٍ تحديث اقترانات الملفات…"
+
+msgid "Select at least one media type."
+msgstr "اختر نوع وسائط واحدًا على الأقل."
+
+msgid "Could not start file-association update: {}"
+msgstr "تعذر بدء تحديث اقترانات الملفات: {}"
+
+msgid "Could not register Riina file types: {}"
+msgstr "تعذر تسجيل أنواع الملفات في Riina: {}"
+
+msgid "Registered {n} file type. Choose Riina for the selected type in Windows Default Apps."
+msgid_plural "Registered {n} file types. Choose Riina for the selected types in Windows Default Apps."
+msgstr[0] "عدد أنواع الملفات التي سجّلها Riina: {n}. اختر Riina للأنواع المحددة في إعدادات التطبيقات الافتراضية في Windows."
+msgstr[1] "عدد أنواع الملفات التي سجّلها Riina: {n}. اختر Riina للأنواع المحددة في إعدادات التطبيقات الافتراضية في Windows."
+msgstr[2] "عدد أنواع الملفات التي سجّلها Riina: {n}. اختر Riina للأنواع المحددة في إعدادات التطبيقات الافتراضية في Windows."
+msgstr[3] "عدد أنواع الملفات التي سجّلها Riina: {n}. اختر Riina للأنواع المحددة في إعدادات التطبيقات الافتراضية في Windows."
+msgstr[4] "عدد أنواع الملفات التي سجّلها Riina: {n}. اختر Riina للأنواع المحددة في إعدادات التطبيقات الافتراضية في Windows."
+msgstr[5] "عدد أنواع الملفات التي سجّلها Riina: {n}. اختر Riina للأنواع المحددة في إعدادات التطبيقات الافتراضية في Windows."
+
+msgid "Registered {n} file type, but could not open Windows Default Apps: {}"
+msgid_plural "Registered {n} file types, but could not open Windows Default Apps: {}"
+msgstr[0] "عدد أنواع الملفات المسجّلة: {n}. تعذر فتح إعدادات التطبيقات الافتراضية في Windows: {}"
+msgstr[1] "عدد أنواع الملفات المسجّلة: {n}. تعذر فتح إعدادات التطبيقات الافتراضية في Windows: {}"
+msgstr[2] "عدد أنواع الملفات المسجّلة: {n}. تعذر فتح إعدادات التطبيقات الافتراضية في Windows: {}"
+msgstr[3] "عدد أنواع الملفات المسجّلة: {n}. تعذر فتح إعدادات التطبيقات الافتراضية في Windows: {}"
+msgstr[4] "عدد أنواع الملفات المسجّلة: {n}. تعذر فتح إعدادات التطبيقات الافتراضية في Windows: {}"
+msgstr[5] "عدد أنواع الملفات المسجّلة: {n}. تعذر فتح إعدادات التطبيقات الافتراضية في Windows: {}"
+
+msgid "Launch Services set Riina as the default for {n} media type."
+msgid_plural "Launch Services set Riina as the default for {n} media types."
+msgstr[0] "عيّنت خدمة Launch Services تطبيق Riina تطبيقًا افتراضيًا. عدد أنواع الوسائط: {n}."
+msgstr[1] "عيّنت خدمة Launch Services تطبيق Riina تطبيقًا افتراضيًا. عدد أنواع الوسائط: {n}."
+msgstr[2] "عيّنت خدمة Launch Services تطبيق Riina تطبيقًا افتراضيًا. عدد أنواع الوسائط: {n}."
+msgstr[3] "عيّنت خدمة Launch Services تطبيق Riina تطبيقًا افتراضيًا. عدد أنواع الوسائط: {n}."
+msgstr[4] "عيّنت خدمة Launch Services تطبيق Riina تطبيقًا افتراضيًا. عدد أنواع الوسائط: {n}."
+msgstr[5] "عيّنت خدمة Launch Services تطبيق Riina تطبيقًا افتراضيًا. عدد أنواع الوسائط: {n}."
+
+msgid "Riina is now the default for {n} selected media type."
+msgid_plural "Riina is now the default for {n} selected media types."
+msgstr[0] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
+msgstr[1] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
+msgstr[2] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
+msgstr[3] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
+msgstr[4] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."
+msgstr[5] "أصبح Riina التطبيق الافتراضي لأنواع الوسائط المحددة وعددها {n}."

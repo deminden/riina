@@ -2,7 +2,8 @@
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use riina_ui::{
     GeneralSettingsState, PluginPreferencesRow, PreferencesHelp, PreferencesHelpTopic,
-    PreferencesWindow, SubtitleSettingsState, UtilityAction, VideoSettingsState, WelcomeWindow,
+    PreferencesWindow, SubtitleSettingsState, UtilityAction, UtilitySettingsState,
+    VideoSettingsState, WelcomeWindow,
 };
 use slint::{
     ComponentHandle, LogicalSize, ModelRc, VecModel,
@@ -29,7 +30,7 @@ fn select(settings: &PreferencesWindow, label: &str) -> Result<(), Box<dyn Error
     Ok(())
 }
 
-fn press_key(settings: &PreferencesWindow, key: Key) {
+fn press_key(settings: &PreferencesWindow, key: impl Into<slint::SharedString>) {
     let text: slint::SharedString = key.into();
     settings
         .window()
@@ -258,6 +259,61 @@ fn utility_actions_dispatch_once_after_confirmation() -> Result<(), Box<dyn Erro
     key(Key::Tab);
     key(Key::Return);
     assert_eq!(received.get().1, 4);
+    settings.hide()?;
+    Ok(())
+}
+
+#[test]
+fn default_application_sheet_keeps_input_and_restores_focus() -> Result<(), Box<dyn Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let settings = PreferencesWindow::new()?;
+    slint::select_bundled_translation("en")?;
+    settings.window().set_size(LogicalSize::new(750.0, 670.0));
+    let owner = settings.as_weak();
+    settings.on_utilities_open_default_apps(move || {
+        if let Some(window) = owner.upgrade() {
+            window
+                .global::<UtilitySettingsState>()
+                .set_utilities_default_app_sheet_open(true);
+        }
+    });
+    let requests = Rc::new(Cell::new((0, (false, false, false))));
+    let recorded = requests.clone();
+    settings.on_utilities_default_apps_requested(move |video, audio, playlist| {
+        recorded.set((recorded.get().0 + 1, (video, audio, playlist)));
+    });
+    settings.show()?;
+    super::flush();
+    select(&settings, "Utilities")?;
+    let state = settings.global::<UtilitySettingsState>();
+    let open = || state.get_utilities_default_app_sheet_open();
+    let key = |key| press_key(&settings, key);
+
+    select(&settings, "Set Riina as the Default Application")?;
+    button(&settings, "General")?.mock_single_click(PointerEventButton::Left);
+    super::flush();
+    assert_eq!(settings.get_selected_pane(), 10);
+    assert!(open());
+    key(Key::Escape);
+    assert!(!open());
+    assert_eq!(requests.get().0, 0);
+
+    key(Key::Return);
+    assert!(open());
+    key(Key::Tab);
+    press_key(&settings, " ");
+    assert!(!state.get_utilities_default_video());
+    key(Key::Backtab);
+    key(Key::Tab);
+    press_key(&settings, " ");
+    assert!(state.get_utilities_default_video());
+    for _ in 0..2 {
+        key(Key::Tab);
+        press_key(&settings, " ");
+    }
+    key(Key::Return);
+    assert!(!open());
+    assert_eq!(requests.get(), (1, (true, false, false)));
     settings.hide()?;
     Ok(())
 }

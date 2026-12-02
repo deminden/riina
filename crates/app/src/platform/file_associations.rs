@@ -1,46 +1,38 @@
 //! The platform owns registration, native settings and worker lifetime for media associations.
 use crate::PreferencesWindow;
-use slint::ComponentHandle;
+use riina_ui::UtilitySettingsState;
+use slint::{ComponentHandle, SharedString};
 
 #[cfg(target_os = "linux")]
 pub(crate) fn set_for_media(window: &PreferencesWindow, video: bool, audio: bool, playlists: bool) {
     let weak = window.as_weak();
-    set_status(window, "Updating file associations…".to_owned());
+    let settings = window.global::<UtilitySettingsState>();
+    settings.set_utilities_status(settings.get_default_app_updating());
     let worker = crate::background::spawn_named("riina-file-associations", move || {
-        let message = match register(video, audio, playlists) {
-            Ok(count) => default_app_status(count),
-            Err(error) => format!("Could not register Riina file types: {error}"),
-        };
+        let result = register(video, audio, playlists);
         // A detached utility window no longer has a status line to update.
         // The result has no recipient once its window or event loop closes.
-        let _ = crate::background::to_ui(weak, move |window| set_status(&window, message));
+        let _ = crate::background::to_ui(weak, move |window| apply_result(&window, result));
     });
     if let Err(error) = worker {
-        set_status(
-            window,
-            format!("Could not start file-association update: {error}"),
+        settings.set_utilities_status(
+            settings.invoke_default_app_worker_failed(error.to_string().into()),
         );
     }
 }
 
 #[cfg(not(target_os = "linux"))]
 pub(crate) fn set_for_media(window: &PreferencesWindow, video: bool, audio: bool, playlists: bool) {
-    let message = match register(video, audio, playlists) {
-        Ok(count) => match open_default_apps() {
-            Ok(()) => default_app_status(count),
-            Err(error) => format!(
-                "Registered {count} file types, but could not open Windows Default Apps: {error}"
-            ),
-        },
-        Err(error) => format!("Could not register Riina file types: {error}"),
-    };
-    set_status(window, message);
+    apply_result(window, register(video, audio, playlists));
 }
 
-fn set_status(window: &PreferencesWindow, status: String) {
-    window
-        .global::<riina_ui::UtilitySettingsState>()
-        .set_utilities_status(status.into());
+fn apply_result(window: &PreferencesWindow, result: std::io::Result<usize>) {
+    let settings = window.global::<UtilitySettingsState>();
+    let status = match result {
+        Ok(count) => default_app_status(&settings, i32::try_from(count).unwrap_or(i32::MAX)),
+        Err(error) => settings.invoke_default_app_registration_failed(error.to_string().into()),
+    };
+    settings.set_utilities_status(status);
 }
 
 /// Registers the checked media groups with the current platform's default-app service.
@@ -55,35 +47,25 @@ fn register(video: bool, audio: bool, playlists: bool) -> std::io::Result<usize>
     }
 }
 
-#[cfg(not(target_os = "linux"))]
-fn open_default_apps() -> Result<(), String> {
+fn default_app_status(settings: &UtilitySettingsState<'_>, count: i32) -> SharedString {
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new("explorer.exe")
+        match std::process::Command::new("explorer.exe")
             .arg("ms-settings:defaultapps")
             .spawn()
-            .map(|_| ())
-            .map_err(|error| format!("Could not open Windows Default Apps: {error}"))
+        {
+            Ok(_) => settings.invoke_default_app_windows_ready(count),
+            Err(error) => {
+                settings.invoke_default_app_windows_settings_failed(count, error.to_string().into())
+            }
+        }
     }
     #[cfg(target_os = "macos")]
     {
-        Ok(())
-    }
-}
-
-fn default_app_status(count: usize) -> String {
-    #[cfg(target_os = "windows")]
-    {
-        format!(
-            "Registered {count} file types. Choose Riina for the selected types in Windows Default Apps."
-        )
-    }
-    #[cfg(target_os = "macos")]
-    {
-        format!("Launch Services set Riina as the default for {count} media types.")
+        settings.invoke_default_app_macos_ready(count)
     }
     #[cfg(target_os = "linux")]
     {
-        format!("Riina is now the default for {count} selected media types.")
+        settings.invoke_default_app_linux_ready(count)
     }
 }
