@@ -14192,5 +14192,11 @@ aligned controls client. Right Arrow still adjusted the paused clip, and the
 test player exited normally on the private desktop. This check measured native
 bounds and keyboard input. A matched visual capture remains open.
 
+A separate replay at the same DPI and minimum client size exposed the custom
+aspect field at the end of the Video rail. The `2.39:1` draft stayed inside the
+controls client as the player narrowed and shortened. The native aspect value
+stayed unchanged until Return committed the draft. The same file stayed paused
+at its original position, and the test process exited normally.
+
 - Windows application SHA-256 `18dc2c00bbbad20a593fd93db52c9e31b9c9b63f1ac2950289150f013503fbf1`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
