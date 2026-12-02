@@ -13464,6 +13464,16 @@ after cancellation. A separate widget check verified English, Russian and
 Arabic confirmation wording, including plurals and an unaltered mixed-script
 filename in both platform trash prompts.
 
+On a private Windows desktop, UI Automation reported the covered General,
+search and Clear Playback History controls as disabled. It also reported the
+covered History grouping, search and Progress column controls as disabled.
+Cancelling the confirmations preserved the two seeded records. Confirming Remove
+from History removed only the selected record, with its media file and the
+paused playhead unchanged. The exact test process exited normally.
+
+- Windows application SHA-256 `cb4a57c656587086f8863bf2338ebdb31b29a0c187cf1f8a0f944d518ed983e4`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
