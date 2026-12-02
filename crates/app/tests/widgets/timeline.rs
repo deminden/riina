@@ -1,6 +1,82 @@
 use super::*;
 
 #[test]
+fn floating_controller_follows_the_pointer_and_saves_only_a_completed_drag() {
+    let app = player(0);
+    let controller = ElementHandle::find_by_element_id(&app, "PlayerController::root")
+        .next()
+        .unwrap();
+    let controls = app.global::<PlayerControlsState>();
+    let layout = app.global::<PlayerLayoutState>();
+    let position = || {
+        (
+            layout.get_control_bar_position_horizontal(),
+            layout.get_control_bar_position_vertical(),
+        )
+    };
+    let initial = position();
+    let saved = Rc::new(RefCell::new(Vec::new()));
+    let recorded = saved.clone();
+    let weak = app.as_weak();
+    app.on_layout_settings_changed(move || {
+        let app = weak.upgrade().unwrap();
+        let layout = app.global::<PlayerLayoutState>();
+        recorded.borrow_mut().push((
+            layout.get_control_bar_position_horizontal(),
+            layout.get_control_bar_position_vertical(),
+        ));
+    });
+
+    let origin = controller.absolute_position();
+    let at = |dx, dy| LogicalPosition::new(origin.x + 32.0 + dx, origin.y + 7.0 + dy);
+    let button = PointerEventButton::Left;
+    let dispatch = |event| {
+        app.window().dispatch_event(event);
+        flush();
+    };
+    let start = || {
+        dispatch(WindowEvent::PointerPressed {
+            position: at(0.0, 0.0),
+            button,
+        });
+    };
+    let drag = |dx, dy| {
+        dispatch(WindowEvent::PointerMoved {
+            position: at(dx, dy),
+        });
+        assert!(controls.get_control_bar_interaction_held());
+        let current = controller.absolute_position();
+        assert!((current.x - origin.x - dx).abs() < 0.1);
+        assert!((current.y - origin.y - dy).abs() < 0.1);
+        assert_eq!(position(), initial);
+        assert!(saved.borrow().is_empty());
+    };
+
+    start();
+    drag(52.0, -25.0);
+    drag(83.0, -51.0);
+    dispatch(WindowEvent::PointerExited);
+    assert!(!controls.get_control_bar_interaction_held());
+    assert_eq!(position(), initial);
+    assert_eq!(controller.absolute_position(), origin);
+    assert!(saved.borrow().is_empty());
+
+    start();
+    drag(52.0, -25.0);
+    drag(83.0, -51.0);
+    dispatch(WindowEvent::PointerReleased {
+        position: at(83.0, -51.0),
+        button,
+    });
+    assert!(!controls.get_control_bar_interaction_held());
+    let current = controller.absolute_position();
+    assert!((current.x - origin.x - 83.0).abs() < 0.1);
+    assert!((current.y - origin.y + 51.0).abs() < 0.1);
+    assert_ne!(position(), initial);
+    assert_eq!(saved.borrow().as_slice(), [position()]);
+}
+
+#[test]
 fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_active() {
     let app = player(0);
     app.global::<PlayerControlsState>()
