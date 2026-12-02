@@ -7,10 +7,22 @@ jobs:
   native:
     runs-on: xcode-27
     timeout-minutes: 40
+    env:
+      CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # verified v7.0.1
       - name: Pinned Rust toolchain
         run: rustup toolchain install 1.99.0 --profile minimal
+      - name: Reuse compiler outputs from the macOS application build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # verified v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27-application-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', 'clippy.toml', '.cargo/config.toml') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-xcode-27-application-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock', '**/Cargo.toml', 'clippy.toml', '.cargo/config.toml') }}-
       - name: Provision and record test runtime
         shell: bash
         run: |
@@ -28,5 +40,28 @@ jobs:
         run: python3 scripts/check-fixtures.py
       - name: Real native playback and catalog tests
         run: cargo test -p riina-mpv --test native --locked -- --ignored --nocapture --test-threads=1
-      # These tests use null video output: they verify decoding and client commands,
-      # never window composition, displayed HDR, audible output or GUI behavior.
+      - name: Build and assemble the test application bundle
+        run: |
+          cargo build -p riina --locked
+          app="$RUNNER_TEMP/Riina.app"
+          python3 scripts/package-macos-app.py target/debug/riina "$app"
+          mkdir -p "$app/Contents/Frameworks"
+          ln -s "$RIINA_TEST_MPV_LIBRARY" "$app/Contents/Frameworks/libmpv.2.dylib"
+          xcrun swiftc scripts/capture-macos-player.swift -o "$RUNNER_TEMP/capture-macos-player"
+      - name: Verify the displayed fixture and orderly AppKit shutdown
+        run: |
+          evidence="$RUNNER_TEMP/riina-macos-smoke"
+          mkdir -p "$evidence"
+          sw_vers > "$evidence/os.txt"
+          shasum -a 256 "$RUNNER_TEMP/Riina.app/Contents/MacOS/riina" \
+            "$RIINA_TEST_MPV_LIBRARY" tests/fixtures/moving-square.avi > "$evidence/identity.sha256"
+          python3 scripts/smoke-macos-app.py "$RUNNER_TEMP/Riina.app" \
+            "$RUNNER_TEMP/capture-macos-player" tests/fixtures/moving-square.avi "$evidence"
+      - name: Preserve the isolated window evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # verified v7.0.2
+        with:
+          name: riina-macos-native-smoke
+          path: ${{ runner.temp }}/riina-macos-smoke/
+          retention-days: 14
+          if-no-files-found: warn

@@ -1,47 +1,16 @@
 """Control only the ephemeral reference player's documented mpv IPC endpoint."""
 import json
 from pathlib import Path
-import socket
 import subprocess
 import sys
 import time
+from playback_smoke_ipc import MpvCommandError, connect_mpv
 
 endpoint, output, fixture, capture_program = sys.argv[1:]
 output = Path(output)
 deadline = time.monotonic() + 30
-connection = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-connection.settimeout(5)
-while True:
-    try:
-        connection.connect(endpoint)
-        break
-    except (FileNotFoundError, ConnectionRefusedError):
-        if time.monotonic() >= deadline:
-            raise RuntimeError("The reference IPC endpoint did not become ready")
-        time.sleep(0.1)
-
-with connection, connection.makefile("rwb") as stream:
-    request_id = 0
-
-    class ReferenceCommandError(RuntimeError):
-        def __init__(self, error):
-            self.error = error
-            super().__init__(f"Reference command failed: {error}")
-
-    def command(*args):
-        global request_id
-        request_id += 1
-        stream.write((json.dumps({"command": args, "request_id": request_id}) + "\n").encode())
-        stream.flush()
-        while True:
-            line = stream.readline()
-            if not line:
-                raise RuntimeError("Reference IPC closed before replying")
-            reply = json.loads(line)
-            if reply.get("request_id") == request_id:
-                if reply.get("error") != "success":
-                    raise ReferenceCommandError(reply.get("error"))
-                return reply.get("data")
+with connect_mpv(endpoint, deadline) as ipc:
+    command = ipc.command
 
     # The socket can be ready before a media file. Wait on media properties,
     # rather than seeking against an idle player or relying on a startup sleep.
@@ -50,7 +19,7 @@ with connection, connection.makefile("rwb") as stream:
             if (command("get_property", "filename") == fixture
                     and isinstance(command("get_property", "time-pos"), (int, float))):
                 break
-        except ReferenceCommandError as error:
+        except MpvCommandError as error:
             if error.error != "property unavailable":
                 raise
         if time.monotonic() >= deadline:

@@ -217,6 +217,16 @@ testing establishes which macOS versions can run the app and play media.
 [Universal binary format](https://github.com/apple-oss-distributions/cctools/blob/main/include/mach-o/fat.h)
 [Launch Services version keys](https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/LaunchServicesKeys.html)
 The selected Xcode tools compile its Dock menu resource with `xcrun ibtool`.
+
+The manual **macOS libmpv integration** workflow also launches this bundle on a
+desktop with screen capture available. It uses the same test libmpv as the native
+decoder tests and a temporary profile. The check observes the playback clock,
+captures two paused positions of the moving-square fixture, verifies the marker
+moved in the player's actual window, and checks normal AppKit shutdown. The
+artifact contains window captures, engine and fixture identities, and the scoped
+observations. Verify dialogs, fullscreen, matched IINA pixels, HDR and audible
+output separately on a suitable desktop.
+
 On macOS, open the bundle and check **Open…** and **Open URL…** from the Dock
 while Riina is in the background and again with a player active. Cancel each
 dialog, then open media with the new-window preference on and off. Check that

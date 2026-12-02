@@ -40,7 +40,7 @@ jobs:
         run: |
           python3 scripts/check-fixtures.py
           shasum -a 256 tests/fixtures/catalog.mkv > "$RUNNER_TEMP/iina-capture/fixture-sha256.txt"
-          swiftc scripts/capture-iina-reference.swift -o "$RUNNER_TEMP/reference-capture"
+          swiftc scripts/capture-macos-player.swift -o "$RUNNER_TEMP/reference-capture"
           reference_socket="/tmp/riina-reference-${GITHUB_RUN_ID}.sock"
           "$RUNNER_TEMP/IINA.app/Contents/MacOS/iina-cli" --no-stdin --mpv-input-ipc-server="$reference_socket" "$GITHUB_WORKSPACE/tests/fixtures/catalog.mkv"
       - name: Capture only the reference player window
