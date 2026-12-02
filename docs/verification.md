@@ -13057,8 +13057,17 @@ source selection. All three gestures preserved both paused playheads. The
 1280 × 800 desktop captures showed the copy and return, and the process exited
 normally after both windows closed.
 
+A separate GTK receiver accepted Copy from three selected Riina playlist rows.
+It received `text/uri-list` with CRLF delimiters in source queue order, despite
+selection in reverse order. The two local URIs kept escaped spaces, `#`, `%`
+and a Unicode filename. The stream URI kept its existing query escapes. The
+source queue, selection, paused media and playhead stayed in place. The full
+1280 × 800 desktop capture showed both windows after the copy, and both
+processes exited normally.
+
 - Linux application SHA-256 `0b89afaacbcdb99fc81bf4cbfb5dfdf51674dd687bcae60a955938ce20bf0322`
 - Same-process Linux application SHA-256 `b1f13a89d97e760fca47a90f7949670f522d00de48d004c5e55b0efd10832507`
+- GTK receiver check used Linux application SHA-256 `9d0cda6af65d579dcbbef55110f9a762e680b3ba6515acd06e82937bba178d0b`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### X11 playlist transfer (2026-12-02)
