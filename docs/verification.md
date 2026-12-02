@@ -13365,6 +13365,14 @@ names in the active player's accessibility tree. Both sessions also reopened
 the localized Inspector and read the complete Unicode path in its File tab.
 The paused players exited normally.
 
+In a separate isolated Wayland session on the same build, a pointer click on
+the covered General row left Utilities selected. Escape dismissed the sheet
+without writing any defaults. Return reopened it, Tab reached the Audio and
+Playlist checkboxes, and Space cleared each choice. Return confirmed Video
+while a checkbox had focus. The temporary desktop entry and MIME defaults
+contained the video registration, and the exact application process exited
+normally.
+
 - Linux application SHA-256 `c3407940aa9713d1cf31f94fbda991cc729fbaaa2c915905227e249ffbf6c0ca`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
