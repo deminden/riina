@@ -13948,8 +13948,11 @@ The menu adapter now presents checkboxes whose values remain bound to observed
 playback and window state. The action callback requests an edit. The confirmed
 state supplies subsequent checks. A headless regression covers activation
 while the state is unchanged, confirmation of each axis, and removal of the
-mirror while the vertical flip stays active. Native confirmation of the
-corrected menu is pending.
+mirror while the vertical flip stays active. The grouped Windows gate at
+`bad1e01a` passed strict Clippy, 869 app library tests, 131 widget tests and six
+software-rendered visual tests. Thirteen app library tests were ignored. The
+same gate covered background window dragging, playback click ownership and
+edge-to-edge sidebar dismissal. Native confirmation remains open.
 
 The earlier build also displayed the Open Recent submenu at 2× scale over a
 paused GIF. The accessibility tree showed the current clip, `Session #2%20`,
