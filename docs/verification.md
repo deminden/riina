@@ -14108,3 +14108,16 @@ Both exact Riina processes exited normally.
 
 - Linux application SHA-256 `019d8ef642693de1409e5f1463c1e46c21671f0539ee3470c885275855d4a3bb`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Timeline preview with an unpressed pointer (2026-12-02)
+
+On the same Wayland build, a native pointer entered the seek slider a quarter
+of the way across the five-second fixture. AT-SPI exposed a `0:01` preview,
+and the full 1280 × 800 desktop capture recorded the state. Moving to the
+three-quarter point without leaving the slider or pressing a button timed out
+waiting for `0:03`. The test closed its exact player normally. In pinned Slint
+1.19.1, the slider's `moved` callback runs only while the touch area holds a
+pointer grab. The replay distinguishes ordinary motion from a new entry or a
+seek drag.
+
+- First timeline hover capture SHA-256 `4829eb2861ad431e9021a08263bb254f272520f4539952722b39e632b02713fd`
