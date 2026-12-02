@@ -14028,5 +14028,11 @@ geometry constrained by the macOS visible work area. A Windows core run
 passed 296 tests, including the case that reserves title bar space at a
 100-percent initial size. Native AppKit interaction requires a bundled run.
 
+The cross-link produced an arm64 `riina` Mach-O executable with a macOS 13.0
+deployment minimum. The Windows host reported an SDK discovery warning for
+`xcrun`. The linker used the configured SDK 26 libraries and frameworks.
+
+- Apple Silicon application SHA-256 `65901cf20dd79d1c7d3f9da84c871fe8f90bac698278b2707ed86a1769be4864`
+
 The combined source at `33cc60d9` passed formatting, the Python verifier suite
 with 90 passes and two skips, and the requirement and reference ledger checks.
