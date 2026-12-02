@@ -50,7 +50,9 @@ fn settings_category_arrows_skip_subsections_and_reveal_the_selection() -> Resul
     settings.window().set_size(LogicalSize::new(600.0, 480.0));
     settings.show()?;
     super::flush();
-    select(&settings, "General")?;
+    let general = button(&settings, "General")?;
+    general.invoke_accessible_default_action();
+    super::flush();
 
     let position = LogicalPosition::new(100.0, 220.0);
     settings
@@ -64,7 +66,8 @@ fn settings_category_arrows_skip_subsections_and_reveal_the_selection() -> Resul
             delta_y: -480.0,
         });
     super::flush();
-    assert!(button(&settings, "General")?.absolute_position().y < 52.0);
+    // A clipped row is omitted from the visible accessibility query.
+    assert!(general.absolute_position().y + general.size().height <= 52.0);
 
     for category in [
         "Interface",
