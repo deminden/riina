@@ -491,8 +491,9 @@ fn update_video_and_artwork(
     } else {
         display_aspect
     };
+    let artwork_height = crate::music_mode_layout::artwork_height(artwork_aspect.unwrap_or(0.0));
     app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode_artwork_aspect_ratio(artwork_aspect.unwrap_or(0.0) as f32);
+        .set_music_mode_artwork_height(artwork_height as f32);
     let aspect_preset = state.video_aspect.preset_index();
     video.set_video_aspect_index(aspect_preset.map_or(-1, |index| index as i32));
     let requested_aspect = state.video_aspect.requested_text();

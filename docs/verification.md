@@ -12563,3 +12563,32 @@ press or release phase and repeat flag before reading its window coordinates.
 The compiled regression covers single delivery, phase mismatches and reset.
 Native keyboard delivery and a side-by-side payload comparison with pinned
 IINA still need the [macOS desktop check](port-development.md).
+
+### Music Mode catalog in a constrained client (2026-12-02)
+
+A private Windows run at 300% DPI reproduced the lost controls. A native
+bottom-edge resize opened the catalog in a 300 × 637.7 logical client.
+Showing artwork then applied the 589.7-point work-area limit. The older layout
+put the seek control and Hide Playlist outside the visible client.
+
+The catalog layout follow-up repeated the same native sequence. UI Automation
+reported both controls fully inside the constrained client, and libmpv
+reported a 900 × 506 target for the artwork. Hiding the catalog restored the
+300 × 259 artwork client. Hiding artwork restored the 300 × 72 strip. The
+original clip stayed paused and the exact process closed normally.
+The focused Windows source gate passed strict Clippy and 974 Rust tests,
+with 13 ignored. The normal Music Mode screenshot fixtures specify the
+artwork height so the existing light and dark baselines compare the same
+states. The constrained widget case checks the available catalog space and
+the retained preferred height with artwork visible and hidden.
+
+On isolated X11 and Wayland outputs 500 points tall, the window-placement
+build requested and retained a 559-point client after opening artwork and the
+catalog. X11 placed the top at zero and the remaining 59 points extended below
+the output. Wayland also retained the taller window after its configure events
+settled. Both baseline runs closed normally.
+
+- Windows application SHA-256 `bab2a53a1a3d68f6a0dc4f76a5c0f36b383f6025b1bd9f7b17fdf912845c9eb0`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux window-placement baseline SHA-256 `fb29463859f88173ce09e2c9c360c02df6f6b74e550772ba85b91ebe1073c830`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

@@ -8,12 +8,13 @@ export global PlayerMusicModeState {
     in-out property <bool> music-mode-playlist-preference: false;
     in-out property <length> music-mode-catalog-height: 300px;
     in-out property <length> music-mode-live-catalog-height: -1px;
-    out property <length> displayed-catalog-height: root.music-mode-live-catalog-height >= 0px
+    private property <length> requested-catalog-height: root.music-mode-live-catalog-height >= 0px
         ? root.music-mode-live-catalog-height
         : root.music-mode-show-playlist ? root.music-mode-catalog-height : 0px;
     in-out property <bool> music-mode-show-album-art: true;
     out property <length> control-bar-height: root.music-mode-show-album-art ? 90px : 72px;
-    in-out property <float> music-mode-artwork-aspect-ratio: 0;
+    in-out property <length> music-mode-artwork-height: 300px;
+    out property <length> artwork-height: root.music-mode-show-album-art ? root.music-mode-artwork-height : 0px;
     in-out property <bool> music-mode-is-audio: false;
     in-out property <bool> music-mode-has-album-art: false;
     in-out property <bool> music-mode-has-visible-subtitles: false;
@@ -24,6 +25,11 @@ export global PlayerMusicModeState {
     in-out property <string> music-album: "";
     callback set-catalog-visible(bool);
     callback set-artwork-visible(bool);
+
+    public pure function displayed-catalog-height(client-height: length) -> length {
+        return max(0px, min(root.requested-catalog-height,
+            client-height - root.control-bar-height - root.artwork-height));
+    }
 
     public function close-volume-panel() {
         root.music-mode-volume-panel = MusicModeVolumePanel.closed;

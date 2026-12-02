@@ -13,18 +13,17 @@ pub(in crate::platform) fn observe(
 ) {
     // The desktop can repeat the windowed size after a fullscreen exit.
     // Compare with the compact target even if the last event had the same size.
-    let scale = f64::from(window.scale_factor());
-    let settled = music_mode_layout::compact_size(app, scale);
-    if !music_mode_layout::can_resize(app)
-        || window.is_maximized()
-        || (requested.width, requested.height) == (settled.width, settled.height)
-    {
+    let resizing_catalog = music_mode_layout::can_resize(app) && !window.is_maximized() && {
+        let settled = music_mode_layout::compact_window_target(app, window);
+        (requested.width, requested.height) != (settled.width, settled.height)
+    };
+    if !resizing_catalog {
         timer.stop();
         app.global::<PlayerMusicModeState>()
             .set_music_mode_live_catalog_height(-1.0);
         return;
     }
-    music_mode_layout::preview_resize(app, requested.height, scale);
+    music_mode_layout::preview_resize(app, requested.height, f64::from(window.scale_factor()));
     let weak = app.as_weak();
     timer.start(
         slint::TimerMode::SingleShot,

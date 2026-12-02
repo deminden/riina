@@ -206,6 +206,9 @@ Implementation does not imply every state or platform is verified.
   downward within the available desktop. Both held the artwork's bottom edge
   during an aspect change. Wayland verified the sizes under compositor-owned
   placement. [Window placement checks](verification.md#music-mode-window-placement-2026-12-02)
+  In a shorter client, artwork and controls have priority over the catalog.
+  Windows verified that both the seek and Hide Playlist controls stay usable.
+  [Constrained catalog checks](verification.md#music-mode-catalog-in-a-constrained-client-2026-12-02)
   Switching between Music Mode and the main player ends the current
   scroll gesture. A seek releases its temporary pause for the same item
   and late gesture events leave the new surface alone.

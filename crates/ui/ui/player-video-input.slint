@@ -56,7 +56,7 @@ export component PlayerVideoInput inherits TouchArea {
     }
     scroll-event(event) => {
         if PlayerMusicModeState.music-mode &&
-            self.mouse-y >= self.height - PlayerMusicModeState.displayed-catalog-height {
+            self.mouse-y >= self.height - PlayerMusicModeState.displayed-catalog-height(self.height) {
             return accept;
         }
         if PlayerControlActions.scroll-action-request(event.delta-x / 1px, event.delta-y / 1px) {

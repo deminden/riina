@@ -586,7 +586,12 @@ window owner tracks the last compact base height so both changes keep their
 placement rules when applied together. Desktop bounds take priority if either
 edge would move offscreen. Wayland delegates placement to its compositor.
 Windows sizes the native video host and its controls against the same
-constrained frame during a batched resize.
+constrained frame during a batched resize. Artwork and controls reserve their
+height before the catalog uses the remaining client space. The catalog layout
+keeps its preferred height for a larger client. The shared window sizes its
+compact request against the display before asking the desktop to apply it.
+On macOS this uses AppKit's visible frame around the Dock and menu bar. On
+Linux the same bounded size distinguishes this request from a user resize.
 
 The compact controls have their own lifecycle. The main player's idle timer
 can hide its controller while Music Mode keeps the title and timeline mounted.

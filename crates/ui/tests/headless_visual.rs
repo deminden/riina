@@ -194,6 +194,7 @@ fn player(
         music.set_music_mode(true);
         music.set_music_mode_is_audio(true);
         music.set_music_mode_show_playlist(true);
+        music.set_music_mode_artwork_height(90.0);
         if chapters {
             window
                 .global::<riina_ui::PlayerSidebarState>()

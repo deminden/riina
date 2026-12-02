@@ -210,10 +210,12 @@ pub(super) fn align(host: &slint::Window, chrome: &PlayerWindow) -> bool {
             });
             let layout = if chrome.global::<riina_ui::PlayerMusicModeState>().get_music_mode() {
                 let music = chrome.global::<riina_ui::PlayerMusicModeState>();
-                let bottom_inset = f64::from(music.get_control_bar_height())
-                    + f64::from(music.get_displayed_catalog_height());
+                let scale = window.scale_factor();
+                let client_height = f64::from(window.inner_size().height) / scale;
+                let catalog = music.invoke_displayed_catalog_height(client_height as f32);
+                let bottom_inset = f64::from(music.get_control_bar_height()) + f64::from(catalog);
                 window_geometry::VideoLayout::Artwork {
-                    bottom_inset: (bottom_inset * window.scale_factor()).round() as u32,
+                    bottom_inset: (bottom_inset * scale).round() as u32,
                     visible: music.get_music_mode_show_album_art(),
                 }
             } else {

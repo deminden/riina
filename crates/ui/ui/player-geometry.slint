@@ -53,8 +53,9 @@ export component PlayerGeometry inherits Rectangle {
     out property <length> video-inset-trailing: !inset-video || PlayerSidebarState.sidebar == 0 ? 0px : min(PlayerSidebarState.trailing-sidebar-width * 1px, max(0px, root.width - video-inset-leading - 1px));
     out property <length> title-row-height: root.show-player-title-row ? (root.compact-ui ? 30px : 34px) : 0px;
     out property <length> video-inset-top: !inset-video || !PlayerLayoutState.docked-controls ? 0px : title-row-height;
+    out property <length> music-mode-catalog-height: PlayerMusicModeState.displayed-catalog-height(root.height);
     out property <length> video-inset-bottom: PlayerCropState.crop-editing ? 0px : PlayerMusicModeState.music-mode
-        ? root.osc-height + PlayerMusicModeState.displayed-catalog-height
+        ? root.osc-height + root.music-mode-catalog-height
         : !inset-video || !PlayerLayoutState.docked-controls ? 0px : root.osc-height;
     out property <length> window-width: root.width;
     out property <length> window-height: root.height;

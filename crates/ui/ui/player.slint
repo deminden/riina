@@ -257,7 +257,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
     private property <bool> auto-switch-to-music-mode: PlayerMusicModeState.auto-switch-to-music-mode;
     private property <bool> music-mode-show-playlist: PlayerMusicModeState.music-mode-show-playlist;
     private property <bool> music-mode-show-album-art: PlayerMusicModeState.music-mode-show-album-art;
-    private property <float> music-mode-artwork-aspect-ratio: PlayerMusicModeState.music-mode-artwork-aspect-ratio;
+    private property <length> music-mode-artwork-height: PlayerMusicModeState.music-mode-artwork-height;
     callback window-will-close();
     callback window-mode-confirmed(PlayerWindowMode, bool);
     callback history-player-activated();
@@ -319,7 +319,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
     }
     changed music-mode-show-album-art => { if PlayerMusicModeState.music-mode { root.music-mode-changed(); } }
-    changed music-mode-artwork-aspect-ratio => { if PlayerMusicModeState.music-mode { root.music-mode-changed(); } }
+    changed music-mode-artwork-height => { if PlayerMusicModeState.music-mode { root.music-mode-changed(); } }
     callback renderer-ready();
     changed engine-ready => { if root.engine-ready { root.renderer-ready(); } }
     callback media-opened(string, string);
@@ -755,7 +755,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
         if music-mode && root.loaded && !root.crop-editing : MusicModeControlBar {
             x: 0px; width: parent.width; height: viewport.osc-height;
-            y: parent.height - PlayerMusicModeState.displayed-catalog-height - self.height;
+            y: parent.height - viewport.music-mode-catalog-height - self.height;
             hovered: keys.music-mode-hovered;
             native-video: root.native-video;
             paused: root.paused;
@@ -811,9 +811,9 @@ export component PlayerWindow inherits PlayerMenuWindow {
             render-width: root.render-width;
             render-height: root.render-height;
             screenshot-preview-action(action) => { root.screenshot-preview-action(action); }
-            if music-mode && PlayerMusicModeState.displayed-catalog-height > 0px : MusicModeCatalog {
+            if music-mode && viewport.music-mode-catalog-height > 0px : MusicModeCatalog {
                 x: 0px; y: parent.height - self.height; width: parent.width;
-                height: PlayerMusicModeState.displayed-catalog-height;
+                height: viewport.music-mode-catalog-height;
                 clip: true;
                 play-row(token) => {
                     PlaylistInteraction.clear-selection();

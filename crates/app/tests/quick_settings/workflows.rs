@@ -613,6 +613,7 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
             switch(&app, 0);
             let music = app.global::<PlayerMusicModeState>();
             music.set_music_mode(true);
+            music.set_music_mode_artwork_height(70.0);
             music.set_music_mode_show_playlist(true);
             flush();
             let _ = ElementHandle::find_by_accessible_label(&app, "Playlist").count();
@@ -727,6 +728,7 @@ fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
     sidebar.set_remembered_playlist_pane(3);
     let music = app.global::<PlayerMusicModeState>();
     music.set_music_mode(true);
+    music.set_music_mode_artwork_height(70.0);
     music.set_music_mode_show_playlist(true);
     flush();
     let chapters_tab = || element_with_role(&app, "Chapters", AccessibleRole::Tab);
@@ -785,8 +787,29 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
     music.set_music_mode_live_catalog_height(-1.0);
     flush();
     assert_eq!(button(&app, "Play").absolute_position().y, control_top);
-    assert_eq!(music.get_displayed_catalog_height(), 245.0);
+    assert_eq!(music.invoke_displayed_catalog_height(317.0), 245.0);
     assert!(chapters_tab().absolute_position().y >= 72.0);
+
+    app.window().set_size(LogicalSize::new(300.0, 200.0));
+    flush();
+    assert_eq!(button(&app, "Play").absolute_position().y, control_top);
+    assert_eq!(music.get_music_mode_catalog_height(), 245.0);
+    assert_eq!(music.invoke_displayed_catalog_height(200.0), 128.0);
+    let tab = chapters_tab();
+    let top = tab.absolute_position().y;
+    assert!(top >= 72.0 && top + tab.size().height <= 200.0);
+
+    music.set_music_mode_artwork_height(169.0);
+    music.set_music_mode_show_album_art(true);
+    app.window().set_size(LogicalSize::new(300.0, 450.0));
+    flush();
+    assert_eq!(app.get_video_height(), 169.0);
+    assert_eq!(music.invoke_displayed_catalog_height(450.0), 191.0);
+    assert_eq!(music.get_music_mode_catalog_height(), 245.0);
+    assert!(button(&app, "Play").absolute_position().y >= 169.0);
+    let tab = chapters_tab();
+    let top = tab.absolute_position().y;
+    assert!(top >= 259.0 && top + tab.size().height <= 450.0);
 }
 
 #[test]

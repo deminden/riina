@@ -18,7 +18,7 @@ export component PlayerKeyScope inherits FocusScope {
     in property <bool> compact-menu-available;
     private property <bool> application-menu-key-armed;
     out property <bool> music-mode-hovered: surface.has-hover &&
-        surface.mouse-y < surface.height - PlayerMusicModeState.displayed-catalog-height;
+        surface.mouse-y < surface.height - PlayerMusicModeState.displayed-catalog-height(surface.height);
     callback open-compact-menu();
 
     // Observe the compact player's artwork and strip through their child controls.

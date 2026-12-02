@@ -83,9 +83,26 @@ pub(crate) fn client_size(window: &slint::Window) -> slint::PhysicalSize {
         .unwrap_or_else(|| window.size())
 }
 
-pub(crate) fn compact_size(app: &PlayerWindow, scale: f64) -> PhysicalSize {
-    let height = base_height(app) + visible_catalog_height(app);
-    PhysicalSize::new(physical(WINDOW_WIDTH, scale), physical(height, scale))
+pub(crate) fn compact_window_target(app: &PlayerWindow, window: &Window) -> PhysicalSize {
+    // Win32 constrains both native layers together after measuring the decorations.
+    #[cfg(target_os = "windows")]
+    let maximum = None;
+    #[cfg(not(target_os = "windows"))]
+    let maximum = window_sizing::compact_content_height_limit(window);
+    compact_size(app, f64::from(window.scale_factor()), maximum)
+}
+
+fn compact_size(app: &PlayerWindow, scale: f64, maximum_height: Option<u32>) -> PhysicalSize {
+    let desired = physical(base_height(app) + visible_catalog_height(app), scale);
+    let controls = physical(
+        f64::from(
+            app.global::<PlayerMusicModeState>()
+                .get_control_bar_height(),
+        ),
+        scale,
+    );
+    let height = desired.min(maximum_height.unwrap_or(desired).max(controls));
+    PhysicalSize::new(physical(WINDOW_WIDTH, scale), height)
 }
 
 fn visible_catalog_height(app: &PlayerWindow) -> f64 {
@@ -99,12 +116,7 @@ fn visible_catalog_height(app: &PlayerWindow) -> f64 {
 
 pub(crate) fn base_height(app: &PlayerWindow) -> f64 {
     let mode = app.global::<PlayerMusicModeState>();
-    let artwork = if mode.get_music_mode_show_album_art() {
-        artwork_height(f64::from(mode.get_music_mode_artwork_aspect_ratio()))
-    } else {
-        0.0
-    };
-    f64::from(mode.get_control_bar_height()) + artwork
+    f64::from(mode.get_control_bar_height()) + f64::from(mode.get_artwork_height())
 }
 
 pub(crate) fn physical(points: f64, scale: f64) -> u32 {
@@ -154,20 +166,21 @@ pub(crate) fn apply_compact_size(
     overlay: Option<&Window>,
     previous_base_height: &Cell<Option<f64>>,
 ) {
+    let scale = f64::from(window.scale_factor());
+    let base = base_height(app);
+    let target = compact_window_target(app, window);
+    let minimum = base.min(f64::from(target.height) / scale);
     window.with_winit_window(|native| {
-        native.set_min_inner_size(Some(LogicalSize::new(WINDOW_WIDTH, base_height(app))));
+        native.set_min_inner_size(Some(LogicalSize::new(WINDOW_WIDTH, minimum)));
     });
     let mode = app.global::<PlayerMusicModeState>();
     if mode.get_music_mode_live_catalog_height() >= 0.0 {
         return;
     }
-    let scale = f64::from(window.scale_factor());
-    let base = base_height(app);
     let previous_base = previous_base_height.replace(Some(base));
     let catalog = visible_catalog_height(app);
     let offset_y =
         previous_base.map_or(0, |previous| artwork_offset(previous, base, catalog, scale));
-    let target = compact_size(app, scale);
     let current = client_size(window);
     if current == target && offset_y == 0 {
         return;
@@ -195,7 +208,7 @@ fn artwork_offset(previous_base: f64, base: f64, catalog: f64, scale: f64) -> i3
     (previous - current).clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
 }
 
-fn artwork_height(aspect_ratio: f64) -> f64 {
+pub(crate) fn artwork_height(aspect_ratio: f64) -> f64 {
     if aspect_ratio.is_finite() && aspect_ratio > 0.0 {
         (WINDOW_WIDTH / aspect_ratio).round().max(1.0)
     } else {
@@ -214,15 +227,27 @@ mod tests {
         let app = PlayerWindow::new()?;
         let mode = app.global::<PlayerMusicModeState>();
         mode.set_music_mode(true);
-        mode.set_music_mode_artwork_aspect_ratio(1.0);
-        assert_eq!(compact_size(&app, 1.0), PhysicalSize::new(300, 390));
+        mode.set_music_mode_artwork_height(artwork_height(1.0) as f32);
+        assert_eq!(compact_size(&app, 1.0, None), PhysicalSize::new(300, 390));
         mode.set_music_mode_show_playlist(true);
-        assert_eq!(compact_size(&app, 1.0), PhysicalSize::new(300, 690));
+        assert_eq!(compact_size(&app, 1.0, None), PhysicalSize::new(300, 690));
+        assert_eq!(
+            compact_size(&app, 1.0, Some(500)),
+            PhysicalSize::new(300, 500)
+        );
+        assert_eq!(
+            compact_size(&app, 1.0, Some(72)),
+            PhysicalSize::new(300, 90)
+        );
+        assert_eq!(mode.get_music_mode_catalog_height(), DEFAULT_CATALOG_HEIGHT);
 
         mode.set_music_mode_show_album_art(false);
-        assert_eq!(compact_size(&app, 1.0), PhysicalSize::new(300, 372));
+        assert_eq!(
+            compact_size(&app, 1.0, Some(500)),
+            PhysicalSize::new(300, 372)
+        );
         mode.set_music_mode_show_playlist(false);
-        assert_eq!(compact_size(&app, 3.0), PhysicalSize::new(900, 216));
+        assert_eq!(compact_size(&app, 3.0, None), PhysicalSize::new(900, 216));
         Ok(())
     }
 

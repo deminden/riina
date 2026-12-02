@@ -151,7 +151,7 @@ fn compact_content_position(
         .with_winit_window(|native| native.outer_position().ok())
         .flatten()?;
     let y = origin.y.saturating_add(offset_y);
-    let y = desktop_bounds(window).map_or(y, |bounds| {
+    let y = compact_work_area(window).map_or(y, |bounds| {
         let frame = initial_frame_size(window, target).unwrap_or(target);
         clamp_position(origin.x, y, frame, bounds).1
     });
@@ -179,6 +179,30 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
             }
         })
     })
+}
+
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn compact_content_height_limit(window: &slint::Window) -> Option<u32> {
+    let display = compact_work_area(window)?;
+    let decorations = initial_frame_size(
+        window,
+        PixelSize {
+            width: 0,
+            height: 0,
+        },
+    )?;
+    Some(display.size.height.saturating_sub(decorations.height))
+}
+
+fn compact_work_area(window: &slint::Window) -> Option<ScreenRect> {
+    #[cfg(target_os = "macos")]
+    if let Some(area) = window
+        .with_winit_window(super::macos::view::work_area)
+        .flatten()
+    {
+        return Some(area);
+    }
+    desktop_bounds(window)
 }
 
 pub(crate) fn desktop_bounds(window: &slint::Window) -> Option<ScreenRect> {
