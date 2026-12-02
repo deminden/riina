@@ -61,7 +61,16 @@ For the high-contrast check, give the same command a new evidence directory
 and add `--contrast dark` or `--contrast light`. This mode needs the Python
 D-Bus and GObject bindings. It starts a controlled settings portal and checks
 the paused controller at startup, through live changes and through a portal
-restart. The captures verify that the same video frame stays visible.
+restart. It measures the wide player menu caption against its background in
+the startup capture. The captures verify that the same video frame stays visible.
+
+Use `--accessibility` with the Python D-Bus and AT-SPI bindings to run the
+Quick Settings and Playback History actions together. The check enables
+accessibility on its private session bus, selects all four Quick Settings
+pages, and collapses and expands the History outline. It selects a restored
+row and presses Return, then checks that the same player stays paused and
+closes normally. A separate [verification run](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)
+checks that selection also works after filtering History by filename.
 
 ## Desktop integration checks
 

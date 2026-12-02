@@ -12967,6 +12967,10 @@ The same candidate repeated the Turkish search sequence and exposed one
 AT-SPI action on the filtered local row. Invoking it selected the row, and
 Return opened the expected clip in the same paused player. The archive stayed
 identical and both the History window and the player closed normally.
+The reusable accessibility smoke separately selected all four Quick Settings
+pages, collapsed and expanded the History outline, and opened a restored row
+through AT-SPI selection and Return. It also checked the paused playhead,
+archive and normal shutdown.
 
 - Linux application SHA-256 `aac27ad3df9da6505fb976bb9b1836b62ba78e0927dcb23790bb2cbfe57f50d3`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

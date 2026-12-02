@@ -137,11 +137,12 @@ class DesktopCheck:
     def sway(self, *args):
         return json.loads(subprocess.check_output(["swaymsg", "-r", *args], env=self.env, timeout=5))
 
-    def player_view(self):
+    def player_view(self, title=None):
         pending = [self.sway("-t", "get_tree")]
         while pending:
             view = pending.pop()
-            if view.get("pid") == self.process.pid and view.get("shell") == "xdg_shell":
+            if (view.get("pid") == self.process.pid and view.get("shell") == "xdg_shell"
+                    and (title is None or view.get("name") == title)):
                 return view
             pending.extend(view["nodes"] + view["floating_nodes"])
         return None
@@ -296,7 +297,7 @@ class DesktopCheck:
         print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
 
 
-def smoke(binary, library, evidence, *, contrast=None):
+def smoke(binary, library, evidence, *, contrast=None, accessibility=False):
     for path in (binary, library, FIXTURE):
         if not path.is_file():
             raise RuntimeError(f"Missing file: {path}")
@@ -324,6 +325,10 @@ def smoke(binary, library, evidence, *, contrast=None):
             from wayland_smoke_contrast import ContrastCheck
 
             scenario = ContrastCheck(workspace, env, evidence, processes, launch, wait_for, contrast)
+        if accessibility:
+            from wayland_smoke_accessibility import AccessibilityCheck
+
+            accessibility_check = AccessibilityCheck(workspace, fixture)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -338,10 +343,12 @@ def smoke(binary, library, evidence, *, contrast=None):
         process = processes.enter_context(launch([player, "--no-stdin", fixture], env, evidence / "riina.log"))
         check = DesktopCheck(process, env, workspace / "mpv.sock", evidence)
         try:
-            if scenario is None:
-                check.verify(library)
-            else:
+            if scenario is not None:
                 scenario.verify(check, library, ppm_pixels, OUTPUT[0], player_geometry)
+            elif accessibility:
+                accessibility_check.verify(check, library)
+            else:
+                check.verify(library)
         except (RuntimeError, ValueError, subprocess.SubprocessError):
             with (evidence / "failure.ppm").open("wb") as frame:
                 try:
@@ -357,8 +364,10 @@ def main():
     parser.add_argument("binary", type=Path, help="already-built Linux Riina executable")
     parser.add_argument("libmpv", type=Path, help="exact libmpv shared library to use")
     parser.add_argument("evidence", type=Path, help="new directory for captures, hashes and logs")
-    parser.add_argument("--contrast", nargs="?", const="dark", choices=("dark", "light"),
-                        help="check the controller and settings portal restart in the chosen theme")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--contrast", nargs="?", const="dark", choices=("dark", "light"),
+                       help="check the menu, controller and settings portal restart in the chosen theme")
+    modes.add_argument("--accessibility", action="store_true", help="exercise Quick Settings and History with AT-SPI")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -369,7 +378,8 @@ def main():
             return subprocess.call(["dbus-run-session", "--", sys.executable, __file__, *sys.argv[1:]], env=env)
         evidence = args.evidence.resolve()
         evidence.mkdir(parents=True)
-        smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence, contrast=args.contrast)
+        smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
+              contrast=args.contrast, accessibility=args.accessibility)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0
