@@ -13266,6 +13266,10 @@ tests were ignored. The chooser regression uses 16 rows in a 620 × 320 window
 and verifies accessible selection, scrolling to the last row, additive and
 range selection, a single download request and keyboard cancellation.
 
+A follow-up moved focus to the dialog during a download. The four focused
+Windows tests passed and confirmed that a second Return leaves the active
+download alone while Escape still cancels it. Strict app Clippy passed.
+
 ### Automatic online subtitle search scope (2026-12-02)
 
 The previous Wayland build started the selected fixture plugin provider

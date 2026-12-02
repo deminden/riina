@@ -761,13 +761,14 @@ mod tests {
             calls.set(calls.get() + 1);
             owner.upgrade().unwrap().set_downloading(true);
         });
+        let cancelled = Rc::new(Cell::new(false));
+        let cancel = cancelled.clone();
+        window.on_cancel(move || cancel.set(true));
         press(Key::Return);
         assert!(window.get_downloading());
         press(Key::Return);
         assert_eq!(downloads.get(), 1);
-        let cancelled = Rc::new(Cell::new(false));
-        let cancel = cancelled.clone();
-        window.on_cancel(move || cancel.set(true));
+        assert!(!cancelled.get());
         press(Key::Escape);
         assert!(cancelled.get());
         window.hide()?;

@@ -29,7 +29,7 @@ export component OnlineSubtitlesWindow inherits Window {
     callback open-assrt-site();
     callback cancel();
 
-    changed downloading => { if root.downloading { cancel-button.focus(); } }
+    changed downloading => { if root.downloading { keys.focus(); } }
 
     function start-download() {
         if root.selected-count > 0 && !root.searching && !root.downloading {
@@ -99,7 +99,7 @@ export component OnlineSubtitlesWindow inherits Window {
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
-    cancel-button := Button {
+    Button {
         x: parent.width - 214px; y: parent.height - 44px; width: 90px; height: 28px;
         text: "Cancel"; clicked => { root.cancel(); }
     }
