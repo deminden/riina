@@ -53,15 +53,27 @@ export component QuickSettingsAction inherits FocusScope {
     }
 }
 
+export struct SidebarFocusViewport {
+    width: length,
+    height: length,
+}
+
 export component SidebarFocusRegion inherits FocusScope {
     // Sidebar controls retain their appearance behind a player dialog.
     out property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <length> focus-left: root.absolute-position.x;
     in property <length> focus-width: root.width;
+    in property <SidebarFocusViewport> focus-viewport;
     callback focus-entered(length, length, length, length);
-    focus-changed-event => {
-        if self.has-focus {
+    function reveal-focus() {
+        if root.has-focus {
             root.focus-entered(root.focus-left, root.absolute-position.y, root.focus-width, root.height);
+        }
+    }
+    focus-changed-event => { root.reveal-focus(); }
+    changed focus-viewport => {
+        if root.interactive && root.focus-viewport.width > 0px && root.focus-viewport.height > 0px {
+            root.reveal-focus();
         }
     }
 }

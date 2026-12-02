@@ -775,6 +775,23 @@ fn layout_side_choice_retains_keyboard_focus_after_moving() {
         assert_eq!(sidebar.get_leading_sidebar(), if leading { 5 } else { 0 });
         let choice = field(&app, "Settings on leading side");
         assert!(choice.absolute_position().y + choice.size().height <= 310.0);
+
+        app.set_fullscreen(true);
+        app.window().set_size(LogicalSize::new(720.0, 900.0));
+        flush();
+        let fullscreen_choice = field(&app, "Settings on leading side");
+        assert!(fullscreen_choice.absolute_position().y > 310.0);
+
+        app.set_fullscreen(false);
+        app.window().set_size(LogicalSize::new(285.0, 310.0));
+        assert!(viewport.size().height > 0.0);
+        flush();
+        let restored = field(&app, "Settings on leading side");
+        assert!(
+            restored.absolute_position().y + restored.size().height <= 310.0,
+            "The focused Layout choice was clipped after fullscreen on the leading={leading} side"
+        );
+
         let previous = moves.get();
         key(&app, same_side);
         assert_eq!(moves.get(), previous);

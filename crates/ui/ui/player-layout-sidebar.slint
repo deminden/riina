@@ -5,7 +5,9 @@ import { Theme } from "theme.slint";
 import { LayoutChoice } from "player-layout-choice.slint";
 import { MediaSettingsText } from "media-settings-text.slint";
 import { ScrollReveal } from "scroll-reveal.slint";
-import { SidebarTab, SidebarSectionTitle, SidebarPositionToggle, SidebarSideChoice, SidebarAction } from "player-sidebar-controls.slint";
+import {
+    SidebarAction, SidebarFocusViewport, SidebarPositionToggle, SidebarSectionTitle, SidebarSideChoice, SidebarTab,
+} from "player-sidebar-controls.slint";
 
 export component LayoutSidebarPage inherits ScrollView {
     in-out property <int> appearance-mode;
@@ -30,6 +32,10 @@ export component LayoutSidebarPage inherits ScrollView {
     in property <bool> windows-sidebar-material-active;
     callback fit-window-to-video();
     callback layout-settings-changed();
+    private property <SidebarFocusViewport> focus-viewport: {
+        width: root.visible-width,
+        height: root.visible-height,
+    };
 
     function reveal-control(left: length, top: length, width: length, height: length) {
         root.content-x = ScrollReveal.offset(root.content-x, left - root.absolute-position.x,
@@ -122,16 +128,19 @@ export component LayoutSidebarPage inherits ScrollView {
                         padding: 2px; spacing: 2px;
                         theme-dark := SidebarTab { height: 20px; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent; accent-foreground: root.platform-windows ? root.windows-accent-foreground : Theme.sidebar-catalog-accent-text; focus-accent-color: root.interactive-accent-color; label: @tr("Dark"); selected: root.appearance-mode == 0; dark-theme: root.dark-theme;
                             segment-index: 0; segment-count: 3;
+                            focus-viewport: root.focus-viewport;
                             focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                             navigate-segment(index) => { root.navigate-theme(index); }
                             activated => { root.appearance-mode = 0; root.layout-settings-changed(); } }
                         theme-light := SidebarTab { height: 20px; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent; accent-foreground: root.platform-windows ? root.windows-accent-foreground : Theme.sidebar-catalog-accent-text; focus-accent-color: root.interactive-accent-color; label: @tr("Light"); selected: root.appearance-mode == 1; dark-theme: root.dark-theme;
                             segment-index: 1; segment-count: 3;
+                            focus-viewport: root.focus-viewport;
                             focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                             navigate-segment(index) => { root.navigate-theme(index); }
                             activated => { root.appearance-mode = 1; root.layout-settings-changed(); } }
                         theme-auto := SidebarTab { height: 20px; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent; accent-foreground: root.platform-windows ? root.windows-accent-foreground : Theme.sidebar-catalog-accent-text; focus-accent-color: root.interactive-accent-color; label: @tr("Auto"); selected: root.appearance-mode == 2; dark-theme: root.dark-theme;
                             segment-index: 2; segment-count: 3;
+                            focus-viewport: root.focus-viewport;
                             focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                             navigate-segment(index) => { root.navigate-theme(index); }
                             activated => { root.appearance-mode = 2; root.layout-settings-changed(); } }
@@ -150,6 +159,7 @@ export component LayoutSidebarPage inherits ScrollView {
                 padding-left: 24px;
                 spacing: root.compact-ui ? 5px : 6px;
                 SidebarPositionToggle { label: @tr("On Screen Display");
+                    focus-viewport: root.focus-viewport;
                     focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                     icon: @image-url("../../../assets/icons/overlay-screen.svg");
                     leading: root.liquid-glass-osd; dark-theme: root.dark-theme;
@@ -157,6 +167,7 @@ export component LayoutSidebarPage inherits ScrollView {
                     accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-toggle-accent;
                     changed(value) => { root.liquid-glass-osd = value; root.layout-settings-changed(); } }
                 SidebarPositionToggle { label: @tr("On Screen Controller");
+                    focus-viewport: root.focus-viewport;
                     focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                     icon: @image-url("../../../assets/icons/osc-panel.svg");
                     leading: root.liquid-glass-osc; dark-theme: root.dark-theme;
@@ -164,6 +175,7 @@ export component LayoutSidebarPage inherits ScrollView {
                     accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-toggle-accent;
                     changed(value) => { root.liquid-glass-osc = value; root.layout-settings-changed(); } }
                 SidebarPositionToggle { label: @tr("Sidebar");
+                    focus-viewport: root.focus-viewport;
                     focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                     icon: @image-url("../../../assets/icons/sidebar-panel.svg");
                     leading: root.liquid-glass-sidebar; dark-theme: root.dark-theme;
@@ -181,6 +193,7 @@ export component LayoutSidebarPage inherits ScrollView {
         background: root.sidebar-card-material-fill;
         VerticalLayout { padding: 5px; alignment: center;
             SidebarPositionToggle { label: @tr("Compact Interface");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 icon: @image-url("../../../assets/icons/compact-grid.svg");
                 icon-size: 20px;
@@ -198,6 +211,7 @@ export component LayoutSidebarPage inherits ScrollView {
         background: root.sidebar-card-material-fill;
         VerticalLayout { padding: 9px; spacing: 1px; alignment: center;
             SidebarPositionToggle { label: @tr("Edge-to-Edge Video");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 icon: @image-url("../../../assets/icons/edge-video.svg");
                 icon-size: 20px;
@@ -206,6 +220,7 @@ export component LayoutSidebarPage inherits ScrollView {
                 height: 23px;
                 changed(value) => { PlayerLayoutState.edge-to-edge-video = value; root.layout-settings-changed(); } }
             if PlayerLayoutState.edge-to-edge-video : SidebarPositionToggle { label: @tr("Lock Window Aspect Ratio");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 icon: @image-url("../../../assets/icons/aspect-lock.svg");
                 icon-size: 20px;
@@ -214,6 +229,7 @@ export component LayoutSidebarPage inherits ScrollView {
                 height: 23px;
                 changed(value) => { PlayerLayoutState.unlock-window-aspect-ratio = !value; root.layout-settings-changed(); } }
             if !PlayerLayoutState.edge-to-edge-video : SidebarPositionToggle { label: @tr("Dock Control Bar and Titlebar");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 icon: @image-url("../../../assets/icons/control.svg");
                 icon-size: 20px;
@@ -223,6 +239,7 @@ export component LayoutSidebarPage inherits ScrollView {
                 changed(value) => { PlayerLayoutState.docked-controls = value; root.layout-settings-changed(); } }
             // IINA exposes this action only while aspect-ratio lock is released.
             if PlayerLayoutState.unlock-window-aspect-ratio : SidebarAction { accent-color: root.interactive-accent-color;
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 label: @tr("Fit Window to Video");
                 icon: @image-url("../../../assets/icons/fit-window-to-video.svg");
@@ -242,12 +259,15 @@ export component LayoutSidebarPage inherits ScrollView {
             width: min(214px, layout-content.width);
             spacing: 8px;
             LayoutChoice { label: @tr("Floating"); position: 0; dark-theme: root.dark-theme; platform-windows: root.platform-windows; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 0;
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 activated => { PlayerLayoutState.osc-position = 0; root.layout-settings-changed(); } }
             LayoutChoice { label: @tr("Top"); position: 1; dark-theme: root.dark-theme; platform-windows: root.platform-windows; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 1;
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 activated => { PlayerLayoutState.osc-position = 1; root.layout-settings-changed(); } }
             LayoutChoice { label: @tr("Bottom"); position: 2; dark-theme: root.dark-theme; platform-windows: root.platform-windows; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 2;
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 activated => { PlayerLayoutState.osc-position = 2; root.layout-settings-changed(); } }
         }
@@ -265,6 +285,7 @@ export component LayoutSidebarPage inherits ScrollView {
             padding: root.compact-ui ? 10px : 12px;
             spacing: root.compact-ui ? 6px : 10px;
             settings-side := SidebarSideChoice { label: @tr("Settings"); icon: @image-url("../../../assets/icons/settings.svg");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 leading: root.settings-at-leading; dark-theme: root.dark-theme;
                 accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent;
@@ -279,12 +300,14 @@ export component LayoutSidebarPage inherits ScrollView {
                 }
             }
             SidebarSideChoice { label: @tr("Playlist and Chapters"); icon: @image-url("../../../assets/icons/playlist.svg");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 leading: root.playlist-at-leading; dark-theme: root.dark-theme;
                 accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent;
                 accent-foreground: root.windows-accent-foreground;
                 changed(value) => { root.playlist-at-leading = value; root.layout-settings-changed(); } }
             SidebarSideChoice { label: @tr("Plugins"); icon: @image-url("../../../assets/icons/plugins.svg");
+                focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 leading: root.plugins-at-leading; dark-theme: root.dark-theme;
                 accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent;
