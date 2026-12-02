@@ -45,8 +45,11 @@ starts the bundle with a temporary profile, observes visible playback and a
 fullscreen round trip, and asks Launch Services to open two documents with
 literal `#` and `%` in their names. The check requires the ordered queue and
 the first paused frame in the original player window before requesting an
-AppKit quit. It records the window number and package process ID with the
-captured frames.
+AppKit quit. A second isolated profile opens a document in a new player.
+The check requires both windows to be visible in the same process, the
+original playback to stay paused and the new player's first frame to remain
+in place across two captures. It records the window numbers and package
+process IDs with the captures.
 
 ```sh
 xcrun swiftc scripts/capture-macos-player.swift -o /tmp/capture-macos-player

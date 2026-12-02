@@ -11,7 +11,9 @@ from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 with patch.object(sys, "path", [str(SCRIPTS), *sys.path]):
-    VERIFY = run_path(str(SCRIPTS / "smoke-macos-app.py"))["verify_document_open"]
+    FUNCTIONS = run_path(str(SCRIPTS / "smoke-macos-app.py"))
+    VERIFY = FUNCTIONS["verify_document_open"]
+    VERIFY_PEER = FUNCTIONS["verify_peer_document"]
 
 
 class MacOSDocumentSmokeTests(unittest.TestCase):
@@ -64,6 +66,69 @@ class MacOSDocumentSmokeTests(unittest.TestCase):
             ({"reverse": True}, "two native documents in the paused player"),
             ({"window": 43}, "opened a different window"),
             ({"changes_during_capture": True}, "queue changed during capture"),
+        ):
+            with self.subTest(**options), TemporaryDirectory() as work:
+                with self.assertRaisesRegex(RuntimeError, message):
+                    self.exercise(Path(work).resolve(), **options)
+
+
+class MacOSPeerDocumentSmokeTests(unittest.TestCase):
+    def exercise(self, root, *, peer=43, original_visible=True, original_paused=True, marker=0.21):
+        fixture = root / "moving-square.avi"
+        fixture.write_bytes(b"video fixture")
+        document = root / "03 Native # peer.avi"
+        player = SimpleNamespace(pid=1234)
+        engine = SimpleNamespace(command=lambda _operation, key: {
+            "filename": fixture.name, "pause": original_paused, "time-pos": 0.0,
+        }[key])
+        capture = root / "capture-macos-player"
+        observation = {"initial": {
+            "window_number": 42, "position_seconds": 0.0, "marker": {"x_fraction": 0.21},
+        }}
+        captures = []
+
+        def observe_window(helper, output, media, exact_player):
+            self.assertEqual((helper, media, exact_player), (capture, document, player))
+            captures.append(output.name)
+            visible = [42, peer] if original_visible else [peer]
+            return {
+                "selected_window": {"kCGWindowNumber": peer},
+                "candidate_windows": [{"kCGWindowNumber": number} for number in visible],
+                "video_marker": {"x_fraction": 0.21 if len(captures) == 1 else marker},
+            }
+
+        def wait_for(description, exact_player, observe):
+            self.assertIs(exact_player, player)
+            result = observe()
+            self.assertIsNotNone(result, description)
+            return result
+
+        overrides = {
+            "wait_for": wait_for, "capture_window": observe_window, "time": SimpleNamespace(sleep=lambda _: None),
+        }
+        with patch.dict(VERIFY_PEER.__globals__, overrides):
+            with patch.object(VERIFY_PEER.__globals__["subprocess"], "run") as native_open:
+                VERIFY_PEER(engine, player, fixture, capture, root, root, observation)
+        native_open.assert_called_once_with(
+            [capture, "--open-riina", "1234", document], check=True, timeout=15,
+        )
+        self.assertEqual(captures, ["capture-01", "capture-02"])
+        self.assertEqual(document.read_bytes(), fixture.read_bytes())
+        return observation["native_peer"]
+
+    def test_records_both_visible_players_and_the_stable_peer_frame(self):
+        with TemporaryDirectory() as work:
+            observed = self.exercise(Path(work).resolve())
+        self.assertEqual(observed["original_window_number"], 42)
+        self.assertEqual(observed["initial_frame"]["window_number"], 43)
+        self.assertEqual(observed["stable_frame"]["window_number"], 43)
+
+    def test_rejects_reuse_a_hidden_original_and_changed_playback(self):
+        for options, message in (
+            ({"peer": 42}, "distinct and visible"),
+            ({"original_visible": False}, "distinct and visible"),
+            ({"original_paused": False}, "changed the original paused player"),
+            ({"marker": 0.33}, "did not stay at its first frame"),
         ):
             with self.subTest(**options), TemporaryDirectory() as work:
                 with self.assertRaisesRegex(RuntimeError, message):

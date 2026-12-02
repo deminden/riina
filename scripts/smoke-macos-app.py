@@ -27,7 +27,7 @@ def wait_for(description, player, observe, timeout=20):
     raise RuntimeError(f"Timed out waiting for {description}")
 
 
-def write_profile(home, endpoint):
+def write_profile(home, endpoint, *, open_in_new_window=False):
     profile = home / "Library/Application Support/riina"
     profile.mkdir(parents=True)
     (profile / "software-update.json").write_text(
@@ -38,7 +38,7 @@ def write_profile(home, endpoint):
             "pause_when_open": True,
             "record_recent_files": False,
             "record_playback_history": False,
-            "allow_multiple_windows": False,
+            "allow_multiple_windows": open_in_new_window,
             "playlist_auto_add": False,
             "thumbnail_preview": {"enabled": False},
             "advanced": {"enabled": True, "user_options": [
@@ -54,6 +54,15 @@ def same_bounds(left, right):
     return all(abs(left[axis] - right[axis]) <= 2.0 for axis in ("X", "Y", "Width", "Height"))
 
 
+def capture_window(capture, output, fixture, player):
+    subprocess.run(
+        [capture, output, fixture.stem, "--riina-pid", str(player.pid)],
+        check=True,
+        timeout=20,
+    )
+    return json.loads((output / "capture-metadata.json").read_text(encoding="utf-8"))
+
+
 def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bounds_match=None):
     command = ipc.command
     frame = 0
@@ -65,12 +74,7 @@ def displayed_frame(ipc, player, fixture, capture, output, minimum_x=0.0, *, bou
             return None
         frame += 1
         attempt = output / f"capture-{frame:02}"
-        subprocess.run(
-            [capture, attempt, fixture.stem, "--riina-pid", str(player.pid)],
-            check=True,
-            timeout=20,
-        )
-        metadata = json.loads((attempt / "capture-metadata.json").read_text(encoding="utf-8"))
+        metadata = capture_window(capture, attempt, fixture, player)
         marker = metadata.get("video_marker")
         captured_window = metadata["selected_window"]
         bounds = captured_window["kCGWindowBounds"]
@@ -135,10 +139,56 @@ def verify_document_open(ipc, player, fixture, capture, evidence, work, observat
     observation["native_documents"] = {"queue": [document.name for document in documents], **frame}
 
 
-def verify_playback(executable, capture, fixture, evidence, work):
+def verify_peer_document(ipc, player, fixture, capture, evidence, work, observation):
+    document = work / f"03 Native # peer{fixture.suffix}"
+    shutil.copyfile(fixture, document)
+    original = observation["initial"]
+    command = ipc.command
+    subprocess.run([capture, "--open-riina", str(player.pid), document], check=True, timeout=15)
+
+    attempts = 0
+
+    def observe():
+        nonlocal attempts
+        attempts += 1
+        output = evidence / f"capture-{attempts:02}"
+        metadata = capture_window(capture, output, document, player)
+        marker = metadata.get("video_marker")
+        if marker is None:
+            return None
+        peer = metadata["selected_window"]["kCGWindowNumber"]
+        visible = {window["kCGWindowNumber"] for window in metadata["candidate_windows"]}
+        if peer == original["window_number"] or original["window_number"] not in visible:
+            raise RuntimeError("The original and peer player windows are not distinct and visible")
+        if (
+            command("get_property", "filename") != fixture.name
+            or command("get_property", "pause") is not True
+            or command("get_property", "time-pos") != original["position_seconds"]
+        ):
+            raise RuntimeError("Opening the peer changed the original paused player")
+        return {"window_number": peer, "marker": marker, "capture": output.name}
+
+    first = wait_for("the first frame in the new native player", player, observe)
+    time.sleep(0.35)
+    second = wait_for("the same frame in the new native player", player, observe)
+    if first["window_number"] != second["window_number"]:
+        raise RuntimeError("Capturing the native peer found a different window")
+    if (
+        abs(first["marker"]["x_fraction"] - original["marker"]["x_fraction"]) > 0.04
+        or abs(second["marker"]["x_fraction"] - first["marker"]["x_fraction"]) > 0.01
+    ):
+        raise RuntimeError("The new player's visible fixture did not stay at its first frame")
+    observation["native_peer"] = {
+        "document": document.name, "original_window_number": original["window_number"],
+        "initial_frame": first, "stable_frame": second,
+    }
+
+
+def verify_playback(executable, capture, fixture, evidence, work, *, open_in_new_window=False):
     endpoint = work / "mpv.sock"
     home = work / "home"
-    write_profile(home, endpoint)
+    write_profile(home, endpoint, open_in_new_window=open_in_new_window)
+    evidence.mkdir(parents=True, exist_ok=True)
     observation = {}
     with (evidence / "riina.log").open("wb") as log:
         with subprocess.Popen(
@@ -157,21 +207,24 @@ def verify_playback(executable, capture, fixture, evidence, work):
                     observation["mpv_version"] = command("get_property", "mpv-version")
                     initial = displayed_frame(ipc, player, fixture, capture, evidence / "initial")
                     observation["initial"] = initial
-                    command("set_property", "pause", False)
-                    wait_for(
-                        "the advancing playback clock", player,
-                        lambda: command("get_property", "pause") is False
-                        and command("get_property", "time-pos") > initial["position_seconds"] + 1.0,
-                    )
-                    command("set_property", "pause", True)
-                    observation["advanced"] = displayed_frame(
-                        ipc, player, fixture, capture, evidence / "advanced",
-                        minimum_x=initial["marker"]["x_fraction"] + 0.06,
-                    )
-                    verify_fullscreen(ipc, player, fixture, capture, evidence, observation)
-                    if command("get_property", "filename") != fixture.name:
-                        raise RuntimeError("Playback switched fixtures")
-                    verify_document_open(ipc, player, fixture, capture, evidence, work, observation)
+                    if open_in_new_window:
+                        verify_peer_document(ipc, player, fixture, capture, evidence, work, observation)
+                    else:
+                        command("set_property", "pause", False)
+                        wait_for(
+                            "the advancing playback clock", player,
+                            lambda: command("get_property", "pause") is False
+                            and command("get_property", "time-pos") > initial["position_seconds"] + 1.0,
+                        )
+                        command("set_property", "pause", True)
+                        observation["advanced"] = displayed_frame(
+                            ipc, player, fixture, capture, evidence / "advanced",
+                            minimum_x=initial["marker"]["x_fraction"] + 0.06,
+                        )
+                        verify_fullscreen(ipc, player, fixture, capture, evidence, observation)
+                        if command("get_property", "filename") != fixture.name:
+                            raise RuntimeError("Playback switched fixtures")
+                        verify_document_open(ipc, player, fixture, capture, evidence, work, observation)
             finally:
                 observation["normal_exit"] = False
                 try:
@@ -202,7 +255,12 @@ def main():
     evidence = args.evidence.resolve()
     evidence.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix="riina-macos-smoke-", dir="/tmp") as work:
-        verify_playback(executable, capture, fixture, evidence, Path(work).resolve())
+        root = Path(work).resolve()
+        verify_playback(executable, capture, fixture, evidence, root / "reuse")
+        verify_playback(
+            executable, capture, fixture, evidence / "new-window", root / "new",
+            open_in_new_window=True,
+        )
 
 
 if __name__ == "__main__":
