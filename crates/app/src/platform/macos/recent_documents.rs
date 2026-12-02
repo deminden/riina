@@ -1,4 +1,8 @@
 //! Use AppKit's recent documents and preserve the optional signature-change backup.
+mod recovery;
+
+pub(in crate::platform) use recovery::restore;
+
 use objc2::{
     MainThreadMarker,
     rc::Retained,
@@ -33,6 +37,9 @@ pub(in crate::platform) fn remember<'a>(
     }
     let mut changed = false;
     for url in references.into_iter().filter_map(document_url) {
+        if !changed {
+            recovery::retire();
+        }
         controller.noteNewRecentDocumentURL(&url);
         changed = true;
     }
@@ -62,60 +69,11 @@ pub(in crate::platform) fn clear() -> std::io::Result<()> {
     let main = MainThreadMarker::new().ok_or_else(|| {
         std::io::Error::other("Recent documents must be cleared on the macOS main thread")
     })?;
+    recovery::retire();
     NSUserDefaults::standardUserDefaults().removeObjectForKey(backup_key());
     // SAFETY: AppKit accepts a nil sender for a programmatic clear on the main thread.
     unsafe { NSDocumentController::sharedDocumentController(main).clearRecentDocuments(None) };
     Ok(())
-}
-
-pub(in crate::platform) fn restore(main: MainThreadMarker) {
-    let defaults = NSUserDefaults::standardUserDefaults();
-    if !workaround_enabled(&defaults) {
-        return;
-    }
-    let controller = NSDocumentController::sharedDocumentController(main);
-    let limit = controller.maximumRecentDocumentCount();
-    if limit == 0 {
-        return;
-    }
-    let backup = defaults.arrayForKey(backup_key());
-    let current = controller.recentDocumentURLs();
-    if !current.is_empty() {
-        if backup.is_none() {
-            save(&current, &defaults);
-        }
-        return;
-    }
-    let Some(backup) = backup else {
-        return;
-    };
-    let keys = bookmark_keys();
-    let mut entries = backup.to_vec();
-    let mut urls = Vec::new();
-    let mut refreshed = false;
-    for entry in &mut entries {
-        if urls.len() == limit {
-            break;
-        }
-        let Some(document) = restore_url(entry, &keys) else {
-            continue;
-        };
-        // Keep unresolved bookmarks so they can be recovered when the volume returns.
-        if document.stale
-            && let Some(data) = file_bookmark(&document.url, &keys)
-        {
-            *entry = data.into();
-            refreshed = true;
-        }
-        urls.push(document.url);
-    }
-    // AppKit gives each added document first place in the recent list.
-    for url in urls.iter().rev() {
-        controller.noteNewRecentDocumentURL(url);
-    }
-    if refreshed {
-        write_backup(&entries, &defaults);
-    }
 }
 
 pub(in crate::platform) fn snapshot(main: MainThreadMarker) -> Vec<RecentMedia> {
@@ -181,22 +139,6 @@ fn write_backup(entries: &[Retained<AnyObject>], defaults: &NSUserDefaults) {
 struct RestoredDocument {
     url: Retained<NSURL>,
     stale: bool,
-}
-
-fn restore_url(value: &AnyObject, keys: &NSArray<NSString>) -> Option<RestoredDocument> {
-    let document = if let Some(bookmark) = value.downcast_ref::<NSData>() {
-        resolve_bookmark(bookmark, keys)?
-    } else {
-        RestoredDocument {
-            url: NSURL::URLWithString(value.downcast_ref::<NSString>()?)?,
-            stale: false,
-        }
-    };
-    let supported = document.url.isFileURL()
-        || document.url.absoluteString().is_some_and(|address| {
-            riina_core::stream_address::explicit_stream_url(&address.to_string()).is_some()
-        });
-    supported.then_some(document)
 }
 
 fn resolve_bookmark(data: &NSData, keys: &NSArray<NSString>) -> Option<RestoredDocument> {

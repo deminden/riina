@@ -515,13 +515,26 @@ fn finish_launch(
     let target = target.clone();
     let ready = move |main: MainThreadMarker| {
         if restore_recents {
-            recent_documents::restore(main);
+            let current = objc2::rc::Weak::<LaunchTarget>::new(&target);
+            let refresh = current.clone();
+            recent_documents::restore(
+                main,
+                move || {
+                    current
+                        .load()
+                        .is_some_and(|target| !target.ivars().manager.is_quitting())
+                        && crate::platform::preferences_path()
+                            .and_then(|path| crate::preference_load::read_valid(&path))
+                            .is_ok_and(|prefs| prefs.is_none_or(|prefs| prefs.record_recent_files))
+                },
+                move |main| {
+                    if let Some(target) = refresh.load() {
+                        refresh_launch_recents(main, &target);
+                    }
+                },
+            );
         }
-        target
-            .ivars()
-            .manager
-            .project_application_recents(&recent_documents::snapshot(main));
-        idle_menu::refresh();
+        refresh_launch_recents(main, &target);
         let application = NSApplication::sharedApplication(main);
         // SAFETY: the target implements the advertised Services selector and
         // the registration keeps it alive while AppKit dispatches requests.
@@ -546,6 +559,14 @@ fn finish_launch(
             &launch,
         )
     })
+}
+
+fn refresh_launch_recents(main: MainThreadMarker, target: &LaunchTarget) {
+    target
+        .ivars()
+        .manager
+        .project_application_recents(&crate::platform::macos::recent_documents::snapshot(main));
+    idle_menu::refresh();
 }
 
 fn handlers() -> [(u32, u32, Sel); 4] {
