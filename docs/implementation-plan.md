@@ -12,8 +12,10 @@ The baseline remains IINA v1.5.0.
 - **Files, playlists and history.** Finish drag-and-drop between two players in
   the same process on Windows and macOS. Cover insertion, cancellation and
   return to the source playlist. Keep the queue, paused playheads and owner
-  windows under observation. Check folder selection and recent-document
-  behavior through native platform services.
+  windows under observation. Use the [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer)
+  and [macOS desktop integration](port-development.md#desktop-integration-checks)
+  procedures. Check folder selection and recent-document behavior through
+  native platform services.
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
   appearance and size. Include focus and interaction in each comparison.

@@ -69,6 +69,28 @@ and [the regression sweep](implementation-plan.md#regression-gates). Verify the
 actual display, sound and HDR separately. Close the test instance and confirm
 no stale Riina process remains before rebuilding.
 
+### Windows playlist pointer transfer
+
+Open two non-overlapping players in one process on an isolated profile. Set
+each playlist to a different paused clip and keep the order of the queued
+rows visible. Select two local clips in the source, including a filename
+with a space or `#`, and drag them to the receiving player's right edge with
+its playlist closed. Wait for the playlist to appear and release between two
+rows. Verify the inserted order and location, the original source selection,
+and both paused playheads.
+
+Repeat with a mixed local and stream selection. During a third drag, move
+over an insertion gap and press Escape. Start another drag, leave the source
+window and return to a different gap in its own playlist. Cancellation keeps
+both queues intact. The return moves the existing rows in the source and
+keeps the peer queue intact. Repeat across displays with different scale
+factors when available. Record both windows' queues, media and positions
+and confirm that closing the players ends the exact test process.
+
+The grouped Windows application suite exercises native OLE receivers in an
+isolated test process. Use a Windows desktop session with pointer input for
+the full gesture. [Callback evidence](#windows-playlist-drag-handoff-2026-12-02)
+
 ## Current results
 
 - [Windows 0.5.1 package](#051-windows-release-2026-11-27) covers native playback,
@@ -80,7 +102,7 @@ no stale Riina process remains before rebuilding.
   [Playlist transfer](#wayland-playlist-transfer-2026-12-02) and
   [text composition](#contextual-edit-followed-by-wayland-composition-2026-12-02)
   have their own native replays.
-- [Apple Silicon app and launcher](#appkit-recent-document-ownership-2026-12-02)
+- [Apple Silicon app and launcher](#welcome-recent-file-checks-2026-12-02)
   covers linked binaries and the deployment minimum. Native bundle and playback
   checks remain open.
 
@@ -14199,5 +14221,10 @@ sidebar at this revision.
 The Apple Silicon source gate at `1ef21735` passed locked Clippy with
 warnings denied for all Riina targets. That candidate includes the background
 Welcome file check, per-entry replacement of stale AppKit bookmarks, and
-reconstruction of an unavailable folder URL. Native bookmark recovery and
-Welcome behavior on macOS still need a native run.
+reconstruction of an unavailable folder URL. The locked build linked both
+arm64 executables and the packager's metadata reader confirmed a macOS 13.0
+minimum. Native bookmark recovery and Welcome behavior on macOS still need
+a native run.
+
+- Apple Silicon application SHA-256 `0168abef64e08876c06e1cbc5264eba5bbcad7af0f0a9369f1e14ff8d7cc30f1`
+- Apple Silicon launcher SHA-256 `9ae52ec9a9ab5a69715efd4e3b304e642e470dea927c15d5b9c4ab3229347a55`

@@ -10,7 +10,7 @@ behavior and visual parity remain active goals. [Product contract](product-spec.
 `3113ad0a140a`. Both use the same verified playback engine with the Matroska
 field-order fix. Verification covered the extracted package, native playback,
 installation, reinstall, profile preservation and uninstall.
-[Release downloads](https://github.com/deminden/riina/releases/tag/v0.5.1) ?
+[Release downloads](https://github.com/deminden/riina/releases/tag/v0.5.1) ·
 [Exact-package evidence](verification.md#051-windows-release-2026-11-27)
 
 ## Platforms
@@ -25,9 +25,9 @@ installation, reinstall, profile preservation and uninstall.
 Linux Wayland evidence covers visible playback, fullscreen restoration, file
 selection and normal shutdown. X11 and Wayland both have native playlist
 transfer evidence. The macOS minimum describes the linked executables.
-[Wayland playback](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ?
-[Linux playlist transfer](verification.md#wayland-playlist-transfer-2026-12-02) ?
-[Apple Silicon build](verification.md#appkit-recent-document-ownership-2026-12-02)
+[Wayland playback](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ·
+[Linux playlist transfer](verification.md#wayland-playlist-transfer-2026-12-02) ·
+[Apple Silicon build](verification.md#welcome-recent-file-checks-2026-12-02)
 
 ## Implemented workflows
 
@@ -42,7 +42,7 @@ transfer evidence. The macOS minimum describes the linked executables.
   where the platform's capture and recognition services are available.
 - Install plugins and use online subtitles and online-media helpers. Individual
   APIs and services have different coverage.
-  [Requirement inventory](parity.csv) ? [Plugin compatibility](plugin-compatibility.csv)
+  [Requirement inventory](parity.csv) · [Plugin compatibility](plugin-compatibility.csv)
 
 ## Development checks
 
@@ -50,7 +50,7 @@ transfer evidence. The macOS minimum describes the linked executables.
   saving on release, right-to-left placement, narrow-window bounds and pointer
   enter/leave. The latest batch passed 134 widget tests and six rendered
   comparisons.
-  [Controller checks](verification.md#floating-controller-drag-and-pointer-boundaries-2026-12-02) ?
+  [Controller checks](verification.md#floating-controller-drag-and-pointer-boundaries-2026-12-02) ·
   [Timeline checks](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02)
 - **Windows Quick Settings Edit.** The private desktop replay verified
   accessibility entry, native Select All and Delete, and explicit Return
@@ -61,15 +61,15 @@ transfer evidence. The macOS minimum describes the linked executables.
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
   contextual composition in a plugin sidebar.
-  [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ?
-  [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ?
+  [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
+  [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
   [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
 - **AppKit recent documents.** The player and application menus, Welcome and
-  plugins use AppKit's recent-document list. The Apple Silicon source gate
-  covered both selected symlink names and stale bookmark recovery. Native
-  use still needs a Mac run.
-  [Build evidence](verification.md#appkit-recent-document-ownership-2026-12-02) ?
+  plugins use AppKit's recent-document list. Selected symlink names and
+  stale bookmark recovery are included in the checked Apple Silicon build.
+  Native use still needs a Mac run.
+  [Linked bookmark recovery build](verification.md#welcome-recent-file-checks-2026-12-02) ·
   [Native procedure](port-development.md#macos-open-recent)
 - **Welcome recent files.** File availability and alias checks run in the
   background. Windows application tests covered resume selection, alias
@@ -89,6 +89,6 @@ transfer evidence. The macOS minimum describes the linked executables.
    more display, GPU, DPI and monitor arrangements.
 6. Verify each final package, its notices and its exact source and engine identity.
 
-[Implementation plan](implementation-plan.md) ?
-[Platform differences](platform-differences.md) ?
+[Implementation plan](implementation-plan.md) ·
+[Platform differences](platform-differences.md) ·
 [Visual reference ledger](visual-reference-audit.csv)
