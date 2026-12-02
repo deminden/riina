@@ -1,0 +1,104 @@
+import { ScrollView } from "std-widgets.slint";
+import { ScrollReveal } from "scroll-reveal.slint";
+import { Theme } from "theme.slint";
+
+component ScrollArrow inherits Rectangle {
+    in property <bool> active;
+    in property <bool> toward-end;
+    in property <bool> dark-theme;
+    callback clicked(bool);
+
+    width: 8px;
+    height: 24px;
+    opacity: root.active ? 1 : 0;
+    accessible-role: button;
+    accessible-label: root.toward-end ? @tr("Scroll to more choices") : @tr("Scroll to earlier choices");
+    accessible-enabled: root.active;
+    accessible-action-default => { if root.active { root.clicked(root.toward-end); } }
+    Text {
+        text: root.toward-end ? "›" : "‹";
+        font-size: 16px;
+        font-weight: 600;
+        color: touch.has-hover ? Theme.video-rail-arrow-hover(root.dark-theme)
+            : Theme.video-rail-arrow(root.dark-theme);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        enabled: root.active;
+        clicked => { root.clicked(root.toward-end); }
+    }
+}
+
+export component PresetRail inherits Rectangle {
+    in property <bool> dark-theme: true;
+    in property <bool> animations-disabled;
+    private property <length> content-x <=> view.content-x;
+    // Slint offsets the content relative to the viewport. The trailing limit
+    // is negative, unlike the document origin in AppKit's scroll view.
+    private property <length> scroll-end: min(0px, view.visible-width - view.content-width);
+    private property <bool> at-start: root.content-x >= -1px;
+    private property <bool> at-end: root.content-x <= root.scroll-end + 1px;
+    private property <bool> programmatic-scroll;
+
+    height: 24px;
+    min-width: 0px;
+
+    changed scroll-end => {
+        if root.content-x < root.scroll-end {
+            root.programmatic-scroll = false;
+            root.content-x = root.scroll-end;
+        }
+    }
+
+    public function reveal-horizontal(left: length, width: length) {
+        root.programmatic-scroll = false;
+        root.content-x = ScrollReveal.offset(root.content-x, left - root.absolute-position.x,
+            width, view.visible-width, view.content-width);
+    }
+
+    animate content-x {
+        duration: root.programmatic-scroll && !root.animations-disabled ? 300ms : 0ms;
+    }
+
+    Timer {
+        interval: 300ms;
+        running: root.programmatic-scroll;
+        triggered => { root.programmatic-scroll = false; }
+    }
+
+    TouchArea {
+        // Reserve the indicator slot even when its glyph is hidden.
+        x: 0px;
+        y: 0px;
+        width: max(0px, root.width - 12px);
+        height: root.height;
+        scroll-event(event) => {
+            if root.scroll-end == 0px || event.delta-x != 0px || event.delta-y == 0px {
+                return reject;
+            }
+            root.programmatic-scroll = false;
+            root.content-x = clamp(root.content-x + event.delta-y, root.scroll-end, 0px);
+            return accept;
+        }
+        view := ScrollView {
+            width: parent.width;
+            height: parent.height;
+            horizontal-scrollbar-policy: always-off;
+            vertical-scrollbar-policy: always-off;
+            content-height: self.visible-height;
+            @children
+        }
+    }
+
+    ScrollArrow {
+        x: max(0px, root.width - self.width);
+        dark-theme: root.dark-theme;
+        active: root.scroll-end < -1px && (root.at-start || root.at-end);
+        toward-end: !root.at-end;
+        clicked(toward_end) => {
+            root.programmatic-scroll = true;
+            root.content-x = toward_end ? root.scroll-end : 0px;
+        }
+    }
+}

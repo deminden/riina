@@ -1,6 +1,5 @@
 import { Theme } from "theme.slint";
-import { ScrollView } from "std-widgets.slint";
-import { ScrollReveal } from "scroll-reveal.slint";
+import { PresetRail } from "video-preset-rail.slint";
 import { QuickSettingsInput } from "quick-settings-input.slint";
 
 // NSSegmentedControl uses one joined rail, not individually spaced buttons.
@@ -113,81 +112,6 @@ component VideoPresetKeys inherits FocusScope {
     }
 }
 
-component ScrollArrow inherits Rectangle {
-    in property <bool> overflow: false;
-    in property <bool> at-leading-edge: false;
-    in property <bool> at-trailing-edge: true;
-    in property <bool> toward-end: true;
-    in property <bool> dark-theme: true;
-    callback clicked(bool);
-    private property <bool> active:
-        root.overflow && (root.at-leading-edge || root.at-trailing-edge);
-    width: 8px;
-    height: 24px;
-    background: transparent;
-    // Keep the indicator slot and its 4-point gap reserved while its glyph is
-    // hidden, as in IINA's constrained NSButton/scroll-view pair.
-    opacity: root.active ? 1 : 0;
-    accessible-role: button;
-    accessible-label: root.toward-end ? @tr("Scroll to more choices") : @tr("Scroll to earlier choices");
-    accessible-enabled: root.active;
-    accessible-action-default => { if root.active { root.clicked(root.toward-end); } }
-    // Layout measures fixed glyphs while scrolling switches their opacity.
-    for glyph[index] in ["‹", "›"] : Text {
-        text: glyph; font-size: 16px; font-weight: 600;
-        opacity: root.toward-end == (index == 1) ? 1 : 0;
-        color: touch.has-hover ? (Theme.video-rail-arrow-hover(root.dark-theme))
-            : (Theme.video-rail-arrow(root.dark-theme));
-        horizontal-alignment: center; vertical-alignment: center; }
-    touch := TouchArea {
-        enabled: root.active;
-        clicked => { root.clicked(root.toward-end); }
-    }
-}
-
-component PresetRailScrollView inherits TouchArea {
-    in property <bool> animations-disabled: false;
-    out property <length> visible-width <=> view.visible-width;
-    out property <length> content-width <=> view.content-width;
-    in-out property <length> content-x <=> view.content-x;
-    private property <bool> programmatic-scroll: false;
-    callback scroll-to(length);
-    public function reveal-horizontal(left: length, width: length) {
-        root.programmatic-scroll = false;
-        root.content-x = ScrollReveal.offset(root.content-x, left - root.absolute-position.x,
-            width, root.visible-width, root.content-width);
-    }
-    animate content-x {
-        duration: root.programmatic-scroll && !root.animations-disabled ? 300ms : 0ms;
-    }
-    Timer {
-        interval: 300ms;
-        running: root.programmatic-scroll;
-        triggered => { root.programmatic-scroll = false; }
-    }
-    scroll-to(position) => {
-        root.programmatic-scroll = true;
-        root.content-x = position;
-    }
-    // The scroll view handles horizontal gestures. A vertical wheel event that
-    // falls through its children pans the rail, including over the text field.
-    scroll-event(event) => {
-        let maximum-offset = max(0px, root.content-width - root.visible-width);
-        if maximum-offset <= 0px || event.delta-x != 0px || event.delta-y == 0px { return reject; }
-        root.programmatic-scroll = false;
-        root.content-x = clamp(root.content-x + event.delta-y, -maximum-offset, 0px);
-        return accept;
-    }
-    view := ScrollView {
-        width: parent.width;
-        height: parent.height;
-        horizontal-scrollbar-policy: always-off;
-        vertical-scrollbar-policy: always-off;
-        content-height: self.visible-height;
-        @children
-    }
-}
-
 export component VideoControls inherits Rectangle {
     callback focus-entered(length, length);
     callback restore-player-focus();
@@ -244,80 +168,65 @@ export component VideoControls inherits Rectangle {
             count: root.aspect-presets.length; observed-index: root.aspect-index;
             chosen(index) => { root.aspect-changed(root.aspect-presets[index]); }
             focus-entered(top, height) => { root.focus-entered(top, height); }
-            HorizontalLayout { spacing: 4px;
-                aspect-scroll := PresetRailScrollView {
-                    horizontal-stretch: 1; min-width: 0px; height: 24px;
-                    animations-disabled: root.animations-disabled;
-                    HorizontalLayout { spacing: 8px;
-                        Rectangle {
-                            // REF-24's native segments measure 68/45/50/56/49/45
-                            // points in English. Allow longer translated captions.
-                            width: 246px + root.aspect-default-width;
-                            height: 24px; border-radius: 4px; border-width: 1px;
-                            border-color: Theme.sidebar-material-border(root.dark-theme);
-                            background: root.windows-acrylic-surface
-                                ? (Theme.video-preset-rail-material(root.dark-theme))
-                                : (Theme.video-preset-rail-surface(root.dark-theme));
-                            HorizontalLayout { x: 1px; y: 0px; spacing: 0px;
-                                for label[index] in root.aspect-presets : VideoSegment {
-                                    width: index == 0 ? root.aspect-default-width : index == 1 ? 45px
-                                        : index == 2 ? 50px : index == 3 ? 56px
-                                        : index == 4 ? 49px : 45px;
-                                    label: label == "Default" ? @tr("Default") : label;
-                                    hint: @tr("Aspect ratio {}", self.label);
-                                    index: index;
-                                    enabled: root.aspect-enabled;
-                                    dark-theme: root.dark-theme;
-                                    windows-acrylic-surface: root.windows-acrylic-surface;
-                                    accent-color: root.accent-color;
-                                    accent-foreground: root.accent-foreground;
-                                    focus-accent-color: root.focus-accent-color;
-                                    selected: root.aspect-index == index;
-                                    separator-visible: index > 0 && root.aspect-index != index &&
-                                        root.aspect-index != index - 1;
-                                    keyboard-focused: aspect-keys.focused-index == index;
-                                    chosen => { aspect-keys.choose(index); }
-                                    reveal => {
-                                        aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
-                                    }
+            aspect-scroll := PresetRail {
+                width: parent.width;
+                dark-theme: root.dark-theme;
+                animations-disabled: root.animations-disabled;
+                HorizontalLayout { spacing: 8px;
+                    Rectangle {
+                        // REF-24's native segments measure 68/45/50/56/49/45
+                        // points in English. Allow longer translated captions.
+                        width: 246px + root.aspect-default-width;
+                        height: 24px; border-radius: 4px; border-width: 1px;
+                        border-color: Theme.sidebar-material-border(root.dark-theme);
+                        background: root.windows-acrylic-surface
+                            ? (Theme.video-preset-rail-material(root.dark-theme))
+                            : (Theme.video-preset-rail-surface(root.dark-theme));
+                        HorizontalLayout { x: 1px; y: 0px; spacing: 0px;
+                            for label[index] in root.aspect-presets : VideoSegment {
+                                width: index == 0 ? root.aspect-default-width : index == 1 ? 45px
+                                    : index == 2 ? 50px : index == 3 ? 56px
+                                    : index == 4 ? 49px : 45px;
+                                label: label == "Default" ? @tr("Default") : label;
+                                hint: @tr("Aspect ratio {}", self.label);
+                                index: index;
+                                enabled: root.aspect-enabled;
+                                dark-theme: root.dark-theme;
+                                windows-acrylic-surface: root.windows-acrylic-surface;
+                                accent-color: root.accent-color;
+                                accent-foreground: root.accent-foreground;
+                                focus-accent-color: root.focus-accent-color;
+                                selected: root.aspect-index == index;
+                                separator-visible: index > 0 && root.aspect-index != index &&
+                                    root.aspect-index != index - 1;
+                                keyboard-focused: aspect-keys.focused-index == index;
+                                chosen => { aspect-keys.choose(index); }
+                                reveal => {
+                                    aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
                                 }
                             }
                         }
-                        custom := QuickSettingsInput {
-                            width: 40px; height: 24px; horizontal-inset: 3px;
-                            hint: @tr("Custom aspect ratio");
-                            enabled: root.aspect-enabled;
-                            accent-color: root.focus-accent-color;
-                            dark-theme: root.dark-theme;
-                            windows-acrylic-surface: root.windows-acrylic-surface;
-                            observed-value: root.custom-aspect;
-                            focus-entered(top, height) => {
-                                aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
-                                root.focus-entered(top, height);
-                            }
-                            committed(value) => {
-                                if !value.is-empty { root.aspect-changed(value); }
-                                return {
-                                    accepted: true,
-                                    display-text: value.is-empty ? root.custom-aspect : value,
-                                };
-                            }
-                            editing-finished => { root.restore-player-focus(); }
-                        }
                     }
-                }
-                ScrollArrow {
-                    dark-theme: root.dark-theme;
-                    at-trailing-edge: aspect-scroll.content-x >= -1px;
-                    at-leading-edge: aspect-scroll.content-x + aspect-scroll.visible-width >=
-                        aspect-scroll.content-width - 1px;
-                    toward-end: aspect-scroll.content-x >= -1px;
-                    overflow: aspect-scroll.content-width > aspect-scroll.visible-width + 1px;
-                    clicked(toward_end) => {
-                        aspect-scroll.scroll-to(
-                            toward_end
-                                ? min(0px, aspect-scroll.visible-width - aspect-scroll.content-width)
-                                : 0px);
+                    custom := QuickSettingsInput {
+                        width: 40px; height: 24px; horizontal-inset: 3px;
+                        hint: @tr("Custom aspect ratio");
+                        enabled: root.aspect-enabled;
+                        accent-color: root.focus-accent-color;
+                        dark-theme: root.dark-theme;
+                        windows-acrylic-surface: root.windows-acrylic-surface;
+                        observed-value: root.custom-aspect;
+                        focus-entered(top, height) => {
+                            aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
+                            root.focus-entered(top, height);
+                        }
+                        committed(value) => {
+                            if !value.is-empty { root.aspect-changed(value); }
+                            return {
+                                accepted: true,
+                                display-text: value.is-empty ? root.custom-aspect : value,
+                            };
+                        }
+                        editing-finished => { root.restore-player-focus(); }
                     }
                 }
             }
@@ -336,11 +245,11 @@ export component VideoControls inherits Rectangle {
             last-opens-editor: true;
             chosen(index) => { root.crop-changed(index); }
             focus-entered(top, height) => { root.focus-entered(top, height); }
-            HorizontalLayout { spacing: 4px;
-                crop-scroll := PresetRailScrollView {
-                    horizontal-stretch: 1; min-width: 0px; height: 24px;
-                    animations-disabled: root.animations-disabled;
-                    HorizontalLayout {
+            crop-scroll := PresetRail {
+                width: parent.width;
+                dark-theme: root.dark-theme;
+                animations-disabled: root.animations-disabled;
+                HorizontalLayout {
                     Rectangle {
                         // REF-24's six standard labels measure 57/45/50/56/49/45
                         // points; the 76-point Custom segment remains scrollable.
@@ -373,21 +282,6 @@ export component VideoControls inherits Rectangle {
                                 }
                             }
                         }
-                    }
-                    }
-                }
-                ScrollArrow {
-                    dark-theme: root.dark-theme;
-                    at-trailing-edge: crop-scroll.content-x >= -1px;
-                    at-leading-edge: crop-scroll.content-x + crop-scroll.visible-width >=
-                        crop-scroll.content-width - 1px;
-                    toward-end: crop-scroll.content-x >= -1px;
-                    overflow: crop-scroll.content-width > crop-scroll.visible-width + 1px;
-                    clicked(toward_end) => {
-                        crop-scroll.scroll-to(
-                            toward_end
-                                ? min(0px, crop-scroll.visible-width - crop-scroll.content-width)
-                                : 0px);
                     }
                 }
             }

@@ -98,6 +98,42 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
 }
 
 #[test]
+fn video_rail_chevrons_return_to_the_first_preset_without_selecting() {
+    let app = player(6);
+    app.window().set_size(LogicalSize::new(335.0, 700.0));
+    install_video_presets(&app);
+    let actions = app.global::<PlayerSidebarActions>();
+    actions.on_set_video_aspect(|value| panic!("Scrolling selected aspect {value}"));
+    actions.on_set_video_crop(|value| panic!("Scrolling selected crop {value}"));
+    flush();
+
+    for label in ["Aspect ratio Default", "Crop None"] {
+        let preset = field(&app, label);
+        let start = preset.absolute_position();
+        let arrow = |hint| {
+            ElementHandle::find_by_accessible_label(&app, hint)
+                .find(|candidate| (candidate.absolute_position().y - start.y).abs() <= 1.0)
+                .unwrap_or_else(|| panic!("missing {hint} beside {label}"))
+        };
+        let forward = arrow("Scroll to more choices");
+        assert_eq!(forward.accessible_enabled(), Some(true));
+        forward.invoke_accessible_default_action();
+        flush();
+        assert!(preset.absolute_position().x < start.x - 20.0);
+
+        let back = arrow("Scroll to earlier choices");
+        assert_eq!(back.accessible_enabled(), Some(true));
+        back.invoke_accessible_default_action();
+        flush();
+        assert!((preset.absolute_position().x - start.x).abs() < 1.0);
+        assert_eq!(
+            arrow("Scroll to more choices").accessible_enabled(),
+            Some(true)
+        );
+    }
+}
+
+#[test]
 fn wheel_scrolls_the_aspect_rail_over_the_custom_field_and_the_presets() {
     let app = player(6);
     app.window().set_size(LogicalSize::new(335.0, 700.0));

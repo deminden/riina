@@ -557,7 +557,8 @@ Implementation does not imply every state or platform is verified.
   the focused choice. Custom aspect entry supports cancellation. When the
   Aspect Ratio and Crop choices overflow, a vertical wheel gesture pans the
   rail anywhere in its scrolling area, including over Custom Aspect. The
-  **Subtitles** page displays the engine's current font size and border
+  two rails show a return chevron at their far ends. The **Subtitles** page
+  displays the engine's current font size and border
   width, including values outside the preset lists.
 - **Video Settings:** The sidebar links to Decoding, available Live Text and
   Color and HDR. Decoder threads can be entered or stepped. Tone-mapping
