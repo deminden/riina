@@ -13193,8 +13193,10 @@ reads the current secure store. The search status is available to assistive
 technology. The automatic search timer still uses the active preferences.
 
 The grouped Windows gate passed strict Clippy, 853 app library tests, 122 widget
-tests and four visual tests. Thirteen app library tests were ignored. Native
-Wayland retests for both providers are pending in a private network namespace.
+tests and four visual tests. Thirteen app library tests were ignored. The locked
+Linux build and strict Clippy passed. A native test opened both provider windows
+without an external route. It did not observe the credential status transitions,
+so desktop verification of manual search remains open.
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
@@ -13225,9 +13227,13 @@ A Windows headless regression configured the Linux menu strip and pressed
 Space. A consuming listener prevented the pause command. A declining
 listener allowed the command and the low-priority stage ran afterward.
 Both cases received the key release. Native Wayland verification of the
-change is pending.
+change reproduced the same fullscreen scenario. The plugin received both `u`
+and Space events, playback stayed paused and the playhead stayed in place.
+The same build passed ordinary keyboard playback, fullscreen exit and normal
+close in a separate Wayland session. Both player processes exited normally.
 
 - Previous Wayland application SHA-256 `9146b4de127fc4470b29839fde24d4317de261c6e657ab03069f42decbe0c4a9`
+- Retested Wayland application SHA-256 `a5fdcee5fc4b3acea8e62b6c1a398dfaa77ab737f6e54bb34704bbe2202fa242`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Automatic online subtitle search scope (2026-12-02)
@@ -13246,6 +13252,11 @@ file and provider. An explicit search takes priority for the same file.
 The grouped Windows gate passed strict Clippy, 856 app library tests, 122
 widget tests and four visual tests. Thirteen app library tests were ignored.
 The new tests cover a stream with a plugin selected and stale credential
-results after a file or provider change. Native scope checks are pending.
+results after a file or provider change. The locked Linux build and strict
+Clippy passed. The native Wayland retest displayed the same 65-second fixture
+through loopback and as a local file in one paused player. The provider
+remained idle on the stream, ran on the local file and closed normally with
+its player.
 
 - Previous Wayland application SHA-256 `9d0cda6af65d579dcbbef55110f9a762e680b3ba6515acd06e82937bba178d0b`
+- Retested Wayland application SHA-256 `a5fdcee5fc4b3acea8e62b6c1a398dfaa77ab737f6e54bb34704bbe2202fa242`
