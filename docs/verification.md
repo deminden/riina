@@ -14350,6 +14350,12 @@ The paused playhead stayed in place and the exact player exited normally.
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland desktop capture SHA-256 `393f0a4e61f750291667b2b821f11aa8c17ad45ab9de4857587bd2331a47b2f2`
 
+The grouped Windows gate at `bb4cadcd` passed strict Clippy, 876 app tests,
+135 widget tests and six rendered comparisons. Thirteen app tests were ignored
+by the outer harness. The desktop recent-file queue regression checks that
+clearing retires both unresolved paths and registrations that were already
+prepared. New registrations follow the clear on the desktop writer.
+
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 
 The private Windows desktop replay at `3664c27a` moved the Layout placement

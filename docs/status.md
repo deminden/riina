@@ -94,9 +94,10 @@ queues. The macOS minimum describes the linked executables.
   filtering and discarding results when Welcome reopens with the same files.
   [Welcome verification](verification.md#welcome-recent-file-checks-2026-12-02)
 - **Desktop recent files.** Windows and Linux resolve paths for desktop
-  registration in the background. Windows tests cover clearing the list while
-  a lookup is pending. A Wayland replay verified registration and clearing in
-  the real desktop bookmark store on an isolated profile.
+  registration and serialize native clears in the background. Windows tests
+  cover pending lookups and the order of registrations after Clear Menu. A
+  Wayland replay verified registration and clearing in the real desktop
+  bookmark store on an isolated profile.
   [Desktop recent-file checks](verification.md#desktop-open-recent-registration-2026-12-02)
 
 ## Remaining acceptance work

@@ -1533,16 +1533,22 @@ Reopening a recent document uses the same media preparation and window routing
 as the file picker. A saved folder expands off the UI thread and opens its
 playable files together in natural order.
 Windows and Linux persist Open Recent in the profile. A manual selection updates
-that list in one transaction. A single background worker resolves local files
-for desktop registration. Clearing Open Recent retires queued and in-flight
-lookups before removing Riina's desktop entries. Windows uses the application's
-Jump List and Linux removes Riina's registrations from the shared XBEL store.
+that list in one transaction. A resolver checks local paths in the background,
+and a separate writer serializes desktop registrations and clears. Clear Menu
+empties the profile list immediately, retires queued and in-flight lookups, and
+queues the native clear ahead of newer registrations. Windows uses the
+application's Jump List. Linux removes Riina's entries from the shared XBEL
+store and preserves entries owned by other applications. The writer reports
+desktop errors to the application log. Shutdown gives a pending native clear
+up to two seconds to finish after the windows close.
 On macOS, AppKit owns the list and its item limit. The idle and player menus,
 Welcome and plugins read its ordered entries. The default-off recovery stores
-bookmarks and restores them on launch when AppKit's list is empty. Bookmark
-resolution avoids opening dialogs or mounting disks. Recovery refreshes stale
-bookmarks and retains unresolved entries for disconnected volumes. Clearing
-recents removes the backup along with the native list.
+bookmarks and restores them on launch when AppKit's list is empty. A background
+worker reads and refreshes bookmarks without opening dialogs or mounting disks.
+AppKit applies the result on its main thread only while the recovery is current.
+Opening a new document or clearing recents retires an earlier recovery. The
+backup keeps unresolved entries for disconnected volumes. Clearing recents
+removes the backup along with the native list.
 Open Recent can clear independently.
 Settings Utilities also clears the shared Playback History archive and the
 resume entries. The separate History window's Clear action edits the archive.

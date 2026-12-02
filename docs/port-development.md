@@ -86,6 +86,11 @@ Clear Menu and confirm that the separate Playback History and resume position
 remain available. Run with the bookmark workaround on separately when checking
 recovery across a bundle signature change.
 
+For startup recovery, use a test backup with an entry on a disconnected volume.
+Check that Welcome or the player responds while the bookmark worker runs. In
+separate runs, clear recents or open another file before recovery finishes.
+Verify that the earlier backup stays out of the resulting recent-document list.
+
 ## Isolated Wayland playback check
 
 On Linux, use the Wayland smoke check with an existing application binary and
