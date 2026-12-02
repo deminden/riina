@@ -13766,6 +13766,26 @@ and macOS desktop appearance still need native checks.
 - Linux application SHA-256 `3070bf3fff8c48d33a8730c7e39c1bd72b6476e511095fa6cac470be87a18e4d`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+### Deferred player clicks and menu material (2026-12-02)
+
+Source `90f044fb` passed the grouped Windows check with strict Clippy, 866
+application library tests, 131 widget tests and six software-rendered visual
+tests. Thirteen application library tests were ignored. The Python suite passed
+89 tests with two skipped.
+
+The Slint pointer check dispatched only the configured double-click action on
+the second release. The click-policy cases covered independent single-click
+deadlines, cancellation of the paired single click, and pointer leave and
+re-entry preserving newly revealed controls. The application tests also
+replaced the pending open request and the native media generation before a
+timer expired. Both stale actions were discarded.
+
+The software renderer checked the application menu's blue selection over
+distinct live-video and blurred samples in both themes. Higher contrast kept
+the application menu fill solid. The playlist context menu also kept its own
+solid fill. A Wayland desktop check of the compositor output and native click
+handling is pending for this batch.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
@@ -13797,6 +13817,14 @@ window number. The Python suite passed 87 tests with two skipped. Its
 simulated document check rejected a reordered queue, a replacement window
 and a queue change during capture. Native Swift compilation and document
 delivery remain open on macOS.
+
+A second document case selects the new-window preference and sends Launch
+Services a file whose name contains a literal `#`. The smoke driver now
+requires the two visible window identities to belong to one process. It also
+checks that the first player keeps its paused media and position and that the
+new player shows its own paused fixture. The Python tests exercised simulated
+success and rejected a missing original window, changed pause state and an
+advancing second player. Native execution of this case remains open.
 
 ### Linux playback shortcuts and plugin input priority (2026-12-02)
 
