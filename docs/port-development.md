@@ -36,6 +36,29 @@ The pinned Slint backend selects X11 when it detects WSL. An isolated native
 Wayland lab can hide those detection markers in the test's private mount
 namespace. Record the actual surface protocol when reporting Wayland results.
 
+## Isolated Wayland playback check
+
+On Linux, use the Wayland smoke check with an existing application binary and
+its selected libmpv. Run it as a regular user with Python 3.11 or newer,
+Sway, `swaymsg`, `grim`, `wtype` and `dbus-run-session` available.
+[wtype keyboard input](https://github.com/atx/wtype#usage)
+
+```sh
+python3 scripts/smoke-linux-wayland.py target/debug/riina \
+  /absolute/path/to/libmpv.so.2 /tmp/riina-wayland-evidence
+```
+
+Give each run a new evidence directory. The check starts a private display,
+profile and session bus, then uses keyboard input to play, pause, enter
+fullscreen and restore the player. It checks decoded playback state and the
+visible fixture in full-desktop captures. The compositor closes the player,
+which must exit cleanly. The output includes captures, logs and SHA-256
+identities for the tested binary, engine and media. This covers the software
+Wayland playback path. File-picker, display hardware and audible-output
+checks have their own acceptance runs.
+
+## Desktop integration checks
+
 To check Music Mode between displays, open the same paused media on the taller
 display and show both artwork and the catalog. Move the expanded window to a
 shorter display at the same scale, then move it back. Check the client bounds

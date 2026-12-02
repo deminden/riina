@@ -12718,3 +12718,25 @@ the selected fixture while the first remained open. Closing the second left
 the first running. Closing the first ended the exact process successfully.
 
 - Linux application SHA-256 `d294d94901ab4e8db460bf4f2a5eee80b426dba7771f233aefbc60d90c372132`
+
+### Wayland smoke check and file-open preferences (2026-12-02)
+
+The [repeatable Wayland smoke check](port-development.md#isolated-wayland-playback-check)
+ran on the X11 work-area candidate using the same Linux engine. It captured
+the 1280 × 800 desktop before and after the fixture advanced through keyboard
+play and pause. With the window resized to 720 × 440 and positioned at
+(280, 180), the video marker was at 0.313 of its client width. F entered
+fullscreen and the marker appeared at 0.311. Escape restored the size,
+position and paused frame, with the marker back at 0.313. The compositor
+closed the window and the exact application process exited successfully.
+
+Separate controlled-portal runs on the same candidate exercised both window
+opening preferences. In each run the first modal picker belonged to the
+original player, and cancelling kept the original paused file and position.
+The second picker opened the selected media paused. With new windows enabled,
+the original player remained open after the second was closed. With reuse
+enabled, the original window played the new media. Each run restored the
+positioned window from fullscreen and ended with clean application shutdown.
+
+- Linux application SHA-256 `6335a9f85d47d71f3c8bd7e6c2b8eec2a98d74aa1e5b505afbfc2f0945a88afd`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

@@ -1,0 +1,331 @@
+"""Check an existing Riina binary on an isolated, software-rendered Wayland desktop."""
+
+import argparse
+from contextlib import contextmanager, ExitStack
+from hashlib import file_digest
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import time
+
+
+FIXTURE = Path(__file__).resolve().parents[1] / "tests/fixtures/moving-square.avi"
+OUTPUT = (1280, 800)
+WINDOW = (720, 440)
+POSITION = (280, 180)
+
+
+def wait_for(description, check, process):
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"Process {process.pid} exited with {process.returncode} during {description}")
+        if result := check():
+            return result
+        time.sleep(0.10)
+    raise RuntimeError(f"Timed out waiting for {description}")
+
+
+@contextmanager
+def launch(args, env, log):
+    with log.open("wb") as stream:
+        process = subprocess.Popen(args, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=stream, stderr=subprocess.STDOUT)
+        try:
+            yield process
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
+
+
+def configure(workspace):
+    env = os.environ.copy()
+    for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "SWAYSOCK", "I3SOCK"):
+        env.pop(key, None)
+    for key in ("config", "cache", "data", "state", "runtime"):
+        directory = workspace / key
+        directory.mkdir(mode=0o700)
+        variable = "XDG_RUNTIME_DIR" if key == "runtime" else f"XDG_{key.upper()}_HOME"
+        env[variable] = str(directory)
+    env.update(
+        GDK_BACKEND="wayland", WINIT_UNIX_BACKEND="wayland",
+        XDG_CURRENT_DESKTOP="sway", XDG_SESSION_TYPE="wayland", SLINT_SCALE_FACTOR="1",
+        WLR_BACKENDS="headless", WLR_HEADLESS_OUTPUTS="1", WLR_RENDERER="pixman",
+        WLR_LIBINPUT_NO_DEVICES="1", LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
+        LANG="C.UTF-8", LANGUAGE="en", XKB_DEFAULT_LAYOUT="us",
+    )
+    config = workspace / "config/riina"
+    config.mkdir()
+    (config / "software-update.json").write_text('{"permission":"disabled","seen_launch":true}')
+    (config / "preferences.json").write_text(json.dumps({
+        "pause_when_open": True,
+        "window_resize": {"timing": "never"},
+        "unlock_window_aspect_ratio": True,
+        "key_bindings": {"use_system_media_controls": False},
+        "record_recent_files": False,
+        "record_playback_history": False,
+        "playlist_auto_add": False,
+        "quit_when_no_opened_window": True,
+        "thumbnail_preview": {"enabled": False},
+        "interface": {"disable_animations": True},
+        "advanced": {"enabled": True, "user_options": [
+            {"name": "ao", "value": "null"},
+            {"name": "input-ipc-server", "value": str(workspace / "mpv.sock")},
+        ]},
+    }))
+    sway_config = workspace / "sway.conf"
+    sway_config.write_text(
+        'xwayland disable\noutput HEADLESS-1 mode 1280x800 position 0 0\n'
+        'default_border none\ndefault_floating_border none\nfor_window [app_id=".*"] floating enable\n'
+    )
+    return env, sway_config
+
+
+def player_geometry(view):
+    outer, client = view["rect"], view["window_rect"]
+    return outer["x"] + client["x"], outer["y"] + client["y"], client["width"], client["height"]
+
+
+def amber_centroid(frame, geometry):
+    magic, size, maximum, pixels = frame.split(b"\n", 3)
+    width, height = (int(value) for value in size.split())
+    if (magic, maximum, (width, height)) != (b"P6", b"255", OUTPUT) or len(pixels) != width * height * 3:
+        raise RuntimeError("Expected a complete 1280 × 800 RGB desktop capture")
+    left, top, w, h = geometry
+    if not (w > 0 and h > 0 and 0 <= left <= width - w and 0 <= top <= height - h):
+        return None
+    absolute_x = count = 0
+    for y in range(top + h // 3, top + h * 2 // 3, 5):
+        for x in range(left + w // 12, left + w * 11 // 12, 5):
+            offset = (y * width + x) * 3
+            red, green, blue = pixels[offset:offset + 3]
+            if red >= 205 and 125 <= green <= 220 and blue <= 123:
+                count += 1
+                absolute_x += x
+    if count >= max(24, int(w * h * 0.00032)):
+        return (absolute_x / count - left) / w
+    return None
+
+
+class DesktopCheck:
+    def __init__(self, process, env, ipc, evidence):
+        self.process = process
+        self.env = env
+        self.ipc = ipc
+        self.evidence = evidence
+
+    def wait(self, description, check):
+        return wait_for(description, check, self.process)
+
+    def sway(self, *args):
+        return json.loads(subprocess.check_output(["swaymsg", "-r", *args], env=self.env, timeout=5))
+
+    def player_view(self):
+        pending = [self.sway("-t", "get_tree")]
+        while pending:
+            view = pending.pop()
+            if view.get("pid") == self.process.pid and view.get("shell") == "xdg_shell":
+                return view
+            pending.extend(view["nodes"] + view["floating_nodes"])
+        return None
+
+    def manage(self, view, action):
+        results = self.sway(f"[con_id={view['id']}] {action}")
+        if not results or not all(result["success"] for result in results):
+            raise RuntimeError(f"Sway command {action!r} failed: {results}")
+
+    def key(self, key):
+        # Give the compositor time to attach each virtual keyboard before the key arrives.
+        subprocess.run(["wtype", "-s", "200", "-P", key, "-s", "35", "-p", key, "-s", "100"],
+                       env=self.env, check=True, timeout=5)
+
+    def playback(self, *properties):
+        # Query through the exact player's private socket; keyboard input still goes through Wayland.
+        try:
+            with socket.socket(socket.AF_UNIX) as connection:
+                connection.settimeout(1)
+                connection.connect(str(self.ipc))
+                commands = [
+                    json.dumps({"command": ["get_property", name], "request_id": index})
+                    for index, name in enumerate(properties, start=1)
+                ]
+                connection.sendall(("\n".join(commands) + "\n").encode())
+                replies = {}
+                with connection.makefile() as stream:
+                    for line in stream:
+                        reply = json.loads(line)
+                        if request_id := reply.get("request_id"):
+                            replies[request_id] = reply.get("data")
+                            if len(replies) == len(properties):
+                                break
+                return tuple(replies.get(index) for index in range(1, len(properties) + 1))
+        except OSError:
+            return (None,) * len(properties)
+
+    def capture(self, view, name, accepts=None):
+        if view is None:
+            return None
+        frame = subprocess.check_output(["grim", "-o", "HEADLESS-1", "-t", "ppm", "-"],
+                                       env=self.env, timeout=8)
+        centroid = amber_centroid(frame, player_geometry(view))
+        if centroid is not None and (accepts is None or accepts(centroid)):
+            (self.evidence / f"{name}.ppm").write_bytes(frame)
+            print(f"{name}: 1280 × 800 desktop, video marker at x={centroid:.3f}", flush=True)
+            return centroid
+        return None
+
+    def verify(self, library):
+        def decoded_fixture():
+            filename, paused, video = self.playback("filename", "pause", "video-params")
+            return (filename, paused) == (FIXTURE.name, True) and video and video.get("w") == 320
+
+        self.wait("paused fixture to decode", decoded_fixture)
+        mappings = Path(f"/proc/{self.process.pid}/maps").read_text().splitlines()
+        if not any(len(fields := line.split(maxsplit=5)) == 6 and fields[5] == str(library)
+                   for line in mappings):
+            raise RuntimeError(f"The player did not load the requested engine at {library}")
+        initial = self.wait("native Wayland player window", self.player_view)
+        self.manage(initial, "focus")
+        before = self.wait("first visible frame", lambda: self.capture(self.player_view(), "initial"))
+        start, = self.playback("time-pos")
+        if start is None:
+            raise RuntimeError("The decoded fixture has no playback position")
+        self.key("space")
+
+        def playing_ahead():
+            paused, position = self.playback("pause", "time-pos")
+            return paused is False and position is not None and position > start + 1.0
+
+        self.wait("keyboard playback and advancing time", playing_ahead)
+        self.key("space")
+
+        def paused_position():
+            paused, position = self.playback("pause", "time-pos")
+            return position if paused is True else None
+
+        position = self.wait("keyboard pause", paused_position)
+        after = self.wait("visibly advanced frame",
+                          lambda: self.capture(self.player_view(), "advanced", lambda x: x > before + 0.06))
+
+        # A startup resize can arrive after the first decoded frame. Drive the
+        # desktop resize after confirming playback has advanced on this window.
+        self.manage(initial, "resize set width 720 px height 440 px")
+        windowed = (*POSITION, *WINDOW)
+
+        def sized_player():
+            view = self.player_view()
+            return view if view and player_geometry(view)[2:] == WINDOW else None
+
+        def view_at(geometry, fullscreen):
+            view = self.player_view()
+            if (view and view["id"] == initial["id"] and view["focused"]
+                    and bool(view["fullscreen_mode"]) == fullscreen and player_geometry(view) == geometry):
+                return view
+            return None
+
+        resized = self.wait("resized player client", sized_player)
+        self.manage(resized, "move position 280 px 180 px")
+        self.manage(resized, "focus")
+        normal = self.wait("positioned and focused player", lambda: view_at(windowed, False))
+        windowed_x = self.wait("visible resized frame",
+                               lambda: self.capture(normal, "windowed", lambda x: abs(x - after) < 0.10))
+
+        def matches_frame(x):
+            return abs(x - windowed_x) < 0.05
+
+        self.key("f")
+        full = self.wait("fullscreen bounds on the same player", lambda: view_at((0, 0, *OUTPUT), True))
+        self.wait("fullscreen frame", lambda: self.capture(full, "fullscreen", matches_frame))
+        self.key("Escape")
+        restored = self.wait("restored position and size", lambda: view_at(windowed, False))
+        self.wait("restored frame", lambda: self.capture(restored, "restored", matches_frame))
+        if self.playback("filename", "pause", "time-pos") != (FIXTURE.name, True, position):
+            raise RuntimeError("Fullscreen round trip changed the paused media or position")
+        self.manage(restored, "kill")
+        if self.process.wait(timeout=10) != 0:
+            raise RuntimeError(f"Riina exited with status {self.process.returncode}")
+        if self.player_view() is not None:
+            raise RuntimeError("The compositor retained a player surface after application exit")
+        print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
+
+
+def smoke(binary, library, evidence):
+    for path in (binary, library, FIXTURE):
+        if not path.is_file():
+            raise RuntimeError(f"Missing file: {path}")
+    for executable in ("sway", "swaymsg", "wtype", "grim"):
+        if not shutil.which(executable):
+            raise RuntimeError(f"Missing tool on PATH: {executable}")
+    with TemporaryDirectory(prefix="riina-wayland-") as directory, ExitStack() as processes:
+        workspace = Path(directory)
+        fixture = workspace / FIXTURE.name
+        shutil.copyfile(FIXTURE, fixture)
+        player = workspace / "riina"
+        try:
+            os.link(binary, player)
+        except OSError:
+            shutil.copy2(binary, player)
+        (workspace / "libmpv.so.2").symlink_to(library)
+        with (evidence / "identity.txt").open("w") as record:
+            print(" ".join(os.uname()), file=record)
+            for path, label in ((player, binary), (library, library), (fixture, FIXTURE)):
+                with path.open("rb") as stream:
+                    print(f"{file_digest(stream, 'sha256').hexdigest()}  {label}", file=record)
+        env, sway_config = configure(workspace)
+        compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
+
+        def compositor_sockets():
+            runtime = workspace / "runtime"
+            wayland = next((path for path in runtime.glob("wayland-*") if path.is_socket()), None)
+            ipc = next((path for path in runtime.glob("sway-ipc.*.sock") if path.is_socket()), None)
+            return (wayland.name, str(ipc)) if wayland and ipc else None
+
+        env["WAYLAND_DISPLAY"], env["SWAYSOCK"] = wait_for("private Wayland and Sway sockets",
+                                                          compositor_sockets, compositor)
+        process = processes.enter_context(launch([player, "--no-stdin", fixture], env, evidence / "riina.log"))
+        check = DesktopCheck(process, env, workspace / "mpv.sock", evidence)
+        try:
+            check.verify(library)
+        except (RuntimeError, ValueError, subprocess.SubprocessError):
+            with (evidence / "failure.ppm").open("wb") as frame:
+                try:
+                    subprocess.run(["grim", "-o", "HEADLESS-1", "-t", "ppm", "-"], env=env,
+                                   stdout=frame, check=False, timeout=8)
+                except (OSError, subprocess.SubprocessError) as error:
+                    print(f"Diagnostic capture failed: {error}", file=sys.stderr)
+            raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("binary", type=Path, help="already-built Linux Riina executable")
+    parser.add_argument("libmpv", type=Path, help="exact libmpv shared library to use")
+    parser.add_argument("evidence", type=Path, help="new directory for captures, hashes and logs")
+    args = parser.parse_args()
+    if sys.platform != "linux" or os.geteuid() == 0:
+        parser.error("run as a non-root Linux user")
+    try:
+        if os.environ.get("RIINA_PRIVATE_WAYLAND_BUS") != "1":
+            env = dict(os.environ, RIINA_PRIVATE_WAYLAND_BUS="1")
+            env.pop("XDG_RUNTIME_DIR", None)
+            return subprocess.call(["dbus-run-session", "--", sys.executable, __file__, *sys.argv[1:]], env=env)
+        evidence = args.evidence.resolve()
+        evidence.mkdir(parents=True)
+        smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence)
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

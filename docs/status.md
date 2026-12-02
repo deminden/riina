@@ -24,9 +24,9 @@ with the Matroska field-order fix. [Release downloads](https://github.com/demind
 | Linux | Application port in development; isolated X11 workflows and an end-to-end Wayland run have desktop evidence |
 | Other Windows versions and ARM64 | Not verified |
 
-The Wayland run verified visible playback, fullscreen, file selection through
-a controlled portal, and normal shutdown of two players.
-[Wayland desktop verification](verification.md#wayland-playback-fullscreen-and-file-picker-round-trip-2026-12-02)
+Wayland checks verified visible playback, fullscreen restoration, file
+selection through a controlled portal with both window-opening preferences,
+and normal shutdown. [Wayland desktop verification](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02)
 
 `--shared-gl` selects the shared OpenGL path. Its SDR output and Windows HDR
 composition limitations are documented in the [rendering decisions](README.md#architecture-and-ports).
