@@ -93,10 +93,8 @@ reuse a verified engine when its complete source and build identity match. CI
 checks the candidate's exact native inventory, notices, source access references
 and final portable package before publication.
 
-The first reproducible native inspection is preserved in the
-[historical audit](history/native-distribution-audit-through-734a883.json).
-The [current audit](native-distribution-audit.json) identifies the reusable release
-engine, latest recorded release and outstanding package checks. Run
+The [current audit](native-distribution-audit.json) records the verified
+Windows packages, their matching engine and the conditions for reusing it. Run
 `python scripts/audit-native.py` on Windows to inspect the hash-pinned development
 DLL without loading media or user configuration. Its runtime configuration enables
 dvdnav and prefers static libraries. The exact producing workflow revision is

@@ -11,7 +11,8 @@ behavior and visual parity remain active goals. [Product contract](product-spec.
 field-order fix. Verification covered the extracted package, native playback,
 installation, reinstall, profile preservation and uninstall.
 [Release downloads](https://github.com/deminden/riina/releases/tag/v0.5.1) ·
-[Exact-package evidence](verification.md#051-windows-release-2026-11-27)
+[Exact-package evidence](verification.md#051-windows-release-2026-11-27) ·
+[Package and engine checksums](native-distribution-audit.json)
 
 ## Platforms
 
@@ -54,11 +55,11 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Timeline checks](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02)
 - **Windows Quick Settings Edit.** The private desktop replay verified
   accessibility entry, native Select All and Delete, and explicit Return
-  submission during paused playback. A later replay kept the focused subtitle
-  row visible while shrinking the client. The Layout desktop check kept its
-  placement control visible and focused across both sides and a fullscreen
-  round trip.
+  submission during paused playback. Resize checks kept the focused subtitle
+  row and unsubmitted speed draft visible. The Layout desktop check kept its
+  placement control focused across both sides and a fullscreen round trip.
   [Quick Settings Edit](verification.md#quick-settings-edit-on-windows-2026-12-02) ·
+  [Speed draft on resize](verification.md#quick-settings-speed-draft-through-client-resize-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
   [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02) ·
   [Fullscreen Layout](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)

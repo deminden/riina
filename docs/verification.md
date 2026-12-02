@@ -14296,7 +14296,7 @@ paused at its original position, and the exact process exited normally.
 - Wayland trailing capture SHA-256 `cb8c949dd09bb605954020197ac63c91a1745ad923aa9e5e1dedfd36c023fbad`
 - Linux fullscreen reflow application SHA-256 `af06d1782c801dd196850349a6abff71d91aef4d84a1c5ccd957ff1506351587`
 - Wayland fullscreen trailing capture SHA-256 `11cf7b7284776ea073d2815f1bdfb3b93d6372ffac03db6c1b87a75bb0f390e3`
-- Wayland windowed restoration capture SHA-256 `6e66f66c47b3bb7e363e6374d9ebbe0d2428535aacb99199db47096f96f72f29`
+- Wayland windowed restoration capture SHA-256 `cb8c949dd09bb605954020197ac63c91a1745ad923aa9e5e1dedfd36c023fbad`
 
 ### Desktop Open Recent registration (2026-12-02)
 
@@ -14335,4 +14335,21 @@ opened a new player, and closing both remaining windows ended the process.
 Both checks left the active desktop in place.
 
 - Windows application SHA-256 `c1fc939ab8ea7a95cd3d2b791654a1388f374297d31a559125532494341a4445`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Quick Settings speed draft through client resize (2026-12-02)
+
+The grouped Windows gate at `1ad14b74` passed strict Clippy, 135 widget tests
+and six rendered comparisons. The shared speed and delay editor reveals its
+focused field when the page height changes. The widget regression checks that
+the speed draft stays inside the scroll viewport and remains unsubmitted until
+Return, alongside the check for cancelling an edit after a playback observation.
+
+The private Windows desktop replay used native Select All and Delete on the
+speed draft and reduced the player height. UI Automation could still locate
+the visible `1.5` draft. Return applied it once. The same file stayed paused
+at the original playhead, the player exited normally, and the active desktop
+stayed in place.
+
+- Windows application SHA-256 `8e8601bcc9d67b26468d40fde773bbad84e41b593d932543d2d16e75ccb42021`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

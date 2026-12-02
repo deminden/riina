@@ -1,112 +1,73 @@
 {
-  "updated": "2026-11-09",
-  "scope": "Current distribution inputs and latest published release; earlier investigations are archived separately.",
+  "updated": "2026-12-02",
+  "scope": "Current Windows distribution inputs and verification of the published 0.5.1 packages.",
   "distribution_license": "GPL-3.0-only",
   "license_decision": {
     "status": "settled",
     "source_license": "MIT",
     "combined_application_license": "GPL-3.0-only",
-    "x264": "Excluded from the release engine; built-in H.264 decoding is retained",
-    "unicode_dfs_2016": "Accepted as GPL-compatible; original notice retained in the packaged dependency inventory",
-    "approval_scope": "This records the repository license choice and reviewed compatibility decisions. It does not mark an unbuilt package as verified."
+    "x264": "The release engine excludes the libx264 encoder and retains built-in H.264 decoding.",
+    "unicode_dfs_2016": "The packaged native dependency inventory retains the original compatible notice."
   },
-  "release_artifacts_verified": true,
-  "verified_candidate_run_id": 42707162713,
-  "verified_native_run_id": 38138622911,
-  "release_verification_remaining": [],
   "development_engine": {
     "reference_lock": "reference/native-lock.json",
     "dll_sha256": "a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3",
-    "mpv_version": "mpv v0.41.0-1109-g36abaa32d",
-    "scope": "Development input only; not the engine used in release packages."
+    "mpv_version": "mpv v0.41.0-1109-g36abaa32d"
   },
   "release_candidate_policy": {
     "native_contract": "tools/mpv/",
-    "native_build_contract_tree": "99f64cc408a303959fbd0cf907904fec9638b33e",
-    "reuse": "A matching CI artifact or published release package; verify source/build identity, manifest hashes and notices.",
-    "runtime_assembly": "Windows x86_64 runtime with static CRT for riina.exe; exact archive import, source-access and extracted-application checks required.",
-    "source_access": "Exact application commit and release tag, Cargo.lock, SOURCE-MANIFEST.tsv and public pinned native repositories. Do not duplicate full native or vendored source trees in download assets."
+    "native_build_contract_tree": "b2468166f49e3a7bfef890761ff8b2d79d88a1d5",
+    "reuse": "Verify the source and build identity, target, manifest hashes and notices when reusing an engine from a successful CI artifact or published package.",
+    "source_access": "Use the exact application tag and Cargo.lock with the packaged SOURCE-MANIFEST.tsv and its pinned public native sources.",
+    "verification": "Check the exact portable archive, source access, and playback and lifecycle in both the extracted and installed applications."
   },
   "release_engine": {
-    "reusable_release_tag": "v4.2.1",
-    "native_build_run_id": 38138622911,
-    "original_ci_artifact_expired": true,
-    "libmpv_sha256": "1749e6b5519afa383c88442e97026754e4e169bd46107ecc0ab0b08d205ad0af",
-    "source_manifest_sha256": "5677324e64d7edc286dbd44dd0c3c44786ce87dd623c4debc8613fdaaa1ae92b",
-    "native_source_files_indexed": 101748,
+    "reusable_release_tag": "v0.5.1",
+    "libmpv_sha256": "08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934",
+    "source_manifest_sha256": "59b785cac471de6f3fcc3bb8ee3856b33dd5982f4aad3773ad992c0366a30408",
+    "native_source_files_indexed": 102558,
     "native_repositories_indexed": 88,
-    "restoration_verification": "Verified 4.2.0 engine reused unchanged: archive, tag/source identity, native contract, runtime hashes, source index and notices matched; fresh package, playback and installer checks passed.",
     "native_tests": {
-      "date": "2026-11-09",
-      "integration_passed": 52,
-      "library_passed": 2,
-      "audio_output": "null",
-      "fresh_integration_run_id": 42707162713,
-      "library_evidence": "tests/visual/windows-release-4.2.1-2026-11-09.json",
-      "scope": "Fresh hosted integration tests and local explicit library tests use the same release-engine hash; desktop HDR checks are recorded separately, without physical calibration claims."
+      "passed": 77,
+      "scope": "Windows native suite on the same engine, including required Matroska field order and interlaced frame evidence.",
+      "evidence": "docs/verification.md#rebuilt-windows-playback-engine-2026-11-27"
     }
   },
   "published_release": {
-    "tag": "v4.2.1",
-    "title": "Riina 4.2.1",
-    "edition": "Windows installer and portable release",
-    "url": "https://github.com/deminden/riina/releases/tag/v4.2.1",
-    "published_at": "2026-11-09T22:33:38Z",
-    "application_source_sha": "9fe324d8a50b55a8801cbca665a7406bda455dd8",
+    "tag": "v0.5.1",
+    "title": "Riina 0.5.1",
+    "edition": "Windows 11 x64 installer and portable ZIP",
+    "url": "https://github.com/deminden/riina/releases/tag/v0.5.1",
+    "published_at": "2026-11-27T18:59:52Z",
+    "application_source_sha": "3113ad0a140a878f3a80570707465e88cb453897",
+    "cargo_lock_sha256": "89cd60fe76d01c2f2adc2e3a27477642e17182a426ad4e63ab5e4ba479a70a94",
+    "verification_workflow": "https://github.com/deminden/riina/actions/runs/46049295083",
+    "release_artifacts_verified": true,
     "assets": {
       "INSTALLER-SMOKE.json": {
         "size": 497,
-        "sha256": "4ce6946a5bd573966c960eb221e30be547fa78135c4a37a4b9e2df841788e51a"
+        "sha256": "8c0ceb6f36e1b2d5887e3b8e043fe6eeaee49693fb2112bd9e172b75ac12be39"
       },
       "INSTALLER-VERIFICATION.json": {
-        "size": 159704,
-        "sha256": "8d11bc20e1a82c0a87e55268cdedda5bbf6d9fdc1ba497defd848120156e5aee"
+        "size": 222860,
+        "sha256": "231cb4abb6681f2ffc81a28950ef9695cd3e60e5b9e821b08f69fc2ccf88f37a"
       },
       "RELEASE-VERIFICATION.json": {
         "size": 581,
-        "sha256": "bef2e4862194fe2d1513ba93095fc3488ab80da900eef69424152ceeb0253495"
+        "sha256": "a6398819ec8a831c9dc99de9d714a19aa9fee83a73e0e833a6b0a6f9ba1c0b51"
       },
-      "riina-4.2.1-windows-x86_64-setup.exe": {
-        "size": 52134511,
-        "sha256": "ec0c4a980885044c41a1c6e99cceb64d844f274f703bd1178f8ee3e5e6550f14"
+      "riina-0.5.1-windows-x86_64-setup.exe": {
+        "size": 55913292,
+        "sha256": "38856ffc86ed5593b27bc9f511c3cc4d616f1735411117acdfdd3bb36b0fdbbc"
       },
-      "riina-4.2.1-windows-x86_64.zip": {
-        "size": 74338771,
-        "sha256": "758619a7674ff15f8e6abdb5fe33c61afeaafb39d69f24dc44511dae98057da0"
+      "riina-0.5.1-windows-x86_64.zip": {
+        "size": 81146118,
+        "sha256": "780b2559ff77b4cde3e821b3e98466922717c50e264c9f34f18580dab59326a2"
       },
       "SHA256SUMS.txt": {
         "size": 202,
-        "sha256": "4c7acc8b708830f9e9fbb6f5cf11f5b78e226432cc0501cdfb7ca9860b1c0a3a"
+        "sha256": "16e29d8092482ad1bf9ebbdaa7fcb7ec6bebcbb3b04b1a77143b4defd23705fd"
       }
     }
-  },
-  "historical_evidence": {
-    "path": "docs/history/native-distribution-audit-through-734a883.json",
-    "sha256": "1d69f0339d4fbc349247d150e5a2261bb8e2cf668faf44f3d813ee02d4443a7f",
-    "scope": "Prior development-engine investigations, failed candidates and original 0.3.0 distribution evidence; not current release state."
-  },
-  "latest_candidate_attempt": {
-    "run_id": 42707162713,
-    "source_sha": "9fe324d8a50b55a8801cbca665a7406bda455dd8",
-    "conclusion": "success",
-    "archive_sha256": "758619a7674ff15f8e6abdb5fe33c61afeaafb39d69f24dc44511dae98057da0",
-    "native_engine_reused_from": "v4.2.0",
-    "result": "Verified candidate downloads passed original-driver desktop playback, Windows HDR/color and shutdown checks, then were published unchanged.",
-    "evidence": "tests/visual/windows-release-4.2.1-2026-11-09.json"
-  },
-  "previous_release_evidence": "tests/visual/windows-release-4.2.0-refresh-2026-10-20.json",
-  "verified_build_run_id": 42707162713,
-  "superseded_4_2_release_evidence": "tests/visual/windows-release-4.2.0-2026-10-20.json",
-  "previous_candidate_attempt": {
-    "run_id": 39501203408,
-    "source_sha": "2e9aa46ef1c6698dd9a7c8477f7a3c9672aa1397",
-    "conclusion": "failure in test teardown; build and native checks passed",
-    "package_artifact_id": 12302086376,
-    "archive_sha256": "41e0f7609aa6d7fddaee01ce9413cdbb7e91c4cd8769ac9fc43578df8884d698",
-    "native_engine_reused_from": "v4.1.0",
-    "reverification_run_id": 39504464780,
-    "reverification_conclusion": "success",
-    "result": "Saved ZIP and installer passed corrected install/reinstall/shortcut/playback/uninstall verification, local same-version upgrade and native installed playback, then were published unchanged.",
-    "evidence": "tests/visual/windows-release-4.2.0-refresh-2026-10-20.json"
   }
 }
