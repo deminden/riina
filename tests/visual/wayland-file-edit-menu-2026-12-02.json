@@ -1,0 +1,213 @@
+{
+  "date": "2026-12-02",
+  "code_revision": "bad1e01a5c404c12c1fc1d889b446e3034dc06d6",
+  "environment": "private Sway Wayland desktop at scale 2, light appearance, software rendering",
+  "reference_ids": [
+    "REF-27-file-menu",
+    "REF-28-edit-menu"
+  ],
+  "application_sha256": "ef788de09c699d46ca346ba8575ec5e765b605b2018071d4d2760a0fc5c59a9b",
+  "libmpv_sha256": "84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb",
+  "fixture_sha256": "5084cef216a115b823e058a5b4bea1ed02b351e3dc358f6461b5f23cd274302a",
+  "desktop_pixels": [
+    2940,
+    1912
+  ],
+  "window_logical_bounds": [
+    0,
+    0,
+    1468,
+    882
+  ],
+  "initial_position_seconds": 9.75,
+  "file_panel": {
+    "window_relative_pixels": [
+      106,
+      88,
+      648,
+      576
+    ],
+    "rows": [
+      {
+        "title": "Open…",
+        "enabled": true
+      },
+      {
+        "title": "Open in New Window…",
+        "enabled": true
+      },
+      {
+        "title": "Open Folder…",
+        "enabled": true
+      },
+      {
+        "title": "Open URL…",
+        "enabled": true
+      },
+      {
+        "title": "Open URL in New Window…",
+        "enabled": true
+      },
+      {
+        "title": "Open Recent",
+        "enabled": true
+      },
+      {
+        "title": "Playback History",
+        "enabled": true
+      },
+      {
+        "title": "Show Current File in File Manager",
+        "enabled": true
+      },
+      {
+        "title": "Delete Current File",
+        "enabled": true
+      },
+      {
+        "title": "Save Current Playlist…",
+        "enabled": true
+      },
+      {
+        "title": "Close",
+        "enabled": true
+      }
+    ]
+  },
+  "open_recent_panel": {
+    "window_relative_pixels": [
+      770,
+      336,
+      380,
+      208
+    ],
+    "rows": [
+      {
+        "title": "sample-test-pattern.gif",
+        "enabled": true
+      },
+      {
+        "title": "Session #2%20",
+        "enabled": true
+      },
+      {
+        "title": "Another clip.gif",
+        "enabled": true
+      },
+      {
+        "title": "Clear Menu",
+        "enabled": true
+      }
+    ]
+  },
+  "inactive_edit_panel": {
+    "window_relative_pixels": [
+      192,
+      88,
+      308,
+      352
+    ],
+    "rows": [
+      {
+        "title": "Undo",
+        "enabled": false
+      },
+      {
+        "title": "Redo",
+        "enabled": false
+      },
+      {
+        "title": "Cut",
+        "enabled": false
+      },
+      {
+        "title": "Copy",
+        "enabled": false
+      },
+      {
+        "title": "Paste",
+        "enabled": false
+      },
+      {
+        "title": "Delete",
+        "enabled": false
+      },
+      {
+        "title": "Select All",
+        "enabled": false
+      }
+    ]
+  },
+  "open_recent_capture": {
+    "capture_sha256": "2f9a2a7cc0ac51a502f41a8acf7e3e6347368381d1bce32e592b6a3b7fad286c",
+    "reference_sha256": "614d19765d08562592b85e3a8096497a4d9365f8fee4af8268d153b0a6f822f2",
+    "rgb_probes": [
+      [
+        52,
+        199,
+        89
+      ],
+      [
+        52,
+        199,
+        89
+      ],
+      [
+        52,
+        199,
+        89
+      ]
+    ],
+    "changed_menu_samples": 480,
+    "total_menu_samples": 480
+  },
+  "inactive_edit_capture": {
+    "capture_sha256": "6e448b736008074b0baed314775d0a135856620f252443112aa2d195d10f8657",
+    "reference_sha256": "b9de7de22c7c1435589e816801bb3674a74e27be1204d1dd73fc3c3708a978af",
+    "rgb_probes": [
+      [
+        52,
+        199,
+        89
+      ],
+      [
+        52,
+        199,
+        89
+      ],
+      [
+        52,
+        199,
+        89
+      ]
+    ],
+    "changed_menu_samples": 672,
+    "total_menu_samples": 672
+  },
+  "reopened_folder_queue": [
+    "Clip 2.gif",
+    "Clip 10.gif"
+  ],
+  "recent_cleared": true,
+  "history_preserved": true,
+  "playlist_edit": {
+    "queue_after_cut": [
+      "Clip 2.gif"
+    ],
+    "queue_after_paste": [
+      "Clip 10.gif",
+      "Clip 2.gif"
+    ],
+    "select_all": true,
+    "unchanged_playback": [
+      "Clip 2.gif",
+      true,
+      0.0
+    ],
+    "capture_sha256": "7595e2c1ab316cf70571fc38afcbbc3678c81d963110cf63e7f4ac238061d276"
+  },
+  "limits": [
+    "Mac menu icons, Option-key presentation and text edit focus remain open",
+    "Menu placement, color and font differences remain"
+  ]
+}

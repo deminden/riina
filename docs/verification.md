@@ -13952,7 +13952,16 @@ mirror while the vertical flip stays active. The grouped Windows gate at
 `bad1e01a` passed strict Clippy, 869 app library tests, 131 widget tests and six
 software-rendered visual tests. Thirteen app library tests were ignored. The
 same gate covered background window dragging, playback click ownership and
-edge-to-edge sidebar dismissal. Native confirmation remains open.
+edge-to-edge sidebar dismissal.
+
+The locked Linux build of `bad1e01a` passed the Video menu actions on a private
+1280 × 800 Wayland desktop. Cancelling the decoder prompt left Mirror unchecked.
+Accepting it switched to software decoding and added the mirror. Both axes could
+be active at once. Each check cleared independently when its filter was removed.
+Named crop and custom crop both applied and cleared. Cancelling the custom
+editor kept the filter chain unchanged. The replay confirmed 4:3 and Default,
+90° and 0°, and the same paused media at 9.75 seconds throughout. The original
+filters and visible green frame were restored and the test player exited.
 
 The earlier build also displayed the Open Recent submenu at 2× scale over a
 paused GIF. The accessibility tree showed the current clip, `Session #2%20`,
@@ -13968,6 +13977,27 @@ the alternative open commands directly and includes Open Folder. The reference
 shows the primary open commands, the Finder action and recent-document icons.
 The different layouts and material colors remain visible.
 
+The replay captured File and Open Recent, then captured all seven Edit commands
+disabled while playback had focus. Open Recent reopened `Session #2%20` in the
+original player with `Clip 2.gif` before `Clip 10.gif`. Clear Menu preserved
+Playback History and the paused playhead. After focusing the playlist, Edit Cut
+removed the second clip, Paste inserted it before the surviving entry, and
+Select All selected both. The first clip stayed paused in the same window.
+[File and Edit capture measurements](../tests/visual/wayland-file-edit-menu-2026-12-02.json)
+
+The same build held the opened Rotation submenu through changes from the desktop
+settings portal. Light and dark translucent menu samples were RGB `(189, 233,
+202)` and `(44, 84, 58)` over the same green frame. Higher contrast switched the
+surface to opaque in both themes. Turning it off restored translucency, and the
+highlighted row kept white text. The 2× captures still show platform material
+differences from the pinned AppKit menu.
+
+Native pointer events verified that two separated clicks within the double-click
+interval toggled pause twice. At one position, a double-click entered fullscreen
+without sending either pause command. The click-interval and Video menu runs
+closed their exact player processes normally.
+
 - Previous Wayland application SHA-256 `8f59bdc00c6bc2b0b624db79cf37a471fd4127647a12f7b5562e1285c5382f1c`
+- Retested Wayland application SHA-256 `ef788de09c699d46ca346ba8575ec5e765b605b2018071d4d2760a0fc5c59a9b`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland File and Open Recent capture SHA-256 `2f9a2a7cc0ac51a502f41a8acf7e3e6347368381d1bce32e592b6a3b7fad286c`
