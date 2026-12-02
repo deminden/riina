@@ -538,12 +538,13 @@ gap at release, including when transfer completion arrives later. Winit still
 handles file events sent directly to its window.
 [Xdnd protocol](https://www.freedesktop.org/specifications/xdnd/)
 
-A playlist drag can leave its window through OLE on Windows or the data device
-on Wayland. The Wayland source uses the held button's compositor grab serial
-and sends the URI list off the UI thread. A drop in another player reuses the
-receiver's insertion path. Returning to the source keeps the dragged row IDs
-and captures the destination by row identity before an asynchronous transfer
-can let the playlist change.
+A playlist drag can leave its window through OLE, the Wayland data device or
+Xdnd. Wayland uses the held button's compositor grab serial and sends the URI
+list off the UI thread. The X11 source samples the pointer during the button
+grab and waits for the receiver to confirm each position before sending the
+next. A drop in another player reuses the receiver's insertion path. The Linux
+adapters use the dragged row IDs and capture a return destination by row
+identity before an asynchronous transfer can let the playlist change.
 [Wayland data-device protocol](https://wayland.freedesktop.org/docs/html/apa.html#protocol-spec-wl_data_device)
 
 A video drop opens media in the player that received the event. Welcome and

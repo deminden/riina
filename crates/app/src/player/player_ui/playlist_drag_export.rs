@@ -14,13 +14,18 @@ pub(super) fn window_event(
     app: &slint::Weak<PlayerWindow>,
     window: &slint::Window,
     event: &WindowEvent,
-) {
+) -> bool {
+    #[cfg(target_os = "linux")]
+    if cancel_x11(window, event) {
+        return true;
+    }
     if is_boundary(window, event)
         && let Some(app) = app.upgrade()
         && let Some(selection) = capture_selection(&app)
     {
         begin(&app, selection);
     }
+    false
 }
 
 #[cfg(target_os = "windows")]
@@ -31,16 +36,32 @@ fn is_boundary(_: &slint::Window, event: &WindowEvent) -> bool {
 
 #[cfg(target_os = "linux")]
 fn is_boundary(window: &slint::Window, event: &WindowEvent) -> bool {
+    if matches!(event, WindowEvent::CursorLeft { .. }) {
+        return crate::platform::desktop_drop::x11_window_id(window).is_some();
+    }
     let WindowEvent::CursorMoved { position, .. } = event else {
         return false;
     };
     // Wayland still routes pointer motion to the origin during an implicit grab.
     let size = window.size();
-    (position.x < 0.0
+    position.x < 0.0
         || position.y < 0.0
         || position.x >= f64::from(size.width)
-        || position.y >= f64::from(size.height))
-        && crate::platform::is_wayland_window(window)
+        || position.y >= f64::from(size.height)
+}
+
+#[cfg(target_os = "linux")]
+fn cancel_x11(window: &slint::Window, event: &WindowEvent) -> bool {
+    use slint::winit_030::winit::keyboard::{Key, NamedKey};
+    let escape = matches!(event, WindowEvent::KeyboardInput { event, .. }
+        if event.state.is_pressed() && event.logical_key == Key::Named(NamedKey::Escape));
+    if (escape || matches!(event, WindowEvent::CloseRequested | WindowEvent::Destroyed))
+        && let Some(id) = crate::platform::desktop_drop::x11_window_id(window)
+    {
+        let cancelled = crate::platform::desktop_drop::cancel_playlist_drag(id);
+        return escape && cancelled;
+    }
+    false
 }
 
 struct Selection {
@@ -118,41 +139,54 @@ fn begin(
     }: Selection,
 ) {
     let owner = app.as_weak();
-    crate::platform::wayland_drop::request_playlist_drag(
-        app,
-        &paths,
-        move |app| {
-            let interaction = app.global::<PlaylistInteraction>();
-            if app.get_media_request_generation() != generation
-                || !interaction.get_playlist_drag_active()
-                || interaction.get_playlist_drag_token() != token
+    let capture = move |position| -> Option<crate::platform::desktop_drop::OpenDrop> {
+        let app = owner.upgrade()?;
+        let slot = usize::try_from(return_slot(&app, generation, position)?).ok()?;
+        let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+        // The transfer can finish after the queue changes. Keep the row
+        // that marked the insertion position when the user dropped.
+        let anchor = if slot == rows.row_count() {
+            None
+        } else {
+            Some(rows.row_data(slot)?.token)
+        };
+        Some(Box::new(move |_| {
+            if let Some(app) = owner.upgrade()
+                && app.get_media_request_generation() == generation
+                && let Some(slot) = resolve_anchor(&app, anchor.as_ref())
             {
-                return false;
+                reorder(&app, tokens, slot);
             }
-            interaction.invoke_cancel_playlist_drag();
-            true
-        },
-        move |position| {
-            let app = owner.upgrade()?;
-            let slot = usize::try_from(return_slot(&app, generation, position)?).ok()?;
-            let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
-            // The URI read can finish after the queue changes. Keep the row
-            // that marked the insertion position when the user dropped.
-            let anchor = if slot == rows.row_count() {
-                None
-            } else {
-                Some(rows.row_data(slot)?.token)
-            };
-            Some(Box::new(move |_| {
-                if let Some(app) = owner.upgrade()
-                    && app.get_media_request_generation() == generation
-                    && let Some(slot) = resolve_anchor(&app, anchor.as_ref())
+        }))
+    };
+    if let Some(id) = crate::platform::desktop_drop::x11_window_id(app.window()) {
+        match crate::platform::desktop_drop::start_playlist_drag(id, &paths, capture) {
+            Ok(true) => app
+                .global::<PlaylistInteraction>()
+                .invoke_cancel_playlist_drag(),
+            Ok(false) => {}
+            Err(error) => {
+                crate::diagnostics::report(app, format!("Could not drag playlist entries: {error}"))
+            }
+        }
+    } else if crate::platform::is_wayland_window(app.window()) {
+        crate::platform::wayland_drop::request_playlist_drag(
+            app,
+            &paths,
+            move |app| {
+                let interaction = app.global::<PlaylistInteraction>();
+                if app.get_media_request_generation() != generation
+                    || !interaction.get_playlist_drag_active()
+                    || interaction.get_playlist_drag_token() != token
                 {
-                    reorder(&app, tokens, slot);
+                    return false;
                 }
-            }))
-        },
-    );
+                interaction.invoke_cancel_playlist_drag();
+                true
+            },
+            capture,
+        );
+    }
 }
 
 #[cfg(target_os = "linux")]

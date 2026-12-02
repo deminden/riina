@@ -1,6 +1,7 @@
 //! Present Xdnd on a proxy while leaving Winit's window and input under its control.
 mod protocol;
 mod selection;
+mod source;
 
 use super::{Hover, OpenDrop};
 use riina_core::sync::lock;
@@ -22,6 +23,8 @@ use std::{
         atomic::{AtomicU64, Ordering},
     },
 };
+
+pub(crate) use source::{cancel as cancel_playlist_drag, start as start_playlist_drag};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;
 type Point = (i16, i16);
@@ -71,14 +74,7 @@ impl Registration {
     }
 
     pub(super) fn attach(&self, window: &Window) {
-        let Some(xid) = window
-            .with_winit_window(|native| match native.window_handle().ok()?.as_raw() {
-                RawWindowHandle::Xlib(handle) => u32::try_from(handle.window).ok(),
-                RawWindowHandle::Xcb(handle) => Some(handle.window.get()),
-                _ => None,
-            })
-            .flatten()
-        else {
+        let Some(xid) = window_id(window) else {
             return;
         };
         let mut attached = self.attached.borrow_mut();
@@ -105,6 +101,14 @@ impl Registration {
             _proxy: proxy,
         });
     }
+}
+
+pub(crate) fn window_id(window: &Window) -> Option<u32> {
+    window.with_winit_window(|native| match native.window_handle().ok()?.as_raw() {
+        RawWindowHandle::Xlib(handle) => u32::try_from(handle.window).ok(),
+        RawWindowHandle::Xcb(handle) => Some(handle.window.get()),
+        _ => None,
+    })?
 }
 
 struct Target {
@@ -139,11 +143,14 @@ impl Target {
                 (self.hover)(Hover::Left);
                 self.released.borrow_mut().take();
             }
-            Notice::Release(serial, position) => {
-                let open = self.point(position).and_then(|point| (self.capture)(point));
+            Notice::Release(release) => {
+                let open = self.point(release.position).and_then(|point| {
+                    source::capture_return(release.target, release.source, release.time, point)
+                        .unwrap_or_else(|| (self.capture)(point))
+                });
                 // The capture owns the insertion gap before hover closes a temporary pane.
                 (self.hover)(Hover::Left);
-                *self.released.borrow_mut() = open.map(|open| (serial, open));
+                *self.released.borrow_mut() = open.map(|open| (release.serial, open));
             }
             Notice::Finished(serial, paths) => {
                 let open = self.released.borrow_mut().take_if(|(id, _)| *id == serial);
@@ -157,11 +164,19 @@ impl Target {
     }
 }
 
+struct Release {
+    serial: u64,
+    position: Point,
+    target: u32,
+    source: u32,
+    time: u32,
+}
+
 enum Notice {
     Hover(Point, Vec<PathBuf>),
     Moved(Point),
     Left,
-    Release(u64, Point),
+    Release(Release),
     Finished(u64, Vec<OsString>),
 }
 

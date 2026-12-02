@@ -98,6 +98,9 @@ impl Hover {
 
 pub(crate) type OpenDrop = Box<dyn FnOnce(Vec<OsString>)>;
 
+#[cfg(target_os = "linux")]
+pub(crate) use x11::{cancel_playlist_drag, start_playlist_drag, window_id as x11_window_id};
+
 pub(super) fn parse_references(text: &str, allow_plain_paths: bool) -> Vec<OsString> {
     text.lines()
         .filter_map(|line| parse_reference(line, allow_plain_paths))

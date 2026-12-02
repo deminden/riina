@@ -1,7 +1,7 @@
 use super::{Result, Server};
+use crate::platform::x11_property;
 use x11rb::{
     NONE,
-    connection::RequestConnection,
     protocol::xproto::{
         Atom, AtomEnum, ConnectionExt as _, EventMask, PropMode, SELECTION_NOTIFY_EVENT,
         SelectionNotifyEvent, SelectionRequestEvent, Window,
@@ -162,30 +162,9 @@ impl Transfer<'_> {
             } else {
                 return Ok(false);
             };
-            self.write_bytes(property, kind, bytes)?;
+            x11_property::write_bytes(&self.server.conn, self.requestor, property, kind, bytes)?;
         }
         Ok(true)
-    }
-
-    fn write_bytes(&self, property: Atom, kind: Atom, bytes: &[u8]) -> Result<()> {
-        let conn = &self.server.conn;
-        // Assemble large lists in consecutive requests. Announce the property
-        // only after the complete value is available to the requestor.
-        let bytes_per_request = conn.maximum_request_bytes().saturating_sub(32).max(1);
-        let mut chunks = bytes.chunks(bytes_per_request);
-        conn.change_property8(
-            PropMode::REPLACE,
-            self.requestor,
-            property,
-            kind,
-            chunks.next().unwrap_or_default(),
-        )?
-        .check()?;
-        for chunk in chunks {
-            conn.change_property8(PropMode::APPEND, self.requestor, property, kind, chunk)?
-                .check()?;
-        }
-        Ok(())
     }
 
     fn write_multiple(&self, property: Atom) -> Result<bool> {

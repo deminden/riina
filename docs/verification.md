@@ -13026,3 +13026,26 @@ tests were ignored.
 
 - Linux application SHA-256 `0b89afaacbcdb99fc81bf4cbfb5dfdf51674dd687bcae60a955938ce20bf0322`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### X11 playlist transfer (2026-12-02)
+
+The locked Linux x64 build passed strict Clippy. An isolated Xvfb and Openbox
+session showed two 560 × 430 clients with separate profiles. Native button
+and pointer events copied two selected rows before the receiving player's
+second item. The target applied filename order, including names with literal
+`#` and `%` characters. Both playheads and the source selection stayed in
+place. The preceding build left both queues intact after the same gesture.
+
+Releasing between the players and pressing Escape while the peer accepted the
+drag both left the queues intact. Returning to the source reordered the same
+two rows without adding copies. Both recorded player processes closed normally.
+Four Xvfb protocol tests used the production source modules to verify proxy
+discovery and teardown, ordered URI data, the final-position acknowledgement,
+and copy negotiation during an actual button grab on the test display.
+The same Linux binary passed the two-player Wayland transfer, cancellation and
+return checks. The Windows gate passed strict Clippy, 853 app library tests,
+121 widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored.
+
+- Linux application SHA-256 `35ed3f5b92f40b5f11dedf548a1d895b02f596d6b2bc62902530def35dbf78b1`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

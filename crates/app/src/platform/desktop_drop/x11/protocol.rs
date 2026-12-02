@@ -1,5 +1,5 @@
 //! Negotiate copy drops on the X server without blocking the player event loop.
-use super::{Notice, Point, Result, Ui, selection};
+use super::{Notice, Point, Release, Result, Ui, selection};
 use std::{
     ffi::OsString,
     os::fd::AsRawFd,
@@ -24,7 +24,7 @@ use x11rb::{
     wrapper::ConnectionExt as _,
 };
 
-const VERSION: u32 = 5;
+pub(super) const VERSION: u32 = 5;
 
 atom_manager! {
     pub(super) Atoms: AtomCookies {
@@ -39,6 +39,8 @@ atom_manager! {
         XdndSelection,
         XdndTypeList,
         XdndActionCopy,
+        TARGETS,
+        DRAG_CLOCK: b"_RIINA_XDND_CLOCK",
         RIINA_DROP: b"_RIINA_XDND_DATA",
         INCR,
         URI_LIST: b"text/uri-list",
@@ -288,7 +290,7 @@ impl Worker<'_> {
             match event.type_ {
                 kind if kind == atoms.XdndPosition => self.position(data[2], data[3]),
                 kind if kind == atoms.XdndLeave => self.retire(),
-                kind if kind == atoms.XdndDrop => self.release(),
+                kind if kind == atoms.XdndDrop => self.release(data[2]),
                 _ => Ok(()),
             }
         } else {
@@ -371,13 +373,19 @@ impl Worker<'_> {
         )
     }
 
-    fn release(&mut self) -> Result<()> {
+    fn release(&mut self, time: u32) -> Result<()> {
         let Some(drag) = self.current.as_mut().filter(|drag| !drag.released) else {
             return Ok(());
         };
         drag.released = true;
         if let Some(point) = drag.position {
-            self.ui.update(Notice::Release(drag.id, point));
+            self.ui.update(Notice::Release(Release {
+                serial: drag.id,
+                position: point,
+                target: self.server.target,
+                source: drag.source,
+                time,
+            }));
         }
         if !matches!(drag.data, Data::Pending(_)) {
             self.complete()?;

@@ -23,10 +23,10 @@ to another player's playlist through native drag and drop. Windows now hands
 off the ordered references through OLE and reuses the destination's native drop
 validation and insertion. IINA writes the rows in source queue order. Its
 destination classifies the references and sorts and deduplicates local files
-before inserting them. Wayland has desktop evidence for the two-player gesture,
-including source selection and playback, insertion, cancellation and return to
-origin. Complete the live Windows pass and implement outbound drag on X11 and
-macOS.
+before inserting them. X11 and Wayland have desktop evidence for the two-player
+gesture, including source selection and playback, insertion, cancellation and
+return to origin. Complete the live Windows pass and implement outbound drag
+on macOS.
 
 For interface work, start with the pinned player and Quick Settings captures
 listed below. Use the same fixture and state across the reference and candidate.

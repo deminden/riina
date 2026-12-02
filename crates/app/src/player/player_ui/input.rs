@@ -159,7 +159,9 @@ fn install_window_events(
     app.window().on_winit_window_event(move |window, event| {
         native_drop.attach(window);
         #[cfg(any(target_os = "linux", target_os = "windows"))]
-        super::playlist_drag_export::window_event(&event_app, window, event);
+        if super::playlist_drag_export::window_event(&event_app, window, event) {
+            return EventResult::PreventDefault;
+        }
         if scroll_input.window_event(window, event) {
             return EventResult::PreventDefault;
         }
