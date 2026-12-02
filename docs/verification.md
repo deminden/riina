@@ -12933,3 +12933,16 @@ bundle launch, playback and lifecycle checks remain open on macOS.
 
 - Apple Silicon application SHA-256 `9e9e15d50a2167c172b9484e9f5d84b3cd6bbc8fdee90cbb89383f0c972b4258`
 - Apple Silicon launcher SHA-256 `7ef0e34c7d144437aba870af55971898fdcb9c7fc73a28d9a248ddc99446020d`
+
+### Quick Settings accessibility on a windowed Wayland player (2026-12-02)
+
+On the Linux application tested for Playback History search, the isolated
+session enabled the screen-reader and accessibility flags on its private
+session bus. AT-SPI invoked the Quick Settings toolbar button in a 720 × 440
+player. It selected Layout, Audio, Subtitles and Video and reported each as
+selected. A complete 1280 × 800 desktop capture showed the final Video pane
+and the same paused fixture. The playhead stayed unchanged and the exact
+player closed normally.
+
+- Linux application SHA-256 `5287aaf811b61fa77deb426b61b68b037ef659573e090e2f6d0899d2524bc03d`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
