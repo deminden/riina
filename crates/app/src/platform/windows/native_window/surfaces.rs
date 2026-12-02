@@ -210,7 +210,7 @@ pub(super) fn align(host: &slint::Window, chrome: &PlayerWindow) -> bool {
             });
             let layout = if chrome.global::<riina_ui::PlayerMusicModeState>().get_music_mode() {
                 let music = chrome.global::<riina_ui::PlayerMusicModeState>();
-                let bottom_inset = crate::music_mode_layout::COMPACT_CONTROL_HEIGHT
+                let bottom_inset = f64::from(music.get_control_bar_height())
                     + f64::from(music.get_displayed_catalog_height());
                 window_geometry::VideoLayout::Artwork {
                     bottom_inset: (bottom_inset * window.scale_factor()).round() as u32,

@@ -80,12 +80,13 @@ mod tests {
         let app = new_player()?;
         slint::select_bundled_translation("en")?;
         app.set_loaded(true);
-        app.global::<riina_ui::PlayerMusicModeState>()
-            .set_music_mode(true);
-        app.window().set_size(LogicalSize::new(300.0, 90.0));
+        let music = app.global::<riina_ui::PlayerMusicModeState>();
+        music.set_music_mode(true);
+        music.set_music_mode_show_album_art(false);
+        app.window().set_size(LogicalSize::new(300.0, 72.0));
         app.show()?;
         slint::platform::update_timers_and_animations();
-        assert_eq!(app.get_window_height(), 90.0);
+        assert_eq!(app.get_window_height(), 72.0);
         let menu = app.global::<PlaylistPluginPopupState>();
         assert!(!menu.get_shown());
         let press = |text: slint::SharedString| {

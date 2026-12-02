@@ -423,13 +423,13 @@ fn music_metadata_finishes_a_pass_and_replays_on_activation() -> Result<(), Box<
     music.set_music_artist("An overflowing artist name followed by the rest of the credits".into());
     let window = player.window();
     let width = 300;
-    window.set_size(PhysicalSize::new(width, 90));
+    window.set_size(PhysicalSize::new(width, 72));
     slint::platform::update_timers_and_animations();
 
     let rows = || -> Result<Vec<u8>, PlatformError> {
         let snapshot = window.take_snapshot()?;
         let stride = width as usize * 4;
-        Ok(snapshot.as_bytes()[14 * stride..52 * stride].to_vec())
+        Ok(snapshot.as_bytes()[7 * stride..44 * stride].to_vec())
     };
     let advance = |ticks| {
         for _ in 0..ticks {
@@ -631,7 +631,7 @@ fn player_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
                     size
                 }
                 MusicResting => PhysicalSize::new(300, 259),
-                MusicVolume => PhysicalSize::new(300, 90),
+                MusicVolume => PhysicalSize::new(300, 72),
                 _ => PhysicalSize::new(1000, 640),
             };
             baselines.verify(&format!("player-{theme}-{name}"), window.window(), size)?;

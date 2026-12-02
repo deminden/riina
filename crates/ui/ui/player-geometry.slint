@@ -15,8 +15,9 @@ export component PlayerGeometry inherits Rectangle {
     // IINA's 67-point OSC constant is used by its position clamp. The visible
     // floating stack is taller because the native seek slider adds 6 points
     // above and below its 12-point small-control frame.
-    out property <length> osc-height: PlayerMusicModeState.music-mode ? 90px : min(root.height,
-        root.small-video-controller ? 50px : root.compact-ui ? 71px : 78px);
+    out property <length> osc-height: PlayerMusicModeState.music-mode
+        ? PlayerMusicModeState.control-bar-height
+        : min(root.height, root.small-video-controller ? 50px : root.compact-ui ? 71px : 78px);
     // Convert the floating controller's bottom-origin preference to viewport coordinates.
     out property <length> osc-y: PlayerLayoutState.osc-position == 1
         ? min(max(0px, root.height - root.osc-height), root.compact-ui ? 30px : 34px)

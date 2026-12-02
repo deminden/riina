@@ -765,19 +765,19 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
     music.set_music_mode(true);
     music.set_music_mode_show_album_art(false);
     app.set_paused(true);
-    app.window().set_size(LogicalSize::new(300.0, 90.0));
+    app.window().set_size(LogicalSize::new(300.0, 72.0));
     flush();
     let control_top = button(&app, "Play").absolute_position().y;
 
     // The native gesture can reveal the body before it changes the selected tab's
     // visibility. The transport stays at the same height while the panel grows.
     music.set_music_mode_live_catalog_height(245.0);
-    app.window().set_size(LogicalSize::new(300.0, 335.0));
+    app.window().set_size(LogicalSize::new(300.0, 317.0));
     flush();
     assert_eq!(button(&app, "Play").absolute_position().y, control_top);
     let chapters_tab = || element_with_role(&app, "Chapters", AccessibleRole::Tab);
     let tab = chapters_tab();
-    assert!(tab.absolute_position().y >= 90.0);
+    assert!(tab.absolute_position().y >= 72.0);
     assert!(!music.get_music_mode_show_playlist());
 
     music.set_music_mode_catalog_height(245.0);
@@ -786,7 +786,7 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
     flush();
     assert_eq!(button(&app, "Play").absolute_position().y, control_top);
     assert_eq!(music.get_displayed_catalog_height(), 245.0);
-    assert!(chapters_tab().absolute_position().y >= 90.0);
+    assert!(chapters_tab().absolute_position().y >= 72.0);
 }
 
 #[test]
@@ -861,7 +861,7 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     music.set_music_mode_show_album_art(false);
     music.set_music_mode_show_playlist(true);
     app.set_paused(true);
-    app.window().set_size(LogicalSize::new(300.0, 390.0));
+    app.window().set_size(LogicalSize::new(300.0, 372.0));
     let controls = app.global::<PlayerControlsState>();
     controls.set_controls_visible(false);
     controls.set_controls_rendered(false);
@@ -870,10 +870,10 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     timeline.set_duration(75.0);
     flush();
     assert!(!app.get_compact_menu_visible());
-    assert_eq!(app.get_window_height(), 390.0);
+    assert_eq!(app.get_window_height(), 372.0);
     let seek = field(&app, "Playback position");
     let seek_y = seek.absolute_position().y + seek.size().height / 2.0;
-    assert!((seek_y - 73.0).abs() < 2.0);
+    assert!((seek_y - 55.0).abs() < 2.0);
     let generic_wheels = Rc::new(Cell::new(0));
     let observe = generic_wheels.clone();
     let actions = app.global::<PlayerControlActions>();
@@ -895,7 +895,7 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
         });
         flush();
     };
-    wheel(50.0);
+    wheel(42.0);
     wheel(160.0);
     assert_eq!(generic_wheels.get(), 0);
     wheel(seek_y);
@@ -925,7 +925,10 @@ fn compact_volume_keeps_the_mute_button_in_place_and_expires_wheel_feedback() {
     let music = app.global::<PlayerMusicModeState>();
     music.set_music_mode(true);
     music.set_music_mode_show_album_art(false);
-    app.window().set_size(LogicalSize::new(300.0, 90.0));
+    app.window().set_size(LogicalSize::new(300.0, 72.0));
+    let timeline = app.global::<PlaybackTimelineState>();
+    timeline.set_seekable(true);
+    timeline.set_duration(75.0);
     app.global::<PlayerPreferences>().set_osd_timeout_secs(0.2);
     flush();
 
@@ -946,6 +949,8 @@ fn compact_volume_keeps_the_mute_button_in_place_and_expires_wheel_feedback() {
     assert_eq!(mute.absolute_position().x, x);
     let slider = field(&app, "Volume");
     assert_eq!(slider.size().width, 100.0);
+    let seek = field(&app, "Playback position");
+    assert!(slider.absolute_position().y + slider.size().height <= seek.absolute_position().y);
     mute.mock_single_click(PointerEventButton::Left);
     flush();
     assert_eq!(mutes.get(), 1);
@@ -1062,7 +1067,7 @@ fn music_window_buttons_do_not_cover_transport_or_timeline() {
         app.global::<riina_ui::PlayerMusicModeState>()
             .set_music_mode_show_album_art(artwork);
         app.window()
-            .set_size(LogicalSize::new(300.0, if artwork { 390.0 } else { 90.0 }));
+            .set_size(LogicalSize::new(300.0, if artwork { 390.0 } else { 72.0 }));
         flush();
         for label in ["Close player", "Return to player"] {
             let action = button(&app, label);

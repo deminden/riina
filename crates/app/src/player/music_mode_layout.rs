@@ -11,7 +11,6 @@ use slint::{
 };
 
 pub(crate) const WINDOW_WIDTH: f64 = 300.0;
-pub(crate) const COMPACT_CONTROL_HEIGHT: f64 = 90.0;
 pub(crate) const DEFAULT_CATALOG_HEIGHT: f32 = 300.0;
 const MIN_CATALOG_HEIGHT: f64 = 200.0;
 
@@ -100,19 +99,12 @@ pub(crate) fn compact_size(app: &PlayerWindow, scale: f64) -> PhysicalSize {
 
 pub(crate) fn base_height(app: &PlayerWindow) -> f64 {
     let mode = app.global::<PlayerMusicModeState>();
-    normal_height(
-        mode.get_music_mode_show_album_art(),
-        f64::from(mode.get_music_mode_artwork_aspect_ratio()),
-    )
-}
-
-fn normal_height(show_artwork: bool, aspect_ratio: f64) -> f64 {
-    COMPACT_CONTROL_HEIGHT
-        + if show_artwork {
-            artwork_height(aspect_ratio)
-        } else {
-            0.0
-        }
+    let artwork = if mode.get_music_mode_show_album_art() {
+        artwork_height(f64::from(mode.get_music_mode_artwork_aspect_ratio()))
+    } else {
+        0.0
+    };
+    f64::from(mode.get_control_bar_height()) + artwork
 }
 
 pub(crate) fn physical(points: f64, scale: f64) -> u32 {
@@ -207,30 +199,40 @@ mod tests {
     use super::*;
 
     #[test]
-    fn square_art_and_playlist_fit_the_compact_window() {
-        assert_eq!(
-            normal_height(true, 1.0) + f64::from(DEFAULT_CATALOG_HEIGHT),
-            690.0
-        );
+    fn artwork_and_catalog_use_the_same_sizes_as_the_compact_view()
+    -> Result<(), slint::PlatformError> {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new()?;
+        let mode = app.global::<PlayerMusicModeState>();
+        mode.set_music_mode(true);
+        mode.set_music_mode_artwork_aspect_ratio(1.0);
+        assert_eq!(compact_size(&app, 1.0), PhysicalSize::new(300, 390));
+        mode.set_music_mode_show_playlist(true);
+        assert_eq!(compact_size(&app, 1.0), PhysicalSize::new(300, 690));
+
+        mode.set_music_mode_show_album_art(false);
+        assert_eq!(compact_size(&app, 1.0), PhysicalSize::new(300, 372));
+        mode.set_music_mode_show_playlist(false);
+        assert_eq!(compact_size(&app, 3.0), PhysicalSize::new(900, 216));
+        Ok(())
     }
 
     #[test]
     fn portrait_and_wide_media_keep_their_displayed_ratio() {
-        assert_eq!(normal_height(true, 0.5), 690.0);
-        assert_eq!(normal_height(true, 2.0), 240.0);
+        assert_eq!(artwork_height(0.5), 600.0);
+        assert_eq!(artwork_height(2.0), 150.0);
     }
 
     #[test]
-    fn hidden_art_and_unknown_dimensions_do_not_create_empty_space() {
-        assert_eq!(normal_height(false, 1.0), 90.0);
-        assert_eq!(normal_height(true, 0.0), 390.0);
-        assert_eq!(normal_height(true, f64::NAN), 390.0);
+    fn unknown_dimensions_use_the_square_artwork_region() {
+        assert_eq!(artwork_height(0.0), 300.0);
+        assert_eq!(artwork_height(f64::NAN), 300.0);
     }
 
     #[test]
     fn compact_drawer_uses_the_native_pixel_threshold_and_keeps_the_dragged_height() {
         for scale in [1.0, 1.25, 1.5, 3.0] {
-            for base in [90.0, normal_height(true, 16.0 / 9.0)] {
+            for base in [72.0, 259.0] {
                 let threshold = physical(base + MIN_CATALOG_HEIGHT, scale);
                 assert_eq!(settled_catalog_height(threshold - 1, base, scale), None);
                 let opened = settled_catalog_height(threshold, base, scale).unwrap();

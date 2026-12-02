@@ -67,13 +67,15 @@ export component MusicModeMetadata inherits Rectangle {
     private property <string> artist: PlayerMusicModeState.music-artist;
     private property <string> album: PlayerMusicModeState.music-album;
     private property <string> subtitle: artist == "" ? album : album == "" ? artist : artist + " - " + album;
+    private property <bool> artwork-visible: PlayerMusicModeState.music-mode-show-album-art;
     private property <bool> motion-enabled: !PlayerAppearance.animations-disabled
         && !PlayerAppearance.system-reduce-motion;
 
     opacity: root.controls-visible ? 0 : 1;
     animate opacity { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-content-fade-duration; }
     ScrollingMusicLabel {
-        x: 24px; y: root.subtitle == "" ? 24px : 14px;
+        x: 24px;
+        y: root.subtitle == "" ? (root.artwork-visible ? 24px : 16px) : (root.artwork-visible ? 14px : 7px);
         width: max(0px, parent.width - 48px); height: 18px;
         caption: root.title;
         text-color: Theme.music-mode-title-text(PlayerAppearance.dark-theme);
@@ -84,7 +86,8 @@ export component MusicModeMetadata inherits Rectangle {
         activation-revision: root.activation-revision;
     }
     if root.subtitle != "" : ScrollingMusicLabel {
-        x: 24px; y: 36px; width: max(0px, parent.width - 48px); height: 16px;
+        x: 24px; y: root.artwork-visible ? 36px : 27px;
+        width: max(0px, parent.width - 48px); height: 16px;
         caption: root.subtitle;
         text-color: Theme.music-mode-metadata-text(PlayerAppearance.dark-theme);
         font-size: 11px;

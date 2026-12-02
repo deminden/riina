@@ -12,6 +12,7 @@ export global PlayerMusicModeState {
         ? root.music-mode-live-catalog-height
         : root.music-mode-show-playlist ? root.music-mode-catalog-height : 0px;
     in-out property <bool> music-mode-show-album-art: true;
+    out property <length> control-bar-height: root.music-mode-show-album-art ? 90px : 72px;
     in-out property <float> music-mode-artwork-aspect-ratio: 0;
     in-out property <bool> music-mode-is-audio: false;
     in-out property <bool> music-mode-has-album-art: false;

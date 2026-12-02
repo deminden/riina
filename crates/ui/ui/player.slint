@@ -213,7 +213,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
     changed window-title => { root.window-title-changed(root.window-title); }
     preferred-width: 960px; preferred-height: 600px;
     min-width: music-mode ? 300px : 285px;
-    min-height: music-mode ? 90px : 120px;
+    min-height: music-mode ? PlayerMusicModeState.control-bar-height : 120px;
     // The native VO lives in the owner window; this surface supplies only chrome.
     // Native mode must begin frameless so Winit creates its transparent surface
     // before the owner window is attached. The shared-GL entry point opts out.

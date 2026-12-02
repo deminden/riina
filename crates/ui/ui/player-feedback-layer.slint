@@ -123,6 +123,7 @@ export component PlayerFeedbackLayer inherits Rectangle {
             && !PlaylistPluginPopupState.shown && !root.pointer-covered;
         pointer-x: root.timeline-preview-anchor.pointer-x;
         viewport: root.timeline-preview-viewport;
+        compact-caption-allowed: root.timeline-preview-anchor.music-mode;
         prefer-above: root.timeline-preview-anchor.prefer-above;
         adaptive-thumbnail: root.timeline-preview-anchor.adaptive-thumbnail;
         time: PlaybackTimelineState.timeline-preview-label;

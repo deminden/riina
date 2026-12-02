@@ -56,9 +56,10 @@ for the ownership and composition invariants.
   The pinned `MainWindowMenuActions.menuChangeWindowSize` distinguishes this
   command from the separate scale and Bigger actions. Windows applies its
   measured frame and menu wrapping through the shared native resize path.
-- Music Mode reserves its current 90-point Riina control strip and optional
-  300-point playlist below the artwork. Windows sizes the decoder-owned child
-  to that artwork region independently from its full-window controls surface.
+- Music Mode reserves a 90-point strip with artwork visible and a 72-point
+  strip when artwork is hidden, with an optional 300-point playlist. Windows
+  sizes the decoder-owned child to the artwork region independently from its
+  full-window controls surface.
   Hiding artwork clips the retained child outside the client instead of
   destroying the decoder or changing track selection. IINA's separate video
   wrapper owns the corresponding region. The pinned controller uses a 72-point

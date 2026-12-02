@@ -82,7 +82,8 @@ export component MusicModeControlBar inherits Rectangle {
             animate opacity { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-content-fade-duration; }
         }
         transport := MusicModeControls {
-            y: PlayerAppearance.compact-ui ? 12px : 16px; width: parent.width;
+            y: PlayerAppearance.compact-ui || !PlayerMusicModeState.music-mode-show-album-art ? 12px : 16px;
+            width: parent.width;
             paused: root.paused; volume-open: volume.expanded; dark-theme: PlayerAppearance.dark-theme;
             accent-color: PlayerAppearance.interactive-accent-color;
             playlist-visible: PlayerMusicModeState.music-mode-show-playlist;

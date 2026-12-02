@@ -573,10 +573,12 @@ actions separate lets Windows expose both SelectionItem and Invoke.
 The catalog switcher exposes a tab list so assistive technology can change
 panes through the selected tab state.
 
-The Music Mode window owner supplies the panel height to the controls and
-artwork during resize. Windows settles it after the sizing loop, and
-AppKit reports the end of live resize. On Linux the shared presenter uses
-the last changed client size after configure events settle. The resize
+The Music Mode window, controls and video viewport use the same control-strip
+height. Hiding artwork selects a 72-point strip with the timeline beneath the
+transport and expanded volume controls. The window owner supplies the catalog
+height to the controls and artwork during resize. Windows settles it after the
+sizing loop, and AppKit reports the end of live resize. On Linux the shared
+presenter uses the last changed client size after configure events settle. The resize
 updates the current window. Explicit show and hide actions update the
 profile through its existing preference transaction.
 

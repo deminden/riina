@@ -248,11 +248,21 @@ fn music_mode_preview_uses_the_whole_client_and_scales_in_a_short_strip() {
     assert_in_client(&app, &thumbnail);
 
     music.set_music_mode_show_album_art(false);
-    app.window().set_size(LogicalSize::new(300.0, 90.0));
+    app.window().set_size(LogicalSize::new(300.0, 72.0));
     let slider = hover(&app, 0.5);
     let thumbnail = picture(&app);
-    assert_side(&caption(&app), &slider, true);
+    let time = field(&app, "0:25");
+    let chapter = ElementHandle::find_by_element_id(&app, "TimelinePreview::chapter-label")
+        .next()
+        .expect("Timeline chapter should exist");
+    assert!(chapter.absolute_position().x >= time.absolute_position().x + time.size().width);
+    assert!((chapter.absolute_position().y - time.absolute_position().y).abs() < 0.1);
+    let caption = caption(&app);
+    assert_side(&caption, &slider, true);
     assert_side(&thumbnail, &slider, true);
-    assert!(thumbnail.size().width < 240.0 && thumbnail.size().height > 2.0);
+    assert!(
+        thumbnail.absolute_position().y + thumbnail.size().height <= caption.absolute_position().y
+    );
+    assert!(thumbnail.size().width < 240.0 && thumbnail.size().height >= 12.0);
     assert_in_client(&app, &thumbnail);
 }
