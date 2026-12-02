@@ -13803,7 +13803,8 @@ A private Windows desktop run used the default renderer and selected the
 folder through the native File menu. The decoded clips appeared in exactly
 that order in the original player, which stayed paused. The folder moved to
 the top of Open Recent, the History file was byte-identical and the exact
-player exited normally. The Wayland recent-folder run remains pending.
+player exited normally. A later Wayland replay also verified the folder action.
+[Wayland File menu evidence](#wayland-playback-menu-state-after-activation-2026-12-02)
 
 - Windows application SHA-256 `fbd2fcde3f27656d8b3c057965754043b0712662873abb4c1bcab96234de8c7e`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
@@ -14038,6 +14039,14 @@ for `xcrun`. The linker used the configured SDK 26 libraries and frameworks.
 
 The combined source at `33cc60d9` passed formatting, the Python verifier suite
 with 90 passes and two skips, and the requirement and reference ledger checks.
+The grouped Windows gate also passed strict Clippy, 872 application unit tests,
+296 core tests, 131 widget tests and six software-rendered comparisons. It
+exercised hover reveal, menu editing that preserves an unfinished Quick Settings
+draft, and the placement limit that reserves space for the macOS title bar.
+Thirteen application tests were ignored. The Wayland Quick Settings Edit replay
+closed normally after timing out while locating the speed entry, before typing
+or opening Edit. The next replay opens the Video pane through its own menu
+action and captures the accessibility tree if the entry is unavailable.
 
 The locked Linux build of that source passed four replays on isolated Wayland
 desktops. An ordinary click hid the controller on paused video, and both
