@@ -1519,7 +1519,8 @@ uses its own reference and time. A file already shown as Resume is omitted from 
 document list, including when it was opened through a file URL or symlink.
 Welcome displays its document list while a background worker checks whether the
 resume file is available and resolves local aliases. Each Welcome window keeps
-one worker and applies results only to the current file set.
+one worker. A result belongs to the revision that requested it, including when
+Welcome reopens with the same file set.
 Reopening a recent document uses the same media preparation and window routing
 as the file picker. A saved folder expands off the UI thread and opens its
 playable files together in natural order.
@@ -1529,8 +1530,9 @@ Linux updates the desktop XBEL store and clears Riina's own registrations.
 On macOS, AppKit owns the list and its item limit. The idle and player menus,
 Welcome and plugins read its ordered entries. The default-off recovery stores
 bookmarks and restores them on launch when AppKit's list is empty. Bookmark
-resolution avoids opening dialogs or mounting disks. Clearing recents removes
-the backup along with the native list.
+resolution avoids opening dialogs or mounting disks. Recovery refreshes stale
+bookmarks and retains unresolved entries for disconnected volumes. Clearing
+recents removes the backup along with the native list.
 Open Recent can clear independently.
 Settings Utilities also clears the shared Playback History archive and the
 resume entries. The separate History window's Clear action edits the archive.
