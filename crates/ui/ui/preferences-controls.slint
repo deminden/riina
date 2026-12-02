@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { ComboBox } from "std-widgets.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
@@ -25,10 +25,10 @@ export component FolderChooser inherits FocusScope {
     }
     Rectangle { width: parent.width; height: parent.height;
         border-radius: 4px;
-        background: Theme.settings-folder-button-surface(root.enabled, touch.pressed);
+        background: SettingsTheme.folder-button-surface(root.enabled, touch.pressed);
         border-width: root.has-focus ? 2px : 1px;
-        border-color: root.has-focus ? Theme.settings-accent : Theme.settings-action-border;
-        Text { text: "…"; font-size: 13px; color: Theme.settings-folder-button-text(root.enabled);
+        border-color: root.has-focus ? SettingsTheme.accent : SettingsTheme.action-border;
+        Text { text: "…"; font-size: 13px; color: SettingsTheme.folder-button-text(root.enabled);
             horizontal-alignment: center; vertical-alignment: center; }
         touch := TouchArea { enabled: root.enabled;
             clicked => { root.focus(); root.activated(); } }
@@ -52,14 +52,14 @@ export component PreferenceSwitch inherits Rectangle {
     accessible-enabled: enabled;
     accessible-action-default => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
     if root.show-label : Text { x: 0; y: 0; width: parent.width - root.label-right-padding; height: parent.height;
-        text: root.label; font-size: 12px; color: root.enabled ? Theme.settings-control-label : Theme.settings-disabled-control-label;
+        text: root.label; font-size: 12px; color: root.enabled ? SettingsTheme.control-label : SettingsTheme.disabled-control-label;
         vertical-alignment: center; wrap: root.wrap-label ? word-wrap : no-wrap; overflow: elide; }
     Rectangle { x: parent.width - 40px; y: root.wrap-label ? (parent.height - 18px) / 2 : 5px; width: 36px; height: 18px;
-        border-radius: 9px; background: Theme.settings-switch-track(root.checked);
+        border-radius: 9px; background: SettingsTheme.switch-track(root.checked);
         animate background { duration: MotionSettings.animations-disabled ? 0ms : 120ms; }
         opacity: root.enabled ? 1 : 0.55;
         Rectangle { x: root.checked ? parent.width - 16px : 2px; y: 2px;
-            width: 14px; height: 14px; border-radius: 7px; background: Theme.settings-toggle-thumb;
+            width: 14px; height: 14px; border-radius: 7px; background: SettingsTheme.toggle-thumb;
             animate x { duration: MotionSettings.animations-disabled ? 0ms : 120ms; }
         }
     }
@@ -91,10 +91,10 @@ export component OverrideLaneButton inherits Rectangle {
     accessible-action-default => { root.activated(); }
     Rectangle {
         border-radius: 4px;
-        background: root.selected ? Theme.settings-lane-selection : touch.has-hover ? Theme.settings-nav-hover : transparent;
+        background: root.selected ? SettingsTheme.lane-selection : touch.has-hover ? SettingsTheme.nav-hover : transparent;
         border-width: focus.has-focus ? 1px : 0px;
-        border-color: Theme.settings-accent;
-        Text { text: root.label; font-size: 11px; color: Theme.settings-primary-label;
+        border-color: SettingsTheme.accent;
+        Text { text: root.label; font-size: 11px; color: SettingsTheme.primary-label;
             horizontal-alignment: center; vertical-alignment: center; }
         touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
     }
@@ -119,15 +119,15 @@ export component PreferenceActionButton inherits Rectangle {
     height: 24px;
     border-radius: 4px;
     border-width: focus.has-focus ? 2px : 1px;
-    border-color: focus.has-focus ? Theme.settings-accent : Theme.settings-action-border;
-    background: Theme.settings-action-surface(root.enabled, touch.pressed);
+    border-color: focus.has-focus ? SettingsTheme.accent : SettingsTheme.action-border;
+    background: SettingsTheme.action-surface(root.enabled, touch.pressed);
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: root.enabled && root.interactive;
     accessible-action-default => {
         if root.enabled && root.interactive { root.activated(); }
     }
-    Text { text: root.label; font-size: 11px; color: Theme.settings-action-text(root.enabled);
+    Text { text: root.label; font-size: 11px; color: SettingsTheme.action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
     touch := TouchArea {
         enabled: root.enabled && root.interactive;
@@ -164,13 +164,13 @@ component ToolbarOrderButton inherits Rectangle {
     width: 26px; height: 22px;
     border-radius: 4px;
     border-width: 1px;
-    border-color: focus.has-focus ? Theme.settings-accent : Theme.settings-action-border;
-    background: Theme.settings-action-surface(root.enabled, touch.pressed);
+    border-color: focus.has-focus ? SettingsTheme.accent : SettingsTheme.action-border;
+    background: SettingsTheme.action-surface(root.enabled, touch.pressed);
     accessible-role: button;
     accessible-label: root.label == "↑" ? @tr("Move toolbar action up") : @tr("Move toolbar action down");
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.activated(); } }
-    Text { text: root.label; font-size: 12px; color: Theme.settings-toolbar-action-text(root.enabled);
+    Text { text: root.label; font-size: 12px; color: SettingsTheme.toolbar-action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
     touch := TouchArea { enabled: root.enabled; clicked => { focus.focus(); root.activated(); } }
     focus := FocusScope {
@@ -205,10 +205,10 @@ export component ToolbarPreferenceRow inherits HorizontalLayout {
     }
     Rectangle {
         width: 20px; height: 22px; border-radius: 4px;
-        background: Theme.settings-action-surface(true, drag-handle.pressed);
+        background: SettingsTheme.action-surface(true, drag-handle.pressed);
         accessible-role: button;
         accessible-label: @tr("Drag to reorder {}", root.label);
-        Text { text: "⠿"; font-size: 15px; color: Theme.settings-toolbar-grip;
+        Text { text: "⠿"; font-size: 15px; color: SettingsTheme.toolbar-grip;
             horizontal-alignment: center; vertical-alignment: center; }
         drag-handle := TouchArea {
             mouse-cursor: root.drag-active ? move : grab;
@@ -234,7 +234,7 @@ export component ToolbarPreferenceRow inherits HorizontalLayout {
     }
     Rectangle { horizontal-stretch: 1; background: transparent; }
     if root.drag-active && root.drop-index == root.position : Rectangle {
-        width: 2px; height: 20px; border-radius: 1px; background: Theme.settings-accent;
+        width: 2px; height: 20px; border-radius: 1px; background: SettingsTheme.accent;
     }
     ToolbarOrderButton { label: "↑"; enabled: root.position > 0;
         activated => { root.move-requested(root.position, root.position - 1); } }
@@ -254,15 +254,15 @@ export component PreferenceNumericInput inherits Rectangle {
     clip: true;
     border-radius: 2px;
     border-width: 1px;
-    border-color: root.enabled ? Theme.settings-field-border : Theme.settings-disabled-field-border;
-    background: root.enabled ? Theme.settings-field-surface : Theme.settings-disabled-field-surface;
+    border-color: root.enabled ? SettingsTheme.field-border : SettingsTheme.disabled-field-border;
+    background: root.enabled ? SettingsTheme.field-surface : SettingsTheme.disabled-field-surface;
     TextInput {
         x: 3px; y: 1px; width: parent.width - 6px; height: parent.height - 2px;
         text <=> root.text;
         accessible-label: root.label;
         single-line: true;
         font-size: root.font-size;
-        color: Theme.settings-number-field-text(root.enabled);
+        color: SettingsTheme.number-field-text(root.enabled);
         enabled: root.enabled;
         accepted => { root.accepted(); }
     }
@@ -277,7 +277,7 @@ export component PreferenceChoiceRow inherits Rectangle {
     callback selected();
     height: 40px;
     Text { x: 36px; y: 0; width: max(0px, choice.x - 46px); height: parent.height;
-        text: root.label; font-size: 12px; color: Theme.settings-control-label;
+        text: root.label; font-size: 12px; color: SettingsTheme.control-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
     choice := ComboBox {
         x: root.preferred-choice-width > 0px ? parent.width - self.width - 12px : 180px;
@@ -305,12 +305,12 @@ export component PreferenceRadioRow inherits Rectangle {
     accessible-action-default => { root.activated(); }
     Rectangle { x: 1px; y: 5px; width: 12px; height: 12px;
         border-radius: 6px; border-width: 1px;
-        border-color: root.checked ? Theme.settings-accent : Theme.settings-section-heading; background: Theme.settings-field-surface;
+        border-color: root.checked ? SettingsTheme.accent : SettingsTheme.section-heading; background: SettingsTheme.field-surface;
         if root.checked : Rectangle { x: 3px; y: 3px; width: 6px; height: 6px;
-            border-radius: 3px; background: Theme.settings-accent; }
+            border-radius: 3px; background: SettingsTheme.accent; }
     }
     Text { x: 20px; y: 0; width: parent.width - 20px; height: parent.height;
-        text: root.label; font-size: 11px; color: Theme.settings-control-label;
+        text: root.label; font-size: 11px; color: SettingsTheme.control-label;
         vertical-alignment: center; overflow: elide; }
     touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
     focus := FocusScope {
@@ -335,15 +335,15 @@ export component PreferenceToggle inherits FocusScope {
     accessible-checked: checked;
     accessible-action-default => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
     Text { x: 8px; y: 0; width: parent.width - 60px; height: parent.height;
-        text: root.label; font-size: 12px; color: root.enabled ? Theme.settings-control-label : Theme.settings-disabled-toggle-label;
+        text: root.label; font-size: 12px; color: root.enabled ? SettingsTheme.control-label : SettingsTheme.disabled-toggle-label;
         vertical-alignment: center; overflow: elide; }
     Rectangle { x: parent.width - 46px; y: 8px; width: 36px; height: 18px;
-        border-radius: 9px; background: Theme.settings-toggle-track(root.enabled, root.checked);
+        border-radius: 9px; background: SettingsTheme.toggle-track(root.enabled, root.checked);
         Rectangle { x: root.checked ? 19px : 2px; y: 2px; width: 14px; height: 14px;
-            border-radius: 7px; background: Theme.settings-toggle-thumb; }
+            border-radius: 7px; background: SettingsTheme.toggle-thumb; }
     }
     if root.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: Theme.settings-accent; border-radius: 4px;
+        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 4px;
         background: transparent;
     }
     touch := TouchArea { enabled: root.enabled;
@@ -374,12 +374,12 @@ export component GeneralDisclosureRow inherits FocusScope {
     accessible-checked: expanded;
     accessible-action-default => { root.activated(); }
     Text { x: 12px; y: 0; width: parent.width - 44px; height: parent.height;
-        text: root.label; font-size: 13px; color: Theme.settings-control-label; vertical-alignment: center; }
+        text: root.label; font-size: 13px; color: SettingsTheme.control-label; vertical-alignment: center; }
     if root.show-indicator : Text { x: parent.width - 31px; y: 0; width: 16px; height: parent.height;
-        text: root.expanded ? "⌄" : "›"; font-size: 18px; color: Theme.settings-disclosure-indicator;
+        text: root.expanded ? "⌄" : "›"; font-size: 18px; color: SettingsTheme.disclosure-indicator;
         horizontal-alignment: center; vertical-alignment: center; }
     if root.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: Theme.settings-accent; border-radius: 4px; background: transparent; }
+        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 4px; background: transparent; }
     touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
     focus := FocusScope {
         focus-on-click: false;
@@ -404,16 +404,16 @@ export component GeneralSettingToggle inherits FocusScope {
     accessible-checked: checked;
     accessible-action-default => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
     Text { x: 8px; y: 0; width: parent.width - 58px; height: parent.height;
-        text: root.label; font-size: 12px; color: root.enabled ? Theme.settings-control-label : Theme.settings-disabled-toggle-label;
+        text: root.label; font-size: 12px; color: root.enabled ? SettingsTheme.control-label : SettingsTheme.disabled-toggle-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
     Rectangle { x: parent.width - 40px; y: (parent.height - 18px) / 2;
         width: 36px; height: 18px; border-radius: 9px;
-        background: Theme.settings-toggle-track(root.enabled, root.checked);
+        background: SettingsTheme.toggle-track(root.enabled, root.checked);
         Rectangle { x: root.checked ? 19px : 2px; y: 2px; width: 14px; height: 14px;
-            border-radius: 7px; background: Theme.settings-toggle-thumb; }
+            border-radius: 7px; background: SettingsTheme.toggle-thumb; }
     }
     if root.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: Theme.settings-accent; border-radius: 4px; background: transparent; }
+        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 4px; background: transparent; }
     touch := TouchArea { enabled: root.enabled;
         clicked => { focus.focus(); root.checked = !root.checked; root.toggled(); } }
     focus := FocusScope {
@@ -443,14 +443,14 @@ export component PreferenceOptionCard inherits FocusScope {
     Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
         border-width: root.selected || focus.has-focus ? 2px : 1px;
-        border-color: root.selected || focus.has-focus ? Theme.settings-accent : Theme.settings-option-border;
+        border-color: root.selected || focus.has-focus ? SettingsTheme.accent : SettingsTheme.option-border;
         border-radius: 6px;
-        background: Theme.settings-option-surface(root.selected);
+        background: SettingsTheme.option-surface(root.selected);
     }
     Text { x: 12px; y: 6px; width: parent.width - 24px; height: 16px;
-        text: root.title; font-size: 11px; color: Theme.settings-control-label; }
+        text: root.title; font-size: 11px; color: SettingsTheme.control-label; }
     Text { x: 12px; y: 22px; width: parent.width - 24px; height: 26px;
-        text: root.description; font-size: 9px; color: Theme.settings-option-description;
+        text: root.description; font-size: 9px; color: SettingsTheme.option-description;
         vertical-alignment: top; wrap: word-wrap; }
     touch := TouchArea { enabled: root.enabled; clicked => { focus.focus(); root.activated(); } }
     focus := FocusScope {
@@ -470,16 +470,16 @@ export component PreferenceSensitivityRow inherits Rectangle {
     callback changed();
     height: 38px;
     Text { x: 36px; y: 0; width: slider.x - 48px; height: parent.height;
-        text: root.label; font-size: 12px; color: Theme.settings-control-label;
+        text: root.label; font-size: 12px; color: SettingsTheme.control-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
     slider := PlayerSlider {
         x: parent.width - 118px; y: 9px; width: 100px; height: 20px;
         minimum: 1; maximum: 4; value: root.value;
         step: 1; tick-count: 4;
-        tick-offset: 6px; tick-color: #ababaf;
+        tick-offset: 6px; tick-color: SettingsTheme.slider-tick;
         knob-width: 19px; knob-height: 15px; knob-radius: 8px; track-thickness: 6px;
-        progress-color: Theme.settings-accent;
-        track-color: Theme.settings-input-card-border;
+        progress-color: SettingsTheme.accent;
+        track-color: SettingsTheme.input-card-border;
         hint: root.label;
         changed(value) => {
             let selected = round(value);
@@ -503,13 +503,13 @@ export component PreferenceDisclosure inherits FocusScope {
     accessible-action-default => { root.toggled(); }
     Text { x: 0; y: 0; width: 13px; height: parent.height;
         text: root.expanded ? "▾" : "▸";
-        font-size: 11px; color: Theme.settings-disclosure-glyph; vertical-alignment: center;
+        font-size: 11px; color: SettingsTheme.disclosure-glyph; vertical-alignment: center;
     }
     Text { x: 15px; y: 0; width: parent.width - 15px; height: parent.height;
-        text: root.label; font-size: 13px; color: Theme.settings-page-heading;
+        text: root.label; font-size: 13px; color: SettingsTheme.page-heading;
         vertical-alignment: center;
     }
-    if focus.has-focus : Rectangle { border-width: 1px; border-color: Theme.settings-accent;
+    if focus.has-focus : Rectangle { border-width: 1px; border-color: SettingsTheme.accent;
         border-radius: 3px; background: transparent;
     }
     touch := TouchArea { clicked => { focus.focus(); root.toggled(); } }
@@ -537,15 +537,15 @@ export component PreferenceDetailRow inherits FocusScope {
     accessible-label: label;
     accessible-action-default => { root.toggled(); }
     Text { x: 0; y: 0; width: parent.width - 24px; height: parent.height;
-        text: root.label; font-size: 12px; color: Theme.settings-page-heading;
+        text: root.label; font-size: 12px; color: SettingsTheme.page-heading;
         vertical-alignment: center; overflow: elide;
     }
     Text { x: parent.width - 20px; y: 0; width: 16px; height: parent.height;
-        text: root.expanded ? "⌄" : "›"; font-size: 16px; color: Theme.settings-disabled-description;
+        text: root.expanded ? "⌄" : "›"; font-size: 16px; color: SettingsTheme.disabled-description;
         horizontal-alignment: center; vertical-alignment: center;
     }
     if focus.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: Theme.settings-accent; border-radius: 3px;
+        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 3px;
         background: transparent;
     }
     touch := TouchArea { clicked => { focus.focus(); root.toggled(); } }

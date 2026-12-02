@@ -1,6 +1,6 @@
 import { ComboBox } from "std-widgets.slint";
 import { KeyBindingSettingsState } from "preferences-key-bindings.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 component BuilderValue inherits Rectangle {
     in-out property <string> value;
@@ -8,16 +8,16 @@ component BuilderValue inherits Rectangle {
     callback edited();
     border-radius: 4px;
     border-width: 1px;
-    border-color: input.has-focus ? Theme.settings-accent : Theme.settings-field-border;
-    background: Theme.settings-field-surface;
+    border-color: input.has-focus ? SettingsTheme.accent : SettingsTheme.field-border;
+    background: SettingsTheme.field-surface;
     Text { x: 6px; width: parent.width - 12px; height: parent.height;
         visible: root.value.is-empty; text: root.prompt;
-        color: Theme.settings-key-binding-capture-placeholder; font-size: 11px;
+        color: SettingsTheme.key-binding-capture-placeholder; font-size: 11px;
         vertical-alignment: center; overflow: elide; }
     input := TextInput {
         x: 6px; width: parent.width - 12px; height: parent.height;
         text <=> root.value; single-line: true; accessible-label: root.prompt;
-        font-size: 11px; color: Theme.settings-modal-title; vertical-alignment: center;
+        font-size: 11px; color: SettingsTheme.modal-title; vertical-alignment: center;
         edited => { root.edited(); }
     }
 }

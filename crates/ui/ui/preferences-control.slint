@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { PreferenceSwitch, PreferenceChoiceRow, PreferenceSensitivityRow } from "preferences-controls.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
@@ -41,15 +41,15 @@ export global ControlSettingsState {
 component ControlCard inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
     x: 20px;
-    border-width: 1px; border-color: Theme.settings-input-card-border;
-    border-radius: 10px; background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+    border-width: 1px; border-color: SettingsTheme.input-card-border;
+    border-radius: 10px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
 }
 
 component ControlDivider inherits Rectangle {
     height: 1px;
     Rectangle {
         x: 36px; width: parent.width - self.x;
-        background: Theme.settings-input-card-border;
+        background: SettingsTheme.input-card-border;
     }
 }
 
@@ -71,10 +71,10 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
     content-y <=> root.control-scroll-position;
     horizontal-scrollbar-policy: always-off;
     Rectangle { width: parent.width; height: root.control-content-height;
-        background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-        heading := Text { x: 28px; y: 16px; text: @tr("Control"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+        background: SettingsTheme.content-surface(root.mica-backdrop-enabled);
+        heading := Text { x: 28px; y: 16px; text: @tr("Control"); font-size: 15px; font-weight: 600; color: SettingsTheme.page-heading; }
         SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; target: heading.text; }
-        Text { x: 28px; y: 52px; text: @tr("Trackpad"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+        Text { x: 28px; y: 52px; text: @tr("Trackpad"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         ControlCard { y: 78px; width: parent.width - 40px; height: 82px;
             mica-backdrop-enabled: root.mica-backdrop-enabled;
             VerticalLayout { spacing: 0px;
@@ -90,7 +90,7 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
             }
         }
 
-        Text { x: 28px; y: root.control-mouse-y; text: @tr("Mouse"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+        Text { x: 28px; y: root.control-mouse-y; text: @tr("Mouse"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         ControlCard { y: root.control-mouse-y + 26px; width: parent.width - 40px; height: 204px;
             mica-backdrop-enabled: root.mica-backdrop-enabled;
             VerticalLayout { spacing: 0px;
@@ -151,7 +151,7 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
                     Text {
                         x: 36px; y: 0px; width: parent.width - 58px; height: parent.height;
                         text: SettingsHelpText.exact-seek; wrap: word-wrap;
-                        font-size: 11px; color: Theme.settings-section-heading;
+                        font-size: 11px; color: SettingsTheme.section-heading;
                     }
                 }
                 ControlDivider {}

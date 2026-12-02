@@ -4,6 +4,9 @@
 #[path = "headless_visual/player_menu.rs"]
 mod player_menu;
 
+#[path = "headless_visual/settings_theme.rs"]
+mod settings_theme;
+
 use i_slint_renderer_software::{MinimalSoftwareWindow, RepaintBufferType};
 use riina_ui::{
     CaptionText, CatalogRow, LiveTextRegion, PlaybackHistoryWindow, PlayerWindow,
@@ -832,7 +835,7 @@ fn live_text_selection_is_visible(window: &Window) -> Result<(), PlatformError> 
 }
 
 fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
-    // Settings intentionally keep a light palette when the player uses a dark theme.
+    // Use the light reference appearance for these saved fixture comparisons.
     let pages = [
         "general",
         "interface",
@@ -848,6 +851,7 @@ fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
     ];
     for (index, name) in pages.into_iter().enumerate() {
         let window = PreferencesWindow::new()?;
+        window.invoke_set_desktop_dark(false);
         window.set_disable_animations(true);
         window.set_selected_pane(index as i32);
         if name == "video" {
@@ -1065,6 +1069,7 @@ fn settings_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Erro
     ];
     for (name, page, setup) in cases {
         let window = PreferencesWindow::new()?;
+        window.invoke_set_desktop_dark(false);
         window.set_disable_animations(true);
         window.set_selected_pane(page);
         setup(&window);

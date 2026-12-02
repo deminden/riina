@@ -1,8 +1,8 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 export component InterfacePreferencesHeader inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
-    background: Theme.settings-content-surface(root.mica-backdrop-enabled);
+    background: SettingsTheme.content-surface(root.mica-backdrop-enabled);
 
     public function dismiss() {
         info.close();
@@ -12,9 +12,9 @@ export component InterfacePreferencesHeader inherits Rectangle {
         x: 28px;
         y: 16px;
         text: @tr("Interface");
-        font-size: Theme.settings-page-title-size;
+        font-size: SettingsTheme.page-title-size;
         font-weight: 600;
-        color: Theme.settings-page-heading;
+        color: SettingsTheme.page-heading;
     }
 
     trigger := FocusScope {
@@ -46,9 +46,9 @@ export component InterfacePreferencesHeader inherits Rectangle {
             height: parent.height;
             border-radius: 6px;
             border-width: trigger.has-focus ? 2px : 0px;
-            border-color: Theme.settings-accent;
-            background: touch.pressed || info.is-open ? Theme.settings-action-surface(true, true)
-                : touch.has-hover ? Theme.settings-nav-hover : transparent;
+            border-color: SettingsTheme.accent;
+            background: touch.pressed || info.is-open ? SettingsTheme.action-surface(true, true)
+                : touch.has-hover ? SettingsTheme.nav-hover : transparent;
 
             Rectangle {
                 x: (parent.width - self.width) / 2;
@@ -57,13 +57,13 @@ export component InterfacePreferencesHeader inherits Rectangle {
                 height: 16px;
                 border-radius: self.width / 2;
                 border-width: 1px;
-                border-color: Theme.settings-page-heading;
+                border-color: SettingsTheme.page-heading;
 
                 Text {
                     text: "i";
                     font-size: 11px;
                     font-weight: 600;
-                    color: Theme.settings-page-heading;
+                    color: SettingsTheme.page-heading;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
@@ -84,8 +84,8 @@ export component InterfacePreferencesHeader inherits Rectangle {
         close-policy: close-on-click-outside;
 
         Rectangle {
-            background: Theme.settings-modal-surface;
-            border-color: Theme.settings-card-border;
+            background: SettingsTheme.modal-surface;
+            border-color: SettingsTheme.card-border;
             border-width: 1px;
             border-radius: 8px;
         }
@@ -97,7 +97,7 @@ export component InterfacePreferencesHeader inherits Rectangle {
             text: @tr("You can change more interface options in the player's Layout sidebar.");
             wrap: word-wrap;
             font-size: 13px;
-            color: Theme.settings-page-heading;
+            color: SettingsTheme.page-heading;
             accessible-role: text;
             accessible-label: self.text;
         }

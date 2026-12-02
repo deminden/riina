@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 export enum PreferencesHelpTopic {
     animations, tone-mapping, target-peak, tone-mapping-algorithm, tone-mapping-parameter,
@@ -35,14 +35,14 @@ export component PreferenceHelpButton inherits FocusScope {
         height: 16px;
         border-radius: 8px;
         border-width: root.has-focus ? 2px : 0px;
-        border-color: Theme.settings-accent;
-        background: touch.pressed ? Theme.settings-action-surface(true, true)
-            : touch.has-hover ? Theme.settings-nav-hover : Theme.settings-switch-track(false);
+        border-color: SettingsTheme.accent;
+        background: touch.pressed ? SettingsTheme.action-surface(true, true)
+            : touch.has-hover ? SettingsTheme.nav-hover : SettingsTheme.switch-track(false);
         Text {
             text: "?";
             font-size: 11px;
             font-weight: 600;
-            color: Theme.settings-action-text(true);
+            color: SettingsTheme.action-text(true);
             horizontal-alignment: center;
             vertical-alignment: center;
         }

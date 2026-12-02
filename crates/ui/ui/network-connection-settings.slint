@@ -1,6 +1,6 @@
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { ComboBox } from "std-widgets.slint";
 import { NetworkPreferenceInput } from "network-preference-input.slint";
 
@@ -18,15 +18,15 @@ export component NetworkConnectionSettings inherits Rectangle {
     height: NetworkConnectionLayout.height;
     border-radius: 12px;
     border-width: 1px;
-    border-color: Theme.settings-network-card-border;
-    background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
+    border-color: SettingsTheme.network-card-border;
+    background: SettingsTheme.soft-card-surface(root.mica-backdrop-enabled);
 
     NetworkPreferenceInput {
         x: 14px; y: 5px; width: root.width - 28px;
         label: @tr("User agent"); search-key: "User agent"; value <=> root.user-agent;
         accepted => { root.settings-changed(); }
     }
-    Rectangle { x: 14px; y: 70px; width: root.width - 14px; height: 1px; background: Theme.settings-network-card-border; }
+    Rectangle { x: 14px; y: 70px; width: root.width - 14px; height: 1px; background: SettingsTheme.network-card-border; }
     NetworkPreferenceInput {
         x: 14px; y: 76px; width: root.width - 28px;
         label: @tr("HTTP proxy"); search-key: "HTTP proxy"; value <=> root.http-proxy;
@@ -35,12 +35,12 @@ export component NetworkConnectionSettings inherits Rectangle {
     }
     Text { x: 14px; y: 137px; width: root.width - 28px; height: 24px;
         text: SettingsHelpText.proxy-restart; wrap: word-wrap;
-        font-size: 11px; color: Theme.settings-section-heading; }
-    Rectangle { x: 14px; y: 162px; width: root.width - 14px; height: 1px; background: Theme.settings-network-card-border; }
+        font-size: 11px; color: SettingsTheme.section-heading; }
+    Rectangle { x: 14px; y: 162px; width: root.width - 14px; height: 1px; background: SettingsTheme.network-card-border; }
 
     Text { x: 14px; y: 168px; width: root.width - 144px; height: 34px;
         text: @tr("Transport RTSP stream through"); wrap: word-wrap;
-        vertical-alignment: center; font-size: 12px; color: Theme.settings-control-label; }
+        vertical-alignment: center; font-size: 12px; color: SettingsTheme.control-label; }
     ComboBox {
         x: root.width - 124px; y: 172px; width: 110px; height: 26px;
         accessible-label: @tr("RTSP transport"); model: root.rtsp-options;

@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { ScrollReveal } from "scroll-reveal.slint";
 
@@ -70,7 +70,7 @@ component SettingsSearchOutline inherits Rectangle {
         height: parent.height + 4px;
         border-width: 2px;
         border-radius: 6px;
-        border-color: Theme.settings-accent;
+        border-color: SettingsTheme.accent;
         opacity: root.emphasized ? 1 : 0;
         animate opacity { duration: root.emphasized || SettingsSearchHighlight.reduce-motion ? 0ms : 200ms; }
     }

@@ -1,4 +1,4 @@
-//! Settings only polls system motion and audio devices while it is visible.
+//! Refresh desktop preferences and audio devices while Settings is visible.
 use crate::{PlaybackStore, PreferencesWindow, windows::visible_refresh};
 use riina_core::audio_preferences::OutputDevice;
 use slint::{ComponentHandle, Timer};
@@ -45,12 +45,24 @@ impl VisibleSettings {
         latest_playback: PlaybackStore,
         previous: Arc<Vec<OutputDevice>>,
     ) {
-        visible_refresh::run(window, &self.motion, Duration::from_millis(500), |window| {
-            let reduce_motion = crate::platform::system_reduce_motion_enabled();
-            if window.get_system_reduce_motion() != reduce_motion {
-                window.set_system_reduce_motion(reduce_motion);
-            }
-        });
+        #[cfg(target_os = "linux")]
+        let mut native_theme = None;
+        visible_refresh::run(
+            window,
+            &self.motion,
+            Duration::from_millis(500),
+            move |window| {
+                #[cfg(target_os = "linux")]
+                crate::appearance_preferences::refresh_settings_desktop_theme(
+                    window,
+                    &mut native_theme,
+                );
+                let reduce_motion = crate::platform::system_reduce_motion_enabled();
+                if window.get_system_reduce_motion() != reduce_motion {
+                    window.set_system_reduce_motion(reduce_motion);
+                }
+            },
+        );
         crate::audio_preferences::observe_devices(
             window,
             &self.audio_devices,

@@ -1,31 +1,31 @@
 import { PreferenceSwitch } from "preferences-controls.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 export component VideoSettingsCard inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
     border-radius: 12px;
     border-width: 1px;
-    border-color: Theme.settings-card-border;
-    background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+    border-color: SettingsTheme.card-border;
+    background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
 }
 
 export component VideoSettingsLabel inherits Text {
     font-size: 13px;
-    color: Theme.settings-control-label;
+    color: SettingsTheme.control-label;
     vertical-alignment: center;
     overflow: elide;
 }
 
 export component VideoSettingsNote inherits Text {
     font-size: 11px;
-    color: Theme.settings-section-heading;
+    color: SettingsTheme.section-heading;
     wrap: word-wrap;
 }
 
 export component VideoSettingsDivider inherits Rectangle {
     height: 1px;
-    background: Theme.settings-card-border;
+    background: SettingsTheme.card-border;
 }
 
 export component VideoSettingsSwitchCard inherits VideoSettingsCard {

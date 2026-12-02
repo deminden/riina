@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { KeyBindingDialogs } from "preferences-key-binding-dialogs.slint";
 import { PluginsPreferencesPage } from "preferences-plugin-page.slint";
@@ -55,14 +55,17 @@ export component PreferencesWindow inherits Window {
     preferred-height: 620px;
     min-width: 600px;
     min-height: 480px;
-    // Keep standard controls aligned with the light reference surfaces even
-    // when the desktop or player uses dark appearance.
-    init => { Palette.color-scheme = ColorScheme.light; }
+    out property <bool> dark-appearance: Palette.color-scheme == ColorScheme.dark;
+    init => { SettingsTheme.dark = root.dark-appearance; }
+    changed dark-appearance => { SettingsTheme.dark = root.dark-appearance; }
+    public function set-desktop-dark(dark: bool) {
+        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
     in-out property <bool> mica-backdrop-enabled: false;
     in property <string> profile-status;
     // Layer the Settings surfaces over Windows Mica and preserve their solid
     // colors when the native backdrop is unavailable.
-    background: mica-backdrop-enabled ? transparent : Theme.settings-content-surface(false);
+    background: mica-backdrop-enabled ? transparent : SettingsTheme.content-surface(false);
     in-out property <int> selected-pane: 0;
     in-out property <int> selected-general-section: 0;
     in-out property <int> selected-subtitle-section: 0;
@@ -822,11 +825,11 @@ export component PreferencesWindow inherits Window {
         x: 212px; y: parent.height - self.height - 12px;
         width: parent.width - self.x - 12px;
         height: profile-message.preferred-height + 16px;
-        background: Theme.settings-modal-surface;
-        border-width: 1px; border-color: Theme.settings-modal-border; border-radius: 6px;
+        background: SettingsTheme.modal-surface;
+        border-width: 1px; border-color: SettingsTheme.modal-border; border-radius: 6px;
         profile-message := Text {
             x: 8px; y: 8px; width: parent.width - 16px;
-            text: root.profile-status; color: Theme.settings-modal-title;
+            text: root.profile-status; color: SettingsTheme.modal-title;
             font-size: 12px; wrap: word-wrap;
         }
     }

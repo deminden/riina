@@ -230,7 +230,7 @@ fn watch_windows_backdrop_policy<W, Get, Set, GetTheme>(
     W: ComponentHandle + 'static,
     Get: Fn(&W) -> bool + 'static,
     Set: Fn(&W, bool) + 'static,
-    GetTheme: Fn(&W) -> WinitTheme + 'static,
+    GetTheme: Fn(&W) -> Option<WinitTheme> + 'static,
 {
     let weak = window.as_weak();
     let mut last_policy = initial_policy;
@@ -247,7 +247,7 @@ fn watch_windows_backdrop_policy<W, Get, Set, GetTheme>(
         if theme != last_theme {
             window
                 .window()
-                .with_winit_window(|native| native.set_theme(Some(theme)));
+                .with_winit_window(|native| native.set_theme(theme));
             last_theme = theme;
         }
         let policy_changed = last_policy != policy_enabled;
@@ -324,7 +324,7 @@ pub(crate) fn enable_welcome_mica(window: &crate::WelcomeWindow) {
         WindowsBackdropKind::Persistent,
         |window| window.get_mica_backdrop_enabled(),
         |window, enabled| window.set_mica_backdrop_enabled(enabled),
-        |_| WinitTheme::Dark,
+        |_| Some(WinitTheme::Dark),
     );
     #[cfg(not(target_os = "windows"))]
     let _ = window;
@@ -339,7 +339,7 @@ pub(crate) fn enable_preferences_mica(window: &crate::PreferencesWindow) {
         WindowsBackdropKind::Persistent,
         |window| window.get_mica_backdrop_enabled(),
         |window, enabled| window.set_mica_backdrop_enabled(enabled),
-        |_| WinitTheme::Light,
+        |_| None,
     );
     #[cfg(not(target_os = "windows"))]
     let _ = window;
@@ -487,7 +487,7 @@ fn enable_transient_acrylic<W, Get, Set, GetTheme>(
         WindowsBackdropKind::Transient,
         get_enabled,
         set_enabled,
-        get_theme,
+        move |window| Some(get_theme(window)),
     );
 }
 
@@ -503,7 +503,7 @@ fn enable_windows_backdrop<W, Get, Set, GetTheme>(
     W: ComponentHandle + 'static,
     Get: Fn(&W) -> bool + Clone + 'static,
     Set: Fn(&W, bool) + Clone + 'static,
-    GetTheme: Fn(&W) -> WinitTheme + Clone + 'static,
+    GetTheme: Fn(&W) -> Option<WinitTheme> + Clone + 'static,
 {
     let weak = window.as_weak();
     let get_for_task = get_enabled.clone();
@@ -531,7 +531,7 @@ fn enable_windows_backdrop<W, Get, Set, GetTheme>(
                 return;
             }
         };
-        native.set_theme(Some(theme_for_task(&window)));
+        native.set_theme(theme_for_task(&window));
         if get_for_task(&window) != policy_enabled {
             match set_windows_backdrop(kind, &native, policy_enabled) {
                 Ok(()) => {

@@ -1,6 +1,7 @@
 import { ListView } from "std-widgets.slint";
 import { AdvancedMpvOptionRow, PreferenceActionButton } from "preferences-controls.slint";
 import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 component OptionCell inherits TextInput {
     in property <string> observed;
@@ -11,7 +12,7 @@ component OptionCell inherits TextInput {
 
     text: root.observed;
     font-size: 10px;
-    color: Theme.settings-card-title;
+    color: SettingsTheme.card-title;
     single-line: true;
 
     function submit() {
@@ -75,9 +76,9 @@ export component AdvancedMpvOptionsEditor inherits Rectangle {
         min(0px, rows.visible-height - rows.content-height), 0px);
 
     border-width: 1px;
-    border-color: Theme.settings-card-border;
+    border-color: SettingsTheme.card-border;
     border-radius: 8px;
-    background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+    background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
 
     function cancel-drag() {
         root.source = -1;
@@ -101,9 +102,9 @@ export component AdvancedMpvOptionsEditor inherits Rectangle {
     }
 
     Text { x: 8px; y: 3px; width: 164px; height: 20px; text: @tr("Key");
-        font-size: 10px; font-weight: 600; color: Theme.settings-section-heading; vertical-alignment: center; }
+        font-size: 10px; font-weight: 600; color: SettingsTheme.section-heading; vertical-alignment: center; }
     Text { x: 179px; y: 3px; width: parent.width - 224px; height: 20px; text: @tr("Value");
-        font-size: 10px; font-weight: 600; color: Theme.settings-section-heading; vertical-alignment: center; }
+        font-size: 10px; font-weight: 600; color: SettingsTheme.section-heading; vertical-alignment: center; }
 
     keys := FocusScope {
         width: root.width;
@@ -134,7 +135,7 @@ export component AdvancedMpvOptionsEditor inherits Rectangle {
             for option[index] in root.options : Rectangle {
                 width: rows.visible-width; height: root.row-height;
                 Rectangle { width: parent.width; height: 20px;
-                    background: root.selected == index ? Theme.settings-mpv-option-selection : transparent; }
+                    background: root.selected == index ? SettingsTheme.mpv-option-selection : transparent; }
                 OptionCell { x: 2px; y: 0px; width: 164px; height: 20px;
                     observed: option.name; enabled: root.enabled;
                     paste-revision: root.key-paste-revision;
@@ -154,7 +155,7 @@ export component AdvancedMpvOptionsEditor inherits Rectangle {
                 }
                 if root.enabled : Text {
                     x: parent.width - 24px; y: 0px; width: 20px; height: 20px;
-                    text: "≡"; color: Theme.settings-card-description;
+                    text: "≡"; color: SettingsTheme.card-description;
                     horizontal-alignment: center; vertical-alignment: center;
                 }
             }

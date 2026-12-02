@@ -1,0 +1,303 @@
+// Settings follows the desktop independently of the appearance chosen for playback.
+export global SettingsTheme {
+    in property <bool> dark;
+
+    private property <color> foreground: #eeeef0;
+    private property <color> secondary: #b7b7bf;
+    private property <color> muted: #9c9ca5;
+    private property <color> divider: #3e3e44;
+    private property <color> border: #4b4b52;
+    private property <color> input-border: #65656d;
+    private property <color> raised: #303035;
+    private property <color> control: #38383e;
+    private property <color> inactive-surface: #303035;
+    private property <color> hover: #46464e;
+    private property <color> selected-surface: #354c65;
+
+    out property <color> field-border: dark ? input-border : #b8b8bc;
+
+    out property <color> card-border: dark ? border : #dedee1;
+
+    out property <color> page-heading: dark ? foreground : #222222;
+
+    out property <color> section-heading: dark ? secondary : #77777d;
+
+    out property <color> card-title: dark ? foreground : #29292d;
+
+    out property <color> card-description: dark ? secondary : #74747a;
+
+    out property <color> disabled-description: dark ? muted : #8a8a90;
+
+    out property <color> status-text: dark ? secondary : #69696f;
+
+    public pure function content-surface(material: bool) -> color {
+        if dark { return material ? #222224b8 : #222224; }
+        return material ? #ffffff80 : #ffffff;
+    }
+
+    public pure function card-surface(material: bool) -> color {
+        if dark { return material ? #2b2b30cc : #2b2b30; }
+        return material ? #ffffff80 : #f8f8f8;
+    }
+
+    out property <color> nav-selection: dark ? #3e3e44 : #e7e7eb;
+
+    out property <color> nav-hover: dark ? hover : #ffffffb8;
+
+    out property <color> primary-label: dark ? foreground : #242428;
+
+    out property <color> nav-current-marker: dark ? secondary : #7a7a80;
+
+    out property <color> nav-default-marker: dark ? muted : #9a9a9f;
+
+    out property <color> nav-subsection-text: dark ? secondary : #55555b;
+
+    out property <color> nav-branch: dark ? divider : #d3d3d7;
+
+    public pure function nav-surface(material: bool) -> color {
+        if dark { return material ? #29292dc8 : #29292d; }
+        return material ? #f6f6f680 : #f6f6f6;
+    }
+
+    out property <color> search-field-surface: dark ? control : #e6e6e9;
+
+    out property <color> search-secondary-text: dark ? secondary : #77777d;
+
+    out property <color> search-field-text: dark ? foreground : #303034;
+
+    out property <color> search-utility-text: dark ? secondary : #68686e;
+
+    out property <color> search-result-selection: dark ? selected-surface : #e2e8f2;
+
+    out property <color> search-result-hover: dark ? hover : #eeeeF3;
+
+    out property <color> search-popover-border: dark ? border : #d0d0d5;
+
+    out property <color> search-popover-surface: dark ? raised : #fbfbfc;
+
+    public pure function search-border(focused: bool) -> color {
+        if dark { return focused ? accent : input-border; }
+        return focused ? #168bff : #d2d2d6;
+    }
+
+    out property <color> modal-scrim: dark ? #00000086 : #00000055;
+
+    out property <color> modal-border: dark ? border : #c8c8cd;
+
+    out property <color> modal-surface: dark ? raised : #f7f7f8;
+
+    out property <color> modal-title: dark ? foreground : #222226;
+
+    out property <color> modal-message: dark ? secondary : #68686e;
+
+    out property <color> input-card-border: dark ? border : #e4e4e7;
+
+    out property <color> control-label: dark ? foreground : #252529;
+
+    out property <color> audio-card-border: dark ? border : #e4e4e8;
+
+    public pure function soft-card-surface(material: bool) -> color {
+        if dark { return material ? #2b2b30cc : #2c2c31; }
+        return material ? #ffffff80 : #fafafa;
+    }
+
+    out property <color> video-section-heading: dark ? secondary : #737379;
+
+    out property <color> disabled-control-label: dark ? muted : #98989e;
+
+    out property <color> field-surface: dark ? control : #ffffff;
+
+    out property <color> advanced-field-border: dark ? input-border : #c8c8cd;
+
+    out property <color> mpv-option-selection: dark ? selected-surface : #e5edf7;
+
+    out property <color> general-section-heading: dark ? secondary : #7a7a80;
+
+    out property <color> general-card-border: dark ? border : #d6d6da;
+
+    out property <color> general-divider: dark ? divider : #e1e1e1;
+
+    out property <color> screenshot-folder-text: dark ? secondary : #666666;
+
+    out property <color> network-card-border: dark ? border : #e4e4e8;
+
+    out property <color> cache-field-border: dark ? border : #dedee2;
+
+    out property <color> network-field-border: dark ? input-border : #c8c8cd;
+
+    out property <color> accent: #168bff;
+
+    out property <color> action-border: dark ? input-border : #b8b8b8;
+
+    out property <color> lane-selection: dark ? #515158 : #d0d0d5;
+
+    out property <color> toolbar-grip: dark ? secondary : #68686e;
+
+    out property <color> disabled-field-border: dark ? #3e3e44 : #d7d7da;
+
+    out property <color> disabled-field-surface: dark ? inactive-surface : #eeeeef;
+
+    out property <color> language-token: dark ? #41414a : #e9e9ec;
+
+    out property <color> language-token-text: dark ? foreground : #303036;
+
+    out property <color> language-token-remove: dark ? #c8c8d0 : #66666d;
+
+    out property <color> disabled-toggle-label: dark ? muted : #89898f;
+
+    out property <color> disclosure-indicator: dark ? muted : #a2a2a8;
+
+    out property <color> option-border: dark ? border : #d6d6da;
+
+    out property <color> option-description: dark ? secondary : #707076;
+
+    out property <color> disclosure-glyph: dark ? secondary : #44444a;
+
+    out property <color> utility-icon: dark ? secondary : #77777e;
+
+    out property <color> utility-hover: dark ? hover : #dcdcdf;
+
+    out property <color> utility-action-surface: dark ? control : #e6e6e9;
+
+    out property <color> utility-metric: dark ? muted : #85858b;
+
+    out property <color> utility-disabled-glyph: dark ? muted : #a8a8ad;
+
+    out property <color> utility-action-glyph: dark ? secondary : #4e4e54;
+
+    out property <color> toggle-thumb: #ffffff;
+
+    public pure function folder-button-surface(enabled: bool, pressed: bool) -> color {
+        if dark { return enabled ? (pressed ? hover : control) : inactive-surface; }
+        return enabled ? (pressed ? #dddddd : #fafafa) : #eeeeee;
+    }
+
+    public pure function folder-button-text(enabled: bool) -> color {
+        if dark { return enabled ? foreground : muted; }
+        return enabled ? #222222 : #999999;
+    }
+
+    public pure function action-surface(enabled: bool, pressed: bool) -> color {
+        if dark { return enabled ? (pressed ? hover : control) : inactive-surface; }
+        return !enabled ? #f1f1f2 : pressed ? #d9d9dd : #f7f7f8;
+    }
+
+    public pure function action-text(enabled: bool) -> color {
+        if dark { return enabled ? foreground : muted; }
+        return enabled ? #222222 : #99999e;
+    }
+
+    public pure function toolbar-action-text(enabled: bool) -> color {
+        if dark { return enabled ? foreground : muted; }
+        return enabled ? #333337 : #a0a0a4;
+    }
+
+    public pure function number-field-text(enabled: bool) -> color {
+        if dark { return enabled ? foreground : muted; }
+        return enabled ? #222222 : #8d8d92;
+    }
+
+    public pure function toggle-track(enabled: bool, checked: bool) -> color {
+        if dark { return !enabled ? inactive-surface : checked ? accent : #65656e; }
+        return !enabled ? #e6e6e8 : checked ? #168bff : #d2d2d7;
+    }
+
+    public pure function switch-track(checked: bool) -> color {
+        if dark { return checked ? accent : #65656e; }
+        return checked ? #198cff : #d6d6da;
+    }
+
+    public pure function option-surface(selected: bool) -> color {
+        if dark { return selected ? selected-surface : control; }
+        return selected ? #f5f9ff : #f3f3f5;
+    }
+
+    out property <length> card-corner: 12px;
+
+    out property <length> text-field-corner: 3px;
+
+    out property <length> page-title-size: 15px;
+
+    public pure function interface-unit-text(enabled: bool) -> color {
+        if dark { return enabled ? secondary : muted; }
+        return enabled ? #55555b : #a0a0a4;
+    }
+
+    out property <color> key-binding-help: dark ? secondary : #55555b;
+
+    out property <color> key-binding-divider: dark ? divider : #e3e3e6;
+
+    out property <color> key-binding-search-border: dark ? border : #dedee2;
+
+    out property <color> key-binding-search-placeholder: dark ? muted : #89898f;
+
+    out property <color> key-binding-menu-border: dark ? border : #d4d4d8;
+
+    out property <color> key-binding-menu-divider: dark ? divider : #e5e5e8;
+
+    out property <color> key-binding-row-selection: dark ? selected-surface : #e5edf7;
+
+    out property <color> key-binding-row-divider: dark ? divider : #eeeeef;
+
+    out property <color> keycap-border: dark ? border : #e1e1e5;
+
+    out property <color> key-binding-focus: #90b7ef;
+
+    out property <color> key-binding-action-hover: dark ? hover : #ededf0;
+
+    out property <color> key-binding-action-surface: dark ? control : #f8f8f8;
+
+    out property <color> key-binding-menu-hover: dark ? hover : #e9e9ec;
+
+    public pure function key-binding-action-outline(enabled: bool) -> color {
+        if dark { return enabled ? secondary : muted; }
+        return enabled ? #64646a : #a8a8ad;
+    }
+
+    public pure function key-binding-delete-detail(enabled: bool) -> color {
+        if dark { return enabled ? secondary : muted; }
+        return enabled ? #8a8a90 : #bcbcc0;
+    }
+
+    out property <length> modal-corner: 10px;
+
+    out property <length> modal-title-size: 14px;
+
+    out property <color> key-binding-capture-placeholder: dark ? muted : #85858b;
+
+    out property <color> plugin-toggle-shadow: #00000033;
+
+    out property <color> plugin-toggle-focus: #78a9f5;
+
+    out property <color> plugin-action-hover: dark ? hover : #ededf0;
+
+    out property <color> plugin-action-glyph: dark ? muted : #85858a;
+
+    out property <color> plugin-action-focus: #7daaf0;
+
+    out property <color> plugin-row-selection: dark ? selected-surface : #e5edf7;
+
+    out property <color> plugin-row-divider: dark ? divider : #e1e1e1;
+
+    out property <color> plugin-name: dark ? foreground : #28282c;
+
+    out property <color> plugin-description: dark ? secondary : #75757a;
+
+    out property <color> plugin-version: dark ? muted : #96969a;
+
+    public pure function plugin-toggle-track(checked: bool) -> color {
+        if dark { return checked ? #1684f8 : #65656e; }
+        return checked ? #1684f8 : #d6d6d9;
+    }
+
+    public pure function plugin-button-fill(highlighted: bool) -> color {
+        if dark { return highlighted ? hover : control; }
+        return highlighted ? #e7e7e9 : #e9e9eb;
+    }
+
+    out property <color> plugin-status: dark ? muted : #85858a;
+
+    out property <brush> nav-icon: dark ? foreground : transparent;
+
+    out property <color> slider-tick: dark ? muted : #ababaf;
+}

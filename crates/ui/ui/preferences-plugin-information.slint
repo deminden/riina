@@ -1,6 +1,6 @@
 import { ScrollView } from "std-widgets.slint";
 import { PluginPageActionButton } from "preferences-plugins.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 export enum PluginInformationAction { website, email, source, help }
 
@@ -35,19 +35,19 @@ export component PluginInformationDialog inherits FocusScope {
     }
 
     Rectangle {
-        background: Theme.settings-modal-scrim;
+        background: SettingsTheme.modal-scrim;
         TouchArea {}
     }
     panel := Rectangle {
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
         width: min(490px, parent.width - 20px); height: min(460px, parent.height - 20px);
-        border-radius: Theme.settings-modal-corner; border-width: 1px;
-        border-color: Theme.settings-modal-border; background: Theme.settings-modal-surface;
+        border-radius: SettingsTheme.modal-corner; border-width: 1px;
+        border-color: SettingsTheme.modal-border; background: SettingsTheme.modal-surface;
         VerticalLayout {
             padding: 16px; spacing: 10px;
             Text {
-                text: root.information.name; font-size: Theme.settings-modal-title-size;
-                font-weight: 600; color: Theme.settings-modal-title; overflow: elide;
+                text: root.information.name; font-size: SettingsTheme.modal-title-size;
+                font-weight: 600; color: SettingsTheme.modal-title; overflow: elide;
             }
             ScrollView {
                 horizontal-scrollbar-policy: always-off;
@@ -55,25 +55,25 @@ export component PluginInformationDialog inherits FocusScope {
                     width: parent.width; spacing: 8px; padding-right: 8px;
                     Text {
                         text: root.information.author + " · " + root.information.version;
-                        color: Theme.settings-section-heading; font-size: 12px; wrap: word-wrap;
+                        color: SettingsTheme.section-heading; font-size: 12px; wrap: word-wrap;
                     }
                     Text {
                         text: root.information.identifier;
-                        color: Theme.settings-section-heading; font-size: 11px; wrap: char-wrap;
+                        color: SettingsTheme.section-heading; font-size: 11px; wrap: char-wrap;
                     }
                     Text {
                         text: root.information.description;
-                        color: Theme.settings-modal-message; font-size: 12px; wrap: word-wrap;
+                        color: SettingsTheme.modal-message; font-size: 12px; wrap: word-wrap;
                     }
-                    Text { text: @tr("Source"); font-size: 12px; font-weight: 600; color: Theme.settings-section-heading; }
+                    Text { text: @tr("Source"); font-size: 12px; font-weight: 600; color: SettingsTheme.section-heading; }
                     Text {
                         text: root.information.source;
-                        color: Theme.settings-modal-message; font-size: 11px; wrap: char-wrap;
+                        color: SettingsTheme.modal-message; font-size: 11px; wrap: char-wrap;
                     }
-                    Text { text: @tr("Permissions"); font-size: 12px; font-weight: 600; color: Theme.settings-section-heading; }
+                    Text { text: @tr("Permissions"); font-size: 12px; font-weight: 600; color: SettingsTheme.section-heading; }
                     Text {
                         text: root.information.permissions;
-                        color: Theme.settings-modal-message; font-size: 11px; wrap: word-wrap;
+                        color: SettingsTheme.modal-message; font-size: 11px; wrap: word-wrap;
                     }
                     if root.information.has-help || root.information.has-source : HorizontalLayout {
                         spacing: 6px;
@@ -96,7 +96,7 @@ export component PluginInformationDialog inherits FocusScope {
                 }
             }
             if !root.status.is-empty : Text {
-                text: root.status; color: Theme.settings-modal-message;
+                text: root.status; color: SettingsTheme.modal-message;
                 font-size: 11px; wrap: word-wrap;
             }
             HorizontalLayout {

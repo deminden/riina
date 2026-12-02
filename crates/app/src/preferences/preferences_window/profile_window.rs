@@ -61,6 +61,8 @@ pub(crate) fn create(
     let window = PreferencesWindow::new().map_err(|error| error.to_string())?;
     crate::appearance_preferences::install_system_typography(&window);
     crate::platform::enable_preferences_mica(&window);
+    #[cfg(target_os = "linux")]
+    crate::appearance_preferences::refresh_settings_desktop_theme(&window, &mut None);
     crate::settings_search::connect(&window);
     crate::language_token_preferences::connect(&window);
     crate::osc_preferences::connect_preferences(&window);

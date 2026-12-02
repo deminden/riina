@@ -1,5 +1,5 @@
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { KeyBindingSettingsState, KeyBindingActionRow, KeyBindingIconButton, KeyBindingProfileMenuItem } from "preferences-key-bindings.slint";
 import { PreferenceSwitch } from "preferences-controls.slint";
@@ -28,19 +28,19 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
     horizontal-scrollbar-policy: always-off;
     Rectangle {
         width: parent.width; height: root.content-height;
-        background: Theme.settings-content-surface(root.mica-backdrop-enabled);
+        background: SettingsTheme.content-surface(root.mica-backdrop-enabled);
         key-bindings-row := Text { x: 28px; y: 16px; text: @tr("Key Bindings");
-            font-size: Theme.settings-page-title-size; font-weight: 600; color: Theme.settings-page-heading; }
+            font-size: SettingsTheme.page-title-size; font-weight: 600; color: SettingsTheme.page-heading; }
         SettingsSearchAnchor { target: "Key Bindings"; x: key-bindings-row.x; y: key-bindings-row.y;
             width: key-bindings-row.width; height: key-bindings-row.height; }
         Rectangle {
             x: 20px; y: 52px; width: parent.width - 40px; height: 42px;
-            border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: Theme.settings-card-corner;
-            background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.input-card-border; border-radius: SettingsTheme.card-corner;
+            background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             Image { x: 12px; y: 13px; width: 16px; height: 16px;
-                source: @image-url("../../../assets/icons/keybindings.svg"); }
+                source: @image-url("../../../assets/icons/keybindings.svg"); colorize: SettingsTheme.nav-icon; }
             use-system-media-control-label := Text { x: 37px; y: 0; width: 163px; height: parent.height;
-                text: @tr("Use system media control"); font-size: 12px; color: Theme.settings-control-label;
+                text: @tr("Use system media control"); font-size: 12px; color: SettingsTheme.control-label;
                 vertical-alignment: center; wrap: word-wrap; }
             PreferenceHelpButton { x: parent.width - 82px; y: 9px;
                 topic: key-bindings; subject: @tr("Key Bindings"); }
@@ -58,10 +58,10 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
         Rectangle {
             x: 20px; y: 110px; width: parent.width - 40px;
             height: KeyBindingSettingsState.key-binding-rows.length == 0 ? 200px : 180px + KeyBindingSettingsState.key-binding-rows.length * 32px;
-            border-width: 1px; border-color: Theme.settings-input-card-border; border-radius: Theme.settings-card-corner;
-            background: Theme.settings-card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.input-card-border; border-radius: SettingsTheme.card-corner;
+            background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             key-binding-set-label := Text { x: 12px; y: 8px; width: 66px; height: 36px;
-                text: @tr("Key binding set"); font-size: 11px; color: Theme.settings-card-title;
+                text: @tr("Key binding set"); font-size: 11px; color: SettingsTheme.card-title;
                 vertical-alignment: center; wrap: word-wrap; }
             key-binding-set-control := ComboBox {
                 x: 82px; y: 8px; width: parent.width - 182px; height: 28px;
@@ -92,21 +92,21 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
                 x: parent.width - 44px; y: 4px; label: @tr("Add key binding set"); icon-kind: 3;
                 activated => { KeyBindingSettingsState.key-binding-profile-menu-open = !KeyBindingSettingsState.key-binding-profile-menu-open; }
             }
-            Rectangle { x: 1px; y: 52px; width: parent.width - 2px; height: 1px; background: Theme.settings-key-binding-divider; }
+            Rectangle { x: 1px; y: 52px; width: parent.width - 2px; height: 1px; background: SettingsTheme.key-binding-divider; }
             Rectangle {
                 x: 28px; y: 62px; width: parent.width - 136px; height: 28px;
-                border-width: 1px; border-color: Theme.settings-key-binding-search-border; border-radius: 14px;
-                background: Theme.settings-field-surface;
+                border-width: 1px; border-color: SettingsTheme.key-binding-search-border; border-radius: 14px;
+                background: SettingsTheme.field-surface;
                 Image { x: 8px; y: 6px; width: 16px; height: 16px;
-                    source: @image-url("../../../assets/icons/search.svg"); }
+                    source: @image-url("../../../assets/icons/search.svg"); colorize: SettingsTheme.nav-icon; }
                 if KeyBindingSettingsState.key-binding-search-query.is-empty : Text {
                     x: 30px; y: 0; width: parent.width - 38px; height: parent.height;
-                    text: @tr("Search"); font-size: 11px; color: Theme.settings-key-binding-search-placeholder; vertical-alignment: center;
+                    text: @tr("Search"); font-size: 11px; color: SettingsTheme.key-binding-search-placeholder; vertical-alignment: center;
                 }
                 TextInput {
                     x: 30px; y: 0; width: parent.width - 38px; height: parent.height;
                     text <=> KeyBindingSettingsState.key-binding-search-query; single-line: true;
-                    font-size: 11px; color: Theme.settings-card-title; vertical-alignment: center;
+                    font-size: 11px; color: SettingsTheme.card-title; vertical-alignment: center;
                     accessible-label: @tr("Search key bindings");
                     changed text => { root.key-binding-search-changed(self.text); }
                 }
@@ -120,7 +120,7 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
             if KeyBindingSettingsState.key-binding-rows.length == 0 : Text {
                 x: 28px; y: 100px; width: parent.width - 52px; height: 44px;
                 text: @tr("No mappings in this configuration");
-                font-size: 11px; color: Theme.settings-section-heading; vertical-alignment: center;
+                font-size: 11px; color: SettingsTheme.section-heading; vertical-alignment: center;
             }
             if KeyBindingSettingsState.key-binding-rows.length > 0 : VerticalLayout {
                 x: 20px; y: 96px; width: parent.width - 40px;
@@ -140,12 +140,12 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
             }
             Rectangle {
                 x: 1px; y: KeyBindingSettingsState.key-binding-rows.length == 0 ? 152px : 132px + KeyBindingSettingsState.key-binding-rows.length * 32px;
-                width: parent.width - 2px; height: 1px; background: Theme.settings-key-binding-divider;
+                width: parent.width - 2px; height: 1px; background: SettingsTheme.key-binding-divider;
             }
             display-raw-values-label := Text {
                 x: 20px; y: KeyBindingSettingsState.key-binding-rows.length == 0 ? 164px : 144px + KeyBindingSettingsState.key-binding-rows.length * 32px;
                 width: parent.width - 88px; height: 28px;
-                text: @tr("Display raw values"); font-size: 11px; color: Theme.settings-card-title;
+                text: @tr("Display raw values"); font-size: 11px; color: SettingsTheme.card-title;
                 vertical-alignment: center;
             }
             display-raw-values-control := PreferenceSwitch {
@@ -160,8 +160,8 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
                 height: max(display-raw-values-label.y + display-raw-values-label.height, display-raw-values-control.y + display-raw-values-control.height) - self.y; }
             if KeyBindingSettingsState.key-binding-profile-menu-open : Rectangle {
                 x: parent.width - 194px; y: 34px; width: 188px; height: KeyBindingSettingsState.key-binding-profile-index >= 5 ? 158px : 128px;
-                border-width: 1px; border-color: Theme.settings-key-binding-menu-border; border-radius: 8px;
-                background: Theme.settings-field-surface;
+                border-width: 1px; border-color: SettingsTheme.key-binding-menu-border; border-radius: 8px;
+                background: SettingsTheme.field-surface;
                 KeyBindingProfileMenuItem {
                     x: 2px; y: 3px; label: @tr("Create empty set");
                     activated => {
@@ -198,7 +198,7 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
                         root.key-binding-import-profile-requested();
                     }
                 }
-                Rectangle { x: 8px; y: KeyBindingSettingsState.key-binding-profile-index >= 5 ? 124px : 94px; width: parent.width - 16px; height: 1px; background: Theme.settings-key-binding-menu-divider; }
+                Rectangle { x: 8px; y: KeyBindingSettingsState.key-binding-profile-index >= 5 ? 124px : 94px; width: parent.width - 16px; height: 1px; background: SettingsTheme.key-binding-menu-divider; }
                 KeyBindingProfileMenuItem {
                     x: 2px; y: KeyBindingSettingsState.key-binding-profile-index >= 5 ? 126px : 96px; label: @tr("Show profile file");
                     activated => {

@@ -1,5 +1,5 @@
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { PluginPreferencesRow, PluginPageIconButton, PluginPreferencesRowView, PluginPageActionButton } from "preferences-plugins.slint";
 
 export component PluginsPreferencesPage inherits SettingsSearchScrollView {
@@ -29,17 +29,17 @@ export component PluginsPreferencesPage inherits SettingsSearchScrollView {
 
     Rectangle {
         width: parent.width; height: root.content-height;
-        background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-        plugins-row := Text { x: 20px; y: 16px; text: @tr("Plugins"); font-size: Theme.settings-page-title-size; font-weight: 600; color: Theme.settings-page-heading; }
+        background: SettingsTheme.content-surface(root.mica-backdrop-enabled);
+        plugins-row := Text { x: 20px; y: 16px; text: @tr("Plugins"); font-size: SettingsTheme.page-title-size; font-weight: 600; color: SettingsTheme.page-heading; }
         SettingsSearchAnchor { target: "Plugins"; x: plugins-row.x; y: plugins-row.y;
             width: plugins-row.width; height: plugins-row.height; }
         Rectangle {
             x: 12px; y: 52px; width: parent.width - 24px; height: 104px;
-            border-width: 1px; border-color: Theme.settings-card-border; border-radius: 13px; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 13px; background: SettingsTheme.soft-card-surface(root.mica-backdrop-enabled);
             Text {
                 x: 12px; y: 10px; width: parent.width - 24px; height: 42px;
                 text: @tr("You can install a new plugin from GitHub or a local .iinaplgz package. Plugins installed from GitHub can be updated automatically.");
-                font-size: 11px; color: Theme.settings-section-heading; wrap: word-wrap;
+                font-size: 11px; color: SettingsTheme.section-heading; wrap: word-wrap;
                 vertical-alignment: center;
             }
             get-plugins := PluginPageActionButton {
@@ -58,7 +58,7 @@ export component PluginsPreferencesPage inherits SettingsSearchScrollView {
         Text {
             x: 12px; y: 163px; width: parent.width - 56px; height: 28px;
             text: root.plugin-update-status; font-size: 11px; font-weight: 600;
-            color: Theme.settings-plugin-status; vertical-alignment: center; overflow: elide;
+            color: SettingsTheme.plugin-status; vertical-alignment: center; overflow: elide;
         }
         check-for-plugin-updates-row := PluginPageIconButton {
             x: parent.width - 47px; y: 165px; width: 28px; height: 24px;
@@ -70,7 +70,7 @@ export component PluginsPreferencesPage inherits SettingsSearchScrollView {
         if root.plugin-rows.length > 0 : Rectangle {
             x: 12px; y: 196px; width: parent.width - 24px;
             height: root.plugin-rows.length * 60px;
-            border-width: 1px; border-color: Theme.settings-card-border; border-radius: 13px; background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 13px; background: SettingsTheme.soft-card-surface(root.mica-backdrop-enabled);
             for row[index] in root.plugin-rows : PluginPreferencesRowView {
                 x: 0px; y: index * 60px; width: parent.width;
                 entry: row; row-index: index; last-row: index == root.plugin-rows.length - 1;

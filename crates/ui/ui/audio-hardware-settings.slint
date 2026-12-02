@@ -4,7 +4,7 @@ import { GeneralDisclosureRow, PreferenceNumericInput, PreferenceSwitch } from "
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { ComboBox } from "std-widgets.slint";
 
 export global AudioHardwareLayout {
@@ -63,7 +63,7 @@ export component AudioHardwareSettings inherits Rectangle {
         Path {
             x: parent.width - 26px; y: 95px; width: 8px; height: 8px;
             viewbox-width: 8; viewbox-height: 8;
-            stroke: Theme.settings-disclosure-indicator; stroke-width: 1.25px;
+            stroke: SettingsTheme.disclosure-indicator; stroke-width: 1.25px;
             private property <bool> expanded: AudioSettingsState.audio-spdif-expanded;
             MoveTo { x: expanded ? 1 : 2.5; y: expanded ? 2.5 : 1; }
             LineTo { x: expanded ? 4 : 5.5; y: expanded ? 5.5 : 4; }

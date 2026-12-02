@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { Button, LineEdit, ScrollView } from "std-widgets.slint";
 import { FontList } from "font-list.slint";
 
@@ -44,7 +44,7 @@ export global PluginStoreState {
 }
 
 component StoreText inherits Text {
-    color: Theme.settings-modal-message;
+    color: SettingsTheme.modal-message;
     font-size: 12px;
     wrap: word-wrap;
 }
@@ -64,25 +64,25 @@ export component PluginStoreDialog inherits FocusScope {
     Rectangle {
         width: parent.width;
         height: parent.height;
-        background: Theme.settings-modal-scrim;
+        background: SettingsTheme.modal-scrim;
     }
     Rectangle {
         width: min(776px, parent.width - 24px);
         height: min(560px, parent.height - 24px);
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        border-radius: Theme.settings-modal-corner;
+        border-radius: SettingsTheme.modal-corner;
         border-width: 1px;
-        border-color: Theme.settings-modal-border;
-        background: Theme.settings-modal-surface;
+        border-color: SettingsTheme.modal-border;
+        background: SettingsTheme.modal-surface;
 
         VerticalLayout {
             padding: 18px;
             spacing: 10px;
             Text {
                 text: @tr("Get Plugins");
-                color: Theme.settings-modal-title;
-                font-size: Theme.settings-modal-title-size;
+                color: SettingsTheme.modal-title;
+                font-size: SettingsTheme.modal-title-size;
                 font-weight: 600;
             }
             HorizontalLayout {
@@ -105,7 +105,7 @@ export component PluginStoreDialog inherits FocusScope {
                     clicked => { root.install-requested(PluginStoreState.repository); }
                 }
             }
-            Rectangle { height: 1px; background: Theme.settings-card-border; }
+            Rectangle { height: 1px; background: SettingsTheme.card-border; }
             HorizontalLayout {
                 spacing: 12px;
                 VerticalLayout {
@@ -162,8 +162,8 @@ export component PluginStoreDialog inherits FocusScope {
                     horizontal-stretch: 1;
                     border-width: 1px;
                     border-radius: 6px;
-                    border-color: Theme.settings-card-border;
-                    background: Theme.settings-field-surface;
+                    border-color: SettingsTheme.card-border;
+                    background: SettingsTheme.field-surface;
                     VerticalLayout {
                         padding: 10px;
                         spacing: 6px;
@@ -189,7 +189,7 @@ export component PluginStoreDialog inherits FocusScope {
                                         text: PluginStoreState.entry.name;
                                         font-size: 15px;
                                         font-weight: 600;
-                                        color: Theme.settings-modal-title;
+                                        color: SettingsTheme.modal-title;
                                     }
                                     StoreText { text: PluginStoreState.entry.identifier; wrap: char-wrap; font-size: 11px; }
                                     StoreText { text: PluginStoreState.entry.description; }
@@ -199,7 +199,7 @@ export component PluginStoreDialog inherits FocusScope {
                                     }
                                 }
                                 if PluginStoreState.details-load != PluginStoreLoad.idle : Rectangle {
-                                    height: 1px; background: Theme.settings-card-border;
+                                    height: 1px; background: SettingsTheme.card-border;
                                 }
                                 if PluginStoreState.details-load == PluginStoreLoad.loading : StoreText {
                                     text: @tr("Loading repository details…");

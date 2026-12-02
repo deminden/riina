@@ -2,7 +2,7 @@ import { KeyBindingSettingsState } from "preferences-key-bindings.slint";
 import { CheckBox, ComboBox } from "std-widgets.slint";
 import { KeyBindingActionBuilder } from "preferences-key-binding-builder.slint";
 import { PreferenceActionButton } from "preferences-controls.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 export component KeyBindingProfileDialog inherits Rectangle {
     in property <int> mode;
@@ -10,24 +10,24 @@ export component KeyBindingProfileDialog inherits Rectangle {
     callback cancelled();
     callback submitted(string, int);
 
-    background: Theme.settings-modal-scrim;
+    background: SettingsTheme.modal-scrim;
     Rectangle {
         x: (parent.width - 340px) / 2; y: (parent.height - 168px) / 2;
         width: 340px; height: 168px;
-        border-radius: Theme.settings-modal-corner; border-width: 1px; border-color: Theme.settings-modal-border;
-        background: Theme.settings-modal-surface;
+        border-radius: SettingsTheme.modal-corner; border-width: 1px; border-color: SettingsTheme.modal-border;
+        background: SettingsTheme.modal-surface;
         Text {
             x: 20px; y: 14px; width: parent.width - 40px; height: 22px;
             text: root.mode == 0 ? @tr("Create key binding set") : root.mode == 1 ? @tr("Duplicate key binding set") : @tr("Rename key binding set");
-            font-size: Theme.settings-modal-title-size; font-weight: 600; color: Theme.settings-modal-title;
+            font-size: SettingsTheme.modal-title-size; font-weight: 600; color: SettingsTheme.modal-title;
         }
         Text { x: 20px; y: 42px; width: parent.width - 40px; height: 18px;
-            text: root.mode == 2 ? @tr("Enter a new name for this set.") : @tr("Enter a name for the new set."); font-size: 11px; color: Theme.settings-modal-message; }
+            text: root.mode == 2 ? @tr("Enter a new name for this set.") : @tr("Enter a name for the new set."); font-size: 11px; color: SettingsTheme.modal-message; }
         Rectangle { x: 20px; y: 70px; width: parent.width - 40px; height: 30px;
-            border-radius: 5px; border-width: 1px; border-color: Theme.settings-field-border; background: Theme.settings-field-surface;
+            border-radius: 5px; border-width: 1px; border-color: SettingsTheme.field-border; background: SettingsTheme.field-surface;
             TextInput { x: 7px; y: 1px; width: parent.width - 14px; height: parent.height - 2px;
                 text <=> root.profile-name; single-line: true;
-                font-size: 11px; color: Theme.settings-modal-title; accessible-label: @tr("Key binding set name"); }
+                font-size: 11px; color: SettingsTheme.modal-title; accessible-label: @tr("Key binding set name"); }
         }
         PreferenceActionButton {
             x: parent.width - 178px; y: 124px; label: @tr("Cancel");
@@ -50,21 +50,21 @@ export component DeleteKeyBindingProfileDialog inherits Rectangle {
     callback cancelled();
     callback confirmed();
 
-    background: Theme.settings-modal-scrim;
+    background: SettingsTheme.modal-scrim;
     Rectangle {
         x: (parent.width - 340px) / 2; y: (parent.height - 156px) / 2;
         width: 340px; height: 156px;
-        border-radius: Theme.settings-modal-corner; border-width: 1px; border-color: Theme.settings-modal-border;
-        background: Theme.settings-modal-surface;
+        border-radius: SettingsTheme.modal-corner; border-width: 1px; border-color: SettingsTheme.modal-border;
+        background: SettingsTheme.modal-surface;
         Text {
             x: 20px; y: 16px; width: parent.width - 40px; height: 22px;
             text: @tr("Delete key binding set?");
-            font-size: Theme.settings-modal-title-size; font-weight: 600; color: Theme.settings-modal-title;
+            font-size: SettingsTheme.modal-title-size; font-weight: 600; color: SettingsTheme.modal-title;
         }
         Text {
             x: 20px; y: 45px; width: parent.width - 40px; height: 38px;
             text: @tr("The selected set will be removed from this computer.");
-            font-size: 11px; color: Theme.settings-modal-message; wrap: word-wrap;
+            font-size: 11px; color: SettingsTheme.modal-message; wrap: word-wrap;
         }
         PreferenceActionButton {
             x: parent.width - 178px; y: 112px; label: @tr("Cancel");
@@ -95,7 +95,7 @@ export component KeyBindingMappingDialog inherits Rectangle {
     }
 
     init => { capture.focus(); }
-    background: Theme.settings-modal-scrim;
+    background: SettingsTheme.modal-scrim;
     TouchArea { width: parent.width; height: parent.height; }
 
     panel := FocusScope {
@@ -118,26 +118,26 @@ export component KeyBindingMappingDialog inherits Rectangle {
             return reject;
         }
         Rectangle {
-            border-radius: Theme.settings-modal-corner; border-width: 1px; border-color: Theme.settings-modal-border;
-            background: Theme.settings-modal-surface;
+            border-radius: SettingsTheme.modal-corner; border-width: 1px; border-color: SettingsTheme.modal-border;
+            background: SettingsTheme.modal-surface;
         }
         Text { x: 20px; y: 14px; width: parent.width - 40px; height: 22px;
-            text: @tr("Key Mapping"); font-size: Theme.settings-modal-title-size; font-weight: 600; color: Theme.settings-modal-title; }
+            text: @tr("Key Mapping"); font-size: SettingsTheme.modal-title-size; font-weight: 600; color: SettingsTheme.modal-title; }
         Text { x: 20px; y: 38px; width: parent.width - 40px; height: 18px;
-            text: @tr("Press any key to record."); font-size: 11px; color: Theme.settings-modal-message; }
+            text: @tr("Press any key to record."); font-size: 11px; color: SettingsTheme.modal-message; }
 
         Text { x: 20px; y: 66px; width: 52px; height: 26px; text: @tr("Key");
-            font-size: 11px; color: Theme.settings-card-title; vertical-alignment: center; }
+            font-size: 11px; color: SettingsTheme.card-title; vertical-alignment: center; }
         capture := FocusScope {
             x: 76px; y: 66px; width: max(80px, parent.width * 0.50 - 60px); height: 26px;
             accessible-role: button; accessible-label: @tr("Press a key to record its shortcut");
             Rectangle { width: parent.width; height: parent.height;
                 border-radius: 4px; border-width: 1px;
-                border-color: parent.has-focus ? Theme.settings-accent : Theme.settings-field-border;
-                background: Theme.settings-field-surface;
+                border-color: parent.has-focus ? SettingsTheme.accent : SettingsTheme.field-border;
+                background: SettingsTheme.field-surface;
                 Text { width: parent.width; height: parent.height;
                     text: root.mapping-key.is-empty ? @tr("Press a key…") : root.mapping-key;
-                    font-size: 11px; color: root.mapping-key.is-empty ? Theme.settings-key-binding-capture-placeholder : Theme.settings-modal-title;
+                    font-size: 11px; color: root.mapping-key.is-empty ? SettingsTheme.key-binding-capture-placeholder : SettingsTheme.modal-title;
                     horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
             }
             key-pressed(event) => {
@@ -164,18 +164,18 @@ export component KeyBindingMappingDialog inherits Rectangle {
         }
 
         Text { x: 20px; y: 99px; width: 52px; height: 26px; text: @tr("Action");
-            font-size: 11px; color: Theme.settings-card-title; vertical-alignment: center; }
+            font-size: 11px; color: SettingsTheme.card-title; vertical-alignment: center; }
         builder := KeyBindingActionBuilder {
             x: 76px; y: 100px; width: parent.width - 96px; height: 59px;
             action-built(action, kind) => { root.mapping-action = action; root.mapping-kind = kind; }
         }
         Text { x: 20px; y: 168px; width: 56px; height: 26px; text: @tr("Command");
-            font-size: 11px; color: Theme.settings-card-title; vertical-alignment: center; overflow: elide; }
+            font-size: 11px; color: SettingsTheme.card-title; vertical-alignment: center; overflow: elide; }
         Rectangle { x: 76px; y: 168px; width: parent.width - 96px; height: 26px;
-            border-radius: 4px; border-width: 1px; border-color: Theme.settings-field-border; background: Theme.settings-field-surface;
+            border-radius: 4px; border-width: 1px; border-color: SettingsTheme.field-border; background: SettingsTheme.field-surface;
             TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
                 text <=> root.mapping-action; single-line: true;
-                font-size: 11px; color: Theme.settings-modal-title; accessible-label: @tr("Mapping action");
+                font-size: 11px; color: SettingsTheme.modal-title; accessible-label: @tr("Mapping action");
                 edited => { builder.draft-valid = true; }
                 accepted => { root.submit(); }
             }
@@ -186,19 +186,19 @@ export component KeyBindingMappingDialog inherits Rectangle {
             toggled => { root.mapping-kind = self.checked ? 1 : 0; }
         }
         Text { x: 20px; y: 228px; width: 52px; height: 26px; text: @tr("Note");
-            font-size: 11px; color: Theme.settings-card-title; vertical-alignment: center; }
+            font-size: 11px; color: SettingsTheme.card-title; vertical-alignment: center; }
         Rectangle { x: 76px; y: 228px; width: parent.width - 96px; height: 26px;
-            border-radius: 4px; border-width: 1px; border-color: Theme.settings-field-border; background: Theme.settings-field-surface;
+            border-radius: 4px; border-width: 1px; border-color: SettingsTheme.field-border; background: SettingsTheme.field-surface;
             TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
                 text <=> root.mapping-comment; single-line: true;
-                font-size: 11px; color: Theme.settings-modal-title; accessible-label: @tr("Mapping comment");
+                font-size: 11px; color: SettingsTheme.modal-title; accessible-label: @tr("Mapping comment");
                 accepted => { root.submit(); }
             }
         }
         if !root.edit-error.is-empty : Text {
             x: 20px; y: parent.height - 53px; width: parent.width - 216px; height: 42px;
             text: root.edit-error; font-size: 11px; wrap: word-wrap;
-            color: Theme.settings-modal-message; vertical-alignment: center;
+            color: SettingsTheme.modal-message; vertical-alignment: center;
         }
         cancel-button := PreferenceActionButton {
             x: parent.width - 178px; y: parent.height - 40px; label: @tr("Cancel");

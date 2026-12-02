@@ -12,7 +12,7 @@ SOURCE = (ROOT / "crates/ui/ui/preferences.slint").read_text(encoding="utf-8")
 NAV_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-navigation.slint").read_text(encoding="utf-8"))
 CONTROLS_SOURCE = (ROOT / "crates/ui/ui/preferences-controls.slint").read_text(encoding="utf-8")
 UTILITIES_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-utilities.slint").read_text(encoding="utf-8"))
-THEME_SOURCE = (ROOT / "crates/ui/ui/theme.slint").read_text(encoding="utf-8")
+SETTINGS_THEME_SOURCE = (ROOT / "crates/ui/ui/settings-theme.slint").read_text(encoding="utf-8")
 AUDIO_SOURCE = source_labels((ROOT / "crates/ui/ui/preferences-audio.slint").read_text(encoding="utf-8"))
 AUDIO_VOLUME_SOURCE = (ROOT / "crates/ui/ui/audio-volume-settings.slint").read_text(encoding="utf-8")
 AUDIO_HARDWARE_SOURCE = (ROOT / "crates/ui/ui/audio-hardware-settings.slint").read_text(encoding="utf-8")
@@ -505,11 +505,12 @@ def main():
     ), "Utilities content should retain the measured reference card and cache-row geometry"
     assert (
         "Rectangle { width: parent.width; height: root.content-height;" in UTILITIES_SOURCE
-        and "background: Theme.settings-content-surface(root.mica-backdrop-enabled);" in UTILITIES_SOURCE
+        and "background: SettingsTheme.content-surface(root.mica-backdrop-enabled);" in UTILITIES_SOURCE
         and re.search(
-            r"function settings-content-surface\(material: bool\) -> color \{\s*"
+            r"function content-surface\(material: bool\) -> color \{\s*"
+            r"if dark \{ return material \? #[0-9a-f]{8} : #[0-9a-f]{6}; \}\s*"
             r"return material \? #ffffff80 : #ffffff;",
-            THEME_SOURCE,
+            SETTINGS_THEME_SOURCE,
         )
     ), "Utilities should retain the measured content surface with the selected Windows material"
     assert (

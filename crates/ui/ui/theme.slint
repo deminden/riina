@@ -1,23 +1,5 @@
 // Each caller supplies its own theme because player windows can differ.
 export global Theme {
-    out property <color> settings-field-border: #b8b8bc;
-
-    out property <color> settings-card-border: #dedee1;
-    out property <color> settings-page-heading: #222222;
-    out property <color> settings-section-heading: #77777d;
-    out property <color> settings-card-title: #29292d;
-    out property <color> settings-card-description: #74747a;
-    out property <color> settings-disabled-description: #8a8a90;
-    out property <color> settings-status-text: #69696f;
-
-    public pure function settings-content-surface(material: bool) -> color {
-        return material ? #ffffff80 : #ffffff;
-    }
-
-    public pure function settings-card-surface(material: bool) -> color {
-        return material ? #ffffff80 : #f8f8f8;
-    }
-
     public pure function sidebar-card-border(dark: bool) -> color {
         return dark ? #ffffff18 : #00000014;
     }
@@ -243,54 +225,6 @@ export global Theme {
         return dark ? #eeeeee : #242428;
     }
 
-    out property <color> settings-nav-selection: #e7e7eb;
-
-    out property <color> settings-nav-hover: #ffffffb8;
-
-    out property <color> settings-primary-label: #242428;
-
-    out property <color> settings-nav-current-marker: #7a7a80;
-
-    out property <color> settings-nav-default-marker: #9a9a9f;
-
-    out property <color> settings-nav-subsection-text: #55555b;
-
-    out property <color> settings-nav-branch: #d3d3d7;
-
-    public pure function settings-nav-surface(material: bool) -> color {
-        return material ? #f6f6f680 : #f6f6f6;
-    }
-
-    out property <color> settings-search-field-surface: #e6e6e9;
-
-    out property <color> settings-search-secondary-text: #77777d;
-
-    out property <color> settings-search-field-text: #303034;
-
-    out property <color> settings-search-utility-text: #68686e;
-
-    out property <color> settings-search-result-selection: #e2e8f2;
-
-    out property <color> settings-search-result-hover: #eeeeF3;
-
-    out property <color> settings-search-popover-border: #d0d0d5;
-
-    out property <color> settings-search-popover-surface: #fbfbfc;
-
-    public pure function settings-search-border(focused: bool) -> color {
-        return focused ? #168bff : #d2d2d6;
-    }
-
-    out property <color> settings-modal-scrim: #00000055;
-
-    out property <color> settings-modal-border: #c8c8cd;
-
-    out property <color> settings-modal-surface: #f7f7f8;
-
-    out property <color> settings-modal-title: #222226;
-
-    out property <color> settings-modal-message: #68686e;
-
     out property <color> player-tool-disabled-glyph: #777777;
 
     public pure function player-tool-border(dark: bool) -> color {
@@ -359,122 +293,6 @@ export global Theme {
 
     public pure function playlist-sort-hover(dark: bool) -> color {
         return dark ? #ffffff20 : #00000012;
-    }
-
-    out property <color> settings-input-card-border: #e4e4e7;
-
-    out property <color> settings-control-label: #252529;
-
-    out property <color> settings-audio-card-border: #e4e4e8;
-
-    public pure function settings-audio-card-surface(material: bool) -> color {
-        return material ? #ffffff80 : #fafafa;
-    }
-
-    out property <color> settings-video-section-heading: #737379;
-
-    out property <color> settings-disabled-control-label: #98989e;
-
-    out property <color> settings-field-surface: #ffffff;
-
-    out property <color> settings-advanced-field-border: #c8c8cd;
-
-    out property <color> settings-mpv-option-selection: #e5edf7;
-
-    out property <color> settings-general-section-heading: #7a7a80;
-
-    out property <color> settings-general-card-border: #d6d6da;
-
-    out property <color> settings-general-divider: #e1e1e1;
-
-    out property <color> settings-screenshot-folder-text: #666666;
-
-    out property <color> settings-network-card-border: #e4e4e8;
-
-    out property <color> settings-cache-field-border: #dedee2;
-
-    out property <color> settings-network-field-border: #c8c8cd;
-
-    public pure function settings-network-card-surface(material: bool) -> color {
-        return material ? #ffffff80 : #fafafa;
-    }
-
-    out property <color> settings-accent: #168bff;
-
-    out property <color> settings-action-border: #b8b8b8;
-
-    out property <color> settings-lane-selection: #d0d0d5;
-
-    out property <color> settings-toolbar-grip: #68686e;
-
-    out property <color> settings-disabled-field-border: #d7d7da;
-
-    out property <color> settings-disabled-field-surface: #eeeeef;
-
-    out property <color> settings-language-token: #e9e9ec;
-
-    out property <color> settings-language-token-text: #303036;
-
-    out property <color> settings-language-token-remove: #66666d;
-
-    out property <color> settings-disabled-toggle-label: #89898f;
-
-    out property <color> settings-disclosure-indicator: #a2a2a8;
-
-    out property <color> settings-option-border: #d6d6da;
-
-    out property <color> settings-option-description: #707076;
-
-    out property <color> settings-disclosure-glyph: #44444a;
-
-    out property <color> settings-utility-icon: #77777e;
-
-    out property <color> settings-utility-hover: #dcdcdf;
-
-    out property <color> settings-utility-action-surface: #e6e6e9;
-
-    out property <color> settings-utility-metric: #85858b;
-
-    out property <color> settings-utility-disabled-glyph: #a8a8ad;
-
-    out property <color> settings-utility-action-glyph: #4e4e54;
-
-    out property <color> settings-toggle-thumb: #ffffff;
-
-    public pure function settings-folder-button-surface(enabled: bool, pressed: bool) -> color {
-        return enabled ? (pressed ? #dddddd : #fafafa) : #eeeeee;
-    }
-
-    public pure function settings-folder-button-text(enabled: bool) -> color {
-        return enabled ? #222222 : #999999;
-    }
-
-    public pure function settings-action-surface(enabled: bool, pressed: bool) -> color {
-        return !enabled ? #f1f1f2 : pressed ? #d9d9dd : #f7f7f8;
-    }
-
-    public pure function settings-action-text(enabled: bool) -> color {
-        return enabled ? #222222 : #99999e;
-    }
-
-    public pure function settings-toolbar-action-text(enabled: bool) -> color {
-        return enabled ? #333337 : #a0a0a4;
-    }
-
-    public pure function settings-number-field-text(enabled: bool) -> color {
-        return enabled ? #222222 : #8d8d92;
-    }
-
-    public pure function settings-toggle-track(enabled: bool, checked: bool) -> color {
-        return !enabled ? #e6e6e8 : checked ? #168bff : #d2d2d7;
-    }
-
-    public pure function settings-switch-track(checked: bool) -> color {
-        return checked ? #198cff : #d6d6da;
-    }
-
-    public pure function settings-option-surface(selected: bool) -> color {
-        return selected ? #f5f9ff : #f3f3f5;
     }
 
     out property <color> slider-disabled-accent: #777777;
@@ -687,16 +505,6 @@ export global Theme {
         return dark ? #bbbbc2 : #505056;
     }
 
-    out property <length> settings-card-corner: 12px;
-
-    out property <length> settings-text-field-corner: 3px;
-
-    out property <length> settings-page-title-size: 15px;
-
-    public pure function settings-interface-unit-text(enabled: bool) -> color {
-        return enabled ? #55555b : #a0a0a4;
-    }
-
     out property <length> sidebar-layout-card-corner: 8px;
 
     out property <color> sidebar-layout-toggle-accent: #3787ef;
@@ -742,76 +550,6 @@ export global Theme {
     public pure function sidebar-inline-button-surface(dark: bool) -> color {
         return dark ? #ffffff10 : #0000000a;
     }
-
-    out property <color> settings-key-binding-help: #55555b;
-
-    out property <color> settings-key-binding-divider: #e3e3e6;
-
-    out property <color> settings-key-binding-search-border: #dedee2;
-
-    out property <color> settings-key-binding-search-placeholder: #89898f;
-
-    out property <color> settings-key-binding-menu-border: #d4d4d8;
-
-    out property <color> settings-key-binding-menu-divider: #e5e5e8;
-
-    out property <color> settings-key-binding-row-selection: #e5edf7;
-
-    out property <color> settings-key-binding-row-divider: #eeeeef;
-
-    out property <color> settings-keycap-border: #e1e1e5;
-
-    out property <color> settings-key-binding-focus: #90b7ef;
-
-    out property <color> settings-key-binding-action-hover: #ededf0;
-
-    out property <color> settings-key-binding-action-surface: #f8f8f8;
-
-    out property <color> settings-key-binding-menu-hover: #e9e9ec;
-
-    public pure function settings-key-binding-action-outline(enabled: bool) -> color {
-        return enabled ? #64646a : #a8a8ad;
-    }
-
-    public pure function settings-key-binding-delete-detail(enabled: bool) -> color {
-        return enabled ? #8a8a90 : #bcbcc0;
-    }
-
-    out property <length> settings-modal-corner: 10px;
-
-    out property <length> settings-modal-title-size: 14px;
-
-    out property <color> settings-key-binding-capture-placeholder: #85858b;
-
-    out property <color> settings-plugin-toggle-shadow: #00000033;
-
-    out property <color> settings-plugin-toggle-focus: #78a9f5;
-
-    out property <color> settings-plugin-action-hover: #ededf0;
-
-    out property <color> settings-plugin-action-glyph: #85858a;
-
-    out property <color> settings-plugin-action-focus: #7daaf0;
-
-    out property <color> settings-plugin-row-selection: #e5edf7;
-
-    out property <color> settings-plugin-row-divider: #e1e1e1;
-
-    out property <color> settings-plugin-name: #28282c;
-
-    out property <color> settings-plugin-description: #75757a;
-
-    out property <color> settings-plugin-version: #96969a;
-
-    public pure function settings-plugin-toggle-track(checked: bool) -> color {
-        return checked ? #1684f8 : #d6d6d9;
-    }
-
-    public pure function settings-plugin-button-fill(highlighted: bool) -> color {
-        return highlighted ? #e7e7e9 : #e9e9eb;
-    }
-
-    out property <color> settings-plugin-status: #85858a;
 
     out property <color> auxiliary-light-window-surface: #f5f5f7;
 

@@ -39,6 +39,28 @@ fn desktop_theme() -> Option<Theme> {
     }
 }
 
+/// Apply the Linux settings portal to the Settings client and native decorations.
+#[cfg(target_os = "linux")]
+pub(crate) fn refresh_settings_desktop_theme(
+    window: &crate::PreferencesWindow,
+    native_theme: &mut Option<Theme>,
+) {
+    // Keep Settings readable with the original light fallback when no portal reports an appearance.
+    let theme = desktop_theme().unwrap_or(Theme::Light);
+    let dark = theme == Theme::Dark;
+    if window.get_dark_appearance() != dark {
+        window.invoke_set_desktop_dark(dark);
+    }
+    if *native_theme != Some(theme)
+        && window
+            .window()
+            .with_winit_window(|native| native.set_theme(Some(theme)))
+            .is_some()
+    {
+        *native_theme = Some(theme);
+    }
+}
+
 /// Apply explicit themes on choice changes, and refresh native appearance and
 /// motion preferences while following system changes.
 pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {

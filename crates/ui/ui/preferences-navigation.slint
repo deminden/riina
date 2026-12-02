@@ -1,4 +1,5 @@
 import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { PreferenceSearchField } from "preferences-search.slint";
 import { UtilitySettingsState } from "preferences-utilities.slint";
@@ -16,7 +17,7 @@ export component PreferenceNavItem inherits Rectangle {
     border-radius: 5px;
     border-width: root.selected && root.keyboard-focused ? 1px : 0px;
     border-color: Theme.player-focus-accent;
-    background: selected ? Theme.settings-nav-selection : touch.has-hover ? Theme.settings-nav-hover : transparent;
+    background: selected ? SettingsTheme.nav-selection : touch.has-hover ? SettingsTheme.nav-hover : transparent;
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: !UtilitySettingsState.utilities-modal-active;
@@ -29,9 +30,10 @@ export component PreferenceNavItem inherits Rectangle {
     function activate() {
         if !UtilitySettingsState.utilities-modal-active { root.activated(); }
     }
-    Image { x: 5px; y: 8px; width: 20px; height: 20px; source: root.icon; }
+    Image { x: 5px; y: 8px; width: 20px; height: 20px;
+        source: root.icon; colorize: SettingsTheme.nav-icon; }
     Text { x: 34px; width: parent.width - 42px; height: parent.height;
-        text: root.label; font-size: 13px; font-weight: 600; color: Theme.settings-primary-label;
+        text: root.label; font-size: 13px; font-weight: 600; color: SettingsTheme.primary-label;
         vertical-alignment: center; wrap: word-wrap; overflow: elide; }
     touch := TouchArea {
         enabled: !UtilitySettingsState.utilities-modal-active;
@@ -46,7 +48,7 @@ export component PreferenceSubNavItem inherits Rectangle {
     height: 24px;
     horizontal-stretch: 1;
     border-radius: 4px;
-    background: selected ? Theme.settings-nav-selection : touch.has-hover ? Theme.settings-nav-hover : transparent;
+    background: selected ? SettingsTheme.nav-selection : touch.has-hover ? SettingsTheme.nav-hover : transparent;
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: !UtilitySettingsState.utilities-modal-active;
@@ -57,10 +59,10 @@ export component PreferenceSubNavItem inherits Rectangle {
         if !UtilitySettingsState.utilities-modal-active { root.activated(); }
     }
     Rectangle { x: 1px; y: 8px; width: 6px; height: 6px; border-radius: 3px;
-        background: root.selected ? Theme.settings-nav-current-marker : Theme.settings-nav-default-marker; }
+        background: root.selected ? SettingsTheme.nav-current-marker : SettingsTheme.nav-default-marker; }
     Text { x: 20px; width: parent.width - 24px; height: parent.height;
         text: root.label; font-size: 11px; font-weight: root.selected ? 600 : 400;
-        color: Theme.settings-nav-subsection-text; vertical-alignment: center; overflow: elide; }
+        color: SettingsTheme.nav-subsection-text; vertical-alignment: center; overflow: elide; }
     touch := TouchArea { clicked => { focus.focus(); root.activate(); } }
     focus := FocusScope {
         width: parent.width; height: parent.height;
@@ -150,7 +152,7 @@ export component PreferencesNavigation inherits Rectangle {
 
     changed selected-pane => { root.reveal-category(); }
 
-    background: Theme.settings-nav-surface(root.mica-backdrop-enabled);
+    background: SettingsTheme.nav-surface(root.mica-backdrop-enabled);
     public pure function search-contains(x: length, y: length) -> bool { return search.contains(x, y); }
 
     search := PreferenceSearchField { x: 8px; y: 10px; query <=> root.search-query;
@@ -196,7 +198,7 @@ export component PreferencesNavigation inherits Rectangle {
                 icon: @image-url("../../../assets/icons/settings.svg");
                 selected: root.selected-pane == 0; category-index: 0;
                 keyboard-focused: keys.has-focus; activated => { root.choose-category(0); } }
-            if root.selected-pane == 0 : Rectangle { x: 24px; y: 36px; width: 2px; height: 96px; background: Theme.settings-nav-branch; }
+            if root.selected-pane == 0 : Rectangle { x: 24px; y: 36px; width: 2px; height: 96px; background: SettingsTheme.nav-branch; }
             if root.selected-pane == 0 : PreferenceSubNavItem { x: 32px; y: 36px; width: 158px; label: @tr("Behavior");
                 selected: root.selected-general-section == 0;
                 activated => { root.selected-general-section = 0; root.general-scroll-position = 0px; } }
@@ -213,7 +215,7 @@ export component PreferencesNavigation inherits Rectangle {
                 icon: @image-url("../../../assets/icons/interface.svg");
                 selected: root.selected-pane == 1; category-index: 1;
                 keyboard-focused: keys.has-focus; activated => { root.choose-category(1); } }
-            if root.selected-pane == 1 : Rectangle { x: 24px; y: 76px; width: 2px; height: 144px; background: Theme.settings-nav-branch; }
+            if root.selected-pane == 1 : Rectangle { x: 24px; y: 76px; width: 2px; height: 144px; background: SettingsTheme.nav-branch; }
             if root.selected-pane == 1 : PreferenceSubNavItem { x: 32px; y: 72px; width: 158px; label: @tr("Appearance");
                 selected: root.selected-interface-section == 0;
                 activated => { root.selected-interface-section = 0; root.interface-scroll-position = 0px; } }
@@ -240,7 +242,7 @@ export component PreferencesNavigation inherits Rectangle {
                 selected: root.selected-pane == 2; category-index: 2;
                 keyboard-focused: keys.has-focus; activated => { root.choose-category(2); } }
             if root.selected-pane == 2 : Rectangle { x: 24px; y: 112px; width: 2px;
-                height: root.navigation-extra-height - 6px; background: Theme.settings-nav-branch; }
+                height: root.navigation-extra-height - 6px; background: SettingsTheme.nav-branch; }
             if root.selected-pane == 2 : PreferenceSubNavItem { x: 32px; y: 108px; width: 158px; label: @tr("Decoding");
                 selected: root.selected-video-section == 0; activated => { root.reveal-video-section(0); } }
             if root.selected-pane == 2 && root.live-text-available : PreferenceSubNavItem { x: 32px; y: 132px; width: 158px; label: @tr("Live Text");
@@ -256,7 +258,7 @@ export component PreferencesNavigation inherits Rectangle {
                 icon: @image-url("../../../assets/icons/subtitles-page.svg");
                 selected: root.selected-pane == 4; category-index: 4;
                 keyboard-focused: keys.has-focus; activated => { root.choose-category(4); } }
-            if root.selected-pane == 4 : Rectangle { x: 24px; y: root.navigation-row-y(4) + 36px; width: 2px; height: 144px; background: Theme.settings-nav-branch; }
+            if root.selected-pane == 4 : Rectangle { x: 24px; y: root.navigation-row-y(4) + 36px; width: 2px; height: 144px; background: SettingsTheme.nav-branch; }
             if root.selected-pane == 4 : PreferenceSubNavItem { x: 32px; y: root.navigation-row-y(4) + 36px; width: 158px; label: @tr("Auto Load");
                 selected: root.selected-subtitle-section == 0;
                 activated => { root.reveal-subtitle-section(0); } }
@@ -279,7 +281,7 @@ export component PreferencesNavigation inherits Rectangle {
                 icon: @image-url("../../../assets/icons/network.svg");
                 selected: root.selected-pane == 5; category-index: 5;
                 keyboard-focused: keys.has-focus; activated => { root.choose-category(5); } }
-            if root.selected-pane == 5 : Rectangle { x: 24px; y: 220px; width: 2px; height: 66px; background: Theme.settings-nav-branch; }
+            if root.selected-pane == 5 : Rectangle { x: 24px; y: 220px; width: 2px; height: 66px; background: SettingsTheme.nav-branch; }
             if root.selected-pane == 5 : PreferenceSubNavItem { x: 32px; y: 216px; width: 158px; label: @tr("Cache");
                 selected: root.selected-network-section == 0;
                 activated => { root.selected-pane = 5; root.reveal-network-section(0); } }
@@ -289,7 +291,7 @@ export component PreferencesNavigation inherits Rectangle {
             if root.selected-pane == 5 : PreferenceSubNavItem { x: 32px; y: 264px; width: 158px; label: @tr("Online Videos (yt-dlp)");
                 selected: root.selected-network-section == 2;
                 activated => { root.selected-pane = 5; root.reveal-network-section(2); } }
-            if root.selected-pane == 3 : Rectangle { x: 24px; y: 148px; width: 2px; height: 66px; background: Theme.settings-nav-branch; }
+            if root.selected-pane == 3 : Rectangle { x: 24px; y: 148px; width: 2px; height: 66px; background: SettingsTheme.nav-branch; }
             if root.selected-pane == 3 : PreferenceSubNavItem { x: 32px; y: 144px; width: 158px; label: @tr("Hardware");
                 selected: root.selected-audio-section == 0;
                 activated => { root.selected-pane = 3; root.reveal-audio-section(0); } }
@@ -305,7 +307,7 @@ export component PreferencesNavigation inherits Rectangle {
                 keyboard-focused: keys.has-focus; activated => { root.choose-category(6); } }
             if root.selected-pane == 6 : Rectangle {
                 x: 24px; y: root.navigation-row-y(6) + 40px; width: 2px; height: 42px;
-                background: Theme.settings-nav-branch;
+                background: SettingsTheme.nav-branch;
             }
             if root.selected-pane == 6 : PreferenceSubNavItem {
                 x: 32px; y: root.navigation-row-y(6) + 36px; width: 158px;

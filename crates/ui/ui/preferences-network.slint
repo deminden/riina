@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { NetworkConnectionSettings } from "network-connection-settings.slint";
 import { NetworkOnlineVideosSettings } from "network-online-videos-settings.slint";
 import { NetworkCacheField, NetworkCacheSettings } from "network-cache-settings.slint";
@@ -48,17 +48,17 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
         else { root.selected-network-section = 2; }
     }
     Rectangle { width: parent.width; height: root.network-content-height;
-    background: Theme.settings-content-surface(root.mica-backdrop-enabled);
-    heading := Text { x: 28px; y: 16px; text: @tr("Network"); font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+    background: SettingsTheme.content-surface(root.mica-backdrop-enabled);
+    heading := Text { x: 28px; y: 16px; text: @tr("Network"); font-size: 15px; font-weight: 600; color: SettingsTheme.page-heading; }
     SettingsSearchAnchor { x: heading.x; y: heading.y; width: heading.width; height: heading.height; target: heading.text; }
-    Text { x: 28px; y: 54px; text: @tr("Cache"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+    Text { x: 28px; y: 54px; text: @tr("Cache"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
     cache-card := NetworkCacheSettings {
         x: 20px; y: 80px; width: parent.width - 40px;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         settings-changed => { root.settings-changed(); }
         stepped(field, delta) => { root.cache-stepped(field, delta); }
     }
-    Text { x: 28px; y: root.network-connection-y; text: @tr("Network"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+    Text { x: 28px; y: root.network-connection-y; text: @tr("Network"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
     NetworkConnectionSettings {
         x: 20px; y: root.network-connection-y + 26px; width: parent.width - 40px;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
@@ -68,7 +68,7 @@ export component NetworkPreferencesPage inherits SettingsSearchScrollView {
         rtsp-options: NetworkSettingsState.network-rtsp-transport-options;
         settings-changed => { root.settings-changed(); }
     }
-    Text { x: 28px; y: root.network-online-y; text: @tr("Online Videos (yt-dlp)"); font-size: 13px; font-weight: 600; color: Theme.settings-section-heading; }
+    Text { x: 28px; y: root.network-online-y; text: @tr("Online Videos (yt-dlp)"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
     online-card := NetworkOnlineVideosSettings {
         x: 20px; y: root.network-online-y + 26px; width: parent.width - 40px;
         mica-backdrop-enabled: root.mica-backdrop-enabled;

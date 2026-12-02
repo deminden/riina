@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { NetworkSettingsState } from "network-settings-state.slint";
 import { PreferenceHelpButton, PreferencesHelpTopic } from "preferences-help.slint";
 import { PreferenceNumericInput, PreferenceStepButtons, PreferenceSwitch } from "preferences-controls.slint";
@@ -11,7 +11,7 @@ component CacheSeparator inherits Rectangle {
     x: 44px;
     y: 0px;
     height: 1px;
-    background: Theme.settings-network-card-border;
+    background: SettingsTheme.network-card-border;
 }
 
 component CacheNumberRow inherits Rectangle {
@@ -31,7 +31,7 @@ component CacheNumberRow inherits Rectangle {
         x: 44px; y: 3px; width: root.width - 188px; height: 28px + root.extra-heading-height;
         text: root.label; font-size: 12px;
         color: NetworkSettingsState.network-cache-enabled
-            ? Theme.settings-control-label : Theme.settings-disabled-control-label;
+            ? SettingsTheme.control-label : SettingsTheme.disabled-control-label;
         vertical-alignment: center; wrap: word-wrap;
     }
     PreferenceHelpButton {
@@ -57,12 +57,12 @@ component CacheNumberRow inherits Rectangle {
         visible: root.explanation != "";
         x: 44px; y: 34px + root.extra-heading-height; width: root.width - 62px;
         height: max(48px, self.preferred-height + 2px);
-        text: root.explanation; font-size: 11px; color: Theme.settings-section-heading;
+        text: root.explanation; font-size: 11px; color: SettingsTheme.section-heading;
         wrap: word-wrap;
     }
     Text {
         x: 44px; y: root.height - 19px; width: root.width - 62px; height: 17px;
-        text: root.default-text; font-size: 11px; color: Theme.settings-section-heading;
+        text: root.default-text; font-size: 11px; color: SettingsTheme.section-heading;
     }
     SettingsSearchAnchor {
         x: 43px; y: 3px; width: root.width - 55px; height: 27px + root.extra-heading-height;
@@ -77,13 +77,13 @@ export component NetworkCacheSettings inherits Rectangle {
     height: seeking.y + seeking.height + 6px;
     border-radius: 12px;
     border-width: 1px;
-    border-color: Theme.settings-network-card-border;
-    background: Theme.settings-network-card-surface(root.mica-backdrop-enabled);
+    border-color: SettingsTheme.network-card-border;
+    background: SettingsTheme.soft-card-surface(root.mica-backdrop-enabled);
 
     Image {
         x: 12px; y: 12px; width: 16px; height: 16px;
         source: @image-url("../../../assets/icons/playlist.svg");
-        colorize: Theme.settings-section-heading; image-fit: contain;
+        colorize: SettingsTheme.section-heading; image-fit: contain;
     }
     PreferenceSwitch {
         x: 36px; y: 6px; width: root.width - 48px; wrap-label: true;
@@ -107,7 +107,7 @@ export component NetworkCacheSettings inherits Rectangle {
     initial-details := Text {
         x: 44px; y: 70px; width: root.width - 62px; height: max(49px, self.preferred-height + 2px);
         text: SettingsHelpText.buffer-initial; font-size: 11px;
-        color: Theme.settings-section-heading; wrap: word-wrap;
+        color: SettingsTheme.section-heading; wrap: word-wrap;
     }
     wait-row := CacheNumberRow {
         y: initial-details.y + initial-details.height + 3px; width: root.width;

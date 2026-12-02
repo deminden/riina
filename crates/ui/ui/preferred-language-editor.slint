@@ -1,5 +1,5 @@
 import { ScrollView } from "std-widgets.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 
 export struct PreferredLanguageSuggestion {
     code: string,
@@ -16,9 +16,9 @@ component LanguageSuggestionList inherits Rectangle {
     callback chosen(string);
     private property <length> row-height: 24px;
 
-    background: Theme.settings-search-popover-surface;
+    background: SettingsTheme.search-popover-surface;
     border-width: 1px;
-    border-color: Theme.settings-search-popover-border;
+    border-color: SettingsTheme.search-popover-border;
     border-radius: 5px;
     accessible-role: list;
     accessible-label: @tr("Preferred language suggestions");
@@ -41,15 +41,15 @@ component LanguageSuggestionList inherits Rectangle {
 
         for language[index] in root.matches : Rectangle {
             width: parent.width; height: root.row-height; y: index * root.row-height;
-            background: root.selection == index ? Theme.settings-search-result-selection
-                : touch.has-hover ? Theme.settings-search-result-hover : transparent;
+            background: root.selection == index ? SettingsTheme.search-result-selection
+                : touch.has-hover ? SettingsTheme.search-result-hover : transparent;
             accessible-role: list-item;
             accessible-label: language.label;
             accessible-action-default => { root.chosen(language.code); }
 
             Text {
                 x: 8px; width: parent.width - 16px; height: parent.height;
-                text: language.label; color: Theme.settings-primary-label;
+                text: language.label; color: SettingsTheme.primary-label;
                 font-size: 12px; vertical-alignment: center; overflow: elide;
             }
             touch := TouchArea { clicked => { root.chosen(language.code); } }
@@ -79,8 +79,8 @@ export component LanguageTokenEditor inherits Rectangle {
 
     border-radius: 2px;
     border-width: 1px;
-    border-color: Theme.settings-field-border;
-    background: Theme.settings-field-surface;
+    border-color: SettingsTheme.field-border;
+    background: SettingsTheme.field-surface;
 
     function submit(entry: string) {
         if entry != "" {
@@ -109,15 +109,15 @@ export component LanguageTokenEditor inherits Rectangle {
             spacing: 3px;
             for token[index] in root.tokens : Rectangle {
                 width: 45px; height: 18px;
-                border-radius: 9px; background: Theme.settings-language-token;
+                border-radius: 9px; background: SettingsTheme.language-token;
                 accessible-role: list-item;
                 accessible-label: token;
                 Text { x: 5px; width: 26px; height: parent.height;
-                    text: token; font-size: 10px; color: Theme.settings-language-token-text;
+                    text: token; font-size: 10px; color: SettingsTheme.language-token-text;
                     vertical-alignment: center; overflow: elide; }
                 Rectangle { x: 30px; y: 2px; width: 13px; height: 14px;
                     Text { width: parent.width; height: parent.height;
-                        text: "×"; font-size: 11px; color: Theme.settings-language-token-remove;
+                        text: "×"; font-size: 11px; color: SettingsTheme.language-token-remove;
                         horizontal-alignment: center; vertical-alignment: center; }
                     TouchArea {
                         accessible-role: button;
@@ -131,7 +131,7 @@ export component LanguageTokenEditor inherits Rectangle {
                 accessible-label: @tr("Add a preferred language code");
                 text <=> root.draft;
                 single-line: true;
-                font-size: 10px; color: Theme.settings-page-heading;
+                font-size: 10px; color: SettingsTheme.page-heading;
 
                 changed has-focus => {
                     if self.has-focus {

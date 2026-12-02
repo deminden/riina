@@ -1,6 +1,6 @@
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchScrollView } from "settings-search-highlight.slint";
-import { Theme } from "theme.slint";
+import { SettingsTheme } from "settings-theme.slint";
 import { VideoDecoderSettings } from "video-decoder-settings.slint";
 import { VideoSettingsSwitchCard } from "video-settings-controls.slint";
 import { VideoSettingsState } from "video-settings-state.slint";
@@ -20,7 +20,7 @@ export global VideoSettingsLayout {
 component VideoSettingsHeading inherits Text {
     font-size: 13px;
     font-weight: 600;
-    color: Theme.settings-video-section-heading;
+    color: SettingsTheme.video-section-heading;
 }
 
 export component VideoPreferencesPage inherits SettingsSearchScrollView {
@@ -44,9 +44,9 @@ export component VideoPreferencesPage inherits SettingsSearchScrollView {
     horizontal-scrollbar-policy: always-off;
     Rectangle {
         width: parent.width; height: root.video-content-height;
-        background: Theme.settings-content-surface(root.mica-backdrop-enabled);
+        background: SettingsTheme.content-surface(root.mica-backdrop-enabled);
         Text { x: 28px; y: 16px; text: @tr("Video");
-            font-size: 15px; font-weight: 600; color: Theme.settings-page-heading; }
+            font-size: 15px; font-weight: 600; color: SettingsTheme.page-heading; }
         VideoSettingsHeading { x: 28px; y: 50px; text: @tr("Decoding"); }
         VideoDecoderSettings {
             x: 20px; y: VideoSettingsLayout.decoding-top; width: parent.width - 40px; height: root.decoding-height;
