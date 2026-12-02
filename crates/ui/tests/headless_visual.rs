@@ -317,6 +317,7 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
     player_frames(&mut baselines)?;
     player_overlay_frames(&mut baselines)?;
     timeline_preview_paints_outside_control_strips()?;
+    playback_feedback_fits_between_sidebars()?;
     settings_frames(&mut baselines)?;
     settings_overlay_frames(&mut baselines)?;
     baselines.finish();
@@ -594,6 +595,65 @@ fn timeline_preview_paints_outside_control_strips() -> Result<(), Box<dyn Error>
     );
     assert!(overlap.all(|index| preview.as_slice()[index] == combined.as_slice()[index]));
     narrow.hide()?;
+    Ok(())
+}
+
+fn playback_feedback_fits_between_sidebars() -> Result<(), Box<dyn Error>> {
+    let message = "Subtitle: Unknown captions (subrip)";
+    let size = PhysicalSize::new(840, 480);
+    for (dark, sidebars, left, right) in [(true, (6, 0), 0, 480), (false, (6, 4), 360, 480)] {
+        let player = player(PlaybackState::Paused, dark, sidebars, Layout::Standard)?;
+        player.window().set_size(size);
+        player
+            .global::<riina_ui::PlayerLayoutState>()
+            .set_edge_to_edge_video(true);
+        slint::platform::update_timers_and_animations();
+        let base = player.window().take_snapshot()?;
+
+        let osd = player.global::<riina_ui::PlayerOsdState>();
+        osd.set_video_osd_text(message.into());
+        osd.set_video_osd_visible(true);
+        slint::platform::update_timers_and_animations();
+        let feedback = player.window().take_snapshot()?;
+        let changed = base
+            .as_slice()
+            .iter()
+            .zip(feedback.as_slice())
+            .enumerate()
+            .filter(|(_, (before, after))| before != after);
+        let mut count = 0;
+        for (index, _) in changed {
+            let x = index % size.width as usize;
+            assert!(
+                (left..right).contains(&x),
+                "Feedback painted over a sidebar at X={x}"
+            );
+            count += 1;
+        }
+        assert!(count > 100, "Feedback disappeared at {size:?}");
+        player.hide()?;
+    }
+
+    let short = player(PlaybackState::Paused, true, (5, 0), Layout::Standard)?;
+    short.window().set_size(PhysicalSize::new(285, 120));
+    slint::platform::update_timers_and_animations();
+    let base = short.window().take_snapshot()?;
+    let osd = short.global::<riina_ui::PlayerOsdState>();
+    osd.set_video_osd_text(message.into());
+    osd.set_video_osd_visible(true);
+    slint::platform::update_timers_and_animations();
+    assert!(
+        base.as_slice() == short.window().take_snapshot()?.as_slice(),
+        "Passive feedback covered controls in the short player"
+    );
+
+    osd.set_video_osd_required(true);
+    slint::platform::update_timers_and_animations();
+    assert!(
+        base.as_slice() != short.window().take_snapshot()?.as_slice(),
+        "Required feedback disappeared in the short player"
+    );
+    short.hide()?;
     Ok(())
 }
 

@@ -799,6 +799,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
             controller-top: viewport.osc-y;
             title-row-height: viewport.title-row-height;
             compact-viewport: viewport.small-video-controller;
+            sidebar-leading-extent: root.music-mode || root.crop-editing ? 0px : viewport.sidebar-leading-extent;
+            sidebar-trailing-extent: root.music-mode || root.crop-editing ? 0px : viewport.sidebar-trailing-extent;
             loaded: root.loaded;
             native-video: root.native-video;
             fullscreen: root.fullscreen;

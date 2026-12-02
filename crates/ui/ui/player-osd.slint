@@ -162,6 +162,8 @@ export component PlaybackOsd inherits Rectangle {
     in property <OsdMaterial> material;
     in property <length> viewport-width;
     in property <length> viewport-height;
+    in property <length> sidebar-leading-extent;
+    in property <length> sidebar-trailing-extent;
     in property <length> controller-top;
     in property <length> controller-bottom;
     in property <length> title-row-height;
@@ -173,10 +175,22 @@ export component PlaybackOsd inherits Rectangle {
     in property <duration> osd-fade-duration;
 
     clip: true;
-    x: Theme.playback-osd-left;
+    x: Theme.playback-osd-left + (root.between-sidebars ? root.sidebar-leading-extent : 0px);
     y: root.placement();
-    width: min(max(0px, root.viewport-width - self.x),
+    width: min(max(0px, root.viewport-width - self.x - root.trailing-clearance),
         max(video-message.natural-width, video-detail.natural-width) + 32px);
+    // Keep passive feedback over playback. Required confirmations retain the full viewport.
+    private property <bool> between-sidebars: !PlayerOsdState.video-osd-required
+        && (root.sidebar-leading-extent > 0px || root.sidebar-trailing-extent > 0px);
+    private property <length> trailing-clearance: root.between-sidebars
+        ? root.sidebar-trailing-extent + Theme.playback-osd-left : 0px;
+    private property <length> controller-gap: 4px;
+    private property <bool> beside-controller: self.y + self.height + root.controller-gap <= root.controller-top
+        || self.y >= root.controller-bottom + root.controller-gap;
+    out property <bool> fits-viewport: !root.between-sidebars
+        || (self.width >= min(video-message.natural-width, root.osd-text-size * 1px) + 32px
+            && self.y + self.height <= root.viewport-height
+            && (!root.compact-viewport || !root.controller-visible || root.beside-controller));
     private property <bool> has-detail: PlayerOsdState.video-osd-detail != "";
     private property <bool> has-progress: PlayerOsdState.video-osd-progress >= 0;
     private property <length> text-bottom: root.has-detail ? video-detail.y + video-detail.preferred-height
@@ -190,9 +204,9 @@ export component PlaybackOsd inherits Rectangle {
 
     function placement() -> length {
         let preferred = Theme.playback-osd-top;
-        let spacing = 4px;
-        if !root.wrapped-caption || !root.controller-visible
-            || preferred + self.height + spacing <= root.controller-top
+        let spacing = root.controller-gap;
+        if !(root.wrapped-caption || (root.between-sidebars && root.compact-viewport))
+            || !root.controller-visible || preferred + self.height + spacing <= root.controller-top
             || preferred >= root.controller-bottom + spacing {
             return preferred;
         }

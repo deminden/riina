@@ -13161,3 +13161,19 @@ three player processes closed normally.
 - Previous Wayland application SHA-256 `119b1105b335534023bf5e4b3a8012e76ee79d438d2c2b9e0e2f8ce03396dbc9`
 - Retested Wayland application SHA-256 `c4f00199a46c4e7057de7d9238b97c18fadaca71191c95b036bb0aa8047f04d9`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Playback notifications beside the sidebars (2026-12-02)
+
+The short Wayland subtitle test above showed the selection notification
+over the focused row. Ordinary playback notifications now take their
+horizontal bounds from the visible sidebar extents, even with edge-to-edge
+video. With a sidebar open, the notification stays hidden if the available
+space cannot hold a readable card or it would cover the compact transport.
+Required confirmations retain the full viewport.
+
+The Windows app and UI gate passed strict Clippy, 122 widget tests and four
+visual tests. A software-rendered pixel check verified that notifications
+stay clear of a trailing panel in dark mode and both panels in light mode.
+In a 285 × 120 player, the ordinary subtitle notification left the pixels
+alone and the required confirmation still appeared. Native Wayland retest
+and matched macOS captures remain open.

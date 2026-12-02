@@ -54,6 +54,10 @@ Setting feedback wraps when its value would otherwise be hidden. The playback
 controller and the feedback layer share the viewport's controller position.
 When a wrapped card intersects the transport, the feedback layer uses the
 space above or below it and reduces card padding in compact windows.
+When a sidebar is open, ordinary playback notifications use the space
+between the sidebars. The notification stays hidden if it cannot fit there
+or clear the transport in a short player. Required confirmations can use
+the full viewport.
 
 Jump to and Add URL share the same inline text prompt. Their callers own
 validation and dispatch, while the prompt owns focus traversal, compact layout
