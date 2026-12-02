@@ -75,7 +75,7 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Native procedure](port-development.md#macos-open-recent)
 - **Welcome recent files.** File availability and alias checks run in the
   background. Windows application tests covered resume selection, alias
-  filtering and discarding results after recent files are cleared.
+  filtering and discarding results when Welcome reopens with the same files.
   [Welcome verification](verification.md#welcome-recent-file-checks-2026-12-02)
 
 ## Remaining acceptance work

@@ -14221,8 +14221,11 @@ ignored. Its isolated player worker exercised Welcome's pending resume
 check, shared recent-file selection, and clearing history followed by a new
 resume point. The path tests also covered duplicate aliases, a missing
 file, and rejection of a result after the window's recent state was retired.
-The separate Layout widget case still failed after moving to the opposite
-sidebar at this revision.
+
+The grouped Windows check at `65611b6b` also verified that reopening Welcome
+with the same paths cannot revive a result from a retired file check. Strict
+Clippy, 874 app library tests, 135 widget tests and six rendered comparisons
+passed.
 
 The Apple Silicon source gate at `1ef21735` passed locked Clippy with
 warnings denied for all Riina targets. That candidate includes the background
