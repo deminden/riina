@@ -1,9 +1,10 @@
 use riina_core::stream_address::explicit_stream_url;
 use std::path::Path;
 
+#[cfg(target_os = "linux")]
 pub(super) const MIME: &str = "text/uri-list";
 
-pub(super) fn encode(references: &[String]) -> Option<String> {
+pub(in crate::platform) fn encode(references: &[String]) -> Option<String> {
     let mut list = String::new();
     for reference in references {
         if let Some(url) = explicit_stream_url(reference) {
@@ -17,13 +18,14 @@ pub(super) fn encode(references: &[String]) -> Option<String> {
     Some(list)
 }
 
+#[cfg(target_os = "linux")]
 pub(super) fn decode(text: &str) -> Vec<String> {
     text.lines()
         .filter_map(|line| crate::platform::desktop_drop::parse_reference(line, false))
         .collect()
 }
 
-#[cfg(test)]
+#[cfg(all(test, target_os = "linux"))]
 mod tests {
     use super::{decode, encode};
 

@@ -1,6 +1,9 @@
 //! Bind one OLE target to each live player or Welcome HWND.
 mod payload;
+mod source;
 mod target;
+
+pub(crate) use source::PlaylistDrag;
 
 use crate::platform::desktop_drop::{Hover, OpenDrop};
 use slint::{
@@ -101,13 +104,7 @@ impl Registration {
     }
 
     fn attach_to(&self, window: &Window, slot: &Cell<Option<Key>>) {
-        let Some(hwnd) = window
-            .with_winit_window(|window| match window.window_handle().ok()?.as_raw() {
-                RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
-                _ => None,
-            })
-            .flatten()
-        else {
+        let Some(hwnd) = hwnd(window) else {
             return;
         };
         if slot.get().is_some_and(|key| key.hwnd == hwnd) {
@@ -138,6 +135,23 @@ impl Drop for Registration {
             detach(key);
         }
     }
+}
+
+fn hwnd(window: &Window) -> Option<isize> {
+    window
+        .with_winit_window(|window| match window.window_handle().ok()?.as_raw() {
+            RawWindowHandle::Win32(handle) => Some(handle.hwnd.get()),
+            _ => None,
+        })
+        .flatten()
+}
+
+fn target_route(key: Key) -> Option<Rc<Route>> {
+    ATTACHED.with_borrow(|attached| {
+        let entry = attached.get(&key.hwnd)?;
+        (entry.token == key.token).then_some(())?;
+        entry.route.upgrade()
+    })
 }
 
 fn attach(key: Key, route: &Rc<Route>) -> windows::core::Result<()> {
@@ -223,7 +237,7 @@ impl Drop for Apartment {
 
 enum Preview {
     Files(Vec<PathBuf>),
-    Link,
+    Playable,
 }
 
 enum Event {
@@ -237,12 +251,7 @@ fn queue(key: Key, event: Event) {
     // OLE can dispatch while the native message loop is nested. Resolve the weak
     // route in Slint's loop, outside the COM call and any window subclass borrow.
     let _ = slint::invoke_from_event_loop(move || {
-        let route = ATTACHED.with_borrow(|attached| {
-            let entry = attached.get(&key.hwnd)?;
-            (entry.token == key.token).then_some(())?;
-            entry.route.upgrade()
-        });
-        if let Some(route) = route {
+        if let Some(route) = target_route(key) {
             route.deliver(key, event);
         }
     });
@@ -269,7 +278,7 @@ impl Route {
                 } else {
                     match preview {
                         Some(Preview::Files(paths)) => (self.hover)(Hover::files(paths, point)),
-                        Some(Preview::Link) => (self.hover)(Hover::Entered {
+                        Some(Preview::Playable) => (self.hover)(Hover::Entered {
                             paths: Vec::new(),
                             position: point,
                             known_playable: true,
@@ -409,9 +418,9 @@ mod tests {
         let video = Key { hwnd: 1, token: 1 };
         let controls = Key { hwnd: 2, token: 2 };
         let point = POINT { x: 1002, y: 100 };
-        route.deliver(video, Event::Entered(Some(Preview::Link), point));
+        route.deliver(video, Event::Entered(Some(Preview::Playable), point));
         route.deliver(video, Event::Left);
-        route.deliver(controls, Event::Entered(Some(Preview::Link), point));
+        route.deliver(controls, Event::Entered(Some(Preview::Playable), point));
         i_slint_backend_testing::testing_backend::mock_elapsed_time(60);
         slint::platform::update_timers_and_animations();
         route.deliver(

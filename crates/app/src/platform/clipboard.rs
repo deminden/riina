@@ -1,8 +1,8 @@
 //! Keep the clipboard provider alive, including desktops with selection ownership.
 use std::{borrow::Cow, cell::RefCell};
 
-#[cfg(target_os = "linux")]
-mod uri_list;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+pub(super) mod uri_list;
 #[cfg(target_os = "linux")]
 mod wayland;
 #[cfg(target_os = "windows")]

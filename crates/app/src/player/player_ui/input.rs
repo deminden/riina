@@ -158,6 +158,13 @@ fn install_window_events(
     let mut script_keys = embedded_input::WindowKeys::default();
     app.window().on_winit_window_event(move |window, event| {
         native_drop.attach(window);
+        #[cfg(target_os = "windows")]
+        if matches!(event, winit::event::WindowEvent::CursorLeft { .. })
+            && let Some(app) = event_app.upgrade()
+        {
+            // Winit reports the boundary before Slint cancels its grabbed row.
+            super::playlist_drag_export::begin(&app);
+        }
         if scroll_input.window_event(window, event) {
             return EventResult::PreventDefault;
         }

@@ -12990,3 +12990,14 @@ activation key caused one change, and the media row exposed the same title,
 artist and path in both views. The large-playlist check retained keyboard focus
 and activated the same row after insertion and reordering in both views.
 Live native screen-reader input and cross-player dragging remain open.
+
+### Windows playlist drag handoff (2026-12-02)
+
+The Windows app passed strict Clippy for all targets and all five focused file
+drop tests. The tests exercised actual Windows Shell data objects, including
+mixed stream and local references in queue order, local-only `CF_HDROP`,
+and Unicode filenames and URLs. Returning through the source's alternate HWND
+recorded one DPI-scaled return and distinguished that route from a peer window.
+The focused checks also covered the split native video and controls surfaces
+and registration cleanup. Live pointer transfer between two visible players,
+insertion after hovering and cancellation still require a desktop pass.

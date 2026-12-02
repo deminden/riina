@@ -3,12 +3,14 @@ use crate::platform::desktop_drop::parse_references;
 use std::{ffi::OsString, os::windows::ffi::OsStringExt, ptr::NonNull, slice};
 use windows::{
     Win32::{
-        Foundation::HGLOBAL,
+        Foundation::{E_INVALIDARG, E_OUTOFMEMORY, HGLOBAL},
         Globalization::{CP_ACP, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar},
         System::{
-            Com::{DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, TYMED_HGLOBAL},
+            Com::{
+                DVASPECT_CONTENT, FORMATETC, IDataObject, STGMEDIUM, STGMEDIUM_0, TYMED_HGLOBAL,
+            },
             DataExchange::RegisterClipboardFormatW,
-            Memory::{GlobalLock, GlobalSize, GlobalUnlock},
+            Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock},
             Ole::{CF_HDROP, CF_UNICODETEXT, ReleaseStgMedium},
         },
         UI::Shell::{CFSTR_INETURLA, CFSTR_INETURLW, DragQueryFileW, HDROP},
@@ -98,6 +100,38 @@ impl Format {
             .map(|text| parse_references(&text, self.kind == Kind::Text))
             .unwrap_or_default()
     }
+}
+
+pub(super) fn set_data(
+    source: &IDataObject,
+    kind: Kind,
+    bytes: &[u8],
+) -> windows::core::Result<()> {
+    let format = FORMATS.with(|formats| formats.iter().copied().find(|format| format.kind == kind));
+    let format = format.ok_or(E_INVALIDARG)?.descriptor();
+    if bytes.is_empty() || bytes.len() > MAX_MEDIUM {
+        return Err(E_INVALIDARG.into());
+    }
+    // SAFETY: this movable transfer block is released by Medium or the recipient.
+    let handle = unsafe { GlobalAlloc(GMEM_MOVEABLE, bytes.len()) }?;
+    let medium = Medium(STGMEDIUM {
+        tymed: TYMED_HGLOBAL.0 as u32,
+        u: STGMEDIUM_0 { hGlobal: handle },
+        ..Default::default()
+    });
+    {
+        let lock = medium.lock().ok_or(E_OUTOFMEMORY)?;
+        // SAFETY: the live, locked allocation has at least the requested size.
+        unsafe {
+            lock.pointer
+                .as_ptr()
+                .copy_from_nonoverlapping(bytes.as_ptr(), bytes.len())
+        };
+    }
+    // SAFETY: the initialized medium matches FORMATETC. A successful call takes ownership.
+    unsafe { source.SetData(&format, &medium.0, true) }?;
+    std::mem::forget(medium);
+    Ok(())
 }
 
 struct Medium(STGMEDIUM);
@@ -234,41 +268,7 @@ fn valid_dropfiles(bytes: &[u8]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::{
-        System::{
-            Com::STGMEDIUM_0,
-            Memory::{GHND, GlobalAlloc},
-        },
-        UI::Shell::SHCreateDataObject,
-    };
-
-    fn add_data(source: &IDataObject, kind: Kind, bytes: &[u8]) -> windows::core::Result<()> {
-        let format =
-            FORMATS.with(|formats| formats.iter().find(|format| format.kind == kind).copied());
-        let Some(format) = format else {
-            return Err(windows::Win32::Foundation::E_FAIL.into());
-        };
-        // SAFETY: allocate a moveable transfer block for this test's bytes.
-        let handle = unsafe { GlobalAlloc(GHND, bytes.len()) }?;
-        let medium = Medium(STGMEDIUM {
-            tymed: TYMED_HGLOBAL.0 as u32,
-            u: STGMEDIUM_0 { hGlobal: handle },
-            ..Default::default()
-        });
-        {
-            let Some(memory) = medium.lock() else {
-                return Err(windows::Win32::Foundation::E_FAIL.into());
-            };
-            // SAFETY: the locked block has room for the supplied bytes.
-            unsafe {
-                std::ptr::copy_nonoverlapping(bytes.as_ptr(), memory.pointer.as_ptr(), bytes.len())
-            };
-        }
-        // SAFETY: on success the shell object takes responsibility for releasing the medium.
-        unsafe { source.SetData(&format.descriptor(), &medium.0, true) }?;
-        std::mem::forget(medium);
-        Ok(())
-    }
+    use windows::Win32::UI::Shell::SHCreateDataObject;
 
     fn wide_bytes(text: &str) -> Vec<u8> {
         text.encode_utf16().flat_map(u16::to_le_bytes).collect()
@@ -285,13 +285,13 @@ mod tests {
         files.extend(wide_bytes(
             "C:\\test\\clip α.mkv\0C:\\test\\captions.srt\0\0",
         ));
-        add_data(&source, Kind::Files, &files)?;
-        add_data(
+        set_data(&source, Kind::Files, &files)?;
+        set_data(
             &source,
             Kind::WideLink,
             &wide_bytes("https://example.test/video\0"),
         )?;
-        add_data(
+        set_data(
             &source,
             Kind::Text,
             &wide_bytes("https://example.test/fallback\0"),

@@ -2,7 +2,7 @@
 use super::{
     Event, Key, Preview,
     payload::{self, Kind},
-    queue,
+    queue, source,
 };
 use std::{cell::RefCell, path::PathBuf, ptr::NonNull};
 use windows::{
@@ -79,15 +79,17 @@ impl IDropTarget_Impl for DropTarget_Impl {
         if formats.is_empty() || accepted == DROPEFFECT_NONE {
             return Ok(());
         }
-        let preview = if !link_only {
+        let preview = if source::is_playlist_export()
+            || (link_only
+                && formats
+                    .iter()
+                    .any(|format| matches!(format.kind, Kind::WideLink | Kind::AnsiLink)))
+        {
+            Some(Preview::Playable)
+        } else if !link_only {
             Some(Preview::Files(
                 files.into_iter().map(PathBuf::from).collect(),
             ))
-        } else if formats
-            .iter()
-            .any(|format| matches!(format.kind, Kind::WideLink | Kind::AnsiLink))
-        {
-            Some(Preview::Link)
         } else {
             None
         };
@@ -135,6 +137,11 @@ impl IDropTarget_Impl for DropTarget_Impl {
         let drag = self.drag.borrow_mut().take();
         if let (Some(drag), Some(data), Some(point)) = (drag, data.as_ref(), self.client(point)) {
             let accepted = effect.preferred(drag.link_only);
+            if accepted != DROPEFFECT_NONE && source::record_return(self.key, point) {
+                queue(self.key, Event::Left);
+                effect.set(accepted);
+                return Ok(());
+            }
             if accepted != DROPEFFECT_NONE
                 && let Some(paths) = drag
                     .formats
