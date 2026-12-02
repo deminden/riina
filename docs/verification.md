@@ -13359,6 +13359,23 @@ The run used the existing engine and fell back to mpv sampling for materials.
 - Windows application SHA-256 `86f720dcec5ae7f124e918024698ea2e50fddc49cc216c6bb2af05af75525d71`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
+The Linux application build and strict Clippy passed. Native Wayland sessions
+in Russian and Arabic exposed the repaired Picture in Picture and plugin panel
+names in the active player's accessibility tree. Both sessions also reopened
+the localized Inspector and read the complete Unicode path in its File tab.
+The paused players exited normally.
+
+- Linux application SHA-256 `c3407940aa9713d1cf31f94fbda991cc729fbaaa2c915905227e249ffbf6c0ca`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Windowed compact menu keyboard baseline (2026-12-02)
+
+In a 720 × 440 Russian Wayland player, the compact Menu button was visible.
+Pressing F10 left the menu closed. A separate run clicked the same button on
+the same build and reached Inspector through the Window family. The compact
+keyboard route was enabled only during fullscreen or Music Mode. Both test
+processes exited normally on the Linux System appearance build.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
