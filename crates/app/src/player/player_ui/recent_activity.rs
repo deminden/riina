@@ -303,8 +303,9 @@ impl RecentActivity {
         if let Ok(Some(saved)) = crate::preference_load::read_valid(&self.path)
             && self.revision.replace(saved.recent_resume_revision) != saved.recent_resume_revision
         {
+            let documents = profile_documents(&saved, self.use_system_services);
             self.resume.replace(saved.recent_media);
-            *lock(&self.documents) = profile_documents(&saved, self.use_system_services);
+            *lock(&self.documents) = documents;
             self.refresh();
         }
         self.revision.get()
