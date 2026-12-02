@@ -13527,6 +13527,24 @@ at the title column. The candidate rules span the card.
 - REF-19 SHA-256 `7b659eee584cef14dd38146b5e7026aabb3dafdb934b16f7b3c9477ef919b16e`
 - Wayland Utilities crop SHA-256 `bd6ae7b29826fff0940665a603a2083841613bbc131b405f72e05d01fd3f80d2`
 
+The software-rendered Windows retest placed the cards at x=212. The Cache
+dividers start at the title column at y=377 and y=451. The five action
+backgrounds occupy rows 90–113, 177–200, 298–321, 386–409 and 460–483 in
+the 750 × 670 frame. Those vertical spans agree with the width-normalized
+reference to within one pixel. Only the Utilities and Default Application
+sheet baselines changed. All four visual tests passed against the inspected
+baselines. Native matched captures, typography and materials remain open.
+
+### Player prompt isolation for menus and video controls (2026-12-02)
+
+Strict Windows Clippy and 129 widget tests passed. The new tests exercised
+the wide Playback caption and the compact Menu button, including pointer
+input and a stale accessible action while Jump To was open. Both menu
+buttons worked after dismissal. The Video sidebar test attempted an aspect
+preset, hardware decoding and the HDR toggle while the prompt was open.
+The widgets reported disabled and dispatched no changes. The same actions
+worked after Escape.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS

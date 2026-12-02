@@ -6,6 +6,7 @@ import { Theme } from "theme.slint";
 export component LinuxPlayerMenuStrip inherits Rectangle {
     in property <[string]> captions;
     in property <bool> compact;
+    in property <bool> interactive: true;
     out property <length> required-width: title-bar.min-width;
     preferred-height: 40px;
     callback open-family(int, float, float);
@@ -15,6 +16,7 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
     background: Palette.background;
 
     function select(index: int, x: length) {
+        if !root.interactive { return; }
         if root.menu-open && PlaylistPluginPopupState.player-menu-family == index {
             PlaylistPluginPopupState.input(PlaylistPopupInput.dismiss, 0, 0, 0);
         } else {
@@ -33,8 +35,10 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
         for caption[index] in root.captions : item := FocusScope {
             min-width: caption-text.preferred-width + 22px;
             preferred-width: self.min-width;
+            enabled: root.interactive;
             focus-on-click: false;
             accessible-role: button;
+            accessible-enabled: root.interactive;
             accessible-label: caption;
             accessible-action-default => { root.select(index, self.absolute-position.x); }
             key-pressed(event) => {
@@ -57,6 +61,7 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
                 text: caption; color: Palette.foreground; vertical-alignment: center;
             }
             touch := TouchArea {
+                enabled: root.interactive;
                 width: parent.width; height: parent.height;
                 pointer-event(event) => {
                     if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
@@ -72,6 +77,7 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
         }
     }
     if root.compact : Button {
+        enabled: root.interactive;
         x: root.compact-button-inset; y: 4px; height: parent.height - 8px;
         text: @tr("Menu");
         clicked => { root.open-compact-menu(); }

@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { PresetRail } from "video-preset-rail.slint";
 import { QuickSettingsInput } from "quick-settings-input.slint";
@@ -9,6 +10,7 @@ component VideoSegment inherits Rectangle {
     in property <string> hint;
     in property <bool> selected;
     in property <bool> enabled: true;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     in property <bool> dark-theme: true;
     in property <bool> windows-acrylic-surface: false;
     in property <color> accent-color: Theme.sidebar-catalog-accent;
@@ -23,13 +25,13 @@ component VideoSegment inherits Rectangle {
     background: transparent;
     accessible-role: button;
     accessible-label: hint;
-    accessible-enabled: enabled;
+    accessible-enabled: root.interactive;
     accessible-checkable: true;
     accessible-checked: selected;
     accessible-item-selectable: true;
     accessible-item-selected: selected;
     accessible-item-index: index;
-    accessible-action-default => { if root.enabled { root.chosen(); } }
+    accessible-action-default => { if root.interactive { root.chosen(); } }
     changed keyboard-focused => { if root.keyboard-focused { root.reveal(); } }
     if touch.has-hover && root.enabled && !root.selected : Rectangle {
         x: 1px; y: 2px; width: max(0px, parent.width - 2px); height: parent.height - 4px;
@@ -59,8 +61,8 @@ component VideoSegment inherits Rectangle {
     if root.keyboard-focused : Rectangle { background: transparent; border-radius: 3px;
         border-width: 1px; border-color: root.focus-accent-color; }
     touch := TouchArea {
-        enabled: true;
-        clicked => { if root.enabled { root.chosen(); } }
+        enabled: root.interactive;
+        clicked => { if root.interactive { root.chosen(); } }
     }
 }
 
@@ -73,14 +75,16 @@ component VideoPresetKeys inherits FocusScope {
     in property <string> label;
     out property <int> focused-index: root.has-focus ? root.cursor : -1;
     private property <int> cursor;
+    private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     callback chosen(int);
     callback focus-entered(length, length);
     accessible-role: list;
     accessible-label: root.label;
-    accessible-enabled: root.enabled;
+    accessible-enabled: root.interactive;
     accessible-item-count: root.count;
     accessible-delegate-focus: root.focused-index;
     focus-on-click: false;
+    focus-on-tab-navigation: root.interactive;
     focus-changed-event => {
         if self.has-focus {
             root.cursor = clamp(root.observed-index, 0, max(0, root.count - 1));
@@ -88,7 +92,7 @@ component VideoPresetKeys inherits FocusScope {
         }
     }
     public function choose(index: int) {
-        if root.enabled {
+        if root.interactive {
             root.focus();
             root.cursor = index;
             root.chosen(index);
@@ -101,7 +105,7 @@ component VideoPresetKeys inherits FocusScope {
         if !root.last-opens-editor || next != root.count - 1 { root.chosen(next); }
     }
     key-pressed(event) => {
-        if !root.has-focus || root.count == 0 || event.modifiers.alt || event.modifiers.control
+        if !root.interactive || !root.has-focus || root.count == 0 || event.modifiers.alt || event.modifiers.control
             || event.modifiers.meta || event.modifiers.shift { return reject; }
         if event.text == Key.Return || event.text == " " { root.chosen(root.cursor); return accept; }
         if event.text == Key.LeftArrow { root.navigate(root.cursor - 1); return accept; }
@@ -331,6 +335,7 @@ export component HardwareDecodingControls inherits Rectangle {
     callback focus-entered(length, length);
     in property <bool> hardware-enabled: false;
     in property <bool> hardware-known: false;
+    private property <bool> interactive: root.hardware-known && !PlayerDialogState.dialog-open;
     in property <bool> dark-theme: true;
     in property <bool> windows-acrylic-surface: false;
     in property <color> accent-color: Theme.sidebar-catalog-accent;
@@ -354,9 +359,9 @@ export component HardwareDecodingControls inherits Rectangle {
                         ? (Theme.player-tool-hover(root.dark-theme, true))
                         : (Theme.video-switch-hover(root.dark-theme)));
                 accessible-role: switch; accessible-label: @tr("Hardware Decoding");
-                accessible-enabled: root.hardware-known;
+                accessible-enabled: root.interactive;
                 accessible-checkable: true; accessible-checked: root.hardware-enabled;
-                accessible-action-default => { if root.hardware-known { root.hardware-changed(!root.hardware-enabled); } }
+                accessible-action-default => { if root.interactive { root.hardware-changed(!root.hardware-enabled); } }
                 Rectangle { x: root.hardware-enabled ? 16px : 2px; y: 2px;
                     width: 26px; height: 16px; border-radius: 8px;
                     background: root.hardware-known
@@ -365,14 +370,14 @@ export component HardwareDecodingControls inherits Rectangle {
                 if hardware-focus.has-focus : Rectangle { background: transparent;
                     border-radius: 10px; border-width: 1px;
                     border-color: root.focus-accent-color; }
-                TouchArea { enabled: root.hardware-known;
+                TouchArea { enabled: root.interactive;
                     clicked => { hardware-focus.focus(); root.hardware-changed(!root.hardware-enabled); } }
                 hardware-focus := FocusScope {
                     focus-changed-event => {
                         if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); }
                     }
                     focus-on-click: false;
-                    enabled: root.hardware-known;
+                    enabled: root.interactive;
                     key-pressed(event) => {
                         if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
                         if event.text == " " || event.text == Key.Return {
@@ -390,6 +395,7 @@ export component HdrControls inherits Rectangle {
     callback focus-entered(length, length);
     in property <bool> hdr-enabled: true;
     in property <bool> hdr-available: false;
+    private property <bool> interactive: root.hdr-available && !PlayerDialogState.dialog-open;
     in property <bool> dark-theme: true;
     in property <bool> windows-acrylic-surface: false;
     in property <color> accent-color: Theme.sidebar-catalog-accent;
@@ -412,10 +418,10 @@ export component HdrControls inherits Rectangle {
                     ? (Theme.player-tool-hover(root.dark-theme, true))
                     : (Theme.video-switch-hover(root.dark-theme)));
             accessible-role: switch; accessible-label: @tr("HDR");
-            accessible-enabled: root.hdr-available;
+            accessible-enabled: root.interactive;
             accessible-checkable: true; accessible-checked: root.hdr-enabled;
             accessible-action-default => {
-                if root.hdr-available { root.hdr-changed(!root.hdr-enabled); }
+                if root.interactive { root.hdr-changed(!root.hdr-enabled); }
             }
             Rectangle { x: root.hdr-enabled ? 13.5px : 1.5px; y: 2px;
                 width: 21px; height: 12px; border-radius: 6px;
@@ -425,7 +431,7 @@ export component HdrControls inherits Rectangle {
             if toggle-focus.has-focus : Rectangle { background: transparent;
                 border-radius: 8px; border-width: 1px;
                 border-color: root.focus-accent-color; }
-            toggle-focus := FocusScope { enabled: root.hdr-available;
+            toggle-focus := FocusScope { enabled: root.interactive;
                 focus-changed-event => {
                     if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); }
                 }
@@ -439,7 +445,7 @@ export component HdrControls inherits Rectangle {
             }
             // Keep the pointer hit target last in stacking order so the focus
             // helper cannot take the click without toggling HDR.
-            TouchArea { enabled: root.hdr-available;
+            TouchArea { enabled: root.interactive;
                 clicked => { toggle-focus.focus(); root.hdr-changed(!root.hdr-enabled); } }
         }
     }

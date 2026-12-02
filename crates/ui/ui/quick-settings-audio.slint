@@ -1,3 +1,4 @@
+import { PlayerDialogState } from "player-dialog-state.slint";
 import { ScrollView } from "std-widgets.slint";
 import { ScrollReveal } from "scroll-reveal.slint";
 import { PlaybackAudioState } from "playback-audio-state.slint";
@@ -139,9 +140,12 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
         height: 28px; background: transparent;
         accessible-role: checkbox;
         accessible-label: @tr("Allow volume boost (up to 200%)");
+        accessible-enabled: !PlayerDialogState.dialog-open;
         accessible-checkable: true;
         accessible-checked: root.volume-boost;
-        accessible-action-default => { delay-editor.focus-slider(); root.set-volume-boost(false); }
+        accessible-action-default => {
+            if !PlayerDialogState.dialog-open { delay-editor.focus-slider(); root.set-volume-boost(false); }
+        }
         Rectangle { x: 2px; y: 6px; width: 16px; height: 16px;
             border-radius: 3px; border-width: 1px; border-color: Theme.sidebar-boost-checkbox-border;
             background: root.volume-boost
@@ -156,8 +160,10 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
             font-size: 12px; vertical-alignment: center; }
         if boost-focus.has-focus : Rectangle { border-width: 1px;
             border-color: root.interactive-accent-color; border-radius: 4px; background: transparent; }
-        TouchArea { clicked => { delay-editor.focus-slider(); root.set-volume-boost(false); } }
+        TouchArea { enabled: !PlayerDialogState.dialog-open;
+            clicked => { delay-editor.focus-slider(); root.set-volume-boost(false); } }
         boost-focus := FocusScope {
+            enabled: !PlayerDialogState.dialog-open;
             focus-changed-event => {
                 if self.has-focus { root.focus-entered(parent.absolute-position.y, parent.height); }
             }

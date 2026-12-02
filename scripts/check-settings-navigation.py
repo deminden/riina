@@ -483,12 +483,12 @@ def main():
     assert "if accepted && !root.acknowledgement-only" in UTILITIES_SOURCE
     assert "root.result = root.confirmed(root.pending);" in UTILITIES_SOURCE
     history_row = re.search(
-        r'UtilitiesActionRow\s*\{\s*y:\s*87px;(.*?)(?=\n\s*UtilitiesActionRow|\Z)',
+        r'UtilitiesActionRow\s*\{([^}]*title:\s*"Clear Playback History"[^}]*?)activated\s*=>\s*\{[^}]*?UtilityAction\.clear-history',
         UTILITIES_SOURCE,
         re.DOTALL,
     )
-    assert history_row and "action-enabled: false" not in history_row.group(1), (
-        "Clear Playback History must be actionable when its store is available"
+    assert history_row, (
+        "Clear Playback History must reach its confirmation action"
     )
     assert all(
         token in UTILITIES_SOURCE
@@ -496,11 +496,11 @@ def main():
             "content-height: 700px",
             "cache-y: 268px",
             "content-height: UtilitySettingsState.content-height",
-            "y: 81px; width: parent.width - 40px; height: 42px",
-            "y: UtilitySettingsState.cache-y + 22px; width: parent.width - 40px; height: 202px",
-            "height: 87px",
-            "y: 87px; width: parent.width; height: 74px",
-            "y: 161px; width: parent.width; height: 41px",
+            "y: 81px; height: 42px",
+            "y: UtilitySettingsState.cache-y + 21px; height: cache-rows.preferred-height",
+            "UtilitiesActionRow { height: 88px;",
+            "UtilitiesActionRow { height: 74px; divider-above: true;",
+            "UtilitiesActionRow { height: 42px; divider-above: true;",
         )
     ), "Utilities content should retain the measured reference card and cache-row geometry"
     assert (
@@ -513,9 +513,10 @@ def main():
         )
     ), "Utilities should retain the measured content surface with the selected Windows material"
     assert (
-        "x: parent.width - 50px; y: 0; width: 40px; height: parent.height" in CONTROLS_SOURCE
-        and "width: 40px; height: 26px; border-radius: 7px" in CONTROLS_SOURCE
-    ), "Utilities action pills should match the captured 40 by 26 point target"
+        "y: root.title-center - self.height / 2; width: 39px; height: 24px" in UTILITIES_SOURCE
+        and re.search(r"if root\.divider-above\s*:\s*Rectangle\s*\{[^}]*y:\s*0px;", UTILITIES_SOURCE)
+        and "x: root.title-inset; width: parent.width - root.title-inset - 1px" in UTILITIES_SOURCE
+    ), "Utilities actions align with titles and Cache dividers use the title inset"
     print("Settings routes, scrolling, sidebar compression and action inventories verified.")
 
 

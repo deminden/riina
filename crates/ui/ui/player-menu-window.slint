@@ -141,6 +141,7 @@ export component PlayerMenuWindow inherits Window {
     out property <length> menu-content-height: max(0px, root.height - player-menu-height);
 
     public function open-compact-player-menu() {
+        if PlayerDialogState.dialog-open { return; }
         if root.use-compact-menu { strip.open-compact-menu(); }
         else { root.request-player-menu(-1, 28, 24); }
     }
@@ -163,6 +164,7 @@ export component PlayerMenuWindow inherits Window {
             visible: root.use-player-menu-strip;
             captions: root.player-menu-captions;
             compact: root.use-compact-menu;
+            interactive: !PlayerDialogState.dialog-open;
             open-family(index, x, y) => { root.request-player-menu(index, x, y); }
         }
     }

@@ -21,6 +21,49 @@ fn install_video_presets(app: &PlayerWindow) -> PlaybackVideoState<'_> {
 }
 
 #[test]
+fn video_preset_and_decode_actions_respect_the_player_prompt() {
+    let app = player(6);
+    let video = install_video_presets(&app);
+    video.set_hardware_decoding_known(true);
+    video.set_hdr_display_active(true);
+    video.set_hdr_source_detected(true);
+
+    let changes = Rc::new(RefCell::new(Vec::new()));
+    let actions = app.global::<PlayerSidebarActions>();
+    let seen = changes.clone();
+    actions.on_set_video_aspect(move |ratio| seen.borrow_mut().push(ratio.to_string()));
+    let seen = changes.clone();
+    actions.on_set_hardware_decoding(move |enabled| {
+        seen.borrow_mut().push(format!("hardware={enabled}"))
+    });
+    let seen = changes.clone();
+    actions.on_set_hdr_enabled(move |enabled| seen.borrow_mut().push(format!("hdr={enabled}")));
+    flush();
+
+    let aspect = button(&app, "Aspect ratio 16:9");
+    let hardware = element_with_role(&app, "Hardware Decoding", AccessibleRole::Switch);
+    let hdr = element_with_role(&app, "HDR", AccessibleRole::Switch);
+    let dialog = app.global::<PlayerDialogState>();
+    dialog.set_jump_time_dialog_visible(true);
+    flush();
+    for control in [&aspect, &hardware, &hdr] {
+        assert_eq!(control.accessible_enabled(), Some(false));
+        control.invoke_accessible_default_action();
+    }
+    flush();
+    assert!(changes.borrow().is_empty());
+    assert!(dialog.get_jump_time_dialog_visible());
+
+    key(&app, Key::Escape);
+    for control in [&aspect, &hardware, &hdr] {
+        assert_eq!(control.accessible_enabled(), Some(true));
+        control.invoke_accessible_default_action();
+    }
+    flush();
+    assert_eq!(&*changes.borrow(), &["16:9", "hardware=true", "hdr=false"]);
+}
+
+#[test]
 fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     let app = player(6);
     app.window().set_size(LogicalSize::new(335.0, 700.0));
