@@ -1,5 +1,5 @@
 //! Resolve clicks within the native double-click interval in the owning player.
-use crate::{PlaybackStore, PlayerWindow, player_ui::media_scope::MediaScope};
+use crate::{NativeVideoHost, PlaybackStore, PlayerWindow, player_ui::media_scope::MediaScope};
 use riina_core::{
     Command,
     control_preferences::{DeferredClicks, MouseAction, MouseEffect},
@@ -7,7 +7,10 @@ use riina_core::{
 };
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerControlActions, PlayerControlsState, PlayerMenuActions, PlayerPreferences};
-use slint::{ComponentHandle, Timer, TimerMode, winit_030::winit::event::WindowEvent};
+use slint::{
+    ComponentHandle, Timer, TimerMode, Weak,
+    winit_030::{WinitWindowAccessor, winit::event::WindowEvent},
+};
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
 pub(super) struct ClickState {
@@ -118,6 +121,25 @@ pub(super) fn install(
     let button = state.clone();
     actions.on_mouse_button_action(move |index| button.send(index));
     state
+}
+
+pub(super) fn install_window_drag(app: &PlayerWindow, native_host: Option<Weak<NativeVideoHost>>) {
+    let owner = app.as_weak();
+    app.global::<PlayerControlActions>()
+        .on_drag_player_window(move || {
+            let Some(app) = owner.upgrade() else { return };
+            let host = native_host.as_ref().and_then(Weak::upgrade);
+            if native_host.is_some() && host.is_none() {
+                return;
+            }
+            // The Windows controls surface follows its separate video frame.
+            let window = host
+                .as_ref()
+                .map_or_else(|| app.window(), ComponentHandle::window);
+            if let Some(Err(error)) = window.with_winit_window(|native| native.drag_window()) {
+                crate::diagnostics::warn!("Could not drag the player window: {error}");
+            }
+        });
 }
 
 pub(super) fn dispatch(app: &PlayerWindow, player: &CommandSender, index: i32) {

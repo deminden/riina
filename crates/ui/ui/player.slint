@@ -535,6 +535,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
         video-surface := VideoSurface {
             width: parent.width; height: parent.height;
             native-video: root.native-video;
+            window-drag-available: !root.fullscreen && !root.entering-fullscreen
+                && !PlayerDialogState.dialog-open && !root.crop-editing;
             video-inset-leading: viewport.video-inset-leading;
             video-inset-top: viewport.video-inset-top;
             video-inset-trailing: viewport.video-inset-trailing;

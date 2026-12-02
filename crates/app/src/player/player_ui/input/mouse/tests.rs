@@ -1,6 +1,81 @@
 use super::*;
-use slint::winit_030::winit::event::DeviceId;
+use slint::{
+    LogicalPosition, LogicalSize,
+    platform::{PointerEventButton, WindowEvent as PointerEvent},
+    winit_030::winit::event::DeviceId,
+};
 use std::{cell::Cell, sync::Arc};
+
+#[test]
+fn video_drag_moves_the_window_once_and_preserves_the_next_click()
+-> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    app.set_loaded(true);
+    app.window().set_size(LogicalSize::new(900.0, 700.0));
+    app.show()?;
+    slint::platform::update_timers_and_animations();
+
+    let drags = Rc::new(Cell::new(0));
+    let singles = Rc::new(Cell::new(0));
+    let doubles = Rc::new(Cell::new(0));
+    let actions = app.global::<PlayerControlActions>();
+    let drag_count = drags.clone();
+    actions.on_drag_player_window(move || drag_count.set(drag_count.get() + 1));
+    let single_count = singles.clone();
+    actions.on_single_click_action(move |_| single_count.set(single_count.get() + 1));
+    let double_count = doubles.clone();
+    actions.on_double_click_action(move |_| double_count.set(double_count.get() + 1));
+
+    let position = |x| LogicalPosition::new(x, 145.0);
+    let dispatch = |event| app.window().dispatch_event(event);
+    let press = |x| {
+        dispatch(PointerEvent::PointerPressed {
+            position: position(x),
+            button: PointerEventButton::Left,
+        })
+    };
+    let release = |x| {
+        dispatch(PointerEvent::PointerReleased {
+            position: position(x),
+            button: PointerEventButton::Left,
+        })
+    };
+    let motion = |x| {
+        dispatch(PointerEvent::PointerMoved {
+            position: position(x),
+        })
+    };
+    let expire_click = || {
+        i_slint_backend_testing::mock_elapsed_time(
+            riina_ui::double_click_interval(app.window()) + Duration::from_millis(1),
+        );
+    };
+
+    press(80.0);
+    motion(83.0);
+    release(83.0);
+    assert_eq!((drags.get(), singles.get(), doubles.get()), (0, 1, 0));
+    expire_click();
+
+    press(80.0);
+    motion(84.0);
+    motion(100.0);
+    release(80.0);
+    assert_eq!((drags.get(), singles.get(), doubles.get()), (1, 1, 0));
+    press(80.0);
+    release(80.0);
+    assert_eq!((drags.get(), singles.get(), doubles.get()), (1, 2, 0));
+    expire_click();
+
+    app.set_fullscreen(true);
+    press(80.0);
+    motion(100.0);
+    release(100.0);
+    assert_eq!((drags.get(), singles.get(), doubles.get()), (1, 3, 0));
+    app.hide()?;
+    Ok(())
+}
 
 #[test]
 fn unrelated_single_clicks_keep_their_own_deadlines() -> Result<(), slint::PlatformError> {

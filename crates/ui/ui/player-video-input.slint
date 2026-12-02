@@ -5,10 +5,14 @@ import { PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 
 export component PlayerVideoInput inherits TouchArea {
+    in property <bool> window-drag-available;
     callback restore-player-focus();
     callback dismiss-text-selection() -> bool;
     private property <bool> clicked-on-release;
     private property <bool> double-clicked-on-release;
+    private property <bool> window-drag-armed;
+    private property <bool> window-dragged;
+    private property <bool> previous-press-dragged;
 
     moved => { PlayerControlsState.controls-visible = true; PlayerControlActions.activity(); }
     // TouchArea reports click recognition before the corresponding pointer-up.
@@ -27,6 +31,18 @@ export component PlayerVideoInput inherits TouchArea {
         if double { PlayerControlActions.double-click-action(PlayerPreferences.control-double-click-index); }
     }
 
+    function try-window-drag() {
+        if !root.window-drag-armed || !root.window-drag-available || !root.pressed { return; }
+        let dx = (root.mouse-x - root.pressed-x) / 1px;
+        let dy = (root.mouse-y - root.pressed-y) / 1px;
+        // The reference tolerates three points of pointer movement during a click.
+        if dx * dx + dy * dy <= 9 { return; }
+        root.window-drag-armed = false;
+        root.window-dragged = true;
+        root.previous-press-dragged = true;
+        PlayerControlActions.drag-player-window();
+    }
+
     pointer-event(event) => {
         let phase = event.kind == PointerEventKind.up ? PlayerPluginPointerPhase.up
             : event.kind == PointerEventKind.down ? PlayerPluginPointerPhase.down
@@ -34,16 +50,28 @@ export component PlayerVideoInput inherits TouchArea {
             : PlayerPluginPointerPhase.move;
         let code = event.button == PointerEventButton.left ? "*mouse"
             : event.button == PointerEventButton.right ? "*rightMouse" : "*otherMouse";
-        let clicks = double-clicked-on-release ? 2 : clicked-on-release ? 1 : 0;
+        let clicks = root.window-dragged ? 0
+            : double-clicked-on-release && !root.previous-press-dragged ? 2 : clicked-on-release ? 1 : 0;
         let button = event.button == PointerEventButton.left ? 1
             : event.button == PointerEventButton.right ? 3 : event.button == PointerEventButton.middle ? 2 : 0;
         let handled = event.touch-finger-id == 0 && (
             PlayerControlActions.plugin-overlay-pointer(phase, button, self.mouse-x / 1px, self.mouse-y / 1px)
             || PlayerControlActions.plugin-pointer(phase, code, self.mouse-x / 1px, (self.height - self.mouse-y) / 1px, clicks)
         );
-        if event.kind == PointerEventKind.up {
+        if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+            root.window-dragged = false;
+            root.window-drag-armed = event.touch-finger-id == 0 && !handled;
+        } else if event.kind == PointerEventKind.move && event.touch-finger-id == 0 && !handled {
+            root.try-window-drag();
+        } else if event.kind == PointerEventKind.cancel {
+            root.window-drag-armed = false;
+        } else if event.kind == PointerEventKind.up {
             clicked-on-release = false;
             double-clicked-on-release = false;
+            if event.button == PointerEventButton.left {
+                root.window-drag-armed = false;
+                if clicks > 0 { root.previous-press-dragged = false; }
+            }
             if !handled {
                 if event.button == PointerEventButton.left {
                     root.perform-left-click(clicks > 0, clicks > 1);

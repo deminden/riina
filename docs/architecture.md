@@ -81,6 +81,12 @@ controller arrows use the same media identity to enforce that boundary.
 Run `cargo test -p riina-core --locked control_preferences::clicks` to check
 the queue without compiling the interface.
 
+A primary pointer press on the video background can move a windowed player
+after more than three logical points of motion. The host window system owns
+the move and the release has no click action. On Windows the framed video
+window moves and the existing positioning path keeps its controls aligned.
+Fullscreen, crop editing and player prompts disable this background gesture.
+
 Screenshot previews size their thumbnail within the player viewport. They
 measure translated file-action labels before choosing a row or stack. The
 active capture owns the file path and exposes the actions when a file exists.

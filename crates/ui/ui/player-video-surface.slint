@@ -8,6 +8,7 @@ import { PlayerVideoInput } from "player-video-input.slint";
 
 export component VideoSurface inherits Rectangle {
     in property <bool> native-video;
+    in property <bool> window-drag-available;
     in property <length> video-inset-leading;
     in property <length> video-inset-top;
     in property <length> video-inset-trailing;
@@ -73,6 +74,7 @@ export component VideoSurface inherits Rectangle {
         image-fit: fill;
     }
     PlayerVideoInput {
+        window-drag-available: root.window-drag-available;
         dismiss-text-selection => { return live-text.dismiss-selection(); }
         restore-player-focus => { root.restore-player-focus(); }
     }
