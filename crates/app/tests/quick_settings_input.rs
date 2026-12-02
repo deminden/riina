@@ -38,6 +38,9 @@ mod history_context;
 #[path = "widgets/player_dialogs.rs"]
 mod player_dialogs;
 
+#[path = "widgets/player_menu.rs"]
+mod player_menu;
+
 #[path = "widgets/plugin_menus.rs"]
 mod plugin_menus;
 

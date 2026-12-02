@@ -4,7 +4,8 @@ use crate::{
     menu_tree::{MenuFromItemTree, capture_bar},
 };
 use slint_runtime::{
-    ModelRc, PlatformError, SharedString, VecModel,
+    Keys, ModelRc, PlatformError, SharedString, VecModel,
+    platform::Key,
     private_unstable_api::re_exports::{Menu, MenuEntry, SharedVector},
 };
 
@@ -66,7 +67,7 @@ impl PlayerMenuCatalog {
             .map(|entry| PlayerMenuItem {
                 id: entry.id.clone(),
                 title: entry.title.clone(),
-                shortcut: entry.shortcut.to_parts().collect::<Vec<_>>().join("+"),
+                shortcut: shortcut_caption(&entry.shortcut),
                 separator: entry.is_separator,
                 enabled: entry.enabled,
                 checkable: entry.checkable,
@@ -79,4 +80,61 @@ impl PlayerMenuCatalog {
             })
             .collect()
     }
+}
+
+fn shortcut_caption(shortcut: &Keys) -> String {
+    // Slint's serialized parts include matching rules and non-printing key codes.
+    shortcut
+        .to_parts()
+        .filter_map(|part| match part {
+            "Shift?" | "Alt?" => None,
+            "Control" => Some("Ctrl".into()),
+            "Meta" => Some("Super".into()),
+            "Alt" | "Shift" => Some(part.into()),
+            key => Some(key_caption(key)),
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
+fn key_caption(text: &str) -> String {
+    let mut chars = text.chars();
+    let Some(key) = chars.next() else {
+        return String::new();
+    };
+    if chars.next().is_some() {
+        return text.to_owned();
+    }
+    let first = char::from(Key::F1);
+    if (first..=char::from(Key::F24)).contains(&key) {
+        return format!("F{}", u32::from(key) - u32::from(first) + 1);
+    }
+    [
+        (Key::Space, "Space"),
+        (Key::Return, "Enter"),
+        (Key::Escape, "Esc"),
+        (Key::Tab, "Tab"),
+        (Key::Backtab, "Shift+Tab"),
+        (Key::Backspace, "Backspace"),
+        (Key::Delete, "Delete"),
+        (Key::Insert, "Insert"),
+        (Key::Home, "Home"),
+        (Key::End, "End"),
+        (Key::PageUp, "Page Up"),
+        (Key::PageDown, "Page Down"),
+        (Key::LeftArrow, "←"),
+        (Key::RightArrow, "→"),
+        (Key::UpArrow, "↑"),
+        (Key::DownArrow, "↓"),
+        (Key::CapsLock, "Caps Lock"),
+        (Key::ScrollLock, "Scroll Lock"),
+        (Key::Pause, "Pause"),
+        (Key::SysReq, "Print Screen"),
+        (Key::Stop, "Stop"),
+        (Key::Menu, "Menu"),
+        (Key::Back, "Back"),
+    ]
+    .into_iter()
+    .find_map(|(code, caption)| (key == char::from(code)).then_some(caption))
+    .map_or_else(|| text.to_ascii_uppercase(), str::to_owned)
 }

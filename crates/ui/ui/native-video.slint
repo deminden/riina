@@ -410,6 +410,7 @@ export component NativeVideoHost inherits Window {
             MenuItem { title: @tr("Previous Media"); enabled: root.playback-loaded;
                 shortcut: root.menu-shortcut(14);
                 activated => { root.playlist-previous(); } }
+            MenuSeparator {}
             MenuItem { title: root.visible-catalog-pane == 3 ? @tr("Hide Chapters Panel") : @tr("Show Chapters Panel");
                 shortcut: root.menu-shortcut(15);
                 activated => { root.show-chapters-panel(); } }

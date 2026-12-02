@@ -366,6 +366,7 @@ export component PlayerMenuWindow inherits Window {
             MenuItem { title: @tr("Previous Media"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(14);
                 activated => { PlayerMenuActions.playlist-previous(); } }
+            MenuSeparator {}
             MenuItem { title: PlayerSidebarState.visible-catalog-pane == 3 ? @tr("Hide Chapters Panel") : @tr("Show Chapters Panel");
                 enabled: !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(15);

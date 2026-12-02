@@ -13583,12 +13583,28 @@ The visible menu showed `Control+Shift?+]` for Speed Up and box glyphs for
 the arrow shortcuts. AT-SPI also reported the optional modifiers and the
 unmapped arrow codes. The full desktop was 2940 × 1912 at scale 2.
 
+A second capture waited for the green frame before setting the client to
+1468 × 882 logical pixels. It displayed both menu panels and the checkmark
+beside `sample-test-pattern.gif`. At 2×, both Wayland panels were 720 pixels
+wide. The reference panels span about 486 and 376 pixels respectively at its
+inferred 2× scale. Each ordinary menu row is about 48 pixels high in both
+captures. The harness waited for a button role, while the checked row was
+exposed as a toggle button. The capture supplies the geometry comparison.
+
 REF-29 and the pinned menu definition place a separate rule between Previous
 Media and Show Chapters Panel. The portable and native Windows definitions
 both previously omitted that rule.
 
+The caption changes preserve the shortcut values used for dispatch. A
+widget regression verifies the displayed Space label, arrow glyphs, Ctrl+J,
+punctuation and an explicit Shift plus function-key chord. It also checks the
+new divider in the generated Playback menu. Strict Windows Clippy, 130
+widget tests and all four visual tests passed. A native Wayland retest of the
+updated captions and panel geometry remains open.
+
 - Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
 - Wayland diagnostic desktop PPM SHA-256 `f83f05dcf0f27206bf7d584ccdea8c69f6eb4e45caffbc6f76307a55cd593f63`
+- Settled Wayland menu desktop PPM SHA-256 `3d0ed9e50f3fa998988ed804f9f4a9f069c62420fee3bddf607f383928a68cdb`
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
