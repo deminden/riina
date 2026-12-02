@@ -13295,6 +13295,14 @@ the isolated application after failing its light controller check.
 - Baseline Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+### Default Application sheet input baseline (2026-12-02)
+
+A Windows headless test opened the Default Application sheet from Utilities
+and clicked the General entry behind the sheet. Settings moved to General
+while the confirmation was still open. The test stopped at that assertion
+before it could exercise the keyboard. It used a recorded callback in place
+of the system registration action.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
