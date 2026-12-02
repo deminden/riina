@@ -12466,5 +12466,15 @@ Cancelling Clear History preserved the archive bytes. Closing the window saved
 the compact dimensions. The original fixture remained paused and the process
 exited normally.
 
+On December 2, the locked Linux build at `9875495e` restored a saved
+640 × 480 client on native Wayland. At 400 × 200, AT-SPI exposed the grouping,
+search, clear and column controls inside the viewport. The run switched
+grouping, filtered by an ancestor directory, used the keyboard to reveal a row
+below the viewport, and cancelled Clear History. The archive stayed intact.
+Closing saved the compact dimensions and preserved the two selected column
+widths. The original clip stayed paused and the exact process exited normally.
+
 - Windows application SHA-256 `341afe6defcd0e4f34cfdbafcc3a78a058f988f1fcc31426e9f65084e6a74055`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `372adb78dfaaae0a742faf57ca4e1caefaf18d7c62af41d802e4d1d84b79d797`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
