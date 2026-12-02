@@ -134,6 +134,11 @@ export component PlayerKeyScope inherits FocusScope {
             || PlayerPreferences.key-binding-current-profile == "Movist Default"
             || PlayerPreferences.key-binding-current-profile == "Movist v2 Default";
         if primary && !event.modifiers.shift && !event.modifiers.alt {
+            let extra-command-modifier = primary-shortcut-is-meta ? event.modifiers.control : event.modifiers.meta;
+            if event.text == "j" && root.loaded && !extra-command-modifier {
+                if !event.repeat { PlayerMenuActions.open-jump-time-dialog(); }
+                return accept;
+            }
             if event.text == "," {
                 PlayerMenuActions.open-preferences(); return accept;
             }

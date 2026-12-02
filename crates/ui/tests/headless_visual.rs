@@ -1,6 +1,9 @@
 //! Pixel regressions for the generated components with a headless software renderer.
 #![cfg(target_os = "windows")]
 
+#[path = "headless_visual/player_menu.rs"]
+mod player_menu;
+
 use i_slint_renderer_software::{MinimalSoftwareWindow, RepaintBufferType};
 use riina_ui::{
     CaptionText, CatalogRow, LiveTextRegion, PlaybackHistoryWindow, PlayerWindow,

@@ -51,6 +51,20 @@ fn opening_menu_refreshes_rows_and_shortcuts_without_replaying_actions() {
                 ..CatalogRow::default()
             },
         ])));
+    let tracks = ModelRc::new(slint::VecModel::from(vec![CatalogRow {
+        token: "7".into(),
+        label: "Commentary".into(),
+        menu_label: "#7 [English] Commentary".into(),
+        selected: true,
+        ..CatalogRow::default()
+    }]));
+    app.global::<riina_ui::PlaybackAudioState>()
+        .set_audio_tracks(tracks.clone());
+    app.global::<riina_ui::PlaybackVideoState>()
+        .set_video_tracks(tracks.clone());
+    let subtitles = app.global::<riina_ui::PlaybackSubtitleState>();
+    subtitles.set_subtitle_tracks(tracks.clone());
+    subtitles.set_secondary_subtitle_tracks(tracks);
     app.global::<riina_ui::PlayerCatalogState>()
         .set_recent_open_menu_rows(slint::ModelRc::new(slint::VecModel::from(vec![
             crate::MenuCatalogRow {
@@ -64,6 +78,17 @@ fn opening_menu_refreshes_rows_and_shortcuts_without_replaying_actions() {
     let playlist = host.get_playlist_menu_rows();
     assert!(!playlist.row_data(0).unwrap().selected);
     assert!(playlist.row_data(1).unwrap().selected);
+    for menu in [
+        host.get_audio_track_menu_rows(),
+        host.get_video_track_menu_rows(),
+        host.get_subtitle_track_menu_rows(),
+        host.get_secondary_subtitle_menu_rows(),
+    ] {
+        let row = menu.row_data(0).unwrap();
+        assert_eq!(row.label, "#7 [English] Commentary");
+        assert_eq!(row.token, "7");
+        assert!(row.selected);
+    }
     assert_eq!(
         host.get_recent_open_menu_rows().row_data(0).unwrap().token,
         "new.mp4"

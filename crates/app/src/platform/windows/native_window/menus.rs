@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests;
 use crate::{CatalogRow, MenuCatalogRow, NativeVideoHost, PlayerWindow};
-use slint::{ComponentHandle, Model, ModelRc};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{cell::Cell, rc::Rc};
 
 pub(super) fn install(host: &NativeVideoHost, app: &PlayerWindow) {
@@ -119,9 +119,11 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     host.set_menu_alternates_visible(app.get_menu_alternates_visible());
     host.set_playback_muted(audio.get_muted());
     host.set_loop_label(catalog.get_loop_label());
+    let track_title = |row: &CatalogRow| row.menu_label.clone();
     sync_catalog_rows(
         catalog.get_playlist(),
         &host.get_playlist_menu_rows(),
+        |row| row.label.clone(),
         |row| row.current,
         |rows| host.set_playlist_menu_rows(rows),
     );
@@ -129,6 +131,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     sync_catalog_rows(
         audio.get_audio_tracks(),
         &host.get_audio_track_menu_rows(),
+        track_title,
         |row| row.selected,
         |rows| host.set_audio_track_menu_rows(rows),
     );
@@ -136,6 +139,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     sync_catalog_rows(
         video.get_video_tracks(),
         &host.get_video_track_menu_rows(),
+        track_title,
         |row| row.selected,
         |rows| host.set_video_track_menu_rows(rows),
     );
@@ -149,18 +153,21 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     sync_catalog_rows(
         subtitles.get_subtitle_tracks(),
         &host.get_subtitle_track_menu_rows(),
+        track_title,
         |row| row.selected,
         |rows| host.set_subtitle_track_menu_rows(rows),
     );
     sync_catalog_rows(
         subtitles.get_secondary_subtitle_tracks(),
         &host.get_secondary_subtitle_menu_rows(),
+        track_title,
         |row| row.selected,
         |rows| host.set_secondary_subtitle_menu_rows(rows),
     );
     sync_catalog_rows(
         subtitles.get_subtitle_encoding_options(),
         &host.get_subtitle_encoding_menu_rows(),
+        |row| row.label.clone(),
         |_| false,
         |rows| host.set_subtitle_encoding_menu_rows(rows),
     );
@@ -182,6 +189,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
 fn sync_catalog_rows(
     source: ModelRc<CatalogRow>,
     current: &ModelRc<MenuCatalogRow>,
+    caption: impl Fn(&CatalogRow) -> SharedString,
     selected: impl Fn(&CatalogRow) -> bool,
     publish: impl FnOnce(ModelRc<MenuCatalogRow>),
 ) {
@@ -189,8 +197,8 @@ fn sync_catalog_rows(
         .filter_map(|index| source.row_data(index))
         .map(|row| MenuCatalogRow {
             selected: selected(&row),
+            label: caption(&row),
             token: row.token,
-            label: row.label,
         })
         .collect();
     crate::ui_models::set_rows_if_changed(current, rows, publish);

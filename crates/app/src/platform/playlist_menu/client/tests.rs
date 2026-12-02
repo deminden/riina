@@ -12,6 +12,13 @@ fn player_menu_measures_each_panel_and_keeps_cascades_in_the_viewport()
     i_slint_backend_testing::init_no_event_loop();
     let app = PlayerWindow::new()?;
     app.show()?;
+    let mut caption = PlaylistPopupRow {
+        title: "Previous Chapter".into(),
+        ..Default::default()
+    };
+    let plain_width = app.invoke_measure_playlist_popup_row(caption.clone());
+    caption.shortcut = "Ctrl+Shift+<".into();
+    assert!(app.invoke_measure_playlist_popup_row(caption) > plain_width + 40.0);
     let leaf = |title: &str, shortcut: &str| Entry::Item {
         title: title.into(),
         shortcut: shortcut.into(),
@@ -94,6 +101,43 @@ fn player_menu_measures_each_panel_and_keeps_cascades_in_the_viewport()
     assert!(child.bounds.width >= menu.layers[0].bounds.width);
     assert!(menu.handle(PlaylistPopupInput::Back, 1, 0, 0.0).is_none());
     assert_eq!(menu.layers.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn jump_to_shortcut_reaches_the_player_with_the_client_menu_strip()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = super::super::player_bar::new_player()?;
+    app.set_loaded(true);
+    app.show()?;
+    app.invoke_focus_player();
+    let jumps = Rc::new(Cell::new(0));
+    let observed = jumps.clone();
+    app.global::<PlayerMenuActions>()
+        .on_open_jump_time_dialog(move || observed.set(observed.get() + 1));
+    let dispatch = |text: SharedString, down| {
+        let event = if down {
+            WindowEvent::KeyPressed { text }
+        } else {
+            WindowEvent::KeyReleased { text }
+        };
+        app.window().dispatch_event(event);
+    };
+    dispatch("j".into(), true);
+    dispatch("j".into(), false);
+    assert_eq!(jumps.get(), 0);
+
+    for (index, profile) in ["IINA Default", "mpv Default"].into_iter().enumerate() {
+        app.global::<riina_ui::PlayerPreferences>()
+            .set_key_binding_current_profile(profile.into());
+        dispatch(Key::Control.into(), true);
+        dispatch("j".into(), true);
+        dispatch("j".into(), false);
+        dispatch(Key::Control.into(), false);
+        assert_eq!(jumps.get(), index + 1);
+    }
+    app.hide()?;
     Ok(())
 }
 

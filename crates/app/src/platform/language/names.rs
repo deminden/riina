@@ -41,14 +41,17 @@ impl LanguageNames {
     ) -> String {
         let language =
             self.display_name(track.lang.as_deref().filter(|language| *language != "und"));
-        let title = labels.title(track);
-        if language.is_empty() {
-            format!("#{} {title}", track.id)
-        } else if title.is_empty() {
-            format!("#{} [{language}]", track.id)
-        } else {
-            format!("#{} [{language}] {title}", track.id)
-        }
+        track_menu_title(track.id, &language, &labels.title(track))
+    }
+}
+
+pub(crate) fn track_menu_title(id: i64, language: &str, title: &str) -> String {
+    if language.is_empty() {
+        format!("#{id} {title}")
+    } else if title.is_empty() {
+        format!("#{id} [{language}]")
+    } else {
+        format!("#{id} [{language}] {title}")
     }
 }
 

@@ -3,7 +3,7 @@
 pub(crate) mod history_time;
 mod names;
 mod track_labels;
-pub(crate) use names::LanguageNames;
+pub(crate) use names::{LanguageNames, track_menu_title};
 pub(crate) use track_labels::TrackLabels;
 
 pub(crate) fn search_locale_identifier() -> Option<String> {

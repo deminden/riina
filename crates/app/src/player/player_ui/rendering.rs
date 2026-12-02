@@ -249,8 +249,9 @@ fn project_blur(
                 && app
                     .global::<riina_ui::PlayerPreferences>()
                     .get_display_time_and_battery_in_fullscreen()));
-    let blur_enabled =
-        appearance.get_system_materials_enabled() && (sidebar_blur || controller_blur || osd_blur);
+    let blur_enabled = app.get_player_menu_uses_video_material()
+        || appearance.get_system_materials_enabled()
+            && (sidebar_blur || controller_blur || osd_blur);
     if blur_enabled && let Some(blur) = blur_surface {
         // SAFETY: both textures belong to this window's current GL context.
         match unsafe { blur.render(glow::NativeTexture(video.texture_id()), width, height) } {

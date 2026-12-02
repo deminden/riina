@@ -80,7 +80,6 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
             CatalogRow {
                 token,
                 path: entry.filename.clone().into(),
-                language: "".into(),
                 series_expanded,
                 series_prefix: prefix.into(),
                 episode_label: episode.into(),
@@ -96,6 +95,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
                 duration_label: duration.map_or_else(String::new, duration_label).into(),
                 duration_seconds: duration.unwrap_or_default() as f32,
                 resume_fraction: resume_fraction(position, duration),
+                ..CatalogRow::default()
             }
         })
         .collect::<Vec<_>>();

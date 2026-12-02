@@ -390,6 +390,10 @@ export component PlayerWindow inherits PlayerMenuWindow {
     changed show-playlist-metadata => { root.refresh-playlist-metadata(); }
     changed prefetch-playlist-durations => { root.refresh-playlist-metadata(); }
     out property <bool> native-video-material-visible: PlayerAppearance.native-video-material-visible(native-video, loaded, fullscreen);
+    // Only the in-player application menus request the shared video sample.
+    out property <bool> player-menu-uses-video-material:
+        PlaylistPluginPopupState.shown && PlaylistPluginPopupState.player-menu
+        && PlayerAppearance.system-materials-enabled && loaded && !native-video && !music-mode && !crop-editing;
     callback native-video-material-visibility-changed(bool);
     changed native-video-material-visible => { root.native-video-material-visibility-changed(root.native-video-material-visible); }
     private property <float> volume-limit: PlayerPreferences.volume-boost ? 200 : 100;
@@ -833,6 +837,13 @@ export component PlayerWindow inherits PlayerMenuWindow {
         }
         playlist-popup := PlaylistPluginPopup {
             width: parent.width; height: parent.height;
+            video-material: root.player-menu-uses-video-material;
+            video-bounds: {
+                x: viewport.video-inset-leading / 1px,
+                y: viewport.video-inset-top / 1px,
+                width: root.render-width / 1px,
+                height: root.render-height / 1px,
+            };
         }
         FocusScope {
             visible: PlayerDialogState.plugin-interaction-visible;

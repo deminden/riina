@@ -306,7 +306,8 @@ export component PlayerMenuWindow inherits Window {
             MenuItem { title: @tr("Jump to Beginning"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 activated => { PlayerMenuActions.seek(0); } }
             MenuItem { title: @tr("Jump to…"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                shortcut: root.player-shortcut(root.menu-value-primary-shortcut-is-meta ? @keys(Meta + J) : @keys(Control + J));
+                shortcut: !root.menu-value-snapshot-shortcuts && root.has-player-menu-strip ? @keys()
+                    : root.player-shortcut(root.menu-value-primary-shortcut-is-meta ? @keys(Meta + J) : @keys(Control + J));
                 activated => { PlayerMenuActions.open-jump-time-dialog(); } }
             MenuSeparator {}
             MenuItem { title: PlaybackMenuText.speed(PlaybackTimelineState.speed-edit-value); enabled: false; }
@@ -396,7 +397,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.cycle-video-track(); } }
             Menu { title: @tr("Video Track"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackVideoState.video-tracks : MenuItem {
-                    title: row.label;
+                    title: row.menu-label;
                     checkable: true; checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.video-track, row.token); }
                 }
@@ -517,7 +518,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.cycle-audio-track(); } }
             Menu { title: PlaybackMenuText.audio-track-title; enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackAudioState.audio-tracks : MenuItem {
-                    title: row.label; checkable: true; checked: row.selected;
+                    title: row.menu-label; checkable: true; checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.audio-track, row.token); }
                 }
             }
@@ -596,7 +597,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.cycle-subtitle-track(); } }
             Menu { title: @tr("Subtitle"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackSubtitleState.subtitle-tracks : MenuItem {
-                    title: row.label; checkable: true; checked: row.selected;
+                    title: row.menu-label; checkable: true; checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.primary-subtitle, row.token); }
                 }
             }
@@ -607,7 +608,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.toggle-subtitle-visibility(); } }
             Menu { title: @tr("Secondary Subtitle"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackSubtitleState.secondary-subtitle-tracks : MenuItem {
-                    title: row.label; checkable: true; checked: row.selected;
+                    title: row.menu-label; checkable: true; checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.secondary-subtitle, row.token); }
                 }
             }

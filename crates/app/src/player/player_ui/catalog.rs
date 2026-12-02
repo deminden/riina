@@ -2,7 +2,7 @@
 use super::{PlayerContext, bind, playlist_actions};
 use crate::{
     CatalogRow, CatalogSelection, MenuCatalogRow, PlayerWindow,
-    platform::language::{LanguageNames, TrackLabels},
+    platform::language::{LanguageNames, TrackLabels, track_menu_title},
 };
 use riina_core::{Command, Playback, Track, TrackKind};
 use riina_ui::PlayerMenuActions;
@@ -258,18 +258,29 @@ fn track_rows(
     let mut rows = vec![CatalogRow {
         token: "no".into(),
         label: labels.none.as_str().into(),
+        menu_label: labels.none.as_str().into(),
         ..CatalogRow::default()
     }];
     rows.extend(
         tracks
             .iter()
             .filter(|track| track.kind == kind)
-            .map(|track| CatalogRow {
-                token: track.id.to_string().into(),
-                label: labels.title(track).into(),
-                language: languages.display_name(track.lang.as_deref()).into(),
-                selected: track.selected && track.main_selection == Some(lane),
-                ..CatalogRow::default()
+            .map(|track| {
+                let title = labels.title(track);
+                let language = languages.display_name(track.lang.as_deref());
+                let menu_language = if track.lang.as_deref() == Some("und") {
+                    ""
+                } else {
+                    language.as_str()
+                };
+                CatalogRow {
+                    token: track.id.to_string().into(),
+                    menu_label: track_menu_title(track.id, menu_language, &title).into(),
+                    label: title.into(),
+                    language: language.into(),
+                    selected: track.selected && track.main_selection == Some(lane),
+                    ..CatalogRow::default()
+                }
             }),
     );
     let selected_index = rows.iter().position(|row| row.selected).unwrap_or(0);
@@ -294,11 +305,11 @@ fn localized_tracks_keep_caption_and_selection_in_both_subtitle_lanes()
         phase: riina_core::Phase::Paused,
         tracks: vec![
             serde_json::from_value(json!({
-                "id": 3, "type": "sub", "codec": "subrip", "default": true,
+                "id": 3, "type": "sub", "codec": "subrip", "default": true, "lang": "und",
                 "selected": true, "main-selection": 0
             }))?,
             serde_json::from_value(json!({
-                "id": 7, "type": "sub", "title": track_title,
+                "id": 7, "type": "sub", "title": track_title, "lang": "ja",
                 "selected": true, "main-selection": 1
             }))?,
         ]
@@ -317,9 +328,19 @@ fn localized_tracks_keep_caption_and_selection_in_both_subtitle_lanes()
         let primary = subtitles.get_subtitle_tracks();
         let secondary = subtitles.get_secondary_subtitle_tracks();
         for rows in [&primary, &secondary] {
-            assert_eq!(rows.row_data(0).unwrap().label, none);
-            assert_eq!(rows.row_data(1).unwrap().label, untitled);
-            assert_eq!(rows.row_data(2).unwrap().label, track_title);
+            let empty = rows.row_data(0).ok_or("Missing None row")?;
+            let default = rows.row_data(1).ok_or("Missing default subtitle row")?;
+            let titled = rows.row_data(2).ok_or("Missing titled subtitle row")?;
+            assert_eq!(empty.label, none);
+            assert_eq!(empty.menu_label, none);
+            assert_eq!(default.label, untitled);
+            assert_eq!(default.menu_label, format!("#3 {untitled}"));
+            assert_eq!(titled.label, track_title);
+            assert!(!titled.language.is_empty());
+            assert_eq!(
+                titled.menu_label,
+                format!("#7 [{}] {track_title}", titled.language)
+            );
         }
         assert!(primary.row_data(1).unwrap().selected);
         assert!(!secondary.row_data(1).unwrap().selected);
