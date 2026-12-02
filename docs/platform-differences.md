@@ -119,16 +119,16 @@ size limit. Fit to Screen centers the decorated frame within that same work
 area. Native placement on displays with different Dock positions and display
 scales remains open. [AppKit visible screen bounds](https://developer.apple.com/documentation/appkit/nsscreen/visibleframe)
 
-| Feature | Current boundary and open evidence |
-|---|---|
+| Feature | Current behavior | Open verification |
+|---|---|---|
 | File dialogs | Windows and Wayland have owned file and folder picker evidence. Wayland also exercised closing the player during folder discovery. | Native macOS picker acceptance, broader modal interactions and Windows owner-close stress |
-| File associations | Windows uses its Default Apps surface; macOS has bundle/UTI and Launch Services adapters; Linux uses user-scoped desktop/MIME registration. Platform consent and launch behavior require native checks |
-| Recent documents | Windows and Linux share Riina's Open Recent list and also register documents with the desktop. On macOS, menus, Welcome and plugins read the list from AppKit, with opt-in bookmark recovery. Native macOS recovery and document-menu interaction need runtime tests |
-| Float on top | Windows applies the level to the native playback frame. X11 requests above-window stacking from the window manager. Wayland leaves desktop stacking to the compositor. Native macOS runtime remains open |
-| Picture in Picture | Windows uses a native presentation adapter. Linux shares the decoder with an SDR preview. X11 requests above-window stacking and applies the owner hide or minimize policy. Wayland presents a separate window and leaves stacking and visibility to the compositor. macOS uses AVKit and IOSurface and still needs runtime verification. [ADR 0005](adr/0005-macos-picture-in-picture.md) |
-| Plugin WebViews | Windows uses native browser children for overlays and sidebars. Linux composites overlays on both X11 and Wayland. X11 sidebars use native children. Wayland sidebars are composited in the player and support wheel input, text composition and contextual editing on WebKitGTK 2.54.1 and later. Matched geometry, native accessibility and macOS interaction remain open |
-| OCR/system media | OS adapters exist; hardware input, recognition quality, accessibility and each port's runtime behavior need separate evidence |
-| Accessibility/localization | Selected Windows controls and keyboard routes have evidence at 300% DPI; Narrator, IME, RTL/long strings, other scales and live locale changes remain incomplete |
+| File associations | Windows uses Default Apps. macOS uses bundle types and Launch Services. Linux uses user-scoped desktop and MIME registration. | Native consent and launch behavior |
+| Recent documents | Windows and Linux use a profile-local Open Recent list and register documents with the desktop. On macOS, menus, Welcome and plugins read the list from AppKit, with opt-in bookmark recovery. | Native macOS recovery and document-menu interaction |
+| Float on top | Windows sets the native playback frame's level. X11 requests above-window stacking. Wayland leaves desktop stacking to the compositor. | Native macOS runtime |
+| Picture in Picture | Windows uses native presentation. Linux shares the decoder with an SDR preview. X11 requests above-window stacking and applies the owner hide or minimize policy. Wayland opens a separate window and leaves stacking and visibility to the compositor. macOS uses AVKit and IOSurface. [ADR 0005](adr/0005-macos-picture-in-picture.md) | Native macOS runtime and broader Linux compositor coverage |
+| Plugin WebViews | Windows uses native browser children for overlays and sidebars. Linux composites overlays on both X11 and Wayland. X11 sidebars use native children. Wayland composites sidebars in the player and supports contextual editing on WebKitGTK 2.54.1 and later. | Matched geometry, native accessibility and macOS interaction |
+| OCR and system media | OS adapters handle text recognition and media controls. | Hardware input, recognition quality, accessibility and each port's runtime behavior |
+| Accessibility and localization | Selected Windows controls and keyboard routes have evidence at 300% DPI. | Narrator, IME, right-to-left layouts, long strings, other scales and live locale changes |
 
 ## Plugin network policy
 
