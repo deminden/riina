@@ -13695,6 +13695,22 @@ registration and blocked background navigation while its sheet was active.
 
 [Wayland menu captures and widths](../tests/visual/wayland-player-menu-sizing-2026-12-02.json)
 
+### Player menu captions, appearance and shortcut (2026-12-02)
+
+Source `8a428ed5` passed strict Windows Clippy, 863 app library tests, 130
+widget tests and five software-rendered visual tests. Thirteen app library
+tests were ignored. The keyboard regression exercises Ctrl+J with the Linux
+client menu enabled and with the IINA and mpv key profiles. The sizing test
+checks a long caption with its shortcut. Localized track model and Windows
+menu tests cover track identifiers, language, selection and the same dispatch
+tokens in all four track menus.
+
+The software renderer checked the video-backed fill and blue selection in
+light and dark, solid panels under the higher-contrast policy, and the
+playlist context menu's local presentation. Native Wayland captures, physical
+Ctrl+J, live desktop appearance changes and Video action transitions are still
+open for this revision.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
