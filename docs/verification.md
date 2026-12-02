@@ -13175,5 +13175,12 @@ The Windows app and UI gate passed strict Clippy, 122 widget tests and four
 visual tests. A software-rendered pixel check verified that notifications
 stay clear of a trailing panel in dark mode and both panels in light mode.
 In a 285 × 120 player, the ordinary subtitle notification left the pixels
-alone and the required confirmation still appeared. Native Wayland retest
-and matched macOS captures remain open.
+alone and the required confirmation still appeared. The locked Linux app
+build and strict Clippy passed. In a native Wayland retest, End selected
+the last subtitle and the 1280 × 800 desktop capture showed the full
+focused row and transport clear of the track-change notification. Home
+restored None and the same paused player exited normally. Matched macOS
+captures remain open.
+
+- Retested Wayland application SHA-256 `9146b4de127fc4470b29839fde24d4317de261c6e657ab03069f42decbe0c4a9`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
