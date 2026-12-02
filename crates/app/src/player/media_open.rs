@@ -162,15 +162,15 @@ fn preferences_for_open() -> Result<riina_core::Preferences, String> {
         .map_err(|error| error.to_string())
 }
 
-fn open_single_in_separate_player(
+fn resume_in_separate_player(
     app: &PlayerWindow,
     path: &str,
-    resume_position: Option<f64>,
+    position: f64,
 ) -> Result<bool, String> {
     if !has_playlist(app) || !preferences_for_open()?.allow_multiple_windows {
         return Ok(false);
     }
-    open_player(app, &[path.to_owned()], Some(path), resume_position, false)?;
+    open_player(app, &[path.to_owned()], Some(path), Some(position), false)?;
     Ok(true)
 }
 
@@ -267,7 +267,7 @@ pub(crate) fn startup_stdin(app: &PlayerWindow, sender: &CommandSender) {
 }
 
 pub fn resume(app: &PlayerWindow, media: riina_core::RecentMedia, sender: CommandSender) {
-    match open_single_in_separate_player(app, &media.path, Some(media.position)) {
+    match resume_in_separate_player(app, &media.path, media.position) {
         Ok(true) => return,
         Ok(false) => {}
         Err(error) => {
@@ -293,28 +293,11 @@ pub fn open_recent(
     resume_last_position: bool,
     sender: CommandSender,
 ) {
-    if file_selection::is_shortcut_reference(&media.path) {
-        file_dialog_selection(app, vec![media.path], false, sender, None);
-        return;
-    }
-    if resume_last_position {
+    if resume_last_position && !file_selection::is_shortcut_reference(&media.path) {
         resume(app, media, sender);
-        return;
-    }
-    match open_single_in_separate_player(app, &media.path, None) {
-        Ok(true) => return,
-        Ok(false) => {}
-        Err(error) => {
-            app.set_status(error.into());
-            return;
-        }
-    }
-    invalidate(app);
-    app.set_status("Opening…".into());
-    if let Err(error) = sender.send(Command::Load(media.path)) {
-        crate::diagnostics::report(app, error);
-    } else if let Err(error) = apply_manual_open_repeat(app, &sender) {
-        app.set_status(error.into());
+    } else {
+        // Recent documents retain the original selection, including folders and aliases.
+        file_dialog_selection(app, vec![media.path], false, sender, None);
     }
 }
 

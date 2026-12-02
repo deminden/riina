@@ -1504,6 +1504,9 @@ identity. The newest entry retains the reference it was opened with. Welcome
 preserves selection across those aliases and changes from other players. Resume
 uses its own reference and time. A file already shown as Resume is omitted from the
 document list, including when it was opened through a file URL or symlink.
+Reopening a recent document uses the same media preparation and window routing
+as the file picker. A saved folder expands off the UI thread and opens its
+playable files together in natural order.
 The idle macOS File menu reads the profile list and sends opens and clears
 through the shared services. Manual groups update the profile in one
 transaction. Windows registers local files with the Shell and macOS registers

@@ -1,5 +1,6 @@
 //! Characterise the real player callbacks without opening a native window or libmpv.
 
+mod recent_documents;
 mod timeline_ranges;
 
 use super::*;
@@ -457,6 +458,7 @@ fn player_glue_worker() -> Result<(), Box<dyn std::error::Error>> {
     exercise_teardown(&profile)?;
     exercise_idle_managed_player(&profile)?;
     exercise_shared_recents(&profile)?;
+    recent_documents::exercise_recent_folder(&profile)?;
     exercise_shared_volume(&profile)?;
     let harness = Harness::start(profile.join("shared/preferences.json"), false)?;
     exercise_transport_and_tracks(&harness);
