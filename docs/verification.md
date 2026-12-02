@@ -12538,8 +12538,22 @@ into the work area's interior before changing the aspect. The original clip
 also stayed active when artwork was toggled during playback. The exact test
 process exited normally.
 
+The locked Linux build repeated the placement checks on isolated X11. The
+catalog held the top edge, the artwork held the bottom edge and the same
+sequence restored the original position. Separate runs against the top and
+bottom of the output stayed on screen. Changing the paused clip from 16:9 to
+4:3 and back held the artwork's bottom edge at each size.
+
+Native Wayland reached the same compact sizes, including 300 × 315 during
+the aspect change and 300 × 259 after reset. The expanded volume stayed above
+the timeline and accepted wheel input. Artwork changes preserved the active
+clip during playback. The compositor owned placement. Both Linux processes
+closed normally.
+
 - Windows application SHA-256 `bf9df26751a3db5de98b9456fa59dd97221bdeb706ab33c60f8c004224ea363d`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Linux application SHA-256 `fb29463859f88173ce09e2c9c360c02df6f6b74e550772ba85b91ebe1073c830`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### AppKit plugin keyboard coordinates (2026-12-02)
 

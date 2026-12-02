@@ -202,9 +202,10 @@ Implementation does not imply every state or platform is verified.
   and artwork changes while paused. Windows and Wayland also exercised artwork
   changes during playback.
   [Compact Music Mode verification](verification.md#artwork-hidden-music-mode-2026-12-02)
-  Windows verified that artwork grows upward, the catalog grows downward and
-  both respect the work area. A video aspect change also held the artwork's
-  bottom edge. [Window placement checks](verification.md#music-mode-window-placement-2026-12-02)
+  Windows and X11 verified that artwork grows upward and the catalog grows
+  downward within the available desktop. Both held the artwork's bottom edge
+  during an aspect change. Wayland verified the sizes under compositor-owned
+  placement. [Window placement checks](verification.md#music-mode-window-placement-2026-12-02)
   Switching between Music Mode and the main player ends the current
   scroll gesture. A seek releases its temporary pause for the same item
   and late gesture events leave the new surface alone.
