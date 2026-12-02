@@ -1525,8 +1525,10 @@ Reopening a recent document uses the same media preparation and window routing
 as the file picker. A saved folder expands off the UI thread and opens its
 playable files together in natural order.
 Windows and Linux persist Open Recent in the profile. A manual selection updates
-that list in one transaction. Windows also registers local files with the Shell.
-Linux updates the desktop XBEL store and clears Riina's own registrations.
+that list in one transaction. A single background worker resolves local files
+for desktop registration. Clearing Open Recent retires queued and in-flight
+lookups before removing Riina's desktop entries. Windows uses the application's
+Jump List and Linux removes Riina's registrations from the shared XBEL store.
 On macOS, AppKit owns the list and its item limit. The idle and player menus,
 Welcome and plugins read its ordered entries. The default-off recovery stores
 bookmarks and restores them on launch when AppKit's list is empty. Bookmark

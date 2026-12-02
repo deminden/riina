@@ -62,8 +62,8 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
-  contextual composition in a plugin sidebar. The Layout placement replay
-  still needs a successful tab selection.
+  contextual composition in a plugin sidebar. A separate replay kept keyboard
+  focus on the Layout placement control while moving it between sides.
   [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
@@ -79,6 +79,10 @@ transfer evidence. The macOS minimum describes the linked executables.
   background. Windows application tests covered resume selection, alias
   filtering and discarding results when Welcome reopens with the same files.
   [Welcome verification](verification.md#welcome-recent-file-checks-2026-12-02)
+- **Desktop recent files.** Windows and Linux resolve paths for desktop
+  registration in the background. Windows tests cover clearing the list while
+  a lookup is pending.
+  [Desktop recent-file checks](verification.md#desktop-open-recent-registration-2026-12-02)
 
 ## Remaining acceptance work
 

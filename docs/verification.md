@@ -14269,11 +14269,24 @@ visible-window drag check.
 
 ### Wayland Layout relocation (2026-12-02)
 
-The locked Linux x64 app at `2bd5ad8e` built successfully and displayed the
-paused fixture on an isolated Wayland desktop. The Video menu opened Quick
-Settings and AT-SPI listed the Layout tab. The replay timed out selecting
-Layout, so it never reached the placement control. The exact test app exited
-normally. Wayland placement and focus remain open.
+The locked Linux x64 app at `2bd5ad8e` played the paused fixture on an
+isolated Wayland desktop. The replay waited for the Layout tab's position
+to settle before clicking it, then scrolled the placement control into view.
+It switched to the leading side and shrank the client from 720 × 650 to
+720 × 320 logical points. Right Arrow moved Layout to the trailing side.
+Left Arrow moved it back. Both captures show the placement control visible
+with its focus border. Playback stayed paused at the same position, and the
+exact test app exited normally.
 
 - Linux application SHA-256 `07330db2e40fbc9da9dc41b196f79383ba48f407d08730a30ec7fdfde8f9b5a5`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland leading capture SHA-256 `1b9bb12e0983e5e43966d5569c1496e66653cda4ac2d9c105ba3e86c338aed02`
+- Wayland trailing capture SHA-256 `cb8c949dd09bb605954020197ac63c91a1745ad923aa9e5e1dedfd36c023fbad`
+
+### Desktop Open Recent registration (2026-12-02)
+
+The grouped Windows check at `d7274c72` passed strict Clippy, 875 app library
+tests, 135 widget tests and six rendered comparisons. The new tests confirmed
+that desktop registration resolves existing files only and that clearing the
+list drops queued requests, rejects an in-flight result and permits a later
+file to register.
