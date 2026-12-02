@@ -96,7 +96,6 @@ fn begin(app: &PlayerWindow, selection: Selection) {
     use crate::platform::PlaylistDrag;
     #[cfg(target_os = "macos")]
     use crate::platform::desktop_drop::MacPlaylistDrag as PlaylistDrag;
-    use std::time::Duration;
 
     let Some(drag) = PlaylistDrag::prepare(app.window()) else {
         return;
@@ -109,8 +108,7 @@ fn begin(app: &PlayerWindow, selection: Selection) {
         tokens,
         paths,
     } = selection;
-    // Start native tracking after the Winit input dispatch has unwound.
-    slint::Timer::single_shot(Duration::ZERO, move || {
+    let start = move |drag: PlaylistDrag| {
         let Some(app) = owner.upgrade() else {
             return;
         };
@@ -138,7 +136,13 @@ fn begin(app: &PlayerWindow, selection: Selection) {
         if let Err(error) = outcome {
             crate::diagnostics::report(&app, format!("Could not drag playlist entries: {error}"));
         }
-    });
+    };
+    #[cfg(target_os = "windows")]
+    if let Err(error) = drag.post(start) {
+        crate::diagnostics::report(app, format!("Could not start playlist drag: {error}"));
+    }
+    #[cfg(target_os = "macos")]
+    slint::Timer::single_shot(std::time::Duration::ZERO, move || start(drag));
 }
 
 #[cfg(target_os = "linux")]

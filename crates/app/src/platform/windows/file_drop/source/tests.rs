@@ -5,7 +5,10 @@ use super::super::{
 };
 use super::*;
 use crate::platform::desktop_drop::Hover;
-use std::ffi::OsString;
+use std::{
+    ffi::OsString,
+    time::{Duration, Instant},
+};
 use windows::{
     Win32::{
         Foundation::POINTL,
@@ -13,7 +16,11 @@ use windows::{
         System::{Com::IDataObject, Ole::IDropTarget},
         UI::{
             Shell::SHCreateDataObject,
-            WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WINDOW_STYLE},
+            WindowsAndMessaging::{
+                CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, MWMO_INPUTAVAILABLE,
+                MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, QS_ALLINPUT, WINDOW_EX_STYLE,
+                WINDOW_STYLE, WM_QUIT,
+            },
         },
     },
     core::w,
@@ -69,6 +76,125 @@ fn returning_through_the_other_source_handle_reports_one_local_drop() -> windows
     assert!(!is_playlist_export());
     ATTACHED.with_borrow_mut(|attached| attached.clear());
     Ok(())
+}
+
+#[test]
+fn peer_hover_timer_runs_while_a_native_drag_dispatches() -> Result<(), Box<dyn std::error::Error>>
+{
+    const WORKER: &str = "RIINA_TEST_NATIVE_DRAG_LOOP";
+    if std::env::var_os(WORKER).is_some() {
+        return exercise_live_hover();
+    }
+    // The Winit backend registers a process-wide event proxy.
+    let suite = module_path!()
+        .split_once("::")
+        .map_or(module_path!(), |(_, suite)| suite);
+    let test = format!("{suite}::peer_hover_timer_runs_while_a_native_drag_dispatches");
+    let mut child = std::process::Command::new(std::env::current_exe()?)
+        .args(["--exact", &test])
+        .env(WORKER, "1")
+        .spawn()?;
+    let deadline = Instant::now() + Duration::from_secs(8);
+    while Instant::now() < deadline {
+        if let Some(status) = child.try_wait()? {
+            return status
+                .success()
+                .then_some(())
+                .ok_or_else(|| format!("Native drag test exited with {status}").into());
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    child.kill()?;
+    child.wait()?;
+    Err("Native drag loop timed out".into())
+}
+
+fn exercise_live_hover() -> Result<(), Box<dyn std::error::Error>> {
+    use slint::{
+        BackendSelector, Timer, winit_030::winit::platform::windows::EventLoopBuilderExtWindows,
+    };
+
+    let mut builder = slint::winit_030::EventLoopBuilder::default();
+    builder.with_any_thread(true);
+    BackendSelector::new()
+        .backend_name("winit".into())
+        .with_winit_event_loop_builder(builder)
+        .select()?;
+
+    let stationary = Rc::new(Cell::new(false));
+    let hovered = stationary.clone();
+    let route = |hover: Box<dyn Fn(Hover)>| {
+        Rc::new(Route {
+            scale: Box::new(|| Some(1.0)),
+            hover,
+            capture: Box::new(|_| None),
+            active: Cell::new(None),
+            generation: Cell::new(0),
+        })
+    };
+    let owner = route(Box::new(|_| {}));
+    let peer = route(Box::new(move |event| {
+        if matches!(
+            event,
+            Hover::Entered {
+                known_playable: true,
+                ..
+            }
+        ) {
+            let hovered = hovered.clone();
+            Timer::single_shot(Duration::from_millis(150), move || hovered.set(true));
+        }
+    }));
+    let from = CallbackTarget::new(40, &owner)?;
+    let to = CallbackTarget::new(480, &peer)?;
+    let payload = data::from_references(&["https://example.test/clip.mkv".into()])?;
+    let outcome = Rc::new(RefCell::new(None));
+    let posted = outcome.clone();
+    Timer::single_shot(Duration::ZERO, move || {
+        let finished = posted.clone();
+        if let Err(error) = message_loop::post_start(from.key, move || {
+            let _keep_source = from;
+            let check = run_native_messages(&owner, &to, &payload, &stationary);
+            finished.replace(Some(check));
+            let _ = slint::quit_event_loop();
+        }) {
+            posted.replace(Some(Err(error.into())));
+            let _ = slint::quit_event_loop();
+        }
+    });
+    slint::run_event_loop_until_quit()?;
+    outcome.take().ok_or("Native drag start did not run")?
+}
+
+fn run_native_messages(
+    owner: &Rc<Route>,
+    peer: &CallbackTarget,
+    payload: &IDataObject,
+    stationary: &Cell<bool>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let _active = ActiveDrag::start(owner).ok_or("Could not start drag fixture")?;
+    let _wake = message_loop::ModalWake::start()?;
+    peer.enter(payload)?;
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !stationary.get() && Instant::now() < deadline {
+        let mut message = MSG::default();
+        // SAFETY: this reads the isolated UI thread's queue and dispatches a retrieved message.
+        unsafe {
+            if PeekMessageW(&raw mut message, None, 0, 0, PM_REMOVE).as_bool() {
+                if message.message == WM_QUIT {
+                    return Err("The test UI quit during the native drag loop".into());
+                }
+                DispatchMessageW(&raw const message);
+            } else {
+                MsgWaitForMultipleObjectsEx(None, 30, QS_ALLINPUT, MWMO_INPUTAVAILABLE);
+            }
+        }
+    }
+    peer.cancel()?;
+    stationary
+        .get()
+        .then_some(())
+        .ok_or_else(|| "Peer hover only advanced after the native drag loop ended".into())
 }
 
 // Use the glue test's existing isolated Slint event loop for the two OLE routes.

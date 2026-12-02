@@ -1,5 +1,8 @@
 //! Hand a playlist gesture to OLE once it leaves its owning player.
 mod data;
+mod message_loop;
+
+pub(super) use message_loop::{cancel_posted_start, dispatch_posted_start};
 
 use super::{ATTACHED, Apartment, Key, Route, hwnd, target_route};
 use slint::{LogicalPosition, Window};
@@ -43,8 +46,14 @@ impl PlaylistDrag {
                 token: entry.token,
             })
         })?;
-        (key.left_button_outside() && ACTIVE_SOURCE.with_borrow(Option::is_none))
-            .then_some(Self { key })
+        (key.left_button_outside()
+            && ACTIVE_SOURCE.with_borrow(Option::is_none)
+            && !message_loop::start_is_pending())
+        .then_some(Self { key })
+    }
+
+    pub(crate) fn post(self, start: impl FnOnce(Self) + 'static) -> windows::core::Result<()> {
+        message_loop::post_start(self.key, move || start(self))
     }
 
     pub(crate) fn run(self, paths: &[String]) -> windows::core::Result<Option<LogicalPosition>> {
@@ -57,6 +66,7 @@ impl PlaylistDrag {
         let _apartment = Apartment::new()?;
         let payload = data::from_references(paths)?;
         let source: IDropSource = DropSource { key: self.key }.into();
+        let _wake = message_loop::ModalWake::start()?;
 
         // SAFETY: the live source belongs to this GUI thread. Release only its mouse capture.
         unsafe {

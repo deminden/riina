@@ -162,7 +162,7 @@ fn attach(key: Key, route: &Rc<Route>) -> windows::core::Result<()> {
     // SAFETY: this live HWND belongs to the current UI thread's OLE apartment.
     unsafe { RegisterDragDrop(key.window(), &target) }?;
     // SAFETY: the callback uses only the uniquely numbered entry for this HWND.
-    if !unsafe { SetWindowSubclass(key.window(), Some(destroy_subclass), key.token, 0) }.as_bool() {
+    if !unsafe { SetWindowSubclass(key.window(), Some(window_subclass), key.token, 0) }.as_bool() {
         let error = Error::from_thread();
         // SAFETY: this call pairs with the successful registration above.
         let _ = unsafe { RevokeDragDrop(key.window()) };
@@ -193,16 +193,17 @@ fn detach(key: Key) {
         }
     });
     if let Some(_attachment) = removed {
+        source::cancel_posted_start(key);
         // SAFETY: the matching record owns these registrations for the live HWND.
         // Keep the OLE apartment initialized through revocation.
         unsafe {
-            let _ = RemoveWindowSubclass(key.window(), Some(destroy_subclass), key.token);
+            let _ = RemoveWindowSubclass(key.window(), Some(window_subclass), key.token);
             let _ = RevokeDragDrop(key.window());
         }
     }
 }
 
-unsafe extern "system" fn destroy_subclass(
+unsafe extern "system" fn window_subclass(
     hwnd: HWND,
     message: u32,
     wparam: WPARAM,
@@ -210,11 +211,14 @@ unsafe extern "system" fn destroy_subclass(
     token: usize,
     _: usize,
 ) -> LRESULT {
+    let key = Key {
+        hwnd: hwnd.0 as isize,
+        token,
+    };
     if message == WM_NCDESTROY {
-        detach(Key {
-            hwnd: hwnd.0 as isize,
-            token,
-        });
+        detach(key);
+    } else if source::dispatch_posted_start(key, message, wparam) {
+        return LRESULT(0);
     }
     // SAFETY: forward the message on the current window's subclass chain.
     unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
