@@ -36,6 +36,13 @@ The pinned Slint backend selects X11 when it detects WSL. An isolated native
 Wayland lab can hide those detection markers in the test's private mount
 namespace. Record the actual surface protocol when reporting Wayland results.
 
+To check Music Mode between displays, open the same paused media on the taller
+display and show both artwork and the catalog. Move the expanded window to a
+shorter display at the same scale, then move it back. Check the client bounds
+and controls on the shorter display and the restored catalog height on return.
+Check separately across different scales, and include the Dock and menu bar
+when running the test on macOS.
+
 Native file drops in the player, Welcome window and playlist have X11 and
 Wayland desktop evidence. Both receivers accept plain-text media URLs.
 [X11 playlist drop checks](verification.md#files-dropped-into-the-playlist-2026-11-23),

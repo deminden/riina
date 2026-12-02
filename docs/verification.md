@@ -12612,3 +12612,21 @@ logical heights of 800 and 500. The window-placement baseline above opened a
 paused clip in a 300 × 559 client with artwork and the catalog visible. Moving
 that window to the shorter output left its client at 300 × 559. The clip stayed
 paused through the move back to the first output and the process exited normally.
+
+The updated application used the same outputs and increased the preferred
+catalog height with a desktop resize. The 300 × 587 client settled at 300 × 500
+on the shorter output, then restored 300 × 587 on return. The compositor kept
+the same player window. The fixture stayed paused and the process exited
+normally. Both outputs ran at 1× scale.
+
+- Linux application SHA-256 `0a2a38a3eb95030ed2fc7f4d74cd3c47332d370c925c107ee07b43b4c4a9b883`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Quick Settings track rows in a short sidebar (2026-12-02)
+
+A private Windows run opened the original `track-languages.mkv` fixture paused
+and focused the primary subtitle list before reducing the client to 285 × 120
+logical points at 300% DPI. End selected the seventh subtitle in libmpv, but the
+last row was outside the accessible viewport. Home selected None again. The
+same clip stayed paused and the exact process exited normally. This baseline
+used the Windows constrained-client build and engine identified above.

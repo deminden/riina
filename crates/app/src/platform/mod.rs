@@ -9,7 +9,7 @@ use std::{
     time::{Duration, Instant},
 };
 pub(crate) mod about_versions;
-#[cfg(any(target_os = "macos", test))]
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod active_poll;
 pub(crate) mod application_lifecycle;
 pub(crate) mod application_settings;
