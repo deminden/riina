@@ -12854,3 +12854,21 @@ and other desktop portal backends remain open.
 
 - Linux application SHA-256 `b66f0ca180a05f619ee318b53d7cb9e96692fe9b486f6aaa97dcf2a05bc0cf19`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Playback History search locale and stream filenames (2026-12-02)
+
+The Windows app and UI gate passed strict Clippy and 981 tests, with 13
+ignored. The new tests distinguish dotted from dotless I under Turkish and
+Azerbaijani settings, including a decomposed uppercase dotted I and a
+percent-encoded path. They also check Filename search for a stream URL with
+a trailing slash and Full Path search for its ancestor. Both modes exclude
+the query and fragment, and the matching row retains the original URL.
+
+The preceding Linux build reproduced both gaps on an isolated Wayland
+desktop with Turkish selected for character handling. The search missed
+the dotless filename and returned both local files for the dotted query.
+Filename search missed the decoded last component of the saved archive
+stream while matching its query parameter and website. The baseline player
+closed normally using the existing libmpv.
+
+- Linux baseline application SHA-256 `b66f0ca180a05f619ee318b53d7cb9e96692fe9b486f6aaa97dcf2a05bc0cf19`

@@ -492,7 +492,10 @@ Implementation does not imply every state or platform is verified.
   Show in File Manager and Move to Trash accept available local files
   and folders. Moving an item to Trash keeps its History record.
   History search matches filenames or decoded paths, with case and accent
-  folding. Full Path searches the path component of saved stream URLs.
+  folding. Turkish and Azerbaijani system locales distinguish dotted and
+  dotless I. For streams, Filename searches the last path component and Full
+  Path searches the decoded path. The address, query parameters, and fragment
+  remain intact for playback.
   The search field opens one menu for scope and recent searches. Clearing
   the current query and clearing the saved searches are separate actions.
   The outline renders the rows near the viewport, including in large archives.

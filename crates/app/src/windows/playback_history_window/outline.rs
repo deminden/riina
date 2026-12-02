@@ -232,16 +232,13 @@ fn describe(reference: &str) -> MediaDescription {
         let location = url.host_str().unwrap_or("-").to_owned();
         let name = url
             .path_segments()
-            .and_then(|mut segments| segments.next_back())
-            .filter(|name| !name.is_empty())
-            .map_or_else(
-                || reference.to_owned(),
-                |name| {
-                    percent_encoding::percent_decode_str(name)
-                        .decode_utf8_lossy()
-                        .into_owned()
-                },
-            );
+            .and_then(|mut segments| segments.rfind(|name| !name.is_empty()))
+            .map(|name| {
+                percent_encoding::percent_decode_str(name)
+                    .decode_utf8_lossy()
+                    .into_owned()
+            })
+            .unwrap_or_default();
         return MediaDescription {
             name,
             location,

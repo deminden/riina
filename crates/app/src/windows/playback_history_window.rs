@@ -516,6 +516,37 @@ mod tests {
     }
 
     #[test]
+    fn history_filename_search_uses_the_decoded_url_name_without_address_fields() {
+        let entry = |path: &str| Entry {
+            path: path.into(),
+            title: None,
+            watch_later_key: None,
+            progress: None,
+            duration: 0.0,
+            date_ms: 0,
+        };
+        let titled_path = "https://media.example/archives/Caf%C3%A9/?token=demo#chapter";
+        let entries = [
+            entry(titled_path),
+            entry("https://media.example/?file=Caf%C3%A9"),
+        ];
+        let groups = HashSet::new();
+        let selected = HashSet::new();
+        let files = Default::default();
+        let matching =
+            |query, scope| build_rows(&entries, query, scope, 1, &groups, &selected, &files).rows;
+
+        let rows = matching("cafe", 0);
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[1].path, titled_path);
+        for token in ["archives", "media.example", "token=demo", "chapter"] {
+            assert!(matching(token, 0).is_empty());
+        }
+        assert_eq!(matching("archives/cafe", 1)[1].path, titled_path);
+        assert!(matching("token=demo", 1).is_empty());
+    }
+
+    #[test]
     fn day_groups_use_local_days_and_collapse_by_independent_keys() {
         let entry = |name: &str, day, hour| Entry {
             path: format!("https://example.test/{name}.mkv"),

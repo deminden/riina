@@ -14,15 +14,28 @@ use std::{
 
 pub(super) struct Query {
     key: String,
+    turkic: bool,
 }
 
 impl Query {
     pub(super) fn new(text: &str) -> Self {
-        Self { key: fold(text) }
+        let locale = crate::platform::language::search_locale_identifier();
+        Self::with_locale(text, locale.as_deref())
+    }
+
+    fn with_locale(text: &str, locale: Option<&str>) -> Self {
+        let identifier = locale.and_then(|locale| locale.split(['-', '_', '.', '@']).next());
+        let turkic = identifier.is_some_and(|language| {
+            language.eq_ignore_ascii_case("tr") || language.eq_ignore_ascii_case("az")
+        });
+        Self {
+            key: fold(text, turkic),
+            turkic,
+        }
     }
 
     pub(super) fn matches(&self, text: &str) -> bool {
-        self.key.is_empty() || fold(text).contains(&self.key)
+        self.key.is_empty() || fold(text, self.turkic).contains(&self.key)
     }
 
     pub(super) fn matches_path(&self, reference: &str, local: Option<&Path>) -> bool {
@@ -38,14 +51,27 @@ impl Query {
     }
 }
 
-fn fold(text: &str) -> String {
-    if text.is_ascii() {
+fn fold(text: &str, turkic: bool) -> String {
+    if !turkic && text.is_ascii() {
         return text.to_ascii_lowercase();
     }
-    let case = CaseMapper::new().fold_string(text);
+    let mapper = CaseMapper::new();
+    let normalizer = DecomposingNormalizerBorrowed::new_nfd();
+    let lower;
+    let text = if turkic {
+        // Locale-sensitive casing must see the decomposed dot above before
+        // the search removes diacritics. Then fold for expansions such as ß.
+        lower = mapper
+            .lowercase_to_string(&normalizer.normalize(text), &icu_locale::langid!("tr"))
+            .into_owned();
+        &lower
+    } else {
+        text
+    };
+    let case = mapper.fold_string(text);
     let diacritics = CodePointSetData::new::<Diacritic>();
     let categories = CodePointMapData::<GeneralCategory>::new();
-    DecomposingNormalizerBorrowed::new_nfd()
+    normalizer
         .normalize_iter(case.chars())
         .filter(|character| {
             !diacritics.contains(*character)
@@ -211,6 +237,20 @@ mod tests {
             );
         }
         assert!(!Query::new("episode 2").matches("Episode 12"));
+    }
+
+    #[test]
+    fn turkic_search_preserves_dotted_and_dotless_pairs_in_names_and_paths() {
+        for locale in ["tr-TR", "az_AZ.UTF-8"] {
+            let query = Query::with_locale("ışık", Some(locale));
+            assert!(query.matches("IŞIK.mkv"));
+            assert!(!query.matches("İŞİK.mkv"));
+            assert!(query.matches_path("https://media.example/I%C5%9EIK.mkv", None));
+            let dotted = Query::with_locale("işik", Some(locale));
+            assert!(dotted.matches("I\u{307}ŞI\u{307}K.mkv"));
+            assert!(!dotted.matches("IŞIK.mkv"));
+        }
+        assert!(Query::with_locale("isik", Some("en-US")).matches("IŞIK.mkv"));
     }
 
     #[test]

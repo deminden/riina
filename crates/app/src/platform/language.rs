@@ -6,6 +6,19 @@ mod track_labels;
 pub(crate) use names::LanguageNames;
 pub(crate) use track_labels::TrackLabels;
 
+pub(crate) fn search_locale_identifier() -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        ["LC_ALL", "LC_CTYPE", "LANG"]
+            .into_iter()
+            .find_map(|key| std::env::var(key).ok().filter(|value| !value.is_empty()))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        numeric_locale_identifier()
+    }
+}
+
 #[cfg(target_os = "windows")]
 pub(crate) fn current_locale_identifier() -> Option<String> {
     use windows::Win32::Globalization::GetUserDefaultLocaleName;
