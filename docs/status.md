@@ -62,8 +62,9 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Layout and playlist callbacks](verification.md#windows-layout-and-playlist-callbacks-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
   timeline hover, Quick Settings Edit, track focus during resize, and
-  contextual composition in a plugin sidebar. A separate replay kept keyboard
-  focus on the Layout placement control while moving it between sides.
+  contextual composition in a plugin sidebar. The windowed Layout replay kept
+  keyboard focus while moving the placement control between sides. Focus
+  visibility after fullscreen restoration still needs verification.
   [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
@@ -81,7 +82,8 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Welcome verification](verification.md#welcome-recent-file-checks-2026-12-02)
 - **Desktop recent files.** Windows and Linux resolve paths for desktop
   registration in the background. Windows tests cover clearing the list while
-  a lookup is pending.
+  a lookup is pending. A Wayland replay verified registration and clearing in
+  the real desktop bookmark store on an isolated profile.
   [Desktop recent-file checks](verification.md#desktop-open-recent-registration-2026-12-02)
 
 ## Remaining acceptance work

@@ -14278,6 +14278,11 @@ Left Arrow moved it back. Both captures show the placement control visible
 with its focus border. Playback stayed paused at the same position, and the
 exact test app exited normally.
 
+The fullscreen replay on the same binary also moved Layout to the trailing
+side. Returning to the 720 × 320 window put the placement control below the
+visible area. The replay confirmed restored window bounds and normal shutdown.
+The viewport reflow change needs its own replay.
+
 - Linux application SHA-256 `07330db2e40fbc9da9dc41b196f79383ba48f407d08730a30ec7fdfde8f9b5a5`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland leading capture SHA-256 `1b9bb12e0983e5e43966d5569c1496e66653cda4ac2d9c105ba3e86c338aed02`
@@ -14290,3 +14295,14 @@ tests, 135 widget tests and six rendered comparisons. The new tests confirmed
 that desktop registration resolves existing files only and that clearing the
 list drops queued requests, rejects an in-flight result and permits a later
 file to register.
+
+The locked Linux x64 build at the same revision passed strict Clippy and 17
+recent-file tests. Its isolated Wayland replay opened `Recent #50%.avi`,
+registered it in the profile and XBEL, and used **File > Open Recent > Clear
+Menu**. The fixture's escaped URL appeared in the desktop file. Clearing
+removed Riina's entry and kept the seeded entry for the other application.
+The paused playhead stayed in place and the exact player exited normally.
+
+- Linux application SHA-256 `40c3aa19eeabfb7044c8ddd22331fded002b70893677f65cce847ae4facd9478`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland desktop capture SHA-256 `393f0a4e61f750291667b2b821f11aa8c17ad45ab9de4857587bd2331a47b2f2`
