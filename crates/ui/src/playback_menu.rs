@@ -1,11 +1,12 @@
 //! Read the player menu catalog without creating a visible player or decoder.
 use crate::{
     CatalogRow, MenuShortcutRow, PlaybackSubtitleState, PlaybackVideoState, PlayerMenuWindow,
-    SavedFilterMenuRow, menu_tree::capture_bar,
+    SavedFilterMenuRow,
+    menu_tree::{MenuFromItemTree, capture_bar},
 };
 use slint_runtime::{
     ComponentHandle, Keys, ModelRc, PlatformError, SharedString,
-    private_unstable_api::re_exports::{Menu, MenuEntry, MenuFromItemTree, SharedVector},
+    private_unstable_api::re_exports::{Menu, MenuEntry, SharedVector},
 };
 
 /// Decode the marker carried by an AppKit alternate in the generated menu tree.

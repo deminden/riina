@@ -7,6 +7,7 @@ use std::{cell::RefCell, iter::Peekable, pin::Pin};
 
 const PLUGIN_ROOT: &str = "\u{1f}riina-plugin-menu:";
 const ROW_PREFIX: &str = "\u{1f}riina-plugin-row:";
+const OBSERVED_CHECK: &str = "\u{1e}riina-observed-check\u{1e}";
 const TOP_LEVEL_LIMIT: usize = 5;
 
 thread_local! {
@@ -102,6 +103,7 @@ impl Menu for MenuFromItemTree {
                 .unwrap_or_else(|| {
                     let mut entries = SharedVector::default();
                     self.source.sub_menu(Some(parent), &mut entries);
+                    project_observed_checks(&mut entries);
                     entries
                 }),
         };
@@ -112,11 +114,12 @@ impl Menu for MenuFromItemTree {
         if plugin.children.contains_key(&entry.id) {
             return;
         }
-        let restore_check = plugin.checked.contains(&entry.id);
+        let restore_check = entry.checkable || plugin.checked.contains(&entry.id);
         drop(plugin);
         self.source.activate(entry);
         if restore_check {
-            // Muda toggles checked menu items itself. Restore the plugin's own state.
+            // Muda toggles its own row before dispatch. Restore the projected state
+            // even when the action is cancelled or the engine rejects the edit.
             self.refresh.mark_dirty();
         }
     }
@@ -127,6 +130,18 @@ impl Menu for MenuFromItemTree {
 }
 
 MenuVTable_static!(static ADAPTED_MENU for MenuFromItemTree);
+
+fn project_observed_checks(entries: &mut SharedVector<MenuEntry>) {
+    // Leave branches with ordinary entries shared with the Slint menu tree.
+    for index in 0..entries.len() {
+        if let Some(title) = entries[index].title.strip_prefix(OBSERVED_CHECK) {
+            let title = title.into();
+            let entry = &mut entries.make_mut_slice()[index];
+            entry.title = title;
+            entry.checkable = true;
+        }
+    }
+}
 
 #[derive(Default)]
 struct PluginMenu {

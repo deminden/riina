@@ -32,6 +32,11 @@ export component PlayerMenuWindow inherits Window {
     function playback-entry(key: string, label: string) -> string {
         return root.export-playback-menu-keys ? "\u{1f}" + key + "\u{1f}" + label : label;
     }
+    pure function observed-check-title(label: string) -> string {
+        // The menu adapter supplies the checkable role. Slint activation would
+        // otherwise write checked and replace its binding to the observed state.
+        return "\u{1e}riina-observed-check\u{1e}" + label;
+    }
     in property <[MenuShortcutRow]> menu-value-menu-shortcuts;
     in property <bool> menu-value-crop-editing;
     in property <bool> menu-value-folder-picker-available;
@@ -342,7 +347,9 @@ export component PlayerMenuWindow inherits Window {
             MenuItem { title: @tr("A-B Loop"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(46);
                 activated => { PlayerMenuActions.cycle-ab-loop(); } }
-            MenuItem { title: @tr("File Loop"); checkable: true; checked: PlayerCatalogState.loop-label == "File";
+            MenuItem {
+                title: root.observed-check-title(@tr("File Loop"));
+                checked: PlayerCatalogState.loop-label == "File";
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(47);
                 activated => { PlayerMenuActions.toggle-file-repeat(); } }
@@ -351,12 +358,14 @@ export component PlayerMenuWindow inherits Window {
                 enabled: !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(12);
                 activated => { PlayerMenuActions.toggle-playlist-pane(4); } }
-            MenuItem { title: @tr("Playlist Loop"); checkable: true; checked: PlayerCatalogState.loop-label == "Playlist";
+            MenuItem {
+                title: root.observed-check-title(@tr("Playlist Loop"));
+                checked: PlayerCatalogState.loop-label == "Playlist";
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 activated => { PlayerMenuActions.toggle-playlist-repeat(); } }
             Menu { title: @tr("Playlist"); enabled: root.menu-value-loaded && PlayerCatalogState.playlist.length > 0 && !root.menu-value-crop-editing;
                 for row in PlayerCatalogState.playlist : MenuItem {
-                    title: row.label; checkable: true; checked: row.current;
+                    title: root.observed-check-title(row.label); checked: row.current;
                     activated => { PlayerMenuActions.playlist-action(12, row.token); }
                 }
             }
@@ -374,8 +383,8 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.toggle-playlist-pane(3); } }
             Menu { title: @tr("Chapters"); enabled: root.menu-value-loaded && PlayerCatalogState.chapter-menu-rows.length > 0 && !root.menu-value-crop-editing;
                 for row in PlayerCatalogState.chapter-menu-rows : MenuItem {
-                    title: row.label;
-                    checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.label);
+                    checked: row.selected;
                     activated => { PlayerMenuActions.select-chapter-menu(row.token); }
                 }
             }
@@ -397,8 +406,8 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.cycle-video-track(); } }
             Menu { title: @tr("Video Track"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackVideoState.video-tracks : MenuItem {
-                    title: row.menu-label;
-                    checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.menu-label);
+                    checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.video-track, row.token); }
                 }
             }
@@ -432,68 +441,86 @@ export component PlayerMenuWindow inherits Window {
                 enabled: root.menu-value-picture-in-picture-active || root.menu-value-picture-in-picture-available;
                 shortcut: root.menu-shortcut(26);
                 activated => { PlayerMenuActions.toggle-picture-in-picture(); } }
-            MenuItem { title: root.menu-value-fullscreen ? @tr("Exit Full Screen") : @tr("Enter Full Screen");
-                checkable: true; checked: root.menu-value-fullscreen; enabled: !root.menu-value-crop-editing;
+            MenuItem {
+                title: root.observed-check-title(
+                    root.menu-value-fullscreen ? @tr("Exit Full Screen") : @tr("Enter Full Screen"));
+                checked: root.menu-value-fullscreen; enabled: !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(27);
                 activated => { PlayerMenuActions.toggle-fullscreen(); } }
-            MenuItem { title: @tr("Float on Top"); checkable: true;
+            MenuItem { title: root.observed-check-title(@tr("Float on Top"));
                 checked: PlayerLayoutState.window-on-top;
                 enabled: !root.menu-value-crop-editing && !root.menu-value-fullscreen;
                 shortcut: root.menu-shortcut(28);
                 activated => { PlayerLayoutState.set-window-on-top(!PlayerLayoutState.window-on-top); } }
-            MenuItem { title: @tr("Lock Window Aspect Ratio"); checkable: true;
+            MenuItem { title: root.observed-check-title(@tr("Lock Window Aspect Ratio"));
                 checked: !PlayerLayoutState.unlock-window-aspect-ratio;
                 enabled: PlayerLayoutState.edge-to-edge-video && !root.menu-value-crop-editing;
                 activated => { PlayerLayoutState.unlock-window-aspect-ratio = !PlayerLayoutState.unlock-window-aspect-ratio; } }
-            MenuItem { title: @tr("Live Text");
-                checkable: true; checked: root.menu-value-live-text-enabled;
+            MenuItem { title: root.observed-check-title(@tr("Live Text"));
+                checked: root.menu-value-live-text-enabled;
                 enabled: root.menu-value-live-text-available && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(29);
                 activated => { PlayerMenuActions.toggle-live-text(); } }
             MenuSeparator {}
-            MenuItem { title: PlayerMusicModeState.music-mode ? @tr("Exit Music Mode") : @tr("Enter Music Mode");
-                checkable: true; checked: PlayerMusicModeState.music-mode;
+            MenuItem {
+                title: root.observed-check-title(
+                    PlayerMusicModeState.music-mode ? @tr("Exit Music Mode") : @tr("Enter Music Mode"));
+                checked: PlayerMusicModeState.music-mode;
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(30);
                 activated => { PlayerMenuActions.toggle-music-mode(); } }
             MenuSeparator {}
             Menu { title: @tr("Aspect Ratio"); enabled: root.menu-value-loaded && PlaybackVideoState.video-aspect-known && !root.menu-value-crop-editing;
                 for label[index] in PlaybackVideoState.video-aspect-menu-labels : MenuItem {
-                    title: index == 0 ? @tr("Default") : label; checkable: true; checked: PlaybackVideoState.video-aspect-menu-index == index;
+                    title: root.observed-check-title(index == 0 ? @tr("Default") : label);
+                    checked: PlaybackVideoState.video-aspect-menu-index == index;
                     activated => { PlayerMenuActions.set-menu-video-aspect(index); }
                 }
             }
             Menu { title: @tr("Crop"); enabled: root.menu-value-loaded && PlaybackVideoState.video-crop-known && !root.menu-value-crop-editing;
                 for label[index] in PlaybackVideoState.video-crop-menu-labels : MenuItem {
-                    title: index == 0 ? @tr("None") : label; checkable: true; checked: PlaybackVideoState.video-crop-menu-index == index;
+                    title: root.observed-check-title(index == 0 ? @tr("None") : label);
+                    checked: PlaybackVideoState.video-crop-menu-index == index;
                     activated => { PlayerMenuActions.set-menu-video-crop(index); }
                 }
                 MenuSeparator {}
-                MenuItem { title: @tr("Custom…"); checkable: true; checked: PlaybackVideoState.video-crop-menu-index == 10;
+                MenuItem {
+                    title: root.observed-check-title(@tr("Custom…"));
+                    checked: PlaybackVideoState.video-crop-menu-index == 10;
                     activated => { PlayerMenuActions.set-menu-video-crop(10); } }
             }
             Menu { title: @tr("Rotation"); enabled: root.menu-value-loaded && PlaybackVideoState.video-rotation-known && !root.menu-value-crop-editing;
-                MenuItem { title: "0°"; checkable: true; checked: PlaybackVideoState.video-rotation-index == 0;
+                MenuItem {
+                    title: root.observed-check-title("0°");
+                    checked: PlaybackVideoState.video-rotation-index == 0;
                     activated => { PlayerMenuActions.set-menu-video-rotation(0); } }
-                MenuItem { title: "90°"; checkable: true; checked: PlaybackVideoState.video-rotation-index == 1;
+                MenuItem {
+                    title: root.observed-check-title("90°");
+                    checked: PlaybackVideoState.video-rotation-index == 1;
                     activated => { PlayerMenuActions.set-menu-video-rotation(90); } }
-                MenuItem { title: "180°"; checkable: true; checked: PlaybackVideoState.video-rotation-index == 2;
+                MenuItem {
+                    title: root.observed-check-title("180°");
+                    checked: PlaybackVideoState.video-rotation-index == 2;
                     activated => { PlayerMenuActions.set-menu-video-rotation(180); } }
-                MenuItem { title: "270°"; checkable: true; checked: PlaybackVideoState.video-rotation-index == 3;
+                MenuItem {
+                    title: root.observed-check-title("270°");
+                    checked: PlaybackVideoState.video-rotation-index == 3;
                     activated => { PlayerMenuActions.set-menu-video-rotation(270); } }
             }
             Menu { title: @tr("Flip"); enabled: root.menu-value-loaded && root.menu-value-reflection-known && !root.menu-value-crop-editing;
-                MenuItem { title: @tr("Horizontal (Mirror)");
-                    shortcut: root.menu-shortcut(58); checkable: true; checked: root.menu-value-video-mirrored;
+                MenuItem { title: root.observed-check-title(@tr("Horizontal (Mirror)"));
+                    shortcut: root.menu-shortcut(58); checked: root.menu-value-video-mirrored;
                     activated => { PlayerMenuActions.toggle-video-reflection(true); } }
-                MenuItem { title: @tr("Vertical (Flip)");
-                    shortcut: root.menu-shortcut(59); checkable: true; checked: root.menu-value-video-flipped;
+                MenuItem { title: root.observed-check-title(@tr("Vertical (Flip)"));
+                    shortcut: root.menu-shortcut(59); checked: root.menu-value-video-flipped;
                     activated => { PlayerMenuActions.toggle-video-reflection(false); } }
             }
-            MenuItem { title: @tr("Deinterlace"); checkable: true; checked: root.menu-value-deinterlace-enabled;
+            MenuItem {
+                title: root.observed-check-title(@tr("Deinterlace"));
+                checked: root.menu-value-deinterlace-enabled;
                 enabled: root.menu-value-loaded && root.menu-value-deinterlace-known && !root.menu-value-crop-editing;
                 activated => { PlayerMenuActions.toggle-deinterlace(); } }
-            MenuItem { title: @tr("Delogo"); checkable: true; checked: root.menu-value-delogo-active;
+            MenuItem { title: root.observed-check-title(@tr("Delogo")); checked: root.menu-value-delogo-active;
                 enabled: root.menu-value-delogo-enabled && !root.menu-value-crop-editing;
                 activated => { PlayerMenuActions.toggle-delogo(); } }
             MenuSeparator {}
@@ -502,8 +529,8 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.open-video-filters(); } }
             Menu { title: @tr("Saved Video Filters"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in root.menu-value-saved-video-filter-rows : MenuItem {
-                    title: row.label; shortcut: root.player-shortcut(row.shortcut);
-                    checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.label); shortcut: root.player-shortcut(row.shortcut);
+                    checked: row.selected;
                     activated => { PlayerMenuActions.toggle-saved-video-filter(row.token, row.label); }
                 }
             }
@@ -518,7 +545,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.cycle-audio-track(); } }
             Menu { title: PlaybackMenuText.audio-track-title; enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackAudioState.audio-tracks : MenuItem {
-                    title: row.menu-label; checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.menu-label); checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.audio-track, row.token); }
                 }
             }
@@ -544,7 +571,7 @@ export component PlayerMenuWindow inherits Window {
                     if !PlayerMenuActions.profile-menu-step(alternate ? 36 : 34) { PlayerMenuActions.adjust-volume(alternate ? -1 : -5); }
                 }
             }
-            MenuItem { title: @tr("Mute"); checkable: true; checked: PlaybackAudioState.muted;
+            MenuItem { title: root.observed-check-title(@tr("Mute")); checked: PlaybackAudioState.muted;
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(37);
                 activated => { PlayerMenuActions.toggle-mute(); } }
@@ -571,7 +598,7 @@ export component PlayerMenuWindow inherits Window {
             Menu { title: @tr("Audio Device");
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing && PlaybackAudioState.audio-device-menu-rows.length > 0;
                 for row in PlaybackAudioState.audio-device-menu-rows : MenuItem {
-                    title: row.label; checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.label); checked: row.selected;
                     activated => { PlayerMenuActions.set-audio-device(row.token); }
                 }
             }
@@ -581,8 +608,8 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.open-audio-filters(); } }
             Menu { title: @tr("Saved Audio Filters"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in root.menu-value-saved-audio-filter-rows : MenuItem {
-                    title: row.label; shortcut: root.player-shortcut(row.shortcut);
-                    checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.label); shortcut: root.player-shortcut(row.shortcut);
+                    checked: row.selected;
                     activated => { PlayerMenuActions.toggle-saved-audio-filter(row.token, row.label); }
                 }
             }
@@ -597,23 +624,27 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.cycle-subtitle-track(); } }
             Menu { title: @tr("Subtitle"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackSubtitleState.subtitle-tracks : MenuItem {
-                    title: row.menu-label; checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.menu-label); checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.primary-subtitle, row.token); }
                 }
             }
-            MenuItem { title: PlaybackSubtitleState.subtitle-visible ? @tr("Hide Subtitles") : @tr("Show Subtitles");
-                checkable: true; checked: PlaybackSubtitleState.subtitle-visible;
+            MenuItem {
+                title: root.observed-check-title(
+                    PlaybackSubtitleState.subtitle-visible ? @tr("Hide Subtitles") : @tr("Show Subtitles"));
+                checked: PlaybackSubtitleState.subtitle-visible;
                 enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(44);
                 activated => { PlayerMenuActions.toggle-subtitle-visibility(); } }
             Menu { title: @tr("Secondary Subtitle"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
                 for row in PlaybackSubtitleState.secondary-subtitle-tracks : MenuItem {
-                    title: row.menu-label; checkable: true; checked: row.selected;
+                    title: root.observed-check-title(row.menu-label); checked: row.selected;
                     activated => { PlayerMenuActions.select-item(CatalogSelection.secondary-subtitle, row.token); }
                 }
             }
-            MenuItem { title: PlaybackSubtitleState.secondary-subtitle-visible ? @tr("Hide Secondary Subtitles") : @tr("Show Secondary Subtitles");
-                checkable: true; checked: PlaybackSubtitleState.secondary-subtitle-visible;
+            MenuItem {
+                title: root.observed-check-title(PlaybackSubtitleState.secondary-subtitle-visible
+                    ? @tr("Hide Secondary Subtitles") : @tr("Show Secondary Subtitles"));
+                checked: PlaybackSubtitleState.secondary-subtitle-visible;
                 enabled: root.menu-value-loaded && PlaybackSubtitleState.secondary-subtitle-visibility-known && !root.menu-value-crop-editing;
                 shortcut: root.menu-shortcut(54);
                 activated => { PlayerMenuActions.toggle-secondary-subtitle-visibility(); }
@@ -641,13 +672,13 @@ export component PlayerMenuWindow inherits Window {
             }
             MenuSeparator {}
             Menu { title: @tr("Encoding"); enabled: root.menu-value-loaded && !root.menu-value-crop-editing;
-                MenuItem { title: @tr("Auto detect"); checkable: true;
+                MenuItem { title: root.observed-check-title(@tr("Auto detect"));
                     checked: PlaybackSubtitleState.subtitle-encoding == "auto";
                     activated => { PlayerMenuActions.set-subtitle-encoding("auto"); }
                 }
                 MenuSeparator {}
                 for row in PlaybackSubtitleState.subtitle-encoding-options : MenuItem {
-                    title: row.label; checkable: true;
+                    title: root.observed-check-title(row.label);
                     checked: PlaybackSubtitleState.subtitle-encoding == row.token;
                     activated => { PlayerMenuActions.set-subtitle-encoding(row.token); }
                 }
@@ -734,7 +765,7 @@ export component PlayerMenuWindow inherits Window {
             }
             if PlayerCatalogState.window-menu-rows.length > 0 : MenuSeparator {}
             for row in PlayerCatalogState.window-menu-rows : MenuItem {
-                title: row.label; checkable: true; checked: row.selected;
+                title: root.observed-check-title(row.label); checked: row.selected;
                 activated => { PlayerMenuActions.select-player-window(row.token); }
             }
         }
@@ -744,7 +775,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.open-help-link("help"); } }
             MenuItem { title: ApplicationMenuText.dump-debug; activated => { PlayerMenuActions.dump-debug-info(); } }
             MenuSeparator {}
-            MenuItem { title: ApplicationMenuText.new-settings; checkable: true; checked: true;
+            MenuItem { title: root.observed-check-title(ApplicationMenuText.new-settings); checked: true;
                 activated => { PlayerMenuActions.open-preferences(); } }
             MenuSeparator {}
             MenuItem { title: ApplicationMenuText.release-highlights; activated => { PlayerMenuActions.show-release-highlights(); } }

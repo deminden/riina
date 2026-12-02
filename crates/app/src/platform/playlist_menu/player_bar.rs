@@ -74,6 +74,55 @@ mod tests {
     use std::cell::Cell;
 
     #[test]
+    fn reflection_menu_checks_follow_playback_after_activation()
+    -> Result<(), Box<dyn std::error::Error>> {
+        i_slint_backend_testing::init_no_event_loop();
+        let (app, menu) = PlayerMenuCatalog::new_player()?;
+        slint::select_bundled_translation("en")?;
+        app.set_loaded(true);
+        app.set_reflection_known(true);
+
+        let requested = Rc::new(Cell::new(None));
+        let actions = requested.clone();
+        app.global::<PlayerMenuActions>()
+            .on_toggle_video_reflection(move |horizontal| actions.set(Some(horizontal)));
+        let reflections = || -> Result<Vec<PlayerMenuItem>, Box<dyn std::error::Error>> {
+            let video = menu.items().into_iter().find(|item| item.title == "Video");
+            let flip = video
+                .and_then(|video| video.children.into_iter().find(|item| item.title == "Flip"));
+            Ok(flip.ok_or("Missing Flip menu")?.children)
+        };
+        let checked = || -> Result<Vec<bool>, Box<dyn std::error::Error>> {
+            let rows = reflections()?;
+            assert!(rows.iter().all(|row| row.enabled && row.checkable));
+            Ok(rows.iter().map(|row| row.checked).collect())
+        };
+
+        let rows = reflections()?;
+        assert_eq!(rows[0].title, "Horizontal (Mirror)");
+        assert_eq!(rows[1].title, "Vertical (Flip)");
+        assert_eq!(checked()?, [false, false]);
+        menu.activate(reflections()?[0].id.clone());
+        assert_eq!(requested.take(), Some(true));
+        assert_eq!(checked()?, [false, false]);
+
+        app.set_video_mirrored(true);
+        assert_eq!(checked()?, [true, false]);
+        menu.activate(reflections()?[1].id.clone());
+        assert_eq!(requested.take(), Some(false));
+        assert_eq!(checked()?, [true, false]);
+
+        app.set_video_flipped(true);
+        assert_eq!(checked()?, [true, true]);
+        menu.activate(reflections()?[0].id.clone());
+        assert_eq!(requested.take(), Some(true));
+        assert_eq!(checked()?, [true, true]);
+        app.set_video_mirrored(false);
+        assert_eq!(checked()?, [false, true]);
+        Ok(())
+    }
+
+    #[test]
     fn music_mode_menu_remains_reachable_without_reserving_a_strip()
     -> Result<(), Box<dyn std::error::Error>> {
         i_slint_backend_testing::init_no_event_loop();
