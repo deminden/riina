@@ -616,7 +616,8 @@ export component UtilitiesActionRow inherits Rectangle {
         }
         key-pressed(event) => {
             if root.action-enabled && (event.text == Key.Return || event.text == " ") {
-                root.activated(); return accept;
+                if !event.repeat { root.activated(); }
+                return accept;
             }
             return reject;
         }

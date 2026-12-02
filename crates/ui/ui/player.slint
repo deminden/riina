@@ -522,7 +522,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
         loaded: root.loaded;
         fullscreen: root.fullscreen || root.entering-fullscreen;
         compact-menu-available: root.compact-player-menu-available && !PlayerDialogState.dialog-open;
-        open-compact-menu => { root.open-player-menu(-1, 28, 24); }
+        open-compact-menu => { root.open-compact-player-menu(); }
         width: root.width;
         height: root.menu-content-height;
         video-surface := VideoSurface {

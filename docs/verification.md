@@ -13384,6 +13384,20 @@ the same build and reached Inspector through the Window family. The compact
 keyboard route was enabled only during fullscreen or Music Mode. Both test
 processes exited normally on the Linux System appearance build.
 
+### Compact menu keyboard routing and Settings sheet repeats (2026-12-02)
+
+A Windows widget test exercised the Linux menu strip in a narrow window.
+F10 opened the same list of menu families at the same position as clicking
+the compact Menu button. The test also reached a nested, scrollable list.
+
+The Settings widget test cycled focus through the Default Application sheet
+in both directions. Return confirmed the choices while a checkbox had focus.
+A repeated Return after closing the sheet did not open it again or send a
+second registration request. The grouped Windows gate passed strict Clippy,
+861 app library tests, 125 widget tests and four software-rendered visual
+tests. Thirteen app library tests were ignored. The Python check ran 87 tests
+with two skipped.
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS

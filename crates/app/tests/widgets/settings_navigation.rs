@@ -311,9 +311,24 @@ fn default_application_sheet_keeps_input_and_restores_focus() -> Result<(), Box<
         key(Key::Tab);
         press_key(&settings, " ");
     }
-    key(Key::Return);
+    let enter: slint::SharedString = Key::Return.into();
+    settings.window().dispatch_event(WindowEvent::KeyPressed {
+        text: enter.clone(),
+    });
+    super::flush();
     assert!(!open());
     assert_eq!(requests.get(), (1, (true, false, false)));
+    settings
+        .window()
+        .dispatch_event(WindowEvent::KeyPressRepeated {
+            text: enter.clone(),
+        });
+    super::flush();
+    assert!(!open());
+    assert_eq!(requests.get().0, 1);
+    settings
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: enter });
     settings.hide()?;
     Ok(())
 }

@@ -190,35 +190,6 @@ export component UtilityActionDialog inherits ConfirmationSheet {
     }
 }
 
-component DefaultAppChoice inherits FocusScope {
-    in property <string> label;
-    in-out property <bool> checked;
-
-    focus-on-click: false;
-    accessible-role: checkbox;
-    accessible-label: root.label;
-    accessible-checkable: true;
-    accessible-checked: root.checked;
-    accessible-action-default => { root.focus(); root.checked = !root.checked; }
-    key-pressed(event) => {
-        // Space changes the choice. Return remains the sheet's default action.
-        if event.text == Key.Space { root.checked = !root.checked; return accept; }
-        return reject;
-    }
-    CheckBox {
-        width: parent.width; height: parent.height;
-        text: root.label; checked <=> root.checked;
-        accessible-role: none;
-        toggled => { root.focus(); }
-    }
-    Rectangle {
-        width: parent.width; height: parent.height;
-        border-width: root.has-focus ? 1px : 0px;
-        border-color: Theme.settings-accent;
-        border-radius: 4px;
-    }
-}
-
 export component DefaultAppDialog inherits FocusScope {
     in-out property <bool> video;
     in-out property <bool> audio;
@@ -226,26 +197,30 @@ export component DefaultAppDialog inherits FocusScope {
     callback cancelled();
     callback confirmed(bool, bool, bool);
 
-    private property <int> focused-choice: video-choice.has-focus ? 0 : audio-choice.has-focus ? 1
-        : playlist-choice.has-focus ? 2 : cancel.has-focus ? 3 : apply.has-focus ? 4 : -1;
+    private property <bool> child-focused: video-choice.has-focus || audio-choice.has-focus
+        || playlist-choice.has-focus || cancel.has-focus || apply.has-focus;
     focus-on-click: false;
     accessible-role: groupbox;
     accessible-label: @tr("Set Riina as the Default Application");
     init => { root.focus(); }
 
-    key-pressed(event) => {
-        if event.text == Key.Escape { root.cancelled(); return accept; }
-        if event.text == Key.Return { root.confirmed(root.video, root.audio, root.playlist); return accept; }
+    // Handle the default action before the focused checkbox can toggle it.
+    capture-key-pressed(event) => {
+        if event.text == Key.Escape {
+            if !event.repeat { root.cancelled(); }
+            return accept;
+        }
+        if event.text == Key.Return {
+            if !event.repeat { root.confirmed(root.video, root.audio, root.playlist); }
+            return accept;
+        }
+        if event.text == Key.Space && event.repeat { return accept; }
         if event.text == Key.Tab || event.text == Key.Backtab {
             let backwards = event.text == Key.Backtab || event.modifiers.shift;
-            let next = backwards ? (root.focused-choice <= 0 ? 4 : root.focused-choice - 1)
-                : Math.mod(root.focused-choice + 1, 5);
-            if next == 0 { video-choice.focus(); }
-            else if next == 1 { audio-choice.focus(); }
-            else if next == 2 { playlist-choice.focus(); }
-            else if next == 3 { cancel.focus(); }
-            else { apply.focus(); }
-            return accept;
+            if !root.child-focused || (backwards ? video-choice.has-focus : apply.has-focus) {
+                if backwards { apply.focus(); } else { video-choice.focus(); }
+                return accept;
+            }
         }
         return reject;
     }
@@ -269,12 +244,12 @@ export component DefaultAppDialog inherits FocusScope {
         Text { x: 20px; y: 47px; width: parent.width - 40px; height: 38px;
             text: @tr("Choose the media types you want Riina to open. Your system controls the final default selection.");
             font-size: 11px; color: Theme.settings-modal-message; wrap: word-wrap; }
-        video-choice := DefaultAppChoice { x: 24px; y: 96px; width: parent.width - 48px; height: 22px;
-            label: @tr("Video"); checked <=> root.video; }
-        audio-choice := DefaultAppChoice { x: 24px; y: 122px; width: parent.width - 48px; height: 22px;
-            label: @tr("Audio"); checked <=> root.audio; }
-        playlist-choice := DefaultAppChoice { x: 24px; y: 148px; width: parent.width - 48px; height: 22px;
-            label: @tr("Playlists"); checked <=> root.playlist; }
+        video-choice := CheckBox { x: 24px; y: 96px; width: parent.width - 48px; height: 22px;
+            text: @tr("Video"); checked <=> root.video; }
+        audio-choice := CheckBox { x: 24px; y: 122px; width: parent.width - 48px; height: 22px;
+            text: @tr("Audio"); checked <=> root.audio; }
+        playlist-choice := CheckBox { x: 24px; y: 148px; width: parent.width - 48px; height: 22px;
+            text: @tr("Playlists"); checked <=> root.playlist; }
         cancel := PreferenceActionButton {
             x: parent.width - 178px; y: 204px; label: @tr("Cancel");
             activated => { root.cancelled(); }

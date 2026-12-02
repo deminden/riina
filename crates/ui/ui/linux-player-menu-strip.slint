@@ -9,6 +9,7 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
     out property <length> required-width: title-bar.min-width;
     preferred-height: 40px;
     callback open-family(int, float, float);
+    private property <length> compact-button-inset: 6px;
     private property <bool> menu-open: PlaylistPluginPopupState.shown && PlaylistPluginPopupState.player-menu;
     // Keep caption contrast when the player background differs from the native palette.
     background: Palette.background;
@@ -19,6 +20,10 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
         } else {
             root.open-family(index, x / 1px, (root.absolute-position.y + root.height) / 1px);
         }
+    }
+
+    public function open-compact-menu() {
+        root.select(-1, root.absolute-position.x + root.compact-button-inset);
     }
 
     title-bar := HorizontalLayout {
@@ -67,8 +72,8 @@ export component LinuxPlayerMenuStrip inherits Rectangle {
         }
     }
     if root.compact : Button {
-        x: 6px; y: 4px; height: parent.height - 8px;
+        x: root.compact-button-inset; y: 4px; height: parent.height - 8px;
         text: @tr("Menu");
-        clicked => { root.select(-1, self.absolute-position.x); }
+        clicked => { root.open-compact-menu(); }
     }
 }

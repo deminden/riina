@@ -196,8 +196,15 @@ mod tests {
                 .dispatch_event(WindowEvent::PointerReleased { position, button });
             slint::platform::update_timers_and_animations();
         };
-        click(28.0, 20.0);
         let popup = app.global::<PlaylistPluginPopupState>();
+        let text = slint::SharedString::from(Key::F10);
+        app.window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        assert!(!popup.get_shown());
+        app.window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
+        slint::platform::update_timers_and_animations();
+        assert!(popup.get_shown(), "F10 opened the windowed compact menu");
         let panel = |index| {
             popup
                 .get_panels()
@@ -252,6 +259,8 @@ mod tests {
         assert!(!popup.get_shown());
         click(28.0, 20.0);
         assert!(popup.get_shown());
+        let clicked = panel(0)?.bounds;
+        assert_eq!((clicked.x, clicked.y), (top.bounds.x, top.bounds.y));
         app.window().set_size(LogicalSize::new(1080.0, 660.0));
         slint::platform::update_timers_and_animations();
         assert!(!popup.get_shown());

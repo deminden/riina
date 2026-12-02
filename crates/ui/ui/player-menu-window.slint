@@ -135,10 +135,15 @@ export component PlayerMenuWindow inherits Window {
         && !PlayerMusicModeState.music-mode && (!root.fullscreen-menu-overlay ||
             (!PlayerDialogState.dialog-open && (menu-hover.has-hover || root.player-menu-popup-open)));
     out property <bool> compact-player-menu-available: root.has-player-menu-strip
-        && (PlayerMusicModeState.music-mode || root.fullscreen-menu-overlay);
+        && (root.use-compact-menu || PlayerMusicModeState.music-mode || root.fullscreen-menu-overlay);
     private property <length> player-menu-height: root.use-player-menu-strip && !root.fullscreen-menu-overlay
         ? strip.preferred-height : 0px;
     out property <length> menu-content-height: max(0px, root.height - player-menu-height);
+
+    public function open-compact-player-menu() {
+        if root.use-compact-menu { strip.open-compact-menu(); }
+        else { root.request-player-menu(-1, 28, 24); }
+    }
 
     Rectangle {
         x: 0px; y: root.player-menu-height;
