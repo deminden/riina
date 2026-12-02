@@ -14143,6 +14143,15 @@ that two unpressed moves on the rail reported different preview times in the
 main player and Music Mode. It also checked that dragging the playhead hid the
 preview and that dragging a loop point sent no seek request.
 
+The locked Linux build at `a4a414c6` passed the same native hover replay with
+the existing engine. The preview changed from `0:01` to `0:03` when the pointer
+moved within the rail without pressing. Moving away dismissed the preview.
+The media, paused playhead and player bounds stayed fixed. Both preview states
+were captured at 1280 × 800, and the exact player exited normally.
+
+- Linux application SHA-256 `72d490244c7108cab59b50d6ea04d59d9037ef94f3045087864fb7d32ec07943`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### AppKit recent-document ownership (2026-12-02)
 
 The Apple Silicon candidate `8be2fff0` passed locked Clippy with warnings
