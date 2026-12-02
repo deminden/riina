@@ -14012,3 +14012,21 @@ Slint 1.19.1 calls the video area's `moved` callback only while it holds a press
 - Retested Wayland application SHA-256 `ef788de09c699d46ca346ba8575ec5e765b605b2018071d4d2760a0fc5c59a9b`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland File and Open Recent capture SHA-256 `2f9a2a7cc0ac51a502f41a8acf7e3e6347368381d1bce32e592b6a3b7fad286c`
+
+### Desktop input and macOS launch follow-up (2026-12-02)
+
+The video area now uses ordinary pointer motion to show the controller and
+renew its idle deadline. The headless regression sends motion over paused
+video with no button held after the controller has been removed. The native
+Wayland replay checks motion within the window, entry from outside and a
+pending single-click hide as separate gestures.
+
+The Apple Silicon candidate `1264ac70` passed locked Clippy for all Riina
+targets. It includes the AppKit Open URL alternate, restored recent documents,
+preserved Quick Settings drafts during player menu editing and initial window
+geometry constrained by the macOS visible work area. A Windows core run
+passed 296 tests, including the case that reserves title bar space at a
+100-percent initial size. Native AppKit interaction requires a bundled run.
+
+The combined source at `33cc60d9` passed formatting, the Python verifier suite
+with 90 passes and two skips, and the requirement and reference ledger checks.
