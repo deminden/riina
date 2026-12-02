@@ -57,6 +57,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     }
     VideoControls {
         focus-entered(top, height) => { root.focus-entered(top, height); }
+        page-viewport-height: root.viewport-height;
         width: parent.width;
         compact-ui: root.compact-ui;
         animations-disabled: root.animations-disabled;
@@ -191,6 +192,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
             padding: root.compact-ui ? 10px : 12px;
             spacing: root.compact-ui ? 8px : 12px;
             HardwareDecodingControls {
+                page-viewport-height: root.viewport-height;
                 focus-entered(top, height) => { root.focus-entered(top, height); }
                 dark-theme: root.dark-theme;
                 windows-acrylic-surface: root.windows-sidebar-material-active;
@@ -201,6 +203,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
                 hardware-changed(value) => { root.set-hardware-decoding(value); }
             }
             if PlaybackVideoState.hdr-source-detected && PlaybackVideoState.hdr-display-active : HdrControls {
+                page-viewport-height: root.viewport-height;
                 focus-entered(top, height) => { root.focus-entered(top, height); }
                 dark-theme: root.dark-theme;
                 windows-acrylic-surface: root.windows-sidebar-material-active;

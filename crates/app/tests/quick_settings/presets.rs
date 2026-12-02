@@ -20,6 +20,21 @@ fn install_video_presets(app: &PlayerWindow) -> PlaybackVideoState<'_> {
     video
 }
 
+#[expect(
+    clippy::unwrap_used,
+    reason = "The Aspect Ratio rail is part of the focus visibility test"
+)]
+fn assert_visible_in_aspect_rail(app: &PlayerWindow, control: &ElementHandle) {
+    let rail = ElementHandle::find_by_element_id(app, "VideoControls::aspect-scroll")
+        .next()
+        .unwrap();
+    let left = rail.absolute_position().x;
+    let right = left + rail.size().width - 12.0;
+    let control_left = control.absolute_position().x;
+    assert!(control_left >= left - 0.1 && control_left + control.size().width <= right + 0.1);
+    assert_control_in_settings_viewport(app, control);
+}
+
 #[test]
 fn video_preset_and_decode_actions_respect_the_player_prompt() {
     let app = player(6);
@@ -85,6 +100,7 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
             received.set(received.get() + 1);
             false
         });
+    i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
 
     focus(&app, &tab(&app, "Video"));
@@ -96,12 +112,23 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     key(&app, Key::End);
     key(&app, Key::RightArrow);
     video.set_video_aspect_index(5);
+    app.window().set_size(LogicalSize::new(285.0, 180.0));
+    flush();
+    assert_visible_in_aspect_rail(&app, &button(&app, "Aspect ratio 5:4"));
+    assert_eq!(
+        aspects.borrow().len(),
+        3,
+        "Resize must keep the cursor without selecting again"
+    );
     key(&app, Key::LeftArrow);
     assert_eq!(playback_keys.get(), 0);
     assert_eq!(
         &*aspects.borrow(),
         &["4:3".into(), "16:9".into(), "5:4".into(), "21:9".into()] as &[slint::SharedString]
     );
+
+    app.window().set_size(LogicalSize::new(335.0, 700.0));
+    flush();
 
     // The selected preset can be after the cursor while mpv is catching up.
     key(&app, Key::Tab);
@@ -113,11 +140,16 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     custom.set_accessible_value("2.39:1");
     video.set_video_custom_aspect("1.85:1".into());
     flush();
+    app.window().set_size(LogicalSize::new(285.0, 145.0));
+    flush();
+    assert_visible_in_aspect_rail(&app, &custom);
     assert_eq!(custom.accessible_value().as_deref(), Some("2.39:1"));
     key(&app, Key::Escape);
     assert_eq!(custom.accessible_value().as_deref(), Some("1.85:1"));
     assert_eq!(aspects.borrow().len(), 4, "Escape must not submit an edit");
 
+    app.window().set_size(LogicalSize::new(335.0, 700.0));
+    flush();
     focus(&app, &custom);
     custom.set_accessible_value("2.39:1");
     key(&app, Key::Tab);

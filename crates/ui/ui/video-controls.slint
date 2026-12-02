@@ -2,6 +2,7 @@ import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { PresetRail } from "video-preset-rail.slint";
 import { QuickSettingsInput } from "quick-settings-input.slint";
+import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 
 // NSSegmentedControl uses one joined rail, not individually spaced buttons.
 // This keeps the WinUI-like equivalent compact over the video-backed material.
@@ -19,6 +20,7 @@ component VideoSegment inherits Rectangle {
     in property <bool> separator-visible: false;
     in property <int> index;
     in property <bool> keyboard-focused;
+    in property <length> rail-viewport-width;
     callback chosen();
     callback reveal();
     height: 24px;
@@ -32,7 +34,13 @@ component VideoSegment inherits Rectangle {
     accessible-item-selected: selected;
     accessible-item-index: index;
     accessible-action-default => { if root.interactive { root.chosen(); } }
-    changed keyboard-focused => { if root.keyboard-focused { root.reveal(); } }
+    function reveal-if-focused() {
+        if root.keyboard-focused && root.interactive { root.reveal(); }
+    }
+    changed keyboard-focused => { root.reveal-if-focused(); }
+    changed rail-viewport-width => {
+        if root.rail-viewport-width > 0px { root.reveal-if-focused(); }
+    }
     if touch.has-hover && root.enabled && !root.selected : Rectangle {
         x: 1px; y: 2px; width: max(0px, parent.width - 2px); height: parent.height - 4px;
         border-radius: 3px;
@@ -73,6 +81,7 @@ component VideoPresetKeys inherits FocusScope {
     in property <int> observed-index;
     in property <bool> last-opens-editor;
     in property <string> label;
+    in property <length> page-viewport-height;
     out property <int> focused-index: root.has-focus ? root.cursor : -1;
     private property <int> cursor;
     private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
@@ -85,10 +94,17 @@ component VideoPresetKeys inherits FocusScope {
     accessible-delegate-focus: root.focused-index;
     focus-on-click: false;
     focus-on-tab-navigation: root.interactive;
+    focus-reveal := SidebarFocusReveal {
+        focused: root.has-focus && root.interactive;
+        target-top: root.absolute-position.y;
+        target-height: root.height;
+        viewport-height: root.page-viewport-height;
+        reveal-target(top, height) => { root.focus-entered(top, height); }
+    }
     focus-changed-event => {
         if self.has-focus {
             root.cursor = clamp(root.observed-index, 0, max(0, root.count - 1));
-            root.focus-entered(root.absolute-position.y, root.height);
+            focus-reveal.refresh();
         }
     }
     public function choose(index: int) {
@@ -119,6 +135,7 @@ component VideoPresetKeys inherits FocusScope {
 export component VideoControls inherits Rectangle {
     callback focus-entered(length, length);
     callback restore-player-focus();
+    in property <length> page-viewport-height;
     in property <bool> compact-ui: false;
     in property <bool> animations-disabled: false;
     in property <[string]> aspect-presets;
@@ -169,6 +186,7 @@ export component VideoControls inherits Rectangle {
             height: 24px;
             label: @tr("Aspect ratio presets");
             enabled: root.aspect-enabled && root.aspect-presets.length > 0;
+            page-viewport-height: root.page-viewport-height;
             count: root.aspect-presets.length; observed-index: root.aspect-index;
             chosen(index) => { root.aspect-changed(root.aspect-presets[index]); }
             focus-entered(top, height) => { root.focus-entered(top, height); }
@@ -204,6 +222,7 @@ export component VideoControls inherits Rectangle {
                                 separator-visible: index > 0 && root.aspect-index != index &&
                                     root.aspect-index != index - 1;
                                 keyboard-focused: aspect-keys.focused-index == index;
+                                rail-viewport-width: aspect-scroll.viewport-width;
                                 chosen => { aspect-keys.choose(index); }
                                 reveal => {
                                     aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
@@ -215,6 +234,8 @@ export component VideoControls inherits Rectangle {
                         width: 40px; height: 24px; horizontal-inset: 3px;
                         hint: @tr("Custom aspect ratio");
                         enabled: root.aspect-enabled;
+                        page-viewport-height: root.page-viewport-height;
+                        rail-viewport-width: aspect-scroll.viewport-width;
                         accent-color: root.focus-accent-color;
                         dark-theme: root.dark-theme;
                         windows-acrylic-surface: root.windows-acrylic-surface;
@@ -245,6 +266,7 @@ export component VideoControls inherits Rectangle {
             height: 24px;
             label: @tr("Crop presets");
             enabled: root.crop-enabled && root.crop-presets.length > 0;
+            page-viewport-height: root.page-viewport-height;
             count: root.crop-presets.length; observed-index: root.crop-index;
             last-opens-editor: true;
             chosen(index) => { root.crop-changed(index); }
@@ -280,6 +302,7 @@ export component VideoControls inherits Rectangle {
                                 separator-visible: index > 0 && root.crop-index != index &&
                                     root.crop-index != index - 1;
                                 keyboard-focused: crop-keys.focused-index == index;
+                                rail-viewport-width: crop-scroll.viewport-width;
                                 chosen => { crop-keys.choose(index); }
                                 reveal => {
                                     crop-scroll.reveal-horizontal(self.absolute-position.x, self.width);
@@ -306,6 +329,7 @@ export component VideoControls inherits Rectangle {
                 width: parent.width; height: parent.height;
                 label: @tr("Rotation presets");
                 enabled: root.rotation-enabled;
+                page-viewport-height: root.page-viewport-height;
                 count: 4; observed-index: root.rotation-index;
                 chosen(index) => { root.rotation-changed(index * 90); }
                 focus-entered(top, height) => { root.focus-entered(top, height); }
@@ -333,6 +357,7 @@ export component VideoControls inherits Rectangle {
 
 export component HardwareDecodingControls inherits Rectangle {
     callback focus-entered(length, length);
+    in property <length> page-viewport-height;
     in property <bool> hardware-enabled: false;
     in property <bool> hardware-known: false;
     private property <bool> interactive: root.hardware-known && !PlayerDialogState.dialog-open;
@@ -372,10 +397,15 @@ export component HardwareDecodingControls inherits Rectangle {
                     border-color: root.focus-accent-color; }
                 TouchArea { enabled: root.interactive;
                     clicked => { hardware-focus.focus(); root.hardware-changed(!root.hardware-enabled); } }
+                focus-reveal := SidebarFocusReveal {
+                    focused: hardware-focus.has-focus && root.interactive;
+                    target-top: root.absolute-position.y;
+                    target-height: root.height;
+                    viewport-height: root.page-viewport-height;
+                    reveal-target(top, height) => { root.focus-entered(top, height); }
+                }
                 hardware-focus := FocusScope {
-                    focus-changed-event => {
-                        if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); }
-                    }
+                    focus-changed-event => { focus-reveal.refresh(); }
                     focus-on-click: false;
                     enabled: root.interactive;
                     key-pressed(event) => {
@@ -393,6 +423,7 @@ export component HardwareDecodingControls inherits Rectangle {
 
 export component HdrControls inherits Rectangle {
     callback focus-entered(length, length);
+    in property <length> page-viewport-height;
     in property <bool> hdr-enabled: true;
     in property <bool> hdr-available: false;
     private property <bool> interactive: root.hdr-available && !PlayerDialogState.dialog-open;
@@ -431,10 +462,15 @@ export component HdrControls inherits Rectangle {
             if toggle-focus.has-focus : Rectangle { background: transparent;
                 border-radius: 8px; border-width: 1px;
                 border-color: root.focus-accent-color; }
+            focus-reveal := SidebarFocusReveal {
+                focused: toggle-focus.has-focus && root.interactive;
+                target-top: root.absolute-position.y;
+                target-height: root.height;
+                viewport-height: root.page-viewport-height;
+                reveal-target(top, height) => { root.focus-entered(top, height); }
+            }
             toggle-focus := FocusScope { enabled: root.interactive;
-                focus-changed-event => {
-                    if self.has-focus { root.focus-entered(root.absolute-position.y, root.height); }
-                }
+                focus-changed-event => { focus-reveal.refresh(); }
                 key-pressed(event) => {
                     if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
                     if event.text == " " || event.text == Key.Return {

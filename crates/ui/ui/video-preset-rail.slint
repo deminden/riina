@@ -33,6 +33,7 @@ component ScrollArrow inherits Rectangle {
 export component PresetRail inherits Rectangle {
     in property <bool> dark-theme: true;
     in property <bool> animations-disabled;
+    out property <length> viewport-width: view.visible-width;
     private property <length> content-x <=> view.content-x;
     // Slint offsets the content relative to the viewport. The trailing limit
     // is negative, unlike the document origin in AppKit's scroll view.
