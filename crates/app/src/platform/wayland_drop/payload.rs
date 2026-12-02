@@ -12,7 +12,7 @@ use std::{
 };
 use wayland_client::protocol::wl_data_offer::WlDataOffer;
 
-const MAX_PAYLOAD: usize = 1024 * 1024;
+pub(super) const MAX_PAYLOAD: usize = 1024 * 1024;
 const READ_TIMEOUT: Duration = Duration::from_secs(4);
 pub(super) const URI_LIST: &str = "text/uri-list";
 pub(super) const TEXT_MIMES: &[&str] = &["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];

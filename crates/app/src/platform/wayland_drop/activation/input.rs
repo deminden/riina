@@ -2,7 +2,7 @@
 use super::protocol;
 use std::time::Instant;
 use wayland_client::{
-    Connection, Dispatch, Proxy, QueueHandle,
+    Connection, Dispatch, Proxy, QueueHandle, WEnum,
     backend::ObjectId,
     protocol::{
         wl_keyboard::{self, WlKeyboard},
@@ -58,6 +58,8 @@ pub(super) struct Seat {
     pub(super) proxy: WlSeat,
     pointer: Option<Input<WlPointer>>,
     keyboard: Option<Input<WlKeyboard>>,
+    buttons: u32,
+    left_grab: Option<Serial>,
 }
 
 impl Seat {
@@ -66,6 +68,8 @@ impl Seat {
             proxy,
             pointer: None,
             keyboard: None,
+            buttons: 0,
+            left_grab: None,
         }
     }
 
@@ -102,7 +106,45 @@ impl Seat {
         .max_by_key(|event| event.time)
     }
 
+    pub(super) fn left_grab(&self, surface: u32) -> Option<Serial> {
+        self.left_grab
+            .filter(|_| self.pointer.as_ref().and_then(|input| input.surface) == Some(surface))
+    }
+
+    pub(super) fn consume_grab(&mut self) {
+        self.left_grab = None;
+    }
+
+    fn pointer_button(&mut self, button: u32, state: wl_pointer::ButtonState, serial: u32) {
+        // wl_pointer uses the Linux evdev button codes.
+        const BTN_LEFT: u32 = 0x110;
+        if let Some(pointer) = self.pointer.as_mut() {
+            pointer.record(serial);
+            match state {
+                wl_pointer::ButtonState::Pressed => {
+                    if button == BTN_LEFT && self.buttons == 0 {
+                        self.left_grab = pointer.last;
+                    }
+                    self.buttons = self.buttons.saturating_add(1);
+                }
+                wl_pointer::ButtonState::Released => {
+                    self.buttons = self.buttons.saturating_sub(1);
+                    if button == BTN_LEFT {
+                        self.left_grab = None;
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn clear_pointer_grab(&mut self) {
+        self.buttons = 0;
+        self.left_grab = None;
+    }
+
     fn release_pointer(&mut self) {
+        self.clear_pointer_grab();
         if let Some(pointer) = self.pointer.take()
             && pointer.proxy.version() >= 3
         {
@@ -135,20 +177,26 @@ impl Dispatch<WlPointer, ObjectId> for protocol::State {
         _: &Connection,
         _: &QueueHandle<Self>,
     ) {
-        let Some(input) = state
-            .activation
-            .seats
-            .get_mut(id)
-            .and_then(|seat| seat.pointer.as_mut())
-        else {
+        let Some(seat) = state.activation.seats.get_mut(id) else {
+            return;
+        };
+        let Some(input) = seat.pointer.as_mut() else {
             return;
         };
         match event {
             wl_pointer::Event::Enter {
                 surface, serial, ..
             } => input.enter(surface.id().protocol_id(), serial),
-            wl_pointer::Event::Leave { .. } => input.leave(),
-            wl_pointer::Event::Button { serial, .. } => input.record(serial),
+            wl_pointer::Event::Leave { .. } => {
+                input.leave();
+                seat.clear_pointer_grab();
+            }
+            wl_pointer::Event::Button {
+                serial,
+                button,
+                state: WEnum::Value(button_state),
+                ..
+            } => seat.pointer_button(button, button_state, serial),
             _ => {}
         }
     }

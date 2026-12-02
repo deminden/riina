@@ -71,7 +71,7 @@ pub(super) fn interface() -> &'static str {
     XdgActivationV1::interface().name
 }
 
-fn with_surface<T>(
+pub(super) fn with_surface<T>(
     window: &slint::Window,
     connection: &Connection,
     run: impl FnOnce(&WlSurface) -> T,
@@ -133,6 +133,16 @@ impl State {
 
     pub(super) fn remove_seat(&mut self, id: &ObjectId) {
         self.seats.remove(id);
+    }
+
+    pub(super) fn take_drag_serial(&mut self, surface: u32) -> Option<(ObjectId, u32)> {
+        let (seat, event) = self
+            .seats
+            .values_mut()
+            .filter_map(|seat| seat.left_grab(surface).map(|event| (seat, event)))
+            .max_by_key(|(_, event)| event.time)?;
+        seat.consume_grab();
+        Some((seat.proxy.id(), event.serial))
     }
 
     pub(super) fn activate_requested(

@@ -30,7 +30,7 @@ mod media_actions;
 mod music_mode;
 mod playback_mailbox;
 mod playlist_actions;
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "linux", target_os = "windows"))]
 mod playlist_drag_export;
 mod playlist_drop;
 mod playlist_hover;

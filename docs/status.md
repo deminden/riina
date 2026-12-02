@@ -86,6 +86,9 @@ Implementation does not imply every state or platform is verified.
   A mixed media and subtitle drop opens the playable items and lets normal
   subtitle discovery run. A subtitle-only drop adds or reloads tracks on the
   video or audio file that was active when the drop was accepted.
+  On Wayland, dragging selected playlist rows to another player's playlist
+  copies them at the receiving position. Dragging back into the source moves
+  the original rows. [Wayland playlist transfer checks](verification.md#wayland-playlist-transfer-2026-12-02)
 - **macOS Open URL service:** the bundled app advertises **Riina: Open URL**
   in the system Services menu. A selected media address opens in the active
   player or creates one at launch. Finder and File menu routing still follow

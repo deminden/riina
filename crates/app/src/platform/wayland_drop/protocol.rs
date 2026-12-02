@@ -1,5 +1,5 @@
 //! Own each seat's data device and separate a hover offer from a completed drop.
-use super::{Hover, OpenDrop, Target, activation, blackout, find_target, payload};
+use super::{Hover, OpenDrop, Target, activation, blackout, find_target, payload, source};
 use slint::LogicalPosition;
 use std::{
     collections::HashMap,
@@ -23,6 +23,7 @@ use wayland_client::{
 
 pub(in crate::platform) struct State {
     pub(super) activation: activation::State,
+    pub(super) sources: source::Sources,
     pub(in crate::platform) input_methods: crate::platform::wayland_text_input::InputMethods,
     blackout: blackout::Capabilities,
     _registry: WlRegistry,
@@ -40,6 +41,7 @@ impl State {
         let (send, results) = mpsc::channel();
         Self {
             activation: activation::State::default(),
+            sources: source::Sources::default(),
             input_methods: crate::platform::wayland_text_input::InputMethods::new(),
             blackout: blackout::Capabilities::default(),
             _registry: registry,
@@ -50,6 +52,27 @@ impl State {
             next_serial: 0,
             send,
             results,
+        }
+    }
+
+    pub(super) fn submit_drag(&mut self, connection: &Connection, queue: &QueueHandle<Self>) {
+        self.sources.reap_closed_players();
+        if let (Some(request), Some(manager)) = (source::take_request(), &self.manager) {
+            request.submit(
+                connection,
+                &mut self.activation,
+                |seat, surface, serial, request| {
+                    if let Some(device) = self
+                        .seats
+                        .values()
+                        .find(|candidate| candidate.proxy.id() == *seat)
+                        .and_then(|seat| seat.device.as_ref())
+                    {
+                        self.sources
+                            .start(manager, device, surface, serial, request, queue);
+                    }
+                },
+            );
         }
     }
 
@@ -81,7 +104,11 @@ impl State {
         let Some(mut drag) = self.current.remove(device) else {
             return;
         };
-        let open = (drag.target.capture)(drag.position);
+        let open = if let Some(source) = &drag.return_source {
+            self.sources.capture_return(source, drag.position)
+        } else {
+            (drag.target.capture)(drag.position)
+        };
         (drag.target.hover)(Hover::Left);
         if let Some(open) = open {
             if let Some(files) = drag.files.take() {
@@ -117,6 +144,7 @@ struct Drag {
     scale: f32,
     position: LogicalPosition,
     files: Option<Vec<OsString>>,
+    return_source: Option<ObjectId>,
 }
 
 impl Drag {
@@ -208,6 +236,7 @@ impl Dispatch<WlRegistry, ()> for State {
                     state.activation.remove_seat(&seat.proxy.id());
                     if let Some(device) = seat.device.as_ref() {
                         state.leave(&device.id());
+                        state.sources.remove_device(&device.id());
                     }
                 }
             }
@@ -294,10 +323,16 @@ impl Dispatch<WlDataDevice, ()> for State {
                 let device = device.id();
                 state.leave(&device);
                 let target = find_target(surface.id().as_ptr().addr());
-                let mime = offer
-                    .data::<Mutex<Offer>>()
-                    .and_then(|data| riina_core::sync::lock(data).mime().map(str::to_owned));
-                if let (Some((target, scale)), Some(mime)) = (target, mime) {
+                let transfer = offer.data::<Mutex<Offer>>().and_then(|data| {
+                    let data = riina_core::sync::lock(data);
+                    let mime = data.mime()?.to_owned();
+                    let return_source =
+                        state
+                            .sources
+                            .return_source(&device, &surface.id(), &data.mimes);
+                    Some((mime, return_source))
+                });
+                if let (Some((target, scale)), Some((mime, return_source))) = (target, transfer) {
                     state.next_serial = state.next_serial.wrapping_add(1);
                     let transfer = state.next_serial;
                     offer.accept(serial, Some(mime.clone()));
@@ -315,6 +350,7 @@ impl Dispatch<WlDataDevice, ()> for State {
                                 scale,
                                 position: LogicalPosition::new(x as f32 * scale, y as f32 * scale),
                                 files: None,
+                                return_source,
                             },
                         );
                         return;

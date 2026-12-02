@@ -98,6 +98,14 @@ Wayland desktop evidence. Both receivers accept plain-text media URLs.
 [Wayland drop checks](verification.md#wayland-file-and-url-drops-2026-11-23),
 [X11 link and selection checks](verification.md#x11-media-link-and-file-drops-2026-11-26)
 
+To check a Wayland playlist transfer, open two players with paused clips and
+visible playlists. Select two rows in the source whose filename order differs
+from their queue order. Drop them before an existing row in the other player.
+Check the insertion position, filename order, source selection and both playheads.
+Release between the windows to check cancellation, then return to the source
+playlist and drop below a different row to check in-place reordering.
+[Wayland playlist transfer evidence](verification.md#wayland-playlist-transfer-2026-12-02)
+
 Playlist clipboard editing has [X11 and Wayland desktop evidence](verification.md#x11-playlist-clipboard-formats-2026-11-25).
 File and stream selections offer `text/uri-list` and plain text on X11 and
 on Wayland compositors with data-control support. On X11, local-file-only

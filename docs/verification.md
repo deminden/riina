@@ -13001,3 +13001,28 @@ recorded one DPI-scaled return and distinguished that route from a peer window.
 The focused checks also covered the split native video and controls surfaces
 and registration cleanup. Live pointer transfer between two visible players,
 insertion after hovering and cancellation still require a desktop pass.
+
+### Wayland playlist transfer (2026-12-02)
+
+An isolated native Wayland session opened two Riina players with independent
+profiles, each paused on its original fixture. A virtual pointer dragged two
+selected local rows with literal `#` and `%` characters in their names. The
+destination inserted them in filename order before its second item. The source
+order and selection stayed intact, and both paused playheads stayed at their
+original positions. The baseline received the same pointer gesture and left
+both queues intact.
+
+Releasing between the players left both queues intact. A drag out of the
+source and back into its playlist moved the original rows below the last row
+without adding duplicate items. Full 1280 × 800 desktop captures showed both
+players after the copy and the return. Both exact player processes exited
+normally. The Linux app passed strict Clippy and the transfer writer tests
+covered a complete 1 MiB send and a stalled requestor.
+The same binary passed visible playback, fullscreen entry and restoration,
+and normal close in the standard Wayland smoke check.
+The grouped Windows gate also passed strict Clippy, 853 app library tests,
+121 widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored.
+
+- Linux application SHA-256 `0b89afaacbcdb99fc81bf4cbfb5dfdf51674dd687bcae60a955938ce20bf0322`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

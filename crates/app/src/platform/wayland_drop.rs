@@ -3,6 +3,7 @@ mod activation;
 pub(super) mod blackout;
 mod payload;
 pub(super) mod protocol;
+mod source;
 
 use super::desktop_drop::{Hover, OpenDrop};
 use slint::{
@@ -26,6 +27,7 @@ use std::{
 use wayland_client::{Connection, EventQueue, backend::Backend};
 
 pub(crate) use activation::request_focus;
+pub(crate) use source::request as request_playlist_drag;
 
 struct Target {
     surface: Box<dyn Fn() -> Option<(usize, f32)>>,
@@ -149,9 +151,13 @@ impl CustomApplicationHandler for Handler {
             if let Err(error) = receiver.queue.dispatch_pending(&mut receiver.state) {
                 crate::diagnostics::warn!("Wayland desktop queue closed: {error}");
                 activation::clear_request();
+                source::take_request();
                 self.0 = None;
             } else {
                 receiver.state.deliver_payloads();
+                receiver
+                    .state
+                    .submit_drag(&receiver.connection, &receiver.queue.handle());
                 receiver
                     .state
                     .activation
@@ -164,6 +170,7 @@ impl CustomApplicationHandler for Handler {
 
     fn exiting(&mut self, _: &ActiveEventLoop) -> EventResult {
         activation::clear_request();
+        source::take_request();
         blackout::wayland_started();
         self.0 = None;
         EventResult::Propagate
