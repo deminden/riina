@@ -1,0 +1,203 @@
+import { Theme } from "theme.slint";
+import { AuxiliaryPalette } from "shared-controls.slint";
+
+export struct OnlineSubtitleRow {
+    file-name: string,
+    language: string,
+    release: string,
+    year: string,
+    downloads: string,
+    rating: string,
+    uploaded-at: string,
+    selected: bool,
+}
+
+component SubtitleResultCell inherits Text {
+    font-size: 11px;
+    color: Theme.subtitle-result-detail;
+    vertical-alignment: center;
+    overflow: elide;
+    accessible-role: none;
+}
+
+export component OnlineSubtitleResults inherits Rectangle {
+    in property <[OnlineSubtitleRow]> model;
+    in property <int> provider-index;
+    in property <int> selected-count;
+    in property <bool> busy;
+    in property <bool> acrylic;
+    callback select(int, bool, bool);
+    callback select-all();
+    callback download();
+
+    private property <length> row-height: 30px;
+    private property <int> cursor: -1;
+    private property <int> accessible-cursor: -1;
+    private property <bool> focus-pending;
+    private property <bool> available: !root.busy && root.model.length > 0;
+    accessible-role: list;
+    accessible-label: @tr("Subtitle results");
+    accessible-item-count: root.model.length;
+    accessible-enabled: root.available;
+    accessible-delegate-focus: root.available ? root.accessible-cursor : -1;
+    forward-focus: keys;
+
+    function reveal() {
+        let top = root.cursor * root.row-height;
+        if top + rows.content-y < 0px {
+            rows.content-y = -top;
+        } else if top + root.row-height + rows.content-y > rows.height {
+            rows.content-y = rows.height - top - root.row-height;
+        }
+        rows.content-y = clamp(rows.content-y, min(0px, rows.height - rows.content-height), 0px);
+    }
+
+    function move(index: int, extend: bool, range: bool, select-row: bool) {
+        if !root.available { return; }
+        let previous = root.cursor;
+        root.accessible-cursor = -1;
+        root.cursor = clamp(index, 0, root.model.length - 1);
+        root.reveal();
+        if select-row {
+            if range && root.selected-count == 0 && previous >= 0 {
+                root.select(previous, false, false);
+            }
+            root.select(root.cursor, extend, range);
+        }
+        root.focus-pending = keys.has-focus;
+    }
+
+    changed model => {
+        root.accessible-cursor = -1;
+        if root.model.length == 0 {
+            root.cursor = -1;
+            rows.content-y = 0px;
+        } else if keys.has-focus && root.available {
+            root.move(root.cursor, false, false, false);
+        }
+    }
+
+    // Provider selection replaces the row model. Wait for its accessibility
+    // nodes to exist before pointing focus at the selected row.
+    Timer {
+        interval: 32ms;
+        running: root.focus-pending && keys.has-focus && root.available;
+        triggered => {
+            root.accessible-cursor = root.cursor;
+            root.focus-pending = false;
+        }
+    }
+
+    rows := Flickable {
+        width: parent.width;
+        height: parent.height;
+        accessible-role: none;
+        content-width: self.width;
+        content-height: max(self.height, root.model.length * root.row-height);
+        changed height => { if keys.has-focus { root.reveal(); } }
+
+        for row[index] in root.model : Rectangle {
+            y: index * root.row-height;
+            width: parent.width;
+            height: root.row-height;
+            background: row.selected ? Theme.subtitle-result-selection
+                : root.acrylic ? AuxiliaryPalette.light-acrylic-fill
+                : Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface
+                : Theme.auxiliary-light-list-alternate;
+            border-width: keys.has-focus && root.cursor == index ? 1px : 0px;
+            border-color: Theme.player-focus-accent;
+            accessible-role: list-item;
+            accessible-label: row.file-name
+                + (row.language != "" ? ", " + row.language : "")
+                + (row.release != "" ? ", " + row.release : "");
+            accessible-item-index: index;
+            accessible-item-selectable: true;
+            accessible-item-selected: row.selected;
+            accessible-enabled: root.available;
+            accessible-action-default => {
+                if root.available {
+                    keys.focus();
+                    root.move(index, false, false, true);
+                }
+            }
+
+            SubtitleResultCell {
+                x: 10px;
+                width: 185px; height: parent.height;
+                text: row.file-name;
+                color: Theme.auxiliary-light-content-text;
+            }
+            SubtitleResultCell {
+                x: 204px;
+                width: root.provider-index == 3 ? 172px : 62px; height: parent.height;
+                text: row.language;
+            }
+            SubtitleResultCell {
+                x: root.provider-index == 3 ? 386px : 270px;
+                width: root.provider-index == 3 ? parent.width - 396px : 150px;
+                height: parent.height;
+                text: row.year == "" ? row.release : row.release + " (" + row.year + ")";
+            }
+            if root.provider-index != 3 : SubtitleResultCell {
+                x: parent.width - 158px;
+                width: 72px; height: parent.height;
+                text: root.provider-index == 1 ? row.uploaded-at : row.rating;
+            }
+            if root.provider-index == 0 : SubtitleResultCell {
+                x: parent.width - 90px;
+                width: 80px; height: parent.height;
+                text: row.downloads;
+            }
+            TouchArea {
+                width: parent.width; height: parent.height;
+                enabled: root.available;
+                pointer-event(event) => {
+                    if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
+                        keys.focus();
+                        root.move(index, event.modifiers.control || event.modifiers.meta, event.modifiers.shift, true);
+                    }
+                }
+                double-clicked => {
+                    if !row.selected { root.move(index, false, false, true); }
+                    root.download();
+                }
+            }
+        }
+    }
+
+    keys := FocusScope {
+        width: 0px;
+        enabled: root.available;
+        focus-on-tab-navigation: root.available;
+        focus-changed-event => {
+            root.accessible-cursor = -1;
+            root.focus-pending = false;
+            if self.has-focus { root.move(root.cursor, false, false, false); }
+        }
+        key-pressed(event) => {
+            if event.modifiers.alt { return reject; }
+            let extend = event.modifiers.control || event.modifiers.meta;
+            if extend && (event.text == "a" || event.text == "A") {
+                if !event.repeat { root.select-all(); }
+                return accept;
+            }
+            if event.text == Key.Space {
+                if !event.repeat { root.move(root.cursor, extend, event.modifiers.shift, true); }
+                return accept;
+            }
+            if event.text != Key.Home && event.text != Key.End && event.text != Key.UpArrow
+                && event.text != Key.DownArrow && event.text != Key.PageUp && event.text != Key.PageDown {
+                return reject;
+            }
+            let page = max(1, floor(rows.height / root.row-height));
+            let target = event.text == Key.Home ? 0
+                : event.text == Key.End ? root.model.length - 1
+                : event.text == Key.UpArrow ? root.cursor - 1
+                : event.text == Key.DownArrow ? root.cursor + 1
+                : event.text == Key.PageUp ? root.cursor - page
+                : root.cursor + page;
+            root.move(target, extend, event.modifiers.shift, !extend || event.modifiers.shift);
+            return accept;
+        }
+    }
+}

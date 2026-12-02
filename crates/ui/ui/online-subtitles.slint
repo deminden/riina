@@ -2,16 +2,8 @@ import { Theme } from "theme.slint";
 import { Button } from "std-widgets.slint";
 import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
 
-export struct OnlineSubtitleRow {
-    file-name: string,
-    language: string,
-    release: string,
-    year: string,
-    downloads: string,
-    rating: string,
-    uploaded-at: string,
-    selected: bool,
-}
+import { OnlineSubtitleResults, OnlineSubtitleRow } from "online-subtitle-results.slint";
+export { OnlineSubtitleRow } from "online-subtitle-results.slint";
 
 export component OnlineSubtitlesWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
@@ -37,6 +29,14 @@ export component OnlineSubtitlesWindow inherits Window {
     callback open-assrt-site();
     callback cancel();
 
+    changed downloading => { if root.downloading { cancel-button.focus(); } }
+
+    function start-download() {
+        if root.selected-count > 0 && !root.searching && !root.downloading {
+            root.download-selected();
+        }
+    }
+
     keys := FocusScope {
     width: root.width;
     height: root.height;
@@ -46,7 +46,9 @@ export component OnlineSubtitlesWindow inherits Window {
         if root.provider-index < 2 : TextInput {
             x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
             text <=> root.query; font-size: 13px; color: Theme.auxiliary-light-content-text;
-            accepted => { root.search(); }
+            accessible-role: text-input;
+            accessible-label: @tr("Subtitle search title");
+            accepted => { if !root.searching && !root.downloading { root.search(); } }
         }
         if root.provider-index == 3 : Text {
             x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
@@ -79,29 +81,17 @@ export component OnlineSubtitlesWindow inherits Window {
             if root.provider-index != 3 : Text { x: parent.width - 158px; y: 0px; width: 72px; height: parent.height; text: root.provider-index == 1 ? "Uploaded" : "Rating"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
             if root.provider-index == 0 : Text { x: parent.width - 90px; y: 0px; width: 80px; height: parent.height; text: "Downloads"; font-size: 10px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
         }
-        Flickable {
-            x: 0px; y: 28px; width: parent.width; height: parent.height - 28px;
-            content-width: self.width; content-height: max(self.height, root.results.length * 30px);
-        for row[index] in root.results : Rectangle {
-            x: 0px; y: index * 30px; width: parent.width; height: 30px;
-            background: row.selected ? Theme.subtitle-result-selection
-                : root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill
-                : (Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface : Theme.auxiliary-light-list-alternate);
-            Text { x: 10px; y: 0px; width: 185px; height: parent.height; text: row.file-name; font-size: 11px; color: Theme.auxiliary-light-content-text; vertical-alignment: center; overflow: elide; }
-            Text { x: 204px; y: 0px; width: root.provider-index == 3 ? 172px : 62px; height: parent.height; text: row.language; font-size: 11px; color: Theme.subtitle-result-detail; vertical-alignment: center; overflow: elide; }
-            Text { x: root.provider-index == 3 ? 386px : 270px; y: 0px; width: root.provider-index == 3 ? parent.width - 396px : 150px; height: parent.height; text: row.year == "" ? row.release : row.release + " (" + row.year + ")"; font-size: 11px; color: Theme.subtitle-result-detail; vertical-alignment: center; overflow: elide; }
-            if root.provider-index != 3 : Text { x: parent.width - 158px; y: 0px; width: 72px; height: parent.height; text: root.provider-index == 1 ? row.uploaded-at : row.rating; font-size: 11px; color: Theme.subtitle-result-detail; vertical-alignment: center; overflow: elide; }
-            if root.provider-index == 0 : Text { x: parent.width - 90px; y: 0px; width: 80px; height: parent.height; text: row.downloads; font-size: 11px; color: Theme.subtitle-result-detail; vertical-alignment: center; }
-            TouchArea {
-                width: parent.width; height: parent.height;
-                pointer-event(event) => {
-                    if event.button == PointerEventButton.left && event.kind == PointerEventKind.up {
-                        root.select-result(index, event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
-                    }
-                }
-                double-clicked => { root.download-selected(); }
-            }
-        }
+        OnlineSubtitleResults {
+            x: 0px; y: 28px;
+            width: parent.width; height: parent.height - 28px;
+            model: root.results;
+            provider-index: root.provider-index;
+            selected-count: root.selected-count;
+            busy: root.searching || root.downloading;
+            acrylic: root.acrylic-backdrop-enabled;
+            select(index, extend, range) => { root.select-result(index, extend, range); }
+            select-all => { root.selection-action(0); }
+            download => { root.start-download(); }
         }
         if root.results.length == 0 && !root.searching : Text {
             x: 12px; y: 38px; width: parent.width - 24px; height: 30px;
@@ -109,7 +99,7 @@ export component OnlineSubtitlesWindow inherits Window {
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
-    Button {
+    cancel-button := Button {
         x: parent.width - 214px; y: parent.height - 44px; width: 90px; height: 28px;
         text: "Cancel"; clicked => { root.cancel(); }
     }
@@ -117,7 +107,7 @@ export component OnlineSubtitlesWindow inherits Window {
         x: parent.width - 112px; y: parent.height - 44px; width: 94px; height: 28px;
         text: root.downloading ? "Downloading…" : (root.selected-count > 1 ? "Download Selected" : "Download");
         enabled: root.selected-count > 0 && !root.searching && !root.downloading;
-        clicked => { root.download-selected(); }
+        clicked => { root.start-download(); }
     }
     if root.provider-index == 1 : Text {
         x: 20px; y: parent.height - 42px; width: 178px; height: 24px;
@@ -132,11 +122,9 @@ export component OnlineSubtitlesWindow inherits Window {
         if event.text == Key.Escape {
             root.cancel(); return accept;
         }
-        if (event.modifiers.control || event.modifiers.meta) && (event.text == "a" || event.text == "A") {
-            root.selection-action(0); return accept;
-        }
         if event.text == Key.Return && root.selected-count > 0 {
-            root.download-selected(); return accept;
+            if !event.repeat { root.start-download(); }
+            return accept;
         }
         return reject;
     }

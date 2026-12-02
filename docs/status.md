@@ -647,6 +647,8 @@ Implementation does not imply every state or platform is verified.
   pending replies. Shooter.cn attaches its content matches directly with the
   provider's subtitle format. OpenSubtitles and Assrt.net download a single
   match automatically and offer a choice when several matches are found.
+  The shared results list supports keyboard selection, scrolls the focused
+  row into view and exposes selection to assistive technology.
   Assrt.net downloads supported files in a result, including ZIP contents
   and complete VobSub pairs.
   Manual stream searches use the observed title for OpenSubtitles and the

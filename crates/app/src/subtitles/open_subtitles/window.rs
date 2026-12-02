@@ -677,6 +677,104 @@ mod tests {
     }
 
     #[test]
+    fn subtitle_results_keep_keyboard_selection_visible_and_block_repeat_downloads()
+    -> Result<(), slint::PlatformError> {
+        use i_slint_backend_testing::ElementHandle;
+        use slint::platform::{Key, WindowEvent};
+
+        i_slint_backend_testing::init_no_event_loop();
+        let window = OnlineSubtitlesWindow::new()?;
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(620.0, 320.0));
+        let search = SearchState::default();
+        install_selection(&window, &search);
+        show_results(
+            &window,
+            &search.rows,
+            Provider::OpenSubtitles,
+            (1..=16)
+                .map(|file_id| ResultRow {
+                    provider: ChoiceProvider::OpenSubtitles,
+                    file_id,
+                    file_name: format!("Fixture {file_id:02}.srt"),
+                    language: "English".into(),
+                    release: String::new(),
+                    year: None,
+                    downloads: None,
+                    rating: None,
+                    uploaded_at: None,
+                })
+                .collect(),
+        );
+        window.show()?;
+        i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
+        let row = |index: i32| {
+            ElementHandle::find_by_accessible_label(
+                &window,
+                &format!("Fixture {index:02}.srt, English"),
+            )
+            .next()
+            .unwrap()
+        };
+        let release = |key: Key| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+            i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(32));
+        };
+        let down = |key: Key| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        };
+        let press = |key| {
+            down(key);
+            release(key);
+        };
+        let selection = || search.selection.borrow().indices();
+
+        row(1).invoke_accessible_default_action();
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(32));
+        assert_eq!(selection(), [0]);
+        press(Key::End);
+        assert_eq!(selection(), [15]);
+        assert_eq!(row(16).accessible_item_selected(), Some(true));
+        let bottom = row(16).absolute_position().y + row(16).size().height;
+        assert!(bottom <= 264.0, "last subtitle row ends at {bottom}");
+
+        down(Key::Control);
+        press(Key::Home);
+        assert_eq!(selection(), [15]);
+        press(Key::Space);
+        release(Key::Control);
+        assert_eq!(selection(), [0, 15]);
+        down(Key::Shift);
+        press(Key::End);
+        release(Key::Shift);
+        assert_eq!(selection(), (0..16).collect::<Vec<_>>());
+
+        let downloads = Rc::new(Cell::new(0));
+        let calls = downloads.clone();
+        let owner = window.as_weak();
+        window.on_download_selected(move || {
+            calls.set(calls.get() + 1);
+            owner.upgrade().unwrap().set_downloading(true);
+        });
+        press(Key::Return);
+        assert!(window.get_downloading());
+        press(Key::Return);
+        assert_eq!(downloads.get(), 1);
+        let cancelled = Rc::new(Cell::new(false));
+        let cancel = cancelled.clone();
+        window.on_cancel(move || cancel.set(true));
+        press(Key::Escape);
+        assert!(cancelled.get());
+        window.hide()?;
+        Ok(())
+    }
+
+    #[test]
     fn automatic_search_timer_tracks_the_live_setting() -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;

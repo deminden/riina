@@ -13245,6 +13245,20 @@ close in a separate Wayland session. Both player processes exited normally.
 - Retested Wayland application SHA-256 `a5fdcee5fc4b3acea8e62b6c1a398dfaa77ab737f6e54bb34704bbe2202fa242`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+### Subtitle results keyboard selection (2026-12-02)
+
+Online subtitle results share one keyboard focus stop across built-in and
+plugin providers. Rows expose their names and selection state. Arrow and page
+keys reveal the focused row, Shift extends the selection, and Control or
+Command can move the focus or toggle a row. Return starts a download for the
+current selection and Escape cancels.
+
+The grouped Windows gate passed strict Clippy, 857 app library tests, 122
+widget tests and four software-rendered visual tests. Thirteen app library
+tests were ignored. The chooser regression uses 16 rows in a 620 × 320 window
+and verifies accessible selection, scrolling to the last row, additive and
+range selection, a single download request and keyboard cancellation.
+
 ### Automatic online subtitle search scope (2026-12-02)
 
 The previous Wayland build started the selected fixture plugin provider
