@@ -12921,6 +12921,10 @@ and search controls still exposed actions. A pointer click and Return opened
 the filtered row in the same paused player, kept the archive unchanged, and
 allowed History and the player to close normally. The missing action affected
 selection through assistive technology even though pointer selection worked.
+Replaying the filtered case with screen-reader access explicitly enabled still
+found zero row actions. A separate smoke check on the same application selected
+an unfiltered History row through AT-SPI and reopened it paused. The affected
+case involved changing the search results.
 
 ### Apple Silicon cross-linked application and launcher (2026-12-02)
 
