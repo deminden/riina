@@ -32,9 +32,9 @@ Deleting around an existing selection while retaining that selection remains
 open because WebKit exposes one contiguous delete range.
 [WebKitGTK 2.54.1 release notes](https://webkitgtk.org/2026/10/02/webkitgtk2.54.1-released.html)
 
-Slint 1.18.1 selects X11 when it detects WSL. An isolated native Wayland lab
-can hide those detection markers inside the test's private mount namespace.
-Record the actual surface protocol when reporting Wayland results.
+The pinned Slint backend selects X11 when it detects WSL. An isolated native
+Wayland lab can hide those detection markers in the test's private mount
+namespace. Record the actual surface protocol when reporting Wayland results.
 
 Native file drops in the player, Welcome window and playlist have X11 and
 Wayland desktop evidence. Both receivers accept plain-text media URLs.
