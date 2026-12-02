@@ -32,6 +32,21 @@ fn opening_menu_refreshes_rows_and_shortcuts_without_replaying_actions() {
     app.global::<riina_ui::PlayerCatalogState>()
         .set_loop_label("AB loop".into());
     app.global::<riina_ui::PlayerCatalogState>()
+        .set_playlist(ModelRc::new(slint::VecModel::from(vec![
+            CatalogRow {
+                token: "1".into(),
+                label: "Playing media".into(),
+                playing: true,
+                ..CatalogRow::default()
+            },
+            CatalogRow {
+                token: "2".into(),
+                label: "Current queue entry".into(),
+                current: true,
+                ..CatalogRow::default()
+            },
+        ])));
+    app.global::<riina_ui::PlayerCatalogState>()
         .set_recent_open_menu_rows(slint::ModelRc::new(slint::VecModel::from(vec![
             crate::MenuCatalogRow {
                 token: "new.mp4".into(),
@@ -41,6 +56,9 @@ fn opening_menu_refreshes_rows_and_shortcuts_without_replaying_actions() {
         ])));
     app.invoke_native_menu_will_open();
     assert_eq!(host.get_loop_label(), "AB loop");
+    let playlist = host.get_playlist_menu_rows();
+    assert!(!playlist.row_data(0).unwrap().selected);
+    assert!(playlist.row_data(1).unwrap().selected);
     assert_eq!(
         host.get_recent_open_menu_rows().row_data(0).unwrap().token,
         "new.mp4"

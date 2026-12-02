@@ -12740,3 +12740,18 @@ positioned window from fullscreen and ended with clean application shutdown.
 
 - Linux application SHA-256 `6335a9f85d47d71f3c8bd7e6c2b8eec2a98d74aa1e5b505afbfc2f0945a88afd`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Playlist indicators during file transitions (2026-12-02)
+
+Pinned IINA's sidebar checks whether a file is playing and its Playback menu
+checks the queue's current entry. The player model now publishes both states
+for each native playlist identity. The sidebar and Music Mode consume the
+playing flag, and the Playback menu consumes the current flag.
+
+The application test advanced the queue cursor between two entries with the
+same filename. It checked the marker while the old file was still playing,
+during the interval when neither file was playing, and after the new file
+started. The Windows menu bridge refreshed its checks from the queue cursor
+when the menu opened. The full Windows workspace gate passed, including
+strict Clippy and the headless pixel comparisons. Visible transitions and
+matched appearance still need desktop checks.

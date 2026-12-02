@@ -312,7 +312,7 @@ export component PlayerMenuWindow inherits Window {
                 activated => { PlayerMenuActions.toggle-playlist-repeat(); } }
             Menu { title: @tr("Playlist"); enabled: root.menu-value-loaded && PlayerCatalogState.playlist.length > 0 && !root.menu-value-crop-editing;
                 for row in PlayerCatalogState.playlist : MenuItem {
-                    title: row.label; checkable: true; checked: row.playing;
+                    title: row.label; checkable: true; checked: row.current;
                     activated => { PlayerMenuActions.playlist-action(12, row.token); }
                 }
             }

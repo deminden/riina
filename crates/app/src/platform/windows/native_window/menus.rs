@@ -122,7 +122,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     sync_catalog_rows(
         catalog.get_playlist(),
         &host.get_playlist_menu_rows(),
-        |row| row.playing,
+        |row| row.current,
         |rows| host.set_playlist_menu_rows(rows),
     );
     host.set_audio_device_menu_rows(audio.get_audio_device_menu_rows());

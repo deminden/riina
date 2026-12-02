@@ -321,7 +321,9 @@ Implementation does not imply every state or platform is verified.
   A following edit uses the resulting playlist order after the last reply.
   Playback updates reuse the playlist's current and playing row indexes.
   The queue cursor and the file that is playing retain separate identities
-  while the decoder switches between entries.
+  while the decoder switches between entries. The sidebar and Music Mode
+  mark the playing file, and the Playback menu checks the queue cursor.
+  [Playlist transition checks](verification.md#playlist-indicators-during-file-transitions-2026-12-02)
   Large native queue replies can confirm the order for playback and edits
   while plugin replies retain their size limit.
   The sidebar and Music Mode build controls for the visible portion of a long
