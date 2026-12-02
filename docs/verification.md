@@ -13233,8 +13233,20 @@ widget tests and four software-rendered visual tests. Thirteen app library
 tests were ignored. The chooser cases verify result counts and action bounds
 at the minimum width in English, Russian and Arabic. They also verify that
 the provider link exposes an accessibility action, a single match starts
-the download and only multiple matches open the chooser. Native activation,
-stream title focus and rendered locale comparisons need their own checks.
+the download and only multiple matches open the chooser.
+
+Native Wayland runs used both built-in provider shortcuts on a local file.
+The player started the searches directly and reported an unavailable credential
+store. With isolated keyrings and fixture credentials, the same players reached
+the expected offline network error. A loopback stream with no filename opened
+an empty accessible title field. Typing without a click entered the full title,
+Return submitted it, and Escape closed the dialog. A separate result chooser
+run used End to reveal the sixteenth row and Return to attach exactly one subtitle.
+The paused playheads stayed in place and the player processes exited normally.
+Live provider responses and matched locale captures remain open.
+
+- Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Video preset return arrows on Wayland (2026-12-02)
 
@@ -13242,9 +13254,24 @@ In a 720 × 440 Wayland player, clicking the forward arrow panned each of
 the Aspect Ratio and Crop preset rows to its far end. The full desktop
 captures showed the final presets and no return chevron on either row.
 The paused fixture, playhead and engine aspect and filter settings stayed
-in place. The exact player process exited normally.
+in place. With the new preset rail, each return chevron was visible and a
+pointer click returned to the first preset without changing the selection.
+Both player processes exited normally.
 
 - Baseline Linux application SHA-256 `8adfa3445930d838de3567914f4d56bc4e478db89b1be6158ac27179ca9b5a3e`
+- Retested Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Inspector ownership and saved columns on Wayland (2026-12-02)
+
+Two paused players opened the Inspector from their player menus in one process.
+One Inspector followed the focused player and exposed the active filename
+and pause property through AT-SPI. The Name column width was set to 310 points
+through its accessibility action. Closing and reopening the Inspector restored
+that width from disk. The exact process exited normally. This run used the
+English Inspector. Matched captures and native localization checks remain open.
+
+- Linux application SHA-256 `2bdf4450245a68cd6a48877d1e4365ef3e5dabbc929f52347f776216f47e6464`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### macOS development bundle smoke workflow (2026-12-02)
