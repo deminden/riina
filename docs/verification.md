@@ -13613,6 +13613,35 @@ unchanged paused position, and the exact application process exited normally.
 - Wayland diagnostic desktop PPM SHA-256 `f83f05dcf0f27206bf7d584ccdea8c69f6eb4e45caffbc6f76307a55cd593f63`
 - Settled Wayland menu desktop PPM SHA-256 `3d0ed9e50f3fa998988ed804f9f4a9f069c62420fee3bddf607f383928a68cdb`
 
+### Video menu reference widths (2026-12-02)
+
+REF-30 through REF-34 show the same paused green GIF in a 2940 × 1912
+desktop capture. Horizontal samples through the selected Video submenu
+rows put the approximate submenu widths at 480 pixels for Video Track,
+180 for Aspect Ratio, 210 for Crop, 150 for Rotation and 290 for Flip.
+The submenu boundary follows the end of the blue selection in the parent
+menu. These measurements include the translucent surface edges. At the
+inferred 2× scale, the smallest submenu spans about 75 logical pixels.
+
+The earlier Wayland application replayed all five menus on a private Sway
+desktop at scale 2. Each capture used the same GIF at 9.75 seconds, a
+1468 × 882 logical player and a 2940 × 1912 desktop. Both visible panels
+were 720 pixels wide in every case. The AT-SPI menu lists measured 704
+pixels inside the outer padding. The Rotation capture shows 0° checked,
+four rotation choices and the selected parent row. The captures also
+show an opaque menu surface and a neutral selection over the green frame.
+AT-SPI returned the visible item order, the RGB probes confirmed the
+fixture remained displayed, and the player exited normally after the last
+menu closed.
+
+- Baseline Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Video Track PPM SHA-256 `e1e67d7eae845463d6a20a1c638d7781d4f9ee0c95433c0dec0392d3b5977229`
+- Aspect Ratio PPM SHA-256 `8f3613374d8fda51983e97608e9099cf3db478b0a9d2cad87fe8faaad034e599`
+- Crop PPM SHA-256 `a57a6b35529b33ec80c38e38c4518babb9f4b524b1cb42f0f8b6c7b6e907e877`
+- Rotation PPM SHA-256 `daa3d52dc631b357f4529b56fd83ba6149b8aa0eb4bd3068fea10fdd6d424f5c`
+- Flip PPM SHA-256 `048b500d6489effadd8c54d2764e90916300041d9923196e585867921870dd57`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
