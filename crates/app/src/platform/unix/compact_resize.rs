@@ -2,7 +2,7 @@
 use super::visibility::is_wayland_window;
 use crate::{
     PlayerWindow, music_mode_layout,
-    platform::{active_poll::ActivePoll, window_sizing::compact_work_area},
+    platform::{active_poll::ActivePoll, window_sizing::work_area},
     window_aspect::defer_window_update,
 };
 use riina_core::window_aspect::PixelSize;
@@ -24,14 +24,14 @@ impl WorkAreaWatch {
         // Same-scale Wayland moves and X11 panel changes can occur without
         // a configure on the player window.
         const INTERVAL: Duration = Duration::from_millis(250);
-        let mut last_area = compact_work_area(app.window());
+        let mut last_area = work_area(app.window());
         let weak = app.as_weak();
         self.0.start_if_idle(INTERVAL, move || {
             let app = weak.upgrade()?;
             let window = app.window();
             if window.is_visible()
                 && can_resize(&app, window)
-                && let Some(area) = compact_work_area(window)
+                && let Some(area) = work_area(window)
                 && last_area.replace(area) != Some(area)
             {
                 app.invoke_music_mode_changed();

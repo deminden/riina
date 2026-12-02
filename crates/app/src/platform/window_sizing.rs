@@ -153,7 +153,7 @@ fn compact_content_position(
         .with_winit_window(|native| native.outer_position().ok())
         .flatten()?;
     let y = origin.y.saturating_add(offset_y);
-    let (x, y) = compact_work_area(window).map_or((origin.x, y), |bounds| {
+    let (x, y) = work_area(window).map_or((origin.x, y), |bounds| {
         let frame = initial_frame_size(window, target).unwrap_or(target);
         clamp_position(origin.x, y, frame, bounds)
     });
@@ -176,7 +176,19 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
     )
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>> {
+    window.with_winit_window(|native| {
+        let visible = super::macos::view::work_area(native)?;
+        let border = frame_decorations(native);
+        Some(PixelSize {
+            width: visible.size.width.saturating_sub(border.width),
+            height: visible.size.height.saturating_sub(border.height),
+        })
+    })
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
 pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>> {
     window.with_winit_window(|native| {
         sizing_monitor(native).map(|monitor| {
@@ -192,7 +204,7 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
 
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn compact_content_height_limit(window: &slint::Window) -> Option<u32> {
-    let display = compact_work_area(window)?;
+    let display = work_area(window)?;
     let decorations = initial_frame_size(
         window,
         PixelSize {
@@ -203,7 +215,7 @@ pub(crate) fn compact_content_height_limit(window: &slint::Window) -> Option<u32
     Some(display.size.height.saturating_sub(decorations.height))
 }
 
-pub(super) fn compact_work_area(window: &slint::Window) -> Option<ScreenRect> {
+pub(crate) fn work_area(window: &slint::Window) -> Option<ScreenRect> {
     #[cfg(target_os = "macos")]
     if let Some(area) = window
         .with_winit_window(super::macos::view::work_area)
@@ -268,17 +280,22 @@ pub(crate) fn initial_frame_size(
     content_size: PixelSize,
 ) -> Option<PixelSize> {
     window.with_winit_window(|native| {
-        let outer = native.outer_size();
-        let client = native.inner_size();
+        let border = frame_decorations(native);
         PixelSize {
-            width: content_size
-                .width
-                .saturating_add(outer.width.saturating_sub(client.width)),
-            height: content_size
-                .height
-                .saturating_add(outer.height.saturating_sub(client.height)),
+            width: content_size.width.saturating_add(border.width),
+            height: content_size.height.saturating_add(border.height),
         }
     })
+}
+
+#[cfg(not(target_os = "windows"))]
+fn frame_decorations(native: &Window) -> PixelSize {
+    let outer = native.outer_size();
+    let client = native.inner_size();
+    PixelSize {
+        width: outer.width.saturating_sub(client.width),
+        height: outer.height.saturating_sub(client.height),
+    }
 }
 
 #[cfg(target_os = "windows")]

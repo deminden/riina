@@ -14,7 +14,7 @@ use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{
         InitialGeometry, ManualSizeCommand, ManualSizeContext, ProfileWindowScale, ResizeOption,
-        manual_size_target,
+        centered_window_position, manual_size_target,
     },
 };
 use riina_ui::PlayerMenuActions;
@@ -447,20 +447,11 @@ fn register_resize_command(
                             return;
                         }
                     } else {
-                        let Some((origin, bounds)) = screen_bounds(window, maximum) else {
+                        let Some(position) = fitted_screen_position(window, size, maximum) else {
                             return;
                         };
                         window.set_size(PhysicalSize::new(size.width, size.height));
-                        window.set_position(PhysicalPosition::new(
-                            origin.x.saturating_add(
-                                i32::try_from(bounds.width.saturating_sub(size.width) / 2)
-                                    .unwrap_or(i32::MAX),
-                            ),
-                            origin.y.saturating_add(
-                                i32::try_from(bounds.height.saturating_sub(size.height) / 2)
-                                    .unwrap_or(i32::MAX),
-                            ),
-                        ));
+                        window.set_position(position);
                         window.request_redraw();
                     }
                 } else {
@@ -710,16 +701,23 @@ fn can_resize_window(app: &PlayerWindow, window: &slint::Window) -> bool {
             .unwrap_or(false)
 }
 
-fn screen_bounds(
+fn fitted_screen_position(
     window: &slint::Window,
+    content_size: PixelSize,
     usable_size: Option<PixelSize>,
-) -> Option<(PhysicalPosition, PixelSize)> {
-    window_sizing::desktop_bounds(window).map(|bounds| {
+) -> Option<PhysicalPosition> {
+    let (bounds, frame_size) = if cfg!(target_os = "macos") {
         (
-            PhysicalPosition::new(bounds.x, bounds.y),
-            usable_size.unwrap_or(bounds.size),
+            window_sizing::work_area(window)?,
+            window_sizing::initial_frame_size(window, content_size).unwrap_or(content_size),
         )
-    })
+    } else {
+        let mut bounds = window_sizing::desktop_bounds(window)?;
+        bounds.size = usable_size.unwrap_or(bounds.size);
+        (bounds, content_size)
+    };
+    let (x, y) = centered_window_position(bounds, frame_size, bounds);
+    Some(PhysicalPosition::new(x, y))
 }
 
 fn pixel_size(size: PhysicalSize) -> PixelSize {

@@ -113,6 +113,11 @@ Windows and Linux offer Open Folder from Welcome and the File menu because
 their file and folder choosers use separate modes. The macOS Open File panel
 accepts both in one selection.
 
+macOS measures the window's current `NSScreen.visibleFrame` when it needs a
+size limit. Fit to Screen centers the decorated frame within that same work
+area. Native placement on displays with different Dock positions and display
+scales remains open. [AppKit visible screen bounds](https://developer.apple.com/documentation/appkit/nsscreen/visibleframe)
+
 | Feature | Current boundary and open evidence |
 |---|---|
 | File dialogs | Windows and Wayland have owned file and folder picker evidence. Wayland also exercised closing the player during folder discovery. | Native macOS picker acceptance, broader modal interactions and Windows owner-close stress |
