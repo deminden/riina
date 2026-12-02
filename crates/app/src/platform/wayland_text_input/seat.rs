@@ -95,13 +95,13 @@ impl Seat {
                 cursor_end,
             } => {
                 self.pending.preedit = Some(Preedit {
-                    text: text.unwrap_or_default(),
+                    text: text.filter(|text| !text.contains('\0')).unwrap_or_default(),
                     begin: cursor_begin,
                     end: cursor_end,
                 });
             }
             Event::CommitString { text } => {
-                self.pending.commit = text.filter(|text| !text.is_empty());
+                self.pending.commit = text.filter(|text| !text.is_empty() && !text.contains('\0'));
             }
             Event::DeleteSurroundingText {
                 before_length,
@@ -144,11 +144,7 @@ impl Seat {
                 if *advertised != editor.field.surrounding {
                     return None;
                 }
-                Some(
-                    advertised
-                        .as_ref()?
-                        .deletion(lengths, edits.commit.is_some())?,
-                )
+                Some(edits.deletion_for(advertised.as_ref()?, lengths)?)
             }
         };
         Some(Delivery::Browser {

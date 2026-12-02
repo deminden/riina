@@ -80,13 +80,13 @@ impl Context {
         state.external_change.set(false);
         if let Some(deletion) = deletion {
             self.finish_preedit();
-            self.emit_by_name::<()>("delete-surrounding", &[&deletion.offset, &deletion.length]);
             state.awaiting_edit.set(true);
+            self.emit_by_name::<()>("delete-surrounding", &[&deletion.offset, &deletion.length]);
         }
         if let Some(text) = edits.commit.filter(|text| !text.contains('\0')) {
+            state.awaiting_edit.set(true);
             self.emit_by_name::<()>("committed", &[&text]);
             state.clear_preedit();
-            state.awaiting_edit.set(true);
         }
         if let Some(preedit) = edits.preedit.filter(|preedit| !preedit.text.is_empty()) {
             state.offset.set(utf16_offset(&preedit.text, preedit.end));

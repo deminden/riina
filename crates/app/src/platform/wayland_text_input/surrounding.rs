@@ -114,4 +114,30 @@ mod tests {
                 .is_none()
         );
     }
+
+    #[test]
+    fn a_new_preedit_can_replace_a_selection_with_context() {
+        use super::super::{Edits, Preedit};
+
+        for (cursor, anchor) in [(5, 11), (11, 5)] {
+            let selected = Surrounding::new("a🪷選択名z", cursor, anchor).unwrap();
+            let edits = |text: &str| Edits {
+                preedit: Some(Preedit {
+                    text: text.into(),
+                    begin: 0,
+                    end: text.len() as i32,
+                }),
+                ..Edits::default()
+            };
+            assert_eq!(
+                edits("仮").deletion_for(&selected, (4, 3)),
+                Some(Deletion {
+                    offset: -2,
+                    length: 5
+                })
+            );
+            assert_eq!(edits("").deletion_for(&selected, (4, 3)), None);
+            assert_eq!(edits("仮").deletion_for(&selected, (3, 3)), None);
+        }
+    }
 }

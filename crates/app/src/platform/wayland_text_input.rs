@@ -103,6 +103,18 @@ pub(in crate::platform) struct Edits {
     deletion: Option<(u32, u32)>,
 }
 
+impl Edits {
+    fn deletion_for(&self, surrounding: &Surrounding, lengths: (u32, u32)) -> Option<Deletion> {
+        // A new composition, like a commit, takes the place of the selection.
+        let replaces_selection = self.commit.is_some()
+            || self
+                .preedit
+                .as_ref()
+                .is_some_and(|preedit| !preedit.text.is_empty());
+        surrounding.deletion(lengths, replaces_selection)
+    }
+}
+
 pub(in crate::platform) struct Preedit {
     pub(super) text: String,
     pub(super) begin: i32,
