@@ -59,10 +59,11 @@ transfer evidence. The macOS minimum describes the linked executables.
   [Quick Settings Edit](verification.md#quick-settings-edit-on-windows-2026-12-02) ·
   [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02)
 - **Native Wayland input.** Desktop replays covered controller drag, ordinary
-  timeline hover, Quick Settings Edit and contextual composition in a plugin
-  sidebar.
+  timeline hover, Quick Settings Edit, track focus during resize, and
+  contextual composition in a plugin sidebar.
   [Timeline hover](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ?
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ?
+  [Track focus on resize](verification.md#quick-settings-track-focus-through-client-resize-2026-12-02) ·
   [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
 - **AppKit recent documents.** The player and application menus, Welcome and
   plugins use AppKit's recent-document list. The selected symlink-name follow-up

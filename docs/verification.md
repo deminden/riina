@@ -14171,3 +14171,17 @@ the same position, and each exact player exited normally.
 
 - Windows application SHA-256 `52445600cfbd3382ca949a79b7fedab6a996f23594ce5f640cbb44a25b5cb984`
 - Windows baseline and reused engine match the hashes in the preceding Edit replay.
+
+The locked Linux build of `600e98d5` passed the same resize sequence on native
+Wayland. The 1280 × 800 desktop captures confirmed that both painted clients
+measured 285 × 120 before checking the focused row. The baseline reported
+the selected subtitle at Y 135–161 relative to its client. The candidate kept
+the whole row visible at Y 89–115. Home restored None in both runs. The same
+fixture stayed paused at its original playhead, and both exact players exited
+normally.
+
+- Linux application SHA-256 `221c72a6c389800a2bc57db0444b6f17e0d01cf1bf796c3e6c5fc4137b165bf2`
+- Linux baseline application SHA-256 `72d490244c7108cab59b50d6ea04d59d9037ef94f3045087864fb7d32ec07943`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland baseline capture SHA-256 `9b8eaef0c2d959742945dfe0d9148b5a4ccdf223bf89d3899f9bbd3a592aa91d`
+- Wayland candidate capture SHA-256 `f90b4d2ed3070bf71a3499cf605ec6a7da206f4803e80034f1057dfce9eaed84`
