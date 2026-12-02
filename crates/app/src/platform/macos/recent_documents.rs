@@ -227,12 +227,10 @@ fn resolve_bookmark(data: &NSData, keys: &NSArray<NSString>) -> Option<RestoredD
 fn last_known_file_url(data: &NSData, keys: &NSArray<NSString>) -> Option<Retained<NSURL>> {
     let values = NSURL::resourceValuesForKeys_fromBookmarkData(keys, data)?;
     // SAFETY: Foundation exports both keys as immutable strings.
-    let path = values
-        .objectForKey(unsafe { NSURLPathKey })?
-        .downcast::<NSString>()
-        .ok()?;
+    let (path_key, directory_key) = unsafe { (NSURLPathKey, NSURLIsDirectoryKey) };
+    let path = values.objectForKey(path_key)?.downcast::<NSString>().ok()?;
     let is_directory = values
-        .objectForKey(unsafe { NSURLIsDirectoryKey })
+        .objectForKey(directory_key)
         .and_then(|value| value.downcast::<NSNumber>().ok())
         .is_some_and(|value| value.boolValue());
     Some(NSURL::fileURLWithPath_isDirectory(&path, is_directory))
