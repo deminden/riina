@@ -14082,3 +14082,19 @@ cleared the drag hold. Releasing a second drag saved the new position once.
 The input regression checked that leaving starts the fade while the pointer
 stays visible, entering renews the time before hiding, and an active drag,
 dialog or disabled auto-hide setting protects the controller.
+
+The locked Linux build of the same source passed both checks on isolated
+Wayland desktops. In a 720 × 440 player, the floating bar followed two native
+pointer moves to offsets `(43, -22)` and `(79, -45)` from its starting point.
+The saved position stayed at `(0.5, 0.1)` during both moves and changed to
+`(0.609722, 0.212500)` on release. The released bar kept the position from the
+last move. Full 1280 × 800 desktop captures show the bar and the same paused
+frame at each step.
+
+In a separate run, a pointer departure hid the bar in 0.243 seconds with a
+ten-second idle timeout. Entering the player again restored the bar without a
+click or further motion. The player's frame and paused playhead stayed fixed.
+Both exact Riina processes exited normally.
+
+- Linux application SHA-256 `019d8ef642693de1409e5f1463c1e46c21671f0539ee3470c885275855d4a3bb`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
