@@ -68,7 +68,7 @@ export { PlaylistDropHover, PlaylistEdit, PlaylistFooterMenu, PlaylistInteractio
 export { PlaylistSubtitleAction, PlaylistSubtitleTargets } from "playlist-interaction.slint";
 export { PlaylistMenuText } from "playlist-interaction.slint";
 import { PlaylistBlankMenuArea } from "playlist-context-menu.slint";
-import { PlaylistPluginPopup, PlaylistPopupBounds, PlaylistPluginPopupState, PlaylistPopupInput } from "playlist-plugin-popup.slint";
+import { PlaylistPluginPopup, PlaylistPopupBounds, PlaylistPluginPopupState, PlaylistPopupInput, PlaylistPopupRow } from "playlist-plugin-popup.slint";
 export { PlaylistPopupBounds, PlaylistPluginPopupState, PlaylistPopupInput, PlaylistPopupRow, PlaylistPopupPanel } from "playlist-plugin-popup.slint";
 import { VideoSurface } from "player-video-surface.slint";
 import { PlayerRenderedVideo } from "player-rendered-video.slint";
@@ -849,6 +849,9 @@ export component PlayerWindow inherits PlayerMenuWindow {
     public pure function playlist-popup-bounds() -> PlaylistPopupBounds {
         return { x: playlist-popup.absolute-position.x / 1px, y: playlist-popup.absolute-position.y / 1px,
             width: playlist-popup.width / 1px, height: playlist-popup.height / 1px };
+    }
+    public function measure-playlist-popup-row(row: PlaylistPopupRow) -> float {
+        return playlist-popup.measure-row(row);
     }
     pure function covers(bounds: PlayerInputBounds, x: length, y: length) -> bool {
         return x >= bounds.x && x < bounds.x + bounds.width && y >= bounds.y && y < bounds.y + bounds.height;

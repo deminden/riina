@@ -31,6 +31,26 @@ export global PlaylistPluginPopupState {
     }
 }
 
+component PopupEntry inherits HorizontalLayout {
+    in property <PlaylistPopupRow> item;
+    in property <bool> dark;
+    padding-left: 6px; padding-right: 6px; spacing: 5px;
+    Text { width: 13px; text: root.item.checked ? "✓" : "";
+        color: Theme.player-dialog-button-text(root.dark); vertical-alignment: center; }
+    Text { text: root.item.title; font-size: 12px; overflow: elide; vertical-alignment: center;
+        horizontal-stretch: 1;
+        color: root.item.enabled ? Theme.player-dialog-button-text(root.dark)
+            : Theme.playlist-sort-caption(root.dark); }
+    if !root.item.shortcut.is-empty : Text {
+        text: root.item.shortcut;
+        font-size: 11px;
+        vertical-alignment: center;
+        color: Theme.playlist-sort-caption(root.dark);
+    }
+    Text { width: 12px; text: root.item.submenu ? "›" : ""; vertical-alignment: center;
+        color: Theme.player-dialog-button-text(root.dark); }
+}
+
 component PopupPanel inherits Rectangle {
     in property <PlaylistPopupPanel> panel;
     in property <int> panel-index;
@@ -103,8 +123,9 @@ component PopupPanel inherits Rectangle {
                     accessible-role: text;
                     accessible-label: row.title;
                 }
-                if !row.separator && !row.heading : HorizontalLayout {
-                    padding-left: 6px; padding-right: 6px; spacing: 5px;
+                if !row.separator && !row.heading : PopupEntry {
+                    item: row;
+                    dark: root.dark;
                     accessible-role: button;
                     accessible-label: row.title;
                     accessible-enabled: row.enabled;
@@ -116,20 +137,6 @@ component PopupPanel inherits Rectangle {
                                 index, entry.absolute-position.y / 1px);
                         }
                     }
-                    Text { width: 13px; text: row.checked ? "✓" : "";
-                        color: Theme.player-dialog-button-text(root.dark); vertical-alignment: center; }
-                    Text { text: row.title; font-size: 12px; overflow: elide; vertical-alignment: center;
-                        horizontal-stretch: 1;
-                        color: row.enabled ? Theme.player-dialog-button-text(root.dark)
-                            : Theme.playlist-sort-caption(root.dark); }
-                    if !row.shortcut.is-empty : Text {
-                        text: row.shortcut;
-                        font-size: 11px;
-                        vertical-alignment: center;
-                        color: Theme.playlist-sort-caption(root.dark);
-                    }
-                    Text { width: 12px; text: row.submenu ? "›" : ""; vertical-alignment: center;
-                        color: Theme.player-dialog-button-text(root.dark); }
                 }
                 TouchArea {
                     enabled: !row.separator && !row.heading;
@@ -158,6 +165,12 @@ export component PlaylistPluginPopup inherits FocusScope {
     changed visible => {
         if self.visible { self.focus(); }
     }
+
+    public function measure-row(item: PlaylistPopupRow) -> float {
+        measure.item = item;
+        return (measure.preferred-width + 8px) / 1px;
+    }
+    measure := PopupEntry { visible: false; accessible-role: none; }
 
     TouchArea {
         width: parent.width; height: parent.height;

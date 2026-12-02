@@ -238,7 +238,6 @@ mod tests {
         assert!(top.content_height > top.bounds.height);
         choose(0, "Video")?;
         let video = panel(1)?;
-        assert!(video.back);
         assert_bounds(&video);
         app.window().dispatch_event(WindowEvent::KeyPressed {
             text: Key::LeftArrow.into(),

@@ -9,7 +9,7 @@ use slint::{ComponentHandle, LogicalPosition, Model, ModelRc, VecModel};
 use std::{cell::RefCell, rc::Rc};
 
 const WIDTH: f32 = 224.0;
-const PLAYER_MENU_WIDTH: f32 = 360.0;
+const PLAYER_MENU_MAX_WIDTH: f32 = 360.0;
 const BACK_HEIGHT: f32 = 28.0;
 const PADDING: f32 = 4.0;
 const ITEM_HEIGHT: f32 = 24.0;
@@ -57,7 +57,7 @@ fn show_client<A: 'static>(
         return;
     }
     let weak = app.as_weak();
-    let menu = Menu::new(viewport, point, entries, player_menu_family.is_some());
+    let menu = Menu::new(app, viewport, point, entries, player_menu_family.is_some());
     let popup = app.global::<PlaylistPluginPopupState>();
     popup.set_player_menu(player_menu_family.is_some());
     popup.set_accessible_menu_label(label.into());
@@ -116,6 +116,7 @@ struct Group<A> {
     nodes: Vec<Node<A>>,
     rows: Rc<VecModel<PlaylistPopupRow>>,
     height: f32,
+    width: Option<f32>,
 }
 
 impl<A> Group<A> {
@@ -170,6 +171,7 @@ impl<A> Group<A> {
         groups.push(Self {
             nodes,
             height: rows.iter().map(|row| row.height).sum(),
+            width: None,
             rows: Rc::new(VecModel::from(rows)),
         });
         index
@@ -183,8 +185,8 @@ struct Layer {
 }
 
 struct Menu<A> {
+    owner: slint::Weak<PlayerWindow>,
     viewport: PlaylistPopupBounds,
-    panel_width: f32,
     player_menu: bool,
     groups: Vec<Group<A>>,
     layers: Vec<Layer>,
@@ -193,6 +195,7 @@ struct Menu<A> {
 
 impl<A> Menu<A> {
     fn new(
+        app: &PlayerWindow,
         viewport: PlaylistPopupBounds,
         point: LogicalPosition,
         entries: Vec<Entry<A>>,
@@ -201,25 +204,44 @@ impl<A> Menu<A> {
         let mut groups = Vec::new();
         let root = Group::store(entries, &mut groups);
         let mut menu = Self {
-            panel_width: if player_menu {
-                PLAYER_MENU_WIDTH.min(viewport.width)
-            } else {
-                WIDTH.min(viewport.width)
-            },
+            owner: app.as_weak(),
             player_menu,
             viewport,
             groups,
             layers: Vec::new(),
             panels: Rc::new(VecModel::default()),
         };
-        let bounds = menu.bounds(root, point.x, point.y, false);
+        let width = menu.panel_width(root);
+        let bounds = menu.bounds(root, point.x, point.y, width, false);
         menu.push(root, bounds, false);
         menu
     }
 
-    fn bounds(&self, group: usize, x: f32, y: f32, back: bool) -> PlaylistPopupBounds {
+    fn panel_width(&mut self, group: usize) -> f32 {
+        if !self.player_menu {
+            return WIDTH.min(self.viewport.width);
+        }
+        if let Some(width) = self.groups[group].width {
+            return width;
+        }
+        let limit = PLAYER_MENU_MAX_WIDTH.min(self.viewport.width);
+        let width = self.owner.upgrade().map_or(limit, |app| {
+            // Defer measuring nested panels until the pointer or keyboard reaches them.
+            let mut width = PADDING * 2.0;
+            for entry in self.groups[group].rows.iter().filter(|row| !row.separator) {
+                width = width.max(app.invoke_measure_playlist_popup_row(entry).ceil());
+                if width >= limit {
+                    return limit;
+                }
+            }
+            width
+        });
+        self.groups[group].width = Some(width);
+        width
+    }
+
+    fn bounds(&self, group: usize, x: f32, y: f32, width: f32, back: bool) -> PlaylistPopupBounds {
         let viewport = &self.viewport;
-        let width = self.panel_width;
         let heading = if back { BACK_HEIGHT } else { 0.0 };
         let height = (self.groups[group].height + 2.0 * PADDING + heading).min(viewport.height);
         PlaylistPopupBounds {
@@ -230,18 +252,17 @@ impl<A> Menu<A> {
         }
     }
 
-    fn submenu_x(&self, parent: &PlaylistPopupBounds) -> f32 {
+    fn submenu_x(&self, parent: &PlaylistPopupBounds, width: f32) -> Option<f32> {
         let viewport = &self.viewport;
-        let width = self.panel_width;
         let right = parent.x + parent.width;
         if right + width <= viewport.x + viewport.width {
-            right
+            Some(right)
         } else if parent.x - width >= viewport.x {
-            parent.x - width
+            Some(parent.x - width)
         } else {
             // Small windows show the new level over its parent. Left returns
             // to the parent menu. Pointer hover alone cannot enter this level.
-            parent.x
+            None
         }
     }
 
@@ -324,9 +345,8 @@ impl<A> Menu<A> {
     fn point(&mut self, panel: usize, row: usize, y: f32, choose: bool) -> Option<A> {
         let layer = self.layers.get(panel)?;
         let group = layer.group;
+        let parent = layer.bounds.clone();
         let item = self.groups[group].rows.row_data(row)?;
-        let x = self.submenu_x(&layer.bounds);
-        let can_open_on_hover = x != layer.bounds.x;
         let branch = match self.groups[group].nodes.get(row)? {
             Node::Branch(child) if item.enabled => Some(*child),
             _ => None,
@@ -341,11 +361,15 @@ impl<A> Menu<A> {
         }
         self.trim(panel + 1);
         self.highlight(panel, item.enabled.then_some(row), false);
-        if let Some(child) = branch
-            && (choose || can_open_on_hover)
-        {
-            let back = self.player_menu && !can_open_on_hover;
-            self.push(child, self.bounds(child, x, y, back), back);
+        if let Some(child) = branch {
+            let width = self.panel_width(child);
+            let x = self.submenu_x(&parent, width);
+            if choose || x.is_some() {
+                let back = self.player_menu && x.is_none();
+                let width = if back { width.max(parent.width) } else { width };
+                let bounds = self.bounds(child, x.unwrap_or(parent.x), y, width, back);
+                self.push(child, bounds, back);
+            }
         } else if item.enabled
             && choose
             && let Node::Action(action) = self.groups[group].nodes.get_mut(row)?
@@ -409,96 +433,4 @@ fn offset(rows: &VecModel<PlaylistPopupRow>, index: usize) -> f32 {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use riina_ui::{MenuShortcutRow, PlayerMenuActions};
-    use slint::{
-        LogicalSize, SharedString,
-        platform::{Key, WindowEvent},
-    };
-    use std::cell::Cell;
-
-    #[test]
-    fn keyboard_crosses_nested_playlist_menus_and_skips_headings_and_disabled_items()
-    -> Result<(), Box<dyn std::error::Error>> {
-        i_slint_backend_testing::init_no_event_loop();
-        let app = PlayerWindow::new()?;
-        app.window().set_size(LogicalSize::new(390.0, 390.0));
-        app.set_loaded(true);
-        let mut shortcuts = vec![MenuShortcutRow::default(); 4];
-        for (index, key) in [(2, "RightArrow"), (3, "LeftArrow")] {
-            shortcuts[index].shortcut = slint::Keys::from_parts([key])?;
-        }
-        app.set_menu_shortcuts(ModelRc::new(VecModel::from(shortcuts)));
-        let seeks = Rc::new(Cell::new(0));
-        let recorded = seeks.clone();
-        app.global::<PlayerMenuActions>()
-            .on_seek_relative(move |_| recorded.set(recorded.get() + 1));
-        app.show()?;
-        slint::platform::update_timers_and_animations();
-        let leaf = |title: &str, enabled, action| Entry::Item {
-            title: title.into(),
-            shortcut: String::new(),
-            enabled,
-            checkable: enabled,
-            checked: enabled,
-            target: Target::Action(action),
-        };
-        let entries = vec![
-            Entry::Heading("Playback".into()),
-            leaf("Disabled", false, 0),
-            Entry::Separator,
-            Entry::Item {
-                title: "Tools".into(),
-                shortcut: String::new(),
-                enabled: true,
-                checkable: false,
-                checked: false,
-                target: Target::Submenu(vec![leaf("Select", true, 1)]),
-            },
-        ];
-        let action = Rc::new(Cell::new(None));
-        let selected = action.clone();
-        show(
-            &app,
-            LogicalPosition::new(388.0, 383.0),
-            "Playlist menu",
-            entries,
-            move |item| {
-                selected.set(Some(item));
-            },
-        );
-        let popup = app.global::<PlaylistPluginPopupState>();
-        let key = |key: Key| {
-            let text: SharedString = key.into();
-            app.window()
-                .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
-            app.window()
-                .dispatch_event(WindowEvent::KeyReleased { text });
-            slint::platform::update_timers_and_animations();
-        };
-        slint::platform::update_timers_and_animations();
-        assert!(popup.get_shown());
-        let root = popup.get_panels().row_data(0).ok_or("Missing root menu")?;
-        assert!(root.bounds.x + root.bounds.width <= 390.0);
-        assert!(root.bounds.y + root.bounds.height <= 390.0);
-        let heading = root.rows.row_data(0).ok_or("Missing section heading")?;
-        assert!(heading.heading);
-        assert!(!heading.enabled);
-
-        key(Key::DownArrow);
-        key(Key::RightArrow);
-        assert_eq!(popup.get_panels().row_count(), 2);
-        key(Key::LeftArrow);
-        assert_eq!(popup.get_panels().row_count(), 1);
-        key(Key::RightArrow);
-        key(Key::Return);
-        assert_eq!(action.get(), Some(1));
-        assert!(!popup.get_shown());
-        assert_eq!(seeks.get(), 0);
-        key(Key::RightArrow);
-        assert_eq!(seeks.get(), 1);
-        app.hide()?;
-        Ok(())
-    }
-}
+mod tests;
