@@ -13574,6 +13574,22 @@ test process. Native verification of the guarded menu strip remains open.
 - Intermediate Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+### Playback menu shortcut captions on Wayland (2026-12-02)
+
+A private Wayland run displayed Playback over the pinned reference GIF's
+paused green frame. Startup resized the client after the first capture, so the
+menu was clipped and the Playlist submenu could not be compared with REF-29.
+The visible menu showed `Control+Shift?+]` for Speed Up and box glyphs for
+the arrow shortcuts. AT-SPI also reported the optional modifiers and the
+unmapped arrow codes. The full desktop was 2940 × 1912 at scale 2.
+
+REF-29 and the pinned menu definition place a separate rule between Previous
+Media and Show Chapters Panel. The portable and native Windows definitions
+both previously omitted that rule.
+
+- Linux application SHA-256 `e61976042d24cdff8d98cde740d74ed3ef1205fde887fa1faea762c177d99178`
+- Wayland diagnostic desktop PPM SHA-256 `f83f05dcf0f27206bf7d584ccdea8c69f6eb4e45caffbc6f76307a55cd593f63`
+
 ### macOS development bundle smoke workflow (2026-12-02)
 
 The manual integration workflow reuses compiler outputs from the macOS
