@@ -75,10 +75,15 @@ export component LayoutSidebarPage inherits ScrollView {
     Timer {
         // Wait for the destination page to attach before restoring the control.
         interval: 1ms;
-        running: PlayerSidebarState.restore-settings-side-focus && root.leading == root.settings-at-leading;
+        running: PlayerSidebarState.restore-settings-side-focus && root.leading == root.settings-at-leading
+            && root.visible-height > 0px && root.visible-width > 0px;
         triggered => {
             PlayerSidebarState.restore-settings-side-focus = false;
-            if settings-side.interactive { settings-side.focus(); }
+            if settings-side.interactive {
+                settings-side.focus();
+                root.reveal-control(settings-side.focus-left, settings-side.absolute-position.y,
+                    settings-side.focus-width, settings-side.height);
+            }
         }
     }
     layout-content := VerticalLayout {

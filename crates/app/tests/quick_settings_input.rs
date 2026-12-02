@@ -763,8 +763,14 @@ fn layout_side_choice_retains_keyboard_focus_after_moving() {
         (true, Key::LeftArrow, Key::RightArrow),
         (false, Key::RightArrow, Key::LeftArrow),
     ] {
+        let viewport =
+            ElementHandle::find_by_element_id(&app, "PlayerSidebarContent::layout-scroll")
+                .next()
+                .unwrap();
+        assert!(viewport.size().height > 0.0);
         i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
         flush();
+        assert!(!sidebar.get_restore_settings_side_focus());
         assert_eq!(sidebar.get_settings_at_leading(), leading);
         assert_eq!(sidebar.get_leading_sidebar(), if leading { 5 } else { 0 });
         let choice = field(&app, "Settings on leading side");
