@@ -13707,9 +13707,44 @@ tokens in all four track menus.
 
 The software renderer checked the video-backed fill and blue selection in
 light and dark, solid panels under the higher-contrast policy, and the
-playlist context menu's local presentation. Native Wayland captures, physical
-Ctrl+J, live desktop appearance changes and Video action transitions are still
-open for this revision.
+playlist context menu's local presentation.
+
+The same source built for Linux. An isolated Wayland capture at 2× scale
+showed the full video track caption, including its identifier, and all five
+Video submenus. AT-SPI panel widths were 500 logical pixels for Video and
+488, 190, 218, 160 and 322 for Video Track, Aspect Ratio, Crop, Rotation and
+Flip respectively.
+
+The Video menu applied 4:3 and restored the fixture's 960 × 540 display
+geometry when Default set the engine override to −1. The engine starts with
+−2, which produces the same geometry for this fixture. The menu also applied
+and restored 90° rotation. The first mirror action opened the hardware
+decoding prompt. The probe stopped there, so flip, crop and normal close
+after that prompt are still open for this revision.
+
+The live desktop contrast check changed the paused player's controller from
+solid to video-backed. Both menu panels retained their solid fill. The
+physical Ctrl+J probe also left the Jump To prompt closed. These remain open.
+
+- Linux application SHA-256 `38240199b3e6330dea95cfb18904b4c582ccd115acbc674d147a32b2f31896b6`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Settings category keyboard and desktop appearance (2026-12-02)
+
+The grouped Windows gate at `599a6a24` passed strict Clippy, 863 app library
+tests, 131 widget tests and six software-rendered visual tests. Thirteen app
+library tests and two of 89 Python checks were skipped.
+
+The keyboard check scrolled General out of a 600 × 480 Settings window, then
+used Down Arrow to traverse the eleven categories in order. Each selected
+category was fully visible. The test identified category rows by their
+accessibility index because the Network category and subsection share a label.
+
+The visual checks compared the existing light baselines and verified dark
+appearance across all eleven pages and an open Default Applications sheet.
+Changing the toolkit's shared color scheme left each Settings window's own
+palette in place. Switching the sheet to light kept it open on the same
+page. Native desktop appearance and keyboard checks remain open.
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
