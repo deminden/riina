@@ -4,7 +4,7 @@ mod message_loop;
 
 pub(super) use message_loop::{cancel_posted_start, dispatch_posted_start};
 
-use super::{ATTACHED, Apartment, Key, Route, hwnd, target_route};
+use super::{ATTACHED, Apartment, Event, Key, Route, hwnd, queue, target_route};
 use slint::{LogicalPosition, Window};
 use std::{
     cell::{Cell, RefCell},
@@ -22,8 +22,10 @@ use windows::{
             SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS},
         },
         UI::{
-            Input::KeyboardAndMouse::{GetAsyncKeyState, GetCapture, ReleaseCapture, VK_LBUTTON},
-            WindowsAndMessaging::{GetClientRect, GetCursorPos},
+            Input::KeyboardAndMouse::{
+                GetAsyncKeyState, GetCapture, ReleaseCapture, VIRTUAL_KEY, VK_LBUTTON, VK_RBUTTON,
+            },
+            WindowsAndMessaging::{GetClientRect, GetCursorPos, GetSystemMetrics, SM_SWAPBUTTON},
         },
     },
     core::{BOOL, HRESULT, IUnknown, Interface, implement},
@@ -35,6 +37,7 @@ thread_local! {
 
 pub(crate) struct PlaylistDrag {
     key: Key,
+    primary_button: VIRTUAL_KEY,
 }
 
 impl PlaylistDrag {
@@ -47,24 +50,36 @@ impl PlaylistDrag {
                 token: entry.token,
             })
         })?;
-        (key.left_button_outside()
+        // SAFETY: this reads the current system mouse mapping without changing it.
+        let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
+        let primary_button = physical_primary_button(swapped);
+        (key.button_outside(primary_button)
             && ACTIVE_SOURCE.with_borrow(Option::is_none)
             && !message_loop::start_is_pending())
-        .then_some(Self { key })
+        .then_some(Self {
+            key,
+            primary_button,
+        })
     }
 
     pub(crate) fn post(self, start: impl FnOnce(Self) + 'static) -> windows::core::Result<()> {
         message_loop::post_start(self.key, move || start(self))
     }
 
-    pub(crate) fn run(self, paths: &[String]) -> windows::core::Result<Option<LogicalPosition>> {
-        let Some(route) = target_route(self.key).filter(|_| self.key.left_button_outside()) else {
-            return Ok(None);
+    pub(crate) fn run(
+        self,
+        paths: &[String],
+        returned: impl FnOnce(LogicalPosition),
+    ) -> windows::core::Result<()> {
+        let Some(route) =
+            target_route(self.key).filter(|_| self.key.button_outside(self.primary_button))
+        else {
+            return Ok(());
         };
         let _apartment = Apartment::new()?;
         let payload = data::from_references(paths)?;
         let Some(active) = ActiveDrag::start(&route, &payload)? else {
-            return Ok(None);
+            return Ok(());
         };
         let source: IDropSource = DropSource { key: self.key }.into();
         let _wake = message_loop::ModalWake::start()?;
@@ -78,18 +93,23 @@ impl PlaylistDrag {
         let mut effect = DROPEFFECT::default();
         // SAFETY: the source and payload remain live across OLE's modal loop.
         let outcome = unsafe { DoDragDrop(&payload, &source, DROPEFFECT_COPY, &mut effect) };
-        outcome.ok()?;
-        Ok(active.returned_position(outcome))
+        active.finish_return(outcome, effect, returned);
+        outcome.ok()
     }
 }
 
+fn physical_primary_button(swapped: bool) -> VIRTUAL_KEY {
+    // GetAsyncKeyState takes a physical button, unlike the window mouse messages.
+    if swapped { VK_RBUTTON } else { VK_LBUTTON }
+}
+
 impl Key {
-    fn left_button_outside(self) -> bool {
+    fn button_outside(self, button: VIRTUAL_KEY) -> bool {
         let mut point = POINT::default();
         let mut bounds = RECT::default();
         // SAFETY: the addresses are writable and the key is checked against the live registration.
         unsafe {
-            GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0
+            GetAsyncKeyState(i32::from(button.0)) < 0
                 && GetCursorPos(&mut point).is_ok()
                 && ScreenToClient(self.window(), &mut point).as_bool()
                 && GetClientRect(self.window(), &mut bounds).is_ok()
@@ -105,14 +125,14 @@ pub(super) fn is_playlist_export(data: &IDataObject) -> bool {
     active_drag_for(data).is_some()
 }
 
-pub(super) fn record_return(key: Key, data: &IDataObject, position: POINT) -> bool {
+pub(super) fn record_return(key: Key, data: &IDataObject, point: POINT) -> bool {
     let Some(source) = active_drag_for(data) else {
         return false;
     };
     if !target_route(key).is_some_and(|route| source.owns(&route)) {
         return false;
     }
-    source.returned.set(Some(position));
+    source.returned.set(Some(Release { target: key, point }));
     true
 }
 
@@ -127,7 +147,7 @@ fn active_drag_for(data: &IDataObject) -> Option<Rc<DragState>> {
 struct DragState {
     route: Weak<Route>,
     data_identity: IUnknown,
-    returned: Cell<Option<POINT>>,
+    returned: Cell<Option<Release>>,
 }
 
 impl DragState {
@@ -139,6 +159,12 @@ impl DragState {
 }
 
 struct ActiveDrag(Rc<DragState>);
+
+#[derive(Clone, Copy)]
+struct Release {
+    target: Key,
+    point: POINT,
+}
 
 impl ActiveDrag {
     fn start(route: &Rc<Route>, data: &IDataObject) -> windows::core::Result<Option<Self>> {
@@ -157,15 +183,39 @@ impl ActiveDrag {
         }))
     }
 
-    fn returned_position(&self, outcome: HRESULT) -> Option<LogicalPosition> {
-        let point = self.0.returned.take()?;
-        if outcome != DRAGDROP_S_DROP {
+    fn take_release(&self) -> Option<Release> {
+        self.0.returned.take()
+    }
+
+    fn finish_return(
+        &self,
+        outcome: HRESULT,
+        effect: DROPEFFECT,
+        returned: impl FnOnce(LogicalPosition),
+    ) {
+        if let Some(release) = self.take_release() {
+            if let Some(position) = self.returned_position(release, outcome, effect) {
+                // Resolve the slot while any temporary destination playlist is open.
+                returned(position);
+            }
+            queue(release.target, Event::Returned);
+        }
+    }
+
+    fn returned_position(
+        &self,
+        release: Release,
+        outcome: HRESULT,
+        effect: DROPEFFECT,
+    ) -> Option<LogicalPosition> {
+        if outcome != DRAGDROP_S_DROP || effect != DROPEFFECT_COPY {
             return None;
         }
-        let scale = (self.0.route.upgrade()?.scale)()?;
+        let target = target_route(release.target).filter(|route| self.0.owns(route))?;
+        let scale = (target.scale)()?;
         Some(LogicalPosition::new(
-            point.x as f32 / scale,
-            point.y as f32 / scale,
+            release.point.x as f32 / scale,
+            release.point.y as f32 / scale,
         ))
     }
 }

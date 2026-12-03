@@ -124,12 +124,7 @@ fn begin(app: &PlayerWindow, selection: Selection) {
         };
         #[cfg(target_os = "windows")]
         let outcome = drag
-            .run(&paths)
-            .map(|position| {
-                if let Some(position) = position {
-                    returned(position);
-                }
-            })
+            .run(&paths, returned)
             .map_err(|error| error.to_string());
         #[cfg(target_os = "macos")]
         let outcome = drag.run(&paths, returned);

@@ -27,6 +27,20 @@ use windows::{
 };
 
 #[test]
+fn the_playlist_handoff_tracks_the_physical_primary_mouse_button() {
+    assert_eq!(physical_primary_button(false), VK_LBUTTON);
+    assert_eq!(physical_primary_button(true), VK_RBUTTON);
+}
+
+fn released_position(
+    active: &ActiveDrag,
+    outcome: HRESULT,
+    effect: DROPEFFECT,
+) -> Option<LogicalPosition> {
+    active.returned_position(active.take_release()?, outcome, effect)
+}
+
+#[test]
 fn returning_through_the_other_source_handle_reports_one_local_drop() -> windows::core::Result<()> {
     let player = || {
         Rc::new(Route {
@@ -71,14 +85,16 @@ fn returning_through_the_other_source_handle_reports_one_local_drop() -> windows
         position
     ));
     assert!(record_return(video, &payload, position));
-    assert!(active.returned_position(DRAGDROP_S_CANCEL).is_none());
-    assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
+    assert!(released_position(&active, DRAGDROP_S_CANCEL, DROPEFFECT_COPY).is_none());
+    assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY).is_none());
+    assert!(record_return(video, &payload, position));
+    assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT::default()).is_none());
     assert!(record_return(video, &payload, position));
     assert_eq!(
-        active.returned_position(DRAGDROP_S_DROP),
+        released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY),
         Some(LogicalPosition::new(60.0, 40.0)),
     );
-    assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
+    assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY).is_none());
     drop(active);
     assert!(!is_playlist_export(&payload));
     ATTACHED.with_borrow_mut(|attached| attached.clear());
@@ -209,9 +225,11 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     let _ole = Apartment::new()?;
     let received = Rc::new(RefCell::new(Vec::new()));
     let previews = Rc::new(Cell::new(0));
+    let owner_leaves = Rc::new(Cell::new(0));
     let route = |owner: bool| {
         let received = received.clone();
         let previews = previews.clone();
+        let owner_leaves = owner_leaves.clone();
         Rc::new(Route {
             scale: Box::new(|| Some(2.0)),
             hover: Box::new(move |event| {
@@ -225,6 +243,9 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
                     )
                 {
                     previews.set(previews.get() + 1);
+                }
+                if owner && matches!(event, Hover::Left) {
+                    owner_leaves.set(owner_leaves.get() + 1);
                 }
             }),
             capture: Box::new(move |position| {
@@ -261,21 +282,25 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
         ActiveDrag::start(&owner, &payload)?.ok_or("Could not start playlist drag fixture")?;
     to.enter(&payload)?;
     to.complete(&payload)?;
-    assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
+    assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY).is_none());
     to.enter(&payload)?;
     to.cancel()?;
-    assert!(active.returned_position(DRAGDROP_S_CANCEL).is_none());
+    assert!(released_position(&active, DRAGDROP_S_CANCEL, DROPEFFECT_COPY).is_none());
 
     // The target can see an ordinary incoming drop while a local drag is active.
     // Matching contents do not turn that incoming drop into a reorder.
     from.enter(&unrelated)?;
     from.complete(&unrelated)?;
-    assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
+    assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY).is_none());
     from.enter(&payload)?;
     from.complete(&payload)?;
     let position = LogicalPosition::new(60.0, 40.0);
-    assert_eq!(active.returned_position(DRAGDROP_S_DROP), Some(position));
-    assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
+    let committed = Cell::new(None);
+    active.finish_return(DRAGDROP_S_DROP, DROPEFFECT_COPY, |position| {
+        committed.set(Some(position))
+    });
+    assert_eq!(committed.get(), Some(position));
+    assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY).is_none());
 
     slint::invoke_from_event_loop(|| {
         let _ = slint::quit_event_loop();
@@ -290,6 +315,7 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
         [(false, position, order.clone()), (true, position, order)]
     );
     assert_eq!(previews.get(), 3);
+    assert_eq!(owner_leaves.get(), 2);
     Ok(())
 }
 

@@ -250,6 +250,7 @@ enum Event {
     Entered(Option<Preview>, POINT),
     Motion(POINT),
     Left,
+    Returned,
     Drop(Vec<OsString>, POINT),
 }
 
@@ -298,6 +299,8 @@ impl Route {
             }
             Event::Motion(_) => {}
             Event::Left => self.leave(key),
+            Event::Returned if self.active.get() == Some(key) => self.finish(),
+            Event::Returned => {}
             Event::Drop(paths, point) => {
                 let open = (self.capture)(logical(point));
                 self.finish();

@@ -84,7 +84,8 @@ and confirm that closing the players ends the exact test process.
 
 The grouped Windows application suite exercises native OLE receivers in an
 isolated test process. Use a Windows desktop session with pointer input for
-the full gesture. [Callback evidence](#windows-playlist-drag-handoff-2026-12-02)
+the full gesture. Repeat with the primary mouse button mapped to the right
+button in the test session. [Callback evidence](#windows-playlist-drag-handoff-2026-12-02)
 
 ## Evidence index
 

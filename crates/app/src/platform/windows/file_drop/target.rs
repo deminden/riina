@@ -137,7 +137,6 @@ impl IDropTarget_Impl for DropTarget_Impl {
         if let (Some(drag), Some(data), Some(point)) = (drag, data.as_ref(), self.client(point)) {
             let accepted = effect.preferred(drag.link_only);
             if accepted != DROPEFFECT_NONE && source::record_return(self.key, data, point) {
-                queue(self.key, Event::Left);
                 effect.set(accepted);
                 return Ok(());
             }
