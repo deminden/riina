@@ -65,10 +65,11 @@ The macOS and Linux application ports are in development.
   another application's concurrent registration survived, and shutdown finished
   a pending clear.
   [Windows and Linux checks](verification.md#desktop-open-recent-registration-2026-12-02)
-- **Wayland application.** Isolated desktop runs verified visible playback,
-  fullscreen restoration, file selection and shutdown, plus Quick Settings
-  text input and plugin text composition.
-  [Playback and lifecycle](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ·
+- **Linux application.** Isolated X11 and Wayland runs verified visible playback,
+  fullscreen restoration and shutdown. Wayland also covered file selection,
+  Quick Settings text input and plugin text composition.
+  [X11 playback](verification.md#x11-playback-and-fullscreen-smoke-2026-12-03) ·
+  [Wayland playback](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
 - **macOS recent documents.** The linked Apple Silicon build includes AppKit

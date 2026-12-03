@@ -134,6 +134,24 @@ selects a restored row, and presses Return. The same player must stay paused
 and close normally. A separate [verification run](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)
 checks that selection also works after filtering History by filename.
 
+## Isolated X11 playback check
+
+Run the X11 smoke check as a regular user with Python 3.11 or newer, the
+Xvfb wrapper and `xauth`, Openbox, `xprop`, `xwininfo`, `xdotool`,
+`dbus-run-session`, and a C compiler with `pkg-config` and X11 development
+headers. It starts an authenticated software-rendered display and a private
+session bus.
+
+```sh
+python3 scripts/smoke-linux-x11.py target/debug/riina \
+  /absolute/path/to/libmpv.so.2 /tmp/riina-x11-evidence
+```
+
+It uses the same media and playback assertions as the Wayland smoke check.
+It records executable, engine and fixture hashes, captures the whole Xvfb
+desktop, and verifies playback progression, pause, resize, a fullscreen round
+trip and normal shutdown.
+
 ## Desktop integration checks
 
 On Linux, the player follows the desktop portal's higher-contrast setting.

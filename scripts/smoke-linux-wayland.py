@@ -186,7 +186,7 @@ class DesktopCheck:
         if view is None:
             return None
         frame = self.desktop_frame()
-        centroid = amber_centroid(frame, player_geometry(view))
+        centroid = amber_centroid(frame, self.geometry(view))
         if centroid is not None and (accepts is None or accepts(centroid)):
             (self.evidence / f"{name}.ppm").write_bytes(frame)
             print(f"{name}: 1280 × 800 desktop, video marker at x={centroid:.3f}", flush=True)
@@ -197,7 +197,7 @@ class DesktopCheck:
         return subprocess.check_output(["grim", "-o", "HEADLESS-1", "-t", "ppm", "-"],
                                        env=self.env, timeout=8)
 
-    def verify_fixture(self, library):
+    def require_decoded_fixture(self, library):
         def decoded_fixture():
             filename, paused, video = self.playback("filename", "pause", "video-params")
             return ((filename, paused) == (FIXTURE.name, True) and video
@@ -208,6 +208,9 @@ class DesktopCheck:
         if not any(len(fields := line.split(maxsplit=5)) == 6 and fields[5] == str(library)
                    for line in mappings):
             raise RuntimeError(f"The player did not load the requested engine at {library}")
+
+    def verify_fixture(self, library):
+        self.require_decoded_fixture(library)
         initial = self.wait("native Wayland player window", self.player_view)
         self.manage(initial, "focus")
 
@@ -278,8 +281,8 @@ class DesktopCheck:
 
         # A startup resize can arrive after the first decoded frame. Drive the
         # desktop resize after confirming playback has advanced on this window.
-        windowed = (*POSITION, *WINDOW)
         normal = self.position_player(initial)
+        windowed = self.geometry(normal)
         windowed_x = self.wait("visible resized frame",
                                lambda: self.capture(normal, "windowed", lambda x: abs(x - after) < 0.10))
 
@@ -299,28 +302,33 @@ class DesktopCheck:
         print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
 
 
-def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False):
+def stage_player(binary, library, workspace, evidence):
     for path in (binary, library, FIXTURE):
         if not path.is_file():
             raise RuntimeError(f"Missing file: {path}")
+    fixture = workspace / FIXTURE.name
+    shutil.copyfile(FIXTURE, fixture)
+    player = workspace / "riina"
+    try:
+        os.link(binary, player)
+    except OSError:
+        shutil.copy2(binary, player)
+    (workspace / "libmpv.so.2").symlink_to(library)
+    with (evidence / "identity.txt").open("w") as record:
+        print(" ".join(os.uname()), file=record)
+        for path, label in ((player, binary), (library, library), (fixture, FIXTURE)):
+            with path.open("rb") as stream:
+                print(f"{file_digest(stream, 'sha256').hexdigest()}  {label}", file=record)
+    return player, fixture
+
+
+def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
     with TemporaryDirectory(prefix="riina-wayland-") as directory, ExitStack() as processes:
         workspace = Path(directory)
-        fixture = workspace / FIXTURE.name
-        shutil.copyfile(FIXTURE, fixture)
-        player = workspace / "riina"
-        try:
-            os.link(binary, player)
-        except OSError:
-            shutil.copy2(binary, player)
-        (workspace / "libmpv.so.2").symlink_to(library)
-        with (evidence / "identity.txt").open("w") as record:
-            print(" ".join(os.uname()), file=record)
-            for path, label in ((player, binary), (library, library), (fixture, FIXTURE)):
-                with path.open("rb") as stream:
-                    print(f"{file_digest(stream, 'sha256').hexdigest()}  {label}", file=record)
+        player, fixture = stage_player(binary, library, workspace, evidence)
         env, sway_config = configure(workspace)
         scenario = None
         if contrast or system_theme:

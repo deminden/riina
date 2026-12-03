@@ -14149,6 +14149,20 @@ paused, and normal shutdown finished a second pending clear.
 - Wayland desktop capture SHA-256 `500c28ae8c3934b740ef031076868639db0fb3628909a44d919cd7f5c7ccf520`
 - X11 desktop capture SHA-256 `f445905d617b05a482364ba2ee42bff12339806b83ed6843d29243f012619f7f`
 
+### X11 playback and fullscreen smoke (2026-12-03)
+
+The checked-in [X11 smoke procedure](port-development.md#isolated-x11-playback-check)
+ran the locked Linux x64 build at `bb4cadcd` in an authenticated Xvfb session
+with Openbox. It captured the first decoded frame, started and paused playback
+with Space, resized the same window and entered fullscreen. Escape restored
+the measured windowed client bounds. The two 1280 × 800 captures showed the
+same paused frame, and the player exited normally on Alt+F4.
+
+- Linux application SHA-256 `ac3d599a1ecb440fc844bf68ddc3665d5bc881ecfee4e80e86f223bbf0944814`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- X11 fullscreen capture SHA-256 `0b3bfe2d8d2cf883c2b9b22c89048cbb8f92e9c63d9ab25e3fab1475b063070b`
+- X11 restored capture SHA-256 `41c2990a957dac948d5e04f091618b207ad85fa387749cb33e414167f9e77602`
+
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 
 The private Windows desktop replay at `3664c27a` moved the Layout placement
