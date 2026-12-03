@@ -587,7 +587,10 @@ fn online_video_preferences_keep_reference_defaults_and_update_mpv() {
     );
     let configured = OnlineVideos {
         enabled: false,
-        search_path: "C:\\apps\\yt-dlp".into(),
+        search_path: std::path::Path::new("apps")
+            .join("yt-dlp")
+            .display()
+            .to_string(),
         raw_options: "proxy=http://proxy.example:8080".into(),
     };
     let preferences = Preferences {

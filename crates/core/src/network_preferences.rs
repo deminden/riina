@@ -105,7 +105,7 @@ mod online_video_tests {
         );
         let configured = OnlineVideos {
             enabled: false,
-            search_path: "C:\\tools".into(),
+            search_path: PathBuf::from("tools").join("yt-dlp").display().to_string(),
             raw_options: "proxy=http://proxy.example:8080".into(),
         };
         assert_eq!(
