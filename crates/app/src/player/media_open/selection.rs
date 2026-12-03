@@ -249,7 +249,13 @@ pub(super) fn selection_at(
     }
     let generation = invalidate(app);
     playlist_edits::hold_for_open(app);
-    let discovery = ObserverId::for_window(app)
+    let observer = ObserverId::for_window(app);
+    if let Some(observer) = observer
+        && let [path] = paths.as_slice()
+    {
+        observer.prepare_open(Some(path));
+    }
+    let discovery = observer
         .map(ObserverId::begin_discovery)
         .unwrap_or_default();
     let delivery = discovery.clone();
@@ -268,16 +274,24 @@ pub(super) fn selection_at(
         {
             return;
         }
-        let result = prepared
+        let prepared = prepared
             .unwrap_or_else(|_| Err(String::from("Could not prepare media").into()))
-            .and_then(|command: Command| {
+            .and_then(|command| {
                 if let Some(display) = display {
                     display.reveal(&app).map_err(|error| error.to_string())?;
                     display.focus(&app);
                 }
-                open_prepared_command(&app, &commands, command, grouped_stream, generation)?;
-                Ok(())
+                Ok(command)
             });
+        if prepared.is_err()
+            && let Some(observer) = observer
+        {
+            observer.prepare_open(None);
+        }
+        let result = prepared.and_then(|command: Command| {
+            open_prepared_command(&app, &commands, command, grouped_stream, generation)?;
+            Ok(())
+        });
         if let Err(error) = result {
             report_selection_error(&app, error, file_dialog);
         }
@@ -285,6 +299,9 @@ pub(super) fn selection_at(
             playlist_edits::release_after_open(&app, &commands);
         }
     }) {
+        if let Some(observer) = observer {
+            observer.prepare_open(None);
+        }
         report_selection_error(app, error.to_string().into(), file_dialog);
         playlist_edits::release_after_open(app, &sender);
         return;

@@ -306,6 +306,7 @@ impl WindowDelivery {
                 },
                 &mut observer.borrow_mut(),
             );
+            self.observer_id.observe_open(&state);
             let automatic_music = observer.borrow().automatic_music.clone();
             automatic_music.observe(&state);
             observer.borrow_mut().show_playlist_feedback(&app, &state);

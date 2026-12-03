@@ -49,6 +49,7 @@ type Slot<T> = Rc<RefCell<Option<T>>>;
 
 struct NativePlayer {
     startup_task: Slot<slint::JoinHandle<()>>,
+    opening_before_chrome: Slot<String>,
     placement: StartupCenter,
     menu_focus: Rc<Cell<bool>>,
     menu_lifecycle: Slot<super::menu_focus::MenuFocus>,
@@ -68,7 +69,7 @@ struct NativePlayer {
 }
 
 impl NativePlayer {
-    fn create_host() -> Result<Self, slint::PlatformError> {
+    fn create_host(media: &InitialMedia) -> Result<Self, slint::PlatformError> {
         let host = NativeVideoHost::new()?;
         host.set_bring_all_to_front_available(true);
         host.set_display_title("riina".into());
@@ -89,6 +90,9 @@ impl NativePlayer {
             menu_focus: Default::default(),
             placement: Default::default(),
             startup_task: Default::default(),
+            opening_before_chrome: Rc::new(RefCell::new(
+                media.opening_reference().map(str::to_owned),
+            )),
         })
     }
 
@@ -114,6 +118,7 @@ impl NativePlayer {
             .is_some_and(|ticket| ticket.options.disable_window_animation);
         let weak_host = self.host.as_weak();
         let startup_chrome = self.chrome.clone();
+        let opening_before_chrome = self.opening_before_chrome.clone();
         let startup_welcome = self.welcome_window.clone();
         let startup_session = self.session.clone();
         let startup_pip = self.pip_controller.clone();
@@ -216,6 +221,7 @@ impl NativePlayer {
                 *startup_session.borrow_mut() = Some(configured);
                 actions.bind(&app);
                 *startup_chrome.borrow_mut() = Some(app.clone_strong());
+                opening_before_chrome.borrow_mut().take();
                 let _controls = show_chrome(&host, &app, &startup_menu_lifecycle).await?;
                 // The native host otherwise keeps Winit's default placement until
                 // playback loads. That leaves idle launches and cancelled open

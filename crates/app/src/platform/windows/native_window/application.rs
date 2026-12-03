@@ -260,7 +260,7 @@ impl Application {
             }
         }
         self.backend.set_theme(&launch.loaded.preferences);
-        let player = Rc::new(NativePlayer::create_host()?);
+        let player = Rc::new(NativePlayer::create_host(&launch.media)?);
         let actions = WindowActions {
             application: Rc::downgrade(self),
             player: Rc::downgrade(&player),
@@ -478,8 +478,10 @@ impl NativePlayer {
     }
 
     fn current_media(&self) -> Option<String> {
-        let app = self.chrome.borrow();
-        app.as_ref().and_then(media_open::current_media)
+        match self.chrome.borrow().as_ref() {
+            Some(app) => media_open::current_media(app),
+            None => self.opening_before_chrome.borrow().clone(),
+        }
     }
 }
 

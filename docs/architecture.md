@@ -1773,6 +1773,12 @@ New-player routing compares the resolved reference, so a shortcut and its
 stream can reuse the same player. Plugin startup retains the source reference
 that passed its permission review. [Windows Internet Shortcuts](https://learn.microsoft.com/en-us/windows/win32/lwef/internet-shortcuts)
 
+A player also owns its opening reference while its renderer starts, while
+file discovery runs, and while the engine is loading. A second separate
+open can focus that player before a playing row exists. Cancellation,
+replacement and failed preparation retire the opening reference. Once
+playback is observed, the current playlist entry supplies the identity.
+
 Network-first startup groups and immediate browser opens use the same stream
 attempt. A group keeps the prepared file order and submits the leading load and
 playlist tail through one native command plan. Discovery and the first load

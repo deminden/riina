@@ -279,6 +279,19 @@ impl InitialMedia {
         self.managed.is_none() && self.launch == crate::startup_arguments::LaunchOptions::default()
     }
 
+    pub(crate) fn opening_reference(&self) -> Option<&str> {
+        if self.managed.is_some() || self.launch.shuffle || self.launch.stdin {
+            return None;
+        }
+        if let Some(stream) = &self.stream {
+            return stream.public_address();
+        }
+        let [file] = self.files.as_slice() else {
+            return None;
+        };
+        file.to_str()
+    }
+
     fn external_stream_input(&self) -> Option<&str> {
         if self.explicit_playlist
             || self.launch.shuffle
@@ -429,6 +442,10 @@ pub(super) fn activate_output(
         opening.observer.enable_idle_media(available);
     }
     crate::fullscreen_info::connect(app);
+    // The shared renderer can defer its first load until the window draws.
+    opening
+        .observer
+        .prepare_open(opening.media.opening_reference());
     if native_presentation {
         app.set_engine_ready(true);
         command_sender

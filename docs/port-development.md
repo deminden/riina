@@ -178,6 +178,12 @@ bounds as the client expands and returns to its initial size. The smoke keeps
 animations enabled and checks that resizing preserves the paused frame.
 The [X11 smoke](#isolated-x11-playback-check) accepts the same option.
 
+Use `--duplicate-open` to submit the same desktop shortcut twice while a
+private HTTP server holds the first load. The smoke checks that the two
+launches share one player and one HTTP request. A later open after decoding
+must keep the same player and request count.
+[Duplicate-open evidence](verification.md#repeated-desktop-document-opens)
+
 Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
 REF-22 GIF and Python D-Bus and AT-SPI bindings. The check shortens a private
 copy of the GIF to its first six frames, uses a 2× output, and checks both

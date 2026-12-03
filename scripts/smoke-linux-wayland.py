@@ -138,15 +138,17 @@ class DesktopCheck:
     def sway(self, *args):
         return json.loads(subprocess.check_output(["swaymsg", "-r", *args], env=self.env, timeout=5))
 
-    def player_view(self, title=None):
+    def player_views(self):
         pending = [self.sway("-t", "get_tree")]
         while pending:
             view = pending.pop()
-            if (view.get("pid") == self.process.pid and view.get("shell") == "xdg_shell"
-                    and (title is None or view.get("name") == title)):
-                return view
+            if view.get("pid") == self.process.pid and view.get("shell") == "xdg_shell":
+                yield view
             pending.extend(view["nodes"] + view["floating_nodes"])
-        return None
+
+    def player_view(self, title=None):
+        return next((view for view in self.player_views()
+                     if title is None or view.get("name") == title), None)
 
     def manage(self, view, action):
         results = self.sway(f"[con_id={view['id']}] {action}")
@@ -363,7 +365,7 @@ def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
           recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False,
-          key_profile=False, live_timeline=False, timeline_bounds=False):
+          key_profile=False, live_timeline=False, timeline_bounds=False, duplicate_open=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -414,6 +416,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
             from linux_smoke_timeline_bounds import TimelineBoundsCheck
 
             scenario = TimelineBoundsCheck(workspace, ppm_pixels, OUTPUT[0])
+        elif duplicate_open:
+            from wayland_smoke_duplicate_open import DuplicateOpenCheck
+
+            scenario = DuplicateOpenCheck(workspace, player, fixture)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -473,6 +479,8 @@ def main():
                        help="verify playback and timeline controls around a non-seekable stream")
     modes.add_argument("--timeline-bounds", action="store_true",
                        help="compare painted and accessible timeline bounds across client resizing")
+    modes.add_argument("--duplicate-open", action="store_true",
+                       help="verify that repeated desktop opens share a pending load")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -489,7 +497,7 @@ def main():
               recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
               music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard,
               key_profile=args.key_profile, live_timeline=args.live_timeline,
-              timeline_bounds=args.timeline_bounds)
+              timeline_bounds=args.timeline_bounds, duplicate_open=args.duplicate_open)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

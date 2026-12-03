@@ -140,6 +140,12 @@ pub(crate) fn same_media(left: &str, right: &str) -> bool {
 }
 
 pub(crate) fn current_media(app: &PlayerWindow) -> Option<String> {
+    if !app.get_player_manager_ready() {
+        return None;
+    }
+    if let Some(reference) = ObserverId::for_window(app).and_then(ObserverId::opening_reference) {
+        return Some(reference);
+    }
     app.global::<riina_ui::PlayerCatalogState>()
         .get_playlist()
         .iter()
@@ -322,6 +328,16 @@ pub(crate) fn track_stream_attempt(app: &PlayerWindow, attempt: u64) {
     }
 }
 
+pub(crate) fn begin_stream_dispatch(
+    app: &PlayerWindow,
+    address: &str,
+    attempt: riina_mpv::StreamAttempt,
+) {
+    if let Some(observer) = ObserverId::for_window(app) {
+        observer.dispatch_open(address, Some(attempt));
+    }
+}
+
 pub(super) fn stop_command(app: &PlayerWindow) -> Command {
     let request = invalidate(app).cast_unsigned();
     if let Some(observer) = ObserverId::for_window(app) {
@@ -342,7 +358,24 @@ fn open_prepared_command(
     {
         opening.open_initial_playlist(app, sender, address, following, explicit, generation)
     } else {
-        sender.send(command)?;
+        let observer = ObserverId::for_window(app);
+        if let Some(observer) = observer {
+            match &command {
+                Command::OpenFiles(paths) | Command::OpenPlaylist(paths) => {
+                    if let Some(path) = paths.first() {
+                        observer.dispatch_open(path, None);
+                    }
+                }
+                Command::LoadAtPosition { path, .. } => observer.dispatch_open(path, None),
+                _ => observer.prepare_open(None),
+            }
+        }
+        if let Err(error) = sender.send(command) {
+            if let Some(observer) = observer {
+                observer.prepare_open(None);
+            }
+            return Err(error.to_string());
+        }
         apply_manual_open_repeat(app, sender)
     }
 }

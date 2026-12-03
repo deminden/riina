@@ -374,6 +374,28 @@ paused playhead stayed in place. Play and Pause reached the current decoder.
 
 ## Files and playlists
 
+### Repeated desktop document opens
+
+With separate players enabled and duplicates disabled, the isolated Sway
+runner submitted the same `.url` shortcut twice while a loopback server held
+its response. The previous build sent two requests. The candidate kept the
+original paused player and created one new player with a single request. After
+the server released the clip, the runner observed decoded video on the desktop.
+A third open reused the same player without starting another request. Both
+players closed normally. The live timeline replay also passed with this build.
+
+The Wayland check verifies reuse. The locked Winit backend's window focus
+method has no effect on Wayland, so raising the existing player through desktop
+activation remains open. The Windows host carries the same pending reference
+until its controls are ready. The full Windows source gate passed, including
+the shared lookup and lifecycle tests. Fourteen native loading and network
+tests passed with the existing Windows engine. Visible native Windows
+duplicate-open testing remains open.
+
+- Linux application SHA-256 `efc049e0ad7084a9bd5f105c08e02989d0bc810787e4ac4efacd6c8c5202ab6e`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- [Isolated Wayland procedure](port-development.md#isolated-wayland-playback-check)
+
 ### Linux filename ordering
 
 The comparator at `04ad206f` was compiled against the locked GLib bindings

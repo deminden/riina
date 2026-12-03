@@ -49,6 +49,10 @@ pub(crate) struct PendingStream {
 }
 
 impl PendingStream {
+    pub(crate) fn public_address(&self) -> Option<&str> {
+        self.source.as_ref().map(|source| source.address.as_str())
+    }
+
     pub(super) fn new(source: StreamSource, mode: StreamMode) -> (Self, RunningStream) {
         let running = RunningStream::default();
         (
@@ -91,6 +95,11 @@ impl PendingStream {
         if matches!(request, StreamRequest::New) {
             crate::media_open::invalidate(app);
         }
+        crate::media_open::begin_stream_dispatch(
+            app,
+            &source.address,
+            self.running.attempt.clone(),
+        );
         let opened = match &self.mode {
             StreamMode::Manual => sender.open_stream(source, self.running.attempt.clone()),
             StreamMode::Startup(start) => sender.open_stream_with_options(
