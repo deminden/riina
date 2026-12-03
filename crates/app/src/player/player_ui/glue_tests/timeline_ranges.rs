@@ -2,7 +2,7 @@ use super::Harness;
 use i_slint_backend_testing::ElementHandle;
 use riina_core::{Command, Phase, Playback};
 use riina_test_support::TempDir;
-use riina_ui::{PlaybackTimelineState, PlayerControlsState};
+use riina_ui::{PlaybackTimelineState, PlayerControlActions, PlayerControlsState, TimelineGesture};
 use slint::ComponentHandle;
 
 #[test]
@@ -47,6 +47,11 @@ fn live_timeline_preserves_elapsed_and_projects_only_observed_ranges()
             .is_none()
     );
     slider().invoke_accessible_increment_action();
+    let actions = app.global::<PlayerControlActions>();
+    actions.invoke_timeline_gesture(TimelineGesture::Playhead);
+    actions.invoke_seek_timeline(0.75);
+    actions.invoke_set_ab_loop_point(0, 0.75);
+    actions.invoke_timeline_gesture(TimelineGesture::Finished);
     harness.expect_idle();
 
     harness.publish(Playback {
@@ -56,11 +61,13 @@ fn live_timeline_preserves_elapsed_and_projects_only_observed_ranges()
     assert_eq!(slider().accessible_enabled(), Some(false));
     assert_eq!(slider().accessible_value_maximum(), Some(8.0));
     assert_eq!(slider().accessible_value().as_deref(), Some("2"));
+    actions.invoke_seek_timeline(0.75);
+    harness.expect_idle();
 
     harness.publish(Playback {
         duration: Some(8.0),
         seekable: true,
-        ..state
+        ..state.clone()
     })?;
     assert_eq!(slider().accessible_enabled(), Some(true));
     slider().invoke_accessible_increment_action();
@@ -68,6 +75,20 @@ fn live_timeline_preserves_elapsed_and_projects_only_observed_ranges()
         fraction: 0.375,
         exact: true,
     });
+
+    actions.invoke_timeline_gesture(TimelineGesture::Playhead);
+    harness.expect(Command::SetPaused(true));
+    harness.publish(Playback {
+        phase: Phase::Paused,
+        paused: true,
+        seekable: true,
+        ..state
+    })?;
+    actions.invoke_seek_timeline(0.75);
+    actions.invoke_set_ab_loop_point(0, 0.75);
+    harness.expect_idle();
+    actions.invoke_timeline_gesture(TimelineGesture::Finished);
+    harness.expect(Command::SetPaused(false));
     app.hide()?;
     Ok(())
 }

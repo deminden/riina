@@ -396,7 +396,8 @@ impl Input {
             } else {
                 seek::Input::Wheel
             };
-            self.seek.seek(&app, &self.player, source, command);
+            self.seek
+                .seek(&app, &self.player, &self.playback, source, command);
         } else if let Err(error) = self.player.send(command) {
             crate::diagnostics::report(&app, error);
         } else if show_music_volume {

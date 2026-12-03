@@ -168,6 +168,11 @@ Use `--key-profile` with the Python D-Bus and AT-SPI bindings to check a
 custom input profile. Unmapped F, Space and Right Arrow leave the player and
 playhead alone, K plays and pauses, and Ctrl+J still opens Jump to.
 
+Use `--live-timeline` with the same bindings to open a live video from a
+loopback server. The elapsed clock advances while the timeline is disabled.
+Returning to a local file restores the timeline and allows an exact jump
+while paused.
+
 Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
 REF-22 GIF and Python D-Bus and AT-SPI bindings. The check shortens a private
 copy of the GIF to its first six frames, uses a 2× output, and checks both

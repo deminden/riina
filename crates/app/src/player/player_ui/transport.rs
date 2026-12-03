@@ -1,33 +1,32 @@
 use super::{PlayerContext, bind, chapters, playlist_subtitles::Assignments};
 use crate::{PlayerWindow, localized_number};
-use riina_core::Command;
 use riina_core::speed_controls::{self, SpeedInputError};
+use riina_core::{Command, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::{PlayerMenuActions, QuickSettingsEdit};
 use slint::ComponentHandle;
 
-pub(super) fn install_seek(app: &PlayerWindow, command_sender: &CommandSender) {
-    for absolute in [true, false] {
-        let player = command_sender.clone();
-        let weak = app.as_weak();
-        let seek = move |seconds: f32| {
-            if let Some(app) = weak.upgrade() {
-                app.global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
-            }
-            if let Err(error) = player.send(Command::Seek {
-                seconds: seconds as f64,
-                absolute,
-            }) && let Some(app) = weak.upgrade()
-            {
-                crate::diagnostics::report(&app, error);
-            }
-        };
-        if absolute {
-            app.global::<PlayerMenuActions>().on_seek(seek);
-        } else {
-            app.global::<PlayerMenuActions>().on_seek_relative(seek);
-        }
+pub(super) fn install_seek(app: &PlayerWindow, context: &PlayerContext) {
+    let actions = app.global::<PlayerMenuActions>();
+    bind!(context, actions, on_seek, |ctx, seconds| {
+        seek(&ctx, seconds, true)
+    });
+    bind!(context, actions, on_seek_relative, |ctx, seconds| {
+        seek(&ctx, seconds, false)
+    });
+}
+
+fn seek(context: &PlayerContext, seconds: f32, absolute: bool) {
+    let generation = lock(context.playback()).generation;
+    context.activity();
+    if let Err(error) = context.commands().send_for_media(
+        generation,
+        Command::Seek {
+            seconds: f64::from(seconds),
+            absolute,
+        },
+    ) {
+        context.report(error);
     }
 }
 

@@ -97,6 +97,10 @@ and re-entering the player cancels a pending controller hide. The application
 owns the timers. A new open request or engine media generation discards
 clicks still pending for the previous item. Clicks, seek gestures and
 controller arrows use the same media identity to enforce that boundary.
+Menu and wheel seeks also carry the observed media generation into the
+engine queue. The timeline accepts percentage seeks and loop marker drags
+only while the backend reports a seekable duration. Losing that range
+does not strand a pause owned by the active gesture.
 Run `cargo test -p riina-core --locked control_preferences::clicks` to check
 the queue without compiling the interface.
 

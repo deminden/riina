@@ -86,7 +86,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     delays::install_sliders(app, command_sender);
     playlist_actions::install(app, command_sender);
     dialogs::install_browse(app, context, native.map(platform::NativePresentation::host));
-    transport::install_seek(app, command_sender);
+    transport::install_seek(app, context);
     input::install_timeline(app, context, seek_gestures);
     controller_arrows::install(app, context.clone());
     dialogs::install_jump_time(app, context);

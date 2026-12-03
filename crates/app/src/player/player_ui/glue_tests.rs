@@ -1222,6 +1222,7 @@ fn exercise_observation_and_volume(harness: &Harness) -> Result<(), Box<dyn std:
         paused: true,
         position: Some(1.25),
         duration: Some(10.0),
+        seekable: true,
         volume: 45.0,
         title: "Headless fixture".into(),
         ..Playback::default()

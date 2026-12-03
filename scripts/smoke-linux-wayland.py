@@ -364,7 +364,7 @@ def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
           recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False,
-          key_profile=False):
+          key_profile=False, live_timeline=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -407,6 +407,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
             from wayland_smoke_key_profile import KeyProfileCheck
 
             scenario = KeyProfileCheck(workspace)
+        elif live_timeline:
+            from wayland_smoke_live_timeline import LiveTimelineCheck
+
+            scenario = LiveTimelineCheck(fixture)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -462,6 +466,8 @@ def main():
                        help="verify clipboard-only screenshot decoding and temporary file cleanup")
     modes.add_argument("--key-profile", action="store_true",
                        help="verify custom playback shortcuts and fixed application commands")
+    modes.add_argument("--live-timeline", action="store_true",
+                       help="verify playback and timeline controls around a non-seekable stream")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -477,7 +483,7 @@ def main():
               contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
               recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
               music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard,
-              key_profile=args.key_profile)
+              key_profile=args.key_profile, live_timeline=args.live_timeline)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

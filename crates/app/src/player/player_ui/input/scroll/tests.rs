@@ -34,6 +34,7 @@ impl Player {
             phase,
             paused: phase == Phase::Paused,
             seekable: true,
+            duration: Some(30.0),
             ..Default::default()
         })));
         let (sender, engine) = CommandSender::recording(16);

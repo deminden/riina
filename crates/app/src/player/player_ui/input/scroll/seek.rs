@@ -79,6 +79,9 @@ impl Gesture {
             return;
         }
         let state = riina_core::sync::lock(playback);
+        if !state.timeline_seekable() {
+            return;
+        }
         let media = MediaScope::current(app, &state);
         let inherited_pause = playhead && self.owns_pause(app, &state);
         let should_pause = playhead && can_pause(&state);
@@ -100,7 +103,7 @@ impl Gesture {
             .pointer
             .get()
             .map_or_else(|| MediaScope::current(app, state), |p| p.media);
-        owner.matches(app, state).then_some(owner.generation)
+        (state.timeline_seekable() && owner.matches(app, state)).then_some(owner.generation)
     }
 
     pub(crate) fn end_pointer(
@@ -214,28 +217,22 @@ impl Gesture {
         &self,
         app: &PlayerWindow,
         player: &CommandSender,
+        playback: &PlaybackStore,
         input: Input,
         command: Command,
     ) {
-        match input {
+        let current = || Some(MediaScope::current(app, &riina_core::sync::lock(playback)));
+        let media = match input {
             Input::Finger => match self.finger.get() {
-                Finger::Active { media, .. } => {
-                    send(app, player, media, command);
-                    return;
-                }
-                Finger::Retired => return,
-                Finger::Idle | Finger::AwaitingRoute => {}
+                Finger::Active { media, .. } => Some(media),
+                Finger::Retired => None,
+                Finger::Idle | Finger::AwaitingRoute => current(),
             },
-            Input::Momentum => {
-                if let Some(media) = self.momentum.get() {
-                    send(app, player, media, command);
-                }
-                return;
-            }
-            Input::Wheel => {}
-        }
-        if let Err(error) = player.send(command) {
-            crate::diagnostics::report(app, error);
+            Input::Momentum => self.momentum.get(),
+            Input::Wheel => current(),
+        };
+        if let Some(media) = media {
+            send(app, player, media, command);
         }
     }
 }
