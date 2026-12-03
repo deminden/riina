@@ -94,8 +94,9 @@ after shutdown and cleans up only its own process on failure.
 For local lifecycle checks, use `-PrivateDesktop` in place of
 `-CaptureDesktop`. The driver runs the native player on a separate Win32
 desktop while the active desktop stays unchanged. A Job Object bounds the
-driver and its child processes. The usual JSON report and driver log remain
-available for inspection.
+driver and its child processes. It uses the PowerShell executable of the
+calling process and retains a handle to check the player's exit code. The
+JSON report and driver log remain available for inspection.
 
 The application driver checks native menu availability, volume geometry,
 fullscreen/controller reveal, surface alignment and restoration. It invokes the
@@ -243,7 +244,7 @@ restore. The exact process exited normally.
 
 - Windows application SHA-256 `fe7a0e31ff9e3242e3b3f2d41518c6a4ca2d9af1c64c07ab6f4b00b89c07ecff`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
-- Windows smoke report SHA-256 `8810bd01b45b3dbd6d312894b39bd901730f49d86ea3747988ebf0f8930f724e`
+- Windows smoke report SHA-256 `db194f51f82eaf4e6dbc2f4a77c5ad93238d8ed6694cce25d9aa71d10d6f633a`
 - Linux application SHA-256 `4c0d01e54139d8318257a7e109e5a8e46c58a1b5f64a7118688818822a29c03a`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 

@@ -26,7 +26,7 @@ if ($DesktopName) {
 
 $name = 'RiinaSmoke' + [guid]::NewGuid().ToString('N')
 $inputDesktop = [RiinaPrivateDesktop]::CurrentInputDesktop()
-$driver = (Get-Command pwsh.exe).Source
+$driver = (Get-Process -Id $PID).Path
 $arguments = [string[]]@(
     '-NoProfile', '-NonInteractive', '-File', $PSCommandPath,
     '-Executable', $Executable, '-Fixture', $Fixture, '-ReportPath', $ReportPath,

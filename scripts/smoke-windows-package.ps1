@@ -28,13 +28,14 @@ $fixtureCopy = Join-Path $media ([System.IO.Path]::GetFileName($Fixture))
 Copy-Item -LiteralPath $Fixture -Destination $fixtureCopy
 # The null audio sink keeps the real video/window path usable on runners without
 # speakers. It is scoped to this disposable profile, never the user's settings.
-@{
+$settings = @{
     pause_when_open = $false
     fullscreen_when_open = $false
     playlist_auto_add = $false
     quit_when_no_opened_window = $true
     advanced = @{ enabled = $true; user_options = @(@{name='ao';value='null'},@{name='loop-file';value='inf'}) }
-} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $profile 'riina/preferences.json') -Encoding utf8NoBOM
+} | ConvertTo-Json -Depth 5
+[IO.File]::WriteAllText((Join-Path $profile 'riina/preferences.json'), $settings)
 $previousLocal = $env:LOCALAPPDATA
 $previousReport = $env:RIINA_GUI_SMOKE_REPORT
 $process = $null
@@ -55,6 +56,8 @@ try {
     if ($CaptureDesktop) { Capture-SmokeDesktop 'before' }
     $process = Start-Process -FilePath $Executable -ArgumentList @('"' + $fixtureCopy + '"') -PassThru `
         -RedirectStandardError (Join-Path $root 'stderr.log') -RedirectStandardOutput (Join-Path $root 'stdout.log')
+    # Keep the process handle after native shutdown so ExitCode remains available.
+    $null = $process.Handle
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
     $captured = $false
     while (!$process.WaitForExit(200)) {
