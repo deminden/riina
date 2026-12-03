@@ -20,8 +20,9 @@ use std::{
 };
 
 mod commands;
+mod speech;
 
-use commands::{Action, COMMANDS, Command, TRANSFORMATION_COMMANDS};
+use commands::{Action, COMMANDS, Command, SPEECH_COMMANDS, TRANSFORMATION_COMMANDS, command_at};
 
 const EDIT_MENU_TAG: isize = 114082;
 
@@ -160,12 +161,14 @@ fn new(main: MainThreadMarker, labels: &MenuLabels) -> Retained<NSMenu> {
     transform_item.setSubmenu(Some(&transformations));
     menu.addItem(&transform_item);
     let speech = submenu(main, &labels.speech);
-    for (title, selector) in [
-        (&labels.start_speaking, sel!(startSpeaking:)),
-        (&labels.stop_speaking, sel!(stopSpeaking:)),
-    ] {
-        speech.addItem(&row(main, title, Some(selector), "", None));
-    }
+    add_commands(
+        main,
+        &speech,
+        labels,
+        &target,
+        SPEECH_COMMANDS,
+        COMMANDS.len() + TRANSFORMATION_COMMANDS.len(),
+    );
     let speech_item = row(main, &labels.speech, None, "", None);
     speech_item.setSubmenu(Some(&speech));
     menu.addItem(&speech_item);
@@ -226,12 +229,12 @@ fn with_edit(main: MainThreadMarker, row: &NSMenuItem, apply: bool) -> bool {
     let Ok(tag) = usize::try_from(row.tag()) else {
         return false;
     };
-    let Some(command) = COMMANDS.get(tag).or_else(|| {
-        tag.checked_sub(COMMANDS.len())
-            .and_then(|index| TRANSFORMATION_COMMANDS.get(index))
-    }) else {
+    let Some(command) = command_at(tag) else {
         return false;
     };
+    if matches!(command.action, Action::StopSpeech) && speech::stop(main, apply) {
+        return true;
+    }
     let app = NSApplication::sharedApplication(main);
     let Some(responder) = app.keyWindow().and_then(|window| window.firstResponder()) else {
         return false;
@@ -250,6 +253,8 @@ fn with_edit(main: MainThreadMarker, row: &NSMenuItem, apply: bool) -> bool {
                     .text
                     .transform_text(apply, |text| case.transform(text));
             }
+            Action::StartSpeech => return speech::start(main, &editor.text, apply),
+            Action::StopSpeech => return forward(main, &app, command, row, apply),
         };
         return match editor.owner {
             EditorOwner::Player(player) => player.upgrade().map_or_else(

@@ -17,7 +17,7 @@ pub(super) use riina_ui::PlayerEdit as Edit;
 #[cfg(any(target_os = "linux", target_os = "macos", test))]
 mod composition;
 #[cfg(any(target_os = "macos", test))]
-mod transformations;
+mod selection;
 
 #[cfg(target_os = "linux")]
 pub(super) use composition::commit_text;

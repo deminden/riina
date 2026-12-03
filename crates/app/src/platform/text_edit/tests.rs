@@ -9,6 +9,7 @@ slint::slint! {
         in-out property <string> source-text <=> source.text;
         in-out property <string> destination-text <=> destination.text;
         in property <bool> source-read-only;
+        in property <bool> source-password;
         callback focus-source;
         callback focus-destination;
         callback focus-popup;
@@ -18,6 +19,7 @@ slint::slint! {
         source := TextInput {
             x: 5px; y: 5px; width: 250px; height: 30px;
             read-only: root.source-read-only;
+            input-type: root.source-password ? password : text;
             text: "Café 🙂";
         }
         destination := TextInput {
@@ -121,4 +123,31 @@ fn transformations_use_the_focused_word_or_the_explicit_unicode_selection() {
     assert!(!editor.transform_text(true, |_| unreachable!()));
     component.invoke_focus_popup();
     assert!(!editor.transform_text(false, |_| unreachable!()));
+}
+
+#[test]
+fn speech_reads_the_selection_or_all_text_and_excludes_passwords() {
+    i_slint_backend_testing::init_no_event_loop();
+    let component = Editors::new().unwrap();
+    component.show().unwrap();
+    let editor = Editor::new(component.window());
+    component.set_source_text("Été déjà".into());
+    component.invoke_focus_source();
+    assert_eq!(editor.text_for_speech().as_deref(), Some("Été déjà"));
+
+    let adapter = WindowInner::from_pub(component.window()).window_adapter();
+    let item = focused_text(&adapter).unwrap();
+    let input = ItemRef::downcast_pin::<TextInput>(item.borrow()).unwrap();
+    input.set_selection_offsets(&adapter, &item, 12, 6);
+    component.set_source_read_only(true);
+    assert_eq!(editor.text_for_speech().as_deref(), Some("déjà"));
+
+    component.set_source_password(true);
+    assert!(editor.text_for_speech().is_none());
+    assert!(!editor.transform_text(false, |_| unreachable!()));
+    component.set_source_password(false);
+    component.set_source_text("  ".into());
+    assert!(editor.text_for_speech().is_none());
+    component.invoke_focus_popup();
+    assert!(editor.text_for_speech().is_none());
 }

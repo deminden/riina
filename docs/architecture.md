@@ -1704,6 +1704,11 @@ adapter for Slint resolves the focused text item in the key window and uses that
 item's clipboard, selection and undo history. It keeps only weak window handles.
 Case conversions use AppKit's localized string operations and submit the selected
 range or current word through the same Slint text commit path as Wayland input.
+Speech uses the selected plain text or the entire focused field as the utterance.
+The application owns the synthesizer so Stop Speaking works after focus changes.
+Password fields are excluded from both actions.
+[AppKit Speech](https://developer.apple.com/documentation/appkit/nstextview/startspeaking(_:)) ·
+[System speech synthesizer](https://developer.apple.com/documentation/avfaudio/avspeechsynthesizer)
 
 Wayland window selection uses the guest queue on Winit's display connection.
 The selected player stays weak while the compositor returns an activation

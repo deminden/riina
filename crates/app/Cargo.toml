@@ -106,6 +106,7 @@ objc2-quick-look-thumbnailing = { version = "=0.3.2", default-features = false, 
 objc2-vision = { version = "=0.3.2", default-features = false, features = ["VNObservation", "VNRecognizeTextRequest", "VNRequest", "VNRequestHandler", "VNTypes", "objc2-core-foundation", "objc2-core-graphics"] }
 objc2-av-kit = { version = "=0.3.2", default-features = false, features = ["AVPictureInPictureController", "AVPictureInPictureController_AVSampleBufferDisplayLayerSupport", "objc2-av-foundation", "objc2-core-media", "block2"] }
 objc2-av-foundation = { version = "=0.3.2", default-features = false, features = ["AVQueuedSampleBufferRendering", "AVSampleBufferDisplayLayer", "AVSampleBufferVideoRenderer", "objc2-core-media", "objc2-core-video", "objc2-quartz-core", "block2"] }
+objc2-avf-audio = { version = "=0.3.2", default-features = false, features = ["AVSpeechSynthesis"] }
 objc2-core-media = { version = "=0.3.2", default-features = false, features = ["CMFormatDescription", "CMSampleBuffer", "CMTime", "CMTimeRange", "CMSync", "objc2-core-video"] }
 objc2-core-video = { version = "=0.3.2", default-features = false, features = ["CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVPixelBufferIOSurface", "CVPixelBufferPool", "CVReturn", "objc2-io-surface", "objc2-open-gl"] }
 objc2-open-gl = { version = "=0.3.2", default-features = false, features = ["CGLCurrent", "CGLTypes", "IOSurface", "objc2-io-surface"] }

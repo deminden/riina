@@ -188,6 +188,9 @@ On macOS, focus a Riina text field in Quick Settings or Settings. In Edit,
 use Transformations to change the case of an accented word at the caret and
 of a shorter selection in both selection directions. Check Undo and Redo
 and repeat in the embedded browser to exercise AppKit responder forwarding.
+In Speech, listen to a selected phrase and then the whole focused field.
+Move focus to another control before using Stop Speaking. Check that the
+Speech command is disabled for password fields.
 
 On Linux, the player follows the desktop portal's higher-contrast setting.
 With a paused video and the controller visible, toggle higher contrast and

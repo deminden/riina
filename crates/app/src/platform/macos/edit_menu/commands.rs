@@ -17,6 +17,8 @@ pub(super) struct Command {
 pub(super) enum Action {
     Edit(Edit),
     Transform(Case),
+    StartSpeech,
+    StopSpeech,
 }
 
 #[derive(Clone, Copy)]
@@ -113,3 +115,27 @@ pub(super) const TRANSFORMATION_COMMANDS: &[Command] = &[
         modifiers: Modifiers::empty(),
     },
 ];
+
+pub(super) const SPEECH_COMMANDS: &[Command] = &[
+    Command {
+        action: Action::StartSpeech,
+        title: |labels| &labels.start_speaking,
+        selector: || sel!(startSpeaking:),
+        shortcut: "",
+        modifiers: Modifiers::empty(),
+    },
+    Command {
+        action: Action::StopSpeech,
+        title: |labels| &labels.stop_speaking,
+        selector: || sel!(stopSpeaking:),
+        shortcut: "",
+        modifiers: Modifiers::empty(),
+    },
+];
+
+pub(super) fn command_at(index: usize) -> Option<&'static Command> {
+    [COMMANDS, TRANSFORMATION_COMMANDS, SPEECH_COMMANDS]
+        .into_iter()
+        .flatten()
+        .nth(index)
+}
