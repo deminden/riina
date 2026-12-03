@@ -51,6 +51,15 @@ The regrouped Windows playlist suite passed all 20 tests at `5d304325` with
 the same engine. The run covered catalog actions, queue ordering, repeat,
 shuffle and export reopening relative media from a different directory.
 
+### Screenshot delivery
+
+The Windows fast gate and all 101 pinned-engine integration tests passed at
+`6951ab0b`. The worker and application tests cover multiple screenshot replies
+in one event drain, delivery across a media change, clipboard work retained
+while the decoder is busy, and preview supersession. The native screenshot
+tests cover successful and failed writes, six configured output formats and
+pixel decoding for JPEG XL and AVIF.
+
 ### Extracted application and desktop checks
 
 ```powershell

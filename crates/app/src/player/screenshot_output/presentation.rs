@@ -61,6 +61,9 @@ impl Output {
     }
 
     pub(crate) fn submit(self: &Arc<Self>, app: &PlayerWindow, completed: Vec<Capture>) {
+        if completed.is_empty() {
+            return;
+        }
         let prefs = app.global::<PlayerPreferences>();
         let feedback = if prefs.get_screenshot_show_preview() && shows_feedback(app) {
             Feedback::Preview

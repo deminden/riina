@@ -356,7 +356,7 @@ def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
 
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
-          recent_privacy=None, desktop_artwork=False, music_reference=None):
+          recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -390,6 +390,11 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
             from wayland_smoke_music_reference import MusicReferenceCheck
 
             scenario = MusicReferenceCheck(workspace, fixture)
+        elif screenshot_clipboard:
+            from wayland_smoke_screenshot import ScreenshotClipboardCheck
+
+            scenario = ScreenshotClipboardCheck(workspace)
+            player_env = scenario.player_environment
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -441,6 +446,8 @@ def main():
     modes.add_argument("--desktop-artwork", action="store_true", help="verify MPRIS transport and artwork")
     modes.add_argument("--music-reference", type=Path, metavar="GIF",
                        help="capture the REF-22 compact window with matching frame and clock labels")
+    modes.add_argument("--screenshot-clipboard", action="store_true",
+                       help="verify clipboard-only screenshot decoding and temporary file cleanup")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -455,7 +462,7 @@ def main():
         smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
               contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
               recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
-              music_reference=music_reference)
+              music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

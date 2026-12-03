@@ -118,6 +118,10 @@ Keep these checks in the focused Windows sweep:
   and size. Diagnose stationary patches with before/after full-desktop captures.
 - Opening, cancellation, owner-close and normal shutdown leave no stale process.
 
+Run the [screenshot clipboard check](port-development.md#isolated-wayland-playback-check)
+when changing capture, decoding or clipboard ownership. Keep the worker and
+queue regression tests in the grouped source gate.
+
 Use [Verification](verification.md) for commands and evidence requirements.
 
 ## Architecture constraints

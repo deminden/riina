@@ -159,6 +159,11 @@ must retire the appropriate image and session. The evidence directory contains
 the transport results, both JPEGs and the fixture hash.
 [Desktop artwork evidence](verification.md#linux-desktop-artwork)
 
+Add `--screenshot-clipboard` with `wl-paste` and the Python D-Bus and AT-SPI
+bindings to check the private Wayland clipboard. The smoke check takes two
+JPEG XL screenshots from the Playback menu, reads both as PNGs from a separate
+clipboard client and checks that clipboard-only captures leave no files behind.
+
 Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
 REF-22 GIF and Python D-Bus and AT-SPI bindings. The check shortens a private
 copy of the GIF to its first six frames, uses a 2× output, and checks both
