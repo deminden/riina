@@ -151,6 +151,9 @@ class DesktopCheck:
         return next((view for view in self.player_views()
                      if title is None or view.get("name") == title), None)
 
+    def window_by_id(self, window_id):
+        return next((view for view in self.player_views() if self.window_id(view) == window_id), None)
+
     def manage(self, view, action):
         results = self.sway(f"[con_id={view['id']}] {action}")
         if not results or not all(result["success"] for result in results):
@@ -158,6 +161,9 @@ class DesktopCheck:
 
     def window_id(self, view):
         return view["id"]
+
+    def window_title(self, view):
+        return view["name"]
 
     def is_focused(self, view):
         return view["focused"]
@@ -366,7 +372,8 @@ def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
           recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False,
-          key_profile=False, live_timeline=False, timeline_bounds=False, duplicate_open=False):
+          key_profile=False, live_timeline=False, timeline_bounds=False, duplicate_open=False,
+          playlist_end=None):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -421,6 +428,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
             from wayland_smoke_duplicate_open import DuplicateOpenCheck
 
             scenario = DuplicateOpenCheck(workspace, player, fixture)
+        elif playlist_end:
+            from linux_smoke_playlist_end import PlaylistEndCheck
+
+            scenario = PlaylistEndCheck(workspace, fixture, policy=playlist_end)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -482,6 +493,8 @@ def main():
                        help="compare painted and accessible timeline bounds across client resizing")
     modes.add_argument("--duplicate-open", action="store_true",
                        help="verify that repeated desktop opens share a pending load")
+    modes.add_argument("--playlist-end", choices=("advance", "hold", "close"),
+                       help="verify the final frame, Play restart and playlist end policy")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -498,7 +511,8 @@ def main():
               recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
               music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard,
               key_profile=args.key_profile, live_timeline=args.live_timeline,
-              timeline_bounds=args.timeline_bounds, duplicate_open=args.duplicate_open)
+              timeline_bounds=args.timeline_bounds, duplicate_open=args.duplicate_open,
+              playlist_end=args.playlist_end)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

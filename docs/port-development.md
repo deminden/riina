@@ -173,6 +173,12 @@ loopback server. The elapsed clock advances while the timeline is disabled.
 Returning to a local file restores the timeline and allows an exact jump
 while paused.
 
+Run the end-of-file replay with `--playlist-end advance`, `--playlist-end hold`
+or `--playlist-end close`. The replay compares the first and retained frames,
+checks that Play restarts the ended clip, and exercises the saved Auto Play
+Next and Keep Window Open preferences. The [X11 smoke](#isolated-x11-playback-check)
+accepts all three modes. [Playlist end evidence](verification.md#playlist-end-policy-and-visible-restart)
+
 Use `--timeline-bounds` to compare the painted seek rail with its AT-SPI
 bounds as the client expands and returns to its initial size. The smoke keeps
 animations enabled and checks that resizing preserves the paused frame.

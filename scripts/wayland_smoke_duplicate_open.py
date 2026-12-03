@@ -108,29 +108,25 @@ class DuplicateOpenCheck:
 
                 release.set()
                 opening_id, = pending - {primary_id}
-                def player(target_id):
-                    return next((view for view in check.player_views()
-                                 if check.window_id(view) == target_id), None)
-
                 check.wait("the opening player to decode the clip",
-                           lambda: check.capture(player(opening_id), "opened"), timeout=60)
+                           lambda: check.capture(check.window_by_id(opening_id), "opened"), timeout=60)
                 check.wait("stream progress window to close", lambda: check.player_view("Open URL") is None)
                 check.focus_window(primary)
                 check.wait("the original player to take focus", lambda: (
-                    (view := player(primary_id)) and check.is_focused(view)))
+                    (view := check.window_by_id(primary_id)) and check.is_focused(view)))
                 previous_requests = len(requests)
                 self.set_activation_policy(check, "urgent")
                 self.submit_from_desktop(check, shortcut)
                 check.wait("the decoded player's urgency hint under Sway's default policy", lambda: (
-                    (view := player(opening_id)) and view["urgent"]))
-                if not check.is_focused(player(primary_id)):
+                    (view := check.window_by_id(opening_id)) and view["urgent"]))
+                if not check.is_focused(check.window_by_id(primary_id)):
                     raise RuntimeError("The desktop open bypassed Sway's focus policy")
                 print("The compositor marked the reused player urgent under its default policy", flush=True)
 
                 self.set_activation_policy(check, "smart")
                 self.submit_from_desktop(check, shortcut)
                 check.wait("the decoded player's desktop activation", lambda: (
-                    (view := player(opening_id)) and check.is_focused(view)))
+                    (view := check.window_by_id(opening_id)) and check.is_focused(view)))
                 with changed:
                     if changed.wait_for(lambda: len(requests) > previous_requests, timeout=6):
                         raise RuntimeError("Reopening the decoded stream issued another HTTP request")

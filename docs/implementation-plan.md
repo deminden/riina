@@ -132,6 +132,10 @@ queue regression tests in the grouped source gate.
 Run the [live timeline replay](verification.md#live-stream-and-timeline-recovery)
 when changing seek routing, timeline availability or the playback clock.
 
+Keep the [end-of-file replay](verification.md#playlist-end-policy-and-visible-restart)
+in the playlist and lifecycle sweep. It checks final-frame retention, restart,
+automatic advance and normal shutdown when the queue is exhausted.
+
 Use [Verification](verification.md) for commands and evidence requirements.
 
 ## Architecture constraints

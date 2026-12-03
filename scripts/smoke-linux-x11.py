@@ -33,8 +33,15 @@ class X11Check(desktop.DesktopCheck):
                            self.process.pid, "--name", re.escape(name), check=False).split()
         return windows[0] if windows else None
 
+    def player_views(self):
+        return self.x11("xdotool", "search", "--onlyvisible", "--pid", self.process.pid,
+                        check=False).split()
+
     def window_id(self, view):
         return view
+
+    def window_title(self, view):
+        return self.x11("xdotool", "getwindowname", view, check=False).strip()
 
     def is_focused(self, view):
         return self.x11("xdotool", "getactivewindow", check=False).strip() == view
@@ -103,7 +110,7 @@ class X11Check(desktop.DesktopCheck):
             raise RuntimeError("The X11 player did not close normally")
 
 
-def run_on_private_display(binary, library, evidence, workspace, scenario_name):
+def run_on_private_display(binary, library, evidence, workspace, scenario_name, playlist_end):
     expected_authority = workspace / "xauthority"
     if not os.environ.get("DISPLAY") or os.environ.get("XAUTHORITY") != str(expected_authority):
         raise RuntimeError("An authenticated private Xvfb display is required")
@@ -138,6 +145,10 @@ def run_on_private_display(binary, library, evidence, workspace, scenario_name):
             from linux_smoke_timeline_bounds import TimelineBoundsCheck
 
             scenario = TimelineBoundsCheck(workspace, desktop.ppm_pixels, desktop.OUTPUT[0])
+        elif playlist_end:
+            from linux_smoke_playlist_end import PlaylistEndCheck
+
+            scenario = PlaylistEndCheck(workspace, fixture, policy=playlist_end)
         process = processes.enter_context(desktop.launch(
             [player, "--no-stdin", *media], env, evidence / "riina.log"))
         check = X11Check(process, env, workspace / "mpv.sock", evidence, workspace / "capture")
@@ -154,7 +165,7 @@ def run_on_private_display(binary, library, evidence, workspace, scenario_name):
             raise
 
 
-def smoke(binary, library, evidence, scenario_name):
+def smoke(binary, library, evidence, scenario_name, playlist_end):
     for tool in ("dbus-run-session", "xvfb-run", "Xvfb", "xauth", "openbox", "xprop",
                  "xdotool", "xwininfo", "cc", "pkg-config"):
         if not shutil.which(tool):
@@ -180,6 +191,8 @@ def smoke(binary, library, evidence, scenario_name):
                      sys.executable, SCRIPT, binary, library, evidence, "--private-display", workspace]
         if scenario_name is not None:
             arguments.append(f"--{scenario_name}")
+        if playlist_end is not None:
+            arguments.extend(("--playlist-end", playlist_end))
         subprocess.run(arguments, env=env, check=True)
 
 
@@ -195,14 +208,16 @@ def main():
                            help="drag playlist rows between two windows in one process")
     scenarios.add_argument("--timeline-bounds", action="store_const", const="timeline-bounds", dest="scenario",
                            help="compare painted and accessible timeline bounds across client resizing")
+    scenarios.add_argument("--playlist-end", choices=("advance", "hold", "close"),
+                           help="verify the final frame, Play restart and playlist end policy")
     parser.add_argument("--private-display", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     binary, library, evidence = (path.resolve() for path in (args.binary, args.libmpv, args.evidence))
     try:
         if args.private_display is None:
-            smoke(binary, library, evidence, args.scenario)
+            smoke(binary, library, evidence, args.scenario, args.playlist_end)
         else:
-            run_on_private_display(binary, library, evidence, args.private_display, args.scenario)
+            run_on_private_display(binary, library, evidence, args.private_display, args.scenario, args.playlist_end)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"X11 smoke check failed: {error}\n")
 

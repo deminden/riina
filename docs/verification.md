@@ -666,6 +666,33 @@ behavior require their own evidence.
 
 ## Player controls and menus
 
+### Playlist end policy and visible restart
+
+Both X11 and Wayland replays start a paused five-second clip and play it through
+EOF. The amber marker moves from about 15% to 84% of the client width and stays
+there while the clip is paused. The Wayland capture shows frame 119 with both
+clocks at `00:05`. Play returns to the same entry, and the next capture shows
+frame 3 with elapsed time at `00:00`. With Auto Play Next enabled, the next
+clip opens at 0.000 seconds in the same window and honors Pause When Open. With
+Auto Play Next disabled, the first clip stays open with the next item queued
+even when Keep Window Open is off. With Auto Play Next on and Keep Window Open
+off, the player closes when the queue ends. The isolated profile enables Quit
+After All Windows Are Closed, so the exact process exits normally.
+
+On a private Windows desktop, the Win32 Playback menu's Resume action advanced
+to the queued clip, paused at 0.000 seconds, and restarted the ended clip at
+0.042 seconds. The native frame was the same throughout. The seven Windows
+native navigation tests passed. Final-frame pixel evidence comes from the
+Linux desktops.
+[Desktop replay procedure](port-development.md#isolated-wayland-playback-check)
+
+- Linux application SHA-256 `21505b325b437f30a5b1c738e35cbac7f3b745a07455f11090261d20dc0b5e15`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Wayland held-frame capture SHA-256 `c8fc2ead4972da3f083fd474985a038eea704da44072af223fcc222b3719e8c8`
+- Wayland restart capture SHA-256 `9d3c6ed48d9ebba935d34e6d049d2ecdd8a6b75a1bd09fd690e878a3560436ab`
+- Windows application SHA-256 `9ccfe8f4d596408331fabe6a7764a6f2f25f2ec094bea06da8a5c6b2c66030fb`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 ### Timeline drag pause ownership
 
 IINA v1.5.0's `PlaySliderCell` starts a temporary pause during pointer tracking
