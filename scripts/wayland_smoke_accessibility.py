@@ -25,6 +25,7 @@ class AccessibilityCheck:
         preferences = profile / "preferences.json"
         values = json.loads(preferences.read_text())
         values["control_bar"] = {"auto_hide_enabled": False}
+        values["unlock_window_aspect_ratio"] = True
         preferences.write_text(json.dumps(values))
 
         self.recording = workspace / "History clip.avi"
@@ -76,6 +77,67 @@ class AccessibilityCheck:
         item = self.find(check.process.pid, label, (role,))
         return item is not None and item.get_state_set().contains(self.atspi.StateType.SELECTED)
 
+    def verify_aspect_preset_resize(self, check):
+        preset_role = ("toggle button", "push button", "button")
+        wide = check.player_view()
+        wide_x, wide_y, wide_width, wide_height = check.geometry(wide)
+        short_width, short_height = 285, 180
+        initial_aspect, = check.playback("video-aspect-override")
+
+        def aspect_matches(expected):
+            value, = check.playback("video-aspect-override")
+            if value is None or value == "no":
+                return False
+            if isinstance(value, str) and ":" in value:
+                left, right = map(float, value.split(":"))
+                value = left / right
+            return abs(float(value) - expected) < 0.0001
+
+        def preset_within(label, width, height):
+            item = self.find(check.process.pid, label, preset_role)
+            if item is None:
+                return None
+            component = item.get_component_iface()
+            if component is None:
+                return None
+            rect = component.get_extents(self.atspi.CoordType.WINDOW)
+            if (rect.width > 0 and rect.height > 0
+                    and 0 <= rect.x <= width - rect.width and 0 <= rect.y <= height - rect.height):
+                return rect.x, rect.y, rect.width, rect.height
+            return None
+
+        self.activate(check, "Aspect ratio Default", *preset_role)
+        check.key("End")
+        check.wait("End selects the last aspect preset", lambda: aspect_matches(5 / 4))
+        check.wait("visible 5:4 preset before resize", lambda: (
+            preset_within("Aspect ratio 5:4", wide_width, wide_height)
+        ))
+        check.manage(wide, f"resize set width {short_width} px height {short_height} px")
+        check.wait("same player at the short viewport size", lambda: (
+            (view := check.player_view()) and view["id"] == wide["id"] and view["focused"]
+            and check.geometry(view)[2:] == (short_width, short_height)
+        ))
+        try:
+            bounds = check.wait("visible 5:4 preset after resize", lambda: (
+                preset_within("Aspect ratio 5:4", short_width, short_height)
+            ))
+        finally:
+            (check.evidence / "aspect-preset-after-resize.ppm").write_bytes(check.desktop_frame())
+        if not aspect_matches(5 / 4):
+            raise RuntimeError("Resizing activated a different aspect preset")
+        check.key("Left")
+        check.wait("Left selects the preceding preset", lambda: aspect_matches(21 / 9))
+        check.key("Home")
+        check.wait("Home restores the original aspect", lambda: (
+            check.playback("video-aspect-override") == (initial_aspect,)
+        ))
+        check.manage(wide, f"resize set width {wide_width} px height {wide_height} px")
+        check.manage(wide, f"move position {wide_x} px {wide_y} px")
+        check.wait("restored player viewport", lambda: (
+            check.view_at(wide, (wide_x, wide_y, wide_width, wide_height), False)
+        ))
+        print(f"Video preset stayed visible at {bounds} and retained native arrow focus", flush=True)
+
     def reopen_history_rows(self, check):
         def find_row(path):
             return self.find(check.process.pid, path.name, ("list item",))
@@ -98,6 +160,7 @@ class AccessibilityCheck:
                 self.activate(check, category, "page tab")
                 check.wait(f"{category} selected", lambda: self.selected(check, category, "page tab"))
             check.wait("visible video pane", lambda: check.capture(player, "accessible-video-pane"))
+            self.verify_aspect_preset_resize(check)
             if check.playback("filename", "pause", "time-pos") != state:
                 raise RuntimeError("Changing Quick Settings tabs disturbed the paused fixture")
             print("AT-SPI selected all four Quick Settings categories", flush=True)

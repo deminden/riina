@@ -125,6 +125,8 @@ def amber_centroid(frame, geometry):
 
 
 class DesktopCheck:
+    geometry = staticmethod(player_geometry)
+
     def __init__(self, process, env, ipc, evidence):
         self.process = process
         self.env = env
