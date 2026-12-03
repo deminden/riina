@@ -4,6 +4,9 @@
 #[path = "headless_visual/player_menu.rs"]
 mod player_menu;
 
+#[path = "headless_visual/player_sidebar.rs"]
+mod player_sidebar;
+
 #[path = "headless_visual/settings_theme.rs"]
 mod settings_theme;
 

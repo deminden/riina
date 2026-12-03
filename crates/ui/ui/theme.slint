@@ -140,15 +140,17 @@ export global Theme {
     public pure function sidebar-frame-surface(
         dark: bool, material: bool, macos: bool, windows: bool, native-video: bool, sample-ready: bool
     ) -> color {
-        return material
-            ? (windows && !sample-ready
-                ? (dark ? #151519 : #f2f2f2)
-                // REF-24 keeps about 53% of flat-video linear luminance. The Windows
-                // sidebar measured 54.2% at 28% tint and 49.1% at 32%, giving 29%.
-                : dark
-                    ? (macos ? #1515156b : windows ? #1515154a : native-video ? #15151599 : #151515b0)
-                    : (windows || native-video ? #f2f2f2c8 : #f2f2f2ed))
-            : (dark ? #151519 : #f2f2f2);
+        if !material || (windows && !sample-ready) {
+            return dark ? #151519 : #f2f2f2;
+        }
+        if !dark { return windows || native-video ? #f2f2f2c8 : #f2f2f2ed; }
+        if macos { return #1515156b; }
+        // The Windows video-backed Acrylic uses the measured dark REF-24 tint.
+        if windows { return #1515154a; }
+        if native-video { return #15151599; }
+        // The shared renderer draws its 32% blur sample over this tint.
+        // Both sample states keep about 29% effective tint on a flat frame.
+        return sample-ready ? #1515156c : #15151549;
     }
 
     out property <color> osd-primary-text: #ffffff;

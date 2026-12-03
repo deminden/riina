@@ -61,10 +61,13 @@ point dimensions. Do not merge their OS versions or scale assumptions.
   only reviewed app-surface crops with private content removed.
 - Green test video helps identify translucent menu boundaries; it is not a UI color.
 - The Audio, Video and Subtitles references (REF-23 through REF-25) are
-  2940 × 1898 pixels. The most frequent sampled color in the central video
-  region is RGB (101, 196, 102) in all three. Match the video behind the
-  translucent pane before measuring its tint. The Windows headless
-  baselines for these panes are 1000 × 640.
+  2940 × 1898 pixels and carry a Display P3 profile. The dominant video color
+  encodes as RGB (101, 196, 102) in those files and converts to about
+  RGB (53, 199, 89) in sRGB. The same decoded frame in the untagged Wayland
+  screenshot reads RGB (52, 199, 89). Compare linear luminance after accounting
+  for the two color spaces. The Windows headless baselines for these panes
+  are 1000 × 640.
+  [Display P3 and sRGB conversion](https://www.w3.org/TR/css-color-4/#color-conversion-code)
 - Audio devices, providers, plugins, tracks, recent files and checks are runtime
   examples, not a fixed menu inventory. The encoding menu is only partly visible.
 - REF-44/45 contain overlapping windows. Use them for ownership/context, not clean
