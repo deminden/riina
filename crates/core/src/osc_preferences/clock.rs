@@ -87,31 +87,33 @@ fn clock_label(seconds: Option<f64>, precision: TimePrecision, remaining: bool) 
     let Some(seconds) = seconds.filter(|value| value.is_finite() && *value >= 0.0) else {
         return "--:--".into();
     };
-    let digits = precision as u32;
-    let scale = 10_u64.pow(digits);
-    let seconds = seconds.min(359_999_999.0);
-    // At whole seconds IINA matches Now Playing's half-down rounding.
-    let ticks = if precision == TimePrecision::Seconds {
-        let floor = seconds.floor();
-        floor as u64 + u64::from(seconds - floor > 0.5)
+    let seconds = seconds.abs().min(359_999_999.0);
+    let floor = seconds.floor();
+    let mut whole = floor as u64;
+    let digits = precision as usize;
+    let second_field = if digits == 0 {
+        // Whole seconds use Now Playing's half-down rounding.
+        whole += u64::from(seconds - floor > 0.5);
+        format!("{:02}", whole % 60)
     } else {
-        (seconds * scale as f64).round_ties_even() as u64
+        // IINA rounds the seconds field within the minute. Scaling the
+        // complete timestamp can create a tie that the source value never had.
+        let within_minute = seconds % 60.0;
+        let width = digits + 3;
+        let mut field = format!("{within_minute:0width$.digits$}");
+        if field.starts_with("60") {
+            whole += 60;
+            field.replace_range(..2, "00");
+        }
+        field
     };
-    let whole = ticks / scale;
-    let (hours, minutes, seconds) = (whole / 3600, whole / 60 % 60, whole % 60);
+    let (hours, minutes) = (whole / 3600, whole / 60 % 60);
     let sign = if remaining { "-" } else { "" };
-    let mut label = if hours > 0 {
-        format!("{sign}{hours}:{minutes:02}:{seconds:02}")
+    if hours > 0 {
+        format!("{sign}{hours}:{minutes:02}:{second_field}")
     } else {
-        format!("{sign}{minutes:02}:{seconds:02}")
-    };
-    if digits > 0 {
-        use std::fmt::Write;
-        let fraction = ticks % scale;
-        let width = digits as usize;
-        let _ = write!(label, ".{fraction:0width$}");
+        format!("{sign}{minutes:02}:{second_field}")
     }
-    label
 }
 
 #[cfg(test)]
@@ -139,5 +141,19 @@ mod tests {
         playback.begin_load();
         assert_eq!(options.end_label(&playback), "--:--");
         assert_eq!(options.elapsed_label(Some(f64::NAN)), "--:--");
+    }
+
+    #[test]
+    fn fractional_clock_rounds_the_seconds_field_before_carrying() {
+        for (precision, time, expected) in [
+            (TimePrecision::Tenths, 61.15, "01:01.1"),
+            (TimePrecision::Hundredths, 59.995, "00:59.99"),
+            (TimePrecision::Hundredths, 119.995, "02:00.00"),
+            (TimePrecision::Hundredths, 60.005, "01:00.01"),
+            (TimePrecision::Milliseconds, 3600.0005, "1:00:00.001"),
+            (TimePrecision::Milliseconds, -0.0, "00:00.000"),
+        ] {
+            assert_eq!(precision.elapsed_label(Some(time)), expected);
+        }
     }
 }
