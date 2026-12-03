@@ -135,6 +135,14 @@ selects a restored row, and presses Return. The same player must stay paused
 and close normally. A separate [verification run](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)
 checks that selection also works after filtering History by filename.
 
+Run the same command with `--recent-privacy keyfile` or `--recent-privacy dconf`
+to test a live change to desktop recent-file recording. This mode also needs a
+C compiler, `gsettings` and `glib-compile-schemas`. The dconf run uses the
+installed dconf service on its private D-Bus session with a disposable profile.
+It pauses one registration while recording is disabled, then checks Clear Menu,
+the other application's retained entry and registration after re-enabling.
+[Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02)
+
 ## Isolated X11 playback check
 
 Run the X11 smoke check as a regular user with Python 3.11 or newer, the

@@ -262,15 +262,17 @@ from the canonical Windows path. The native Jump List still requires an
 installed-app check.
 
 The locked Linux x64 build at `5f70980b` passed strict Clippy and 17 focused
-recent-file tests. On an isolated Wayland desktop with a file-backed GNOME
-settings provider, the replay disabled desktop recording while a file was queued.
-The writer rechecked the policy, kept the file out of XBEL and preserved the
-profile's own recent list. Clear Menu still worked and re-enabling recording
-allowed a later file to register. A separate GIO probe checked live toggles with
-the file-backed provider and dconf in private sessions.
+recent-file tests. The [Wayland privacy check](port-development.md#isolated-wayland-playback-check)
+disabled desktop recording while a path was queued. The writer rechecked the
+policy, kept the file out of XBEL and preserved the profile's own recent list.
+Clear Menu retained the other application's entry, and re-enabling recording
+allowed a later file to register. Isolated runs verified the GSettings keyfile
+and dconf backends on the same binary and engine.
 
 - Linux application SHA-256 `15c121b149866a62167be2f9c2b57c9d0e9364e9ff40db247636716d4b6669fe`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Keyfile replay final XBEL SHA-256 `a4e8c984584c4254c65cda22193f397fba3b0979d0e9f94694a3a063f686e411`
+- dconf replay final XBEL SHA-256 `6ff5e48b4b440c8d65253f090be1cea8ba48cc5800700faf41c7f638f3cd93d5`
 
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 

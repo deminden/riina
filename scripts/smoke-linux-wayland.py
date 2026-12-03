@@ -343,7 +343,7 @@ def stage_player(binary, library, workspace, evidence):
     return player, fixture
 
 
-def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False):
+def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False, recent_privacy=None):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -351,16 +351,23 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
         workspace = Path(directory)
         player, fixture = stage_player(binary, library, workspace, evidence)
         env, sway_config = configure(workspace)
+        appearance = None
         scenario = None
+        player_env = {}
         if contrast or system_theme:
             from wayland_smoke_contrast import AppearanceCheck
 
             theme = "system" if system_theme else contrast
-            scenario = AppearanceCheck(workspace, env, evidence, processes, launch, wait_for, theme)
-        if accessibility:
+            appearance = AppearanceCheck(workspace, env, evidence, processes, launch, wait_for, theme)
+        elif accessibility:
             from wayland_smoke_accessibility import AccessibilityCheck
 
-            accessibility_check = AccessibilityCheck(workspace, fixture, open_from_menu=True)
+            scenario = AccessibilityCheck(workspace, fixture, open_from_menu=True)
+        elif recent_privacy:
+            from wayland_smoke_recent_privacy import RecentPrivacyCheck
+
+            scenario = RecentPrivacyCheck(workspace, fixture, env, recent_privacy)
+            player_env = scenario.player_environment
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -372,16 +379,17 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
 
         env["WAYLAND_DISPLAY"], env["SWAYSOCK"] = wait_for("private Wayland and Sway sockets",
                                                           compositor_sockets, compositor)
-        if accessibility:
+        if scenario is not None:
             # Keep a keyboard on the headless seat between individual wtype commands.
             processes.enter_context(launch(["wtype", "-s", "900000"], env, evidence / "keyboard.log"))
-        process = processes.enter_context(launch([player, "--no-stdin", fixture], env, evidence / "riina.log"))
+        process = processes.enter_context(launch([player, "--no-stdin", fixture],
+                                                 env | player_env, evidence / "riina.log"))
         check = DesktopCheck(process, env, workspace / "mpv.sock", evidence)
         try:
-            if scenario is not None:
-                scenario.verify(check, library, ppm_pixels, OUTPUT[0], player_geometry)
-            elif accessibility:
-                accessibility_check.verify(check, library)
+            if appearance is not None:
+                appearance.verify(check, library, ppm_pixels, OUTPUT[0], player_geometry)
+            elif scenario is not None:
+                scenario.verify(check, library)
             else:
                 check.verify(library)
         except (RuntimeError, ValueError, subprocess.SubprocessError):
@@ -405,6 +413,8 @@ def main():
     modes.add_argument("--system-theme", action="store_true",
                        help="check the System theme on live settings changes and portal restart")
     modes.add_argument("--accessibility", action="store_true", help="exercise Quick Settings and History with AT-SPI")
+    modes.add_argument("--recent-privacy", choices=("keyfile", "dconf"),
+                       help="verify live desktop recent-file privacy on the selected settings backend")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -416,7 +426,8 @@ def main():
         evidence = args.evidence.resolve()
         evidence.mkdir(parents=True)
         smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
-              contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility)
+              contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
+              recent_privacy=args.recent_privacy)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

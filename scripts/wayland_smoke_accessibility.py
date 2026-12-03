@@ -54,6 +54,18 @@ class Accessibility:
             return None
         return None
 
+    def activate(self, check, label, *roles):
+        def request():
+            item = self.find(check.process.pid, label, roles)
+            if item is None:
+                return False
+            item.clear_cache()
+            action = item.get_action_iface()
+            # A menu can expose a newly opened pane before its modal focus clears.
+            return action is not None and action.get_n_actions() > 0 and action.do_action(0)
+
+        check.wait(f"usable AT-SPI action on {label!r}", request)
+
 
 class AccessibilityCheck(Accessibility):
     def __init__(self, workspace, fixture, *, open_from_menu=False):
@@ -78,18 +90,6 @@ class AccessibilityCheck(Accessibility):
                 for index, path in enumerate((self.recording, self.other_recording))
             ],
         }))
-
-    def activate(self, check, label, *roles):
-        def request():
-            item = self.find(check.process.pid, label, roles)
-            if item is None:
-                return False
-            item.clear_cache()
-            action = item.get_action_iface()
-            # A menu can expose a newly opened pane before its modal focus clears.
-            return action is not None and action.get_n_actions() > 0 and action.do_action(0)
-
-        check.wait(f"usable AT-SPI action on {label!r}", request)
 
     def selected(self, check, label, role):
         item = self.find(check.process.pid, label, (role,))

@@ -69,7 +69,8 @@ The macOS and Linux application ports are in development.
 - **Desktop recent files.** X11 and Wayland runs covered responsive playback
   during a delayed bookmark read, concurrent registrations, and pending clears
   at shutdown. The Wayland app also respected a live privacy change while a
-  registration was queued and resumed desktop recording when re-enabled.
+  registration was queued and resumed desktop recording when re-enabled, with
+  both the GSettings keyfile backend and a private dconf service.
   The installed Windows Jump List check remains open.
   [Windows and Linux checks](verification.md#desktop-open-recent-registration-2026-12-02)
 - **Linux application.** Isolated X11 and Wayland runs verified visible playback,

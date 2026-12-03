@@ -20,8 +20,8 @@ The baseline remains IINA v1.5.0.
   [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer) ·
   [macOS desktop integration](port-development.md#desktop-integration-checks).
   Check AppKit recent documents and bookmark recovery and registration in the
-  installed Windows Jump List. Extend the passing Linux privacy check to more
-  desktop providers. [Native Open Recent procedure](port-development.md#macos-open-recent) ·
+  installed Windows Jump List. Keep the Wayland privacy check for keyfile and
+  dconf in the desktop regression sweep. [Native Open Recent procedure](port-development.md#macos-open-recent) ·
   [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02).
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
