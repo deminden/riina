@@ -154,6 +154,24 @@ class DesktopCheck:
         if not results or not all(result["success"] for result in results):
             raise RuntimeError(f"Sway command {action!r} failed: {results}")
 
+    def window_id(self, view):
+        return view["id"]
+
+    def is_focused(self, view):
+        return view["focused"]
+
+    def resize_client(self, view, width, height):
+        self.manage(view, f"resize set width {width} px height {height} px")
+
+    def move_client(self, view, x, y):
+        self.manage(view, f"move position {x} px {y} px")
+
+    def focus_window(self, view):
+        self.manage(view, "focus")
+
+    def dismiss_window(self, view):
+        self.manage(view, "kill")
+
     def key(self, key):
         # Give the compositor time to attach each virtual keyboard before the key arrives.
         subprocess.run(["wtype", "-s", "200", "-P", key, "-s", "35", "-p", key, "-s", "100"],
@@ -250,7 +268,7 @@ class DesktopCheck:
         return None
 
     def close_player(self, view):
-        self.manage(view, "kill")
+        self.dismiss_window(view)
         if self.process.wait(timeout=10) != 0:
             raise RuntimeError(f"Riina exited with status {self.process.returncode}")
         if self.player_view() is not None:

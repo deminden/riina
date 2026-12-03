@@ -152,6 +152,9 @@ It records executable, engine and fixture hashes, captures the whole Xvfb
 desktop, and verifies playback progression, pause, resize, a fullscreen round
 trip and normal shutdown.
 
+Add `--accessibility` with the Python D-Bus and AT-SPI bindings to run the
+same Quick Settings and Playback History scenario on X11 instead.
+
 ## Desktop integration checks
 
 On Linux, the player follows the desktop portal's higher-contrast setting.

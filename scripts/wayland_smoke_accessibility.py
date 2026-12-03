@@ -1,4 +1,4 @@
-"""Exercise Quick Settings and Playback History on the private Wayland display."""
+"""Exercise Quick Settings and Playback History on the private Linux desktop."""
 
 import json
 import shutil
@@ -112,9 +112,10 @@ class AccessibilityCheck:
         check.wait("visible 5:4 preset before resize", lambda: (
             preset_within("Aspect ratio 5:4", wide_width, wide_height)
         ))
-        check.manage(wide, f"resize set width {short_width} px height {short_height} px")
+        check.resize_client(wide, short_width, short_height)
         check.wait("same player at the short viewport size", lambda: (
-            (view := check.player_view()) and view["id"] == wide["id"] and view["focused"]
+            (view := check.player_view()) and check.window_id(view) == check.window_id(wide)
+            and check.is_focused(view)
             and check.geometry(view)[2:] == (short_width, short_height)
         ))
         try:
@@ -131,8 +132,8 @@ class AccessibilityCheck:
         check.wait("Home restores the original aspect", lambda: (
             check.playback("video-aspect-override") == (initial_aspect,)
         ))
-        check.manage(wide, f"resize set width {wide_width} px height {wide_height} px")
-        check.manage(wide, f"move position {wide_x} px {wide_y} px")
+        check.resize_client(wide, wide_width, wide_height)
+        check.move_client(wide, wide_x, wide_y)
         check.wait("restored player viewport", lambda: (
             check.view_at(wide, (wide_x, wide_y, wide_width, wide_height), False)
         ))
@@ -168,9 +169,10 @@ class AccessibilityCheck:
             self.activate(check, "File", "button")
             self.activate(check, HISTORY_TITLE, "button", "menu item")
             history = check.wait(HISTORY_TITLE, lambda: check.player_view(HISTORY_TITLE))
-            check.manage(history, "focus")
+            check.focus_window(history)
             check.wait("focused History window", lambda: (
-                (view := check.player_view(HISTORY_TITLE)) and view["id"] == history["id"] and view["focused"]
+                (view := check.player_view(HISTORY_TITLE)) and check.window_id(view) == check.window_id(history)
+                and check.is_focused(view)
             ))
             self.reopen_history_rows(check)
             self.activate(check, self.recording.name, "list item")
@@ -184,7 +186,7 @@ class AccessibilityCheck:
         finally:
             if check.process.poll() is None:
                 if history is not None and check.player_view(HISTORY_TITLE):
-                    check.manage(history, "kill")
+                    check.dismiss_window(history)
                     check.wait("History closed", lambda: check.player_view(HISTORY_TITLE) is None)
                 check.close_player(player)
                 print(f"Closed exact PID {check.process.pid}", flush=True)

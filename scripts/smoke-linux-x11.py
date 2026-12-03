@@ -27,10 +27,35 @@ class X11Check(desktop.DesktopCheck):
         return subprocess.run(list(map(str, args)), env=self.env, check=check,
                               capture_output=True, text=True, timeout=5).stdout
 
-    def player_view(self):
+    def player_view(self, title=None):
+        name = desktop.FIXTURE.stem if title is None else title
         windows = self.x11("xdotool", "search", "--onlyvisible", "--all", "--pid",
-                           self.process.pid, "--name", desktop.FIXTURE.stem, check=False).split()
+                           self.process.pid, "--name", re.escape(name), check=False).split()
         return windows[0] if windows else None
+
+    def window_id(self, view):
+        return view
+
+    def is_focused(self, view):
+        return self.x11("xdotool", "getactivewindow", check=False).strip() == view
+
+    def resize_client(self, view, width, height):
+        if self.geometry(view)[2:] != (width, height):
+            self.x11("xdotool", "windowsize", "--sync", view, width, height)
+
+    def move_client(self, view, x, y):
+        if self.geometry(view)[:2] == (x, y):
+            return
+        properties = self.x11("xprop", "-id", view, "_NET_FRAME_EXTENTS")
+        left, _, top, _ = map(int, properties.split("=", 1)[1].split(","))
+        self.x11("xdotool", "windowmove", "--sync", view, x - left, y - top)
+
+    def focus_window(self, view):
+        self.x11("xdotool", "windowactivate", "--sync", view)
+
+    def dismiss_window(self, view):
+        self.focus_window(view)
+        self.key("Alt_L+F4")
 
     def geometry(self, window):
         info = self.x11("xwininfo", "-id", window)
@@ -41,9 +66,8 @@ class X11Check(desktop.DesktopCheck):
         view = self.player_view()
         if view != initial or self.geometry(view) != bounds:
             return None
-        active = self.x11("xdotool", "getactivewindow", check=False).strip()
         states = self.x11("xprop", "-id", view, "_NET_WM_STATE")
-        if active == view and ("_NET_WM_STATE_FULLSCREEN" in states) == fullscreen:
+        if self.is_focused(view) and ("_NET_WM_STATE_FULLSCREEN" in states) == fullscreen:
             return view
         return None
 
@@ -56,28 +80,27 @@ class X11Check(desktop.DesktopCheck):
     def verify_fixture(self, library):
         self.require_decoded_fixture(library)
         player = self.wait("visible X11 player", self.player_view)
-        self.x11("xdotool", "windowactivate", "--sync", player)
+        self.focus_window(player)
         return self.wait("focused player at the fixture's initial size", lambda: (
             self.player_view() == player and self.geometry(player)[2:] == desktop.FIXTURE_SIZE
-            and self.x11("xdotool", "getactivewindow", check=False).strip() == player and player
+            and self.is_focused(player) and player
         ))
 
     def position_player(self, initial):
-        self.x11("xdotool", "windowsize", "--sync", initial, *desktop.WINDOW)
+        self.resize_client(initial, *desktop.WINDOW)
         self.x11("xdotool", "windowmove", "--sync", initial, *desktop.POSITION)
         return self.wait("resized X11 player", lambda: (
             self.player_view() == initial and self.geometry(initial)[2:] == desktop.WINDOW
-            and self.x11("xdotool", "getactivewindow", check=False).strip() == initial and initial
+            and self.is_focused(initial) and initial
         ))
 
     def close_player(self, view):
-        self.x11("xdotool", "windowactivate", "--sync", view)
-        self.key("Alt_L+F4")
+        self.dismiss_window(view)
         if self.process.wait(timeout=10) != 0 or self.player_view() is not None:
             raise RuntimeError("The X11 player did not close normally")
 
 
-def run_on_private_display(binary, library, evidence, workspace):
+def run_on_private_display(binary, library, evidence, workspace, accessibility):
     expected_authority = workspace / "xauthority"
     if not os.environ.get("DISPLAY") or os.environ.get("XAUTHORITY") != str(expected_authority):
         raise RuntimeError("An authenticated private Xvfb display is required")
@@ -97,11 +120,18 @@ def run_on_private_display(binary, library, evidence, workspace):
 
         desktop.wait_for("X11 window manager", manager_ready, manager)
         player, fixture = desktop.stage_player(binary, library, workspace, evidence)
+        if accessibility:
+            from wayland_smoke_accessibility import AccessibilityCheck
+
+            scenario = AccessibilityCheck(workspace, fixture)
         process = processes.enter_context(desktop.launch(
             [player, "--no-stdin", fixture], env, evidence / "riina.log"))
         check = X11Check(process, env, workspace / "mpv.sock", evidence, workspace / "capture")
         try:
-            check.verify(library)
+            if accessibility:
+                scenario.verify(check, library)
+            else:
+                check.verify(library)
         except (RuntimeError, ValueError, subprocess.SubprocessError):
             try:
                 (evidence / "failure.ppm").write_bytes(check.desktop_frame())
@@ -110,7 +140,7 @@ def run_on_private_display(binary, library, evidence, workspace):
             raise
 
 
-def smoke(binary, library, evidence):
+def smoke(binary, library, evidence, accessibility):
     for tool in ("dbus-run-session", "xvfb-run", "Xvfb", "xauth", "openbox", "xprop",
                  "xdotool", "xwininfo", "cc", "pkg-config"):
         if not shutil.which(tool):
@@ -131,10 +161,12 @@ def smoke(binary, library, evidence):
         subprocess.run(["cc", "-O2", "-Wall", "-Wextra", "-Werror",
                         SCRIPT.with_name("capture-x11-smoke.c"), "-o", workspace / "capture",
                         *shlex.split(flags)], env=env, check=True, timeout=30)
-        subprocess.run(["dbus-run-session", "--", "xvfb-run", "-a", "-f", authority,
-                        "-e", evidence / "xvfb.log", "-s", "-screen 0 1280x800x24 -nolisten tcp",
-                        sys.executable, SCRIPT, binary, library, evidence, "--private-display", workspace],
-                       env=env, check=True)
+        arguments = ["dbus-run-session", "--", "xvfb-run", "-a", "-f", authority,
+                     "-e", evidence / "xvfb.log", "-s", "-screen 0 1280x800x24 -nolisten tcp",
+                     sys.executable, SCRIPT, binary, library, evidence, "--private-display", workspace]
+        if accessibility:
+            arguments.append("--accessibility")
+        subprocess.run(arguments, env=env, check=True)
 
 
 def main():
@@ -142,14 +174,15 @@ def main():
     parser.add_argument("binary", type=Path, help="already-built Linux Riina executable")
     parser.add_argument("libmpv", type=Path, help="exact libmpv shared library to use")
     parser.add_argument("evidence", type=Path, help="new directory for captures, hashes and logs")
+    parser.add_argument("--accessibility", action="store_true", help="check Quick Settings and Playback History")
     parser.add_argument("--private-display", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     binary, library, evidence = (path.resolve() for path in (args.binary, args.libmpv, args.evidence))
     try:
         if args.private_display is None:
-            smoke(binary, library, evidence)
+            smoke(binary, library, evidence, args.accessibility)
         else:
-            run_on_private_display(binary, library, evidence, args.private_display)
+            run_on_private_display(binary, library, evidence, args.private_display, args.accessibility)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"X11 smoke check failed: {error}\n")
 
