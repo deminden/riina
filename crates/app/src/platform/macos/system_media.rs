@@ -1,6 +1,9 @@
 mod artwork;
 
-use crate::platform::system_media_session::ownership::PlaybackTarget;
+use crate::platform::system_media_session::{
+    artwork::{CoverSource, cover_sources, timeline_artwork_position},
+    ownership::PlaybackTarget,
+};
 use crate::thumbnail_preview::Controller as ThumbnailCache;
 use artwork::Artwork;
 use block2::RcBlock;
@@ -191,8 +194,7 @@ struct NowPlayingSnapshot {
     chapter_index: Option<usize>,
     artwork_enabled: bool,
     asset_url: Option<String>,
-    artwork_path: Option<String>,
-    embedded_artwork_track: Option<i64>,
+    covers: Vec<CoverSource>,
     timeline_position: Option<f64>,
 }
 
@@ -206,13 +208,10 @@ impl NowPlayingSnapshot {
             state.file_metadata()
         };
         let artwork_enabled = artwork::is_enabled();
-        let album_art_track = if artwork_enabled {
-            state
-                .tracks
-                .iter()
-                .find(|track| track.kind == riina_core::TrackKind::Video && track.albumart)
+        let covers = if artwork_enabled {
+            cover_sources(state).collect()
         } else {
-            None
+            Vec::new()
         };
         let asset_url = state.playlist.current().map(|entry| entry.filename.clone());
         let local_asset = asset_url
@@ -244,22 +243,11 @@ impl NowPlayingSnapshot {
             chapter_index: state.current_chapter_index(),
             artwork_enabled,
             asset_url,
-            artwork_path: album_art_track.and_then(|track| track.external_filename.clone()),
-            embedded_artwork_track: album_art_track
-                .filter(|track| track.external_filename.is_none())
-                .map(|track| track.id),
-            timeline_position: if artwork_enabled
-                && thumbnail_preview_enabled
-                && local_asset
-                && audio_status == riina_core::music_mode::AudioStatus::Video
-            {
-                state
-                    .duration
-                    .filter(|duration| duration.is_finite() && *duration > 0.0)
-                    .map(|duration| (duration / 2.0).min(60.0))
-            } else {
-                None
-            },
+            covers,
+            timeline_position: timeline_artwork_position(
+                state,
+                artwork_enabled && thumbnail_preview_enabled && local_asset,
+            ),
         }
     }
 }

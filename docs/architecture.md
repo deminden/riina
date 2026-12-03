@@ -362,6 +362,10 @@ the matching timeline thumbnail fallback. Each player owns the result and
 cancels work for superseded media. The independent libmpv thumbnail decoder
 waits for the first native playback restart before capturing. Its geometry
 observations can arrive after the frame is available.
+The desktop adapters try album-art tracks in catalog order until an
+image can be decoded. A local cover can accompany a stream. The timeline
+fallback uses the midpoint of a short local video and the 60-second position
+for longer videos or videos with an unknown duration.
 The Linux media session publishes a local JPEG through MPRIS. Each route
 retires its artwork when playback stops, media controls are disabled, the
 generation changes or the player closes.
@@ -388,8 +392,9 @@ The macOS Now Playing artwork adapter keeps a weak reference to the same cache.
 For local media, a timeline thumbnail can fill in until cover art or Quick
 Look is available. The adapter crops each image to the size requested by
 MediaPlayer and keeps the central portion visible in wide and square panels.
-Artwork cancellation signals the background worker without blocking playback
-updates or window shutdown.
+The background worker decodes external covers, captures embedded covers and
+queries Quick Look. Artwork cancellation signals that worker without blocking
+playback updates or window shutdown.
 A touch gesture records both the current file and
 open request before pausing. Its seek and resume commands also carry the media
 generation through the mpv queue. The Touch Bar's end-clock mode belongs to the

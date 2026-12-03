@@ -1,9 +1,10 @@
 //! Decode an attached picture without changing the active player's video track.
 
-use riina_core::CapturedFrame;
+use crate::file_actions::local_media_path;
+use riina_core::{CapturedFrame, Playback, TrackKind, music_mode::AudioStatus};
 use riina_mpv::thumbnail_generator::{Event, Generator};
 use std::{
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         mpsc::TryRecvError,
@@ -11,6 +12,51 @@ use std::{
     thread,
     time::Duration,
 };
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(in crate::platform) enum CoverSource {
+    External(PathBuf),
+    Embedded(i64),
+}
+
+pub(in crate::platform) fn cover_sources(
+    state: &Playback,
+) -> impl Iterator<Item = CoverSource> + '_ {
+    state
+        .tracks
+        .iter()
+        .filter(|track| track.kind == TrackKind::Video && track.albumart)
+        .filter_map(|track| match &track.external_filename {
+            Some(filename) => local_media_path(filename)
+                .filter(|path| path.is_absolute())
+                .map(CoverSource::External),
+            None if !track.external => Some(CoverSource::Embedded(track.id)),
+            None => None,
+        })
+}
+
+pub(in crate::platform) fn first_cover<T>(
+    covers: &[CoverSource],
+    cancel: &AtomicBool,
+    prepare: impl FnMut(&CoverSource) -> Option<T>,
+) -> Option<T> {
+    covers
+        .iter()
+        .take_while(|_| !cancel.load(Ordering::Acquire))
+        .find_map(prepare)
+}
+
+pub(in crate::platform) fn timeline_artwork_position(
+    state: &Playback,
+    preview_enabled: bool,
+) -> Option<f64> {
+    const LONG_VIDEO_POSITION: f64 = 60.0;
+    if !preview_enabled || state.audio_status() != AudioStatus::Video {
+        return None;
+    }
+    let duration = state.duration.unwrap_or(2.0 * LONG_VIDEO_POSITION);
+    (duration.is_finite() && duration > 0.0).then_some((duration / 2.0).min(LONG_VIDEO_POSITION))
+}
 
 pub(in crate::platform) fn capture_video_artwork(
     library: &Path,
@@ -63,4 +109,45 @@ fn encode_artwork_jpeg(frame: &CapturedFrame) -> Result<Vec<u8>, String> {
         )
         .map_err(|error| format!("Could not encode embedded artwork: {error}"))?;
     Ok(jpeg)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn timeline_artwork_uses_the_midpoint_or_the_reference_sixty_second_sample() {
+        let tracks = serde_json::from_value::<Vec<riina_core::Track>>(serde_json::json!([{
+            "id": 1,
+            "type": "video",
+            "selected": true,
+        }]))
+        .unwrap();
+        let mut video = Playback {
+            tracks: tracks.into(),
+            ..Playback::default()
+        };
+        assert_eq!(timeline_artwork_position(&video, true), Some(60.0));
+        video.duration = Some(42.0);
+        assert_eq!(timeline_artwork_position(&video, true), Some(21.0));
+        video.duration = Some(300.0);
+        assert_eq!(timeline_artwork_position(&video, true), Some(60.0));
+        assert_eq!(timeline_artwork_position(&video, false), None);
+        assert_eq!(timeline_artwork_position(&Playback::default(), true), None);
+    }
+
+    #[test]
+    fn a_cancelled_cover_lookup_does_not_try_additional_tracks() {
+        let cancelled = AtomicBool::new(false);
+        let result = first_cover(
+            &[CoverSource::Embedded(3), CoverSource::Embedded(4)],
+            &cancelled,
+            |candidate| {
+                assert_eq!(candidate, &CoverSource::Embedded(3));
+                cancelled.store(true, Ordering::Release);
+                None::<Vec<u8>>
+            },
+        );
+        assert!(result.is_none());
+    }
 }

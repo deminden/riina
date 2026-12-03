@@ -1,8 +1,10 @@
 //! Prepare desktop artwork for the current playback generation.
 
-use super::artwork::capture_video_artwork;
+use super::artwork::{
+    CoverSource, capture_video_artwork, cover_sources, first_cover, timeline_artwork_position,
+};
 use crate::{file_actions::local_media_path, platform::player_thumbnails::Samples};
-use riina_core::{Playback, TrackKind, music_mode::AudioStatus};
+use riina_core::Playback;
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -80,7 +82,7 @@ impl<T: Send + 'static> Artwork<T> {
         {
             self.tried_timeline = true;
             let bytes = bytes.to_vec();
-            self.task = Task::start(move |_| Some(bytes), prepare);
+            self.task = Task::start(move |_| prepare(bytes));
         }
         self.prepared.as_ref()
     }
@@ -89,15 +91,9 @@ impl<T: Send + 'static> Artwork<T> {
 #[derive(PartialEq)]
 struct Request {
     generation: u64,
-    media: PathBuf,
-    cover: Option<Cover>,
+    media: Option<PathBuf>,
+    covers: Vec<CoverSource>,
     timeline_seconds: Option<f64>,
-}
-
-#[derive(Clone, PartialEq, Eq)]
-enum Cover {
-    External(PathBuf),
-    Embedded(i64),
 }
 
 impl Request {
@@ -105,29 +101,22 @@ impl Request {
         if !state.phase.has_loaded_file() || state.engine_shutdown {
             return None;
         }
-        let media = local_media_path(&state.playlist.current()?.filename)
-            .filter(|path| path.is_absolute())?;
-        let cover = state
-            .tracks
-            .iter()
-            .find(|track| track.kind == TrackKind::Video && track.albumart)
-            .and_then(|track| match &track.external_filename {
-                Some(reference) => local_media_path(reference)
-                    .filter(|path| path.is_absolute())
-                    .map(Cover::External),
-                None => Some(Cover::Embedded(track.id)),
-            });
-        let timeline_seconds = state.duration.filter(|duration| {
-            thumbnail_preview_enabled
-                && state.audio_status() == AudioStatus::Video
-                && duration.is_finite()
-                && *duration > 0.0
-        });
+        let media =
+            local_media_path(&state.playlist.current()?.filename).filter(|path| path.is_absolute());
+        let covers = cover_sources(state)
+            .filter(|cover| media.is_some() || matches!(cover, CoverSource::External(_)))
+            .collect::<Vec<_>>();
+        let timeline_seconds = media
+            .as_ref()
+            .and_then(|_| timeline_artwork_position(state, thumbnail_preview_enabled));
+        if covers.is_empty() && timeline_seconds.is_none() {
+            return None;
+        }
         Some(Self {
             generation: state.generation,
             media,
-            cover,
-            timeline_seconds: timeline_seconds.map(|duration| (duration / 2.0).min(60.0)),
+            covers,
+            timeline_seconds,
         })
     }
 
@@ -135,21 +124,26 @@ impl Request {
         &self,
         prepare: fn(Vec<u8>) -> Option<T>,
     ) -> Option<Task<T>> {
-        let cover = self.cover.clone()?;
+        if self.covers.is_empty() {
+            return None;
+        }
+        let covers = self.covers.clone();
         let media = self.media.clone();
-        Task::start(
-            move |cancel| match cover {
-                Cover::External(path) => read_cover(&path),
-                Cover::Embedded(id) => capture_video_artwork(
-                    &crate::platform::playback_library(),
-                    media.to_str()?,
-                    id,
-                    cancel,
-                )
-                .ok(),
-            },
-            prepare,
-        )
+        Task::start(move |cancel| {
+            first_cover(&covers, cancel, |cover| {
+                let bytes = match cover {
+                    CoverSource::External(path) => read_cover(path),
+                    CoverSource::Embedded(id) => capture_video_artwork(
+                        &crate::platform::playback_library(),
+                        media.as_ref()?.to_str()?,
+                        *id,
+                        cancel,
+                    )
+                    .ok(),
+                }?;
+                prepare(bytes)
+            })
+        })
     }
 }
 
@@ -159,17 +153,12 @@ struct Task<T> {
 }
 
 impl<T: Send + 'static> Task<T> {
-    fn start(
-        work: impl FnOnce(&AtomicBool) -> Option<Vec<u8>> + Send + 'static,
-        prepare: fn(Vec<u8>) -> Option<T>,
-    ) -> Option<Self> {
+    fn start(work: impl FnOnce(&AtomicBool) -> Option<T> + Send + 'static) -> Option<Self> {
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
         let (sender, result) = mpsc::channel();
         crate::background::spawn_named("riina-desktop-artwork", move || {
-            let prepared = work(&worker_cancel)
-                .filter(|_| !worker_cancel.load(Ordering::Acquire))
-                .and_then(prepare);
+            let prepared = work(&worker_cancel).filter(|_| !worker_cancel.load(Ordering::Acquire));
             let _ = sender.send(prepared);
         })
         .ok()?;
@@ -237,5 +226,48 @@ pub(super) fn playback_with_external_cover() -> Playback {
         .unwrap()
         .into(),
         ..Playback::default()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stream_can_use_the_next_decodable_local_cover() {
+        let fixture = riina_test_support::fixture("preview-rgb16.png").unwrap();
+        let mut state = playback_with_external_cover();
+        state.playlist = vec![riina_core::PlaylistEntry {
+            id: 2,
+            filename: "https://example.test/stream.ogg".into(),
+            title: None,
+            current: true,
+            playing: true,
+        }]
+        .into();
+        state.tracks = serde_json::from_value::<Vec<riina_core::Track>>(serde_json::json!([
+            {"id": 1, "type": "video", "albumart": true},
+            {
+                "id": 2, "type": "video", "albumart": true, "external": true,
+                "external-filename": fixture.with_extension("missing"),
+            },
+            {
+                "id": 3, "type": "video", "albumart": true, "external": true,
+                "external-filename": fixture,
+            },
+        ]))
+        .unwrap()
+        .into();
+        let request = Request::read(&state, true).unwrap();
+        assert!(request.media.is_none());
+        assert_eq!(request.covers.len(), 2);
+        assert_eq!(request.timeline_seconds, None);
+        let task = request.prepare_cover(Some).unwrap();
+        let bytes = task
+            .result
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap()
+            .unwrap();
+        assert!(image::load_from_memory(&bytes).is_ok());
     }
 }

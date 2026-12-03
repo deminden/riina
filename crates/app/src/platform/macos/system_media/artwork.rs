@@ -2,8 +2,9 @@
 
 use super::NowPlayingSnapshot;
 use crate::{
+    file_actions::local_media_path,
     platform::system_media_session::{
-        artwork::capture_video_artwork,
+        artwork::{CoverSource, capture_video_artwork, first_cover},
         artwork_geometry::{artwork_bounds, center_crop},
     },
     thumbnail_preview::Controller as ThumbnailCache,
@@ -28,7 +29,7 @@ use objc2_quick_look_thumbnailing::{
 };
 use std::{
     cell::RefCell,
-    path::PathBuf,
+    path::{Path, PathBuf},
     ptr::NonNull,
     rc::{Rc, Weak},
     sync::{
@@ -42,8 +43,7 @@ use std::{
 pub(super) struct Artwork {
     library: PathBuf,
     artwork_task: Option<GeneratedArtworkTask>,
-    cover_artwork: Option<Retained<MPMediaItemArtwork>>,
-    generated_artwork: Option<Retained<MPMediaItemArtwork>>,
+    preferred_artwork: Option<Retained<MPMediaItemArtwork>>,
     timeline_samples: Weak<RefCell<ThumbnailCache>>,
     timeline_artwork: Option<TimelineArtwork>,
 }
@@ -53,8 +53,7 @@ impl Artwork {
         Self {
             library,
             artwork_task: None,
-            cover_artwork: None,
-            generated_artwork: None,
+            preferred_artwork: None,
             timeline_samples: Weak::new(),
             timeline_artwork: None,
         }
@@ -65,20 +64,16 @@ impl Artwork {
     }
 
     pub(super) fn current(&self) -> Option<&Retained<MPMediaItemArtwork>> {
-        self.cover_artwork
-            .as_ref()
-            .or(self.generated_artwork.as_ref())
-            .or_else(|| {
-                self.timeline_artwork
-                    .as_ref()
-                    .and_then(|stored| stored.image.as_ref())
-            })
+        self.preferred_artwork.as_ref().or_else(|| {
+            self.timeline_artwork
+                .as_ref()
+                .and_then(|stored| stored.image.as_ref())
+        })
     }
 
     pub(super) fn clear(&mut self) {
         self.artwork_task.take();
-        self.cover_artwork = None;
-        self.generated_artwork = None;
+        self.preferred_artwork = None;
         self.timeline_artwork = None;
     }
 
@@ -89,35 +84,38 @@ impl Artwork {
     ) -> bool {
         let source_changed = previous.is_none_or(|previous| {
             previous.generation != snapshot.generation
-                || previous.artwork_path != snapshot.artwork_path
                 || previous.artwork_enabled != snapshot.artwork_enabled
-                || previous.embedded_artwork_track != snapshot.embedded_artwork_track
+                || previous.covers != snapshot.covers
                 || previous.asset_url != snapshot.asset_url
         });
         if source_changed {
             self.reset_artwork(snapshot);
         }
-        let preferred_changed = self.refresh_generated_artwork(snapshot.generation);
+        let preferred_changed = self.refresh_preferred_artwork(snapshot.generation);
         let timeline_changed = self.refresh_timeline_artwork(snapshot);
         source_changed || preferred_changed || timeline_changed
     }
 
     fn reset_artwork(&mut self, snapshot: &NowPlayingSnapshot) {
         self.clear();
-        self.cover_artwork = snapshot
-            .artwork_path
-            .as_deref()
-            .and_then(now_playing_artwork);
-        if !snapshot.artwork_enabled || self.cover_artwork.is_some() {
+        if !snapshot.artwork_enabled {
             return;
         }
-        if let Some(media) = &snapshot.asset_url
-            && !riina_core::media_reference::is_network_url_candidate(media)
+        let media = snapshot
+            .asset_url
+            .as_deref()
+            .and_then(local_media_path)
+            .filter(|path| path.is_absolute());
+        if media.is_some()
+            || snapshot
+                .covers
+                .iter()
+                .any(|cover| matches!(cover, CoverSource::External(_)))
         {
             match GeneratedArtworkTask::start(
                 self.library.clone(),
-                media.clone(),
-                snapshot.embedded_artwork_track,
+                media,
+                snapshot.covers.clone(),
                 snapshot.generation,
             ) {
                 Ok(task) => self.artwork_task = Some(task),
@@ -126,7 +124,7 @@ impl Artwork {
         }
     }
 
-    fn refresh_generated_artwork(&mut self, generation: u64) -> bool {
+    fn refresh_preferred_artwork(&mut self, generation: u64) -> bool {
         let Some(task) = self
             .artwork_task
             .as_ref()
@@ -142,8 +140,8 @@ impl Artwork {
             }
             Ok(Some(bytes)) => {
                 self.artwork_task.take();
-                self.generated_artwork = now_playing_artwork_data(&bytes);
-                self.generated_artwork.is_some()
+                self.preferred_artwork = now_playing_artwork_data(&bytes);
+                self.preferred_artwork.is_some()
             }
         }
     }
@@ -154,7 +152,7 @@ impl Artwork {
         else {
             return self.timeline_artwork.take().is_some();
         };
-        if self.cover_artwork.is_some() || self.generated_artwork.is_some() {
+        if self.preferred_artwork.is_some() {
             return self.timeline_artwork.take().is_some();
         }
         let Ok(cache) = samples.try_borrow() else {
@@ -199,8 +197,8 @@ struct GeneratedArtworkTask {
 impl GeneratedArtworkTask {
     fn start(
         library: PathBuf,
-        media: String,
-        track_id: Option<i64>,
+        media: Option<PathBuf>,
+        covers: Vec<CoverSource>,
         generation: u64,
     ) -> Result<Self, String> {
         let cancel = Arc::new(AtomicBool::new(false));
@@ -209,7 +207,7 @@ impl GeneratedArtworkTask {
         // Artwork extraction and cancellation never block the application UI thread.
         crate::background::spawn_named("riina-now-playing-artwork", move || {
             let result = autoreleasepool(|_| {
-                capture_now_playing_artwork(&library, &media, track_id, &worker_cancel)
+                capture_now_playing_artwork(&library, media.as_deref(), &covers, &worker_cancel)
             });
             // The owner can drop the result receiver while canceling artwork.
             let _ = sender.send(result);
@@ -247,11 +245,12 @@ pub(super) fn is_enabled() -> bool {
     defaults.boolForKey(&key)
 }
 
-fn now_playing_artwork(path: &str) -> Option<Retained<MPMediaItemArtwork>> {
-    let url = CFURL::from_file_path(path)?;
+fn external_cover(path: &Path) -> Option<Vec<u8>> {
+    let url = CFURL::from_file_path(path.to_str()?)?;
     // SAFETY: the retained URL references a local file for the decoder call.
     let source = unsafe { CGImageSource::with_url(&url, None) }?;
-    artwork_from_source(&source)
+    let image = thumbnail_image(&source)?;
+    encode_cgimage(&image, "public.png").ok()
 }
 
 fn now_playing_artwork_data(bytes: &[u8]) -> Option<Retained<MPMediaItemArtwork>> {
@@ -262,10 +261,7 @@ fn now_playing_artwork_data(bytes: &[u8]) -> Option<Retained<MPMediaItemArtwork>
 }
 
 fn artwork_from_source(source: &CGImageSource) -> Option<Retained<MPMediaItemArtwork>> {
-    // ImageIO limits the decoded size and applies the embedded orientation.
-    let thumbnail = image_source_thumbnail_options();
-    // SAFETY: the source and thumbnail options remain live for the synchronous decode.
-    let image = unsafe { source.thumbnail_at_index(0, Some(thumbnail.as_opaque())) }?;
+    let image = thumbnail_image(source)?;
     let dimensions = [
         CGImage::width(Some(&image)) as f64,
         CGImage::height(Some(&image)) as f64,
@@ -296,6 +292,13 @@ fn artwork_from_source(source: &CGImageSource) -> Option<Retained<MPMediaItemArt
     })
 }
 
+fn thumbnail_image(source: &CGImageSource) -> Option<CFRetained<CGImage>> {
+    // ImageIO limits the decoded size and applies the embedded orientation.
+    let thumbnail = image_source_thumbnail_options();
+    // SAFETY: the source and thumbnail options remain live for the synchronous decode.
+    unsafe { source.thumbnail_at_index(0, Some(thumbnail.as_opaque())) }
+}
+
 fn image_source_thumbnail_options() -> CFRetained<CFDictionary<CFType, CFType>> {
     let create_key = CFString::from_str("kCGImageSourceCreateThumbnailFromImageAlways");
     let transform_key = CFString::from_str("kCGImageSourceCreateThumbnailWithTransform");
@@ -316,32 +319,24 @@ fn image_source_thumbnail_options() -> CFRetained<CFDictionary<CFType, CFType>> 
 }
 
 fn capture_now_playing_artwork(
-    library: &std::path::Path,
-    media: &str,
-    track_id: Option<i64>,
+    library: &Path,
+    media: Option<&Path>,
+    covers: &[CoverSource],
     cancel: &AtomicBool,
 ) -> Option<Vec<u8>> {
-    if cancel.load(Ordering::Acquire) {
-        return None;
-    }
-    if let Some(track_id) = track_id
-        && let Ok(bytes) = capture_video_artwork(library, media, track_id, cancel)
-    {
-        return Some(bytes);
-    }
-    capture_quick_look_artwork(media, cancel).ok()
+    let media = media.and_then(Path::to_str);
+    first_cover(covers, cancel, |cover| match cover {
+        CoverSource::External(path) => external_cover(path),
+        CoverSource::Embedded(id) => capture_video_artwork(library, media?, *id, cancel).ok(),
+    })
+    .or_else(|| capture_quick_look_artwork(media?, cancel).ok())
 }
 
 fn capture_quick_look_artwork(media: &str, cancel: &AtomicBool) -> Result<Vec<u8>, String> {
     if cancel.load(Ordering::Acquire) {
         return Err("Now Playing artwork extraction was cancelled".into());
     }
-    let url = if media.starts_with("file://") {
-        NSURL::URLWithString(&NSString::from_str(media))
-    } else {
-        Some(NSURL::fileURLWithPath(&NSString::from_str(media)))
-    }
-    .ok_or("The media path is not a valid file URL")?;
+    let url = NSURL::fileURLWithPath(&NSString::from_str(media));
     let mut last_error = "Quick Look did not produce a thumbnail".to_owned();
     for _ in 0..3 {
         match capture_quick_look_request(&url, cancel) {
@@ -381,7 +376,7 @@ fn capture_quick_look_request(url: &NSURL, cancel: &AtomicBool) -> Result<Vec<u8
                 let representation = unsafe { &*representation };
                 // SAFETY: the callback keeps the representation alive until encoding finishes.
                 let image = unsafe { representation.CGImage() };
-                encode_cgimage_jpeg(&image)
+                encode_cgimage(&image, "public.jpeg")
             };
             // Quick Look can finish after the worker has cancelled the request.
             let _ = sender.try_send(result);
@@ -413,23 +408,23 @@ fn capture_quick_look_request(url: &NSURL, cancel: &AtomicBool) -> Result<Vec<u8
     }
 }
 
-fn encode_cgimage_jpeg(image: &CGImage) -> Result<Vec<u8>, String> {
-    let output = CFMutableData::new(None, 0).ok_or("Could not allocate Quick Look artwork data")?;
-    let jpeg_type = CFString::from_str("public.jpeg");
-    // SAFETY: the destination writes one JPEG image into the retained mutable data.
-    let destination = unsafe { CGImageDestination::with_data(&output, &jpeg_type, 1, None) }
-        .ok_or("Could not create a JPEG encoder for Quick Look artwork")?;
+fn encode_cgimage(image: &CGImage, format: &str) -> Result<Vec<u8>, String> {
+    let output = CFMutableData::new(None, 0).ok_or("Could not allocate artwork data")?;
+    let image_type = CFString::from_str(format);
+    // SAFETY: the destination writes one image into the retained mutable data.
+    let destination = unsafe { CGImageDestination::with_data(&output, &image_type, 1, None) }
+        .ok_or("Could not create an artwork encoder")?;
     // SAFETY: image and destination remain alive for the duration of the encoding call.
     unsafe { destination.add_image(image, None) };
     // SAFETY: finalization completes the single-image destination before reading its data.
     if !unsafe { destination.finalize() } {
-        return Err("Could not encode Quick Look artwork".into());
+        return Err("Could not encode artwork".into());
     }
     let data: &CFData = output.as_ref();
-    let length = usize::try_from(data.length())
-        .map_err(|_| "Quick Look produced artwork with an invalid length")?;
+    let length =
+        usize::try_from(data.length()).map_err(|_| "Encoded artwork has an invalid length")?;
     if length == 0 {
-        return Err("Quick Look produced empty artwork data".into());
+        return Err("Encoded artwork is empty".into());
     }
     // SAFETY: CFData owns this pointer and it remains valid while output is retained.
     let bytes = unsafe { std::slice::from_raw_parts(data.byte_ptr(), length) };
@@ -443,7 +438,17 @@ mod tests {
     #[test]
     fn media_player_artwork_returns_the_requested_image_size() {
         let fixture = riina_test_support::fixture("preview-rgb16.png").unwrap();
-        let bytes = std::fs::read(fixture).unwrap();
+        let covers = [
+            CoverSource::External(fixture.with_extension("missing")),
+            CoverSource::External(fixture),
+        ];
+        let bytes = capture_now_playing_artwork(
+            Path::new("unused-engine"),
+            None,
+            &covers,
+            &AtomicBool::new(false),
+        )
+        .unwrap();
         let artwork = now_playing_artwork_data(&bytes).unwrap();
         let requested = CGSize::new(72.0, 40.0);
         // SAFETY: the retained artwork owns a valid callback for this positive size.
