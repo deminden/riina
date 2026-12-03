@@ -135,6 +135,18 @@ isolated test process. Use a Windows desktop session with pointer input for
 the full gesture. Repeat with the primary mouse button mapped to the right
 button in the test session. [Callback evidence](#windows-playlist-drag-handoff)
 
+### Windows taskbar Jump List
+
+Run the installer smoke in a separate Windows profile. Confirm the Start menu
+and opt-in desktop shortcuts target the installed player and use
+`org.riina.player`. Reopen the installed app on that profile's Explorer
+desktop with Windows recent items and Riina's Open Recent menu enabled.
+Open a file with spaces, Unicode, `#` and
+`%` in its name. Select it from the player's taskbar Jump List and verify that
+the installed executable opens the exact file. Clear Open Recent and check
+that the entry disappears. Verify normal exit before uninstalling the test
+package. [Windows shortcut identity](https://learn.microsoft.com/en-us/windows/win32/properties/props-system-appusermodel-id)
+
 ## Evidence index
 
 - [Exact Windows release](#current-windows-release)
@@ -170,9 +182,10 @@ The published checksum file matches the asset digests reported by GitHub.
 - Portable ZIP SHA-256 `780b2559ff77b4cde3e821b3e98466922717c50e264c9f34f18580dab59326a2`
 - Packaged libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
 
-The current installer smoke also reads the actual Start menu and optional
-desktop shortcut targets and their Jump List app ID. Pass
-`-PrivateDesktop` to run its application replay on a separate Windows desktop.
+The release installer smoke checked the installed Start menu shortcut target
+and opt-in desktop shortcut. The development smoke also reads both shortcut
+targets and their Jump List app ID. Pass `-PrivateDesktop` to run its application
+replay on a separate Windows desktop.
 
 The packaged engine passed runtime inventory, imports, license and
 source-manifest checks. With `RIINA_REQUIRE_FIELD_ORDER=1`, all 77 native
@@ -270,7 +283,8 @@ the matching file from its ordinary absolute path. The current Jump List
 adapter uses links that target Riina directly. A native probe registered a
 file with spaces, Unicode, `#` and `%` under an isolated app ID. The Shell's
 Recent list returned the exact file argument, and clearing removed the item.
-The installed shortcut and a launch from the taskbar Jump List remain open.
+The next installed-package check must verify the shortcut's app ID and launch
+the media from the taskbar Jump List.
 [Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/ns-shlobj_core-shardappidinfolink)
 
 The locked Linux x64 build at `5f70980b` passed strict Clippy and 17 focused
