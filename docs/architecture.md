@@ -352,13 +352,15 @@ after its frame was retired. The overlay takes text input inside a recognized
 region and leaves the regular video gestures available elsewhere.
 
 Windows system media controls belong to the player's native toplevel. The
-session publishes observed titles, playback state and seek bounds. It gives the
-shell an in-memory stream for the current artwork. Native
+session publishes observed titles, playback state, speed, repeat mode and seek
+bounds. It gives the shell an in-memory stream for the current artwork. Native
 callbacks return to the UI thread. Windows, Linux and macOS route basic
 transport through the active key profile before applying player defaults.
 Each platform still validates the callback's published media generation.
 Desktop position changes and fallback seek intervals carry that generation
-through the playback queue and apply only to the original media.
+through the playback queue. Windows and macOS use the same path for rate and
+repeat requests. The Windows session publishes changes after libmpv reports
+the new state.
 Next and Previous use the playlist's repeat count when advertising whether
 navigation can wrap at either end. Default desktop navigation keeps the
 current pause state. A remapped key still uses the active profile action.

@@ -300,6 +300,17 @@ interaction still need a Mac desktop run.
 
 ### Windows desktop artwork stream
 
+At `8694d72b`, strict Clippy and 898 application tests passed on Windows. The
+desktop-media tests covered rate and repeat requests reaching typed playback
+commands. A separate private-desktop check read the live WinRT properties
+through a track-to-playlist repeat change, a rate change and session shutdown.
+[Windows media transport controls](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/system-media-transport-controls)
+
+A desktop-client probe on the prior `56dd92ce` application build verified
+decoder playback on an isolated Win32 desktop. The Windows media-session
+broker reported zero entries to clients on the private and input desktops.
+Its end-to-end remote commands still need an ordinary desktop session.
+
 The Windows artwork adapter returned a complete 635-byte JPEG through WinRT
 after the input buffer was released. At `c7bbdbc8`, an isolated native Windows
 registration published a cover and cleared it on the next file. The pinned
@@ -307,7 +318,6 @@ engine accepted a desktop seek on the original paused file and kept replacement
 media unchanged when it received stale absolute and relative seeks. The grouped
 Windows gate passed strict Clippy, 883 app tests, 136 widget tests and six rendered
 comparisons. Thirteen app tests were ignored in the grouped run.
-[Windows media transport controls](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/system-media-transport-controls)
 
 - Application test executable SHA-256 `e522bdd6644372c193828d6932e5778c30e9e45e899e0dbf6c968521a5576d97`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
@@ -323,18 +333,19 @@ paused. Re-enabling restored the image. Stop removed it again and the exact
 test process exited normally.
 
 The same build accepted a queued path containing spaces, `#` and `%` over
-MPRIS. Next, Previous and a seek past the end moved through the repeating
-playlist while playback stayed paused. The desktop client checked valid
-absolute and relative seeks against libmpv, then sent stale, negative and
-past-end absolute positions while checking that the paused playhead stayed
-in place. Play and Pause reached the current decoder.
+MPRIS. Changing rate to 1.5× and back to 1× updated both the paused decoder
+and the rate published to the desktop client. Next, Previous and a seek past
+the end moved through the repeating playlist while playback stayed paused. The
+desktop client checked valid absolute and relative seeks against libmpv, then
+sent stale, negative and past-end absolute positions while checking that the
+paused playhead stayed in place. Play and Pause reached the current decoder.
 [Wayland procedure](port-development.md#isolated-wayland-playback-check)
 
 - Linux application SHA-256 `20445e708e67d234ceee2c23a85b18e5ced6144d39eca28a27041c5c381c1234`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Timeline JPEG SHA-256 `9fd6dee2d1da17d31b6cc4585b1c6b957d5abab38429cc826561ef731c06fc5d`
 - Attached cover JPEG SHA-256 `986b037bd390e08a58c542578b5daa1385e0f1ce59028257fc4348993b9009a8`
-- Transport report SHA-256 `118cc2c0443257625c3e4fc6fd86234b0c545698154b248c15c2c8c3b34a519c`
+- Transport report SHA-256 `3a0ad8558e03ac8053aa0c4aba24b0e0a5fdec37cb5f81cfb6eafb5c6053fd48`
 
 ## Files and playlists
 

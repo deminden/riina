@@ -67,6 +67,14 @@ def verify_playlist_transport(check, client, fixture):
                 and client.metadata().get("mpris:trackid") == track
                 and client.get("PlaybackStatus") == "Paused")
 
+    rates = (1.5, 1.0)
+    for rate in rates:
+        client.set("Rate", client.dbus.Double(rate))
+        check.wait(f"the paused decoder and MPRIS report speed {rate}", lambda: (
+            check.playback("speed") == (rate,) and client.get("Rate") == rate
+            and paused_at(fixture.name, first)))
+    playback["playback_rates"] = rates
+
     client.set("LoopStatus", "Playlist")
     check.wait("playlist repeat from the engine", lambda: client.get("LoopStatus") == "Playlist")
     client.call("Next")

@@ -28,10 +28,11 @@ The baseline remains IINA v1.5.0.
   installed Windows Jump List. Keep the Wayland privacy check for keyfile and
   dconf in the desktop regression sweep. [Native Open Recent procedure](port-development.md#macos-open-recent) ·
   [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02).
-- **Desktop media controls.** Check Apple Now Playing on hardware and broaden
-  Windows desktop-client coverage. Keep the Wayland transport and artwork
-  scenario in the regression sweep. It checks pause and repeat during
-  navigation, seeks across track changes and artwork withdrawal on Stop.
+- **Desktop media controls.** Check Apple Now Playing on hardware. Verify
+  Windows rate, repeat and transport through the shell's desktop client.
+  Keep the Wayland transport and artwork scenario in the regression sweep.
+  It checks rate changes, pause and repeat during navigation, seeks across
+  track changes and artwork withdrawal on Stop.
   [Windows evidence](verification.md#windows-desktop-artwork-stream) ·
   [Linux evidence](verification.md#linux-desktop-artwork)
 - **Player interface.** Compare the floating controller, Music Mode, Quick
