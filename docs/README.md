@@ -12,7 +12,7 @@ application ports are in development.
 | Check platform support, verified workflows and open work | [Current status](status.md) |
 | Choose the next implementation task | [Implementation plan](implementation-plan.md) |
 | Understand the acceptance requirements | [Product contract](product-spec.md) |
-| Run checks or review current evidence | [Verification](verification.md) |
+| Run grouped checks or look up acceptance evidence by feature | [Verification](verification.md) |
 
 ## Feature and interface parity
 
@@ -52,5 +52,7 @@ See [Architecture](architecture.md) for subsystem ownership and
 ## Keeping these docs useful
 
 Update the page that owns the information. Keep the README, status and plan
-focused on current use and outstanding work. Record exact package identities,
-tested revisions and environments in [Verification](verification.md).
+focused on current use and outstanding work. Update the relevant section of
+[Verification](verification.md#evidence-index) with the tested revision,
+environment, artifact identity and scope. Git preserves earlier results.
+Run `python scripts/check-parity.py --visual-only` after changing evidence links.

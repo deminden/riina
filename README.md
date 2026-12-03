@@ -5,10 +5,10 @@
   <img src="assets/branding/svg/riina-logo-horizontal-light.svg" alt="Riina" width="420">
 </picture>
 
-**An independent Rust media player bringing the IINA experience to Windows.**
+**An independent Rust media player for Windows 11 x64.**
 
-Riina uses libmpv for playback and Slint for its interface. **Windows 11 x64**
-is supported. Riina targets the behavior and interface of **IINA 1.5.0**.
+Riina uses libmpv for playback and Slint for its interface. It targets the
+behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in development.
 
 [**Download Riina 0.5.1 for Windows**](https://github.com/deminden/riina/releases/tag/v0.5.1) ·
 [Project status](docs/status.md) ·
@@ -58,7 +58,7 @@ The release page includes checksums and verification reports. Read the
 |---|---|
 | **Windows 11 x64** | Supported. Installer and portable ZIP use native D3D11 video by default |
 | macOS | In development for Apple Silicon. The linked app and launcher target macOS 13 or later. Native bundle verification remains open |
-| Linux x64 | In development. The application has run on isolated X11 and Wayland desktops |
+| Linux x64 | In development. Playback, fullscreen and shutdown have been verified on isolated X11 and Wayland desktops |
 | Other Windows versions and Windows on ARM64 | Verification pending |
 
 Full IINA feature, behavior and visual parity remain active goals. See the
@@ -68,7 +68,8 @@ Full IINA feature, behavior and visual parity remain active goals. See the
 ## Build from source
 
 On Windows, install **Rust 1.99.0**, **MSVC C++ build tools**, the **Windows SDK**
-and **7-Zip**. The Rust toolchain and dependencies are pinned in the repository.
+and **7-Zip**. Use **Git**, **Python 3.11+** and **Node.js 22+** for the full check suite.
+The Rust toolchain and dependencies are pinned in the repository.
 
 From the repository root:
 
@@ -78,12 +79,14 @@ cargo build --workspace --locked
 cargo run -p riina --locked -- "C:\media\movie.mkv"
 ```
 
-The setup script downloads the pinned development engine. To inspect the pinned
-IINA reference for compatibility work, also run `./scripts/fetch-reference.ps1`.
+The setup script downloads the pinned development engine. Run
+`./scripts/fetch-reference.ps1` before the full check suite or when inspecting
+the pinned IINA reference for compatibility work.
 
 Use `cargo xtask check --fast` after a group of related changes. Run
 `cargo xtask check` at integration points and `cargo xtask native` separately
-for the pinned playback engine.
+for the pinned playback engine. See [check selection](docs/development.md#checks)
+for the checks each command runs.
 
 See [Development](docs/development.md) for workspace-local tool setup, architecture,
 checks and release packaging. See [Port development](docs/port-development.md) for

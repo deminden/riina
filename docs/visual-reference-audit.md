@@ -89,7 +89,7 @@ point dimensions. Do not merge their OS versions or scale assumptions.
 | REF-41-42 | Native Window/tiling menus |
 | REF-43 | Help |
 | REF-44-45 | Contextual Open/PiP and Welcome windows |
-| WIN-PLAYER-THEME-001 | Windows platform appearance adaptation; historical dark/light evidence |
+| WIN-PLAYER-THEME-001 | Windows platform appearance adaptation and dark/light captures |
 
 ## Source anchors
 
@@ -115,8 +115,8 @@ APIs. Keep the narrow Windows equivalents in [platform differences](platform-dif
 4. Measure differences by region; distinguish observed, source-derived and
    estimated dimensions. Unknown scale remains unknown.
 5. Replace the row's current findings and evidence with the new scoped result.
-   Keep older dated evidence in history; do not append chronological status tags.
-   Source changes or a successful build alone do not close visual parity.
+   Git preserves earlier findings. Establish visual parity through a matched
+   comparison of the affected states.
 
 Use the [interface checklist](interface-parity-plan.md) for scope and the
 [visual specification](visual-spec.md) for shared metrics. Keep new observations

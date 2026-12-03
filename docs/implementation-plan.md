@@ -8,10 +8,10 @@ The baseline remains IINA v1.5.0.
 
 - **Quick Settings and player input.** Verify Edit on macOS. Extend focus
   traversal, accessibility and input-method coverage in narrow clients and
-  both sidebar placements. Replay Video preset navigation through client resize
-  on native desktops. Use the measured Windows client size when
-  checking compact layouts because the native menu can wrap at high DPI. Keep
-  Layout fullscreen round trips in the regression sweep.
+  both sidebar placements. Fix the missed visible Video preset in the compact
+  Wayland resize check and replay on both Linux backends. Measure the Windows
+  client when checking compact layouts because the native menu can wrap at high
+  DPI. Keep Layout fullscreen round trips in the regression sweep.
   [Windows](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02) ·
   [Wayland](verification.md#wayland-layout-relocation-2026-12-02)
 - **Files, playlists and history.** Finish drag-and-drop between two players in
@@ -21,8 +21,9 @@ The baseline remains IINA v1.5.0.
   and [macOS desktop integration](port-development.md#desktop-integration-checks)
   procedures. Check AppKit recent-document and bookmark recovery behavior with
   the [native Open Recent procedure](port-development.md#macos-open-recent).
-  Verify desktop recent-file policy changes on native desktops, including
-  Windows picker selections and their Jump List registration.
+  Resolve the queued Linux desktop registration that survived a live privacy
+  toggle. Verify Windows picker selections and their installed Jump List
+  registration.
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
   appearance and size. Include focus and interaction in each comparison.
@@ -34,8 +35,8 @@ The baseline remains IINA v1.5.0.
   package checks before publishing. Physical HDR, pass-through audio and
   broader DPI and display combinations need equipment.
 
-Use the per-revision [verification record](verification.md) to choose which
-checks to repeat. Group related implementation and verification locally.
+Use the [verification evidence index](verification.md#evidence-index) to choose
+which checks to repeat. Group related implementation and verification locally.
 
 ## Work order
 
