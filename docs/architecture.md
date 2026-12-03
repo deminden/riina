@@ -1747,6 +1747,13 @@ token. The request uses the latest input serial for the menu's surface and
 seat. The guest queue submits the request after dispatching those input events.
 A newer selection replaces a pending target.
 
+A Wayland desktop document launch carries its compositor token with the
+validated paths across profile activation. Startup removes the token from the
+environment before starting workers. Media discovery and duplicate lookup
+choose which player receives it. Only the first destination of a document batch
+uses the token, and the same guest queue requests activation of its surface.
+[XDG activation protocol](https://raw.githubusercontent.com/wayland-mirror/wayland-protocols/main/staging/xdg-activation/xdg-activation-v1.xml)
+
 Release Highlights and About each have one application-owned window. Highlights
 reads notes bundled for the package version and opens the browser only through
 its release link. The macOS Help menu keeps the guide, support links and the

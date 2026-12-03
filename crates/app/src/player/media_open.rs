@@ -11,12 +11,12 @@ use riina_mpv::CommandSender;
 pub(in crate::player) use routing::PlayerSelection;
 pub(crate) use routing::duplicate_player;
 use routing::prepare_new_players;
-pub(crate) use selection::file_dialog_selection;
 #[cfg(target_os = "macos")]
 pub(crate) use selection::open_in_current_player;
 pub(super) use selection::playlist_in_new_player;
 #[cfg(all(test, not(any(target_os = "linux", target_os = "macos"))))]
 use selection::prepare_application_documents;
+pub(crate) use selection::{SelectionDisplay, file_dialog_selection};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(super) use selection::{SelectionFailure, prepare_application_documents, prepared_documents};
 use selection::{SelectionSource, open_new_players, selection_at, startup_selection};

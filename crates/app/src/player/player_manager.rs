@@ -192,8 +192,13 @@ impl PlayerManager {
                     }
                 }
                 #[cfg(target_os = "linux")]
-                Delivery::Documents(paths) => PlayerManager { state }
-                    .open_application_selection(paths, document_open::ApplicationOpen::Desktop),
+                Delivery::Documents(documents) => PlayerManager { state }
+                    .open_application_selection(
+                        documents.paths,
+                        document_open::ApplicationOpen::Desktop {
+                            activation: documents.activation,
+                        },
+                    ),
             }
         })
     }

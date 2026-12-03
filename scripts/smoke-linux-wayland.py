@@ -51,7 +51,8 @@ def launch(args, env, log):
 
 def configure(workspace, *, scale=1):
     env = os.environ.copy()
-    for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "SWAYSOCK", "I3SOCK"):
+    for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "SWAYSOCK", "I3SOCK",
+                "XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"):
         env.pop(key, None)
     for key in ("config", "cache", "data", "state", "runtime"):
         directory = workspace / key

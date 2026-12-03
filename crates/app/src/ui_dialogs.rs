@@ -193,7 +193,7 @@ pub(crate) fn dispatch_selection(
                 paths,
                 matches!(picker, MediaPicker::FilesAlternative),
                 sender,
-                display,
+                display.map(media_open::SelectionDisplay::from),
             );
             Ok(())
         }

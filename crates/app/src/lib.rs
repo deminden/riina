@@ -92,6 +92,16 @@ pub unsafe fn run_from_command_line() -> std::process::ExitCode {
 }
 
 unsafe fn run() -> Result<(), Box<dyn std::error::Error>> {
+    let (arguments, request) = StartupArguments::invocation(std::env::args_os().skip(1))?;
+    #[cfg(target_os = "linux")]
+    let request = {
+        let mut request = request;
+        if let Some(platform::browser_activation::Request::Documents(documents)) = &mut request {
+            // SAFETY: startup has not initialized any worker or the application backend.
+            unsafe { documents.inherit_activation() };
+        }
+        request
+    };
     let preferences_path = platform::preferences_path()?;
     if let Some(profile) = preferences_path.parent()
         && let Err(error) = diagnostics::init(profile)
@@ -102,7 +112,6 @@ unsafe fn run() -> Result<(), Box<dyn std::error::Error>> {
     let loaded = preference_load::load(&preferences_path)?;
     // SAFETY: the application is still in single-threaded process startup.
     unsafe { prepare_online_video_path(&loaded.preferences) }?;
-    let (arguments, request) = StartupArguments::invocation(std::env::args_os().skip(1))?;
     let interactive_launch = request.is_none();
     let activation =
         match platform::browser_activation::Activation::prepare(&preferences_path, request) {

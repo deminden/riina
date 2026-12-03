@@ -3,6 +3,7 @@
 from contextlib import ExitStack
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import shlex
 import subprocess
 import threading
 
@@ -31,6 +32,28 @@ class DuplicateOpenCheck:
                 for client in clients:
                     if client.poll() is None:
                         client.kill()
+
+    def submit_from_desktop(self, check, path):
+        status = self.workspace / "desktop-open-status"
+        status.unlink(missing_ok=True)
+        launcher = self.workspace / "desktop-open.sh"
+        command = shlex.join([str(self.player), "--desktop-open", str(path)])
+        launcher.write_text(
+            f'[ -n "$XDG_ACTIVATION_TOKEN" ] && {command}\n'
+            f'printf "%s\\n" "$?" > {shlex.quote(str(status))}\n'
+        )
+        reply = check.sway(f"exec sh {shlex.quote(str(launcher))}")
+        if not reply or not all(result["success"] for result in reply):
+            raise RuntimeError(f"Sway did not launch the desktop command: {reply}")
+        result = check.wait("the compositor launch to exit",
+                            lambda: status.is_file() and status.read_text().strip())
+        if result != "0":
+            raise RuntimeError("The desktop command failed or did not receive an activation token")
+
+    def set_activation_policy(self, check, policy):
+        reply = check.sway(f"focus_on_window_activation {policy}")
+        if not reply or not all(result["success"] for result in reply):
+            raise RuntimeError(f"Sway did not apply the test focus policy: {reply}")
 
     def verify(self, check, library):
         primary = check.verify_fixture(library)
@@ -85,22 +108,35 @@ class DuplicateOpenCheck:
 
                 release.set()
                 opening_id, = pending - {primary_id}
-                def opening_player():
+                def player(target_id):
                     return next((view for view in check.player_views()
-                                 if check.window_id(view) == opening_id), None)
+                                 if check.window_id(view) == target_id), None)
 
                 check.wait("the opening player to decode the clip",
-                           lambda: check.capture(opening_player(), "opened"), timeout=60)
+                           lambda: check.capture(player(opening_id), "opened"), timeout=60)
                 check.wait("stream progress window to close", lambda: check.player_view("Open URL") is None)
                 check.focus_window(primary)
+                check.wait("the original player to take focus", lambda: (
+                    (view := player(primary_id)) and check.is_focused(view)))
                 previous_requests = len(requests)
-                self.submit(check, shortcut, 1)
+                self.set_activation_policy(check, "urgent")
+                self.submit_from_desktop(check, shortcut)
+                check.wait("the decoded player's urgency hint under Sway's default policy", lambda: (
+                    (view := player(opening_id)) and view["urgent"]))
+                if not check.is_focused(player(primary_id)):
+                    raise RuntimeError("The desktop open bypassed Sway's focus policy")
+                print("The compositor marked the reused player urgent under its default policy", flush=True)
+
+                self.set_activation_policy(check, "smart")
+                self.submit_from_desktop(check, shortcut)
+                check.wait("the decoded player's desktop activation", lambda: (
+                    (view := player(opening_id)) and check.is_focused(view)))
                 with changed:
                     if changed.wait_for(lambda: len(requests) > previous_requests, timeout=6):
                         raise RuntimeError("Reopening the decoded stream issued another HTTP request")
                 if player_ids() != pending:
                     raise RuntimeError("Reopening the decoded stream created another player")
-                print("A later desktop open reused the same player after decode", flush=True)
+                print("The compositor activated the same player after decode", flush=True)
             finally:
                 release.set()
                 server.shutdown()

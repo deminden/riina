@@ -378,22 +378,30 @@ paused playhead stayed in place. Play and Pause reached the current decoder.
 
 With separate players enabled and duplicates disabled, the isolated Sway
 runner submitted the same `.url` shortcut twice while a loopback server held
-its response. The previous build sent two requests. The candidate kept the
-original paused player and created one new player with a single request. After
-the server released the clip, the runner observed decoded video on the desktop.
-A third open reused the same player without starting another request. Both
-players closed normally. The live timeline replay also passed with this build.
+its response. The original paused player remained open and one other player
+made a single request. After the server released the clip, the runner observed
+decoded video and reopened the shortcut twice through the desktop entry that
+Settings generated. GIO requested the Sway launch token and passed it with the
+selection. The reused player became urgent under the default policy and received
+focus under `smart`. The player count and HTTP request count stayed the same,
+and both players closed normally. [Sway focus policy](https://raw.githubusercontent.com/swaywm/sway/1.11/sway/sway.5.scd)
 
-The Wayland check verifies reuse. The locked Winit backend's window focus
-method has no effect on Wayland, so raising the existing player through desktop
-activation remains open. The Windows host carries the same pending reference
-until its controls are ready. The full Windows source gate passed, including
-the shared lookup and lifecycle tests. Fourteen native loading and network
-tests passed with the existing Windows engine. Visible native Windows
-duplicate-open testing remains open.
+On a private Windows desktop, Open Recent submitted the same shortcut again
+while the response was held. The original frame and one stream frame remained
+visible, and the server received one request. A third Open Recent selection
+after load kept the same stream frame without another request. A second run
+queued both native menu commands before waiting for the HTTP load and observed
+the same window and request counts. Both runs closed normally and kept the
+active desktop in place. The precise host-realization ordering is unverified.
 
-- Linux application SHA-256 `efc049e0ad7084a9bd5f105c08e02989d0bc810787e4ac4efacd6c8c5202ab6e`
+The full Windows source gate passed. Linux all-targets Clippy and 879 app
+tests covered token delivery and rejected malformed packets. Apple Silicon
+passed the all-targets Clippy cross-check.
+
+- Linux application SHA-256 `21505b325b437f30a5b1c738e35cbac7f3b745a07455f11090261d20dc0b5e15`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Windows application SHA-256 `9ccfe8f4d596408331fabe6a7764a6f2f25f2ec094bea06da8a5c6b2c66030fb`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - [Isolated Wayland procedure](port-development.md#isolated-wayland-playback-check)
 
 ### Linux filename ordering
@@ -855,14 +863,16 @@ menu actions passed on the `0ba2a38c` binary. It selected all four Quick Setting
 pages, kept the `5:4` segment in view through resize, handled Left and Home,
 and reopened a Playback History row in the same paused player before normal quit.
 
-The isolated X11 accessibility replay at `5f70980b` retained the whole `5:4` control
+The isolated X11 accessibility replay retained the whole `5:4` control
 in the short client. Left selected `21:9`, and Home selected Default. AT-SPI
 selected all four Quick Settings categories, collapsed and expanded Playback
-History and reopened the restored row in the same paused player. The test
+History and reopened the restored row in the same paused player. After the
+new playhead position became available, both the sidebar and Music Mode
+selected the second Unicode title without disturbing playback. The test
 process closed normally.
 
 - Wayland accessibility application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
-- X11 accessibility application SHA-256 `15c121b149866a62167be2f9c2b57c9d0e9364e9ff40db247636716d4b6669fe`
+- X11 accessibility application SHA-256 `93ae838a97c2bd6aeb1ce8a9e34f56afa4d6189ccdd2a7477e14bf0d362220f4`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 The Windows app at `bbc1cc95` passed the private desktop sizing check at

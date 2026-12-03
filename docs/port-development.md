@@ -180,8 +180,10 @@ The [X11 smoke](#isolated-x11-playback-check) accepts the same option.
 
 Use `--duplicate-open` to submit the same desktop shortcut twice while a
 private HTTP server holds the first load. The smoke checks that the two
-launches share one player and one HTTP request. A later open after decoding
-must keep the same player and request count.
+launches share one player and one HTTP request. After decoding it focuses the
+original window and opens the shortcut through Sway's launcher. The reused
+player must receive the urgency hint under `urgent` and take focus under
+`smart`. Both opens must keep the original request count.
 [Duplicate-open evidence](verification.md#repeated-desktop-document-opens)
 
 Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
@@ -326,7 +328,10 @@ the desktop launcher and sets the selected Video, Audio and Playlist types
 through GIO. Opening from that launcher follows the saved window and grouping
 preferences. A file manager can send several local files as one selection.
 Riina delivers it to the running application for the same profile or starts a
-player if needed.
+player if needed. The generated launcher requests startup notification so GIO
+can pass a Wayland activation token to the selected player. Run the registration
+action again to refresh an existing launcher.
+[GIO launch implementation](https://raw.githubusercontent.com/GNOME/glib/main/gio/gdesktopappinfo.c)
 An empty playable selection shows **Nothing to open.** A cold invocation stays
 open until dismissal. With Welcome or an existing player visible, the
 selection leaves that window and its playback state in place.

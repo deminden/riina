@@ -41,13 +41,13 @@ impl Drop for OpenGuard {
     }
 }
 
-#[derive(Clone, Copy)]
 pub(super) enum ApplicationOpen {
-    Desktop,
-    #[cfg(target_os = "macos")]
-    Panel {
-        alternative: bool,
+    Desktop {
+        #[cfg(target_os = "linux")]
+        activation: Option<crate::platform::browser_activation::DesktopToken>,
     },
+    #[cfg(target_os = "macos")]
+    Panel { alternative: bool },
     #[cfg(target_os = "macos")]
     Recent,
     #[cfg(target_os = "macos")]
@@ -55,17 +55,17 @@ pub(super) enum ApplicationOpen {
 }
 
 impl ApplicationOpen {
-    fn alternative(self) -> bool {
+    fn alternative(&self) -> bool {
         match self {
             #[cfg(target_os = "macos")]
-            Self::Panel { alternative } => alternative,
+            Self::Panel { alternative } => *alternative,
             _ => false,
         }
     }
 
-    fn records_selection(self) -> bool {
+    fn records_selection(&self) -> bool {
         match self {
-            Self::Desktop => false,
+            Self::Desktop { .. } => false,
             #[cfg(target_os = "macos")]
             Self::Service => false,
             #[cfg(target_os = "macos")]
@@ -73,7 +73,7 @@ impl ApplicationOpen {
         }
     }
 
-    fn forces_current_player(self) -> bool {
+    fn forces_current_player(&self) -> bool {
         match self {
             #[cfg(target_os = "macos")]
             Self::Service => true,
@@ -81,8 +81,23 @@ impl ApplicationOpen {
         }
     }
 
-    fn opens_new_player(self, preferences: &riina_core::Preferences) -> bool {
+    fn opens_new_player(&self, preferences: &riina_core::Preferences) -> bool {
         !self.forces_current_player() && preferences.allow_multiple_windows != self.alternative()
+    }
+
+    #[cfg(target_os = "linux")]
+    fn take_activation(&mut self) -> Option<crate::platform::browser_activation::DesktopToken> {
+        let Self::Desktop { activation } = self;
+        activation.take()
+    }
+
+    fn activate(&mut self, app: &PlayerWindow) {
+        #[cfg(target_os = "linux")]
+        if let Some(token) = self.take_activation() {
+            crate::platform::wayland_drop::activate_desktop_player(app, token);
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = app;
     }
 }
 
@@ -111,10 +126,14 @@ impl PlayerManager {
         })
     }
 
-    pub(super) fn open_application_selection(&self, paths: Vec<String>, origin: ApplicationOpen) {
+    pub(super) fn open_application_selection(
+        &self,
+        paths: Vec<String>,
+        mut origin: ApplicationOpen,
+    ) {
         if paths.is_empty()
             || self.state.borrow().quitting
-            || self.open_with_existing_player(&paths, origin)
+            || self.open_with_existing_player(&paths, &mut origin)
         {
             return;
         }
@@ -151,7 +170,7 @@ impl PlayerManager {
         Some((app, display, sender))
     }
 
-    fn open_with_existing_player(&self, paths: &[String], origin: ApplicationOpen) -> bool {
+    fn open_with_existing_player(&self, paths: &[String], origin: &mut ApplicationOpen) -> bool {
         let Some((app, display, sender)) = self.document_target() else {
             return false;
         };
@@ -168,6 +187,23 @@ impl PlayerManager {
             }
             return true;
         }
+        #[cfg(target_os = "linux")]
+        if matches!(
+            origin,
+            ApplicationOpen::Desktop {
+                activation: Some(_)
+            }
+        ) && app
+            .global::<riina_ui::PlayerPreferences>()
+            .get_open_in_new_player()
+        {
+            // The desktop token belongs to the resulting window. Let the manager
+            // retain it through discovery and duplicate lookup.
+            return false;
+        }
+        let display = media_open::SelectionDisplay::from(display);
+        #[cfg(target_os = "linux")]
+        let display = display.with_activation(origin.take_activation());
         media_open::file_dialog_selection(
             &app,
             paths.to_vec(),
@@ -199,9 +235,9 @@ impl PlayerManager {
     async fn open_without_player(
         &self,
         paths: Vec<String>,
-        origin: ApplicationOpen,
+        mut origin: ApplicationOpen,
     ) -> Result<(), SelectionFailure> {
-        if self.state.borrow().quitting || self.open_with_existing_player(&paths, origin) {
+        if self.state.borrow().quitting || self.open_with_existing_player(&paths, &mut origin) {
             return Ok(());
         }
         let path = crate::platform::preferences_path().map_err(|error| error.to_string())?;
@@ -233,6 +269,7 @@ impl PlayerManager {
             display.reveal(&app).map_err(|error| error.to_string())?;
             display.focus(&app);
             media_open::prepared_documents(&app, selection.paths.clone(), &sender)?;
+            origin.activate(&app);
             return Ok(());
         }
         for selection in players {
@@ -240,6 +277,7 @@ impl PlayerManager {
                 && let Some(player) = existing_player(&self.state, reference, &loaded.preferences)
             {
                 show_and_focus(&player, &player);
+                origin.activate(&player);
                 continue;
             }
             let media = crate::player_ui::InitialMedia {
@@ -250,7 +288,18 @@ impl PlayerManager {
                     .collect(),
                 ..Default::default()
             };
-            open_new_player::<PlayerWindow>(&self.state, None, media, loaded.clone())?;
+            let _id = open_new_player::<PlayerWindow>(&self.state, None, media, loaded.clone())?;
+            #[cfg(target_os = "linux")]
+            if let Some(token) = origin.take_activation()
+                && let Some(player) = self
+                    .state
+                    .borrow()
+                    .players
+                    .iter()
+                    .find(|player| player.id == _id)
+            {
+                crate::platform::wayland_drop::activate_desktop_player(&player.app, token);
+            }
         }
         Ok(())
     }

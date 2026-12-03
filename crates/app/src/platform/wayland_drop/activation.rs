@@ -1,8 +1,9 @@
-//! Ask the compositor to activate an existing player after a menu action.
+//! Ask the compositor to activate the player chosen by a menu or desktop open.
 mod input;
 
 use super::protocol;
 use crate::PlayerWindow;
+use crate::platform::browser_activation::DesktopToken;
 use slint::{
     ComponentHandle,
     winit_030::{
@@ -29,8 +30,13 @@ use wayland_protocols::xdg::activation::v1::client::{
 type Activate = Box<dyn FnOnce(&Connection, &XdgActivationV1, String)>;
 
 struct Request {
-    origin: slint::Weak<PlayerWindow>,
+    authorization: Authorization,
     target: Activate,
+}
+
+enum Authorization {
+    Menu(slint::Weak<PlayerWindow>),
+    Desktop(DesktopToken),
 }
 
 thread_local! {
@@ -48,8 +54,17 @@ pub(crate) fn request_focus<T: ComponentHandle + 'static>(
     }) else {
         return false;
     };
+    request(Authorization::Menu(origin.as_weak()), target);
+    true
+}
+
+pub(crate) fn activate_desktop_player(app: &PlayerWindow, token: DesktopToken) {
+    request(Authorization::Desktop(token), app.as_weak());
+}
+
+fn request<T: ComponentHandle + 'static>(authorization: Authorization, target: slint::Weak<T>) {
     REQUEST.replace(Some(Request {
-        origin: origin.as_weak(),
+        authorization,
         target: Box::new(move |connection, activation, token| {
             if let Some(target) = target.upgrade()
                 && target.window().is_visible()
@@ -60,7 +75,6 @@ pub(crate) fn request_focus<T: ComponentHandle + 'static>(
             }
         }),
     }));
-    true
 }
 
 pub(super) fn clear_request() {
@@ -154,7 +168,17 @@ impl State {
             return;
         };
         self.pending = None;
-        let (Some(origin), Some((_, activation))) = (request.origin.upgrade(), &self.global) else {
+        let Some((_, activation)) = &self.global else {
+            return;
+        };
+        let origin = match request.authorization {
+            Authorization::Desktop(token) => {
+                (request.target)(connection, activation, token.into_string());
+                return;
+            }
+            Authorization::Menu(origin) => origin,
+        };
+        let Some(origin) = origin.upgrade() else {
             return;
         };
         self.sequence = self.sequence.wrapping_add(1);

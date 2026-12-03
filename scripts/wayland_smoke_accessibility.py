@@ -188,9 +188,13 @@ class AccessibilityCheck(Accessibility):
         check.wait("restored History rows", lambda: find_row(self.recording) and find_row(self.other_recording))
 
     def verify_playlist_keyboard(self, check):
-        state = check.playback("filename", "pause", "time-pos")
-        if state[:2] != (self.recording.name, True) or state[2] is None:
-            raise RuntimeError("The playlist check requires the paused History fixture")
+        def paused_history_clip():
+            state = check.playback("filename", "pause", "time-pos")
+            if state[:2] == (self.recording.name, True) and state[2] is not None:
+                return state
+            return None
+
+        state = check.wait("the paused History clip's playback position", paused_history_clip)
         for path in self.playlist_titles:
             check.mpv_command("loadfile", str(path), "append")
 

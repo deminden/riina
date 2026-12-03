@@ -195,7 +195,7 @@ pub(crate) fn file_dialog_selection(
     paths: Vec<String>,
     alternative: bool,
     sender: CommandSender,
-    display: Option<PlayerDisplay>,
+    display: Option<SelectionDisplay>,
 ) {
     if app
         .global::<riina_ui::PlayerPreferences>()
@@ -216,6 +216,45 @@ pub(crate) fn file_dialog_selection(
         ObserverId::for_window(app),
         display,
     );
+}
+
+pub(crate) struct SelectionDisplay {
+    display: PlayerDisplay,
+    #[cfg(target_os = "linux")]
+    activation: Option<crate::platform::browser_activation::DesktopToken>,
+}
+
+impl From<PlayerDisplay> for SelectionDisplay {
+    fn from(display: PlayerDisplay) -> Self {
+        Self {
+            display,
+            #[cfg(target_os = "linux")]
+            activation: None,
+        }
+    }
+}
+
+impl SelectionDisplay {
+    #[cfg(target_os = "linux")]
+    pub(crate) fn with_activation(
+        mut self,
+        activation: Option<crate::platform::browser_activation::DesktopToken>,
+    ) -> Self {
+        self.activation = activation;
+        self
+    }
+
+    fn reveal(self, app: &PlayerWindow) -> Result<(), String> {
+        self.display
+            .reveal(app)
+            .map_err(|error| error.to_string())?;
+        self.display.focus(app);
+        #[cfg(target_os = "linux")]
+        if let Some(token) = self.activation {
+            crate::platform::wayland_drop::activate_desktop_player(app, token);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -242,7 +281,7 @@ pub(super) fn selection_at(
     sender: CommandSender,
     source: SelectionSource,
     grouped_stream: Option<ObserverId>,
-    display: Option<PlayerDisplay>,
+    display: Option<SelectionDisplay>,
 ) {
     if paths.is_empty() {
         return;
@@ -278,8 +317,7 @@ pub(super) fn selection_at(
             .unwrap_or_else(|_| Err(String::from("Could not prepare media").into()))
             .and_then(|command| {
                 if let Some(display) = display {
-                    display.reveal(&app).map_err(|error| error.to_string())?;
-                    display.focus(&app);
+                    display.reveal(&app)?;
                 }
                 Ok(command)
             });

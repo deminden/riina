@@ -1,4 +1,8 @@
 //! Deliver browser links and desktop file selections to the running application.
+#[cfg(target_os = "linux")]
+mod documents;
+#[cfg(target_os = "linux")]
+pub(crate) use documents::{DesktopToken, Documents};
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
@@ -41,7 +45,7 @@ const MAX_PACKET_BYTES: usize = MAX_LINK_BYTES;
 pub(crate) enum Request {
     Browser(String),
     #[cfg(target_os = "linux")]
-    Documents(Vec<String>),
+    Documents(Documents),
 }
 
 impl Request {
@@ -52,17 +56,7 @@ impl Request {
     pub(crate) fn documents(
         args: impl Iterator<Item = std::ffi::OsString>,
     ) -> Result<Option<Self>, String> {
-        let paths = args
-            .map(|path| {
-                path.into_string()
-                    .map_err(|_| "A selected filename is not valid Unicode")
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        if paths.is_empty() {
-            return Ok(None);
-        }
-        validate_documents(&paths).map_err(|error| error.to_string())?;
-        Ok(Some(Self::Documents(paths)))
+        Documents::from_arguments(args).map(|documents| documents.map(Self::Documents))
     }
 
     fn packet(&self) -> io::Result<Cow<'_, [u8]>> {
@@ -70,8 +64,9 @@ impl Request {
             Self::Browser(link) if link.len() <= MAX_LINK_BYTES => Ok(link.as_bytes().into()),
             Self::Browser(_) => Err(invalid_packet("The browser link is too large")),
             #[cfg(target_os = "linux")]
-            Self::Documents(paths) => {
-                let bytes = serde_json::to_vec(paths)?;
+            Self::Documents(documents) => {
+                documents.validate()?;
+                let bytes = serde_json::to_vec(documents)?;
                 if bytes.len() > MAX_DOCUMENT_BYTES {
                     return Err(invalid_packet("The desktop file selection is too large"));
                 }
@@ -81,30 +76,16 @@ impl Request {
     }
 }
 
-#[cfg(target_os = "linux")]
-fn validate_documents(paths: &[String]) -> io::Result<()> {
-    if paths.is_empty()
-        || !paths
-            .iter()
-            .all(|path| Path::new(path).is_absolute() && !path.contains('\0'))
-    {
-        return Err(invalid_packet(
-            "Desktop file selections need absolute local paths",
-        ));
-    }
-    Ok(())
-}
-
 fn invalid_packet(message: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message)
 }
 
 fn delivery(bytes: &[u8]) -> Option<Delivery> {
     #[cfg(target_os = "linux")]
-    if bytes.first() == Some(&b'[') {
-        let paths: Vec<String> = serde_json::from_slice(bytes).ok()?;
-        validate_documents(&paths).ok()?;
-        return Some(Delivery::Documents(paths));
+    if bytes.first() == Some(&b'{') {
+        let documents: Documents = serde_json::from_slice(bytes).ok()?;
+        documents.validate().ok()?;
+        return Some(Delivery::Documents(documents));
     }
     Link::parse(std::str::from_utf8(bytes).ok()?)
         .ok()
@@ -147,8 +128,8 @@ impl Activation {
                     },
                 )?);
                 #[cfg(target_os = "linux")]
-                if let Some(Request::Documents(paths)) = request {
-                    activation.inbox.push(Delivery::Documents(paths));
+                if let Some(Request::Documents(documents)) = request {
+                    activation.inbox.push(Delivery::Documents(documents));
                 }
             }
             Err(error) if transport::occupied(&error) => {
@@ -237,13 +218,20 @@ mod tests {
         let profile = dir.path().join("preferences.json");
         let _listener = Activation::prepare(&profile, None).unwrap().unwrap();
         let paths = ["/media/second file.avi", "/media/--pause\n日本語.avi"];
-        let request = Request::documents(paths.into_iter().map(Into::into))
-            .unwrap()
-            .unwrap();
-        assert!(matches!(
-            delivery(&request.packet().unwrap()),
-            Some(Delivery::Documents(decoded)) if decoded == paths
-        ));
+        let documents = serde_json::from_value(serde_json::json!({
+            "paths": paths,
+            "activation": "compositor-token",
+        }))
+        .unwrap();
+        let request = Request::Documents(documents);
+        let Some(Delivery::Documents(decoded)) = delivery(&request.packet().unwrap()) else {
+            panic!("Invalid desktop document packet");
+        };
+        assert_eq!(decoded.paths, paths);
+        assert_eq!(
+            decoded.activation.unwrap().into_string(),
+            "compositor-token"
+        );
         assert!(
             Activation::prepare(&profile, Some(request))
                 .unwrap()
@@ -256,8 +244,23 @@ mod tests {
         ] {
             assert!(Request::documents(std::iter::once(path.into())).is_err());
             assert!(
-                Activation::prepare(&profile, Some(Request::Documents(vec![path.into()]))).is_err()
+                Activation::prepare(
+                    &profile,
+                    Some(Request::Documents(Documents {
+                        paths: vec![path.into()],
+                        activation: None,
+                    }))
+                )
+                .is_err()
             );
+        }
+        for token in [String::new(), "bad\0token".into(), "x".repeat(4097)] {
+            let packet = serde_json::to_vec(&serde_json::json!({
+                "paths": paths,
+                "activation": token,
+            }))
+            .unwrap();
+            assert!(delivery(&packet).is_none());
         }
     }
 }

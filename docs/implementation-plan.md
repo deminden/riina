@@ -22,8 +22,9 @@ The baseline remains IINA v1.5.0.
   rows, queues, paused playheads and owning windows.
   [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer) ·
   [macOS desktop integration](port-development.md#desktop-integration-checks).
-  Keep the repeated document-open check in the Wayland sweep and carry desktop
-  activation through to the existing player where the compositor permits it.
+  Keep the Wayland duplicate-open check in the desktop sweep. Verify token
+  delivery and focus policy under another compositor. Repeat the Windows
+  duplicate-open check for a second selection before the new host is realized.
   [Wayland duplicate-open evidence](verification.md#repeated-desktop-document-opens)
   Verify a native Windows composition session and macOS playlist type-to-select
   in the sidebar and Music Mode. Keep Unicode input, repeated keys and a

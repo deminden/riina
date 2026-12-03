@@ -14,7 +14,7 @@ use std::{
 pub(crate) enum Delivery {
     Link(Link),
     #[cfg(target_os = "linux")]
-    Documents(Vec<String>),
+    Documents(crate::platform::browser_activation::Documents),
 }
 
 type Handler = Rc<dyn Fn(Delivery)>;

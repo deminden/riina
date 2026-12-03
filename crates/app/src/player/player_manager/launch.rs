@@ -276,7 +276,7 @@ impl PlayerManager {
             }
             return;
         }
-        self.open_application_selection(paths, ApplicationOpen::Desktop);
+        self.open_application_selection(paths, ApplicationOpen::Desktop {});
     }
 
     pub(crate) fn open_application_recent(&self, path: String) {

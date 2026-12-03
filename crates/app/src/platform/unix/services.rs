@@ -175,6 +175,8 @@ pub fn register_default_file_types(
         ),
     );
     entry.set_boolean(group, "Terminal", false);
+    // GIO requests and forwards the compositor token only for startup notification.
+    entry.set_boolean(group, "StartupNotify", true);
     entry.set_value(group, "Categories", "AudioVideo;Player;");
     // The launcher advertises all capabilities. Only selected types become defaults.
     let mime_list = supported_mime_types

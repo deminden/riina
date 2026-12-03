@@ -26,7 +26,7 @@ use std::{
 };
 use wayland_client::{Connection, EventQueue, backend::Backend};
 
-pub(crate) use activation::request_focus;
+pub(crate) use activation::{activate_desktop_player, request_focus};
 pub(crate) use source::request as request_playlist_drag;
 
 struct Target {
