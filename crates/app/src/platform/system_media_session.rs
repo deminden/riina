@@ -103,6 +103,9 @@ mod suspend_tests {
 #[cfg(any(target_os = "macos", test))]
 pub(super) mod ownership;
 
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(super) mod artwork;
+
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
@@ -122,9 +125,9 @@ pub(crate) use linux::SystemMediaSession;
 
 impl SystemMediaSession {
     pub(crate) fn bind_timeline_samples(&self, samples: &super::player_thumbnails::Samples) {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         self.store_timeline_samples(samples);
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         let _ = samples;
     }
 }

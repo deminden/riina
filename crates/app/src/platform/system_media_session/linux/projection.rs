@@ -13,6 +13,7 @@ pub(super) struct Media {
     pub(super) artist: Option<String>,
     pub(super) album: Option<String>,
     pub(super) length: Option<i64>,
+    pub(super) artwork_uri: Option<String>,
 }
 
 impl Media {
@@ -36,6 +37,9 @@ impl Media {
         }
         if let Some(album) = &self.album {
             result.insert("xesam:album", text(album));
+        }
+        if let Some(artwork_uri) = &self.artwork_uri {
+            result.insert("mpris:artUrl", text(artwork_uri));
         }
         if let Some(artist) = &self.artist
             && let Ok(value) = OwnedVariant::try_from(Variant::from(vec![artist.as_str()]))
@@ -145,6 +149,7 @@ impl Snapshot {
                 artist: metadata.artist.map(str::to_owned),
                 album: metadata.album.map(str::to_owned),
                 length,
+                artwork_uri: None,
             }),
             loading: (playback.phase == Phase::Loading).then_some(route),
             queue: if active || playback.phase == Phase::Loading {

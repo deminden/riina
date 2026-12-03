@@ -1,5 +1,6 @@
 //! Share one MPRIS endpoint across Linux player windows.
 mod actions;
+mod artwork;
 mod broker;
 mod interface;
 mod projection;
@@ -7,7 +8,9 @@ mod suspend;
 mod track_list;
 
 use super::{CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow, pause_for_suspend};
+use crate::platform::player_thumbnails::Samples;
 use crate::{background::CancellableTask, platform::inactive_playback};
+use artwork::Artwork;
 use interface::{Operation, Request};
 use projection::Snapshot;
 use riina_core::sync::lock;
@@ -30,6 +33,8 @@ struct Route {
     app: Weak<PlayerWindow>,
     playback: PlaybackStore,
     sender: Option<CommandSender>,
+    artwork: RefCell<Artwork>,
+    timeline: Option<Samples>,
 }
 
 impl Route {
@@ -114,7 +119,21 @@ impl Application {
             if priority == 2 {
                 self.last_focused.set(Some(route.id));
             }
-            Snapshot::read(route.id, &lock(&route.playback), app.get_fullscreen())
+            let playback = lock(&route.playback).clone();
+            let mut snapshot = Snapshot::read(route.id, &playback, app.get_fullscreen());
+            if let Some(media) = snapshot.media.as_mut() {
+                let thumbnail_preview_enabled = app
+                    .global::<PlayerPreferences>()
+                    .get_thumbnail_preview_enabled();
+                media.artwork_uri = route.artwork.borrow_mut().synchronize(
+                    &playback,
+                    route.timeline.as_ref(),
+                    thumbnail_preview_enabled,
+                );
+            } else {
+                route.artwork.replace(Artwork::default());
+            }
+            snapshot
         });
         if snapshot.media.is_some() {
             self.start_broker();
@@ -266,6 +285,8 @@ impl SystemMediaSession {
             app: app.as_weak(),
             playback,
             sender: None,
+            artwork: RefCell::default(),
+            timeline: None,
         });
         Self {
             application,
@@ -295,6 +316,18 @@ impl SystemMediaSession {
             .borrow_mut()
             .retain(|route| route.id != self.route);
         self.application.refresh();
+    }
+
+    pub(super) fn store_timeline_samples(&self, samples: &Samples) {
+        if let Some(route) = self
+            .application
+            .routes
+            .borrow_mut()
+            .iter_mut()
+            .find(|route| route.id == self.route)
+        {
+            route.timeline = Some(samples.clone());
+        }
     }
 }
 

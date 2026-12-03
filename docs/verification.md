@@ -370,6 +370,15 @@ source reported its position once without copying rows. The
 [pointer procedure](#windows-playlist-pointer-transfer) covers the remaining
 visible-window drag check.
 
+### Apple Silicon playlist drag build
+
+The Apple Silicon application and launcher at `1e4f048d` passed strict Clippy
+and linked with a macOS 13 minimum. Native testing still needs to exercise
+AppKit's copy modifier, cancellation and return to the source playlist.
+
+- Apple Silicon application SHA-256 `c338d4657a45b187d41e03884cd4758d1ab5fc87ea22c61d93275e9990dfce5b`
+- Apple Silicon launcher SHA-256 `5efd44f32fe6d119d3a6535c557033975c5a31ec57f50d817751735ac21e9a8d`
+
 ### X11 playlist transfer (2026-12-02)
 
 The [isolated X11 runner](port-development.md#isolated-x11-playback-check)
