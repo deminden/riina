@@ -1,4 +1,4 @@
-//! Identify real filesystem items for Explorer and Shell recent documents.
+//! Identify real filesystem items for Explorer and native file dialogs.
 use std::{
     borrow::Cow,
     ffi::OsString,

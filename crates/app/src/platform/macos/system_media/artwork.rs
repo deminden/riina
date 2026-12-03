@@ -271,20 +271,21 @@ fn artwork_from_source(source: &CGImageSource) -> Option<Retained<MPMediaItemArt
         CGImage::height(Some(&image)) as f64,
     ];
     let [width, height] = artwork_bounds(dimensions)?;
-    let request_handler: RcBlock<dyn Fn(CGSize) -> NonNull<NSImage>> = RcBlock::new(move |size| {
-        let crop = center_crop(dimensions, [size.width, size.height]);
-        let cropped = crop.and_then(|[x, y, width, height]| {
-            CGImage::with_image_in_rect(
-                Some(&image),
-                CGRect::new(CGPoint::new(x, y), CGSize::new(width, height)),
-            )
+    let request_handler: RcBlock<dyn Fn(CGSize) -> NonNull<NSImage>> =
+        RcBlock::new(move |size: CGSize| {
+            let crop = center_crop(dimensions, [size.width, size.height]);
+            let cropped = crop.and_then(|[x, y, width, height]| {
+                CGImage::with_image_in_rect(
+                    Some(&image),
+                    CGRect::new(CGPoint::new(x, y), CGSize::new(width, height)),
+                )
+            });
+            let prepared = cropped.as_deref().unwrap_or(&image);
+            let size = crop.map_or_else(|| CGSize::new(dimensions[0], dimensions[1]), |_| size);
+            let result = NSImage::initWithCGImage_size(NSImage::alloc(), prepared, size);
+            // The block returns the new image at +0 under the Cocoa calling convention.
+            NonNull::new(Retained::autorelease_return(result)).expect("Retained image is non-null")
         });
-        let prepared = cropped.as_deref().unwrap_or(&image);
-        let size = crop.map_or_else(|| CGSize::new(dimensions[0], dimensions[1]), |_| size);
-        let result = NSImage::initWithCGImage_size(NSImage::alloc(), prepared, size);
-        // The block returns the new image at +0 under the Cocoa calling convention.
-        NonNull::new(Retained::autorelease_return(result)).expect("Retained image is non-null")
-    });
     // SAFETY: the copied block owns the immutable decoded image and returns a live NSImage.
     Some(unsafe {
         MPMediaItemArtwork::initWithBoundsSize_requestHandler(

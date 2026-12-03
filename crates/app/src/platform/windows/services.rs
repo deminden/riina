@@ -135,6 +135,7 @@ pub fn register_default_file_types(
     let mut capabilities = Vec::with_capacity(extensions.len());
     for extension in &extensions {
         let prog_id = format!("Riina.{extension}");
+        let class = format!("Software\\Classes\\{prog_id}");
         let description = format!("{} file", extension.to_ascii_uppercase());
         let icon = executable_icon_value(&executable_wide);
         let command = open_command_value(&executable_wide);
@@ -144,17 +145,14 @@ pub fn register_default_file_types(
             &format!(".{extension}"),
             "",
         )?;
-        set_registry_string(&format!("Software\\Classes\\{prog_id}"), "", &description)?;
-        set_registry_wide(
-            &format!("Software\\Classes\\{prog_id}\\DefaultIcon"),
-            "",
-            &icon,
+        set_registry_string(&class, "", &description)?;
+        set_registry_string(
+            &class,
+            "AppUserModelID",
+            super::recent_documents::APP_USER_MODEL_ID,
         )?;
-        set_registry_wide(
-            &format!("Software\\Classes\\{prog_id}\\shell\\open\\command"),
-            "",
-            &command,
-        )?;
+        set_registry_wide(&format!("{class}\\DefaultIcon"), "", &icon)?;
+        set_registry_wide(&format!("{class}\\shell\\open\\command"), "", &command)?;
         set_registry_none(
             &format!("Software\\Classes\\.{extension}\\OpenWithProgids"),
             &prog_id,

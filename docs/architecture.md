@@ -1610,10 +1610,11 @@ that list in one transaction. A resolver checks local paths in the background,
 and a separate writer serializes desktop registrations and clears. Clear Menu
 empties the profile list immediately, retires queued and in-flight lookups, and
 queues the native clear ahead of newer registrations. On Windows, the writer
-resolves the same Shell item identities used for Explorer and passes the player
-AppUserModelID with each Jump List registration. Native open and save dialogs
-defer recent-file registration to the application policy. Track pickers use
-the same Shell identity when opening the current media's folder. Linux removes
+uses the Riina AppUserModelID and creates a Jump List link targeting the player
+with the file as a single Unicode argument. Riina's file-type registrations
+carry the same app ID. Native open and save dialogs defer recent-file
+registration to the application policy. Track pickers use Explorer item
+identities when opening the current media's folder. Linux removes
 Riina's entries from the shared XBEL store and preserves entries owned by other
 applications. The writer reports desktop errors to the application log.
 Shutdown gives a pending native clear

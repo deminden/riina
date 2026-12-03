@@ -212,10 +212,12 @@ normal shutdown finished a second pending clear.
 
 At `bbc1cc95`, a native COM test verified picker options and resolved a folder
 containing `#` and `%` from its canonical path. A separate Shell probe resolved
-the matching file from its ordinary absolute path. Registration passes the
-Shell item ID with the player's AppUserModelID. Jump List updates still need
-an installed-app check.
-[Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shaddtorecentdocs)
+the matching file from its ordinary absolute path. The current Jump List
+adapter uses links that target Riina directly. A native probe registered a
+file with spaces, Unicode, `#` and `%` under an isolated app ID. The Shell's
+Recent list returned the exact file argument, and clearing removed the item.
+The installed shortcut and a launch from the taskbar Jump List remain open.
+[Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/ns-shlobj_core-shardappidinfolink)
 
 The locked Linux x64 build at `5f70980b` passed strict Clippy and 17 focused
 recent-file tests. The [Wayland privacy check](port-development.md#isolated-wayland-playback-check)
@@ -387,6 +389,14 @@ The Windows source gate at `8dedd195` also passed strict Clippy, 886 app
 library tests, 136 widget tests and six rendered comparisons. The app tests
 covered a composed title prefix, focus remaining within the playlist and
 playback feedback clearing the compact controller.
+
+On the private Windows desktop, a Unicode keyboard event selected the
+accented sidebar title while the same file and playhead stayed paused.
+Windows Music Mode and input from a native composition session still need
+verification.
+
+- Windows application SHA-256 `80dc25132c473d2ec7c9dd2fd2aeadf07e0ff8e767ad2a52a18ca041b2a6bbbb`
+- Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 ### Wayland playlist keyboard selection
 
