@@ -119,6 +119,7 @@ impl PendingCommand {
                     | ReplyKind::RememberAdjustedVolume
                     | ReplyKind::AudioEqualizer(_)
                     | ReplyKind::WindowProperty(..)
+                    | ReplyKind::Screenshot { .. }
             )
             || (self.kind == ReplyKind::Capture(CaptureReply::OutgoingTransition)
                 && state.generation.saturating_sub(self.generation) <= 1
@@ -151,7 +152,7 @@ mod tests {
     }
 
     #[test]
-    fn only_an_outgoing_transition_can_complete_after_a_source_change() {
+    fn outgoing_transitions_and_written_screenshots_can_complete_after_a_source_change() {
         let mut state = Playback {
             generation: 8,
             ..Default::default()
@@ -173,5 +174,7 @@ mod tests {
         state.transition_frame.generation = None;
         state.generation = 9;
         assert!(!reply.belongs_to(&state));
+        reply.kind = ReplyKind::Screenshot { path: None };
+        assert!(reply.belongs_to(&state));
     }
 }

@@ -7,6 +7,14 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+/// One confirmed native file write, with the media generation that requested it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Completion {
+    pub generation: u64,
+    pub sequence: u64,
+    pub path: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Format {

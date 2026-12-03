@@ -1,8 +1,9 @@
 //! Submit large playlist plans in groups paced by native command replies.
 use super::{
     Command, Edit, EngineError, EventRef, Handle, Message, Pending, PlaylistInsertion, ReplyKind,
-    WorkerState, changes_media, changes_pause, folder_discovery, is_replacement, playlist_order,
-    script_input, seek_feedback, speed_scroll, stream, writes_property,
+    WorkerState, folder_discovery,
+    intent::{changes_media, changes_pause, is_replacement},
+    playlist_order, script_input, seek_feedback, speed_scroll, stream, writes_property,
 };
 use crate::stream::{StreamAttempt, StreamStatus};
 use riina_core::{

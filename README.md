@@ -25,7 +25,8 @@ behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in developme
 - **Choose your tracks.** Select audio and subtitles, load external tracks, adjust
   timing, and change subtitle appearance.
 - **Tune the picture and sound.** Adjust aspect ratio, crop, rotation, video
-  filters and audio equalization. Capture screenshots and preview the timeline.
+  filters and audio equalization. Save screenshots to a file, copy them to the
+  clipboard, and preview the timeline.
 - **Make it fit your workflow.** Configure shortcuts and sidebars in Settings.
   Volume defaults to 0–100%, with an optional boost up to 200%.
 

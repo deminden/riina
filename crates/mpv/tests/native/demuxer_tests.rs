@@ -127,5 +127,8 @@ fn screenshot_template_returns_saved_path() {
         })
         .unwrap();
     let saved = wait(&player, |state| state.completed_screenshots == 1);
-    println!("Saved {:?}", saved.screenshot_file);
+    println!(
+        "Saved {:?}",
+        saved.latest_screenshot.map(|capture| capture.path)
+    );
 }

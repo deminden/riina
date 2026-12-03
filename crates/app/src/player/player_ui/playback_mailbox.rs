@@ -43,7 +43,12 @@ mod tests {
         for count in 1..=3 {
             mailbox.publish(Arc::new(Playback {
                 completed_screenshots: count,
-                screenshot_file: Some(format!("capture-{count}.png")),
+                screenshot_completions: [Capture {
+                    generation: 0,
+                    sequence: count,
+                    path: format!("capture-{count}.png"),
+                }]
+                .into(),
                 ..Default::default()
             }));
         }

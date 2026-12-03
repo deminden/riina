@@ -122,9 +122,7 @@ impl WorkerState {
             }
             ReplyKind::Screenshot { path } => {
                 if let Some(path) = path.or_else(|| event.screenshot_filename()) {
-                    self.playback.screenshot_file = Some(path);
-                    let completed = &mut self.playback.completed_screenshots;
-                    *completed = completed.wrapping_add(1);
+                    self.complete_screenshot(pending.generation, path);
                 } else {
                     record_notice(
                         &mut self.playback,
@@ -136,6 +134,21 @@ impl WorkerState {
             ReplyKind::Capture(kind) => self.on_capture_reply(event, kind, pending.generation),
         }
         None
+    }
+
+    pub(super) fn complete_screenshot(&mut self, generation: u64, path: String) {
+        let sequence = self.playback.completed_screenshots.wrapping_add(1);
+        self.playback.completed_screenshots = sequence;
+        let completion = riina_core::screenshot::Completion {
+            generation,
+            sequence,
+            path,
+        };
+        if generation == self.playback.generation {
+            self.playback.latest_screenshot = Some(completion.clone());
+        }
+        self.screenshot_completions.push(completion);
+        self.mark_changed();
     }
 
     pub(super) fn publish_open_feedback(&mut self) {

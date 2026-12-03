@@ -77,7 +77,7 @@ fn screenshot_content_respects_active_subtitle_visibility() {
             state.completed_screenshots == index as u64 + 1 || state.error().is_some()
         });
         assert_eq!(saved.error(), None);
-        assert_eq!(saved.screenshot_file.as_deref(), Some(path.as_str()));
+        assert_eq!(saved.latest_screenshot.unwrap().path, path);
         assert!(saved.paused);
         assert_eq!(saved.position, paused.position);
         assert!(std::fs::metadata(path).unwrap().len() > 20);
@@ -105,7 +105,7 @@ fn screenshots_complete_only_after_native_success() {
         .unwrap();
     let failed = harness.wait(|state| state.error().is_some());
     assert_eq!(failed.completed_screenshots, 0);
-    assert_eq!(failed.screenshot_file, None);
+    assert_eq!(failed.latest_screenshot, None);
     harness
         .send(Command::Load(
             root.join("tests/fixtures/interlaced-tff.mkv")
@@ -145,7 +145,7 @@ fn screenshots_complete_only_after_native_success() {
             state.completed_screenshots == index as u64 + 1 || state.error().is_some()
         });
         assert_eq!(saved.error(), None);
-        assert_eq!(saved.screenshot_file.as_deref(), Some(path.as_str()));
+        assert_eq!(saved.latest_screenshot.unwrap().path, path);
         assert!(saved.paused);
         assert_eq!(saved.position, paused.position);
         let bytes = std::fs::read(&path).unwrap();
@@ -172,7 +172,7 @@ fn screenshots_complete_only_after_native_success() {
             state.completed_screenshots == index as u64 + 3 || state.error().is_some()
         });
         assert_eq!(saved.error(), None);
-        let path = PathBuf::from(saved.screenshot_file.unwrap());
+        let path = PathBuf::from(saved.latest_screenshot.unwrap().path);
         assert_eq!(path, directory.join(format!("interlaced-tff-{number}.png")));
         assert_eq!(&std::fs::read(&path).unwrap()[..8], b"\x89PNG\r\n\x1a\n");
         assert!(saved.paused);
@@ -195,7 +195,7 @@ fn screenshots_complete_only_after_native_success() {
     let converted =
         harness.wait(|state| state.completed_screenshots == 5 || state.error().is_some());
     assert_eq!(converted.error(), None);
-    let file = PathBuf::from(converted.screenshot_file.unwrap());
+    let file = PathBuf::from(converted.latest_screenshot.unwrap().path);
     assert_eq!(file.parent(), Some(directory.as_path()));
     assert_eq!(
         file.extension().and_then(std::ffi::OsStr::to_str),
@@ -244,7 +244,7 @@ fn screenshots_complete_only_after_native_success() {
             state.completed_screenshots == index as u64 + 6 || state.error().is_some()
         });
         assert_eq!(saved.error(), None, "{format:?}");
-        let path = PathBuf::from(saved.screenshot_file.unwrap());
+        let path = PathBuf::from(saved.latest_screenshot.unwrap().path);
         assert!(path.is_file());
         assert!(std::fs::metadata(&path).unwrap().len() > 20);
         assert!(saved.paused);

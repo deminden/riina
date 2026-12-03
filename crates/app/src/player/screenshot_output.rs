@@ -1,5 +1,6 @@
 //! Capture side effects cannot be coalesced with disposable playback snapshots.
 use riina_core::Playback;
+pub(crate) use riina_core::screenshot::Completion as Capture;
 use std::{
     fs, io,
     path::{Path, PathBuf},
@@ -91,23 +92,12 @@ pub(crate) struct Completions {
     completed: Vec<Capture>,
 }
 
-#[derive(Debug)]
-pub(crate) struct Capture {
-    pub(crate) generation: u64,
-    pub(crate) sequence: u64,
-    pub(crate) path: String,
-}
 impl Completions {
     pub(crate) fn observe(&mut self, state: &Playback) {
         if self.count != state.completed_screenshots {
             self.count = state.completed_screenshots;
-            if let Some(path) = &state.screenshot_file {
-                self.completed.push(Capture {
-                    generation: state.generation,
-                    sequence: self.count,
-                    path: path.clone(),
-                });
-            }
+            self.completed
+                .extend(state.screenshot_completions.iter().cloned());
         }
     }
     pub(crate) fn take(&mut self) -> Vec<Capture> {
@@ -173,12 +163,16 @@ mod tests {
         let mut queue = Completions::default();
         let mut state = Playback::default();
         queue.observe(&state);
-        for (count, path) in [(1, "first.png"), (2, "second.png")] {
-            state.completed_screenshots = count;
-            state.screenshot_file = Some(path.into());
-            queue.observe(&state);
-            queue.observe(&state);
-        }
+        state.completed_screenshots = 2;
+        state.screenshot_completions = [(1, "first.png"), (2, "second.png")]
+            .map(|(sequence, path)| Capture {
+                generation: state.generation,
+                sequence,
+                path: path.into(),
+            })
+            .into();
+        queue.observe(&state);
+        queue.observe(&state);
         state.notices.push(
             riina_core::NoticeSeverity::Error,
             "next capture failed".into(),
@@ -194,7 +188,12 @@ mod tests {
         assert_eq!(captures[1].sequence, 2);
         assert!(queue.take().is_empty());
         state.completed_screenshots = 3;
-        state.screenshot_file = Some("new-source.png".into());
+        state.screenshot_completions = [Capture {
+            generation: state.generation,
+            sequence: 3,
+            path: "new-source.png".into(),
+        }]
+        .into();
         queue.observe(&state);
         let captures = queue.take();
         assert_eq!(captures[0].path, "new-source.png");

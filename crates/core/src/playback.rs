@@ -2,7 +2,7 @@
 use crate::{
     CapturedFrame, Chapter, EngineNotices, LoopMode, PlaylistEntry, Track, TrackKind,
     audio_preferences, crop, crop_geometry::DisplayRect, music_mode, playlist::PlaylistSnapshot,
-    subtitle_color, video_controls,
+    screenshot, subtitle_color, video_controls,
 };
 use serde::Deserialize;
 use std::{
@@ -206,7 +206,9 @@ pub struct Playback {
     pub video_frame_info: Option<VideoFrameInfo>,
     /// Native successful captures, retained through snapshot coalescing.
     pub completed_screenshots: u64,
-    pub screenshot_file: Option<String>,
+    pub latest_screenshot: Option<screenshot::Completion>,
+    /// File writes acknowledged since the previous worker publication.
+    pub screenshot_completions: Arc<[screenshot::Completion]>,
     /// Latest paused-frame snapshot for asynchronous OCR and selection overlays.
     pub captured_frame: FrameSlot,
     /// Capture requests settled in this media session, including rejected or
@@ -622,7 +624,7 @@ impl Playback {
         self.video_output = None;
         self.deinterlace_active = None;
         self.video_frame_info = None;
-        self.screenshot_file = None;
+        self.latest_screenshot = None;
         self.captured_frame.clear();
         if self.transition_frame.generation != Some(outgoing_generation) {
             self.transition_frame.clear();

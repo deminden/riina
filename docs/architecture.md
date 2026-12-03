@@ -174,9 +174,9 @@ flowchart LR
 ```
 
 The UI thread owns windows, callbacks, timers and the preference model. The mpv
-worker in `crates/mpv/src/worker.rs` serializes intents with native events. It
-validates each intent against the observed `Playback` state before submitting the
-plan. The runtime owns native startup and shutdown. Command acknowledgements
+worker in `crates/mpv/src/worker.rs` serializes intents with native events.
+`worker/intent.rs` validates intents against observed playback and submits native
+commands. The runtime owns native startup and shutdown. Command acknowledgements
 and typed frame-capture destinations live in the reply module. The worker's
 `Handle` ties each borrowed native event to the wait that returned it. The
 worker copies payloads before advancing the event queue.
@@ -282,11 +282,14 @@ setting. An empty user agent is saved for future engines and leaves the
 running engine's effective value in place, as in the pinned IINA observer.
 The proxy stays in the startup configuration.
 
-Screenshot completions retain their playback generation and sequence across
-the UI handoff. Background decoding shares one result between the preview
-and native clipboard. PNG, JPEG and WebP use the Rust image decoder. JPEG XL
-and AVIF use a separate local-only libmpv decoder with a bounded wait and no
-presentation surface. A newer request can supersede pending preview work.
+The playback worker publishes every acknowledged screenshot in an ordered
+batch. The UI handoff keeps the batch even when it coalesces playback state.
+The clipboard processes each requested image in order, and only the latest
+capture from the current file can show a preview. Background decoding shares
+one result between the preview and clipboard. The Rust image decoder handles
+PNG, JPEG and WebP. A separate local-only libmpv decoder handles JPEG XL, AVIF
+and other images the first decoder cannot read, with a bounded wait and no
+presentation surface.
 Clipboard-only files use a generated filename in the session's private
 directory. The saved-file template can contain an absolute path, so it
 applies only when saving is enabled. Decoded copies are removed before

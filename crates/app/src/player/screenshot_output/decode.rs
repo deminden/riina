@@ -3,11 +3,21 @@ use riina_core::CapturedFrame;
 use std::{path::Path, sync::Arc};
 
 pub(super) fn load(path: &Path) -> Option<CapturedFrame> {
-    let extension = path.extension()?;
-    if extension.eq_ignore_ascii_case("jxl") || extension.eq_ignore_ascii_case("avif") {
-        return riina_mpv::decode_screenshot(&crate::platform::playback_library(), path);
-    }
-    let mut reader = image::ImageReader::open(path).ok()?;
+    load_image(path).or_else(|| {
+        let local_file = if path.is_absolute() {
+            path.to_path_buf()
+        } else {
+            path.canonicalize().ok()?
+        };
+        riina_mpv::decode_screenshot(&crate::platform::playback_library(), &local_file)
+    })
+}
+
+fn load_image(path: &Path) -> Option<CapturedFrame> {
+    let mut reader = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?;
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(16_384);
     limits.max_image_height = Some(16_384);

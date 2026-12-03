@@ -1,10 +1,11 @@
 //! Keep screenshot file ownership and decoding separate from playback projection.
 use super::{Capture, Scratch, decode};
-use crate::{PlaybackStore, PlayerWindow, background::CoalescedUiCallback};
+use crate::{PlaybackStore, PlayerWindow};
 use riina_core::{CapturedFrame, Phase, Playback, sync::lock};
 use riina_ui::{PlayerCropState, PlayerOsdState, PlayerPreferences};
 use slint::ComponentHandle;
 use std::{
+    collections::VecDeque,
     path::Path,
     sync::{Arc, Mutex},
 };
@@ -14,28 +15,33 @@ pub(crate) struct Output {
     playback: PlaybackStore,
     scratch: Arc<Scratch>,
     queue: Mutex<Queue>,
-    delivery: CoalescedUiCallback,
 }
 
 #[derive(Default)]
 struct Queue {
     processing: bool,
-    next: Option<Request>,
-    ready: Option<Ready>,
+    pending: VecDeque<Request>,
 }
 
 struct Request {
     capture: Capture,
     obsolete: Vec<String>,
-    preview: bool,
+    feedback: Feedback,
     copy: bool,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Feedback {
+    None,
+    Captured,
+    Preview,
 }
 
 struct Ready {
     capture: Capture,
     has_file: bool,
     preview: Option<Preview>,
-    clipboard: Option<CapturedFrame>,
+    clipboard: Option<Result<CapturedFrame, &'static str>>,
 }
 
 struct Preview {
@@ -51,91 +57,118 @@ impl Output {
             playback,
             scratch,
             queue: Mutex::default(),
-            delivery: CoalescedUiCallback::default(),
         }
     }
 
-    pub(crate) fn submit(self: &Arc<Self>, app: &PlayerWindow, mut completed: Vec<Capture>) {
-        let Some(capture) = completed.pop() else {
-            return;
-        };
+    pub(crate) fn submit(self: &Arc<Self>, app: &PlayerWindow, completed: Vec<Capture>) {
         let prefs = app.global::<PlayerPreferences>();
-        let request = Request {
-            capture,
-            obsolete: completed.into_iter().map(|capture| capture.path).collect(),
-            preview: prefs.get_screenshot_show_preview() && shows_feedback(app),
-            copy: prefs.get_screenshot_copy_to_clipboard(),
+        let feedback = if prefs.get_screenshot_show_preview() && shows_feedback(app) {
+            Feedback::Preview
+        } else {
+            Feedback::Captured
         };
-        if !lock(&self.queue).push(request) {
+        let copy = prefs.get_screenshot_copy_to_clipboard();
+        let latest = lock(&self.playback)
+            .latest_screenshot
+            .as_ref()
+            .map(|capture| capture.sequence);
+        {
+            let mut queue = lock(&self.queue);
+            for capture in completed {
+                queue.push(Request {
+                    feedback: if latest == Some(capture.sequence) {
+                        feedback
+                    } else {
+                        Feedback::None
+                    },
+                    capture,
+                    obsolete: Vec::new(),
+                    copy,
+                });
+            }
+        }
+        self.start_next(app);
+    }
+
+    fn start_next(self: &Arc<Self>, app: &PlayerWindow) {
+        if !lock(&self.queue).reserve() {
             return;
         }
         let worker = self.clone();
         if let Err(error) = crate::background::spawn_named("riina-screenshot", move || worker.run())
         {
-            let mut queue = lock(&self.queue);
-            queue.processing = false;
-            if let Some(mut request) = queue.next.take() {
-                request.obsolete.push(request.capture.path);
-                self.scratch.remove_completed(&request.obsolete);
+            self.cancel_pending();
+            crate::diagnostics::report(app, format!("Could not process the screenshot: {error}"));
+            if shows_feedback(app) {
+                show_captured(app);
             }
-            drop(queue);
-            crate::diagnostics::warn!("Could not process the screenshot: {error}");
-            crate::player_ui::show_osd_message(
-                app,
-                app.global::<riina_ui::PlaybackFeedbackText>()
-                    .get_screenshot_captured(),
-                false,
-            );
         }
     }
 
     fn run(self: Arc<Self>) {
-        loop {
-            let Some(request) = lock(&self.queue).next_request() else {
-                return;
-            };
-            let ready = request.process(&self.scratch);
-            lock(&self.queue).ready = Some(ready);
-            self.delivery.post(|| {
-                let worker = self.clone();
-                move || worker.deliver()
-            });
+        let Some(request) = lock(&self.queue).pending.pop_front() else {
+            return;
+        };
+        let ready = request.process(&self.scratch);
+        let output = self.clone();
+        // Wait for clipboard ownership to transfer before decoding another frame.
+        if slint::invoke_from_event_loop(move || output.deliver(ready)).is_err() {
+            self.cancel_pending();
         }
     }
 
-    fn deliver(&self) {
-        let ready = lock(&self.queue).ready.take();
-        let (Some(ready), Some(app)) = (ready, self.app.upgrade()) else {
+    fn deliver(self: &Arc<Self>, ready: Ready) {
+        let Some(app) = self.app.upgrade() else {
+            self.cancel_pending();
             return;
         };
-        if let Some(pixels) = &ready.clipboard
-            && let Err(error) = crate::platform::clipboard::copy_pixels(pixels)
-        {
-            crate::diagnostics::report(&app, format!("Could not copy screenshot: {error}"));
+        if let Some(pixels) = &ready.clipboard {
+            let result = pixels
+                .as_ref()
+                .map_err(|error| (*error).to_owned())
+                .and_then(crate::platform::clipboard::copy_pixels);
+            if let Err(error) = result {
+                crate::diagnostics::report(&app, format!("Could not copy screenshot: {error}"));
+            }
         }
         if matches_current(&ready.capture, &lock(&self.playback)) && shows_feedback(&app) {
             ready.present(&app);
+        }
+        lock(&self.queue).processing = false;
+        self.start_next(&app);
+    }
+
+    fn cancel_pending(&self) {
+        let pending = std::mem::take(&mut *lock(&self.queue)).pending;
+        for mut request in pending {
+            request.obsolete.push(request.capture.path);
+            self.scratch.remove_completed(&request.obsolete);
         }
     }
 }
 
 impl Queue {
-    fn push(&mut self, mut request: Request) -> bool {
-        if let Some(old) = self.next.take() {
-            // A replaced request loses its visual feedback, and retains file cleanup.
+    fn push(&mut self, mut request: Request) {
+        let supersedes_feedback = request.feedback != Feedback::None;
+        if self.pending.back().is_some_and(|back| {
+            !back.copy && (supersedes_feedback || back.feedback == Feedback::None)
+        }) && let Some(old) = self.pending.pop_back()
+        {
             request.obsolete.extend(old.obsolete);
             request.obsolete.push(old.capture.path);
         }
-        self.next = Some(request);
-        !std::mem::replace(&mut self.processing, true)
+        if supersedes_feedback && let Some(back) = self.pending.back_mut() {
+            back.feedback = Feedback::None;
+        }
+        self.pending.push_back(request);
     }
 
-    fn next_request(&mut self) -> Option<Request> {
-        let request = self.next.take();
-        if request.is_none() {
-            self.processing = false;
+    fn reserve(&mut self) -> bool {
+        if self.processing || self.pending.is_empty() {
+            return false;
         }
-        request
+        self.processing = true;
+        true
     }
 }
 
@@ -143,11 +176,11 @@ impl Request {
     fn process(mut self, scratch: &Scratch) -> Ready {
         let path = Path::new(&self.capture.path);
         let has_file = !scratch.owns(path);
-        let pixels = (self.preview || self.copy)
+        let show_preview = self.feedback == Feedback::Preview;
+        let pixels = (show_preview || self.copy)
             .then(|| decode::load(path))
             .flatten();
-        let preview = self
-            .preview
+        let preview = show_preview
             .then(|| pixels.as_ref().and_then(Preview::new))
             .flatten();
         if !has_file {
@@ -158,7 +191,9 @@ impl Request {
             capture: self.capture,
             has_file,
             preview,
-            clipboard: pixels.filter(|_| self.copy),
+            clipboard: self
+                .copy
+                .then(|| pixels.ok_or("the captured image could not be decoded")),
         }
     }
 }
@@ -181,12 +216,7 @@ impl Ready {
                 .get_screenshot_show_preview()
         }) else {
             // Capture succeeded even if its pixels could not be displayed.
-            crate::player_ui::show_osd_message(
-                app,
-                app.global::<riina_ui::PlaybackFeedbackText>()
-                    .get_screenshot_captured(),
-                false,
-            );
+            show_captured(app);
             return;
         };
         let pixels = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::clone_from_slice(
@@ -207,6 +237,15 @@ impl Ready {
     }
 }
 
+fn show_captured(app: &PlayerWindow) {
+    crate::player_ui::show_osd_message(
+        app,
+        app.global::<riina_ui::PlaybackFeedbackText>()
+            .get_screenshot_captured(),
+        false,
+    );
+}
+
 fn shows_feedback(app: &PlayerWindow) -> bool {
     crate::player::presentation::playback_osd_allowed(app)
         && !app.global::<PlayerCropState>().get_crop_editing()
@@ -214,7 +253,7 @@ fn shows_feedback(app: &PlayerWindow) -> bool {
 
 fn matches_current(capture: &Capture, state: &Playback) -> bool {
     capture.generation == state.generation
-        && capture.sequence == state.completed_screenshots
+        && state.latest_screenshot.as_ref() == Some(capture)
         && !matches!(state.phase, Phase::Loading | Phase::Stopped | Phase::Failed)
 }
 
@@ -230,23 +269,49 @@ mod tests {
                 path: format!("{sequence}.png"),
             },
             obsolete: Vec::new(),
-            preview: true,
+            feedback: Feedback::Preview,
             copy: true,
         }
     }
 
     #[test]
-    fn busy_worker_coalesces_new_feedback_and_keeps_retired_cleanup_paths() {
+    fn busy_worker_keeps_clipboard_jobs_and_retires_preview_only_paths() {
         let mut queue = Queue::default();
-        assert!(queue.push(request(1)));
-        assert_eq!(queue.next_request().unwrap().capture.sequence, 1);
-        assert!(!queue.push(request(2)));
-        assert!(!queue.push(request(3)));
-        let next = queue.next_request().unwrap();
-        assert_eq!(next.capture.sequence, 3);
-        assert_eq!(next.obsolete, ["2.png"]);
-        assert!(queue.next_request().is_none());
-        assert!(queue.push(request(4)));
+        queue.push(request(1));
+        assert!(queue.reserve());
+        assert_eq!(queue.pending.pop_front().unwrap().capture.sequence, 1);
+        queue.push(request(2));
+        queue.push(Request {
+            copy: false,
+            ..request(3)
+        });
+        queue.push(request(4));
+        assert!(!queue.reserve());
+        let copy = queue.pending.pop_front().unwrap();
+        assert_eq!(copy.capture.sequence, 2);
+        assert!(copy.copy && copy.feedback == Feedback::None);
+        let latest = queue.pending.pop_front().unwrap();
+        assert_eq!(latest.capture.sequence, 4);
+        assert!(latest.copy && latest.feedback == Feedback::Preview);
+        assert_eq!(latest.obsolete, ["3.png"]);
+        assert!(queue.pending.is_empty());
+    }
+
+    #[test]
+    fn late_clipboard_completion_keeps_the_current_pending_preview() {
+        let mut queue = Queue::default();
+        queue.push(Request {
+            copy: false,
+            ..request(1)
+        });
+        queue.push(Request {
+            feedback: Feedback::None,
+            ..request(2)
+        });
+        let preview = queue.pending.pop_front().unwrap();
+        assert_eq!(preview.capture.sequence, 1);
+        assert!(!preview.copy && preview.feedback == Feedback::Preview);
+        assert!(queue.pending.pop_front().unwrap().copy);
     }
 
     #[test]
@@ -254,14 +319,15 @@ mod tests {
         let capture = request(2).capture;
         let mut state = Playback {
             generation: 3,
-            completed_screenshots: 2,
+            completed_screenshots: 3,
+            latest_screenshot: Some(capture.clone()),
             phase: Phase::Paused,
             ..Playback::default()
         };
         assert!(matches_current(&capture, &state));
-        state.completed_screenshots += 1;
+        state.latest_screenshot = Some(request(4).capture);
         assert!(!matches_current(&capture, &state));
-        state.completed_screenshots -= 1;
+        state.latest_screenshot = Some(capture.clone());
         state.begin_load();
         assert!(!matches_current(&capture, &state));
     }
