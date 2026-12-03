@@ -37,6 +37,9 @@ The baseline remains IINA v1.5.0.
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
   appearance and size. Include focus and interaction in each comparison.
+  The compact Music Mode replay checks the artwork frame, client size and
+  both clock labels. Measure the remaining layout and material differences
+  and repeat for other states. [Music Mode comparison](verification.md#ref-22-music-mode-with-matching-clock-labels)
 - **Application ports.** Run the bundled Apple Silicon app on a Mac. Check
   visible playback, background-window input, dialog ownership, fullscreen,
   recent documents and shutdown. Extend the Linux coverage across X11,
