@@ -241,6 +241,7 @@ impl Drop for Apartment {
     }
 }
 
+#[derive(Clone)]
 enum Preview {
     Files(Vec<PathBuf>),
     Playable,
@@ -250,7 +251,7 @@ enum Event {
     Entered(Option<Preview>, POINT),
     Motion(POINT),
     Left,
-    Returned,
+    Finished,
     Drop(Vec<OsString>, POINT),
 }
 
@@ -299,8 +300,8 @@ impl Route {
             }
             Event::Motion(_) => {}
             Event::Left => self.leave(key),
-            Event::Returned if self.active.get() == Some(key) => self.finish(),
-            Event::Returned => {}
+            Event::Finished if self.active.get() == Some(key) => self.finish(),
+            Event::Finished => {}
             Event::Drop(paths, point) => {
                 let open = (self.capture)(logical(point));
                 self.finish();

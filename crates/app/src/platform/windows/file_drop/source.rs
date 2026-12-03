@@ -121,8 +121,22 @@ impl Key {
     }
 }
 
-pub(super) fn is_playlist_export(data: &IDataObject) -> bool {
-    active_drag_for(data).is_some()
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum OfferOrigin {
+    External,
+    PeerPlaylist,
+    SourcePlaylist,
+}
+
+pub(super) fn classify_offer(key: Key, data: &IDataObject) -> OfferOrigin {
+    let Some(source) = active_drag_for(data) else {
+        return OfferOrigin::External;
+    };
+    if target_route(key).is_some_and(|route| source.owns(&route)) {
+        OfferOrigin::SourcePlaylist
+    } else {
+        OfferOrigin::PeerPlaylist
+    }
 }
 
 pub(super) fn record_return(key: Key, data: &IDataObject, point: POINT) -> bool {
@@ -198,7 +212,7 @@ impl ActiveDrag {
                 // Resolve the slot while any temporary destination playlist is open.
                 returned(position);
             }
-            queue(release.target, Event::Returned);
+            queue(release.target, Event::Finished);
         }
     }
 

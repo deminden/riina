@@ -583,6 +583,11 @@ identity and arrive at a native handle registered to its owning player. A
 separate offer with identical references follows the receiving player's normal
 drop path. [COM object identity](https://learn.microsoft.com/en-us/windows/win32/com/rules-for-implementing-queryinterface)
 
+The receiver re-evaluates the operation as modifiers change. Copy preserves
+the source references. An explicit link uses a supported URL format. A move
+request from another window clears the insertion preview until copying is
+available again. [OLE drag feedback](https://learn.microsoft.com/en-us/windows/win32/api/oleidl/nf-oleidl-idroptarget-dragover)
+
 The source checks the physical button mapped to the Windows primary button
 before handing over to OLE. After OLE confirms a return drop, the source
 resolves the insertion while the temporary playlist is still visible and then

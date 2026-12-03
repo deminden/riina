@@ -13,7 +13,11 @@ use windows::{
     Win32::{
         Foundation::POINTL,
         Graphics::Gdi::ClientToScreen,
-        System::{Com::IDataObject, Ole::IDropTarget},
+        System::{
+            Com::IDataObject,
+            Ole::{DROPEFFECT_NONE, IDropTarget},
+            SystemServices::{MK_CONTROL, MK_SHIFT},
+        },
         UI::{
             Shell::SHCreateDataObject,
             WindowsAndMessaging::{
@@ -72,8 +76,15 @@ fn returning_through_the_other_source_handle_reports_one_local_drop() -> windows
     let active = ActiveDrag::start(&owner, &payload)?.unwrap();
     let position = POINT { x: 120, y: 80 };
     assert!(ActiveDrag::start(&peer, &unrelated)?.is_none());
-    assert!(is_playlist_export(&payload));
-    assert!(!is_playlist_export(&unrelated));
+    assert_eq!(
+        classify_offer(controls, &payload),
+        OfferOrigin::SourcePlaylist
+    );
+    assert_eq!(
+        classify_offer(other_player, &payload),
+        OfferOrigin::PeerPlaylist
+    );
+    assert_eq!(classify_offer(video, &unrelated), OfferOrigin::External);
     assert!(!record_return(other_player, &payload, position));
     assert!(!record_return(video, &unrelated, position));
     assert!(!record_return(
@@ -96,7 +107,7 @@ fn returning_through_the_other_source_handle_reports_one_local_drop() -> windows
     );
     assert!(released_position(&active, DRAGDROP_S_DROP, DROPEFFECT_COPY).is_none());
     drop(active);
-    assert!(!is_playlist_export(&payload));
+    assert_eq!(classify_offer(controls, &payload), OfferOrigin::External);
     ATTACHED.with_borrow_mut(|attached| attached.clear());
     Ok(())
 }
@@ -277,6 +288,7 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     )?;
     to.enter(&uri_only)?;
     to.cancel()?;
+    exercise_modifier_changes(&to, &uri_only)?;
 
     let active =
         ActiveDrag::start(&owner, &payload)?.ok_or("Could not start playlist drag fixture")?;
@@ -314,9 +326,20 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
         *received.borrow(),
         [(false, position, order.clone()), (true, position, order)]
     );
-    assert_eq!(previews.get(), 3);
+    assert_eq!(previews.get(), 5);
     assert_eq!(owner_leaves.get(), 2);
     Ok(())
+}
+
+fn exercise_modifier_changes(
+    target: &CallbackTarget,
+    data: &IDataObject,
+) -> windows::core::Result<()> {
+    target.enter_with(data, MK_SHIFT, DROPEFFECT_NONE)?;
+    target.over(MK_CONTROL, DROPEFFECT_COPY)?;
+    target.over(MK_SHIFT, DROPEFFECT_NONE)?;
+    target.over(MK_CONTROL, DROPEFFECT_COPY)?;
+    target.complete_with(data, MK_SHIFT, DROPEFFECT_NONE)
 }
 
 struct CallbackTarget {
@@ -367,24 +390,47 @@ impl CallbackTarget {
     }
 
     fn enter(&self, data: &IDataObject) -> windows::core::Result<()> {
+        self.enter_with(data, MODIFIERKEYS_FLAGS(0), DROPEFFECT_COPY)
+    }
+
+    fn enter_with(
+        &self,
+        data: &IDataObject,
+        keys: MODIFIERKEYS_FLAGS,
+        expected: DROPEFFECT,
+    ) -> windows::core::Result<()> {
         let mut effect = DROPEFFECT_COPY;
         // SAFETY: all arguments belong to this in-process callback fixture.
         unsafe {
             self.target
-                .DragEnter(data, MODIFIERKEYS_FLAGS(0), self.point, &raw mut effect)
+                .DragEnter(data, keys, self.point, &raw mut effect)
         }?;
-        assert_eq!(effect, DROPEFFECT_COPY);
+        assert_eq!(effect, expected);
+        Ok(())
+    }
+
+    fn over(&self, keys: MODIFIERKEYS_FLAGS, expected: DROPEFFECT) -> windows::core::Result<()> {
+        let mut effect = DROPEFFECT_COPY;
+        // SAFETY: the fixture owns the live receiver and the effect value.
+        unsafe { self.target.DragOver(keys, self.point, &raw mut effect) }?;
+        assert_eq!(effect, expected);
         Ok(())
     }
 
     fn complete(&self, data: &IDataObject) -> windows::core::Result<()> {
+        self.complete_with(data, MODIFIERKEYS_FLAGS(0), DROPEFFECT_COPY)
+    }
+
+    fn complete_with(
+        &self,
+        data: &IDataObject,
+        keys: MODIFIERKEYS_FLAGS,
+        expected: DROPEFFECT,
+    ) -> windows::core::Result<()> {
         let mut effect = DROPEFFECT_COPY;
         // SAFETY: the fixture entered with this live data object and owns the effect.
-        unsafe {
-            self.target
-                .Drop(data, MODIFIERKEYS_FLAGS(0), self.point, &raw mut effect)
-        }?;
-        assert_eq!(effect, DROPEFFECT_COPY);
+        unsafe { self.target.Drop(data, keys, self.point, &raw mut effect) }?;
+        assert_eq!(effect, expected);
         Ok(())
     }
 
