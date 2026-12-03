@@ -248,7 +248,7 @@ enum Preview {
 }
 
 enum Event {
-    Entered(Option<Preview>, POINT),
+    Entered(Preview, POINT),
     Motion(POINT),
     Left,
     Finished,
@@ -285,13 +285,12 @@ impl Route {
                     (self.hover)(Hover::Moved(point));
                 } else {
                     match preview {
-                        Some(Preview::Files(paths)) => (self.hover)(Hover::files(paths, point)),
-                        Some(Preview::Playable) => (self.hover)(Hover::Entered {
+                        Preview::Files(paths) => (self.hover)(Hover::files(paths, point)),
+                        Preview::Playable => (self.hover)(Hover::Entered {
                             paths: Vec::new(),
                             position: point,
                             known_playable: true,
                         }),
-                        None => (self.hover)(Hover::Left),
                     }
                 }
             }
@@ -428,9 +427,9 @@ mod tests {
         let video = Key { hwnd: 1, token: 1 };
         let controls = Key { hwnd: 2, token: 2 };
         let point = POINT { x: 1002, y: 100 };
-        route.deliver(video, Event::Entered(Some(Preview::Playable), point));
+        route.deliver(video, Event::Entered(Preview::Playable, point));
         route.deliver(video, Event::Left);
-        route.deliver(controls, Event::Entered(Some(Preview::Playable), point));
+        route.deliver(controls, Event::Entered(Preview::Playable, point));
         i_slint_backend_testing::testing_backend::mock_elapsed_time(60);
         slint::platform::update_timers_and_animations();
         route.deliver(

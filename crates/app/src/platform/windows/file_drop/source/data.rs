@@ -1,5 +1,5 @@
 //! Offer ordered media references through a single Shell data object.
-use super::super::payload::{self, Kind};
+use super::super::payload::{self, Kind, wide_bytes};
 use crate::platform::clipboard::uri_list;
 use std::{mem::size_of, path::Path};
 use windows::{
@@ -25,13 +25,6 @@ pub(super) fn from_references(paths: &[String]) -> Result<IDataObject> {
         set_file_list(&data, paths)?;
     }
     Ok(data)
-}
-
-fn wide_bytes<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<u8> {
-    lines
-        .into_iter()
-        .flat_map(|line| line.encode_utf16().chain([0]).flat_map(u16::to_le_bytes))
-        .collect()
 }
 
 fn set_file_list(data: &IDataObject, paths: &[String]) -> Result<()> {
@@ -64,7 +57,7 @@ mod tests {
             payload::available(object)
                 .into_iter()
                 .find(|format| format.kind == kind)
-                .map(|format| format.read(object))
+                .and_then(|format| format.read(object))
         };
         assert_eq!(
             read(&mixed, Kind::UriList),

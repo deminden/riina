@@ -125,10 +125,15 @@ keeps the peer queue intact. Repeat across displays with different scale
 factors when available. Record both windows' queues, media and positions
 and confirm that closing the players ends the exact test process.
 
+Drag a media URL offered as plain Unicode text over the receiving player's
+right edge with its playlist closed. Check that the playlist appears before
+release and that the URL is inserted at the indicated row. Repeat with
+unrelated text and check that the playlist stays closed.
+
 The grouped Windows application suite exercises native OLE receivers in an
 isolated test process. Use a Windows desktop session with pointer input for
 the full gesture. Repeat with the primary mouse button mapped to the right
-button in the test session. [Callback evidence](#windows-playlist-drag-handoff-2026-12-02)
+button in the test session. [Callback evidence](#windows-playlist-drag-handoff)
 
 ## Evidence index
 
@@ -412,16 +417,21 @@ filenames changed order with `LC_COLLATE`. Both runs preserved numeric order
 for long digit runs, treated canonically equivalent Unicode spellings alike,
 and restored the calling thread's locale. [GLib filename collation](https://docs.gtk.org/glib/func.utf8_collate_key_for_filename.html)
 
-### Windows playlist drag handoff (2026-12-02)
+### Windows playlist drag handoff
 
-The grouped Windows gate at `c18ae0d8` passed strict Clippy, 880 app library
-tests, 136 widget tests and six rendered comparisons. Thirteen app tests were
-ignored. Native tests verified the source's physical primary button, the
-other source HWND's DPI-scaled return, and selection of supported effects when
-modifiers change. An isolated Winit test sent an OLE callback to a hidden peer
-and let its stationary hover timer fire during the nested message loop.
-The [pointer procedure](#windows-playlist-pointer-transfer) remains open on
-two visible players.
+The grouped application suite exercises the native OLE receivers in an
+isolated Winit process. A URI list and a media URL offered as Unicode text
+start the playlist preview. An absolute path offered as text enters the local
+file eligibility path. Unrelated text is rejected on entry and when offered
+at release. Modifier changes select supported effects, and returning to a
+second source HWND uses its DPI-scaled coordinates. A hidden peer's stationary
+hover timer fires inside the nested Windows message loop. The
+[pointer procedure](#windows-playlist-pointer-transfer) remains open on two
+visible players.
+
+The Windows source gate passed with 902 app library tests, 137 Quick Settings
+tests and seven rendered comparisons. The separate null-output suite passed
+all 101 tests with the existing pinned Windows libmpv.
 
 ### Windows Layout and playlist callbacks (2026-12-02)
 

@@ -1,7 +1,7 @@
 //! Match episode subtitles through recursively detected filename-series prefixes.
 
+use super::filename_distance::edit_distance_bounded;
 use crate::series_names::{SeriesGroup, group_series_names};
-use crate::subtitle_discovery::edit_distance_bounded;
 use std::{collections::HashMap, path::PathBuf};
 use unicode_segmentation::UnicodeSegmentation;
 

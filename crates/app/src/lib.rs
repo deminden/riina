@@ -58,7 +58,7 @@ use slint::ComponentHandle;
 use startup_arguments::StartupArguments;
 use subtitles::{
     assrt_subtitles, online_subtitles_credentials, open_subtitles, shooter_subtitles,
-    subtitle_discovery, subtitle_priority, subtitle_series,
+    subtitle_discovery,
 };
 use windows::{
     about_window, crop_editor, font_picker, log_viewer, playback_history_window,

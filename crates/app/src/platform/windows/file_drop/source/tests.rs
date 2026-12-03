@@ -1,34 +1,31 @@
+mod callback_target;
+
 use super::super::{
-    Attachment, attach,
+    Attachment,
     payload::{self, Kind},
-    target::DropTarget,
 };
 use super::*;
 use crate::platform::desktop_drop::Hover;
+use callback_target::CallbackTarget;
 use riina_test_support::run_isolated_test;
 use std::{
     ffi::OsString,
+    path::PathBuf,
     time::{Duration, Instant},
 };
-use windows::{
-    Win32::{
-        Foundation::POINTL,
-        Graphics::Gdi::ClientToScreen,
-        System::{
-            Com::IDataObject,
-            Ole::{DROPEFFECT_NONE, IDropTarget},
-            SystemServices::{MK_CONTROL, MK_SHIFT},
-        },
-        UI::{
-            Shell::SHCreateDataObject,
-            WindowsAndMessaging::{
-                CreateWindowExW, DestroyWindow, DispatchMessageW, MSG, MWMO_INPUTAVAILABLE,
-                MsgWaitForMultipleObjectsEx, PM_REMOVE, PeekMessageW, QS_ALLINPUT, WINDOW_EX_STYLE,
-                WINDOW_STYLE, WM_QUIT,
-            },
+use windows::Win32::{
+    System::{
+        Com::IDataObject,
+        Ole::DROPEFFECT_NONE,
+        SystemServices::{MK_CONTROL, MK_SHIFT},
+    },
+    UI::{
+        Shell::SHCreateDataObject,
+        WindowsAndMessaging::{
+            DispatchMessageW, MSG, MWMO_INPUTAVAILABLE, MsgWaitForMultipleObjectsEx, PM_REMOVE,
+            PeekMessageW, QS_ALLINPUT, WM_QUIT,
         },
     },
-    core::w,
 };
 
 #[test]
@@ -225,28 +222,25 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     let _ole = Apartment::new()?;
     let received = Rc::new(RefCell::new(Vec::new()));
     let previews = Rc::new(Cell::new(0));
+    let file_previews = Rc::new(RefCell::new(Vec::new()));
     let owner_leaves = Rc::new(Cell::new(0));
     let route = |owner: bool| {
         let received = received.clone();
         let previews = previews.clone();
+        let file_previews = file_previews.clone();
         let owner_leaves = owner_leaves.clone();
         Rc::new(Route {
             scale: Box::new(|| Some(2.0)),
-            hover: Box::new(move |event| {
-                if !owner
-                    && matches!(
-                        event,
-                        Hover::Entered {
-                            known_playable: true,
-                            ..
-                        }
-                    )
-                {
+            hover: Box::new(move |event| match event {
+                Hover::Entered {
+                    known_playable: true,
+                    ..
+                } if !owner => {
                     previews.set(previews.get() + 1);
                 }
-                if owner && matches!(event, Hover::Left) {
-                    owner_leaves.set(owner_leaves.get() + 1);
-                }
+                Hover::Entered { paths, .. } if !owner => file_previews.borrow_mut().push(paths),
+                Hover::Left if owner => owner_leaves.set(owner_leaves.get() + 1),
+                _ => {}
             }),
             capture: Box::new(move |position| {
                 let received = received.clone();
@@ -268,16 +262,26 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     let payload = data::from_references(&paths)?;
     let unrelated = data::from_references(&paths)?;
 
-    // SAFETY: this empty Shell data object is populated only by the fixture.
-    let uri_only: IDataObject = unsafe { SHCreateDataObject(None, None, None::<&IDataObject>) }?;
-    payload::set_data(
-        &uri_only,
+    let uri_only = fixture_offer(
         Kind::UriList,
         b"https://example.test/clip.mkv?sig=A%2fb\r\n\0",
     )?;
     to.enter(&uri_only)?;
     to.cancel()?;
     exercise_modifier_changes(&to, &uri_only)?;
+
+    let text_offer = |text| fixture_offer(Kind::Text, &payload::wide_bytes([text]));
+    let text_link = text_offer(stream)?;
+    let prose = text_offer("Notes about clip.mkv")?;
+    to.enter(&text_link)?;
+    to.complete(&text_link)?;
+    to.enter_with(&prose, MK_CONTROL, DROPEFFECT_NONE)?;
+    to.over(MK_CONTROL, DROPEFFECT_NONE)?;
+    to.complete_with(&prose, MK_CONTROL, DROPEFFECT_NONE)?;
+    to.enter(&text_link)?;
+    to.complete_with(&prose, MK_CONTROL, DROPEFFECT_NONE)?;
+    to.enter(&text_offer(local)?)?;
+    to.cancel()?;
 
     let active =
         ActiveDrag::start(&owner, &payload)?.ok_or("Could not start playlist drag fixture")?;
@@ -313,11 +317,23 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     ];
     assert_eq!(
         *received.borrow(),
-        [(false, position, order.clone()), (true, position, order)]
+        [
+            (false, position, vec![stream.into()]),
+            (false, position, order.clone()),
+            (true, position, order),
+        ]
     );
-    assert_eq!(previews.get(), 5);
+    assert_eq!(previews.get(), 7);
+    assert_eq!(*file_previews.borrow(), [vec![PathBuf::from(local)]]);
     assert_eq!(owner_leaves.get(), 2);
     Ok(())
+}
+
+fn fixture_offer(kind: Kind, bytes: &[u8]) -> windows::core::Result<IDataObject> {
+    // SAFETY: the empty Shell data object receives only the fixture's transfer block.
+    let data: IDataObject = unsafe { SHCreateDataObject(None, None, None::<&IDataObject>) }?;
+    payload::set_data(&data, kind, bytes)?;
+    Ok(data)
 }
 
 fn exercise_modifier_changes(
@@ -329,109 +345,4 @@ fn exercise_modifier_changes(
     target.over(MK_SHIFT, DROPEFFECT_NONE)?;
     target.over(MK_CONTROL, DROPEFFECT_COPY)?;
     target.complete_with(data, MK_SHIFT, DROPEFFECT_NONE)
-}
-
-struct CallbackTarget {
-    key: Key,
-    target: IDropTarget,
-    point: POINTL,
-}
-
-impl CallbackTarget {
-    fn new(x: i32, route: &Rc<Route>) -> windows::core::Result<Self> {
-        // SAFETY: STATIC is a system class. The test owns this unshown window.
-        let window = unsafe {
-            CreateWindowExW(
-                WINDOW_EX_STYLE(0),
-                w!("STATIC"),
-                w!("Riina playlist drag callback test"),
-                WINDOW_STYLE(0),
-                x,
-                80,
-                320,
-                220,
-                None,
-                None,
-                None,
-                None,
-            )
-        }?;
-        let key = Key {
-            hwnd: window.0 as isize,
-            token: 1,
-        };
-        let mut target = Self {
-            key,
-            target: DropTarget::interface(key),
-            point: POINTL::default(),
-        };
-        attach(key, route)?;
-        let mut point = POINT { x: 120, y: 80 };
-        // SAFETY: the unshown HWND and the writable point belong to this test.
-        if !unsafe { ClientToScreen(window, &raw mut point) }.as_bool() {
-            return Err(windows::core::Error::from_thread());
-        }
-        target.point = POINTL {
-            x: point.x,
-            y: point.y,
-        };
-        Ok(target)
-    }
-
-    fn enter(&self, data: &IDataObject) -> windows::core::Result<()> {
-        self.enter_with(data, MODIFIERKEYS_FLAGS(0), DROPEFFECT_COPY)
-    }
-
-    fn enter_with(
-        &self,
-        data: &IDataObject,
-        keys: MODIFIERKEYS_FLAGS,
-        expected: DROPEFFECT,
-    ) -> windows::core::Result<()> {
-        let mut effect = DROPEFFECT_COPY;
-        // SAFETY: all arguments belong to this in-process callback fixture.
-        unsafe {
-            self.target
-                .DragEnter(data, keys, self.point, &raw mut effect)
-        }?;
-        assert_eq!(effect, expected);
-        Ok(())
-    }
-
-    fn over(&self, keys: MODIFIERKEYS_FLAGS, expected: DROPEFFECT) -> windows::core::Result<()> {
-        let mut effect = DROPEFFECT_COPY;
-        // SAFETY: the fixture owns the live receiver and the effect value.
-        unsafe { self.target.DragOver(keys, self.point, &raw mut effect) }?;
-        assert_eq!(effect, expected);
-        Ok(())
-    }
-
-    fn complete(&self, data: &IDataObject) -> windows::core::Result<()> {
-        self.complete_with(data, MODIFIERKEYS_FLAGS(0), DROPEFFECT_COPY)
-    }
-
-    fn complete_with(
-        &self,
-        data: &IDataObject,
-        keys: MODIFIERKEYS_FLAGS,
-        expected: DROPEFFECT,
-    ) -> windows::core::Result<()> {
-        let mut effect = DROPEFFECT_COPY;
-        // SAFETY: the fixture entered with this live data object and owns the effect.
-        unsafe { self.target.Drop(data, keys, self.point, &raw mut effect) }?;
-        assert_eq!(effect, expected);
-        Ok(())
-    }
-
-    fn cancel(&self) -> windows::core::Result<()> {
-        // SAFETY: the fixture owns the live in-process receiver.
-        unsafe { self.target.DragLeave() }
-    }
-}
-
-impl Drop for CallbackTarget {
-    fn drop(&mut self) {
-        // SAFETY: DestroyWindow retires only the hidden HWND created for this target.
-        let _ = unsafe { DestroyWindow(self.key.window()) };
-    }
 }

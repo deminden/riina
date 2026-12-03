@@ -1,6 +1,12 @@
 //! Decode the advertised OLE transfer formats without taking clipboard ownership.
 use crate::platform::desktop_drop::parse_references;
-use std::{ffi::OsString, os::windows::ffi::OsStringExt, ptr::NonNull, slice};
+use riina_core::media_reference::is_network_url_candidate;
+use std::{
+    ffi::{OsStr, OsString},
+    os::windows::ffi::OsStringExt,
+    ptr::NonNull,
+    slice,
+};
 use windows::{
     Win32::{
         Foundation::{E_INVALIDARG, E_OUTOFMEMORY, HGLOBAL},
@@ -27,6 +33,43 @@ pub(super) enum Kind {
     AnsiLink,
     UriList,
     Text,
+}
+
+impl Kind {
+    fn advertises_link(self) -> bool {
+        matches!(self, Self::WideLink | Self::AnsiLink | Self::UriList)
+    }
+}
+
+pub(super) enum Offer {
+    References(Vec<OsString>),
+    Deferred { advertises_link: bool },
+}
+
+pub(super) fn offer(source: &IDataObject) -> Option<Offer> {
+    let mut deferred = None;
+    let mut rendered = false;
+    for format in available(source) {
+        match format.read(source) {
+            Some(paths) if !paths.is_empty() => return Some(Offer::References(paths)),
+            Some(_) => rendered = true,
+            None => {
+                // QueryGetData is advisory. Let a source that could not render
+                // during hover try again when OLE delivers the drop.
+                deferred = Some(deferred.unwrap_or(false) || format.kind.advertises_link());
+            }
+        }
+    }
+    // Shell data objects can advertise derived formats they cannot render.
+    // A rendered offer with no references has already been checked.
+    if rendered {
+        return None;
+    }
+    deferred.map(|advertises_link| Offer::Deferred { advertises_link })
+}
+
+pub(super) fn is_stream(reference: &OsStr) -> bool {
+    reference.to_str().is_some_and(is_network_url_candidate)
 }
 
 #[derive(Clone, Copy)]
@@ -83,23 +126,30 @@ impl Format {
         }
     }
 
-    pub(super) fn read(self, source: &IDataObject) -> Vec<OsString> {
+    pub(super) fn read(self, source: &IDataObject) -> Option<Vec<OsString>> {
         // SAFETY: GetData borrows the initialized descriptor and returns an owned medium.
-        let Ok(medium) = (unsafe { source.GetData(&self.descriptor()) }) else {
-            return Vec::new();
-        };
+        let medium = unsafe { source.GetData(&self.descriptor()) }.ok()?;
         let medium = Medium(medium);
         let Some(memory) = medium.lock() else {
-            return Vec::new();
+            return Some(Vec::new());
         };
         let bytes = memory.bytes();
         if self.kind == Kind::Files {
-            return file_paths(memory.handle, bytes);
+            return Some(file_paths(memory.handle, bytes));
         }
-        decode_text(self.kind, bytes)
-            .map(|text| parse_references(&text, self.kind == Kind::Text))
-            .unwrap_or_default()
+        Some(
+            decode_text(self.kind, bytes)
+                .map(|text| parse_references(&text, self.kind == Kind::Text))
+                .unwrap_or_default(),
+        )
     }
+}
+
+pub(super) fn wide_bytes<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<u8> {
+    lines
+        .into_iter()
+        .flat_map(|line| line.encode_utf16().chain([0]).flat_map(u16::to_le_bytes))
+        .collect()
 }
 
 pub(super) fn set_data(
@@ -270,10 +320,6 @@ mod tests {
     use super::*;
     use windows::Win32::UI::Shell::SHCreateDataObject;
 
-    fn wide_bytes(text: &str) -> Vec<u8> {
-        text.encode_utf16().flat_map(u16::to_le_bytes).collect()
-    }
-
     #[test]
     fn shell_data_objects_deliver_unicode_files_and_browser_links() -> windows::core::Result<()> {
         let _apartment = super::super::Apartment::new()?;
@@ -282,24 +328,26 @@ mod tests {
         let mut files = vec![0; 20];
         files[0] = 20;
         files[16] = 1;
-        files.extend(wide_bytes(
-            "C:\\test\\clip α.mkv\0C:\\test\\captions.srt\0\0",
-        ));
+        files.extend(wide_bytes([
+            "C:\\test\\clip α.mkv",
+            "C:\\test\\captions.srt",
+            "",
+        ]));
         set_data(&source, Kind::Files, &files)?;
         set_data(
             &source,
             Kind::WideLink,
-            &wide_bytes("https://example.test/video\0"),
+            &wide_bytes(["https://example.test/video"]),
         )?;
         set_data(
             &source,
             Kind::Text,
-            &wide_bytes("https://example.test/fallback\0"),
+            &wide_bytes(["https://example.test/fallback"]),
         )?;
         let formats = available(&source);
         let decoded = formats
             .iter()
-            .map(|format| format.read(&source))
+            .filter_map(|format| format.read(&source))
             .filter(|paths| !paths.is_empty())
             .collect::<Vec<_>>();
         assert_eq!(

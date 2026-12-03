@@ -1,7 +1,7 @@
 //! Translate OLE drag callbacks into ordered player events.
 use super::{
     Event, Key, Preview,
-    payload::{self, Kind},
+    payload::{self, Offer},
     queue,
     source::{self, OfferOrigin},
 };
@@ -29,7 +29,6 @@ pub(super) struct DropTarget {
 }
 
 struct Drag {
-    formats: Vec<payload::Format>,
     origin: OfferOrigin,
     link_only: bool,
     preview: Option<Preview>,
@@ -38,9 +37,10 @@ struct Drag {
 
 impl Drag {
     fn update(&mut self, position: Option<POINT>) -> Option<Event> {
+        let preview = self.preview.as_ref()?;
         let previous = std::mem::replace(&mut self.position, position);
         match (previous, position) {
-            (None, Some(point)) => Some(Event::Entered(self.preview.clone(), point)),
+            (None, Some(point)) => Some(Event::Entered(preview.clone(), point)),
             (Some(last), Some(point)) if last != point => Some(Event::Motion(point)),
             (Some(_), None) => Some(Event::Finished),
             _ => None,
@@ -89,33 +89,24 @@ impl IDropTarget_Impl for DropTarget_Impl {
         let Some(data) = data.as_ref() else {
             return Ok(());
         };
-        let formats = payload::available(data);
-        if formats.is_empty() {
+        let Some(offer) = payload::offer(data) else {
             return Ok(());
-        }
-        // QueryGetData is advisory. Some Shell objects advertise a file format
-        // they cannot render, including drag sources that supply only a URL.
-        let files = formats
-            .iter()
-            .find(|format| format.kind == Kind::Files)
-            .map_or_else(Vec::new, |format| format.read(data));
-        let link_only = files.is_empty();
+        };
         let origin = source::classify_offer(self.key, data);
-        let preview = if origin != OfferOrigin::External
-            || (link_only
-                && formats.iter().any(|format| {
-                    matches!(format.kind, Kind::WideLink | Kind::AnsiLink | Kind::UriList)
-                })) {
-            Some(Preview::Playable)
-        } else if !link_only {
-            Some(Preview::Files(
-                files.into_iter().map(PathBuf::from).collect(),
-            ))
-        } else {
-            None
+        let (link_only, preview) = match offer {
+            Offer::References(paths) => {
+                let streams = paths.iter().filter(|path| payload::is_stream(path)).count();
+                let link_only = streams == paths.len();
+                let preview = if origin != OfferOrigin::External || streams != 0 {
+                    Preview::Playable
+                } else {
+                    Preview::Files(paths.into_iter().map(PathBuf::from).collect())
+                };
+                (link_only, Some(preview))
+            }
+            Offer::Deferred { advertises_link } => (advertises_link, None),
         };
         self.drag.replace(Some(Drag {
-            formats,
             origin,
             link_only,
             preview,
@@ -155,22 +146,18 @@ impl IDropTarget_Impl for DropTarget_Impl {
         effect: *mut DROPEFFECT,
     ) -> Result<()> {
         let effect = Effect::new(effect)?;
-        let drag = self.drag.borrow_mut().take();
-        if let (Some(drag), Some(data), Some(point)) = (drag, data.as_ref(), self.client(point)) {
+        let entered = self.drag.borrow_mut().take().is_some();
+        if entered
+            && let (Some(data), Some(point)) = (data.as_ref(), self.client(point))
+            && let Some(Offer::References(paths)) = payload::offer(data)
+        {
             let origin = source::classify_offer(self.key, data);
-            let accepted = effect.preferred(origin, drag.link_only, keys);
-            if accepted != DROPEFFECT_NONE && source::record_return(self.key, data, point) {
-                effect.set(accepted);
-                return Ok(());
-            }
-            if accepted != DROPEFFECT_NONE
-                && let Some(paths) = drag
-                    .formats
-                    .into_iter()
-                    .map(|format| format.read(data))
-                    .find(|paths| !paths.is_empty())
-            {
-                queue(self.key, Event::Drop(paths, point));
+            let link_only = paths.iter().all(|path| payload::is_stream(path));
+            let accepted = effect.preferred(origin, link_only, keys);
+            if accepted != DROPEFFECT_NONE {
+                if !source::record_return(self.key, data, point) {
+                    queue(self.key, Event::Drop(paths, point));
+                }
                 effect.set(accepted);
                 return Ok(());
             }

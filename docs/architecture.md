@@ -639,9 +639,12 @@ callback. The framed Windows video owner registers its own event callback.
 On Windows, the framed video window and its controls share one OLE drop route.
 The window that receives the drop supplies its client coordinates. The route
 preserves playlist hover as the pointer moves between the two windows and
-queues media commands on Slint's event loop. An advertised URI list can
-reveal the playlist during hover. The receiver decodes the transferred
-references in order when the drop completes.
+queues media commands on Slint's event loop. The receiver decodes available
+file, URL, URI-list and Unicode-text offers on entry. A media URL can reveal
+the playlist during hover. Local files use the background eligibility check,
+and unrelated text is rejected. An offer whose data is still unavailable can
+advertise a drop effect without opening a preview. The receiver reads the
+final offer again to deliver the ordered references.
 [Win32 drop-target interface](https://learn.microsoft.com/en-us/windows/win32/api/oleidl/nn-oleidl-idroptarget)
 
 The Windows playlist source posts the start to its attached HWND. The native
@@ -1578,9 +1581,10 @@ preserve the template and project to a player after the save succeeds.
 The format selector follows the current IINA Settings order and also applies
 to clipboard-only captures. Update and playback power controls save through application
 services, with failures reported by the Settings owner.
-Settings search builds a localized index when the window connects. Each result
-carries an index into the original actions, so keyboard and pointer activation
-share the same disclosure and scroll targets. General and Interface read the
+Settings search builds a localized index from the ordered page catalogs when
+the window connects. Each result carries an index into the original actions,
+so keyboard and pointer activation share the same disclosure and scroll
+targets. General and Interface read the
 live layout after expanding a disclosure. Video search shares the rendered
 card positions, including the offsets introduced by Live Text or the macOS
 display profile control. Search checks current feature availability for each
@@ -1588,9 +1592,12 @@ query and selection. Subtitles search opens the relevant disclosure and offers
 credential fields for the current provider. Revealing a credential preserves
 the selected provider. The localizable subtitle
 encoding menu uses the portable ordered encoding table for the mpv values.
-The player sets mpv's subtitle auto-load default at startup. Riina's matcher
-owns discovery mode, priority keywords and search paths. A successful Settings
-save projects those values into each open player and form for the same profile.
+The player sets mpv's subtitle auto-load default at startup. Riina scans a
+bounded set of search directories, then matches candidate subtitles to media
+stems. The sibling media and subtitle scans share the same hidden-file and
+symbolic-link rules. A successful Settings save projects discovery mode,
+priority keywords and search paths into each player and form for the same
+profile.
 Keyword priority orders the files returned by the matcher. The native player
 attaches those files to the requested media generation. Once the preferred
 track is available, the worker reads the native primary lane setting. It

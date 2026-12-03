@@ -10,7 +10,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod entries;
-use entries::{ENTRIES, Entry};
+use entries::Entry;
 
 fn page_icon(page_index: i32) -> Image {
     let data: &[u8] = match page_index {
@@ -45,7 +45,7 @@ fn translated<'a>(labels: &'a SearchLabels, text: &'a str) -> &'a str {
 }
 
 struct IndexedEntry {
-    source: &'static Entry,
+    source: Entry,
     row: PreferencesSearchResult,
     titles: String,
     searchable: String,
@@ -80,8 +80,7 @@ fn build_index(labels: &SearchLabels, help: &[SettingsHelpEntry]) -> Vec<Indexed
             .or_default()
             .push(entry.description.to_lowercase());
     }
-    let mut index = ENTRIES
-        .iter()
+    let mut index = entries::all()
         .enumerate()
         .map(|(target, source)| {
             let title = translated(labels, source.title);
@@ -206,7 +205,7 @@ fn localized_results_for_query(
     }
     let matches = index.iter().filter(|item| {
         let groups = choices.get(&(item.source.page_index, item.source.title));
-        capabilities.supports(item.source)
+        capabilities.supports(&item.source)
             && item.matches(&terms, groups.map_or(&[], Vec::as_slice))
     });
     let mut seen = BTreeSet::new();
@@ -319,11 +318,11 @@ fn confirm_target(window: &PreferencesWindow, target: i32) {
 fn reveal_target(window: &PreferencesWindow, target: i32) -> bool {
     let Some(entry) = usize::try_from(target)
         .ok()
-        .and_then(|index| ENTRIES.get(index))
+        .and_then(|index| entries::all().nth(index))
     else {
         return false;
     };
-    if !SearchCapabilities::for_window(window).supports(entry) {
+    if !SearchCapabilities::for_window(window).supports(&entry) {
         window.invoke_search_query_changed(window.get_search_query());
         return false;
     }
