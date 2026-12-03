@@ -1,5 +1,5 @@
 //! Route plugin window changes through the owner and the player's panel policies.
-use super::select_plugin_sidebar_tab;
+use super::sidebar_tabs;
 use crate::{
     NativeVideoHost, PlayerWindow,
     platform::plugin_window::{self, Frame},
@@ -122,7 +122,7 @@ fn set_sidebar(app: &PlayerWindow, name: Option<&str>) {
         Some(identifier) => {
             let identifiers = sidebar.get_plugin_sidebar_identifiers();
             if identifiers.iter().any(|entry| entry.as_str() == identifier) {
-                select_plugin_sidebar_tab(app, identifier);
+                sidebar_tabs::select(app, identifier);
             } else {
                 app.set_status("Plugin requested an unsupported sidebar name".into());
             }
@@ -150,13 +150,31 @@ mod tests {
         assert_eq!(sidebar.get_leading_sidebar(), 2);
         assert_eq!(sidebar.get_sidebar(), 3);
         assert_eq!(settings_tab(&app), Some("sub"));
-        sidebar.set_plugin_sidebar_identifiers(slint::ModelRc::new(slint::VecModel::from(vec![
-            "org.example.pane".into(),
-        ])));
+        sidebar_tabs::add(&app, "org.example.first", "First");
+        sidebar_tabs::add(&app, "org.example.pane", "Pane");
         set_sidebar(&app, Some("org.example.pane"));
         assert_eq!(sidebar.get_leading_sidebar(), 7);
-        assert_eq!(sidebar.get_plugin_sidebar_selected_index(), 0);
+        assert_eq!(sidebar.get_plugin_sidebar_selected_index(), 1);
         assert_eq!(settings_tab(&app), None);
+
+        sidebar_tabs::add(&app, "org.example.pane", "Renamed pane");
+        let labels = sidebar.get_plugin_sidebar_labels();
+        assert_eq!(labels.row_count(), 2);
+        assert_eq!(labels.row_data(1).unwrap().as_str(), "Renamed pane");
+        assert_eq!(sidebar.get_plugin_sidebar_selected_index(), 1);
+
+        sidebar_tabs::remove(&app, "org.example.first");
+        assert_eq!(sidebar.get_plugin_sidebar_selected_index(), 0);
+        assert_eq!(
+            sidebar.get_plugin_sidebar_selected_identifier(),
+            "org.example.pane"
+        );
+        sidebar_tabs::remove(&app, "org.example.pane");
+        assert_eq!(sidebar.get_plugin_sidebar_selected_index(), -1);
+        assert!(sidebar.get_plugin_sidebar_selected_identifier().is_empty());
+        assert_eq!(sidebar.get_plugin_sidebar_identifiers().row_count(), 0);
+        assert_eq!(sidebar.get_plugin_sidebar_labels().row_count(), 0);
+
         set_sidebar(&app, None);
         assert_eq!(
             (sidebar.get_leading_sidebar(), sidebar.get_sidebar()),

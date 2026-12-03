@@ -1,8 +1,6 @@
 //! Project typed plugin messages onto the player or the native presenters.
 use super::super::plugin_menus::{remove_plugin_menu_rows, replace_plugin_menu_rows};
-use super::{
-    plugin_sidebar_tab_added, plugin_sidebar_tab_removed, select_plugin_sidebar_tab, window,
-};
+use super::{sidebar_tabs, window};
 use crate::{
     NativeVideoHost, PlaybackStore, PlayerWindow, platform,
     player::presentation::playback_osd_allowed,
@@ -120,7 +118,7 @@ impl PluginEffects {
                 plugin_identifier,
                 label,
             } => {
-                plugin_sidebar_tab_added(app, &plugin_identifier, &label);
+                sidebar_tabs::add(app, &plugin_identifier, &label);
             }
             PluginHostMessage::PluginMenuUpdated {
                 plugin_identifier,
@@ -154,7 +152,7 @@ impl PluginEffects {
             message @ PluginHostMessage::Sidebar { .. } => self.present_sidebar(app, message),
             PluginHostMessage::RemoveSidebar(identifier) => {
                 self.sidebar.borrow_mut().remove(&identifier);
-                plugin_sidebar_tab_removed(app, &identifier);
+                sidebar_tabs::remove(app, &identifier);
             }
         }
     }
@@ -171,7 +169,7 @@ impl PluginEffects {
     fn present_sidebar(&self, app: &PlayerWindow, message: PluginHostMessage) {
         if let PluginHostMessage::Sidebar { route, effect, .. } = &message {
             match effect {
-                PluginSidebarEffect::Show => select_plugin_sidebar_tab(app, &route.identifier),
+                PluginSidebarEffect::Show => sidebar_tabs::select(app, &route.identifier),
                 PluginSidebarEffect::Hide => {
                     if app.global::<riina_ui::PlayerSidebarState>().get_sidebar() == 7 {
                         app.global::<riina_ui::PlayerSidebarState>().set_sidebar(0);

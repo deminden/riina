@@ -1,4 +1,4 @@
-use super::OffscreenPlatform;
+use super::{OffscreenPlatform, snapshot};
 use riina_ui::{
     PlayerAppearance, PlayerRenderedVideo, PlayerWindow, PlaylistPluginPopupState,
     PlaylistPopupBounds, PlaylistPopupPanel, PlaylistPopupRow,
@@ -65,8 +65,7 @@ fn application_menu_blends_video_and_retains_solid_selection_in_both_themes()
     popup.set_player_menu(true);
 
     let menu_pixels = || -> Result<([u8; 3], [u8; 3]), Box<dyn Error>> {
-        slint::platform::update_timers_and_animations();
-        let image = window.take_snapshot()?;
+        let image = snapshot(window)?;
         let pixel = |offset: usize| {
             let rgba = &image.as_slice()
                 [((y as usize + offset) * image.width() as usize) + x as usize + 150];

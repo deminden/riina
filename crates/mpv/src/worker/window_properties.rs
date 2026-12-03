@@ -1,10 +1,9 @@
 //! Read back confirmed desktop window properties after the pending writes settle.
 
 use super::{
-    Command, EventRef, Handle, MpvPropertyFormat, Operation, ReplyKind, WorkerState,
-    property_writes, writes_property,
+    Command, EventRef, Handle, Operation, ReplyKind, WorkerState, property_writes, writes_property,
 };
-use crate::{ffi::event_id, pending::WindowProperty, record_notice};
+use crate::{MpvPropertyFormat, ffi::event_id, pending::WindowProperty, record_notice};
 use riina_core::NoticeSeverity;
 use std::collections::BTreeSet;
 

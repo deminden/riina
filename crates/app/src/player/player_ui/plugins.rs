@@ -3,6 +3,7 @@ mod application;
 mod developer;
 mod effects;
 mod input;
+mod sidebar_tabs;
 mod window;
 use super::playlist_menu;
 
@@ -13,7 +14,7 @@ pub(crate) use application::ApplicationPlugins;
 use effects::PluginEffects;
 pub(super) use input::PointerInput;
 use riina_ui::PlayerMenuActions;
-use slint::{ComponentHandle, Model};
+use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -111,7 +112,7 @@ pub(super) fn install(
             .on_select_plugin_sidebar_tab(move |identifier| {
                 let Some(app) = weak.upgrade() else { return };
                 let identifier = identifier.to_string();
-                select_plugin_sidebar_tab(&app, &identifier);
+                sidebar_tabs::select(&app, &identifier);
                 presenter.borrow_mut().select(Some(identifier));
             });
     }
@@ -432,153 +433,6 @@ impl WindowEvents {
             }
         }
     }
-}
-
-fn plugin_sidebar_tab_added(app: &PlayerWindow, identifier: &str, label: &str) {
-    let mut identifiers = (0..app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_identifiers()
-        .row_count())
-        .filter_map(|row| {
-            app.global::<riina_ui::PlayerSidebarState>()
-                .get_plugin_sidebar_identifiers()
-                .row_data(row)
-        })
-        .map(|value| value.to_string())
-        .collect::<Vec<_>>();
-    let mut labels = (0..app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_labels()
-        .row_count())
-        .filter_map(|row| {
-            app.global::<riina_ui::PlayerSidebarState>()
-                .get_plugin_sidebar_labels()
-                .row_data(row)
-        })
-        .map(|value| value.to_string())
-        .collect::<Vec<_>>();
-    if let Some(index) = identifiers.iter().position(|current| current == identifier) {
-        labels[index] = label.to_owned();
-    } else {
-        identifiers.push(identifier.to_owned());
-        labels.push(label.to_owned());
-    }
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_identifiers(slint::ModelRc::new(slint::VecModel::from(
-            identifiers
-                .iter()
-                .map(|value| slint::SharedString::from(value.as_str()))
-                .collect::<Vec<_>>(),
-        )));
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_labels(slint::ModelRc::new(slint::VecModel::from(
-            labels
-                .iter()
-                .map(|value| slint::SharedString::from(value.as_str()))
-                .collect::<Vec<_>>(),
-        )));
-    let selected = app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_selected_identifier()
-        .to_string();
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_selected_index(
-            identifiers
-                .iter()
-                .position(|current| current == &selected)
-                .map_or(-1, |index| index as i32),
-        );
-}
-
-fn plugin_sidebar_tab_removed(app: &PlayerWindow, identifier: &str) {
-    let mut identifiers = (0..app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_identifiers()
-        .row_count())
-        .filter_map(|row| {
-            app.global::<riina_ui::PlayerSidebarState>()
-                .get_plugin_sidebar_identifiers()
-                .row_data(row)
-        })
-        .map(|value| value.to_string())
-        .collect::<Vec<_>>();
-    let mut labels = (0..app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_labels()
-        .row_count())
-        .filter_map(|row| {
-            app.global::<riina_ui::PlayerSidebarState>()
-                .get_plugin_sidebar_labels()
-                .row_data(row)
-        })
-        .map(|value| value.to_string())
-        .collect::<Vec<_>>();
-    if let Some(index) = identifiers.iter().position(|current| current == identifier) {
-        identifiers.remove(index);
-        labels.remove(index);
-    }
-    if app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_selected_identifier()
-        .as_str()
-        == identifier
-    {
-        app.global::<riina_ui::PlayerSidebarState>()
-            .set_plugin_sidebar_selected_identifier("".into());
-    }
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_identifiers(slint::ModelRc::new(slint::VecModel::from(
-            identifiers
-                .iter()
-                .map(|value| slint::SharedString::from(value.as_str()))
-                .collect::<Vec<_>>(),
-        )));
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_labels(slint::ModelRc::new(slint::VecModel::from(
-            labels
-                .iter()
-                .map(|value| slint::SharedString::from(value.as_str()))
-                .collect::<Vec<_>>(),
-        )));
-    let selected = app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_selected_identifier()
-        .to_string();
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_selected_index(
-            identifiers
-                .iter()
-                .position(|current| current == &selected)
-                .map_or(-1, |index| index as i32),
-        );
-}
-
-fn select_plugin_sidebar_tab(app: &PlayerWindow, identifier: &str) {
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_selected_identifier(identifier.into());
-    if app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_leading_sidebar()
-        != 7
-        && app.global::<riina_ui::PlayerSidebarState>().get_sidebar() != 7
-    {
-        // Use the configured IINA placement while leaving an already-open
-        // Plugins panel on its current side when a different tab is selected.
-        crate::sidebar_preferences::show_plugins_panel(app);
-    }
-    let index = (0..app
-        .global::<riina_ui::PlayerSidebarState>()
-        .get_plugin_sidebar_identifiers()
-        .row_count())
-        .find(|row| {
-            app.global::<riina_ui::PlayerSidebarState>()
-                .get_plugin_sidebar_identifiers()
-                .row_data(*row)
-                .is_some_and(|value| value.as_str() == identifier)
-        })
-        .map_or(-1, |row| row as i32);
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_plugin_sidebar_selected_index(index);
 }
 
 #[cfg(test)]

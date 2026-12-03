@@ -1,4 +1,4 @@
-use super::OffscreenPlatform;
+use super::{OffscreenPlatform, rgb_at, snapshot};
 use riina_ui::{PlayerAppearance, PlayerPreferences, PlayerRenderedVideo, PlayerSidebarState};
 use slint::{ComponentHandle, Image, PhysicalSize, Rgb8Pixel, SharedPixelBuffer};
 use std::error::Error;
@@ -30,11 +30,8 @@ fn shared_dark_sidebar_retains_flat_video_luminance_with_and_without_blur()
     video.set_video_blurred_frame(frame);
 
     let sidebar_pixel = || -> Result<[u8; 3], Box<dyn Error>> {
-        slint::platform::update_timers_and_animations();
-        let frame = window.take_snapshot()?;
         // The pane's bottom-right gutter is outside the cards and text.
-        let pixel = frame.as_slice()[420 * frame.width() as usize + 714];
-        Ok([pixel.r, pixel.g, pixel.b])
+        Ok(rgb_at(&snapshot(window)?, 714, 420))
     };
 
     for ready in [true, false] {

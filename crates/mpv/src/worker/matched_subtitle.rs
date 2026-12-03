@@ -1,6 +1,6 @@
 //! Select an attached discovery match while the native primary lane is automatic.
-use super::{Command, EventRef, Handle, MpvPropertyFormat, Operation, ReplyKind, WorkerState};
-use crate::ffi::event_id;
+use super::{Command, EventRef, Handle, Operation, ReplyKind, WorkerState};
+use crate::{MpvPropertyFormat, ffi::event_id};
 use riina_core::{
     Phase, Track, TrackKind, media_reference::same_native_path, subtitle_controls::MatchSelection,
 };

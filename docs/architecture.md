@@ -111,6 +111,12 @@ until a caller needs a message for the user or plugin. The engine returns
 distinct errors when its command queue is full or its worker has stopped.
 See [Add a playback command](recipes/add-a-command.md).
 
+The libmpv worker serializes typed intents and native callbacks. Inside the
+worker, `events.rs` owns event draining and playback lifecycle transitions.
+`client.rs` submits client requests and retains their reply channels.
+Both UI intents and client requests share the native reads needed for repeat
+and relative speed changes.
+
 ## Embedded mpv script input
 
 The engine owns the console overlay, history, statistics pages and their

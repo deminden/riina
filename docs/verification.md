@@ -942,10 +942,11 @@ artwork visible, the catalog closed and the pointer outside the client.
 The 2× Sway replay produced a 600 × 518 pixel crop of a 300 × 259 point client.
 The title and both `00:01` labels were visible. Accessibility exposed the same
 labels. The timeline center differed by less than one point at the reference's
-inferred 2× scale. The derived seek positioned the thumb roughly 70 pixels left
-of its reference position because libmpv reports the start of the final GIF
-frame. Title and clock typography, insets, strip material, and corner shape
-still differ. The exact Riina process exited normally.
+inferred 2× scale. The visible title spans 342 pixels in Riina and 306 in IINA.
+The elapsed label spans 60 and 47 pixels respectively. Both thumbs are 30 pixels
+high. The derived seek positioned Riina's thumb 70 pixels left of the reference
+because libmpv reports the start of the final GIF frame. Insets, strip material
+and corner shape still differ. The exact Riina process exited normally.
 
 - Linux application SHA-256 `3ae493ada75a39ccda1b18cf7af171406603be0a4101473241003ef35c3c13a8`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`

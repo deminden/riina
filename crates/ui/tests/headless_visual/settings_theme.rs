@@ -1,18 +1,8 @@
-use super::OffscreenPlatform;
+use super::{OffscreenPlatform, rgb_at, snapshot};
 use i_slint_core::{items::ColorScheme, window::WindowInner};
 use riina_ui::{PreferencesWindow, UtilitySettingsState};
-use slint::{ComponentHandle, PhysicalSize, Rgba8Pixel, SharedPixelBuffer, Window};
+use slint::{ComponentHandle, PhysicalSize};
 use std::error::Error;
-
-fn snapshot(window: &Window) -> Result<SharedPixelBuffer<Rgba8Pixel>, slint::PlatformError> {
-    slint::platform::update_timers_and_animations();
-    window.take_snapshot()
-}
-
-fn rgb_at(frame: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize) -> [u8; 3] {
-    let pixel = frame.as_slice()[y * frame.width() as usize + x];
-    [pixel.r, pixel.g, pixel.b]
-}
 
 #[test]
 fn desktop_appearance_recolors_settings_in_place() -> Result<(), Box<dyn Error>> {

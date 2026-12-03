@@ -7,17 +7,19 @@ mod player_menu;
 #[path = "headless_visual/player_sidebar.rs"]
 mod player_sidebar;
 
+#[path = "headless_visual/settings_frames.rs"]
+mod settings_frames;
+
 #[path = "headless_visual/settings_theme.rs"]
 mod settings_theme;
 
 use i_slint_renderer_software::{MinimalSoftwareWindow, RepaintBufferType};
 use riina_ui::{
-    CaptionText, CatalogRow, LiveTextRegion, PlaybackHistoryWindow, PlayerWindow,
-    PreferencesSearchResult, PreferencesWindow, WelcomeWindow, bind_caption_text,
-    layout_settings_search_results,
+    CaptionText, CatalogRow, LiveTextRegion, PlaybackHistoryWindow, PlayerWindow, WelcomeWindow,
+    bind_caption_text,
 };
 use slint::{
-    ComponentHandle, Image, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel,
+    ComponentHandle, Image, LogicalPosition, PhysicalSize, PlatformError, Rgb8Pixel, Rgba8Pixel,
     SharedPixelBuffer, Window,
     platform::{Platform, WindowAdapter, WindowEvent},
 };
@@ -36,6 +38,16 @@ impl Platform for OffscreenPlatform {
     fn duration_since_start(&self) -> Duration {
         self.time.get()
     }
+}
+
+fn snapshot(window: &Window) -> Result<SharedPixelBuffer<Rgba8Pixel>, PlatformError> {
+    slint::platform::update_timers_and_animations();
+    window.take_snapshot()
+}
+
+fn rgb_at(frame: &SharedPixelBuffer<Rgba8Pixel>, x: usize, y: usize) -> [u8; 3] {
+    let pixel = frame.as_slice()[y * frame.width() as usize + x];
+    [pixel.r, pixel.g, pixel.b]
 }
 
 struct Baselines {
@@ -69,8 +81,7 @@ impl Baselines {
         size: PhysicalSize,
     ) -> Result<(), Box<dyn Error>> {
         window.set_size(size);
-        slint::platform::update_timers_and_animations();
-        let snapshot = window.take_snapshot()?;
+        let snapshot = snapshot(window)?;
         let path = self.directory.join(format!("{name}.png"));
         assert_eq!(
             (snapshot.width(), snapshot.height()),
@@ -327,8 +338,8 @@ fn player_and_settings_match_their_pixels() -> Result<(), Box<dyn Error>> {
     player_overlay_frames(&mut baselines)?;
     timeline_preview_paints_outside_control_strips()?;
     playback_feedback_fits_between_sidebars()?;
-    settings_frames(&mut baselines)?;
-    settings_overlay_frames(&mut baselines)?;
+    settings_frames::pages(&mut baselines)?;
+    settings_frames::overlays(&mut baselines)?;
     baselines.finish();
     Ok(())
 }
@@ -399,8 +410,7 @@ fn macos_display_policy_makes_playback_surfaces_opaque() -> Result<(), Box<dyn E
         )
     };
     let preview_background = || -> Result<[u8; 3], PlatformError> {
-        slint::platform::update_timers_and_animations();
-        let snapshot = window.take_snapshot()?;
+        let snapshot = snapshot(window)?;
         // Sample the preview margin beside the image and below the heading.
         let offset = ((112 * width + 20) * 4) as usize;
         Ok(snapshot.as_bytes()[offset..offset + 3].try_into().unwrap())
@@ -834,251 +844,5 @@ fn live_text_selection_is_visible(window: &Window) -> Result<(), PlatformError> 
         selected.as_bytes()[pixel + 2] > before.as_bytes()[pixel + 2].saturating_add(24),
         "expected a visible blue selection within the Live Text region"
     );
-    Ok(())
-}
-
-fn settings_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
-    // Use the light reference appearance for these saved fixture comparisons.
-    let pages = [
-        "general",
-        "interface",
-        "video",
-        "audio",
-        "subtitles",
-        "network",
-        "control",
-        "keys",
-        "advanced",
-        "plugins",
-        "utilities",
-    ];
-    for (index, name) in pages.into_iter().enumerate() {
-        let window = PreferencesWindow::new()?;
-        window.invoke_set_desktop_dark(false);
-        window.set_disable_animations(true);
-        window.set_selected_pane(index as i32);
-        if name == "video" {
-            window.set_live_text_available(true);
-            window
-                .global::<riina_ui::VideoSettingsState>()
-                .set_tone_mapping_algorithm_options(
-                    window
-                        .global::<riina_ui::MediaSettingsText>()
-                        .get_tone_mapping_algorithms(),
-                );
-        }
-        if name == "audio" {
-            let audio = window.global::<riina_ui::AudioSettingsState>();
-            let media = window.global::<riina_ui::MediaSettingsText>();
-            audio.set_audio_replay_gain_options(media.get_replay_gain_options());
-            audio.set_audio_gapless_options(media.get_gapless_options());
-            audio.set_audio_driver_options(slint::ModelRc::new(slint::VecModel::from(vec![
-                "System Default".into(),
-                "WASAPI".into(),
-            ])));
-            audio.set_audio_device_options(slint::ModelRc::new(slint::VecModel::from(vec![
-                "[Autoselect device] auto".into(),
-            ])));
-        }
-        window.show()?;
-        baselines.verify(
-            &format!("settings-{name}"),
-            window.window(),
-            PhysicalSize::new(750, 670),
-        )?;
-        if name == "video" {
-            window.invoke_reveal_video_section(2);
-            baselines.verify(
-                "settings-video-color",
-                window.window(),
-                PhysicalSize::new(600, 480),
-            )?;
-        }
-        if name == "network" {
-            window.invoke_reveal_network_section(1);
-            baselines.verify(
-                "settings-network-connection",
-                window.window(),
-                PhysicalSize::new(600, 480),
-            )?;
-            window.invoke_reveal_network_section(0);
-            baselines.verify(
-                "settings-network-cache",
-                window.window(),
-                PhysicalSize::new(600, 480),
-            )?;
-            window.invoke_reveal_network_section(2);
-            baselines.verify(
-                "settings-network-online-videos",
-                window.window(),
-                PhysicalSize::new(600, 480),
-            )?;
-        }
-        if name == "control" {
-            window.window().set_size(PhysicalSize::new(600, 480));
-            slint::platform::update_timers_and_animations();
-            window.invoke_reveal_control_section(3);
-            baselines.verify(
-                "settings-control-seek",
-                window.window(),
-                PhysicalSize::new(600, 480),
-            )?;
-        }
-        if name == "audio" {
-            let audio = window.global::<riina_ui::AudioSettingsState>();
-            audio.set_audio_spdif_expanded(true);
-            baselines.verify(
-                "settings-audio-passthrough",
-                window.window(),
-                PhysicalSize::new(750, 670),
-            )?;
-            audio.set_audio_spdif_expanded(false);
-            window.invoke_reveal_audio_section(1);
-            baselines.verify(
-                "settings-audio-volume",
-                window.window(),
-                PhysicalSize::new(750, 670),
-            )?;
-            window.invoke_reveal_audio_section(2);
-            baselines.verify(
-                "settings-audio-other",
-                window.window(),
-                PhysicalSize::new(600, 480),
-            )?;
-        }
-        if name == "subtitles" {
-            window
-                .global::<riina_ui::SubtitleSettingsState>()
-                .set_subtitle_text_advanced_expanded(true);
-            window.invoke_reveal_subtitle_section(2);
-            baselines.verify(
-                "settings-subtitles-style",
-                window.window(),
-                PhysicalSize::new(750, 670),
-            )?;
-        }
-        window.hide()?;
-    }
-    Ok(())
-}
-
-fn settings_overlay_frames(baselines: &mut Baselines) -> Result<(), Box<dyn Error>> {
-    type OverlaySetup = fn(&PreferencesWindow);
-    let cases: [(&str, i32, OverlaySetup); 6] = [
-        ("settings-search-popup", 0, |window| {
-            window.set_search_query("replaygain".into());
-            let mut rows = vec![
-                PreferencesSearchResult {
-                    page_index: 3,
-                    page_name: "Audio".into(),
-                    is_header: true,
-                    icon: Image::load_from_svg_data(include_bytes!(
-                        "../../../assets/icons/audio-page.svg"
-                    ))
-                    .unwrap_or_default(),
-                    ..Default::default()
-                },
-                PreferencesSearchResult {
-                    page_index: 3,
-                    page_name: "Audio".into(),
-                    section_name: "Volume".into(),
-                    title: "ReplayGain".into(),
-                    ..Default::default()
-                },
-                PreferencesSearchResult {
-                    page_index: 3,
-                    page_name: "Audio".into(),
-                    section_name: "Volume".into(),
-                    parent_name: "ReplayGain".into(),
-                    title: "ReplayGain preamp (dB)".into(),
-                    ..Default::default()
-                },
-            ];
-            layout_settings_search_results(&mut rows);
-            window.set_search_results(slint::ModelRc::new(slint::VecModel::from(rows)));
-        }),
-        ("settings-key-mapping-dialog", 7, |window| {
-            window
-                .global::<riina_ui::KeyBindingSettingsState>()
-                .set_key_binding_editor_key("Ctrl+P".into());
-            window
-                .global::<riina_ui::KeyBindingSettingsState>()
-                .set_key_binding_editor_action("cycle pause".into());
-            window
-                .global::<riina_ui::KeyBindingSettingsState>()
-                .set_key_binding_editor_open(true);
-        }),
-        ("settings-key-profile-create-dialog", 7, |window| {
-            window
-                .global::<riina_ui::KeyBindingSettingsState>()
-                .set_key_binding_profile_editor_name("Viewing".into());
-            window
-                .global::<riina_ui::KeyBindingSettingsState>()
-                .set_key_binding_profile_editor_open(true);
-        }),
-        ("settings-key-profile-delete-dialog", 7, |window| {
-            window
-                .global::<riina_ui::KeyBindingSettingsState>()
-                .set_key_binding_profile_delete_confirm_open(true);
-        }),
-        ("settings-plugin-install-dialog", 9, |window| {
-            use riina_ui::{
-                PluginRepositoryDetails, PluginStoreEntry, PluginStoreLoad, PluginStoreState,
-            };
-            use slint::{ModelRc, SharedString, StandardListViewItem, VecModel};
-
-            let rows = |names: &[&str]| {
-                ModelRc::new(VecModel::from(
-                    names
-                        .iter()
-                        .map(|name| StandardListViewItem::from(SharedString::from(*name)))
-                        .collect::<Vec<_>>(),
-                ))
-            };
-            let store = window.global::<PluginStoreState>();
-            store.set_repository("example/plugin".into());
-            store.set_repository_valid(true);
-            store.set_official(rows(&["✓ Online Media", "Userscript", "Online Subtitles"]));
-            store.set_community(rows(&["Plugin Sample", "Chapter Tools", "Media Notes"]));
-            store.set_community_load(PluginStoreLoad::Loaded);
-            store.set_entry(PluginStoreEntry {
-                name: "Plugin Sample".into(),
-                identifier: "org.example.plugin".into(),
-                description: "Add a chapter list to the player.".into(),
-                website: "https://github.com/example/plugin".into(),
-                installable: true,
-                ..Default::default()
-            });
-            store.set_details(PluginRepositoryDetails {
-                name: "example/plugin".into(),
-                stars: "15".into(),
-                forks: "3".into(),
-                issues: "2".into(),
-                language: "JavaScript".into(),
-                updated: "Nov 12, 2026".into(),
-                ..Default::default()
-            });
-            store.set_details_load(PluginStoreLoad::Loaded);
-            window.set_plugin_github_sheet_open(true);
-        }),
-        ("settings-default-app-dialog", 10, |window| {
-            window
-                .global::<riina_ui::UtilitySettingsState>()
-                .set_utilities_default_audio(false);
-            window
-                .global::<riina_ui::UtilitySettingsState>()
-                .set_utilities_default_app_sheet_open(true);
-        }),
-    ];
-    for (name, page, setup) in cases {
-        let window = PreferencesWindow::new()?;
-        window.invoke_set_desktop_dark(false);
-        window.set_disable_animations(true);
-        window.set_selected_pane(page);
-        setup(&window);
-        window.show()?;
-        baselines.verify(name, window.window(), PhysicalSize::new(750, 670))?;
-        window.hide()?;
-    }
     Ok(())
 }

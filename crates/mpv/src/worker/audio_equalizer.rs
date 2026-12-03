@@ -1,6 +1,6 @@
 //! Confirm the final filter curve after all received equalizer writes settle.
-use super::{Command, EventRef, Handle, MpvPropertyFormat, Operation, ReplyKind, WorkerState};
-use crate::{ffi::event_id, properties::apply_audio_filters};
+use super::{Command, EventRef, Handle, Operation, ReplyKind, WorkerState};
+use crate::{MpvPropertyFormat, ffi::event_id, properties::apply_audio_filters};
 use riina_core::NoticeSeverity;
 
 impl WorkerState {
