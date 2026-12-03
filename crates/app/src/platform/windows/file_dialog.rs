@@ -1,15 +1,11 @@
 //! The STA owns the Shell dialog; its owner token retains the actual native window.
+use super::shell_items::ItemIdList;
 use crate::ui_dialogs::{FileFilter, OpenFiles, SaveFile, SelectionMode};
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::Window,
 };
-use std::{
-    ffi::OsString,
-    os::windows::ffi::{OsStrExt, OsStringExt},
-    path::PathBuf,
-    sync::Arc,
-};
+use std::{ffi::OsString, os::windows::ffi::OsStringExt, path::PathBuf, sync::Arc};
 use windows::Win32::{
     Foundation::HWND,
     System::Com::{
@@ -17,10 +13,10 @@ use windows::Win32::{
         CoTaskMemFree, CoUninitialize,
     },
     UI::Shell::{
-        Common::COMDLG_FILTERSPEC, FOS_ALLOWMULTISELECT, FOS_DONTADDTORECENT, FOS_FORCEFILESYSTEM,
-        FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog,
-        IFileDialog, IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
-        SIGDN_FILESYSPATH,
+        Common::COMDLG_FILTERSPEC, FILEOPENDIALOGOPTIONS, FOS_ALLOWMULTISELECT,
+        FOS_DONTADDTORECENT, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST,
+        FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileDialog, IFileOpenDialog,
+        IFileSaveDialog, IShellItem, SHCreateItemFromIDList, SIGDN_FILESYSPATH,
     },
 };
 use windows::core::PCWSTR;
@@ -80,19 +76,14 @@ pub(super) fn open_selection(
     unsafe {
         let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
             .map_err(|e| e.to_string())?;
-        // Riina records accepted media through its own recent-file policy.
-        let mut options = dialog.GetOptions().map_err(|error| error.to_string())?
-            | FOS_FORCEFILESYSTEM
-            | FOS_DONTADDTORECENT;
+        let mut options = FILEOPENDIALOGOPTIONS::default();
         if picker.allows_multiple() {
             options |= FOS_ALLOWMULTISELECT;
         }
         if matches!(picker.mode, SelectionMode::Folders { .. }) {
             options |= FOS_PICKFOLDERS;
         }
-        dialog
-            .SetOptions(options)
-            .map_err(|error| error.to_string())?;
+        set_picker_options(&dialog, options).map_err(|error| error.to_string())?;
         let title = wide_string(picker.title);
         dialog
             .SetTitle(PCWSTR(title.as_ptr()))
@@ -135,16 +126,11 @@ fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), 
                 pszSpec: PCWSTR(patterns.as_ptr()),
             }])
             .map_err(|error| error.to_string())?;
-        if let Some(directory) = filter.directory {
-            let path = directory
-                .as_os_str()
-                .encode_wide()
-                .chain(Some(0))
-                .collect::<Vec<_>>();
+        if let Some(directory) = filter.directory
+            && let Ok(item) = ItemIdList::parse(directory)
+        {
             // The current clip's folder takes precedence over the last picker location.
-            if let Ok(folder) =
-                SHCreateItemFromParsingName::<_, _, IShellItem>(PCWSTR(path.as_ptr()), None)
-            {
+            if let Ok(folder) = SHCreateItemFromIDList::<IShellItem>(item.as_ptr()) {
                 let _ = dialog.SetFolder(&folder);
             }
         }
@@ -173,12 +159,7 @@ pub(crate) fn save_destination(
         let dialog: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)
             .map_err(|error| error.to_string())?;
         let configure = || {
-            let options = dialog.GetOptions()?
-                | FOS_FORCEFILESYSTEM
-                | FOS_PATHMUSTEXIST
-                | FOS_OVERWRITEPROMPT
-                | FOS_DONTADDTORECENT;
-            dialog.SetOptions(options)?;
+            set_picker_options(&dialog, FOS_PATHMUSTEXIST | FOS_OVERWRITEPROMPT)?;
             dialog.SetTitle(PCWSTR(title.as_ptr()))?;
             dialog.SetFileTypes(&[COMDLG_FILTERSPEC {
                 pszName: PCWSTR(filter.as_ptr()),
@@ -193,6 +174,19 @@ pub(crate) fn save_destination(
         }
         let item = dialog.GetResult().map_err(|error| error.to_string())?;
         file_path(&item).map(Some)
+    }
+}
+
+fn set_picker_options(
+    dialog: &IFileDialog,
+    additional: FILEOPENDIALOGOPTIONS,
+) -> windows::core::Result<()> {
+    // Riina records accepted media through its own recent-file policy.
+    // SAFETY: the retained native dialog is accessed on its own COM thread.
+    unsafe {
+        dialog.SetOptions(
+            dialog.GetOptions()? | FOS_FORCEFILESYSTEM | FOS_DONTADDTORECENT | additional,
+        )
     }
 }
 
@@ -238,5 +232,56 @@ impl Drop for Apartment {
     fn drop(&mut self) {
         // SAFETY: the private guard remains on the thread that initialized COM.
         unsafe { CoUninitialize() }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn picker_flags_and_canonical_start_directory_use_the_shell() -> Result<(), String> {
+        let directory = tempfile::tempdir().map_err(|error| error.to_string())?;
+        let folder = directory.path().join("Current media #50%");
+        std::fs::create_dir(&folder).map_err(|error| error.to_string())?;
+        let canonical = folder.canonicalize().map_err(|error| error.to_string())?;
+        let _apartment = Apartment::enter()?;
+        // SAFETY: both hidden dialogs are created, inspected and dropped on this STA.
+        let (actual, selected) = unsafe {
+            let open: IFileOpenDialog =
+                CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
+                    .map_err(|error| error.to_string())?;
+            let save: IFileSaveDialog =
+                CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)
+                    .map_err(|error| error.to_string())?;
+            set_picker_options(&open, FOS_ALLOWMULTISELECT).map_err(|error| error.to_string())?;
+            set_picker_options(&save, FOS_OVERWRITEPROMPT).map_err(|error| error.to_string())?;
+            configure_picker(
+                &open,
+                FileFilter {
+                    label: "Subtitles",
+                    extensions: vec!["srt"],
+                    directory: Some(&canonical),
+                },
+            )?;
+            let actual = [open.GetOptions(), save.GetOptions()];
+            let selected = open.GetFolder().map_err(|error| error.to_string())?;
+            (actual, file_path(&selected)?)
+        };
+        assert!(
+            actual[0]
+                .as_ref()
+                .is_ok_and(|flags| flags.contains(FOS_DONTADDTORECENT | FOS_ALLOWMULTISELECT))
+        );
+        assert!(
+            actual[1]
+                .as_ref()
+                .is_ok_and(|flags| flags.contains(FOS_DONTADDTORECENT | FOS_OVERWRITEPROMPT))
+        );
+        assert_eq!(
+            selected.canonicalize().map_err(|error| error.to_string())?,
+            canonical
+        );
+        Ok(())
     }
 }
