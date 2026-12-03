@@ -205,13 +205,13 @@ bundle playback still need a Mac run.
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
-At `f46c0168`, strict Apple Silicon cross-Clippy and locked linking passed for
-Riina and its launcher. The app includes the macOS speech adapter and shared
-speech routing. Both executables are arm64 and declare macOS 13.0. Running the
-bundle and verifying the native speech service still require a Mac.
+At `8694d72b`, strict Apple Silicon cross-Clippy and locked linking passed for
+Riina and its launcher. The build includes the macOS speech adapter and the
+shared rate and repeat command path. Both executables are arm64 and declare
+macOS 13.0. Playback, Now Playing and speech still need a native bundle run.
 
-- Apple Silicon application SHA-256 `edee911566ed6680a64a2527b1ce91a92c65914a3d47b861132c9a46598bc7d5`
-- Apple Silicon launcher SHA-256 `22c057abda54c298c6e8f45cd622f0e64bb8df829dc280f141c58d408128e546`
+- Apple Silicon application SHA-256 `a6c8c61196cb5bdc674582bf5bfd74041e5aeec5fb1fed80881b362966baaea5`
+- Apple Silicon launcher SHA-256 `d29037bc27e5887980b4c7508ac02442055c1f33dccb1832db148a8f3fdbf522`
 
 The [native bundle smoke procedure](port-development.md#native-macos-bundle-smoke-check)
 checks visible playback, fullscreen and AppKit quit. The Launch Services cases
