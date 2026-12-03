@@ -279,8 +279,8 @@ fn artwork_from_source(source: &CGImageSource) -> Option<Retained<MPMediaItemArt
             let prepared = cropped.as_deref().unwrap_or(&image);
             let size = crop.map_or_else(|| CGSize::new(dimensions[0], dimensions[1]), |_| size);
             let result = NSImage::initWithCGImage_size(NSImage::alloc(), prepared, size);
-            // The block returns the new image at +0 under the Cocoa calling convention.
-            NonNull::new(Retained::autorelease_return(result)).expect("Retained image is non-null")
+            // SAFETY: autorelease preserves the non-null retained pointer and returns it at +0.
+            unsafe { NonNull::new_unchecked(Retained::autorelease_return(result)) }
         });
     // SAFETY: the copied block owns the immutable decoded image and returns a live NSImage.
     Some(unsafe {

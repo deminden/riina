@@ -1,7 +1,7 @@
 //! Keep toolkit composition working when a compositor replies on the browser object.
 use super::{Edits, Preedit};
 use crate::platform::text_edit;
-use i_slint_core::input::{InternalKeyEvent, KeyEvent, KeyEventType};
+use i_slint_core::input::{InternalKeyEvent, KeyEventType};
 use slint::{
     platform::WindowEvent as SlintEvent,
     private_unstable_api::re_exports::{ItemRef, TextInput, WindowAdapter, WindowInner},
@@ -77,13 +77,7 @@ pub(super) fn deliver(adapter: &Rc<dyn WindowAdapter>, edits: Edits) {
         update_preedit(window, None);
     }
     if let Some(text) = edits.commit {
-        let mut key_event = KeyEvent::default();
-        key_event.text = text.into();
-        window.dispatch_event(SlintEvent::internal(InternalKeyEvent {
-            event_type: KeyEventType::CommitComposition,
-            key_event,
-            ..Default::default()
-        }));
+        text_edit::commit_text(window, text, None);
     }
     if let Some(preedit) = edits.preedit {
         update_preedit(window, Some(preedit));

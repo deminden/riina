@@ -14,6 +14,13 @@ use std::{
 
 pub(super) use riina_ui::PlayerEdit as Edit;
 
+#[cfg(any(target_os = "linux", target_os = "macos", test))]
+mod composition;
+#[cfg(any(target_os = "macos", test))]
+mod transformations;
+
+#[cfg(target_os = "linux")]
+pub(super) use composition::commit_text;
 mod popup_focus;
 #[cfg(target_os = "windows")]
 mod windows;

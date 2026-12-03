@@ -1700,6 +1700,8 @@ Front follow the native responder chain. Both menu bars use the same Edit menu.
 Native responders, including browser editors, handle their own edits. The
 adapter for Slint resolves the focused text item in the key window and uses that
 item's clipboard, selection and undo history. It keeps only weak window handles.
+Case conversions use AppKit's localized string operations and submit the selected
+range or current word through the same Slint text commit path as Wayland input.
 
 Wayland window selection uses the guest queue on Winit's display connection.
 The selected player stays weak while the compositor returns an activation

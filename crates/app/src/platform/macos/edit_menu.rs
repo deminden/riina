@@ -10,9 +10,7 @@ use objc2::{
     runtime::{AnyObject, Bool, NSObject, Sel},
     sel,
 };
-use objc2_app_kit::{
-    NSApplication, NSEventModifierFlags as Modifiers, NSMenu, NSMenuItem, NSMenuItemValidation,
-};
+use objc2_app_kit::{NSApplication, NSMenu, NSMenuItem, NSMenuItemValidation};
 use objc2_foundation::{NSObjectProtocol, NSString};
 use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
 use std::{
@@ -20,6 +18,10 @@ use std::{
     cell::{OnceCell, RefCell},
     collections::HashMap,
 };
+
+mod commands;
+
+use commands::{Action, COMMANDS, Command, TRANSFORMATION_COMMANDS};
 
 const EDIT_MENU_TAG: isize = 114082;
 
@@ -143,8 +145,43 @@ fn new(main: MainThreadMarker, labels: &MenuLabels) -> Retained<NSMenu> {
             })
             .clone()
     });
-    for (index, command) in COMMANDS.iter().enumerate() {
-        if command.edit == Edit::Cut {
+    add_commands(main, &menu, labels, &target, COMMANDS, 0);
+    menu.addItem(&NSMenuItem::separatorItem(main));
+    let transformations = submenu(main, &labels.transformations);
+    add_commands(
+        main,
+        &transformations,
+        labels,
+        &target,
+        TRANSFORMATION_COMMANDS,
+        COMMANDS.len(),
+    );
+    let transform_item = row(main, &labels.transformations, None, "", None);
+    transform_item.setSubmenu(Some(&transformations));
+    menu.addItem(&transform_item);
+    let speech = submenu(main, &labels.speech);
+    for (title, selector) in [
+        (&labels.start_speaking, sel!(startSpeaking:)),
+        (&labels.stop_speaking, sel!(stopSpeaking:)),
+    ] {
+        speech.addItem(&row(main, title, Some(selector), "", None));
+    }
+    let speech_item = row(main, &labels.speech, None, "", None);
+    speech_item.setSubmenu(Some(&speech));
+    menu.addItem(&speech_item);
+    menu
+}
+
+fn add_commands(
+    main: MainThreadMarker,
+    menu: &NSMenu,
+    labels: &MenuLabels,
+    target: &EditTarget,
+    commands: &[Command],
+    offset: usize,
+) {
+    for (index, command) in commands.iter().enumerate() {
+        if matches!(command.action, Action::Edit(Edit::Cut)) {
             menu.addItem(&NSMenuItem::separatorItem(main));
         }
         let item = row(
@@ -152,39 +189,12 @@ fn new(main: MainThreadMarker, labels: &MenuLabels) -> Retained<NSMenu> {
             (command.title)(labels),
             Some(sel!(riinaEdit:)),
             command.shortcut,
-            Some(&target),
+            Some(target),
         );
         item.setKeyEquivalentModifierMask(command.modifiers);
-        item.setTag(index as isize);
+        item.setTag((offset + index) as isize);
         menu.addItem(&item);
     }
-    menu.addItem(&NSMenuItem::separatorItem(main));
-    for (title, items) in [
-        (
-            &labels.transformations,
-            &[
-                (&labels.uppercase, sel!(uppercaseWord:)),
-                (&labels.lowercase, sel!(lowercaseWord:)),
-                (&labels.capitalize, sel!(capitalizeWord:)),
-            ][..],
-        ),
-        (
-            &labels.speech,
-            &[
-                (&labels.start_speaking, sel!(startSpeaking:)),
-                (&labels.stop_speaking, sel!(stopSpeaking:)),
-            ][..],
-        ),
-    ] {
-        let parent = row(main, title, None, "", None);
-        let children = submenu(main, title);
-        for &(title, selector) in items {
-            children.addItem(&row(main, title, Some(selector), "", None));
-        }
-        parent.setSubmenu(Some(&children));
-        menu.addItem(&parent);
-    }
-    menu
 }
 
 fn submenu(main: MainThreadMarker, title: &str) -> Retained<NSMenu> {
@@ -212,71 +222,14 @@ fn row(
     }
 }
 
-struct Command {
-    edit: Edit,
-    title: fn(&MenuLabels) -> &str,
-    selector: fn() -> Sel,
-    shortcut: &'static str,
-    modifiers: Modifiers,
-}
-
-const COMMANDS: &[Command] = &[
-    Command {
-        edit: Edit::Undo,
-        title: |labels| &labels.undo,
-        selector: || sel!(undo:),
-        shortcut: "z",
-        modifiers: Modifiers::Command,
-    },
-    Command {
-        edit: Edit::Redo,
-        title: |labels| &labels.redo,
-        selector: || sel!(redo:),
-        shortcut: "z",
-        modifiers: Modifiers::Command.union(Modifiers::Shift),
-    },
-    Command {
-        edit: Edit::Cut,
-        title: |labels| &labels.cut,
-        selector: || sel!(cut:),
-        shortcut: "x",
-        modifiers: Modifiers::Command,
-    },
-    Command {
-        edit: Edit::Copy,
-        title: |labels| &labels.copy,
-        selector: || sel!(copy:),
-        shortcut: "c",
-        modifiers: Modifiers::Command,
-    },
-    Command {
-        edit: Edit::Paste,
-        title: |labels| &labels.paste,
-        selector: || sel!(paste:),
-        shortcut: "v",
-        modifiers: Modifiers::Command,
-    },
-    Command {
-        edit: Edit::Delete,
-        title: |labels| &labels.delete,
-        selector: || sel!(delete:),
-        shortcut: "\u{8}",
-        modifiers: Modifiers::empty(),
-    },
-    Command {
-        edit: Edit::SelectAll,
-        title: |labels| &labels.select_all,
-        selector: || sel!(selectAll:),
-        shortcut: "a",
-        modifiers: Modifiers::Command,
-    },
-];
-
 fn with_edit(main: MainThreadMarker, row: &NSMenuItem, apply: bool) -> bool {
-    let Some(command) = usize::try_from(row.tag())
-        .ok()
-        .and_then(|tag| COMMANDS.get(tag))
-    else {
+    let Ok(tag) = usize::try_from(row.tag()) else {
+        return false;
+    };
+    let Some(command) = COMMANDS.get(tag).or_else(|| {
+        tag.checked_sub(COMMANDS.len())
+            .and_then(|index| TRANSFORMATION_COMMANDS.get(index))
+    }) else {
         return false;
     };
     let app = NSApplication::sharedApplication(main);
@@ -290,14 +243,22 @@ fn with_edit(main: MainThreadMarker, row: &NSMenuItem, apply: bool) -> bool {
             .cloned()
     });
     if let Some(editor) = editor {
+        let edit = match command.action {
+            Action::Edit(edit) => edit,
+            Action::Transform(case) => {
+                return editor
+                    .text
+                    .transform_text(apply, |text| case.transform(text));
+            }
+        };
         return match editor.owner {
             EditorOwner::Player(player) => player.upgrade().map_or_else(
-                || editor.text.perform(command.edit, apply),
-                |player| editor.text.player_edit(&player, command.edit, apply),
+                || editor.text.perform(edit, apply),
+                |player| editor.text.player_edit(&player, edit, apply),
             ),
             EditorOwner::Settings(settings)
                 if apply
-                    && command.edit == Edit::Paste
+                    && edit == Edit::Paste
                     && editor.text.has_text_focus()
                     && settings
                         .upgrade()
@@ -305,9 +266,7 @@ fn with_edit(main: MainThreadMarker, row: &NSMenuItem, apply: bool) -> bool {
             {
                 true
             }
-            EditorOwner::Settings(_) | EditorOwner::Other => {
-                editor.text.perform(command.edit, apply)
-            }
+            EditorOwner::Settings(_) | EditorOwner::Other => editor.text.perform(edit, apply),
         };
     }
     forward(main, &app, command, row, apply)

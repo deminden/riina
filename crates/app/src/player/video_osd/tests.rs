@@ -61,6 +61,7 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
 
     i_slint_backend_testing::init_no_event_loop();
     let app = crate::PlayerWindow::new()?;
+    riina_ui::bind_caption_text(&app);
     slint::select_bundled_translation("ru")?;
     app.set_loaded(true);
     app.set_show_player_title_row(false);
@@ -106,10 +107,12 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
                 caption.absolute_position().y
             );
         } else {
+            let caption_top = caption.absolute_position().y;
+            let caption_height = caption.size().height;
             let progress_bottom = progress.absolute_position().y + progress.size().height;
             assert!(
                 progress_bottom <= transport_top,
-                "controller position {position} begins at {transport_top}, feedback ends at {progress_bottom}"
+                "controller position {position} begins at {transport_top}, +                 feedback ends at {progress_bottom}, caption y={caption_top} height={caption_height}"
             );
         }
     }

@@ -90,3 +90,35 @@ fn edit_menu_uses_the_focused_text_input_and_its_clipboard_and_history() {
     assert!(!editor.is_live());
     assert!(!editor.perform(Edit::Paste, true));
 }
+
+#[test]
+fn transformations_use_the_focused_word_or_the_explicit_unicode_selection() {
+    i_slint_backend_testing::init_no_event_loop();
+    let component = Editors::new().unwrap();
+    component.show().unwrap();
+    let editor = Editor::new(component.window());
+    component.set_source_text("Été déjà".into());
+    component.invoke_focus_source();
+    let adapter = WindowInner::from_pub(component.window()).window_adapter();
+    let item = focused_text(&adapter).unwrap();
+    let input = ItemRef::downcast_pin::<TextInput>(item.borrow()).unwrap();
+
+    input.set_selection_offsets(&adapter, &item, 7, 7);
+    assert!(editor.transform_text(false, |_| unreachable!()));
+    assert_eq!(component.get_source_text(), "Été déjà");
+    assert!(editor.transform_text(true, str::to_uppercase));
+    assert_eq!(component.get_source_text(), "Été DÉJÀ");
+
+    // Keep an explicit selection inside the word, including its non-ASCII bytes.
+    input.set_selection_offsets(&adapter, &item, 6, 9);
+    assert!(editor.transform_text(true, str::to_lowercase));
+    assert_eq!(component.get_source_text(), "Été déJÀ");
+    input.set_selection_offsets(&adapter, &item, 9, 6);
+    assert!(editor.transform_text(true, str::to_uppercase));
+    assert_eq!(component.get_source_text(), "Été DÉJÀ");
+
+    component.set_source_read_only(true);
+    assert!(!editor.transform_text(true, |_| unreachable!()));
+    component.invoke_focus_popup();
+    assert!(!editor.transform_text(false, |_| unreachable!()));
+}
