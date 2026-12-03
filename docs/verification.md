@@ -1723,6 +1723,16 @@ and cancellation, password context privacy, sidebar resize and retained form
 state, and paused playback. The exact Riina process exited normally. The Linux
 application and reused engine match the hashes in the timeline hover record.
 
+### Native Windows plugin Settings
+
+The opt-in test at `c3a318d5` ran on a private Windows desktop. It opened a
+plugin form in the native WebView, checked its imported IINA preferences and
+edited the form bindings. Switching to General saved the edited JSON and kept
+the original plist intact. The test process exited normally and the input
+desktop stayed in place. [Run the plugin Settings check](development.md#checks)
+
+- Application test executable SHA-256 `6b99a3f416147baadcbe1d12a120c11843f36d8881cb4a4873bdc3e8d734a02b`
+
 ### Plugin sidebar manifest discovery 2026-10-14
 
 At `00a6a284`, nine focused Windows plugin UI tests passed. The sidebar test
