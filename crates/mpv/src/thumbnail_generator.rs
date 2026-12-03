@@ -268,8 +268,8 @@ fn extract(
 }
 
 fn ready_for_thumbnail_capture(state: &Playback) -> bool {
-    // The pause and duration observations can arrive before libmpv has output
-    // its first frame. Video geometry properties use a separate event queue.
+    // Pause and duration can arrive before the first frame. Video geometry
+    // arrives in separate property observations.
     state.phase == Phase::Paused
         && state.duration.is_some()
         && matches!(state.file_feedback, FileFeedback::Restarted(_))

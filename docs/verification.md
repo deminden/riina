@@ -282,15 +282,18 @@ comparisons. Thirteen app tests were ignored in the grouped run.
 
 ### Linux desktop artwork
 
-The Linux x64 application at `c7bbdbc8` passed strict Clippy and ten focused
-media-session tests. Its isolated Sway session published a readable JPEG
-from the current video's timeline, replaced it with a WAV's attached cover,
-withdrew the cover on a plain audio track, and removed the file on normal
-shutdown. The test read the player's MPRIS metadata over its private D-Bus
-session. This run covers media replacement and normal application shutdown.
+The Linux x64 application at `e07f2e59` passed strict Clippy and ten focused
+media-session tests. Using a private Sway and D-Bus session, the artwork
+check read a JPEG from the video's timeline, replaced it with an attached
+cover, and withdrew the cover on a plain audio track. Disabling media controls
+in Settings removed both the MPRIS session and the image while the file stayed
+paused. Re-enabling restored the image. Normal shutdown removed it again.
+[Wayland procedure](port-development.md#isolated-wayland-playback-check)
 
-- Linux application SHA-256 `e1f20d5a38a7573a4f4cb4b02aaf6a2c13e770e864a8afd55ba324fc13a8bdf9`
+- Linux application SHA-256 `2909122637c7e01da00c6cd6835fe30bbcae9909968198d7765b9be9e2ee5557`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Timeline JPEG SHA-256 `9fd6dee2d1da17d31b6cc4585b1c6b957d5abab38429cc826561ef731c06fc5d`
+- Attached cover JPEG SHA-256 `986b037bd390e08a58c542578b5daa1385e0f1ce59028257fc4348993b9009a8`
 
 ## Files and playlists
 
@@ -513,6 +516,11 @@ behavior require their own evidence.
 ## Player controls and menus
 
 ### Timeline preview with an unpressed pointer (2026-12-02)
+
+The pinned Windows libmpv test at `ac8c636b` decoded all 101 timeline
+samples, including the final paused frame. The independent extractor waits
+for libmpv's first playback restart before requesting pixels.
+[Native check procedure](#native-playback)
 
 In an isolated Wayland baseline, a native pointer entered the seek slider a quarter
 of the way across the five-second fixture. AT-SPI exposed a `0:01` preview,

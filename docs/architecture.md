@@ -350,9 +350,9 @@ the matching timeline thumbnail fallback. Each player owns the result and
 cancels work for superseded media. The independent libmpv thumbnail decoder
 waits for the first native playback restart before capturing. Its geometry
 observations can arrive after the frame is available.
-The Linux media session publishes a local
-JPEG through MPRIS. Each route retires its artwork when playback stops, media
-controls are disabled, the generation changes or the player closes.
+The Linux media session publishes a local JPEG through MPRIS. Each route
+retires its artwork when playback stops, media controls are disabled, the
+generation changes or the player closes.
 
 The macOS application owns one MediaPlayer registration for all player windows.
 It follows the most recently focused player when Settings or another application
