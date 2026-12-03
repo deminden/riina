@@ -2,6 +2,7 @@
 #[cfg(test)]
 mod tests;
 
+use super::super::key_actions::Transport;
 use super::{
     projection::{Snapshot, Status},
     track_list,
@@ -20,10 +21,7 @@ pub(super) const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
 
 #[derive(Debug)]
 pub(super) enum Operation {
-    Play,
-    Pause,
-    PlayPause,
-    Stop,
+    Transport(Transport),
     Next,
     Previous,
     Seek(i64),
@@ -223,19 +221,19 @@ impl PlayerInterface {
                 "Current media cannot pause".into(),
             ));
         }
-        self.0.send(Operation::Pause)
+        self.0.send(Operation::Transport(Transport::Pause))
     }
 
     fn play_pause(&self) -> fdo::Result<()> {
-        self.0.send(Operation::PlayPause)
+        self.0.send(Operation::Transport(Transport::Toggle))
     }
 
     fn stop(&self) -> fdo::Result<()> {
-        self.0.send(Operation::Stop)
+        self.0.send(Operation::Transport(Transport::Stop))
     }
 
     fn play(&self) -> fdo::Result<()> {
-        self.0.send(Operation::Play)
+        self.0.send(Operation::Transport(Transport::Play))
     }
 
     fn seek(&self, offset: i64) -> fdo::Result<()> {
@@ -297,7 +295,7 @@ impl PlayerInterface {
     #[zbus(property)]
     fn set_rate(&self, value: f64) -> fdo::Result<()> {
         if value == 0.0 {
-            return self.0.send(Operation::Pause);
+            return self.0.send(Operation::Transport(Transport::Pause));
         }
         if !(self.minimum_rate()..=self.maximum_rate()).contains(&value) {
             return Err(fdo::Error::InvalidArgs(

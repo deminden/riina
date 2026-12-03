@@ -2,7 +2,7 @@
 use super::{CommandSender, PlaybackStore, PlayerWindow};
 use ::windows::Media::SystemMediaTransportControlsButton as Button;
 use riina_core::{playlist::Direction, sync::lock};
-use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerPreferences};
+use riina_ui::PlayerPreferences;
 use slint::{ComponentHandle, Weak};
 use std::sync::{
     Arc,
@@ -71,52 +71,39 @@ impl Action {
         generation: u64,
     ) {
         use super::super::key_actions::{
-            dispatch_system_media_key, seek_remote_media, step_remote_playlist,
+            Transport, dispatch_system_media_key, seek_remote_media, step_remote_playlist,
             system_skip_intervals_for_profile,
         };
-        let controls = app.global::<PlayerControlActions>();
-        let menu = app.global::<PlayerMenuActions>();
-        let Action::Button(button) = self else {
-            if let Action::Position(seconds) = self
-                && lock(latest).seekable
-            {
+        match self {
+            Self::Position(seconds) if lock(latest).seekable => {
                 seek_remote_media(app, sender, generation, seconds, true);
             }
-            return;
-        };
-        let key = match button {
-            Button::Play => "PLAYONLY",
-            Button::Pause => "PAUSEONLY",
-            Button::Stop => "STOP",
-            Button::Next | Button::Previous => {
+            Self::Button(Button::Play) => Transport::Play.apply(app),
+            Self::Button(Button::Pause) => Transport::Pause.apply(app),
+            Self::Button(Button::Stop) => Transport::Stop.apply(app),
+            Self::Button(button @ (Button::Next | Button::Previous)) => {
                 let direction = if button == Button::Next {
                     Direction::Next
                 } else {
                     Direction::Previous
                 };
                 step_remote_playlist(app, sender, generation, direction);
-                return;
             }
-            Button::FastForward => "FORWARD",
-            Button::Rewind => "REWIND",
-            _ => return,
-        };
-        if dispatch_system_media_key(app, key) {
-            return;
-        }
-        match button {
-            Button::Play => controls.invoke_set_paused(false),
-            Button::Pause => controls.invoke_set_paused(true),
-            Button::Stop => menu.invoke_stop(),
-            Button::FastForward | Button::Rewind => {
+            Self::Button(button @ (Button::FastForward | Button::Rewind)) => {
+                let forward = button == Button::FastForward;
+                let key = if forward { "FORWARD" } else { "REWIND" };
+                if dispatch_system_media_key(app, key) {
+                    return;
+                }
                 let profile = app
                     .global::<PlayerPreferences>()
                     .get_key_binding_current_profile();
-                let (forward, backward) = system_skip_intervals_for_profile(profile.as_str());
-                let seconds = if button == Button::FastForward {
-                    forward.unwrap_or(15.0)
+                let (forward_interval, backward_interval) =
+                    system_skip_intervals_for_profile(profile.as_str());
+                let seconds = if forward {
+                    forward_interval.unwrap_or(15.0)
                 } else {
-                    -backward.unwrap_or(15.0)
+                    -backward_interval.unwrap_or(15.0)
                 };
                 if lock(latest).seekable {
                     seek_remote_media(app, sender, generation, seconds, false);

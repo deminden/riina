@@ -348,8 +348,9 @@ region and leaves the regular video gestures available elsewhere.
 Windows system media controls belong to the player's native toplevel. The
 session publishes observed titles, playback state and seek bounds. It gives the
 shell an in-memory stream for the current artwork. Native
-callbacks return to the UI thread and use the player's active key profile.
-The callback's published media generation must still match when it runs.
+callbacks return to the UI thread. Windows, Linux and macOS route basic
+transport through the active key profile before applying player defaults.
+Each platform still validates the callback's published media generation.
 Desktop position changes and fallback seek intervals carry that generation
 through the playback queue and apply only to the original media.
 Next and Previous use the playlist's repeat count when advertising whether

@@ -29,18 +29,8 @@ pub(super) fn apply(
     generation: u64,
     operation: Operation,
 ) {
-    let controls = app.global::<PlayerControlActions>();
-    let menu = app.global::<PlayerMenuActions>();
-    if let Some(key) = transport_key(&operation)
-        && super::super::key_actions::dispatch_system_media_key(app, key)
-    {
-        return;
-    }
     match operation {
-        Operation::Play => controls.invoke_set_paused(false),
-        Operation::Pause => controls.invoke_set_paused(true),
-        Operation::PlayPause => menu.invoke_toggle_pause(),
-        Operation::Stop => menu.invoke_stop(),
+        Operation::Transport(action) => action.apply(app),
         Operation::Next => step_remote_playlist(app, sender, generation, Direction::Next),
         Operation::Previous => step_remote_playlist(app, sender, generation, Direction::Previous),
         Operation::Seek(offset) => seek(app, latest, sender, generation, offset),
@@ -75,21 +65,12 @@ pub(super) fn apply(
         Operation::Volume(value) => {
             let boost = app.global::<PlayerPreferences>().get_volume_boost();
             let volume = (value * 100.0).min(if boost { 200.0 } else { 100.0 });
-            controls.invoke_set_volume(volume as f32);
+            app.global::<PlayerControlActions>()
+                .invoke_set_volume(volume as f32);
             if volume > 0.0 && lock(latest).muted {
                 submit(app, sender, Command::SetMuted(false));
             }
         }
-    }
-}
-
-fn transport_key(operation: &Operation) -> Option<&'static str> {
-    match operation {
-        Operation::Play => Some("PLAYONLY"),
-        Operation::Pause => Some("PAUSEONLY"),
-        Operation::PlayPause => Some("PLAYPAUSE"),
-        Operation::Stop => Some("STOP"),
-        _ => None,
     }
 }
 

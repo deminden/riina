@@ -5,7 +5,7 @@ use super::super::key_actions::{
 use crate::{PlayerWindow, platform::RemoteMediaAction as Action};
 use riina_core::{Command, playlist::Direction};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerSidebarActions};
+use riina_ui::{PlayerMenuActions, PlayerSidebarActions};
 use slint::ComponentHandle;
 
 pub(super) fn apply(
@@ -16,27 +16,7 @@ pub(super) fn apply(
     seekable: bool,
 ) {
     match action {
-        Action::Play => {
-            if !dispatch_system_media_key(app, "PLAYONLY") {
-                app.global::<PlayerControlActions>()
-                    .invoke_set_paused(false);
-            }
-        }
-        Action::Pause => {
-            if !dispatch_system_media_key(app, "PAUSEONLY") {
-                app.global::<PlayerControlActions>().invoke_set_paused(true);
-            }
-        }
-        Action::Toggle => {
-            if !dispatch_system_media_key(app, "PLAYPAUSE") {
-                app.global::<PlayerMenuActions>().invoke_toggle_pause();
-            }
-        }
-        Action::Stop => {
-            if !dispatch_system_media_key(app, "STOP") {
-                app.global::<PlayerMenuActions>().invoke_stop();
-            }
-        }
+        Action::Transport(action) => action.apply(app),
         Action::Next => {
             if app.invoke_profile_has_shortcut("NEXT".into()) {
                 step_remote_playlist(app, player, generation, Direction::Next);

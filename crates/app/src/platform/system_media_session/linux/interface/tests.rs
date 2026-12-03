@@ -1,4 +1,6 @@
-use super::{Endpoint, Operation, PlayerInterface, Request, RootInterface, Snapshot, WindowAction};
+use super::{
+    Endpoint, Operation, PlayerInterface, Request, RootInterface, Snapshot, Transport, WindowAction,
+};
 use crate::platform::system_media_session::linux::projection::Media;
 use riina_core::sync::lock;
 use std::sync::{Arc, Mutex};
@@ -54,7 +56,7 @@ fn loading_keeps_application_and_window_controls_available() {
         Ok(Request::Playback {
             route: 17,
             generation: 8,
-            operation: Operation::Stop,
+            operation: Operation::Transport(Transport::Stop),
         })
     ));
 }

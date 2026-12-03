@@ -2,6 +2,7 @@ mod artwork;
 
 use crate::platform::system_media_session::{
     artwork::{CoverSource, cover_sources, timeline_artwork_position},
+    key_actions::Transport,
     ownership::PlaybackTarget,
 };
 use crate::thumbnail_preview::Controller as ThumbnailCache;
@@ -46,10 +47,7 @@ use std::{
 
 #[derive(Clone, Debug)]
 pub(crate) enum RemoteMediaAction {
-    Play,
-    Pause,
-    Toggle,
-    Stop,
+    Transport(Transport),
     Next,
     Previous,
     Forward(f64),
@@ -489,13 +487,22 @@ impl SystemMediaControls {
         // main UI thread; the handler blocks enqueue owned actions and never
         // call into AppKit from MediaPlayer's callback.
         unsafe {
-            self.add_simple(self.center.playCommand(), RemoteMediaAction::Play);
-            self.add_simple(self.center.pauseCommand(), RemoteMediaAction::Pause);
+            self.add_simple(
+                self.center.playCommand(),
+                RemoteMediaAction::Transport(Transport::Play),
+            );
+            self.add_simple(
+                self.center.pauseCommand(),
+                RemoteMediaAction::Transport(Transport::Pause),
+            );
             self.add_simple(
                 self.center.togglePlayPauseCommand(),
-                RemoteMediaAction::Toggle,
+                RemoteMediaAction::Transport(Transport::Toggle),
             );
-            self.add_simple(self.center.stopCommand(), RemoteMediaAction::Stop);
+            self.add_simple(
+                self.center.stopCommand(),
+                RemoteMediaAction::Transport(Transport::Stop),
+            );
             self.add_simple(self.center.nextTrackCommand(), RemoteMediaAction::Next);
             self.add_simple(
                 self.center.previousTrackCommand(),

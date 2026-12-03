@@ -9,6 +9,42 @@ use riina_core::key_bindings::{ActionKind, Mapping};
 use slint::ComponentHandle;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Transport {
+    Play,
+    Pause,
+    #[cfg(any(target_os = "linux", target_os = "macos", test))]
+    Toggle,
+    Stop,
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+impl Transport {
+    pub(in crate::platform) fn apply(self, app: &PlayerWindow) {
+        use riina_ui::{PlayerControlActions, PlayerMenuActions};
+
+        let key = match self {
+            Self::Play => "PLAYONLY",
+            Self::Pause => "PAUSEONLY",
+            #[cfg(any(target_os = "linux", target_os = "macos", test))]
+            Self::Toggle => "PLAYPAUSE",
+            Self::Stop => "STOP",
+        };
+        if dispatch_system_media_key(app, key) {
+            return;
+        }
+        match self {
+            Self::Play | Self::Pause => app
+                .global::<PlayerControlActions>()
+                .invoke_set_paused(matches!(self, Self::Pause)),
+            #[cfg(any(target_os = "linux", target_os = "macos", test))]
+            Self::Toggle => app.global::<PlayerMenuActions>().invoke_toggle_pause(),
+            Self::Stop => app.global::<PlayerMenuActions>().invoke_stop(),
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(in crate::platform) fn dispatch_system_media_key(app: &PlayerWindow, key: &str) -> bool {
     app.global::<riina_ui::PlayerControlActions>()
         .invoke_dispatch_key_binding(key.into(), false, false, false, false, false)
@@ -115,8 +151,47 @@ mod tests {
     use super::*;
     use riina_core::{Command, playlist::Direction};
     use riina_mpv::CommandSender;
-    use riina_ui::PlayerControlActions;
-    use std::sync::mpsc::TryRecvError;
+    use riina_ui::{PlayerControlActions, PlayerMenuActions};
+    use std::{cell::RefCell, rc::Rc, sync::mpsc::TryRecvError};
+
+    #[test]
+    fn desktop_transport_uses_profile_bindings_before_player_defaults() {
+        i_slint_backend_testing::init_no_event_loop();
+        let player = PlayerWindow::new().unwrap();
+        let shortcuts = Rc::new(RefCell::new(Vec::new()));
+        let input = shortcuts.clone();
+        let actions = player.global::<PlayerControlActions>();
+        actions.on_dispatch_key_binding(move |key, _, _, _, _, _| {
+            input.borrow_mut().push(key.to_string());
+            key == "PAUSEONLY"
+        });
+        let defaults = Rc::new(RefCell::new(Vec::new()));
+        let transport = defaults.clone();
+        actions.on_set_paused(move |paused| {
+            transport
+                .borrow_mut()
+                .push(if paused { "pause" } else { "play" });
+        });
+        let menu = player.global::<PlayerMenuActions>();
+        let transport = defaults.clone();
+        menu.on_toggle_pause(move || transport.borrow_mut().push("toggle"));
+        let transport = defaults.clone();
+        menu.on_stop(move || transport.borrow_mut().push("stop"));
+
+        for action in [
+            Transport::Play,
+            Transport::Pause,
+            Transport::Toggle,
+            Transport::Stop,
+        ] {
+            action.apply(&player);
+        }
+        assert_eq!(
+            *shortcuts.borrow(),
+            ["PLAYONLY", "PAUSEONLY", "PLAYPAUSE", "STOP"]
+        );
+        assert_eq!(*defaults.borrow(), ["play", "toggle", "stop"]);
+    }
 
     #[test]
     fn desktop_steps_preserve_pause_unless_the_profile_remaps_the_key() {
