@@ -1,13 +1,11 @@
-use std::{io, os::windows::ffi::OsStrExt, path::PathBuf};
+use super::shell_items::{Apartment, ItemIdList};
+use std::{io, path::PathBuf};
 use windows::{
     Win32::{
-        System::Com::{
-            CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, CoCreateInstance, CoInitializeEx,
-            CoUninitialize,
-        },
+        System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance},
         UI::Shell::{
-            ApplicationDestinations, IApplicationDestinations, SHARD_PATHW, SHAddToRecentDocs,
-            SetCurrentProcessExplicitAppUserModelID,
+            ApplicationDestinations, IApplicationDestinations, SHARD_APPIDINFOIDLIST,
+            SHARDAPPIDINFOIDLIST, SHAddToRecentDocs, SetCurrentProcessExplicitAppUserModelID,
         },
     },
     core::PCWSTR,
@@ -23,17 +21,30 @@ pub fn initialize() -> io::Result<()> {
 }
 
 pub fn register(files: &[PathBuf]) -> io::Result<()> {
-    let _apartment = ShellApartment::new()?;
+    let _apartment = Apartment::initialize()?;
+    let app_id = wide(APP_USER_MODEL_ID);
+    let mut first_error = None;
     for path in files {
-        let path = path
-            .as_os_str()
-            .encode_wide()
-            .chain(Some(0))
-            .collect::<Vec<_>>();
-        // SAFETY: SHARD_PATHW receives a live, NUL-terminated UTF-16 filesystem path.
-        unsafe { SHAddToRecentDocs(SHARD_PATHW.0 as u32, Some(path.as_ptr().cast())) };
+        match ItemIdList::parse(path) {
+            Ok(item) => {
+                let destination = SHARDAPPIDINFOIDLIST {
+                    pidl: item.as_ptr(),
+                    pszAppID: PCWSTR(app_id.as_ptr()),
+                };
+                // SAFETY: the item ID and terminated app ID both outlive the Shell call.
+                unsafe {
+                    SHAddToRecentDocs(
+                        SHARD_APPIDINFOIDLIST.0 as u32,
+                        Some((&raw const destination).cast()),
+                    );
+                }
+            }
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
     }
-    Ok(())
+    first_error.map_or(Ok(()), Err)
 }
 
 fn wide(value: &str) -> Vec<u16> {
@@ -41,7 +52,7 @@ fn wide(value: &str) -> Vec<u16> {
 }
 
 pub fn clear() -> io::Result<()> {
-    let _apartment = ShellApartment::new()?;
+    let _apartment = Apartment::initialize()?;
     // SAFETY: COM is initialized on this thread and the Shell class supports this interface.
     let destinations: IApplicationDestinations =
         unsafe { CoCreateInstance(&ApplicationDestinations, None, CLSCTX_INPROC_SERVER) }
@@ -58,23 +69,4 @@ pub fn clear() -> io::Result<()> {
             .map_err(io::Error::other)?;
     }
     Ok(())
-}
-
-struct ShellApartment;
-
-impl ShellApartment {
-    fn new() -> io::Result<Self> {
-        // SAFETY: the reserved argument is null. The guard stays on the worker thread.
-        unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
-            .ok()
-            .map_err(io::Error::other)?;
-        Ok(Self)
-    }
-}
-
-impl Drop for ShellApartment {
-    fn drop(&mut self) {
-        // SAFETY: COM is initialized on this thread and the guard balances it.
-        unsafe { CoUninitialize() };
-    }
 }

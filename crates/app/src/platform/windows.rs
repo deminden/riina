@@ -18,6 +18,7 @@ pub(crate) mod pip;
 pub(super) mod playlist_menu;
 mod presentation;
 pub(crate) mod recent_documents;
+pub(super) mod shell_items;
 pub(crate) mod video_material_sampler;
 pub(crate) mod window_geometry;
 pub(crate) mod window_position;

@@ -17,9 +17,9 @@ use windows::Win32::{
         CoTaskMemFree, CoUninitialize,
     },
     UI::Shell::{
-        Common::COMDLG_FILTERSPEC, FOS_ALLOWMULTISELECT, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT,
-        FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileDialog,
-        IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
+        Common::COMDLG_FILTERSPEC, FOS_ALLOWMULTISELECT, FOS_DONTADDTORECENT, FOS_FORCEFILESYSTEM,
+        FOS_OVERWRITEPROMPT, FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog,
+        IFileDialog, IFileOpenDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
         SIGDN_FILESYSPATH,
     },
 };
@@ -80,8 +80,10 @@ pub(super) fn open_selection(
     unsafe {
         let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
             .map_err(|e| e.to_string())?;
-        let mut options =
-            dialog.GetOptions().map_err(|error| error.to_string())? | FOS_FORCEFILESYSTEM;
+        // Riina records accepted media through its own recent-file policy.
+        let mut options = dialog.GetOptions().map_err(|error| error.to_string())?
+            | FOS_FORCEFILESYSTEM
+            | FOS_DONTADDTORECENT;
         if picker.allows_multiple() {
             options |= FOS_ALLOWMULTISELECT;
         }
@@ -174,7 +176,8 @@ pub(crate) fn save_destination(
             let options = dialog.GetOptions()?
                 | FOS_FORCEFILESYSTEM
                 | FOS_PATHMUSTEXIST
-                | FOS_OVERWRITEPROMPT;
+                | FOS_OVERWRITEPROMPT
+                | FOS_DONTADDTORECENT;
             dialog.SetOptions(options)?;
             dialog.SetTitle(PCWSTR(title.as_ptr()))?;
             dialog.SetFileTypes(&[COMDLG_FILTERSPEC {

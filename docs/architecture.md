@@ -1552,10 +1552,13 @@ Windows and Linux persist Open Recent in the profile. A manual selection updates
 that list in one transaction. A resolver checks local paths in the background,
 and a separate writer serializes desktop registrations and clears. Clear Menu
 empties the profile list immediately, retires queued and in-flight lookups, and
-queues the native clear ahead of newer registrations. Windows uses the
-application's Jump List. Linux removes Riina's entries from the shared XBEL
-store and preserves entries owned by other applications. The writer reports
-desktop errors to the application log. Shutdown gives a pending native clear
+queues the native clear ahead of newer registrations. On Windows, the writer
+resolves the same Shell item identities used for Explorer and passes the player
+AppUserModelID with each Jump List registration. Native open and save dialogs
+defer recent-file registration to the application policy. Linux removes Riina's
+entries from the shared XBEL store and preserves entries owned by other
+applications. The writer reports desktop errors to the application log.
+Shutdown gives a pending native clear
 up to two seconds to finish after the windows close.
 On macOS, AppKit owns the list and its item limit. The idle and player menus,
 Welcome and plugins read its ordered entries. The default-off recovery stores
