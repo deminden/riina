@@ -14033,6 +14033,14 @@ a native run.
 - Apple Silicon application SHA-256 `0168abef64e08876c06e1cbc5264eba5bbcad7af0f0a9369f1e14ff8d7cc30f1`
 - Apple Silicon launcher SHA-256 `9ae52ec9a9ab5a69715efd4e3b304e642e470dea927c15d5b9c4ab3229347a55`
 
+The December 3 Apple Silicon check at `2027dd4e` passed locked Clippy for all
+Riina targets and linked the app and launcher. This revision also moves startup
+AppKit bookmark recovery off the main thread. The packager's metadata reader
+confirmed that both Mach-O executables are arm64 and declare macOS 13.0.
+
+- Apple Silicon application SHA-256 `63909f488161bcb754fd3f0f4ac366d0869874fd316f3ca6b3055d870bd95c55`
+- Apple Silicon launcher SHA-256 `4d95c04f73137e0c453cd21f0ac9990812367340eb0924e9b28196e1d0e1fec5`
+
 ### Windows Layout and playlist callbacks (2026-12-02)
 
 The grouped Windows check at `2bd5ad8e` passed strict Clippy, 874 app library
@@ -14129,6 +14137,17 @@ other application entry.
 - Linux application SHA-256 `ac3d599a1ecb440fc844bf68ddc3665d5bc881ecfee4e80e86f223bbf0944814`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland desktop capture SHA-256 `83c6a0cc9b81f9ddef6627a242804cd7e16fd13fbc1204c26a8e018dc647dca`
+
+Isolated Wayland and X11 replays on the same binaries paused the conditional
+desktop write after it obtained the earlier bookmark version. Another
+application then registered the same file. Riina cleared its own registration,
+preserved the other application's new registration and its separate entry,
+and added the file opened after Clear Menu. On both desktops, keyboard input
+remained responsive during the delayed read, the new file was visible and
+paused, and normal shutdown finished a second pending clear.
+
+- Wayland desktop capture SHA-256 `500c28ae8c3934b740ef031076868639db0fb3628909a44d919cd7f5c7ccf520`
+- X11 desktop capture SHA-256 `f445905d617b05a482364ba2ee42bff12339806b83ed6843d29243f012619f7f`
 
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 

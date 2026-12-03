@@ -9,14 +9,25 @@ use gtk::{
     prelude::GtkSettingsExt,
 };
 use std::{
+    cell::Cell,
     io,
     path::{Path, PathBuf},
+    sync::atomic::{AtomicBool, Ordering},
 };
 
 const APPLICATION: &std::ffi::CStr = c"Riina";
 const BOOKMARKS_FILE: &str = "recently-used.xbel";
+static GTK_RECORDING_ENABLED: AtomicBool = AtomicBool::new(true);
+
+thread_local! {
+    static OBSERVING_GTK_POLICY: Cell<bool> = const { Cell::new(false) };
+}
 
 pub(in crate::platform) fn register(files: &[PathBuf]) -> io::Result<()> {
+    // The policy can change while paths resolve or the desktop writer is busy.
+    if !GTK_RECORDING_ENABLED.load(Ordering::Relaxed) || !session_recording_enabled() {
+        return Ok(());
+    }
     let executable = std::env::current_exe()?;
     let argument = glib::shell_quote(&executable)
         .to_string_lossy()
@@ -45,13 +56,21 @@ pub(in crate::platform) fn register(files: &[PathBuf]) -> io::Result<()> {
     })
 }
 
-pub(in crate::platform) fn recording_enabled() -> bool {
+pub(in crate::platform) fn observe_gtk_recording_policy() -> bool {
     if gtk::is_initialized_main_thread()
+        && !OBSERVING_GTK_POLICY.get()
         && let Some(settings) = gtk::Settings::default()
-        && !settings.is_gtk_recent_files_enabled()
     {
-        return false;
+        GTK_RECORDING_ENABLED.store(settings.is_gtk_recent_files_enabled(), Ordering::Relaxed);
+        settings.connect_gtk_recent_files_enabled_notify(|settings| {
+            GTK_RECORDING_ENABLED.store(settings.is_gtk_recent_files_enabled(), Ordering::Relaxed);
+        });
+        OBSERVING_GTK_POLICY.set(true);
     }
+    GTK_RECORDING_ENABLED.load(Ordering::Relaxed)
+}
+
+fn session_recording_enabled() -> bool {
     // The Slint player can run without initializing a GTK widget. Read the
     // system privacy setting directly when the GNOME schema is available.
     const REMEMBER: &str = "remember-recent-files";

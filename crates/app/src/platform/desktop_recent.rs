@@ -41,7 +41,7 @@ enum Edit {
 
 pub(super) fn remember(paths: impl Iterator<Item = PathBuf>) -> io::Result<()> {
     #[cfg(target_os = "linux")]
-    if !native::recording_enabled() {
+    if !native::observe_gtk_recording_policy() {
         return Ok(());
     }
 

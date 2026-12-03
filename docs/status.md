@@ -60,9 +60,10 @@ The macOS and Linux application ports are in development.
   [Windows drag](verification.md#windows-playlist-drag-handoff-2026-12-02) ·
   [X11](verification.md#x11-playlist-transfer-2026-12-02) ·
   [Wayland](verification.md#wayland-playlist-transfer-2026-12-02)
-- **Desktop recent files.** On Wayland, playback input stayed responsive
-  during a delayed bookmark read. A new file registered after Clear Menu, the
-  other application's bookmark survived, and shutdown finished a pending clear.
+- **Desktop recent files.** On X11 and Wayland, playback input stayed responsive
+  during a delayed bookmark read. A new file registered after Clear Menu,
+  another application's concurrent registration survived, and shutdown finished
+  a pending clear.
   [Windows and Linux checks](verification.md#desktop-open-recent-registration-2026-12-02)
 - **Wayland application.** Isolated desktop runs verified visible playback,
   fullscreen restoration, file selection and shutdown, plus Quick Settings
@@ -71,7 +72,8 @@ The macOS and Linux application ports are in development.
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·
   [Text composition](verification.md#contextual-edit-followed-by-wayland-composition-2026-12-02)
 - **macOS recent documents.** The linked Apple Silicon build includes AppKit
-  recent documents and saved bookmark recovery. Native behavior awaits a Mac run.
+  recent documents and background startup bookmark recovery. Native behavior
+  awaits a Mac run.
   [Linked build](verification.md#welcome-recent-file-checks-2026-12-02) ·
   [Native procedure](port-development.md#macos-open-recent)
 

@@ -21,7 +21,7 @@ The baseline remains IINA v1.5.0.
   and [macOS desktop integration](port-development.md#desktop-integration-checks)
   procedures. Check AppKit recent-document and bookmark recovery behavior with
   the [native Open Recent procedure](port-development.md#macos-open-recent).
-  Extend the isolated Wayland desktop bookmark coverage to other environments.
+  Verify desktop recent-file policy changes on native desktops.
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
   appearance and size. Include focus and interaction in each comparison.

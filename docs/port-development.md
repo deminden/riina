@@ -214,7 +214,8 @@ active profile still takes precedence.
 
 Linux registers local recent media in the per-user GTK bookmark store.
 Clearing Open Recent removes Riina's registration from each bookmark and
-retains media registered by another application. Updates reread the store
+retains media registered by another application. The desktop writer checks
+recent-file privacy policy again after resolving paths. Updates reread the store
 when GIO detects a simultaneous change. [GLib desktop bookmarks](https://docs.gtk.org/glib/struct.BookmarkFile.html)
 
 In **Settings → Utilities**, **Set Riina as the Default Application** writes
