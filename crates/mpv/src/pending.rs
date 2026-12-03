@@ -15,6 +15,26 @@ pub(super) enum WindowProperty {
     Scale,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum CaptureReply {
+    Snapshot,
+    OutgoingTransition,
+    IncomingTransition,
+    Material,
+}
+
+impl CaptureReply {
+    pub(super) fn for_command(command: &Command) -> Option<Self> {
+        match command {
+            Command::CaptureFrame | Command::CaptureThumbnailFrame => Some(Self::Snapshot),
+            Command::CaptureTransitionFrame => Some(Self::OutgoingTransition),
+            Command::CaptureIncomingTransitionFrame => Some(Self::IncomingTransition),
+            Command::CaptureMaterialFrame => Some(Self::Material),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub(super) enum ReplyKind {
     Plain,
@@ -30,10 +50,7 @@ pub(super) enum ReplyKind {
     TrackAttachment(TrackKind),
     MatchedSubtitle,
     Screenshot { path: Option<String> },
-    FrameCapture,
-    TransitionCapture,
-    IncomingTransitionCapture,
-    MaterialCapture,
+    Capture(CaptureReply),
 }
 
 impl ReplyKind {
@@ -88,11 +105,7 @@ impl ReplyKind {
                 index: *index,
                 start: *start,
             },
-            Command::CaptureFrame | Command::CaptureThumbnailFrame => Self::FrameCapture,
-            Command::CaptureTransitionFrame => Self::TransitionCapture,
-            Command::CaptureIncomingTransitionFrame => Self::IncomingTransitionCapture,
-            Command::CaptureMaterialFrame => Self::MaterialCapture,
-            _ => Self::Plain,
+            _ => CaptureReply::for_command(command).map_or(Self::Plain, Self::Capture),
         }
     }
 }
@@ -107,7 +120,7 @@ impl PendingCommand {
                     | ReplyKind::AudioEqualizer(_)
                     | ReplyKind::WindowProperty(..)
             )
-            || (self.kind == ReplyKind::TransitionCapture
+            || (self.kind == ReplyKind::Capture(CaptureReply::OutgoingTransition)
                 && state.generation.saturating_sub(self.generation) <= 1
                 && state
                     .transition_frame
@@ -146,14 +159,14 @@ mod tests {
         let mut reply = PendingCommand {
             generation: 7,
             label: "screenshot-raw".into(),
-            kind: ReplyKind::FrameCapture,
+            kind: ReplyKind::Capture(CaptureReply::Snapshot),
             changes_media: false,
             changes_watch_later: false,
         };
         assert!(!reply.belongs_to(&state));
-        reply.kind = ReplyKind::IncomingTransitionCapture;
+        reply.kind = ReplyKind::Capture(CaptureReply::IncomingTransition);
         assert!(!reply.belongs_to(&state));
-        reply.kind = ReplyKind::TransitionCapture;
+        reply.kind = ReplyKind::Capture(CaptureReply::OutgoingTransition);
         assert!(reply.belongs_to(&state));
         state.transition_frame.generation = Some(8);
         assert!(!reply.belongs_to(&state));

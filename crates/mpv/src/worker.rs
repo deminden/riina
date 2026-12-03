@@ -2,6 +2,7 @@
 mod audio_catalog;
 mod audio_equalizer;
 mod audio_route;
+mod command_reply;
 pub(crate) mod filter_edits;
 mod folder_discovery;
 mod handle;
@@ -17,6 +18,7 @@ mod playlist_end;
 mod playlist_order;
 mod playlist_shuffle;
 mod property_writes;
+mod runtime;
 mod screenshot_decode;
 mod script_input;
 mod speed_scroll;
@@ -28,287 +30,33 @@ mod version_probe;
 mod window_properties;
 pub use audio_catalog::watch_audio_devices;
 pub use media_probe::{LocalMediaInfo, LocalMediaTags, read_local_media_info};
+pub(super) use runtime::Start;
 pub use screenshot_decode::decode_screenshot;
 pub use version_probe::{EngineVersions, read_engine_versions};
 
 use self::handle::{EventRef, Handle};
 use self::load_resume::Resume;
-use super::{Message, WakeupContext, diag, record_notice, trace_shutdown};
+use super::{Message, diag, record_notice};
 use crate::{
-    EngineError, MpvPropertyFormat, StartupOptions,
+    EngineError, MpvPropertyFormat,
     auto_seek::AutoSeek,
     client_request::{Operation, Pending, Request},
-    ffi::{Api, end_reason, event_id, format},
-    pending::{PendingCommand, ReplyKind, WindowProperty},
-    playlist_feedback::{Edit, PendingEdits, Reply as EditReply},
-    properties::OBSERVED,
+    ffi::{end_reason, event_id, format},
+    pending::{CaptureReply, PendingCommand, ReplyKind, WindowProperty},
+    playlist_feedback::{Edit, PendingEdits},
     seek_feedback::{self, SeekFeedback},
 };
 use riina_core::{
-    CapturedFrame, Command, NoticeSeverity, Phase, Playback, RememberedVolume,
+    Command, NoticeSeverity, Phase, Playback, RememberedVolume,
     key_bindings::{MpvInputOwner, mpv_command_prefix_len},
 };
 use std::{
     collections::{BTreeMap, HashMap, VecDeque},
     ffi::{CString, c_int},
     panic::{AssertUnwindSafe, catch_unwind},
-    sync::{
-        Arc,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::{Receiver, SyncSender},
-    },
+    sync::{Arc, mpsc::SyncSender},
     time::Instant,
 };
-
-pub(super) struct Start<N> {
-    pub(super) api: Api,
-    pub(super) headless: bool,
-    pub(super) options: StartupOptions,
-    pub(super) notify: N,
-    pub(super) receiver: Receiver<Message>,
-    pub(super) callback_sender: SyncSender<Message>,
-    pub(super) stopped: Arc<AtomicBool>,
-    pub(super) ready: SyncSender<Result<usize, EngineError>>,
-}
-
-impl<N: Fn(Arc<Playback>)> Start<N> {
-    pub(super) fn run(self) {
-        let Self {
-            api,
-            headless,
-            options,
-            notify,
-            receiver,
-            callback_sender,
-            stopped,
-            ready,
-        } = self;
-        #[cfg(windows)]
-        let _apartment = match crate::windows_apartment::Apartment::initialize() {
-            Ok(apartment) => apartment,
-            Err(error) => {
-                let _ = ready.send(Err(error));
-                return;
-            }
-        };
-        let mut handle = match Handle::new(api) {
-            Ok(handle) => handle,
-            Err(error) => {
-                let _ = ready.send(Err(error));
-                return;
-            }
-        };
-        let mut enable_audio_subtitle_surface = !headless
-            && !options
-                .mpv
-                .iter()
-                .any(|(name, _)| matches!(name.as_str(), "force-window" | "wid"));
-        let clears_initial_geometry = options
-            .mpv
-            .iter()
-            .any(|(name, value)| name == "geometry" && value.is_empty());
-        let error = match configure(&mut handle, headless, options) {
-            Ok(ignored) => (!ignored.is_empty())
-                .then(|| format!("Some mpv options were ignored: {}", ignored.join("; "))),
-            Err(error) => {
-                let _ = ready.send(Err(error));
-                return;
-            }
-        };
-        handle.register_wakeup(Box::new(WakeupContext {
-            sender: callback_sender.clone(),
-            queued: AtomicBool::new(false),
-        }));
-        // The render API may borrow the registered address. The worker owns the core.
-        let _ = ready.send(Ok(handle.address()));
-        let mut state = WorkerState {
-            playback: Playback {
-                volume: 100.0,
-                speed: 1.0,
-                initial_window_geometry: clears_initial_geometry.then(Default::default),
-                ..Default::default()
-            },
-            next_observer: 1,
-            ..Default::default()
-        };
-
-        if let Some(message) = error {
-            record_notice(&mut state.playback, NoticeSeverity::Warning, message);
-        }
-
-        let mut deferred = None;
-        loop {
-            let (message, ready) = if let Some(message) = state.take_ready_intent() {
-                (message, true)
-            } else {
-                let Some(message) = deferred
-                    .take()
-                    .or_else(|| state.hooks.next_message(&receiver, state.next_deadline()))
-                else {
-                    break;
-                };
-                let (message, next) = timeline_queue::latest(message, &receiver);
-                deferred = next;
-                (message, false)
-            };
-            if accept_shutdown(&message) {
-                break;
-            }
-            let handled = catch_unwind(AssertUnwindSafe(|| {
-                if !ready {
-                    match &message {
-                        Message::AudioEqualizer { revision, .. } => {
-                            state.audio_equalizer_writes.received(*revision);
-                        }
-                        Message::Intent(command) => {
-                            if let Some((property, revision)) = WindowProperty::for_command(command)
-                            {
-                                state.window_writes(property).desktop.received(revision);
-                            }
-                        }
-                        _ => {}
-                    }
-                }
-                if !ready && state.should_defer_intent(&message) {
-                    state.defer_intent(message);
-                } else {
-                    state.handle_message(
-                        message,
-                        &mut handle,
-                        &callback_sender,
-                        &notify,
-                        &mut enable_audio_subtitle_surface,
-                    );
-                }
-                if state.drain_events(&mut handle, &callback_sender) {
-                    state.advance_playlist_submission(&handle);
-                    state.request_playlist_order(&handle);
-                    state.script_input.request_due(&handle);
-                    state.repair_audio_output(&handle);
-                    state.stop_cancelled_stream(&handle);
-                    state.hooks.continue_ready(&handle);
-                    state.publish(&notify);
-                }
-            }));
-            if state.playback.engine_shutdown || handled.is_err() {
-                stopped.store(true, Ordering::Release);
-                if state.playback.engine_shutdown {
-                    trace_shutdown("native shutdown observed; waiting for render owners");
-                } else {
-                    state.retire_after_panic(&handle);
-                }
-                let terminal = Arc::new(std::mem::take(&mut state.playback));
-                drop(state);
-                let _ = catch_unwind(AssertUnwindSafe(|| notify(terminal)));
-                // The final owner releases all render contexts before acknowledging shutdown.
-                for queued in deferred.into_iter().chain(&receiver) {
-                    if accept_shutdown(&queued) {
-                        break;
-                    }
-                }
-                return;
-            }
-        }
-        state.finish_shutdown(&handle, &notify);
-    }
-}
-
-fn accept_shutdown(message: &Message) -> bool {
-    if matches!(message, Message::Shutdown) {
-        // Only the final owner can terminate the core after the render contexts are freed.
-        trace_shutdown("shutdown accepted; terminating pending playback work");
-        true
-    } else {
-        false
-    }
-}
-
-#[expect(
-    clippy::unwrap_used,
-    reason = "Fixed startup option strings contain no interior NULs"
-)]
-fn configure(
-    handle: &mut Handle,
-    headless: bool,
-    options: StartupOptions,
-) -> Result<Vec<String>, EngineError> {
-    for (name, value) in [
-        ("config", "no"),
-        ("load-scripts", "no"),
-        // The app owns the selected profile. Older engines also check their
-        // standalone shortcuts before the console's text fallback.
-        ("input-default-bindings", "no"),
-        // Forwarded text can contain up to 64 characters in one UI event.
-        ("input-key-fifo-size", "128"),
-        ("idle", "yes"),
-        ("vo", if headless { "null" } else { "libmpv" }),
-        ("volume-max", "100"),
-        ("terminal", "no"),
-        ("hwdec", "auto-safe"),
-        ("keep-open", "yes"),
-        // IINA's secondary override defaults to scale, whereas
-        // mpv defaults to stripping the secondary lane's styles.
-        ("sub-ass-override", "scale"),
-        ("secondary-sub-ass-override", "scale"),
-        ("deinterlace", "no"),
-        ("screenshot-format", "png"),
-        ("screenshot-template", "%F-%n"),
-        // Reference still-image encoding uses SVT's AVIF mode;
-        // the engine's default encoder/options can differ.
-        ("screenshot-avif-encoder", "libsvtav1"),
-        ("screenshot-avif-opts", "svtav1-params=avif=1"),
-        // mpv can otherwise select RGB or 4:2:2 from the rendered frame,
-        // including RGB from a GPU-rendered SDR screenshot. SVT needs 4:2:0.
-        ("screenshot-avif-pixfmt", "yuv420p10le"),
-        ("sub-font-size", "55"),
-        (
-            "sub-font",
-            riina_core::subtitle_controls::DEFAULT_SUBTITLE_FONT,
-        ),
-        ("sub-outline-size", "3"),
-        ("sub-color", "1/1/1/1"),
-        ("sub-outline-color", "0/0/0/1"),
-        ("sub-back-color", "0/0/0/0"),
-        ("sub-bold", "no"),
-        ("sub-italic", "no"),
-        ("sub-blur", "0"),
-        ("sub-spacing", "0"),
-        ("sub-shadow-offset", "0"),
-        // Loop points belong to the current media, unlike volume
-        // and speed. Reset in mpv too, not just in our UI snapshot.
-        ("reset-on-next-file", "ab-loop-a,ab-loop-b"),
-    ] {
-        let key = CString::new(name).unwrap();
-        let value = CString::new(value).unwrap();
-        handle
-            .set_option(&key, &value)
-            .map_err(|source| EngineError::RequiredStartupOption {
-                name,
-                source: Box::new(source),
-            })?;
-    }
-    let mut ignored = Vec::new();
-    let explicit_device = options.mpv.iter().any(|(key, _)| key == "audio-device");
-    for (key, value) in options.mpv {
-        let key = CString::new(key).map_err(EngineError::StartupOption)?;
-        let value = CString::new(value).map_err(EngineError::StartupOption)?;
-        if let Err(error) = handle.set_option(&key, &value) {
-            // IINA reports invalid optional preferences while keeping media playable.
-            ignored.push(format!("{}: {error}", key.to_string_lossy()));
-        }
-    }
-    handle.initialize()?;
-    if !explicit_device
-        && let Some(device) = options.preferred_audio_device
-        && let Err(error) = audio_route::apply_preferred_device(handle, &device)
-    {
-        ignored.push(format!("audio-device: {error}"));
-    }
-    for property in OBSERVED {
-        handle.observe(0, property.name, property.format)?;
-    }
-    Ok(ignored)
-}
 
 #[derive(Default)]
 struct WorkerState {
@@ -657,16 +405,14 @@ impl WorkerState {
         stream: Option<stream::StreamLoad>,
         playlist_edit: Option<Edit>,
     ) {
+        let capture = CaptureReply::for_command(&command);
         let shuffled = self
             .playlist_shuffle
             .expected(self.playback.playlist_shuffled);
         let mut plan = match command.plan_with_playlist_shuffle(&self.playback, shuffled) {
             Ok(plan) => plan,
             Err(error) => {
-                if matches!(
-                    command,
-                    Command::CaptureFrame | Command::CaptureThumbnailFrame
-                ) {
+                if capture == Some(CaptureReply::Snapshot) {
                     self.finish_frame_request();
                 }
                 record_notice(&mut self.playback, NoticeSeverity::Error, error.to_string());
@@ -713,19 +459,14 @@ impl WorkerState {
             self.load_resume.cancel();
         }
         let playlist_edit = playlist_edit.or_else(|| Edit::for_open(&command));
-        let material_frame = matches!(command, Command::CaptureMaterialFrame);
-        let tracked_frame = matches!(
-            command,
-            Command::CaptureFrame | Command::CaptureThumbnailFrame
-        );
         if let Err(error) = self.issue_plan(handle, command, plan, stream, playlist_edit) {
-            if material_frame {
+            if capture == Some(CaptureReply::Material) {
                 diagnostic!("Could not request a Windows video material frame: {error}");
             } else {
                 record_notice(&mut self.playback, NoticeSeverity::Error, error);
                 self.mark_changed();
             }
-            if tracked_frame {
+            if capture == Some(CaptureReply::Snapshot) {
                 self.finish_frame_request();
             }
         }
@@ -1339,302 +1080,10 @@ impl WorkerState {
         }
     }
 
-    fn on_command_reply(&mut self, event: &EventRef<'_>) -> Option<u64> {
-        static NEXT_VOLUME_REVISION: AtomicU64 = AtomicU64::new(1);
-        let failed = event.failed();
-        if let Some((id, request)) = self.pending_stop
-            && id == event.userdata()
-        {
-            self.pending_stop = None;
-            if !failed {
-                // An idle core has no file left to emit END_FILE after the clear.
-                if self.playback.idle_for_finalization() {
-                    self.playback.phase = Phase::Stopped;
-                    self.clear_active_file();
-                }
-                if self.playback.file_feedback == riina_core::FileFeedback::StoppedByEngine {
-                    self.playback.file_feedback = riina_core::FileFeedback::Idle;
-                }
-                self.playback.stopped_by = Some(request);
-                self.mark_changed();
-            }
-        }
-        if self.folder_discovery.awaits(event.userdata()) {
-            self.folder_discovery
-                .replied((!failed).then(|| event.loaded_entry()).flatten());
-            if self.folder_discovery.take_for(self.active_entry) {
-                self.playback.folder_discovery_allowed = true;
-            }
-        }
-        if self.load_resume.awaits_reply(event.userdata()) {
-            self.load_resume.replied(if failed {
-                Err(())
-            } else {
-                Ok(event.loaded_entry())
-            });
-        }
-        self.seek_feedback.replied(event.userdata(), failed);
-        if failed {
-            self.auto_seek.failed(event.userdata());
-        }
-        let pending = self.pending.remove(&event.userdata())?;
-        // Playlist edits survive changes to the active file's generation.
-        if let Some(enabled) = self.playlist_shuffle.replied(event.userdata(), failed) {
-            self.playback.playlist_shuffled = enabled;
-        }
-        if pending.changes_watch_later && !failed {
-            // The file effect survives a media change. A reply confirms the
-            // attempt completed, so readers still need to check the disk.
-            self.watch_later_changed();
-        }
-        if let ReplyKind::PlaylistEdit { batch, lead } = pending.kind {
-            let reply = if lead {
-                EditReply::Lead((!failed).then(|| event.loaded_entry()).flatten())
-            } else {
-                EditReply::Entry(!failed)
-            };
-            if let Some(feedback) = self.playlist_edits.reply(batch, reply) {
-                self.publish_playlist_feedback(feedback);
-            }
-        }
-        if !pending.belongs_to(&self.playback) {
-            return None;
-        }
-        if pending.kind == ReplyKind::FrameCapture {
-            self.finish_frame_request();
-        }
-        if let ReplyKind::AudioEqualizer(revision) = pending.kind {
-            self.audio_equalizer_writes.finished(revision);
-        }
-        if let ReplyKind::WindowProperty(property, revision) = pending.kind {
-            self.window_writes(property).desktop.finished(revision);
-        }
-        if failed {
-            self.on_failed_reply(event, pending);
-            return None;
-        }
-        match pending.kind {
-            ReplyKind::Plain
-            | ReplyKind::AudioEqualizer(_)
-            | ReplyKind::WindowProperty(..)
-            | ReplyKind::PlaylistEdit { .. }
-            | ReplyKind::QuietNavigation
-            | ReplyKind::TrackAttachment(_)
-            | ReplyKind::MatchedSubtitle => {}
-            ReplyKind::SpeedWrite { from_arrow } => self.speed_from_arrow = from_arrow,
-            ReplyKind::ChapterSelection { index, start } => {
-                self.publish_chapter_feedback(event.userdata(), index, start);
-            }
-            ReplyKind::FilterEdit(change) => {
-                if self.accepts_media_intent(pending.generation)
-                    && self
-                        .playback
-                        .filter_feedback
-                        .as_ref()
-                        .is_none_or(|old| old.sequence < event.userdata())
-                {
-                    self.playback.filter_feedback = Some(riina_core::FilterFeedback {
-                        sequence: event.userdata(),
-                        change,
-                    });
-                    self.mark_changed();
-                }
-            }
-            ReplyKind::RememberVolume(level) => {
-                self.remember_volume(NEXT_VOLUME_REVISION.fetch_add(1, Ordering::Relaxed), level);
-            }
-            ReplyKind::RememberAdjustedVolume => {
-                return Some(NEXT_VOLUME_REVISION.fetch_add(1, Ordering::Relaxed));
-            }
-            ReplyKind::Screenshot { path } => {
-                if let Some(path) = path.or_else(|| event.screenshot_filename()) {
-                    self.playback.screenshot_file = Some(path);
-                    let completed = &mut self.playback.completed_screenshots;
-                    *completed = completed.wrapping_add(1);
-                } else {
-                    record_notice(
-                        &mut self.playback,
-                        NoticeSeverity::Error,
-                        "Screenshot completed without a saved filename".into(),
-                    );
-                }
-            }
-            kind => self.on_capture_reply(event, kind, pending.generation),
-        }
-        None
-    }
-
     fn retire_stop(&mut self) {
         self.pending_stop = None;
         if self.playback.stopped_by.take().is_some() {
             self.mark_changed();
-        }
-    }
-
-    fn publish_open_feedback(&mut self) {
-        if matches!(
-            self.playback.phase,
-            Phase::Playing | Phase::Paused | Phase::Buffering
-        ) && matches!(
-            self.playback.file_feedback,
-            riina_core::FileFeedback::Restarted(_)
-        ) && let Some(feedback) = self
-            .playlist_edits
-            .ready_open(self.active_entry, self.playback.generation)
-        {
-            self.publish_playlist_feedback(feedback);
-        }
-    }
-
-    fn publish_chapter_feedback(&mut self, sequence: u64, index: usize, start: f64) {
-        if let Some(chapter) = self.playback.chapters.get(index)
-            && chapter.time.to_bits() == start.to_bits()
-            && self
-                .playback
-                .chapter_feedback
-                .as_ref()
-                .is_none_or(|old| old.sequence < sequence)
-        {
-            self.playback.chapter_feedback = Some(riina_core::ChapterFeedback {
-                sequence,
-                title: chapter.title.as_deref().map_or_else(
-                    || Arc::from(chapter.display_title(index).as_ref()),
-                    Arc::from,
-                ),
-            });
-            self.mark_changed();
-        }
-    }
-
-    fn publish_playlist_feedback(&mut self, feedback: riina_core::PlaylistFeedback) {
-        if feedback.generation == self.playback.generation
-            && self
-                .playback
-                .playlist_feedback
-                .is_none_or(|old| old.sequence < feedback.sequence)
-        {
-            self.playback.playlist_feedback = Some(feedback);
-        }
-    }
-
-    fn on_failed_reply(&mut self, event: &EventRef<'_>, pending: PendingCommand) {
-        match pending.kind {
-            ReplyKind::TrackAttachment(_)
-            | ReplyKind::MatchedSubtitle
-            | ReplyKind::QuietNavigation => {
-                if let ReplyKind::TrackAttachment(kind) = pending.kind
-                    && self.accepts_media_intent(pending.generation)
-                    && !self.playback.idle_active
-                {
-                    self.playback.track_attachment_failure =
-                        Some(riina_core::TrackAttachmentFailure {
-                            sequence: event.userdata(),
-                            kind,
-                        });
-                }
-                // Manual attachments have their own alert. Automatic matches and
-                // unavailable relative navigation only log the native error.
-                if let Some(error) = event.error() {
-                    diagnostic!("mpv {}: {error}", pending.label);
-                }
-            }
-            ReplyKind::MaterialCapture => {
-                let reason = event
-                    .error()
-                    .unwrap_or_else(|| format!("mpv error {}", event.error_code()));
-                diagnostic!("Could not capture the Windows video material frame: {reason}");
-            }
-            ReplyKind::FrameCapture
-            | ReplyKind::TransitionCapture
-            | ReplyKind::IncomingTransitionCapture => {}
-            ReplyKind::Plain
-            | ReplyKind::AudioEqualizer(_)
-            | ReplyKind::WindowProperty(..)
-            | ReplyKind::RememberVolume(_)
-            | ReplyKind::RememberAdjustedVolume
-            | ReplyKind::SpeedWrite { .. }
-            | ReplyKind::PlaylistEdit { .. }
-            | ReplyKind::ChapterSelection { .. }
-            | ReplyKind::FilterEdit(_)
-            | ReplyKind::Screenshot { .. } => {
-                if let Some(error) = event.error() {
-                    let message = format!("mpv {}: {error}", pending.label);
-                    record_notice(&mut self.playback, NoticeSeverity::Error, message);
-                }
-            }
-        }
-    }
-
-    fn finish_frame_request(&mut self) {
-        let finished = &mut self.playback.finished_frame_capture_requests;
-        *finished = finished.wrapping_add(1);
-        self.mark_changed();
-    }
-
-    fn on_capture_reply(&mut self, event: &EventRef<'_>, kind: ReplyKind, generation: u64) {
-        let material = kind == ReplyKind::MaterialCapture;
-        match event.frame() {
-            None if material => {
-                diagnostic!("mpv returned no result data for the Windows video material frame")
-            }
-            None => diagnostic!("mpv returned no frame for an asynchronous frame capture"),
-            Some(Err(error)) if material => {
-                diagnostic!("Could not decode the Windows video material frame: {error}")
-            }
-            Some(Err(error)) => {
-                diagnostic!("Could not copy an asynchronous frame capture: {error}")
-            }
-            Some(Ok(frame)) => {
-                let frame = if material {
-                    match frame.downsample_to_fit(320, 180) {
-                        Ok(frame) => frame,
-                        Err(error) => {
-                            diagnostic!("Could not reduce an asynchronous material frame: {error}");
-                            return;
-                        }
-                    }
-                } else {
-                    frame
-                };
-                self.store_capture(kind, frame, generation);
-            }
-        }
-    }
-
-    fn store_capture(&mut self, kind: ReplyKind, frame: CapturedFrame, generation: u64) {
-        let state = &mut self.playback;
-        match kind {
-            ReplyKind::IncomingTransitionCapture => state.incoming_transition_frame.store(
-                frame,
-                Some(state.generation),
-                state.position,
-                Some(Instant::now()),
-            ),
-            ReplyKind::MaterialCapture => state.material_frame.store(
-                frame,
-                Some(state.generation),
-                state.position,
-                Some(Instant::now()),
-            ),
-            ReplyKind::TransitionCapture => {
-                state
-                    .transition_frame
-                    .store(frame, Some(generation), None, Some(Instant::now()))
-            }
-            ReplyKind::FrameCapture => state.captured_frame.store(frame, None, None, None),
-            ReplyKind::Plain
-            | ReplyKind::AudioEqualizer(_)
-            | ReplyKind::WindowProperty(..)
-            | ReplyKind::RememberVolume(_)
-            | ReplyKind::RememberAdjustedVolume
-            | ReplyKind::SpeedWrite { .. }
-            | ReplyKind::PlaylistEdit { .. }
-            | ReplyKind::QuietNavigation
-            | ReplyKind::ChapterSelection { .. }
-            | ReplyKind::FilterEdit(_)
-            | ReplyKind::TrackAttachment(_)
-            | ReplyKind::MatchedSubtitle
-            | ReplyKind::Screenshot { .. } => {}
         }
     }
 }

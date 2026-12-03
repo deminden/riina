@@ -159,8 +159,10 @@ flowchart LR
 The UI thread owns windows, callbacks, timers and the preference model. The mpv
 worker in `crates/mpv/src/worker.rs` serializes intents with native events. It
 validates each intent against the observed `Playback` state before submitting the
-plan. Its `Handle` ties each borrowed native event to the wait that returned it.
-The worker copies payloads before advancing the event queue.
+plan. The runtime owns native startup and shutdown. Command acknowledgements
+and typed frame-capture destinations live in the reply module. The worker's
+`Handle` ties each borrowed native event to the wait that returned it. The
+worker copies payloads before advancing the event queue.
 
 A playlist observation shares its row array and indexes its current and
 playing entries when the worker receives it. Clock updates reuse that
