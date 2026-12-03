@@ -349,7 +349,13 @@ installed profile before using its default 15-second seek. The profile tests
 check interval derivation, a transport edit with unchanged intervals, rapid
 changes, and disable and re-enable during a pending refresh. The private
 Windows desktop check verified native metadata, artwork, rate, repeat and
-withdrawal on the app-owned WinRT registration. Shell-client transport and
+withdrawal on the app-owned WinRT registration. The Windows workspace gate
+passed with 905 application library tests, 137 Quick Settings tests and seven
+rendered comparisons. The pinned-engine null-output suite passed all 101 tests.
+
+At `f4fdecac`, the Apple Silicon app and launcher passed the all-targets Clippy
+check and cross-linked as arm64 Mach-O executables with macOS 13.0 as their
+minimum deployment version. Shell-client transport and
 [native macOS Control Center](port-development.md#macos-now-playing-key-profiles)
 remain open.
 
