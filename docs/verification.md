@@ -319,10 +319,16 @@ interaction still need a Mac desktop run.
 ### Windows desktop artwork stream
 
 The Windows artwork adapter returned a complete 635-byte JPEG through WinRT
-after the input buffer was released. The grouped application test exercises
-publishing and clearing artwork on a system media transport registration and
-requires an isolated Windows desktop.
+after the input buffer was released. At `c7bbdbc8`, an isolated native Windows
+registration published a cover and cleared it on the next file. The pinned
+engine accepted a desktop seek on the original paused file and kept replacement
+media unchanged when it received stale absolute and relative seeks. The grouped
+Windows gate passed strict Clippy, 883 app tests, 136 widget tests and six rendered
+comparisons. Thirteen app tests were ignored in the grouped run.
 [Windows media transport controls](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/system-media-transport-controls)
+
+- Application test executable SHA-256 `e522bdd6644372c193828d6932e5778c30e9e45e899e0dbf6c968521a5576d97`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 ## Files and playlists
 

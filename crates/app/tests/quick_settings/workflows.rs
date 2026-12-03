@@ -604,6 +604,7 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
         observed.borrow_mut().push((action, apply));
         true
     });
+    interaction.on_type_select(|_, text| if text == "z" { 29 } else { -1 });
     switch(&app, 4);
     for music_mode in [false, true] {
         if music_mode {
@@ -631,6 +632,10 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
         let first = playlist_row(&app, "Clip 0");
         focus(&app, &first);
         assert_eq!(interaction.get_focused_playlist_token(), "1");
+        key(&app, "z");
+        assert_eq!(interaction.get_focused_playlist_token(), "30");
+        assert_eq!(opened.borrow().len(), usize::from(music_mode));
+        key(&app, Key::Home);
         app.window().dispatch_event(WindowEvent::KeyPressed {
             text: Key::Control.into(),
         });

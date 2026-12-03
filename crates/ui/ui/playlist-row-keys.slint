@@ -48,6 +48,13 @@ export component PlaylistRowKeys inherits FocusScope {
     }
     key-pressed(event) => {
         if event.text == Key.Escape && root.cancel-drag() { return accept; }
+        if event.text == Key.Escape && PlaylistInteraction.reset-type-select() {
+            PlayerControlActions.held-control-key = event.text;
+            return accept;
+        }
+        if event.text == Key.Tab || event.text == Key.Backtab {
+            PlaylistInteraction.reset-type-select();
+        }
         let primary = PlayerAppearance.platform-macos
             ? event.modifiers.meta && !event.modifiers.control
             : event.modifiers.control && !event.modifiers.meta;
@@ -89,7 +96,13 @@ export component PlaylistRowKeys inherits FocusScope {
             : event.text == Key.End ? count - 1
             : event.text == Key.PageUp ? max(0, root.index - root.page-size)
             : event.text == Key.PageDown ? min(count - 1, root.index + root.page-size) : -1;
-        if destination < 0 { return reject; }
+        if destination < 0 {
+            let matched = PlaylistInteraction.type-select(root.index, event.text);
+            if matched < 0 { return reject; }
+            PlayerControlActions.held-control-key = event.text;
+            if matched != root.index { root.move-focus(matched); }
+            return accept;
+        }
         if event.modifiers.shift && PlaylistInteraction.selected-playlist-tokens.length == 0 {
             PlaylistInteraction.select-row(root.index, false, false);
         }

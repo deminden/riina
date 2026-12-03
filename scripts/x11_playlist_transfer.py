@@ -94,14 +94,14 @@ class PlaylistTransfer:
         return check.wait(f"visible playlist row {name}", visible_point)
 
     def selection(self, check):
-        for name in SOURCE[1:3]:
-            row = self.row(check, SOURCE[0], name)
-            if row is None:
-                return False
-            row.clear_cache()
-            if not row.get_state_set().contains(self.accessibility.atspi.StateType.SELECTED):
-                return False
-        return True
+        return all(self.source_selected(check, name) for name in SOURCE[1:3])
+
+    def source_selected(self, check, name):
+        row = self.row(check, SOURCE[0], name)
+        if row is None:
+            return False
+        row.clear_cache()
+        return row.get_state_set().contains(self.accessibility.atspi.StateType.SELECTED)
 
     def place_player(self, check, name, x):
         window = check.wait(f"visible player for {name}", lambda: check.player_view(name))
@@ -200,6 +200,20 @@ class PlaylistTransfer:
         verify_queues((SOURCE[0], SOURCE[3], *SOURCE[1:3]), expected_peer)
         print("Native drag copied to the peer and reordered on return with both playheads unchanged")
 
+    def verify_type_selection(self, check, source, media):
+        check.focus_window(source)
+        before = media.state()
+        first = self.row_point(check, source, SOURCE[0], SOURCE[0])
+        check.x11("xdotool", "mousemove", *first, "click", 1)
+        check.wait("first playlist row selected", lambda: self.source_selected(check, SOURCE[0]))
+        check.x11("xdotool", "type", "--clearmodifiers", "--delay", 35, "source thr")
+        check.wait("typing selects only the matching playlist row", lambda: [
+            name for name in SOURCE if self.source_selected(check, name)
+        ] == [SOURCE[2]])
+        if media.state() != before:
+            raise RuntimeError("Playlist type selection changed the paused playhead")
+        print("Typing selected the matching playlist row without starting playback")
+
     def verify(self, check, library):
         media = MediaControls(check, self.accessibility.dbus)
         source = self.place_player(check, SOURCE[0], 30)
@@ -210,6 +224,7 @@ class PlaylistTransfer:
         check.wait("decoded source frame", lambda: check.capture(source, "playlist-source-frame"))
         check.wait("decoded peer frame", lambda: check.capture(peer, "playlist-peer-frame"))
         self.transfer(check, source, peer, media)
+        self.verify_type_selection(check, source, media)
         check.dismiss_window(peer)
         check.wait("peer window is closed", lambda: check.player_view(PEER[0]) is None)
         check.dismiss_window(source)

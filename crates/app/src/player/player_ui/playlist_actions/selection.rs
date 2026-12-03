@@ -1,13 +1,17 @@
 //! Keep the playlist range anchor on a native entry across model changes.
+mod type_selection;
+
 use super::super::catalog::install_playlist_selection;
 use crate::{CatalogRow, PlayerWindow};
 use riina_ui::{PlayerCatalogState, PlayerSidebarActions, PlaylistInteraction};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use std::{cell::RefCell, collections::HashSet, rc::Rc};
+use std::{cell::RefCell, collections::HashSet, rc::Rc, time::Instant};
+use type_selection::{TypeSelection, TypeSelectionResult};
 
 #[derive(Default)]
 pub(super) struct Selection {
     anchor: RefCell<Option<SharedString>>,
+    type_selection: RefCell<TypeSelection>,
 }
 
 impl Selection {
@@ -18,6 +22,7 @@ impl Selection {
         let clear = selection.clone();
         actions.on_clear_playlist_selection(move || {
             *clear.anchor.borrow_mut() = None;
+            clear.type_selection.borrow_mut().reset(Instant::now());
             if let Some(app) = weak.upgrade() {
                 install_playlist_selection(&app, &[]);
             }
@@ -26,10 +31,12 @@ impl Selection {
         let weak = app.as_weak();
         let select = selection.clone();
         actions.on_select_playlist_row(move |index, extend, range| {
+            select.type_selection.borrow_mut().reset(Instant::now());
             weak.upgrade().map_or_else(ModelRc::default, |app| {
                 select.select(&app, index, extend, range)
             })
         });
+        install_type_selection(app, &selection);
         selection
     }
 
@@ -123,12 +130,46 @@ impl Selection {
         rows: &ModelRc<CatalogRow>,
         focused: SharedString,
     ) {
+        self.type_selection.borrow_mut().reset(Instant::now());
         *self.anchor.borrow_mut() = Some(focused);
         let tokens = rows.iter().map(|row| row.token).collect::<Vec<_>>();
         install_playlist_selection(app, &tokens);
         app.global::<PlaylistInteraction>()
             .set_selected_playlist_tokens(ModelRc::new(VecModel::from(tokens)));
     }
+}
+
+fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
+    let interaction = app.global::<PlaylistInteraction>();
+    let weak = app.as_weak();
+    let select = selection.clone();
+    interaction.on_type_select(move |index, text| {
+        let (Some(app), Ok(index)) = (weak.upgrade(), usize::try_from(index)) else {
+            return -1;
+        };
+        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let result =
+            select
+                .type_selection
+                .borrow_mut()
+                .find(&rows, index, text.as_str(), Instant::now());
+        match result {
+            TypeSelectionResult::Unhandled => -1,
+            TypeSelectionResult::Unchanged => i32::try_from(index).unwrap_or(-1),
+            TypeSelectionResult::Selected(row) => {
+                let Ok(row) = i32::try_from(row) else {
+                    return -1;
+                };
+                let tokens = select.select(&app, row, false, false);
+                app.global::<PlaylistInteraction>()
+                    .set_selected_playlist_tokens(tokens);
+                row
+            }
+        }
+    });
+    let reset = selection.clone();
+    interaction
+        .on_reset_type_select(move || reset.type_selection.borrow_mut().reset(Instant::now()));
 }
 
 #[cfg(test)]

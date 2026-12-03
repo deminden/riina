@@ -1149,6 +1149,13 @@ The toolbar menus require only the surface identity. Row menus also keep the
 selection and identities needed for row and plugin commands. The in-player
 menu restores its previous focus on close.
 
+The focused playlist supports typing a title prefix in the sidebar and Music
+Mode. The player searches the full playlist, including rows outside the viewport,
+and keeps selection, keyboard focus and the playing row independent. Matching
+uses case-folded Unicode titles and visible artist labels. A pause in typing
+starts a new search, and repeating a prefix can advance to another match.
+[AppKit type selection](https://developer.apple.com/documentation/appkit/nstableview/allowstypeselect)
+
 Live Text uses the same desktop popup adapter. The overlay supplies the line,
 the selection state and the popup position. The resulting action is bound to
 the recognized-region model, the paused frame and the current open request.

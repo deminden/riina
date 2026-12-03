@@ -74,6 +74,8 @@ export global PlaylistInteraction {
     callback subtitle-action(PlaylistSubtitleAction, string);
     callback toggle-series-prefix(string);
     callback edit(PlaylistEdit, bool) -> bool;
+    callback type-select(int, string) -> int;
+    callback reset-type-select() -> bool;
     in-out property <[string]> selected-playlist-tokens: [];
     in-out property <string> focused-playlist-token: "";
     in-out property <string> edit-focus-target: "";

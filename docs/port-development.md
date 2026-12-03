@@ -168,6 +168,8 @@ Use `--playlist-transfer` with the same bindings to check two players in one
 process. It drives the X11 pointer, checks the peer playlist reveal and Escape
 cancellation, then verifies insertion and source reordering. It reads both
 queues and paused playheads through MPRIS and confirms normal shutdown.
+It also verifies that typing a title prefix selects a row while the original
+clip stays paused.
 Run this scenario separately from `--accessibility`.
 
 ## Desktop integration checks

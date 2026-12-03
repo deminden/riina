@@ -98,3 +98,30 @@ fn shift_sets_a_new_anchor_and_select_all_reuses_the_focused_entry()
     assert_selection(&app, &["20", "30", "40"]);
     Ok(())
 }
+
+#[test]
+fn type_selection_updates_the_observed_model_without_changing_the_playing_row()
+-> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    Selection::install(&app);
+    publish(&app, &[10, 20, 30]);
+    let interaction = app.global::<PlaylistInteraction>();
+    assert_eq!(interaction.invoke_type_select(0, "clip-30".into()), 2);
+    assert_selection(&app, &["30"]);
+
+    publish(&app, &[20, 30, 10]);
+    assert_eq!(interaction.invoke_type_select(1, "x".into()), 1);
+    assert_selection(&app, &["30"]);
+    assert!(interaction.invoke_reset_type_select());
+    assert_eq!(interaction.invoke_type_select(1, "clip-20".into()), 0);
+    assert_selection(&app, &["20"]);
+    assert!(
+        app.global::<PlayerCatalogState>()
+            .get_playlist()
+            .row_data(2)
+            .unwrap()
+            .playing
+    );
+    Ok(())
+}

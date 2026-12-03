@@ -55,6 +55,10 @@ The macOS and Linux application ports are in development.
   [Speed drafts](verification.md#quick-settings-speed-draft-through-client-resize-2026-12-02) ·
   [Slider and preset focus](verification.md#quick-settings-slider-and-preset-focus-through-client-resize) ·
   [Layout](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)
+- **Windows desktop media.** An isolated system media registration published
+  cover art and cleared it when the track changed. The pinned-engine test also
+  confirmed that queued desktop seeks leave replacement media in place.
+  [Desktop media checks](verification.md#windows-desktop-artwork-stream)
 - **Files and playlists.** The Windows folder picker kept its owner while the
   other player closed. Hidden-window OLE checks covered the destination playlist
   reveal. Current source tracks the originating drag through a return and
