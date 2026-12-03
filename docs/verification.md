@@ -314,8 +314,8 @@ comparisons. Thirteen app tests were ignored in the grouped run.
 
 ### Linux desktop artwork
 
-The Linux x64 application at `ac8c636b` passed strict Clippy and ten focused
-media-session tests. Using a private Sway and D-Bus session, the artwork
+The locked Linux x64 application at `56dd92ce` passed strict Clippy and 875
+application tests. Using a private Sway and D-Bus session, the artwork
 check read a JPEG from the video's timeline, replaced it with an attached
 cover, and withdrew the cover on a plain audio track. Disabling media controls
 in Settings removed both the MPRIS session and the image while the file stayed
@@ -330,7 +330,7 @@ past-end absolute positions while checking that the paused playhead stayed
 in place. Play and Pause reached the current decoder.
 [Wayland procedure](port-development.md#isolated-wayland-playback-check)
 
-- Linux application SHA-256 `3ae493ada75a39ccda1b18cf7af171406603be0a4101473241003ef35c3c13a8`
+- Linux application SHA-256 `20445e708e67d234ceee2c23a85b18e5ced6144d39eca28a27041c5c381c1234`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Timeline JPEG SHA-256 `9fd6dee2d1da17d31b6cc4585b1c6b957d5abab38429cc826561ef731c06fc5d`
 - Attached cover JPEG SHA-256 `986b037bd390e08a58c542578b5daa1385e0f1ce59028257fc4348993b9009a8`
@@ -860,8 +860,17 @@ At `56dd92ce`, the Windows software renderer verified the updated sidebar
 against that green target. The test exercised a blurred video sample, the
 fallback without a sample, and the opaque appearance setting. The grouped
 Windows check passed strict Clippy, 896 app library tests, 136 widget tests
-and seven rendered tests. Bright, dark and detailed footage still need
-separate native comparisons.
+and seven rendered tests.
+
+The locked `56dd92ce` Linux build repeated the fullscreen check on Wayland.
+The Audio, Video and Subtitles samples retained 52.3% of the adjacent video's
+linear luminance in Riina and 52.1% in IINA after accounting for the two color
+spaces. Menu reveal, pane selection and normal app exit passed. Bright, dark
+and detailed footage still need separate comparisons, along with text, icons,
+focus and materials on each host platform.
+
+- Linux application SHA-256 `20445e708e67d234ceee2c23a85b18e5ced6144d39eca28a27041c5c381c1234`
+- Wayland Video capture SHA-256 `4cad8f97a5e0eb58ba6ca625550c1fa0140f733fce762a518e3c01c2cbd483b8`
 
 A rail cross-section at x=1306 found eight pixels of track centered at
 y=1671 in REF-20 and four centered at y=1657 in the same Wayland capture.
