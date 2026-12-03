@@ -1,14 +1,10 @@
 //! Permission review and per-plugin grant persistence.
-use crate::PreferencesWindow;
+use crate::{PreferencesWindow, plugins::plugin_state::read_grants};
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
 use riina_core::plugin::{Manifest, Permission};
 use riina_ui::PluginReviewText;
 use slint::{ComponentHandle, SharedString};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    fs,
-    path::Path,
-};
+use std::{collections::BTreeSet, fs, path::Path};
 
 pub(super) fn confirm_permissions(window: &PreferencesWindow, manifest: &Manifest) -> bool {
     if manifest.permissions.is_empty() {
@@ -108,7 +104,7 @@ pub(super) fn read_plugin_grants(
     identifier: &str,
 ) -> Result<Option<Vec<String>>, String> {
     let path = preferences_path.with_file_name("plugin-permissions.json");
-    Ok(load_grants(&path)?.get(identifier).cloned())
+    Ok(read_grants(&path)?.remove(identifier))
 }
 
 pub(super) fn save_updated_permissions(
@@ -176,7 +172,7 @@ pub(super) fn write_plugin_grants(
         .open(path.with_extension("json.lock"))
         .map_err(|error| error.to_string())?;
     lock.lock().map_err(|error| error.to_string())?;
-    let mut grants = load_grants(&path)?;
+    let mut grants = read_grants(&path)?;
     if let Some(updated) = updated {
         grants.insert(identifier.to_owned(), updated);
     } else {
@@ -184,14 +180,6 @@ pub(super) fn write_plugin_grants(
     }
     let text = serde_json::to_string_pretty(&grants).map_err(|error| error.to_string())?;
     crate::platform::save_preferences(&path, &text).map_err(|error| error.to_string())
-}
-
-fn load_grants(path: &Path) -> Result<BTreeMap<String, Vec<String>>, String> {
-    match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).map_err(|error| error.to_string()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(BTreeMap::new()),
-        Err(error) => Err(error.to_string()),
-    }
 }
 
 #[cfg(test)]

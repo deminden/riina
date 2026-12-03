@@ -1,7 +1,8 @@
 //! The application owns global realms and coordinates package changes across players.
 use super::{
-    HOST_EVENT_POLL_INTERVAL, PluginCommand, PluginHostMessage, UiActivity, enabled_packages,
-    host_message, load_grants, record,
+    HOST_EVENT_POLL_INTERVAL, PluginCommand, PluginHostMessage, UiActivity,
+    catalog::{enabled_packages, load_grants, read_plugin_order},
+    host_message, record,
 };
 use crate::plugin_runtime::{HostEvent, PluginRuntimeSession, PluginUi, standalone::Hub};
 use crate::plugins::plugin_players::{Message, Options, Target, Ticket};
@@ -660,7 +661,7 @@ impl Coordinator {
                 })
             })
             .collect::<Vec<_>>();
-        let order = super::read_plugin_order(&self.enabled);
+        let order = read_plugin_order(&self.enabled);
         next.sort_by(|left, right| {
             let position = |package: &str| {
                 order

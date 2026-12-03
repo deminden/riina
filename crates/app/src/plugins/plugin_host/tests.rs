@@ -1,6 +1,7 @@
 use super::*;
+use riina_core::plugin::Manifest;
 use riina_test_support::TempDir;
-use std::time::Instant;
+use std::{collections::BTreeMap, fs, time::Instant};
 
 #[test]
 fn playback_updates_keep_the_plugin_window_context_and_confirmed_mode_order() {

@@ -1,11 +1,14 @@
 //! Stop plugin realms before retiring their installed package.
 use super::{
     InstalledPlugin, Playback, PluginSettings,
-    inventory::{load_enabled, read_enabled, refresh, set_enabled},
+    inventory::{load_enabled, refresh, set_enabled},
     permissions::{read_plugin_grants, restore_plugin_grants},
     updates::append_recovery,
 };
-use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::PackageRemoval};
+use crate::{
+    PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::PackageRemoval,
+    plugins::plugin_state::read_enabled,
+};
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{

@@ -1,8 +1,11 @@
 //! A popup collects player-realm contributions within a single deadline.
 use super::{
-    PluginCommand, PluginDirectory, PluginHostHandle, PluginInstanceKey, PluginRuntimeSession,
-    command_error, read_plugin_order,
+    PluginCommand, PluginHostHandle,
+    catalog::read_plugin_order,
+    command_error,
+    player::{PluginDirectory, PluginInstanceKey},
 };
+use crate::plugin_runtime::PluginRuntimeSession;
 use riina_core::plugin_menu::PluginMenuItem;
 use std::{
     collections::BTreeMap,

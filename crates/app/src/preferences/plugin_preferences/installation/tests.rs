@@ -1,8 +1,7 @@
 use super::*;
 use crate::{
-    plugin_host::GlobalHost,
-    plugin_packages::discover,
-    preferences::plugin_preferences::{inventory::read_enabled, permissions::read_plugin_grants},
+    plugin_host::GlobalHost, plugin_packages::discover, plugins::plugin_state::read_enabled,
+    preferences::plugin_preferences::permissions::read_plugin_grants,
 };
 use std::{fs, io::Write, path::Path};
 use zip::{ZipWriter, write::SimpleFileOptions};

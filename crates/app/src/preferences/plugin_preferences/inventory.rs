@@ -1,12 +1,15 @@
 //! Installed inventory, display order and runtime capability presentation.
 use super::InstalledPlugin;
-use crate::{PluginPreferencesRow, PreferencesWindow};
+use crate::{
+    PluginPreferencesRow, PreferencesWindow,
+    plugins::plugin_state::{load_order, read_enabled},
+};
 use riina_core::plugin::Manifest;
 use slint::ComponentHandle;
 use slint::{ModelRc, VecModel};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs, io,
+    fs,
     path::Path,
 };
 
@@ -27,7 +30,7 @@ pub(super) fn refresh(
         .map(|plugin| plugin.manifest.identifier.clone())
         .collect::<Vec<_>>();
     let order_path = directory.with_file_name("plugin-order.json");
-    let order = riina_core::plugin_order::normalize(&load_plugin_order(&order_path), &installed);
+    let order = riina_core::plugin_order::normalize(&load_order(&order_path), &installed);
     let order_positions = order
         .iter()
         .enumerate()
@@ -90,13 +93,6 @@ pub(super) fn plugin_rows(
     ))
 }
 
-pub(super) fn load_plugin_order(path: &Path) -> Vec<String> {
-    fs::read_to_string(path)
-        .ok()
-        .and_then(|text| serde_json::from_str::<Vec<String>>(&text).ok())
-        .unwrap_or_default()
-}
-
 pub(super) fn save_plugin_order(path: &Path, order: &[String]) -> Result<(), String> {
     let text = serde_json::to_string_pretty(order).map_err(|error| error.to_string())?;
     crate::platform::save_preferences(path, &text).map_err(|error| error.to_string())
@@ -104,14 +100,6 @@ pub(super) fn save_plugin_order(path: &Path, order: &[String]) -> Result<(), Str
 
 pub(super) fn load_enabled(path: &Path) -> BTreeSet<String> {
     read_enabled(path).unwrap_or_default()
-}
-
-pub(super) fn read_enabled(path: &Path) -> Result<BTreeSet<String>, String> {
-    match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).map_err(|error| error.to_string()),
-        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(BTreeSet::new()),
-        Err(error) => Err(error.to_string()),
-    }
 }
 
 pub(super) fn set_enabled(path: &Path, identifier: &str, value: bool) -> Result<bool, String> {

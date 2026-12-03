@@ -1,13 +1,14 @@
 //! Place reviewed packages and restore the previous files and profile on failure.
 use super::super::{
     current_runtime_supports,
-    inventory::{read_enabled, set_enabled},
+    inventory::set_enabled,
     permissions::{read_plugin_grants, restore_plugin_grants, save_granted_permissions},
     updates::append_recovery,
 };
 use crate::{
     plugin_host::GlobalHandle,
     plugin_packages::{InstalledPlugin, StagedPackage, discover},
+    plugins::plugin_state::read_enabled,
 };
 use riina_core::plugin::Manifest;
 use std::path::{Path, PathBuf};

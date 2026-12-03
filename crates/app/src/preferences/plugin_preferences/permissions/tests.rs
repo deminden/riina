@@ -1,6 +1,9 @@
 use super::*;
 use riina_test_support::TempDir;
-use std::sync::{Arc, Barrier};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, Barrier},
+};
 
 #[test]
 fn concurrent_plugin_permission_updates_preserve_other_plugins() {

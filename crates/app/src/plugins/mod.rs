@@ -6,3 +6,4 @@ pub(crate) mod plugin_packages;
 pub(crate) mod plugin_players;
 pub(crate) mod plugin_runtime;
 pub(crate) mod plugin_snapshot;
+pub(crate) mod plugin_state;

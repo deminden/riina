@@ -1125,6 +1125,14 @@ changes to those sessions and waits for their acknowledgements before an
 installer can replace an active package. Closing the application retires the
 global entries.
 
+[`plugin_host.rs`](../crates/app/src/plugins/plugin_host.rs) owns the player
+handle and starts its worker. The [player worker](../crates/app/src/plugins/plugin_host/player.rs)
+owns the per-player command queue and plugin sessions. Its
+[event module](../crates/app/src/plugins/plugin_host/player/events.rs) delivers
+playback and window changes to those sessions and forwards their replies. Both
+hosts use the [package catalog](../crates/app/src/plugins/plugin_host/catalog.rs).
+Settings and the hosts share the readers for saved enablement, order and grants.
+
 The mpv worker copies values for requested property changes into the same
 sequenced history as raw engine events. A property callback precedes the
 generic notification for the same native change. Snapshots retain up to 256

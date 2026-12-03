@@ -5,10 +5,10 @@ mod settings_page_test;
 
 use super::{
     Playback, PluginSettings,
-    inventory::{load_enabled, load_plugin_order, refresh, save_plugin_order, set_enabled},
+    inventory::{load_enabled, refresh, save_plugin_order, set_enabled},
     permissions::{confirm_permissions, read_plugin_grants, save_granted_permissions},
 };
-use crate::{PreferencesWindow, plugin_host::GlobalHandle};
+use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugins::plugin_state::load_order};
 use slint::ComponentHandle;
 
 pub(super) fn register_settings_page(
@@ -72,8 +72,7 @@ pub(super) fn register_reorder(window: &PreferencesWindow, settings: &PluginSett
             .iter()
             .map(|plugin| plugin.manifest.identifier.clone())
             .collect::<Vec<_>>();
-        let mut order =
-            riina_core::plugin_order::normalize(&load_plugin_order(&order_file), &installed);
+        let mut order = riina_core::plugin_order::normalize(&load_order(&order_file), &installed);
         if !riina_core::plugin_order::move_before(&mut order, dragged.as_str(), target.as_str()) {
             return;
         }
