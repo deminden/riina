@@ -8,8 +8,8 @@ HISTORY_TITLE = "Playback History"
 CATEGORIES = ("Layout", "Audio", "Subtitles", "Video")
 
 
-class AccessibilityCheck:
-    def __init__(self, workspace, fixture, *, open_from_menu=False):
+class Accessibility:
+    def __init__(self):
         try:
             import dbus
             import gi
@@ -21,6 +21,43 @@ class AccessibilityCheck:
         self.dbus = dbus
         self.atspi = Atspi
         self.glib = GLib
+
+    def enable(self):
+        try:
+            bus = self.dbus.SessionBus()
+            status = self.dbus.Interface(bus.get_object("org.a11y.Bus", "/org/a11y/bus"),
+                                         "org.freedesktop.DBus.Properties")
+            for name in ("ScreenReaderEnabled", "IsEnabled"):
+                status.Set("org.a11y.Status", name, self.dbus.Boolean(True), timeout=5)
+        except self.dbus.DBusException as error:
+            raise RuntimeError("Could not enable accessibility on the private session bus") from error
+        self.atspi.init()
+
+    def find(self, pid, label, roles):
+        return self.find_matching(pid, roles, lambda name: name == label)
+
+    def find_matching(self, pid, roles, label_matches, *, window_title=None):
+        desktop = self.atspi.get_desktop(0)
+        try:
+            pending = [application for index in range(desktop.get_child_count())
+                       if (application := desktop.get_child_at_index(index)) and application.get_process_id() == pid]
+            while pending:
+                item = pending.pop()
+                role = item.get_role_name()
+                if window_title is not None and role == "frame" and window_title not in item.get_name():
+                    continue
+                if role in roles and label_matches(item.get_name()):
+                    return item
+                pending.extend(child for index in range(item.get_child_count())
+                               if (child := item.get_child_at_index(index)))
+        except self.glib.Error:
+            return None
+        return None
+
+
+class AccessibilityCheck(Accessibility):
+    def __init__(self, workspace, fixture, *, open_from_menu=False):
+        super().__init__()
         self.open_from_menu = open_from_menu
         profile = workspace / "config/riina"
         preferences = profile / "preferences.json"
@@ -41,32 +78,6 @@ class AccessibilityCheck:
                 for index, path in enumerate((self.recording, self.other_recording))
             ],
         }))
-
-    def enable(self):
-        try:
-            bus = self.dbus.SessionBus()
-            status = self.dbus.Interface(bus.get_object("org.a11y.Bus", "/org/a11y/bus"),
-                                         "org.freedesktop.DBus.Properties")
-            for name in ("ScreenReaderEnabled", "IsEnabled"):
-                status.Set("org.a11y.Status", name, self.dbus.Boolean(True), timeout=5)
-        except self.dbus.DBusException as error:
-            raise RuntimeError("Could not enable accessibility on the private session bus") from error
-        self.atspi.init()
-
-    def find(self, pid, label, roles):
-        desktop = self.atspi.get_desktop(0)
-        try:
-            pending = [application for index in range(desktop.get_child_count())
-                       if (application := desktop.get_child_at_index(index)) and application.get_process_id() == pid]
-            while pending:
-                item = pending.pop()
-                if item.get_name() == label and item.get_role_name() in roles:
-                    return item
-                pending.extend(child for index in range(item.get_child_count())
-                               if (child := item.get_child_at_index(index)))
-        except self.glib.Error:
-            return None
-        return None
 
     def activate(self, check, label, *roles):
         def request():

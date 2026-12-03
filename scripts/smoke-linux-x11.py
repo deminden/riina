@@ -100,7 +100,7 @@ class X11Check(desktop.DesktopCheck):
             raise RuntimeError("The X11 player did not close normally")
 
 
-def run_on_private_display(binary, library, evidence, workspace, accessibility):
+def run_on_private_display(binary, library, evidence, workspace, scenario_name):
     expected_authority = workspace / "xauthority"
     if not os.environ.get("DISPLAY") or os.environ.get("XAUTHORITY") != str(expected_authority):
         raise RuntimeError("An authenticated private Xvfb display is required")
@@ -120,15 +120,22 @@ def run_on_private_display(binary, library, evidence, workspace, accessibility):
 
         desktop.wait_for("X11 window manager", manager_ready, manager)
         player, fixture = desktop.stage_player(binary, library, workspace, evidence)
-        if accessibility:
+        media = [fixture]
+        scenario = None
+        if scenario_name == "accessibility":
             from wayland_smoke_accessibility import AccessibilityCheck
 
             scenario = AccessibilityCheck(workspace, fixture)
+        elif scenario_name == "playlist-transfer":
+            from x11_playlist_transfer import PlaylistTransfer
+
+            scenario = PlaylistTransfer(workspace, fixture)
+            media = scenario.arguments
         process = processes.enter_context(desktop.launch(
-            [player, "--no-stdin", fixture], env, evidence / "riina.log"))
+            [player, "--no-stdin", *media], env, evidence / "riina.log"))
         check = X11Check(process, env, workspace / "mpv.sock", evidence, workspace / "capture")
         try:
-            if accessibility:
+            if scenario is not None:
                 scenario.verify(check, library)
             else:
                 check.verify(library)
@@ -140,7 +147,7 @@ def run_on_private_display(binary, library, evidence, workspace, accessibility):
             raise
 
 
-def smoke(binary, library, evidence, accessibility):
+def smoke(binary, library, evidence, scenario_name):
     for tool in ("dbus-run-session", "xvfb-run", "Xvfb", "xauth", "openbox", "xprop",
                  "xdotool", "xwininfo", "cc", "pkg-config"):
         if not shutil.which(tool):
@@ -164,8 +171,8 @@ def smoke(binary, library, evidence, accessibility):
         arguments = ["dbus-run-session", "--", "xvfb-run", "-a", "-f", authority,
                      "-e", evidence / "xvfb.log", "-s", "-screen 0 1280x800x24 -nolisten tcp",
                      sys.executable, SCRIPT, binary, library, evidence, "--private-display", workspace]
-        if accessibility:
-            arguments.append("--accessibility")
+        if scenario_name is not None:
+            arguments.append(f"--{scenario_name}")
         subprocess.run(arguments, env=env, check=True)
 
 
@@ -174,15 +181,19 @@ def main():
     parser.add_argument("binary", type=Path, help="already-built Linux Riina executable")
     parser.add_argument("libmpv", type=Path, help="exact libmpv shared library to use")
     parser.add_argument("evidence", type=Path, help="new directory for captures, hashes and logs")
-    parser.add_argument("--accessibility", action="store_true", help="check Quick Settings and Playback History")
+    scenarios = parser.add_mutually_exclusive_group()
+    scenarios.add_argument("--accessibility", action="store_const", const="accessibility", dest="scenario",
+                           help="check Quick Settings and Playback History")
+    scenarios.add_argument("--playlist-transfer", action="store_const", const="playlist-transfer", dest="scenario",
+                           help="drag playlist rows between two windows in one process")
     parser.add_argument("--private-display", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     binary, library, evidence = (path.resolve() for path in (args.binary, args.libmpv, args.evidence))
     try:
         if args.private_display is None:
-            smoke(binary, library, evidence, args.accessibility)
+            smoke(binary, library, evidence, args.scenario)
         else:
-            run_on_private_display(binary, library, evidence, args.private_display, args.accessibility)
+            run_on_private_display(binary, library, evidence, args.private_display, args.scenario)
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"X11 smoke check failed: {error}\n")
 

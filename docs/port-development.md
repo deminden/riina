@@ -156,6 +156,12 @@ trip and normal shutdown.
 Add `--accessibility` with the Python D-Bus and AT-SPI bindings to run the
 same Quick Settings and Playback History scenario on X11 instead.
 
+Use `--playlist-transfer` with the same bindings to check two players in one
+process. It drives the X11 pointer, checks the peer playlist reveal and Escape
+cancellation, then verifies insertion and source reordering. It reads both
+queues and paused playheads through MPRIS and confirms normal shutdown.
+Run this scenario separately from `--accessibility`.
+
 ## Desktop integration checks
 
 On Linux, the player follows the desktop portal's higher-contrast setting.

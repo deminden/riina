@@ -261,20 +261,16 @@ inspected open and save options and checked the current-media folder containing
 from the canonical Windows path. The native Jump List still requires an
 installed-app check.
 
-The Linux x64 build at `0ba2a38c` passed strict Clippy and 17 focused
-recent-file tests. An isolated Wayland replay held a path resolution until
-the GNOME desktop privacy setting changed to disabled. The queued file still
-appeared in XBEL. The live change and subsequent re-enable require a passing
-end-to-end check.
+The locked Linux x64 build at `5f70980b` passed strict Clippy and 17 focused
+recent-file tests. On an isolated Wayland desktop with a file-backed GNOME
+settings provider, the replay disabled desktop recording while a file was queued.
+The writer rechecked the policy, kept the file out of XBEL and preserved the
+profile's own recent list. Clear Menu still worked and re-enabling recording
+allowed a later file to register. A separate GIO probe checked live toggles with
+the file-backed provider and dconf in private sessions.
 
-- Linux application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
+- Linux application SHA-256 `15c121b149866a62167be2f9c2b57c9d0e9364e9ff40db247636716d4b6669fe`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-
-A separate native GIO probe reproduced the stale value with the shared settings
-backend until the GLib main context processed file-monitor notifications.
-Constructing a fresh instance of the selected file-backed provider observed
-both external toggles without GLib dispatch. The same probe passed using the
-normal dconf provider in a private session. [GIO file monitoring](https://gnome.pages.gitlab.gnome.org/gtk/gio/class.FileMonitor.html)
 
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 
@@ -374,19 +370,20 @@ visible-window drag check.
 
 ### X11 playlist transfer (2026-12-02)
 
-The isolated Xvfb and Openbox replay of `3664c27a` opened the receiving
-playlist before release. Escape closed the temporary playlist while the button
-was down and left both queues intact. Another drag reopened it and copied two
-entries before the second row, with the source selection and both paused
-playheads unchanged. A return drag reordered the original entries and closing
-both windows ended the one Riina process. Separate Xvfb protocol tests verified
+The [isolated X11 runner](port-development.md#isolated-x11-playback-check)
+passed `--playlist-transfer` on the locked `5f70980b` build. Escape closed
+the peer's temporary playlist while the button was down and kept both queues
+intact. A second drag copied two selected entries before the peer playlist's
+second row. Leaving and returning to the source playlist reordered the original
+entries. The selection and both paused playheads stayed in place, and closing
+both windows ended the one Riina process. Separate Xvfb protocol checks cover
 proxy discovery, ordered URI data, final-position acknowledgement and native
 button-grab negotiation.
 
-- Linux application SHA-256 `af06d1782c801dd196850349a6abff71d91aef4d84a1c5ccd957ff1506351587`
+- Linux application SHA-256 `15c121b149866a62167be2f9c2b57c9d0e9364e9ff40db247636716d4b6669fe`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-- X11 before-release capture SHA-256 `8ad7c9ae7242c32881a3653ae475f96edc4a198938c598f0fb7748838fe64cb3`
-- X11 after-insertion capture SHA-256 `7db47c43c540b337ec04a3df6dbab951989ab3bcbb297f01e92fd214c404c15d`
+- X11 before-release capture SHA-256 `d7cbc92b206f547d8194621111a19fc78a9b0120845991efb04394b5e895b703`
+- X11 after-insertion capture SHA-256 `8c656597c2cc9830063e0f93aed1b9c273c2e47c4ee1da322839098bfde67f41`
 
 ### Wayland playlist transfer (2026-12-02)
 
@@ -630,28 +627,28 @@ at its original position, and the test process exited normally.
 - Windows application SHA-256 `18dc2c00bbbad20a593fd93db52c9e31b9c9b63f1ac2950289150f013503fbf1`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
-The isolated Wayland accessibility run at `0ba2a38c` opened the Video pane.
-After shrinking the player to 285 × 180 logical points, the check timed out
-waiting for the full accessible bounds of the `5:4` preset. The 1280 × 800
-desktop capture confirmed that the end of the aspect rail was out of view.
-The process closed normally. A follow-up held a virtual keyboard connected
-through the resize. The first compact capture showed a clipped segment, then
-both edges painted the same selection color as the wide control. Left and
-Home worked after the compositor settled. The rail now calculates its scroll
-target in content coordinates. The rebuilt application needs its own replay.
+The isolated Wayland replay at `5f70980b` kept a virtual keyboard connected
+while shrinking the client from 720 × 440 to 285 × 180 logical points. Both
+edges of the selected `5:4` segment painted the same selection color in the wide
+and compact clients. Left and Home still changed the native aspect option.
+This verifies the rail change through actual Wayland input and rendered pixels.
+[Linux application and engine identity](#desktop-open-recent-registration-2026-12-02)
+
+- Wayland compact capture SHA-256 `89e3e6a2d9a5d6485e9dd534eba6aee0097a682ba6b0547a60e1719f9e1c218d7`
 
 The checked-in Wayland smoke check with the persistent keyboard and settled
 menu actions passed on the `0ba2a38c` binary. It selected all four Quick Settings
 pages, kept the `5:4` segment in view through resize, handled Left and Home,
 and reopened a Playback History row in the same paused player before normal quit.
 
-The isolated X11 replay on the same binary retained the whole `5:4` control
+The isolated X11 accessibility replay at `5f70980b` retained the whole `5:4` control
 in the short client. Left selected `21:9`, and Home selected Default. AT-SPI
 selected all four Quick Settings categories, collapsed and expanded Playback
 History and reopened the restored row in the same paused player. The test
 process closed normally.
 
-- Linux application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
+- Wayland accessibility application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
+- X11 accessibility application SHA-256 `15c121b149866a62167be2f9c2b57c9d0e9364e9ff40db247636716d4b6669fe`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 The Windows app at `bbc1cc95` passed the private desktop sizing check at

@@ -57,8 +57,8 @@ The release page includes checksums and verification reports. Read the
 | Platform | Status |
 |---|---|
 | **Windows 11 x64** | Supported. Installer and portable ZIP use native D3D11 video by default |
-| macOS | In development for Apple Silicon. The linked app and launcher target macOS 13 or later. Native bundle verification remains open |
-| Linux x64 | In development. Playback, fullscreen and shutdown have been verified on isolated X11 and Wayland desktops |
+| macOS | Apple Silicon port in development. The app and launcher cross-link for macOS 13 or later. A native Mac run is pending |
+| Linux x64 | Port in development. Isolated X11 and Wayland runs cover visible playback, fullscreen, playlist transfers and shutdown |
 | Other Windows versions and Windows on ARM64 | Verification pending |
 
 Full IINA feature, behavior and visual parity remain active goals. See the
@@ -84,9 +84,10 @@ The setup script downloads the pinned development engine. Run
 the pinned IINA reference for compatibility work.
 
 Use `cargo xtask check --fast` after a group of related changes. Run
-`cargo xtask check` at integration points and `cargo xtask native` separately
+`cargo xtask check` for the full source gate and `cargo xtask native` separately
 for the pinned playback engine. See [check selection](docs/development.md#checks)
-for the checks each command runs.
+for focused checks and [desktop verification](docs/verification.md#running-checks)
+for playback and lifecycle checks.
 
 See [Development](docs/development.md) for workspace-local tool setup, architecture,
 checks and release packaging. See [Port development](docs/port-development.md) for

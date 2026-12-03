@@ -12,7 +12,8 @@ application ports are in development.
 | Check platform support, verified workflows and open work | [Current status](status.md) |
 | Choose the next implementation task | [Implementation plan](implementation-plan.md) |
 | Understand the acceptance requirements | [Product contract](product-spec.md) |
-| Run grouped checks or look up acceptance evidence by feature | [Verification](verification.md) |
+| Run grouped checks | [Check selection](development.md#checks) |
+| Run desktop checks or look up acceptance evidence by feature | [Verification](verification.md) |
 
 ## Feature and interface parity
 

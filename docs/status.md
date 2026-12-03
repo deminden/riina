@@ -19,9 +19,9 @@ reinstall, profile preservation and uninstall.
 
 | Platform | Verified scope | Open work |
 |---|---|---|
-| Windows 11 x64 | Supported release target with native D3D11 video | Physical HDR and audio, broader DPI and display combinations, matched IINA captures |
+| Windows 11 x64 | Supported release target with native D3D11 video. Development checks include high-DPI controls and owned dialogs | Visible playlist drag, installed Jump Lists, physical HDR and audio, broader displays and matched IINA captures |
 | macOS | Apple Silicon app and launcher cross-linked with a macOS 13 minimum | Native bundle, visible playback, input, menus, dialogs, fullscreen and shutdown |
-| Linux x64 | Application builds and isolated X11 and Wayland desktop runs | Broader compositor, desktop service, hardware and packaging coverage |
+| Linux x64 | Full application builds and isolated X11 and Wayland runs for playback, playlist transfers and accessibility | Broader compositor, desktop service, hardware and packaging coverage |
 | Other Windows targets | Verification pending | Windows on ARM64 and other Windows versions |
 
 The macOS and Linux application ports are in development.
@@ -56,25 +56,28 @@ The macOS and Linux application ports are in development.
   [Slider and preset focus](verification.md#quick-settings-slider-and-preset-focus-through-client-resize) ·
   [Layout](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02)
 - **Files and playlists.** The Windows folder picker kept its owner while the
-  other player closed. Windows drag callbacks opened the destination playlist
-  during the drag. X11 and Wayland runs covered ordered transfer and cancellation.
+  other player closed. Hidden-window OLE checks covered the destination playlist
+  reveal. Current source tracks the originating drag through a return and
+  refreshes the preview when modifiers change. The visible Windows gesture and
+  native macOS gesture are pending. Isolated X11 and Wayland runs covered
+  ordered transfer, cancellation and source reordering. The X11 smoke runner
+  can repeat the entire gesture in one private session.
   [Windows picker](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02) ·
   [Windows drag](verification.md#windows-playlist-drag-handoff-2026-12-02) ·
   [X11](verification.md#x11-playlist-transfer-2026-12-02) ·
   [Wayland](verification.md#wayland-playlist-transfer-2026-12-02)
-- **Desktop recent files.** On X11 and Wayland, playback input stayed responsive
-  during a delayed bookmark read. A new file registered after Clear Menu,
-  another application's concurrent registration survived, and shutdown finished
-  a pending clear. The live Wayland privacy toggle still needs follow-up after
-  a queued file registered with recording disabled. On Windows, installed Jump
-  List behavior still needs a desktop check.
+- **Desktop recent files.** X11 and Wayland runs covered responsive playback
+  during a delayed bookmark read, concurrent registrations, and pending clears
+  at shutdown. The Wayland app also respected a live privacy change while a
+  registration was queued and resumed desktop recording when re-enabled.
+  The installed Windows Jump List check remains open.
   [Windows and Linux checks](verification.md#desktop-open-recent-registration-2026-12-02)
 - **Linux application.** Isolated X11 and Wayland runs verified visible playback,
   fullscreen restoration and shutdown. Wayland also covered file selection,
   Quick Settings text input and plugin text composition. The accessible Video
-  aspect preset stayed visible and keyboard-operable in the compact X11 check.
-  Wayland initially clipped the same preset and recovered when the input seat
-  stayed active through the resize. The updated rail still needs a native replay.
+  aspect preset stayed visible and keyboard-operable in compact X11 and Wayland
+  checks. The current rail also passed a Wayland replay that sampled both edges
+  of the selected preset after resizing.
   [X11 playback](verification.md#x11-playback-and-fullscreen-smoke-2026-12-03) ·
   [Wayland playback](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·

@@ -222,6 +222,9 @@ class DesktopCheck:
                     and (video.get("w"), video.get("h")) == FIXTURE_SIZE)
 
         self.wait("paused fixture to decode", decoded_fixture)
+        self.require_engine(library)
+
+    def require_engine(self, library):
         mappings = Path(f"/proc/{self.process.pid}/maps").read_text().splitlines()
         if not any(len(fields := line.split(maxsplit=5)) == 6 and fields[5] == str(library)
                    for line in mappings):
