@@ -49,7 +49,7 @@ def launch(args, env, log):
                     process.wait()
 
 
-def configure(workspace):
+def configure(workspace, *, scale=1):
     env = os.environ.copy()
     for key in ("WAYLAND_DISPLAY", "WAYLAND_SOCKET", "DISPLAY", "SWAYSOCK", "I3SOCK"):
         env.pop(key, None)
@@ -60,7 +60,7 @@ def configure(workspace):
         env[variable] = str(directory)
     env.update(
         GDK_BACKEND="wayland", WINIT_UNIX_BACKEND="wayland",
-        XDG_CURRENT_DESKTOP="sway", XDG_SESSION_TYPE="wayland", SLINT_SCALE_FACTOR="1",
+        XDG_CURRENT_DESKTOP="sway", XDG_SESSION_TYPE="wayland", SLINT_SCALE_FACTOR=str(scale),
         WLR_BACKENDS="headless", WLR_HEADLESS_OUTPUTS="1", WLR_RENDERER="pixman",
         WLR_LIBINPUT_NO_DEVICES="1", LIBGL_ALWAYS_SOFTWARE="1", GALLIUM_DRIVER="llvmpipe",
         LANG="C.UTF-8", LANGUAGE="en", XKB_DEFAULT_LAYOUT="us",
@@ -86,7 +86,7 @@ def configure(workspace):
     }))
     sway_config = workspace / "sway.conf"
     sway_config.write_text(
-        'xwayland disable\noutput HEADLESS-1 mode 1280x800 position 0 0\n'
+        f'xwayland disable\noutput HEADLESS-1 mode 1280x800 position 0 0 scale {scale}\n'
         'default_border none\ndefault_floating_border none\nfor_window [app_id=".*"] floating enable\n'
     )
     return env, sway_config
@@ -335,12 +335,12 @@ class DesktopCheck:
         print(f"Playback, fullscreen restoration and normal close passed for PID {self.process.pid}")
 
 
-def stage_player(binary, library, workspace, evidence):
-    for path in (binary, library, FIXTURE):
+def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
+    for path in (binary, library, media):
         if not path.is_file():
             raise RuntimeError(f"Missing file: {path}")
-    fixture = workspace / FIXTURE.name
-    shutil.copyfile(FIXTURE, fixture)
+    fixture = workspace / media.name
+    shutil.copyfile(media, fixture)
     player = workspace / "riina"
     try:
         os.link(binary, player)
@@ -349,21 +349,21 @@ def stage_player(binary, library, workspace, evidence):
     (workspace / "libmpv.so.2").symlink_to(library)
     with (evidence / "identity.txt").open("w") as record:
         print(" ".join(os.uname()), file=record)
-        for path, label in ((player, binary), (library, library), (fixture, FIXTURE)):
+        for path, label in ((player, binary), (library, library), (fixture, media)):
             with path.open("rb") as stream:
                 print(f"{file_digest(stream, 'sha256').hexdigest()}  {label}", file=record)
     return player, fixture
 
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
-          recent_privacy=None, desktop_artwork=False):
+          recent_privacy=None, desktop_artwork=False, music_reference=None):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
     with TemporaryDirectory(prefix="riina-wayland-") as directory, ExitStack() as processes:
         workspace = Path(directory)
-        player, fixture = stage_player(binary, library, workspace, evidence)
-        env, sway_config = configure(workspace)
+        player, fixture = stage_player(binary, library, workspace, evidence, media=music_reference or FIXTURE)
+        env, sway_config = configure(workspace, scale=2 if music_reference else 1)
         appearance = None
         scenario = None
         player_env = {}
@@ -386,6 +386,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
             from wayland_smoke_desktop_artwork import DesktopArtworkCheck
 
             scenario = DesktopArtworkCheck(workspace, env, fixture, FIXTURE.parent)
+        elif music_reference:
+            from wayland_smoke_music_reference import MusicReferenceCheck
+
+            scenario = MusicReferenceCheck(workspace, fixture)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -397,7 +401,7 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
 
         env["WAYLAND_DISPLAY"], env["SWAYSOCK"] = wait_for("private Wayland and Sway sockets",
                                                           compositor_sockets, compositor)
-        if accessibility or recent_privacy or desktop_artwork:
+        if scenario is not None:
             # Keep a keyboard on the headless seat between individual wtype commands.
             processes.enter_context(launch(["wtype", "-s", "900000"], env, evidence / "keyboard.log"))
         process = processes.enter_context(launch([player, "--no-stdin", fixture],
@@ -435,6 +439,8 @@ def main():
     modes.add_argument("--recent-privacy", choices=("keyfile", "dconf"),
                        help="verify live desktop recent-file privacy on the selected settings backend")
     modes.add_argument("--desktop-artwork", action="store_true", help="verify MPRIS transport and artwork")
+    modes.add_argument("--music-reference", type=Path, metavar="GIF",
+                       help="capture the REF-22 compact window with matching frame and clock labels")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -445,9 +451,11 @@ def main():
             return subprocess.call(["dbus-run-session", "--", sys.executable, __file__, *sys.argv[1:]], env=env)
         evidence = args.evidence.resolve()
         evidence.mkdir(parents=True)
+        music_reference = args.music_reference.resolve(strict=True) if args.music_reference else None
         smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
               contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
-              recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork)
+              recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
+              music_reference=music_reference)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

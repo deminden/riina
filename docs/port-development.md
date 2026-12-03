@@ -159,6 +159,13 @@ must retire the appropriate image and session. The evidence directory contains
 the transport results, both JPEGs and the fixture hash.
 [Desktop artwork evidence](verification.md#linux-desktop-artwork)
 
+Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
+REF-22 GIF and Python D-Bus and AT-SPI bindings. The check shortens a private
+copy of the GIF to its first six frames, uses a 2× output, and checks both
+clock labels on the paused magenta frame before taking a desktop capture and
+a compact client crop. The evidence includes the derived GIF hash.
+[Music Mode comparison](verification.md#ref-22-music-mode-with-matching-clock-labels)
+
 ## Isolated X11 playback check
 
 Run the X11 smoke check as a regular user with Python 3.11 or newer, the

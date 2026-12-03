@@ -19,7 +19,7 @@ native playback, install, reinstall, profile preservation and uninstall.
 | Platform | Verified scope | Open work |
 |---|---|---|
 | Windows 11 x64 | Supported release target with native D3D11 video. Development checks include high-DPI controls and owned dialogs | Visible playlist drag, installed Jump Lists, physical HDR and audio, broader displays and matched IINA captures |
-| macOS | Apple Silicon app and launcher cross-linked with a macOS 13 minimum | Native bundle, visible playback, input, menus, dialogs, fullscreen and shutdown |
+| macOS | Apple Silicon app and launcher cross-linked with a macOS 13 minimum. [Build and smoke procedure](verification.md#macos-development-bundle-smoke-workflow-2026-12-02) | Native bundle, visible playback, input, menus, dialogs, fullscreen and shutdown |
 | Linux x64 | Full application builds and isolated X11 and Wayland runs for playback, playlist transfers and accessibility | Broader compositor, desktop service, hardware and packaging coverage |
 | Other Windows targets | Verification pending | Windows on ARM64 and other Windows versions |
 
@@ -47,6 +47,11 @@ checked the same two Unicode selection paths.
 [Windows evidence](verification.md#windows-layout-and-playlist-callbacks-2026-12-02) ·
 [X11 evidence](verification.md#x11-playlist-transfer) ·
 [Wayland evidence](verification.md#wayland-playlist-keyboard-selection)
+
+The isolated Wayland Music Mode comparison matched REF-22's artwork frame,
+client size and both clock labels. The comparison records differences in
+material, typography, corners and seek-thumb placement.
+[Music Mode comparison](verification.md#ref-22-music-mode-with-matching-clock-labels)
 
 ## Remaining acceptance work
 

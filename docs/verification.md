@@ -199,6 +199,14 @@ bundle playback still need a Mac run.
 
 ### macOS development bundle smoke workflow (2026-12-02)
 
+At `f46c0168`, strict Apple Silicon cross-Clippy and locked linking passed for
+Riina and its launcher. The app includes the macOS speech adapter and shared
+speech routing. Both executables are arm64 and declare macOS 13.0. Running the
+bundle and verifying the native speech service still require a Mac.
+
+- Apple Silicon application SHA-256 `edee911566ed6680a64a2527b1ce91a92c65914a3d47b861132c9a46598bc7d5`
+- Apple Silicon launcher SHA-256 `22c057abda54c298c6e8f45cd622f0e64bb8df829dc280f141c58d408128e546`
+
 The [native bundle smoke procedure](port-development.md#native-macos-bundle-smoke-check)
 checks visible playback, fullscreen and AppKit quit. The Launch Services cases
 require ordered file and folder opens in the existing player and a separate
@@ -840,8 +848,14 @@ video's linear-sRGB luminance in IINA and 22% on Wayland. The Audio, Video and
 Subtitles panes retained 52% in IINA and 31% on Wayland. The controller sample
 covered x=1145–1219 and y=1575–1592. Each sidebar sample covered x=2227–2236
 and y=360–579. The video itself was RGB (101, 196, 102) in IINA and
-(52, 199, 89) on Wayland. These are measurements of one green frame. Bright,
-dark and detailed video need separate comparisons before changing the tint.
+(52, 199, 89) on Wayland. These measurements establish one flat green target.
+
+At `56dd92ce`, the Windows software renderer verified the updated sidebar
+against that green target. The test exercised a blurred video sample, the
+fallback without a sample, and the opaque appearance setting. The grouped
+Windows check passed strict Clippy, 896 app library tests, 136 widget tests
+and seven rendered tests. Bright, dark and detailed footage still need
+separate native comparisons.
 
 A rail cross-section at x=1306 found eight pixels of track centered at
 y=1671 in REF-20 and four centered at y=1657 in the same Wayland capture.
@@ -906,15 +920,6 @@ Both the ellipsis and F10 opened the player menu, and Escape closed it. The
 main client returned to 850 × 580 with the same paused media. The exact
 Wayland process exited normally.
 
-A second 1280 × 800 Sway capture used the REF-22 GIF at 1.25 seconds in a
-300 × 259 client. The GIF artwork and title were visible with the catalog
-closed and the pointer outside the window. The timeline center was 72.5 points
-below the artwork, compared with 72.25 at the inferred reference scale.
-The Wayland title spans about 171 pixels at 1×, compared with about 153
-points in the reference. Window corners and strip materials also differ.
-The two end clocks display different durations, so the comparison establishes
-placement and leaves time-display parity open. The test process exited normally.
-
 Strict Apple Silicon cross-Clippy passed for the application and test targets.
 Native macOS playback and window behavior remain open.
 
@@ -923,6 +928,29 @@ Native macOS playback and window behavior remain open.
 - Linux application SHA-256 `dcd99112d356f0eed9d994456a860d9c97deb2bcfaa44bc8a61c8364b5276d3d`
 - X11 libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland libmpv SHA-256 `cdce854e1811942602587310026306d92d30c0f593f2be676f07659ae43061d8`
+
+### REF-22 Music Mode with matching clock labels
+
+Run the [isolated Wayland Music Mode check](port-development.md#isolated-wayland-playback-check)
+with the supplied `sample-test-pattern.gif`. It runs for 10 seconds across 40
+frames. The reference image shows its sixth frame and both clocks read `00:01`.
+The runner keeps the first six frames and their original 25-centisecond delays,
+appends the GIF trailer and retains the original filename in a temporary
+folder. It pauses the 1.5-second clip at 1.25 seconds in dark Music Mode with
+artwork visible, the catalog closed and the pointer outside the client.
+
+The 2× Sway replay produced a 600 × 518 pixel crop of a 300 × 259 point client.
+The title and both `00:01` labels were visible. Accessibility exposed the same
+labels. The timeline center differed by less than one point at the reference's
+inferred 2× scale. The derived seek positioned the thumb roughly 70 pixels left
+of its reference position because libmpv reports the start of the final GIF
+frame. Title and clock typography, insets, strip material, and corner shape
+still differ. The exact Riina process exited normally.
+
+- Linux application SHA-256 `3ae493ada75a39ccda1b18cf7af171406603be0a4101473241003ef35c3c13a8`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Derived GIF SHA-256 `88e95168170c9bb05eed8fabd7ce38984162a5d3e7b2f1f9584d1ef1a012a9c7`
+- Compact client capture SHA-256 `c2bf144069e02d0941a0a7275f0bc49497ddf2a6121d63e3d784e7ba93c54739`
 
 ### Artwork-hidden Music Mode (2026-12-02)
 
