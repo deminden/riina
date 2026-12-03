@@ -36,6 +36,10 @@ open because WebKit exposes one contiguous delete range.
 The pinned Slint backend selects X11 when it detects WSL. An isolated native
 Wayland lab can hide those detection markers in the test's private mount
 namespace. Record the actual surface protocol when reporting Wayland results.
+Keep Cargo's active writes on the Linux filesystem in WSL. Large Slint
+metadata writes have failed on a Windows-mounted build cache with available
+disk space. A private overlay with a Linux write layer can reuse the cached
+reads while keeping new artifacts on the Linux filesystem.
 
 ## Native macOS bundle smoke check
 

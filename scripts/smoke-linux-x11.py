@@ -74,6 +74,9 @@ class X11Check(desktop.DesktopCheck):
     def key(self, key):
         self.x11("xdotool", "key", key)
 
+    def type_text(self, text):
+        self.x11("xdotool", "type", "--clearmodifiers", "--delay", 75, text)
+
     def desktop_frame(self):
         return subprocess.check_output([self.capture_tool], env=self.env, timeout=5)
 

@@ -2,7 +2,6 @@
 
 import json
 import shutil
-import subprocess
 
 
 HISTORY_TITLE = "Playback History"
@@ -202,16 +201,13 @@ class AccessibilityCheck(Accessibility):
             return [path for path in (self.recording, *self.playlist_titles)
                     if (item := find_row(path)) and self.row_selected(item)]
 
-        def type_text(value):
-            subprocess.run(["wtype", "-s", "200", "-d", "75", value], env=check.env, check=True, timeout=5)
-
         def verify_surface(surface, text):
             current = check.wait(f"{surface} playlist rows", lambda: (
                 find_row(self.recording) if all(find_row(path) for path in self.playlist_titles) else None
             ))
             self.activate(check, current.get_name(), "list item")
             check.wait(f"{surface} focuses the first file", lambda: selected_titles() == [self.recording])
-            type_text(text)
+            check.type_text(text)
             check.wait(f"{surface} selects the second title", lambda: selected_titles() == [self.playlist_titles[1]])
             if check.playback("filename", "pause", "time-pos") != state:
                 raise RuntimeError(f"Typing in the {surface} changed the paused playhead")

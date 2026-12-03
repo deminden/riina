@@ -398,6 +398,15 @@ button-grab negotiation.
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - X11 after-insertion capture SHA-256 `313f1e87c3b8ba793696cbe30581388fcecc949ed58b696503d02fecee9ebdbc`
 
+The isolated Xvfb replay at `ac8c636b` also used X11 keyboard input to select
+an accented title in the playlist sidebar and cycle accented matches in
+Music Mode. Both selections left the same file and position paused. The
+same run checked the Video preset at 285 × 180 logical points, reopened the
+paused History fixture and closed the exact player process normally.
+
+- X11 Unicode sidebar capture SHA-256 `b6c8ca4fea10ca880482e5f651425897320ca462d80ff0d92547a29a4e70fb90`
+- X11 Unicode Music Mode capture SHA-256 `2a27c04f4b34f416cb65faadde77444e9111d9d153070cea65a22d3d38199a5f`
+
 The Windows source gate at the same revision passed strict Clippy, 885
 application library tests, 136 widget tests and six rendered comparisons.
 The widget suite covered title selection in both playlist surfaces and

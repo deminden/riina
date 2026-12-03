@@ -177,6 +177,10 @@ class DesktopCheck:
         subprocess.run(["wtype", "-s", "200", "-P", key, "-s", "35", "-p", key, "-s", "100"],
                        env=self.env, check=True, timeout=5)
 
+    def type_text(self, text):
+        subprocess.run(["wtype", "-s", "200", "-d", "75", text],
+                       env=self.env, check=True, timeout=5)
+
     def playback(self, *properties):
         # Query through the exact player's private socket; keyboard input still goes through Wayland.
         try:
