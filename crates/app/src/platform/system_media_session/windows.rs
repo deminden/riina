@@ -1,5 +1,6 @@
 //! Bind the Windows shell media session to the real player toplevel.
 mod actions;
+mod events;
 mod registration;
 mod suspend;
 mod thumbnail;

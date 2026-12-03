@@ -1,7 +1,7 @@
 //! Dispatch shell requests through the active input profile on the UI thread.
 use super::{CommandSender, PlaybackStore, PlayerWindow};
 use ::windows::Media::SystemMediaTransportControlsButton as Button;
-use riina_core::{playlist::Direction, sync::lock};
+use riina_core::{Command, LoopMode, playlist::Direction, sync::lock};
 use riina_ui::PlayerPreferences;
 use slint::{ComponentHandle, Weak};
 use std::sync::{
@@ -60,6 +60,8 @@ impl Destination {
 pub(super) enum Action {
     Button(Button),
     Position(f64),
+    Rate(f64),
+    Repeat(LoopMode),
 }
 
 impl Action {
@@ -71,12 +73,16 @@ impl Action {
         generation: u64,
     ) {
         use super::super::key_actions::{
-            Transport, dispatch_system_media_key, seek_remote_media, step_remote_playlist,
-            system_skip_intervals_for_profile,
+            Transport, dispatch_system_media_key, seek_remote_media, send_remote_command,
+            set_remote_speed, step_remote_playlist, system_skip_intervals_for_profile,
         };
         match self {
             Self::Position(seconds) if lock(latest).seekable => {
                 seek_remote_media(app, sender, generation, seconds, true);
+            }
+            Self::Rate(speed) => set_remote_speed(app, sender, generation, speed),
+            Self::Repeat(mode) => {
+                send_remote_command(app, sender, generation, Command::SetLoopMode(mode));
             }
             Self::Button(Button::Play) => Transport::Play.apply(app),
             Self::Button(Button::Pause) => Transport::Pause.apply(app),
@@ -111,5 +117,32 @@ impl Action {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_shell_rate_and_repeat_requests_use_typed_player_commands() {
+        i_slint_backend_testing::init_no_event_loop();
+        let player = PlayerWindow::new().unwrap();
+        let playback = PlaybackStore::default();
+        let (sender, engine) = CommandSender::recording(4);
+        for action in [
+            Action::Rate(1.234_567_8),
+            Action::Rate(f64::NAN),
+            Action::Rate(0.0),
+            Action::Repeat(LoopMode::Playlist),
+        ] {
+            action.apply(&player, &playback, &sender, 7);
+        }
+        assert_eq!(engine.commands.try_recv(), Ok(Command::Speed(1.234_568)));
+        assert_eq!(
+            engine.commands.try_recv(),
+            Ok(Command::SetLoopMode(LoopMode::Playlist))
+        );
+        assert!(engine.commands.try_recv().is_err());
     }
 }

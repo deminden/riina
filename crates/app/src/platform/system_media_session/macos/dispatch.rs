@@ -1,11 +1,12 @@
 //! Translate the focused player's system media commands into existing actions.
 use super::super::key_actions::{
-    dispatch_system_media_key, seek_remote_media, step_remote_playlist,
+    dispatch_system_media_key, seek_remote_media, send_remote_command, set_remote_speed,
+    step_remote_playlist,
 };
 use crate::{PlayerWindow, platform::RemoteMediaAction as Action};
 use riina_core::{Command, playlist::Direction};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerMenuActions, PlayerSidebarActions};
+use riina_ui::PlayerMenuActions;
 use slint::ComponentHandle;
 
 pub(super) fn apply(
@@ -45,16 +46,9 @@ pub(super) fn apply(
             seek_remote_media(app, player, generation, seconds, true);
         }
         Action::Position(_) => {}
-        Action::Rate(rate) if rate.is_finite() && rate > 0.0 => {
-            let _ = app
-                .global::<PlayerSidebarActions>()
-                .invoke_set_speed_text(rate.to_string().into());
-        }
-        Action::Rate(_) => {}
+        Action::Rate(rate) => set_remote_speed(app, player, generation, f64::from(rate)),
         Action::Repeat => {
-            if let Err(error) = player.send(Command::CycleLoop) {
-                crate::diagnostics::report(app, error);
-            }
+            send_remote_command(app, player, generation, Command::CycleLoop);
         }
     }
 }

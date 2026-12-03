@@ -1,18 +1,15 @@
 //! Own the WinRT transport object, event registrations, and last published playback state.
 use super::super::desktop_artwork::Artwork;
 use super::{
-    CommandSender, PlaybackStore, PlayerWindow,
-    actions::{Action, Destination},
+    CommandSender, PlaybackStore, PlayerWindow, actions::Destination, events::Events,
     thumbnail::Thumbnail,
 };
 use crate::platform::player_thumbnails::Samples;
 use ::windows::{
-    Foundation::{TimeSpan, TypedEventHandler},
+    Foundation::TimeSpan,
     Media::{
-        MediaPlaybackStatus, MediaPlaybackType, PlaybackPositionChangeRequestedEventArgs,
-        SystemMediaTransportControls as Controls,
-        SystemMediaTransportControlsButtonPressedEventArgs,
-        SystemMediaTransportControlsTimelineProperties,
+        MediaPlaybackAutoRepeatMode, MediaPlaybackStatus, MediaPlaybackType,
+        SystemMediaTransportControls as Controls, SystemMediaTransportControlsTimelineProperties,
     },
     Win32::{
         Foundation::HWND,
@@ -23,7 +20,7 @@ use ::windows::{
     },
     core::{HSTRING, factory},
 };
-use riina_core::{Phase, Playback, TrackKind, playlist::Direction};
+use riina_core::{LoopMode, Phase, Playback, TrackKind, playlist::Direction};
 use slint::Weak;
 use std::sync::{
     Arc,
@@ -49,12 +46,11 @@ impl Drop for Apartment {
 
 pub(super) struct Registration {
     controls: Controls,
-    pressed: Option<i64>,
-    seek: Option<i64>,
     enabled: Arc<AtomicBool>,
     generation: Arc<AtomicU64>,
     last: Option<Projection>,
     artwork: Artwork<Thumbnail>,
+    _events: Events,
     _apartment: Apartment,
 }
 
@@ -73,46 +69,19 @@ impl Registration {
         let generation = Arc::new(AtomicU64::new(0));
         let destination =
             Destination::new(app, latest, sender, enabled.clone(), generation.clone());
-        let mut state = Self {
+        let events = Events::open(&controls, destination)?;
+        controls.SetIsPlayEnabled(true)?;
+        controls.SetIsPauseEnabled(true)?;
+        controls.SetIsStopEnabled(true)?;
+        Ok(Self {
             controls,
-            pressed: None,
-            seek: None,
             enabled,
             generation,
             last: None,
             artwork: Artwork::default(),
+            _events: events,
             _apartment: apartment,
-        };
-        let button = destination.clone();
-        state.pressed = Some(state.controls.ButtonPressed(&TypedEventHandler::<
-            Controls,
-            SystemMediaTransportControlsButtonPressedEventArgs,
-        >::new(move |_, event| {
-            if let Some(event) = event.as_ref() {
-                button.post(Action::Button(event.Button()?));
-            }
-            Ok(())
-        }))?);
-        state.seek = Some(
-            state
-                .controls
-                .PlaybackPositionChangeRequested(&TypedEventHandler::<
-                    Controls,
-                    PlaybackPositionChangeRequestedEventArgs,
-                >::new(move |_, event| {
-                    if let Some(event) = event.as_ref() {
-                        let ticks = event.RequestedPlaybackPosition()?.Duration;
-                        if ticks >= 0 {
-                            destination.post(Action::Position(ticks as f64 / 10_000_000.0));
-                        }
-                    }
-                    Ok(())
-                }))?,
-        );
-        state.controls.SetIsPlayEnabled(true)?;
-        state.controls.SetIsPauseEnabled(true)?;
-        state.controls.SetIsStopEnabled(true)?;
-        Ok(state)
+        })
     }
 
     pub(super) fn synchronize(
@@ -132,6 +101,12 @@ impl Registration {
         }
         if last.is_none_or(|last| last.status != now.status) {
             self.controls.SetPlaybackStatus(now.status)?;
+        }
+        if last.is_none_or(|last| last.rate != now.rate) {
+            self.controls.SetPlaybackRate(now.rate)?;
+        }
+        if last.is_none_or(|last| last.repeat != now.repeat) {
+            self.controls.SetAutoRepeatMode(now.repeat)?;
         }
         if last.is_none_or(|last| (last.next, last.previous) != (now.next, now.previous)) {
             self.controls.SetIsNextEnabled(now.next)?;
@@ -163,12 +138,6 @@ impl Drop for Registration {
     fn drop(&mut self) {
         self.enabled.store(false, Ordering::Release);
         let _ = self.controls.SetIsEnabled(false);
-        if let Some(token) = self.seek.take() {
-            let _ = self.controls.RemovePlaybackPositionChangeRequested(token);
-        }
-        if let Some(token) = self.pressed.take() {
-            let _ = self.controls.RemoveButtonPressed(token);
-        }
         let _ = self
             .controls
             .DisplayUpdater()
@@ -215,6 +184,8 @@ impl Metadata {
 struct Projection {
     media: Metadata,
     status: MediaPlaybackStatus,
+    rate: f64,
+    repeat: MediaPlaybackAutoRepeatMode,
     next: bool,
     previous: bool,
     seekable: bool,
@@ -258,6 +229,16 @@ impl Projection {
                 MediaPlaybackStatus::Changing
             } else {
                 MediaPlaybackStatus::Playing
+            },
+            rate: if playback.speed.is_finite() && playback.speed >= 0.01 {
+                playback.speed
+            } else {
+                1.0
+            },
+            repeat: match playback.loop_mode() {
+                LoopMode::Off => MediaPlaybackAutoRepeatMode::None,
+                LoopMode::File => MediaPlaybackAutoRepeatMode::Track,
+                LoopMode::Playlist => MediaPlaybackAutoRepeatMode::List,
             },
             next: Direction::Next.available(current, count, repeat),
             previous: Direction::Previous.available(current, count, repeat),
@@ -346,6 +327,8 @@ mod tests {
             seekable: true,
             position: Some(0.5),
             duration: Some(5.0),
+            speed: 1.5,
+            loop_file: Some("inf".into()),
             ..playback_with_external_cover()
         };
         let deadline = Instant::now() + Duration::from_secs(3);
@@ -381,11 +364,33 @@ mod tests {
             playback.title,
         );
         assert!(display.Thumbnail().is_ok());
+        assert_eq!(controls.PlaybackRate().unwrap(), 1.5);
+        assert_eq!(
+            controls.AutoRepeatMode().unwrap(),
+            MediaPlaybackAutoRepeatMode::Track
+        );
 
         playback.generation += 1;
         playback.tracks = Default::default();
+        playback.speed = 0.75;
+        playback.loop_file = Some("no".into());
+        playback.loop_playlist = Some("inf".into());
         registration.synchronize(&playback, None, false).unwrap();
         assert!(display.Thumbnail().is_err());
+        assert_eq!(controls.PlaybackRate().unwrap(), 0.75);
+        assert_eq!(
+            controls.AutoRepeatMode().unwrap(),
+            MediaPlaybackAutoRepeatMode::List
+        );
+
+        playback.speed = f64::NAN;
+        playback.loop_playlist = Some("no".into());
+        registration.synchronize(&playback, None, false).unwrap();
+        assert_eq!(controls.PlaybackRate().unwrap(), 1.0);
+        assert_eq!(
+            controls.AutoRepeatMode().unwrap(),
+            MediaPlaybackAutoRepeatMode::None
+        );
 
         drop(registration);
         assert!(!controls.IsEnabled().unwrap());

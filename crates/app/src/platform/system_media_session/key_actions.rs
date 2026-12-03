@@ -99,6 +99,28 @@ pub(super) fn seek_remote_media(
             seek_type: SeekType::Exact,
         }
     };
+    send_remote_command(app, sender, generation, command);
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn set_remote_speed(
+    app: &PlayerWindow,
+    sender: &riina_mpv::CommandSender,
+    generation: u64,
+    speed: f64,
+) {
+    if let Ok(speed) = riina_core::speed_controls::normalize_speed(speed) {
+        send_remote_command(app, sender, generation, riina_core::Command::Speed(speed));
+    }
+}
+
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
+pub(super) fn send_remote_command(
+    app: &PlayerWindow,
+    sender: &riina_mpv::CommandSender,
+    generation: u64,
+    command: riina_core::Command,
+) {
     app.global::<riina_ui::PlayerControlActions>()
         .invoke_activity();
     if let Err(error) = sender.send_for_media(generation, command) {

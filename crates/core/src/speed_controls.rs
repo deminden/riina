@@ -49,6 +49,10 @@ pub fn parse_speed(text: &str) -> Result<f64, SpeedInputError> {
         text.parse::<f64>()
             .map_err(|_| SpeedInputError::InvalidNumber)?
     };
+    normalize_speed(speed)
+}
+
+pub fn normalize_speed(speed: f64) -> Result<f64, SpeedInputError> {
     if !speed.is_finite() || speed < 0.01 {
         return Err(SpeedInputError::BelowMinimum);
     }
