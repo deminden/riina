@@ -5,6 +5,10 @@ playback clock. Slint components display state and emit user intents. Native
 window and service adapters live under `crates/app/src/platform/` and share a
 facade in `crates/app/src/platform/mod.rs`.
 
+The Windows auxiliary-window backdrop adapter lives in
+`platform/window_materials.rs`. Each window supplies its theme and surface
+flag. The adapter monitors policy and owns application, fallback and retries.
+
 ## Workspace
 
 ```mermaid
@@ -26,6 +30,10 @@ flowchart LR
 | `riina-ui` | Compiled Slint components shared by the application and widget tests |
 | `riina-test-support` | Test-only fixture paths, isolated temporary directories and snapshot waits |
 | `xtask` | Workspace checks, focused native runs and optional coverage reporting |
+
+Use `cargo xtask native playlist::` for the native playlist group. Its cases
+are organized by catalog, navigation, queue edits and shuffle, with a combined
+catalog and queue scenario in the parent module.
 
 The `riina` executable delegates to `riina_app`. The player composition entry
 point is `player/player_ui.rs`. Its feature modules install window lifecycle,
@@ -53,7 +61,8 @@ stops or moves to another file.
 Setting feedback wraps when its value would otherwise be hidden. The playback
 controller and the feedback layer share the viewport's controller position.
 When a wrapped card intersects the transport, the feedback layer uses the
-space above or below it and reduces card padding in compact windows.
+space above or below it and reduces card padding in compact windows. It uses
+a single fitted caption when the wrapped caption exceeds that clearance.
 When a sidebar is open, ordinary playback notifications use the space
 between the sidebars. The notification stays hidden if it cannot fit there
 or clear the transport in a short player. Required confirmations can use
