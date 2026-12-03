@@ -122,16 +122,10 @@ The published checksum file matches the asset digests reported by GitHub.
 - Portable ZIP SHA-256 `780b2559ff77b4cde3e821b3e98466922717c50e264c9f34f18580dab59326a2`
 - Packaged libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
 
-### Rebuilt Windows playback engine (2026-11-27)
-
-The verified release engine passed the runtime inventory, imports, license
-notices and source-manifest checks. All 77 native Windows tests passed with
-`RIINA_REQUIRE_FIELD_ORDER=1`, including cadence and observation of all 72
-saved frames from the interlaced fixtures. The staged application passed
-playback, fullscreen, preference writes and shutdown on an isolated desktop.
-
-- Windows libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
-- Staged application SHA-256 `895ec6a34b8d0b66b2d1fa166c18189472db9c9837f4ffadd837776f73912701`
+The packaged engine passed runtime inventory, imports, license and
+source-manifest checks. With `RIINA_REQUIRE_FIELD_ORDER=1`, all 77 native
+Windows tests passed, including cadence and the field pattern in all 72 saved
+frames from the interlaced fixtures.
 
 ## Application and desktop integration
 
@@ -199,67 +193,23 @@ passed syntax checks. Native bundle execution remains open.
 
 ### Desktop Open Recent registration (2026-12-02)
 
-The grouped Windows check at `d7274c72` passed strict Clippy, 875 app library
-tests, 135 widget tests and six rendered comparisons. The new tests confirmed
-that desktop registration resolves existing files only and that clearing the
-list drops queued requests, rejects an in-flight result and permits a later
-file to register.
-
-The locked Linux x64 build at the same revision passed strict Clippy and 17
-recent-file tests. Its isolated Wayland replay opened `Recent #50%.avi`,
-registered it in the profile and XBEL, and used **File > Open Recent > Clear
-Menu**. The fixture's escaped URL appeared in the desktop file. Clearing
-removed Riina's entry and kept the seeded entry for the other application.
-The paused playhead stayed in place and the exact player exited normally.
-
-- Linux application SHA-256 `40c3aa19eeabfb7044c8ddd22331fded002b70893677f65cce847ae4facd9478`
-- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-- Wayland desktop capture SHA-256 `393f0a4e61f750291667b2b821f11aa8c17ad45ab9de4857587bd2331a47b2f2`
-
-The grouped Windows gate at `bb4cadcd` passed strict Clippy, 876 app tests,
-135 widget tests and six rendered comparisons. Thirteen app tests were ignored
-by the outer harness. The desktop recent-file queue regression checks that
-clearing retires both unresolved paths and registrations that were already
-prepared. New registrations follow the clear on the desktop writer.
-
-The locked Linux x64 build at `bb4cadcd` passed strict Clippy and 17
-recent-file tests. Its isolated Wayland replay delayed a read in the desktop
-bookmark store while using Clear Menu. A playback key started the paused clip
-while the read was pending. After the read resumed, the desktop list contained
-the later file and the seeded entry for the other application. A second clear
-completed during orderly shutdown of the same player process and preserved the
-other application entry.
+Isolated Wayland and X11 replays at `bb4cadcd` paused the conditional desktop
+write after it read the bookmark store. Another application then registered
+the same file. Clear Menu removed Riina's registration, preserved both of the
+other application's entries and accepted the file opened after the clear.
+Keyboard input stayed responsive, the new file was visible and paused, and
+normal shutdown finished a second pending clear.
 
 - Linux application SHA-256 `ac3d599a1ecb440fc844bf68ddc3665d5bc881ecfee4e80e86f223bbf0944814`
-- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-- Wayland desktop capture SHA-256 `83c6a0cc9b81f9ddef6627a242804cd7e16fd13fbc1204c26a8e018dc647dca`
-
-Isolated Wayland and X11 replays on the same binaries paused the conditional
-desktop write after it obtained the earlier bookmark version. Another
-application then registered the same file. Riina cleared its own registration,
-preserved the other application's new registration and its separate entry,
-and added the file opened after Clear Menu. On both desktops, keyboard input
-remained responsive during the delayed read, the new file was visible and
-paused, and normal shutdown finished a second pending clear.
-
 - Wayland desktop capture SHA-256 `500c28ae8c3934b740ef031076868639db0fb3628909a44d919cd7f5c7ccf520`
 - X11 desktop capture SHA-256 `f445905d617b05a482364ba2ee42bff12339806b83ed6843d29243f012619f7f`
 
-A December 3 Windows Shell probe identified the disposable file `Recent
-#50%.avi` from its ordinary absolute spelling. Its canonical `\\?\` spelling
-returned `E_INVALIDARG` from the Shell parser. Recent registration now uses
-the resolved Shell item ID and the player's AppUserModelID. The native picker
-leaves recent-document registration to the player policy. Jump List updates
-from an installed application still need an end-to-end check.
-[Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shaddtorecentdocs) ·
-[Native dialog options](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions)
-
-The grouped Windows gate at `bbc1cc95` passed strict Clippy, 878 app library
-tests, 136 widget tests and six rendered comparisons. The native COM test
-inspected open and save options and checked the current-media folder containing
-`#` and `%` through an actual hidden file picker. Its starting folder resolved
-from the canonical Windows path. The native Jump List still requires an
-installed-app check.
+At `bbc1cc95`, a native COM test verified picker options and resolved a folder
+containing `#` and `%` from its canonical path. A separate Shell probe resolved
+the matching file from its ordinary absolute path. Registration passes the
+Shell item ID with the player's AppUserModelID. Jump List updates still need
+an installed-app check.
+[Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shaddtorecentdocs)
 
 The locked Linux x64 build at `5f70980b` passed strict Clippy and 17 focused
 recent-file tests. The [Wayland privacy check](port-development.md#isolated-wayland-playback-check)
@@ -330,6 +280,18 @@ comparisons. Thirteen app tests were ignored in the grouped run.
 - Application test executable SHA-256 `e522bdd6644372c193828d6932e5778c30e9e45e899e0dbf6c968521a5576d97`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
+### Linux desktop artwork
+
+The Linux x64 application at `c7bbdbc8` passed strict Clippy and ten focused
+media-session tests. Its isolated Sway session published a readable JPEG
+from the current video's timeline, replaced it with a WAV's attached cover,
+withdrew the cover on a plain audio track, and removed the file on normal
+shutdown. The test read the player's MPRIS metadata over its private D-Bus
+session. This run covers media replacement and normal application shutdown.
+
+- Linux application SHA-256 `e1f20d5a38a7573a4f4cb4b02aaf6a2c13e770e864a8afd55ba324fc13a8bdf9`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ## Files and playlists
 
 ### Windows playlist drag handoff (2026-12-02)
@@ -374,12 +336,12 @@ visible-window drag check.
 
 ### Apple Silicon playlist drag build
 
-The Apple Silicon application and launcher at `1e4f048d` passed strict Clippy
+The Apple Silicon application and launcher at `c7bbdbc8` passed strict Clippy
 and linked with a macOS 13 minimum. Native testing still needs to exercise
 AppKit's copy modifier, cancellation and return to the source playlist.
 
-- Apple Silicon application SHA-256 `c338d4657a45b187d41e03884cd4758d1ab5fc87ea22c61d93275e9990dfce5b`
-- Apple Silicon launcher SHA-256 `5efd44f32fe6d119d3a6535c557033975c5a31ec57f50d817751735ac21e9a8d`
+- Apple Silicon application SHA-256 `7a2d89d536756ed718655944dd8f3809750d65ee953bdae338509bb0e29f9b13`
+- Apple Silicon launcher SHA-256 `d647d955c4eb91f8dae48d0cbd1bc1cb11f894ef79c5668efaa1cb142f1b1000`
 
 ### X11 playlist transfer (2026-12-02)
 

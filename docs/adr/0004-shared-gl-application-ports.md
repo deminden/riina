@@ -3,16 +3,16 @@
 The macOS and Linux ports use shared OpenGL composition. Follow the
 [current platform status](../status.md#platforms) for build and runtime evidence.
 
-The shared Slint UI, controller and GL composition should build before native HDR
-backends are added. The dialog Purpose belongs to shared application behavior;
-Windows retains its existing owned COM picker, while macOS/Linux use pinned
-rfd 0.18.0 asynchronous native panels and desktop portals. The realized parent window
+The shared Slint UI and controller use GL composition for SDR playback. Native
+HDR presentation on macOS and Linux remains open. Dialog purpose belongs to
+shared application behavior. Windows uses an owned COM picker. macOS and Linux
+use asynchronous native panels and desktop portals through rfd. The realized parent window
 is retained through the request. The shared dialog-open gate prevents duplicate
 requests and parent close while a picker is pending. Acceptance uses the same
 background discovery and typed commands as Windows.
 
-Preferences use dirs 7.0.0 configuration-directory discovery: macOS Application
-Support and Linux XDG configuration locations. POSIX rename replaces a fully
+Preferences use macOS Application Support and Linux XDG configuration
+locations. POSIX rename replaces a fully
 written, synchronized temporary file; Linux also synchronizes its parent directory.
 Replacement files are created exclusively with a process/sequence name so
 concurrent sessions cannot truncate each other's pending writes. A cleanup guard
@@ -25,14 +25,13 @@ standard Homebrew library directories, then the platform loader's versioned name
 An installed libmpv must satisfy the existing ABI check; dependency installation,
 codec provenance and native packaging remain separate gates.
 
-NativePresentation is uninhabited on these targets until a real native surface and
-its ownership/lifecycle are implemented. This avoids fabricated handles and allows
-the actual shared GL player to compile. Windows-only native D3D11 startup remains
-behind the platform boundary; macOS/Linux use the shared GL route by default.
+`NativePresentation` is uninhabited on macOS and Linux. The shared GL player
+owns presentation on both platforms. Windows D3D11 startup stays behind its
+platform boundary.
 
-Linux's provisional numeric filename comparator handles arbitrary-length ASCII
-digit runs without integer overflow and preserves Unicode characters; localized
-collation remains a Linux parity gap. macOS now calls Foundation's
+Linux's numeric filename comparator handles arbitrary-length ASCII digit runs
+and preserves Unicode characters. Localized collation remains a Linux parity gap.
+macOS calls Foundation's
 localizedStandardCompare through pinned objc2 bindings, with an autorelease pool
 on the discovery worker. Its native worker/Unicode ordering test awaits macOS CI.
 Portal absence/failure reporting, modal input routing, focus restoration and
@@ -58,8 +57,8 @@ application on macOS and Linux. Port acceptance includes native playback, dialog
 fullscreen, GL surface lifecycle, accessibility, DPI, shutdown, HDR and reference
 visual comparisons. [Port acceptance procedures](../port-development.md)
 
-API references: [rfd async dialog](https://docs.rs/rfd/0.18.0/rfd/struct.AsyncFileDialog.html),
+[rfd async dialog](https://docs.rs/rfd/0.18.0/rfd/struct.AsyncFileDialog.html),
 [dirs configuration directory](https://docs.rs/dirs/7.0.0/dirs/fn.config_dir.html),
 [XDG base directories](https://specifications.freedesktop.org/basedir/0.8/).
-Filename sorting: [Foundation localizedStandardCompare](https://developer.apple.com/documentation/foundation/nsstring/localizedstandardcompare(_:)),
+[Foundation localizedStandardCompare](https://developer.apple.com/documentation/foundation/nsstring/localizedstandardcompare(_:)),
 [objc2 NSString](https://docs.rs/objc2-foundation/0.3.2/objc2_foundation/struct.NSString.html).

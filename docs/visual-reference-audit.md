@@ -17,8 +17,7 @@ parity remains open.
   `partial-gui` is limited to the named evidence record, not every state in a row.
 - `current_evidence` links a scoped dated record. An empty value means there is
   no current GUI evidence for that row. Duplicate references may share evidence.
-- `remaining_gaps` and `next_action` describe outstanding work. `historical_evidence`
-  identifies the archived row by ID; CSV fragments are lookup keys, not HTML anchors.
+- `remaining_gaps` and `next_action` describe outstanding work.
 
 Current scoped GUI coverage includes the eleven initial Preferences viewports,
 General/Audio/Subtitles/Network navigation, selected disclosures and dialogs,
@@ -34,9 +33,9 @@ The ledger links each scoped report to the current gaps for that surface.
 
 ## Integrity check
 
-`python scripts/check-parity.py` validates reference identities, the pinned
-capture inventory and evidence links. It verifies image hashes when local
-reference files exist. Use
+`python scripts/check-parity.py` validates capture identities against the
+[pinned reference manifest](../tests/visual/reference-identities.csv) and
+checks evidence links. It verifies image hashes when local reference files exist. Use
 `--require-visual-references` before a local comparison to require those files;
 ordinary CI can validate the ledger without private captures. Missing and failed
 references remain blocked. This check validates records, not visual fidelity.
@@ -115,7 +114,7 @@ APIs. Keep the narrow Windows equivalents in [platform differences](platform-dif
 4. Measure differences by region; distinguish observed, source-derived and
    estimated dimensions. Unknown scale remains unknown.
 5. Replace the row's current findings and evidence with the new scoped result.
-   Git preserves earlier findings. Establish visual parity through a matched
+   Establish visual parity through a matched
    comparison of the affected states.
 
 Use the [interface checklist](interface-parity-plan.md) for scope and the

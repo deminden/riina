@@ -1,0 +1,70 @@
+id,reference,sha256
+REF-09-preferences-general,reference/captures/iina-reference-set-2026-10-12/09-preferences-general.png,7D9986C0717BDF7804ED1A7CFCFD5ADE6C97D7B8178949F33B7304D0393BC7AC
+REF-09a-preferences-general-behaviour,reference/captures/iina-reference-set-2026-10-12/09a-preferences-general-behaviour.png,3ADB9C0D04056F1CDD86B0EFB111F43932AF2DB0F87DA37D3BF9ECFC7FF1F950
+REF-09b-preferences-general-history,reference/captures/iina-reference-set-2026-10-12/09b-preferences-general-history.png,34594DAE4C6173EE470C0549E48CDE6BCD43269BA24F1E66A4E49AA174503370
+REF-09c-preferences-general-playlist,reference/captures/iina-reference-set-2026-10-12/09c-preferences-general-playlist.png,03F84961736655B264644CBFA775073A7D4CD57497BB650272A4E9E3663FA61F
+REF-09d-preferences-general-screenshots,reference/captures/iina-reference-set-2026-10-12/09d-preferences-general-screenshots.png,C4890E27C8C7E6A038DB9ACBFB8A6D8F164895252EEA6BA4A55BEABD02A2E9CF
+REF-10-preferences-interface-appearance,reference/captures/iina-reference-set-2026-10-12/10-preferences-interface-appearance.png,0CF17828AF0205C3654A28DC1516DDA6F182FD361A3C37659D247FA255BE3AF4
+REF-10a-preferences-interface-window,reference/captures/iina-reference-set-2026-10-12/10a-preferences-interface-window.png,B92FCC6874B462712B8B8DBD795935E0D860512214DFABF7EB625201C997752F
+REF-10b-preferences-interface-osc,reference/captures/iina-reference-set-2026-10-12/10b-preferences-interface-osc.png,04999E296378F3890D233334D5B0C79A69BC8ACFF6FFA2A1E1D24B1CA975462B
+REF-10c-preferences-interface-osd,reference/captures/iina-reference-set-2026-10-12/10c-preferences-interface-osd.png,25B2EB70F869708FC491623A00BF21484A35392DE76A89D78DD86BD4E107FC27
+REF-10d-preferences-interface-thumbnail-preview,reference/captures/iina-reference-set-2026-10-12/10d-preferences-interface-thumbnail-preview.png,D03712C871011190E9E011F411DF3B159BCF3FDBDC9B510E75B75F41647C039C
+REF-10e-preferences-interface-pip,reference/captures/iina-reference-set-2026-10-12/10e-preferences-interface-pip.png,3CBF769C441ACF644C1ECB1315AC9879549AA14438705606DD3EB0C93D2EAA14
+REF-10f-preferences-interface-accessibility,reference/captures/iina-reference-set-2026-10-12/10f-preferences-interface-accessibility.png,4CE5AFEC8FCA1924F1237C8392F69C5787604D51F3B6DFB7F7F490E398A14F40
+REF-10g-preferences-liquid-glass-expanded,reference/captures/iina-reference-set-2026-10-12/10g-preferences-liquid-glass-expanded.png,E7846929BCA4CE507CE92A42EA883FAB6189CF476913D47695D08CC365AAAB32
+REF-11a-preferences-video-decoding,reference/captures/iina-reference-set-2026-10-12/11a-preferences-video-decoding.png,2A627AC4EB04754C16696498BBD8FB51CBC5BD635ED734E606AA25696CF7CEB2
+REF-11b-preferences-video-live-text,reference/captures/iina-reference-set-2026-10-12/11b-preferences-video-live-text.png,96C13830C05496058AD55813EAE9D8A423C85AF6CC4BF1968B93261A97FDA4A0
+REF-11c-preferences-video-color-hdr-top,reference/captures/iina-reference-set-2026-10-12/11c-preferences-video-color-hdr-top.png,001C1A69FBCB9728CFEE946A4C8AB2C1D516AA7E44654784FD2543FD1F69CAFB
+REF-11d-preferences-video-color-hdr-detail,reference/captures/iina-reference-set-2026-10-12/11d-preferences-video-color-hdr-detail.png,68F105AB99534C5E63AB69C1AB79944F551BB645E27450F917B36EA567AE40B2
+REF-12a-preferences-audio-hardware,reference/captures/iina-reference-set-2026-10-12/12a-preferences-audio-hardware.png,C31CBAABA47947FE5553181ADB4CF5373ADDBAE54278F07D0DA7BAB3E55C382E
+REF-12b-preferences-audio-volume,reference/captures/iina-reference-set-2026-10-12/12b-preferences-audio-volume.png,18A334A3781D05B616BE3A7671ED784D3D1A0B0B302818A6A4384A1D787E31EF
+REF-12c-preferences-audio-other-top,reference/captures/iina-reference-set-2026-10-12/12c-preferences-audio-other-top.png,E4D691CB2C7A0DDBBC5BCD3A53C1E072A073FD0FF68B631CD6DA2F5A9E929C54
+REF-12d-preferences-audio-other-bottom,reference/captures/iina-reference-set-2026-10-12/12d-preferences-audio-other-bottom.png,C9D32EB90FCACC3AD004F8FFAB048C161B1340483A6DD217F17CACD941EEF134
+REF-13a-preferences-subtitles-autoload,reference/captures/iina-reference-set-2026-10-12/13a-preferences-subtitles-autoload.png,30C38ED00AAB005A9BC0F510FCD5D8505511AD3BEB03F0A0EE0F90FFF8E19C54
+REF-13b-preferences-subtitles-ass,reference/captures/iina-reference-set-2026-10-12/13b-preferences-subtitles-ass.png,F1D2A4D89C8D79A88BE89D10EDD5E29751FC3583527C0C2E96BC42FA8CF5AFFA
+REF-13c-preferences-subtitles-text,reference/captures/iina-reference-set-2026-10-12/13c-preferences-subtitles-text.png,A12F32AC4B7B946E62421CED4DD8E956A82ED9DE7191CEBA232BACE4BAA8C58E
+REF-13d-preferences-subtitles-position,reference/captures/iina-reference-set-2026-10-12/13d-preferences-subtitles-position.png,9773EE73B0B7726AD91B26FFBD5CBA231F1CE8DE56503BF0C2AAE9ADFBDCD94B
+REF-13e-preferences-subtitles-online-top,reference/captures/iina-reference-set-2026-10-12/13e-preferences-subtitles-online-top.png,CE0204D6A6982A112982FE1FF4A0ACF60BD48B2D2E7D09B702EA1594310852A4
+REF-13f-preferences-subtitles-other,reference/captures/iina-reference-set-2026-10-12/13f-preferences-subtitles-other.png,F3A12440C31FBD6C568FCF6451BF410EF847F8EC4756AC605CD961C54E061C1A
+REF-13g-preferences-subtitles-autoload-advanced,reference/captures/iina-reference-set-2026-10-12/13g-preferences-subtitles-autoload-advanced.png,25052C541B77822B62CC5583951929257D6D39D199D0A9279F792F2D20542183
+REF-14a-preferences-network-cache,reference/captures/iina-reference-set-2026-10-12/14a-preferences-network-cache.png,CE76C3E4CAAF30C5D7DEE0AA43A0BB618F246BB42877E3B7A3686EF720D18B9F
+REF-14b-preferences-network-connection,reference/captures/iina-reference-set-2026-10-12/14b-preferences-network-connection.png,7BF215DCF182B2C7CB0F3C59F2D390A6C0D6D6C72829852F9237BE9B4E095DB4
+REF-14c-preferences-network-online-video,reference/captures/iina-reference-set-2026-10-12/14c-preferences-network-online-video.png,2E5AEEA93B746F59790E1786AD1F5BFE90479826539CDC0286324AFAFFA1B110
+REF-14d-preferences-network-online-video-bottom,reference/captures/iina-reference-set-2026-10-12/14d-preferences-network-online-video-bottom.png,71BF4AAD1DE42C8E415D89A4990FE21AFA96749CF4C0C17ECAD9118B5DF5FC2C
+REF-15a-preferences-control-trackpad,reference/captures/iina-reference-set-2026-10-12/15a-preferences-control-trackpad.png,D914903EE34850CFCDBE1EFF371025B371FFAC647E0747BF51A56F9D786214A3
+REF-15b-preferences-control-mouse-top,reference/captures/iina-reference-set-2026-10-12/15b-preferences-control-mouse-top.png,41390175E86AA35C0E630E29B491C7B343288D2007217E73F082FCDDA10AA2A6
+REF-15c-preferences-control-mouse-bottom,reference/captures/iina-reference-set-2026-10-12/15c-preferences-control-mouse-bottom.png,EE58036EB95963B2A280835C811D1B2B82C9D244F2F2642943EACE12A7B3046C
+REF-16-preferences-key-bindings,reference/captures/iina-reference-set-2026-10-12/16-preferences-key-bindings.png,53477A9B71F186C90EEDBB2C7767B29BE60BD2E5D79CDACF4C04DCAF3A8052A5
+REF-16a-preferences-key-bindings-middle,reference/captures/iina-reference-set-2026-10-12/16a-preferences-key-bindings-middle.png,E8B72C117685392DE3865635A5FD0FBC97612F2EB2B959F9A9387C522712C9DD
+REF-16b-preferences-key-bindings-bottom,reference/captures/iina-reference-set-2026-10-12/16b-preferences-key-bindings-bottom.png,F78AA9FCAFBDF63DB61189AB239284E0682E04F1676963F8339E1425523C2BB5
+REF-17-preferences-advanced,reference/captures/iina-reference-set-2026-10-12/17-preferences-advanced.png,C582D41346FC304CF7753683B0E8EB4D057D39232A326D018722D580B700062A
+REF-18-preferences-plugins,reference/captures/iina-reference-set-2026-10-12/18-preferences-plugins.png,11315D48930E0323F3A29405C77ACB888E62F942760867E887B1ED2A52F9DAB0
+REF-19-preferences-utilities,reference/captures/iina-reference-set-2026-10-12/19-preferences-utilities.png,7B659EEE584CEF14DD38146B5E7026AABB3DAFDB934B16F7B3C9477EF919B16E
+REF-20-playback-frame,reference/captures/iina-reference-set-2026-10-12/20-playback-frame.png,F08221DB5999F0C03EFF983FA35592C87F2A9DEF71DE59DE8FC0F2DFD4A5D8B5
+REF-21-playback-quick-settings,reference/captures/iina-reference-set-2026-10-12/21-playback-quick-settings.png,C0F28C120E53C84B3B3C92411497D8A1530C52B191858BA383B9FF2AF6187029
+REF-22-music-mode,reference/captures/iina-reference-set-2026-10-12/22-music-mode.png,58FD1BA6FBF0E9898A99F004588850BE29343E1241C594A72223D01380D3E3C2
+REF-23-playback-audio-panel,reference/captures/iina-reference-set-2026-10-12/23-playback-audio-panel.png,C6DEFD905EA03ADBBE125E546F392088505F47700699C42617178F410F5F039C
+REF-24-playback-video-panel,reference/captures/iina-reference-set-2026-10-12/24-playback-video-panel.png,37F6C8224CD344D8388133ED3C6ABAACF39C031B6C4079FEC7FD82151C8CD9DD
+REF-25-playback-subtitles-panel,reference/captures/iina-reference-set-2026-10-12/25-playback-subtitles-panel.png,C3FA8145071D87247EB18DD190BF925707DFEB76D65D634307520710A0754F80
+REF-00-start-window,reference/captures/iina-reference-set-2026-10-12/00-start-window.png,
+REF-26-app-menu,reference/new/Screenshot 2026-10-12 at 19.17.33.png,D610A83625FD4045BAF682644BE1FAB5820C947A69D868203E7B2401F11EA78B
+REF-27-file-menu,reference/new/Screenshot 2026-10-12 at 19.17.39.png,614D19765D08562592B85E3A8096497A4D9365F8FEE4AF8268D153B0A6F822F2
+WIN-PLAYER-THEME-001,reference/captures/riina-live-2026-10-15/windows-menu-theme-dark.png,2DC8ED9870ED2B8A4708CDD7FEAADE93A350A6A6D6B642C2BC73ECD69B164F7F
+REF-28-edit-menu,reference/new/Screenshot 2026-10-12 at 19.17.47.png,B9DE7DE22C7C1435589E816801BB3674A74E27BE1204D1DD73FC3C3708A978AF
+REF-29-playback-menu,reference/new/Screenshot 2026-10-12 at 19.17.53.png,F5BD0D74EBF2B4BAB1716C9C4596F2798EED5EAF797FF59D484000519FA3F3F6
+REF-30-video-menu,reference/new/Screenshot 2026-10-12 at 19.17.57.png,D985E3F245F9912F5E4CC7EACE58D69B367214691C1C1DCCC3A50C5BD4F15617
+REF-31-aspect-ratio-menu,reference/new/Screenshot 2026-10-12 at 19.18.01.png,74C22614B564724D932A9FA266D56948367E2225D8351910ED3DA28DD9DCD837
+REF-32-crop-menu,reference/new/Screenshot 2026-10-12 at 19.18.04.png,5D178932F7FC5D798E961F118DED21A6A15268348C79DAB1B3022D2F4AB40CD7
+REF-33-rotation-menu,reference/new/Screenshot 2026-10-12 at 19.18.07.png,AD79F6D449F2A6F29289B0CE655355C8EDE4EF139A21D49B78731512FD8EFD78
+REF-34-flip-menu,reference/new/Screenshot 2026-10-12 at 19.18.09.png,3F0B794F115E48887CEA9446665F745EF1D2B5C2895F22884C507805F5CAE118
+REF-35-audio-menu,reference/new/Screenshot 2026-10-12 at 19.18.14.png,B56AD99B95393A89E0A229B9435A75F7562106DF58F4D4DF44D7AB19A9819FFE
+REF-36-audio-devices,reference/new/Screenshot 2026-10-12 at 19.18.17.png,23AAC64D9F2F6757E2A01E0E3CBD8090A48FFAF831DF4FA48C826484EF77F915
+REF-37-subtitle-menu,reference/new/Screenshot 2026-10-12 at 19.18.26.png,6B4D9DFB9B5462D40FFEC538D8DA7A757D896C0076D95DDD978DD07563D2EADB
+REF-38-subtitle-provider-menu,reference/new/Screenshot 2026-10-12 at 19.18.29.png,8250A94068C395F455CCC513F93B988799A95732BFA55A464397D8347F0BC2ED
+REF-39-subtitle-encoding-menu,reference/new/Screenshot 2026-10-12 at 19.18.32.png,5BE50DDCA78E2893E59467AC0DAFCB3198C5D29F3738C4DB37D9A43472AD8D10
+REF-40-plugin-menu,reference/new/Screenshot 2026-10-12 at 19.18.37.png,BFFF450D002DB848EA14C78398A5FF82A46C34FB4462FBDF8CA4C56C4B5F58C4
+REF-41-window-move-resize,reference/new/Screenshot 2026-10-12 at 19.18.41.png,97773CE63872B09740D9CEFCA486FA49A05AE60FEF2A2D7D45F7D973360B6FF6
+REF-42-window-fullscreen-tile,reference/new/Screenshot 2026-10-12 at 19.18.44.png,EBDFC6828F05A0377F74F85C23CF47E88BCFF5AB6F78A782CA75BC0B73ADF236
+REF-43-help-menu,reference/new/Screenshot 2026-10-12 at 19.18.46.png,956DDBFBFB5A41B9276ED8592AD8DFF69E2F89832FC373735F08C12B7EECAEDB
+REF-44-open-panel-pip,reference/new/Screenshot 2026-10-12 at 19.21.34.png,A25B47CA72DFF29C7B333131352992D4F235AE903AF115B621799FA7F4210FBC
+REF-45-welcome-window,reference/new/Screenshot 2026-10-12 at 19.21.43.png,512A21A3C40578C2750BDBEB2C95A07FD4F37CF1E8005A62DED2C0945BFD0CA1

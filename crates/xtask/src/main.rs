@@ -224,7 +224,7 @@ fn script_test_input(path: &Path) -> bool {
 fn parity_test_input(path: &Path) -> bool {
     path == Path::new("docs/parity.csv")
         || path == Path::new("docs/visual-reference-audit.csv")
-        || path == Path::new("docs/history/visual-reference-audit-through-994f14c.csv")
+        || path == Path::new("tests/visual/reference-identities.csv")
         || path == Path::new("scripts/check-parity.py")
         || path.starts_with("reference/iina-upstream")
 }
@@ -689,6 +689,7 @@ mod scope_tests {
         for name in [
             "docs/parity.csv",
             "docs/visual-reference-audit.csv",
+            "tests/visual/reference-identities.csv",
             "reference/iina-upstream",
             "scripts/check-parity.py",
         ] {

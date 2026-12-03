@@ -19,10 +19,18 @@ The baseline remains IINA v1.5.0.
   rows, queues, paused playheads and owning windows.
   [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer) ·
   [macOS desktop integration](port-development.md#desktop-integration-checks).
+  Check playlist type-to-select in both the sidebar and Music Mode on native
+  desktops, including Unicode input, repeated keys and a paused playhead.
   Check AppKit recent documents and bookmark recovery and registration in the
   installed Windows Jump List. Keep the Wayland privacy check for keyfile and
   dconf in the desktop regression sweep. [Native Open Recent procedure](port-development.md#macos-open-recent) ·
   [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02).
+- **Desktop media controls.** Check Apple Now Playing on hardware and broaden
+  desktop-client coverage on Windows and Linux. Cover pause and repeat during
+  playlist navigation, seeks during file replacement and artwork withdrawal
+  when the session stops.
+  [Windows evidence](verification.md#windows-desktop-artwork-stream) ·
+  [Linux evidence](verification.md#linux-desktop-artwork)
 - **Player interface.** Compare the floating controller, Music Mode, Quick
   Settings and the application menus against the same IINA media, frame,
   appearance and size. Include focus and interaction in each comparison.

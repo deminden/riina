@@ -1,17 +1,14 @@
 # Native presentation boundary
 
-Accepted 2026-10-10. Windows is implemented; macOS/Linux backends remain open.
+Windows uses native D3D11 presentation. The macOS and Linux application ports
+use [shared OpenGL composition](0004-shared-gl-application-ports.md).
+[Current platform evidence](../status.md#platforms)
 
-The shared controller must not know whether a native target is an HWND, an NSView
-or another platform surface. Passing a Windows integer into configure_player made
-that implementation detail part of every future port's interface.
-
-The platform module now supplies an opaque NativePresentation. Its platform-only
-factory obtains a real, realized window on the event thread and validates its
-native handle. The shared controller asks it to start the engine and obtain the
-host's shared UI reference. Native ownership and handle conversion stay inside
-the backend. Windows owner-popup creation can access the private owner identifier;
-the shared controller cannot.
+The platform module supplies an opaque `NativePresentation` for Windows.
+Its factory obtains a realized window on the event thread and validates the
+native handle. The shared controller asks it to start the engine and obtain
+the host's shared UI reference. The backend owns handle conversion and the
+private owner identifier used for Windows popups.
 
 UiSession retains the presentation after its player field. Native callbacks hold
 command senders, not player owners. Shutdown joins the sole native player worker
@@ -27,7 +24,7 @@ by the pinned `render.h` lifetime contract.
 
 Native diagnostics use the application-data directory. They must not require the
 build machine's source checkout to remain present. Library discovery stays behind
-the platform module; native redistribution and packaging are separate open gates.
+the platform module. [Release packaging](../development.md#release-candidates)
 
 The Windows menu subclass consumes `WM_SETREDRAW` on the native playback host.
 Slint's Muda integration uses it to batch menu rebuilds, including volume-label changes
@@ -110,10 +107,8 @@ While this owner/controls pair retains foreground, the
 determines whether Slint needs an internal Alt release. A held Alt, unrelated
 modifiers and dialog focus remain intact; no keyboard input is injected.
 
-This boundary does not implement another OS or certify its window/rendering
-behavior. The portable core and mpv interface have three-OS unit/lint evidence;
-native dialog, storage, presentation, fullscreen/focus and playback tests remain
-required per port. The shared GL composition remains the provisional SDR route.
+Verify native dialogs, storage, presentation, fullscreen, focus and playback
+for each port. [Port acceptance procedures](../port-development.md)
 
 ## Resize ownership
 

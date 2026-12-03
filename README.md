@@ -10,7 +10,7 @@
 Riina uses libmpv for playback and Slint for its interface. It targets the
 behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in development.
 
-[**Download Riina 0.5.1 for Windows**](https://github.com/deminden/riina/releases/tag/v0.5.1) ·
+[**Download Riina for Windows**](https://github.com/deminden/riina/releases/latest) ·
 [Project status](docs/status.md) ·
 [Build from source](#build-from-source) ·
 [Documentation](docs/README.md)
@@ -50,25 +50,25 @@ Start menu shortcut and offers an optional desktop shortcut. Uninstall through
 Windows Settings → Apps. Your preferences, history and media files are preserved.
 
 The release page includes checksums and verification reports. Read the
-[0.5.1 release notes](docs/release-notes/0.5.1.md) for package details.
+[current release notes](docs/release-notes/README.md) for package details.
 
 ## Platform support
 
 | Platform | Status |
 |---|---|
 | **Windows 11 x64** | Supported. Installer and portable ZIP use native D3D11 video by default |
-| macOS | Apple Silicon port in development. The app and launcher cross-link for macOS 13 or later. A native Mac run is pending |
+| macOS | Apple Silicon port in development. The app and launcher cross-link for macOS 13 or later. Native playback and lifecycle verification are pending |
 | Linux x64 | Port in development. Isolated X11 and Wayland runs cover visible playback, fullscreen, playlist transfers and shutdown |
 | Other Windows versions and Windows on ARM64 | Verification pending |
 
-Full IINA feature, behavior and visual parity remain active goals. See the
-[current status](docs/status.md) for verified workflows and open work, and the
-[implementation plan](docs/implementation-plan.md) for development priorities.
+Full IINA feature, behavior and visual parity remain active goals. The
+[current status](docs/status.md) covers the development branch, including
+work that follows the published Windows release.
 
 ## Build from source
 
-On Windows, install **Rust 1.99.0**, **MSVC C++ build tools**, the **Windows SDK**
-and **7-Zip**. Use **Git**, **Python 3.11+** and **Node.js 22+** for the full check suite.
+On Windows, install **Rust 1.99.0**, **MSVC C++ build tools**, the **Windows SDK**,
+and **7-Zip**. Use **Git**, **Python 3.11+**, and **Node.js 22+** for the full check suite.
 The Rust toolchain and dependencies are pinned in the repository.
 
 From the repository root:
@@ -89,9 +89,9 @@ for the pinned playback engine. See [check selection](docs/development.md#checks
 for focused checks and [desktop verification](docs/verification.md#running-checks)
 for playback and lifecycle checks.
 
-See [Development](docs/development.md) for workspace-local tool setup, architecture,
-checks and release packaging. See [Port development](docs/port-development.md) for
-macOS and Linux. The optional `--shared-gl` flag selects the shared SDR renderer.
+See [Development](docs/development.md) for workspace-local tools and packaging,
+and [Port development](docs/port-development.md) for macOS and Linux.
+On Windows, the optional `--shared-gl` flag selects the shared SDR renderer.
 
 ## Help improve Riina
 
@@ -111,12 +111,9 @@ application package is distributed under [GPLv3 terms](LICENSE-GPL-3.0.txt).
 Third-party components retain their own licenses and
 [notices](THIRD_PARTY_NOTICES.md).
 
-Riina takes its compatibility baseline from IINA and uses libmpv for playback and
-[Slint](https://slint.dev) for its interface. It is an independent project.
-
 [![Made with Slint](https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png)](https://slint.dev)
 
 Each release identifies its application source through an immutable Git tag.
 The packaged `SOURCE-MANIFEST.tsv` and `SOURCE-ACCESS.md` identify native sources
-and rebuild instructions; `Cargo.lock` pins Rust dependencies. See
+and rebuild instructions. `Cargo.lock` pins Rust dependencies. See
 [licensing](docs/licensing.md) and [source access](docs/SOURCE-ACCESS.md) for details.

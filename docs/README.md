@@ -36,7 +36,7 @@ See [Architecture](architecture.md) for subsystem ownership and
 | Decision | Role |
 |---|---|
 | [ADR 0002](adr/0002-native-d3d11-experiment.md) | Default Windows D3D11 presentation |
-| [ADR 0003](adr/0003-native-presentation-boundary.md) | Surface ownership, shutdown and Windows composition invariants |
+| [ADR 0003](adr/0003-native-presentation-boundary.md) | Surface ownership, shutdown and Windows composition |
 | [ADR 0004](adr/0004-shared-gl-application-ports.md) | Shared GL application ports |
 | [ADR 0005](adr/0005-macos-picture-in-picture.md) | macOS Picture in Picture boundary |
 
@@ -53,7 +53,8 @@ See [Architecture](architecture.md) for subsystem ownership and
 ## Keeping these docs useful
 
 Update the page that owns the information. Keep the README, status and plan
-focused on current use and outstanding work. Update the relevant section of
-[Verification](verification.md#evidence-index) with the tested revision,
-environment, artifact identity and scope. Git preserves earlier results.
+focused on current use and outstanding work. In
+[Verification](verification.md#evidence-index), retain the scoped results still
+used by the status, procedures and parity inventories. Record the tested
+revision, environment, artifact identity and scope when updating those results.
 Run `python scripts/check-parity.py --visual-only` after changing evidence links.

@@ -9,14 +9,14 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "fbcff4df7183b335880396af0655f6bb89d46442"
-VISUAL_ARCHIVE = "docs/history/visual-reference-audit-through-994f14c.csv"
-VISUAL_ARCHIVE_SHA256 = "ea1074c3bab469bc7496111d295e10da6db3199cb4e316bf1a69b4cdaefaf43b"
+VISUAL_IDENTITIES = "tests/visual/reference-identities.csv"
+VISUAL_IDENTITIES_SHA256 = "5b0744b55164b81f8c78d4afdf75ddd1665fdbb5c4cb58d9d04736b9ed4d3220"
 VERIFICATION_NOTES = "docs/verification.md"
 REFERENCE_IDENTITY = ("id", "reference", "sha256")
 VISUAL_FIELDS = set(REFERENCE_IDENTITY) | {
     "surface", "upstream", "appearance_claim", "macos_version", "display_scale", "capture_device",
     "reference_quality", "current_implementation", "verification", "current_evidence",
-    "remaining_gaps", "next_action", "historical_evidence",
+    "remaining_gaps", "next_action",
 }
 
 
@@ -113,8 +113,6 @@ def validate_visual_rows(rows, original_rows, root, require_references=False):
         # Capture identity stays fixed; annotations may improve as evidence arrives.
         if original and any(row[field] != original[field] for field in REFERENCE_IDENTITY):
             raise ValueError(f"Original reference identity changed: {identity}; add a new capture record")
-        if original and row["historical_evidence"] != f"history/{Path(VISUAL_ARCHIVE).name}#{identity}":
-            raise ValueError(f"Historical evidence link changed: {identity}")
         quality = row["reference_quality"]
         if quality not in {"usable", "near-duplicate", "failed", "missing", "context-only"}:
             raise ValueError(f"Unknown reference quality: {identity}")
@@ -166,12 +164,12 @@ def validate_visual_rows(rows, original_rows, root, require_references=False):
 
 
 def validate_visual_ledger(root, require_references=False):
-    archive = root / VISUAL_ARCHIVE
+    identities = root / VISUAL_IDENTITIES
     # CSV is text: compare Git's canonical LF bytes on Windows as well as Unix.
-    archive_hash = hashlib.sha256(archive.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-    if archive_hash != VISUAL_ARCHIVE_SHA256:
-        raise ValueError("Historical visual archive changed")
-    original_rows = read_rows(archive, set(REFERENCE_IDENTITY))
+    digest = hashlib.sha256(identities.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+    if digest != VISUAL_IDENTITIES_SHA256:
+        raise ValueError("Pinned visual reference identities changed")
+    original_rows = read_rows(identities, set(REFERENCE_IDENTITY))
     rows = read_rows(root / "docs/visual-reference-audit.csv", VISUAL_FIELDS)
     return validate_visual_rows(rows, original_rows, root, require_references)
 

@@ -30,7 +30,6 @@ class VisualLedgerTests(unittest.TestCase):
             "sha256": hashlib.sha256(self.image.read_bytes()).hexdigest(),
             "reference_quality": "usable", "verification": "partial-gui",
             "current_evidence": "tests/visual/check.json (scope only)",
-            "historical_evidence": f"history/{Path(parity.VISUAL_ARCHIVE).name}#REF-test",
         })
         self.original = copy.deepcopy(self.row)
 
@@ -45,7 +44,7 @@ class VisualLedgerTests(unittest.TestCase):
         self.original["sha256"] = self.row["sha256"]
         self.assertEqual(self.check(), (1, 1, 1))
 
-    def test_real_repository_ledger_and_archived_identity(self):
+    def test_real_repository_ledger_and_pinned_identities(self):
         records, _, evidence = parity.validate_visual_ledger(parity.ROOT)
         self.assertGreaterEqual(records, 69)
         self.assertGreater(evidence, 0)
@@ -73,7 +72,7 @@ class VisualLedgerTests(unittest.TestCase):
 
     def test_new_reference_records_can_be_added_without_rewriting_old_ones(self):
         extra = copy.deepcopy(self.row)
-        extra.update(id="REF-new", historical_evidence="")
+        extra["id"] = "REF-new"
         self.assertEqual(self.check([self.row, extra]), (2, 2, 1))
 
     def test_metadata_can_be_clarified_without_replacing_capture_identity(self):
@@ -81,11 +80,10 @@ class VisualLedgerTests(unittest.TestCase):
         self.row["appearance_claim"] = "Dark playback; light Preferences owner"
         self.assertEqual(self.check(), (1, 1, 1))
 
-    def test_historical_archive_rewrites_are_rejected(self):
-        archive = self.root / parity.VISUAL_ARCHIVE
-        archive.parent.mkdir(parents=True)
-        archive.write_bytes(b"rewritten historical observations")
-        with self.assertRaisesRegex(ValueError, "Historical visual archive changed"):
+    def test_pinned_identity_changes_are_rejected(self):
+        manifest = self.root / parity.VISUAL_IDENTITIES
+        manifest.write_bytes(b"id,reference,sha256\nREF-OTHER,other.png,\n")
+        with self.assertRaisesRegex(ValueError, "Pinned visual reference identities changed"):
             parity.validate_visual_ledger(self.root)
 
     def test_unknown_quality_and_acceptance_claims_are_rejected(self):
@@ -105,8 +103,8 @@ class VisualLedgerTests(unittest.TestCase):
         self.image.unlink()
         self.assertEqual(self.check(require=True), (1, 0, 1))
 
-    def test_current_findings_and_history_link_must_remain_explicit(self):
-        for field in ("current_implementation", "remaining_gaps", "next_action", "historical_evidence"):
+    def test_current_findings_must_remain_explicit(self):
+        for field in ("current_implementation", "remaining_gaps", "next_action"):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 row = copy.deepcopy(self.row)
                 row[field] = ""
