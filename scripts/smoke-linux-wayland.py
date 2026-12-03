@@ -380,7 +380,7 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
         elif desktop_artwork:
             from wayland_smoke_desktop_artwork import DesktopArtworkCheck
 
-            scenario = DesktopArtworkCheck(workspace, env, FIXTURE.parent)
+            scenario = DesktopArtworkCheck(workspace, env, fixture, FIXTURE.parent)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -428,7 +428,7 @@ def main():
     modes.add_argument("--accessibility", action="store_true", help="exercise Quick Settings and History with AT-SPI")
     modes.add_argument("--recent-privacy", choices=("keyfile", "dconf"),
                        help="verify live desktop recent-file privacy on the selected settings backend")
-    modes.add_argument("--desktop-artwork", action="store_true", help="verify MPRIS cover art and cleanup")
+    modes.add_argument("--desktop-artwork", action="store_true", help="verify MPRIS transport and artwork")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")

@@ -6,6 +6,7 @@ import struct
 from urllib.parse import unquote, urlsplit
 
 from wayland_smoke_accessibility import Accessibility
+from wayland_smoke_mpris import MediaClient, verify_playlist_transport
 
 
 def audio_with_cover(wav, cover):
@@ -19,7 +20,7 @@ def audio_with_cover(wav, cover):
 
 
 class DesktopArtworkCheck:
-    def __init__(self, workspace, env, fixtures):
+    def __init__(self, workspace, env, fixture, fixtures):
         self.accessibility = Accessibility()
         profile = workspace / "config/riina/preferences.json"
         values = json.loads(profile.read_text())
@@ -31,35 +32,21 @@ class DesktopArtworkCheck:
         self.artwork_dir.mkdir(mode=0o700)
         env["TMPDIR"] = str(self.artwork_dir)
         self.plain = fixtures / "external-tone.wav"
+        self.fixture = fixture
         self.media = workspace / "Cover #50%.wav"
         self.media.write_bytes(audio_with_cover(
             self.plain.read_bytes(), (fixtures / "preview-rgb16.png").read_bytes()))
 
     def verify(self, check, library):
         self.accessibility.enable()
-        dbus = self.accessibility.dbus
         digest = hashlib.sha256(self.media.read_bytes()).hexdigest()
         (check.evidence / "cover-fixture.sha256").write_text(digest + "\n")
-        window = check.position_player(check.verify_fixture(library))
-        bus = dbus.SessionBus()
-        player = "org.mpris.MediaPlayer2.Player"
-        prefix = f"org.mpris.MediaPlayer2.riina.instance{check.process.pid}_"
-        name = check.wait("the exact player's media session", lambda: next(
-            (name for name in bus.list_names() if name.startswith(prefix)), None))
-
-        def metadata():
-            try:
-                return bus.call_blocking(name, "/org/mpris/MediaPlayer2",
-                                         "org.freedesktop.DBus.Properties",
-                                         "Get", "ss", (player, "Metadata"), timeout=3)
-            except dbus.DBusException as error:
-                if error.get_dbus_name() in ("org.freedesktop.DBus.Error.ServiceUnknown",
-                                             "org.freedesktop.DBus.Error.NameHasNoOwner"):
-                    return {}
-                raise RuntimeError(f"Unable to read MPRIS Metadata: {error}") from error
+        check.position_player(check.verify_fixture(library))
+        client = MediaClient(check, self.accessibility.dbus)
+        transport = verify_playlist_transport(check, client, self.fixture)
 
         def get_art():
-            uri = urlsplit(metadata().get("mpris:artUrl", ""))
+            uri = urlsplit(client.metadata().get("mpris:artUrl", ""))
             path = Path(unquote(uri.path))
             if (uri.scheme == "file" and not uri.netloc and path.parent == self.artwork_dir
                     and path.name.startswith("riina-mpris-") and path.is_file()):
@@ -86,7 +73,7 @@ class DesktopArtworkCheck:
                               lambda: path if ((path := get_art()) and path != previous) else None)
 
         def withdrawn(path):
-            return "mpris:artUrl" not in metadata() and not path.exists()
+            return "mpris:artUrl" not in client.metadata() and not path.exists()
 
         timeline = check.wait("the video timeline artwork is published", get_art)
         save_art("timeline", timeline)
@@ -105,7 +92,7 @@ class DesktopArtworkCheck:
         settings = check.wait("Settings window", lambda: check.player_view("Settings"))
         self.accessibility.activate(check, "Key Bindings", "button", "push button", "toggle button")
         self.accessibility.activate(check, "Use system media control", "check box")
-        check.wait("the disabled media session is withdrawn", lambda: not bus.name_has_owner(name))
+        check.wait("the disabled media session is withdrawn", lambda: not client.available())
         check.wait("the cover file is removed while the player is still open", lambda: not cover.exists())
         if check.playback("filename", "pause") != (self.media.name, True):
             raise RuntimeError("Disabling desktop media controls disturbed paused playback")
@@ -114,7 +101,11 @@ class DesktopArtworkCheck:
         cover = check.wait("the attached artwork returns when controls are enabled", get_art)
         check.dismiss_window(settings)
         check.wait("Settings closes", lambda: check.player_view("Settings") is None)
-        check.close_player(window)
-        if cover.exists() or bus.name_has_owner(name):
-            raise RuntimeError("The cover or its media session survived normal application shutdown")
-        print("MPRIS artwork was withdrawn on replacement, preference changes and shutdown", flush=True)
+        client.call("Stop")
+        if check.process.wait(timeout=10) != 0:
+            raise RuntimeError(f"Riina exited with status {check.process.returncode} after Stop")
+        if cover.exists() or client.available() or check.player_view() is not None:
+            raise RuntimeError("The cover, media session or player window survived Stop and shutdown")
+        transport["stop_withdrew_session_and_artwork"] = True
+        (check.evidence / "desktop-transport.json").write_text(json.dumps(transport, indent=2) + "\n")
+        print("MPRIS transport, repeat and artwork lifecycle passed", flush=True)

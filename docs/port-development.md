@@ -145,12 +145,14 @@ It pauses one registration while recording is disabled, then checks Clear Menu,
 the other application's retained entry and registration after re-enabling.
 [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02)
 
-Add `--desktop-artwork` to check the player's MPRIS artwork over the private
-session bus. This mode needs the Python D-Bus and AT-SPI bindings. It checks
-a video timeline and a synthetic audio file with an attached front cover.
-The check verifies that the published image is withdrawn on media replacement,
-when media controls are disabled in Settings and on normal shutdown. The
-evidence directory contains both JPEGs and the fixture hash.
+Add `--desktop-artwork` to exercise the player's MPRIS transport and artwork
+over the private session bus. This mode needs the Python D-Bus and AT-SPI
+bindings. It adds a track, verifies navigation and repeat while paused, checks
+absolute and relative seeks and rejects stale or invalid positions. It checks
+Play and Pause against the decoder. A second sequence reads artwork from a
+video timeline and an attached front cover. Replacement, Settings and Stop
+must retire the appropriate image and session. The evidence directory contains
+the transport results, both JPEGs and the fixture hash.
 [Desktop artwork evidence](verification.md#linux-desktop-artwork)
 
 ## Isolated X11 playback check
