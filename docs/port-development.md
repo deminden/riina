@@ -212,7 +212,7 @@ from their queue order. Drop them before an existing row in the other player.
 Check the insertion position, filename order, source selection and both playheads.
 Release between the windows to check cancellation, then return to the source
 playlist and drop below a different row to check in-place reordering.
-[X11 playlist transfer evidence](verification.md#x11-playlist-transfer-2026-12-02)
+[X11 playlist transfer evidence](verification.md#x11-playlist-transfer)
 [Wayland playlist transfer evidence](verification.md#wayland-playlist-transfer-2026-12-02)
 
 Run the same sequence on macOS with two non-overlapping players in one

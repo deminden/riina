@@ -343,22 +343,28 @@ AppKit's copy modifier, cancellation and return to the source playlist.
 - Apple Silicon application SHA-256 `7a2d89d536756ed718655944dd8f3809750d65ee953bdae338509bb0e29f9b13`
 - Apple Silicon launcher SHA-256 `d647d955c4eb91f8dae48d0cbd1bc1cb11f894ef79c5668efaa1cb142f1b1000`
 
-### X11 playlist transfer (2026-12-02)
+### X11 playlist transfer
 
 The [isolated X11 runner](port-development.md#isolated-x11-playback-check)
-passed `--playlist-transfer` on the locked `5f70980b` build. Escape closed
+passed `--playlist-transfer` on the locked `e07f2e59` build. Escape closed
 the peer's temporary playlist while the button was down and kept both queues
 intact. A second drag copied two selected entries before the peer playlist's
 second row. Leaving and returning to the source playlist reordered the original
-entries. The selection and both paused playheads stayed in place, and closing
-both windows ended the one Riina process. Separate Xvfb protocol checks cover
+entries. Typing a title prefix selected only the matching row in the source.
+Both playheads stayed paused, and closing both windows ended the one Riina
+process. Separate Xvfb protocol checks cover
 proxy discovery, ordered URI data, final-position acknowledgement and native
 button-grab negotiation.
 
-- Linux application SHA-256 `15c121b149866a62167be2f9c2b57c9d0e9364e9ff40db247636716d4b6669fe`
+- Linux application SHA-256 `2909122637c7e01da00c6cd6835fe30bbcae9909968198d7765b9be9e2ee5557`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-- X11 before-release capture SHA-256 `d7cbc92b206f547d8194621111a19fc78a9b0120845991efb04394b5e895b703`
-- X11 after-insertion capture SHA-256 `8c656597c2cc9830063e0f93aed1b9c273c2e47c4ee1da322839098bfde67f41`
+- X11 after-insertion capture SHA-256 `313f1e87c3b8ba793696cbe30581388fcecc949ed58b696503d02fecee9ebdbc`
+
+The Windows source gate at the same revision passed strict Clippy, 885
+application library tests, 136 widget tests and six rendered comparisons.
+The widget suite covered title selection in both playlist surfaces and
+preserved the application menu shortcut after Shift+F10. Thirteen app
+library tests were ignored in the grouped run.
 
 ### Wayland playlist transfer (2026-12-02)
 
