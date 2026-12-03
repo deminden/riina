@@ -282,7 +282,7 @@ comparisons. Thirteen app tests were ignored in the grouped run.
 
 ### Linux desktop artwork
 
-The Linux x64 application at `e07f2e59` passed strict Clippy and ten focused
+The Linux x64 application at `ac8c636b` passed strict Clippy and ten focused
 media-session tests. Using a private Sway and D-Bus session, the artwork
 check read a JPEG from the video's timeline, replaced it with an attached
 cover, and withdrew the cover on a plain audio track. Disabling media controls
@@ -290,7 +290,7 @@ in Settings removed both the MPRIS session and the image while the file stayed
 paused. Re-enabling restored the image. Normal shutdown removed it again.
 [Wayland procedure](port-development.md#isolated-wayland-playback-check)
 
-- Linux application SHA-256 `2909122637c7e01da00c6cd6835fe30bbcae9909968198d7765b9be9e2ee5557`
+- Linux application SHA-256 `3ae493ada75a39ccda1b18cf7af171406603be0a4101473241003ef35c3c13a8`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Timeline JPEG SHA-256 `9fd6dee2d1da17d31b6cc4585b1c6b957d5abab38429cc826561ef731c06fc5d`
 - Attached cover JPEG SHA-256 `986b037bd390e08a58c542578b5daa1385e0f1ce59028257fc4348993b9009a8`
@@ -368,6 +368,19 @@ application library tests, 136 widget tests and six rendered comparisons.
 The widget suite covered title selection in both playlist surfaces and
 preserved the application menu shortcut after Shift+F10. Thirteen app
 library tests were ignored in the grouped run.
+
+### Wayland playlist keyboard selection
+
+The locked Linux x64 application at `ac8c636b` selected a row by typing a
+Unicode title prefix in the sidebar. In Music Mode, repeating the accented
+first character cycled to the second matching title. The same file and
+playhead stayed paused, and the player exited normally. The same isolated
+session checked all four Quick Settings categories, resized the Video preset
+rail and reopened a Playback History entry by keyboard.
+[Wayland procedure](port-development.md#isolated-wayland-playback-check)
+
+- Linux application SHA-256 `3ae493ada75a39ccda1b18cf7af171406603be0a4101473241003ef35c3c13a8`
+- Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Wayland playlist transfer (2026-12-02)
 

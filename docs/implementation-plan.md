@@ -19,8 +19,9 @@ The baseline remains IINA v1.5.0.
   rows, queues, paused playheads and owning windows.
   [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer) ·
   [macOS desktop integration](port-development.md#desktop-integration-checks).
-  Check playlist type-to-select in both the sidebar and Music Mode on native
-  desktops, including Unicode input, repeated keys and a paused playhead.
+  Verify playlist type-to-select in the sidebar and Music Mode on Windows
+  and macOS, with Unicode input, repeated keys and a paused playhead.
+  [Wayland keyboard evidence](verification.md#wayland-playlist-keyboard-selection)
   Check AppKit recent documents and bookmark recovery and registration in the
   installed Windows Jump List. Keep the Wayland privacy check for keyfile and
   dconf in the desktop regression sweep. [Native Open Recent procedure](port-development.md#macos-open-recent) ·

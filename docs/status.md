@@ -41,8 +41,10 @@ settings workflows. Use the [requirement inventory](parity.csv) and
 | Linux lifecycle | Full Linux x64 app builds ran visible playback, fullscreen restoration and shutdown on isolated X11 and Wayland desktops. [X11 evidence](verification.md#x11-playback-and-fullscreen-smoke-2026-12-03) · [Wayland evidence](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) |
 
 The playlist sidebar and Music Mode support title-prefix selection without
-starting playback. An isolated X11 run verified typing in the sidebar with
-the current file paused. [Playlist evidence](verification.md#x11-playlist-transfer)
+starting playback. Isolated X11 and Wayland runs verified selection with the
+current file paused. The Wayland run covered Unicode input in both surfaces.
+[X11 evidence](verification.md#x11-playlist-transfer) ·
+[Wayland evidence](verification.md#wayland-playlist-keyboard-selection)
 
 ## Remaining acceptance work
 
