@@ -21,8 +21,8 @@ WINDOW = (720, 440)
 POSITION = (280, 180)
 
 
-def wait_for(description, check, process):
-    deadline = time.monotonic() + 30
+def wait_for(description, check, process, *, timeout=30):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if process.poll() is not None:
             raise RuntimeError(f"Process {process.pid} exited with {process.returncode} during {description}")
@@ -133,8 +133,8 @@ class DesktopCheck:
         self.ipc = ipc
         self.evidence = evidence
 
-    def wait(self, description, check):
-        return wait_for(description, check, self.process)
+    def wait(self, description, check, *, timeout=30):
+        return wait_for(description, check, self.process, timeout=timeout)
 
     def sway(self, *args):
         return json.loads(subprocess.check_output(["swaymsg", "-r", *args], env=self.env, timeout=5))
@@ -239,7 +239,8 @@ class DesktopCheck:
             return ((filename, paused) == (FIXTURE.name, True) and video
                     and (video.get("w"), video.get("h")) == FIXTURE_SIZE)
 
-        self.wait("paused fixture to decode", decoded_fixture)
+        # A cold software renderer can take longer to start than an input or window action.
+        self.wait("paused fixture to decode", decoded_fixture, timeout=60)
         self.require_engine(library)
 
     def require_engine(self, library):

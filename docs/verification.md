@@ -1157,6 +1157,33 @@ Slint 1.19.1 calls the video area's `moved` callback only while it holds a press
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Wayland File and Open Recent capture SHA-256 `2f9a2a7cc0ac51a502f41a8acf7e3e6347368381d1bce32e592b6a3b7fad286c`
 
+### Custom input profiles
+
+The Windows app and UI gate passed at `9af0c220` with 900 app tests,
+136 widget tests and seven rendered checks. The profile-switch test exercises
+removing the default playback shortcuts, using the custom ones, keeping Jump to
+available and switching back to the default profile.
+
+On the full Linux x64 build at `9af0c220`, isolated Wayland input left playback
+and fullscreen unchanged on F, Space and Right Arrow with a custom profile.
+K played and paused the fixture, and Ctrl+J opened Jump to. The player closed
+normally. With the default profile, the Playback menu and Ctrl+S each sent a
+JPEG XL screenshot to a separate clipboard client without moving the playhead.
+A combined run timed out waiting for the screenshot player to exit. The
+standalone retry confirmed normal shutdown, the libmpv worker joining and
+temporary-file cleanup.
+
+- Linux application SHA-256 `5f4da19bedf3bdae3ca816439088884df5f416a0a7da8bd23d14dee6c69ff661`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Apple Silicon source gate passed strict Clippy including the Control and
+Command mapping used by the profile recorder and AppKit menus. The app and
+launcher linked for arm64 with a macOS 13 minimum. Native macOS keyboard
+interaction remains open.
+
+- Apple Silicon application SHA-256 `872616a1301b1bbf7d6124b1639f7ab5eac08dc570ed138f97918415f1b22464`
+- Apple Silicon launcher SHA-256 `54100faffa8ccccd951b5faeaed60a329cc179abe5ec6e22fb3e0564b95fc20c`
+
 ### Playback menu shortcut captions on Wayland (2026-12-02)
 
 A private Wayland run displayed Playback over the pinned reference GIF's
