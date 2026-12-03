@@ -152,9 +152,10 @@ component PlaybackOsdCaption inherits Text {
     text: root.can-wrap ? root.message : CaptionText.fit(root.message, root.width, root.font-size, root.font-weight);
     wrap: root.wraps ? word-wrap : no-wrap;
     overflow: root.can-wrap ? clip : elide;
-    height: root.wraps ? wrapped.preferred-height : self.preferred-height;
+    height: root.wraps ? wrapped.preferred-height : unabridged.preferred-height;
 
-    // Measure the full string so eliding it cannot shrink the OSD and trigger a second fit.
+    // Keep distinct measurements for the one-line and wrapped layouts. The
+    // rendered item may still have the layout cached for its previous wrap mode.
     unabridged := Text {
         visible: false;
         text: root.message;
