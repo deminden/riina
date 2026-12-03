@@ -41,10 +41,10 @@ visible presentation, audible output, pass-through audio and HDR luminance
 separately. Set `RIINA_TEST_MPV_LIBRARY` to use another provisioned engine.
 See [port development](port-development.md) for other-platform library paths.
 
-On Windows, all 101 libmpv integration tests passed at `f544e851` after
-the property catalogs were split. The run covered window commands, file
-transitions, seeking, artwork and frame extraction with the pinned
-development engine. Its SHA-256 was
+On Windows, all 101 libmpv integration tests passed at `00a6a284` after
+the worker event and client paths moved into separate modules. The run covered
+window commands, file transitions, seeking, artwork and frame extraction with
+the reused development engine. Its SHA-256 was
 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`.
 
 The regrouped Windows playlist suite passed all 20 tests at `5d304325` with
