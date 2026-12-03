@@ -100,9 +100,17 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
         let transport_top = controller.absolute_position().y;
         let transport_bottom = transport_top + controller.size().height;
         if position == 1 {
-            assert!(caption.absolute_position().y >= transport_bottom);
+            assert!(
+                caption.absolute_position().y >= transport_bottom,
+                "top-docked feedback begins at {} above controller bottom {transport_bottom}",
+                caption.absolute_position().y
+            );
         } else {
-            assert!(progress.absolute_position().y + progress.size().height <= transport_top);
+            let progress_bottom = progress.absolute_position().y + progress.size().height;
+            assert!(
+                progress_bottom <= transport_top,
+                "controller position {position} begins at {transport_top}, feedback ends at {progress_bottom}"
+            );
         }
     }
 

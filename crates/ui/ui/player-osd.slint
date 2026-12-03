@@ -143,11 +143,14 @@ export component FullscreenInfoOsd inherits Rectangle {
 component PlaybackOsdCaption inherits Text {
     in property <string> message;
     in property <bool> wrap-text;
+    in property <length> wrap-height-limit: -1px;
     out property <length> natural-width: unabridged.preferred-width;
+    private property <bool> can-wrap: root.wrap-text
+        && (root.wrap-height-limit < 0px || wrapped.preferred-height <= root.wrap-height-limit);
 
-    text: root.wrap-text ? root.message : CaptionText.fit(root.message, root.width, root.font-size, root.font-weight);
-    wrap: root.wrap-text && root.natural-width > root.width ? word-wrap : no-wrap;
-    overflow: root.wrap-text ? clip : elide;
+    text: root.can-wrap ? root.message : CaptionText.fit(root.message, root.width, root.font-size, root.font-weight);
+    wrap: root.can-wrap && root.natural-width > root.width ? word-wrap : no-wrap;
+    overflow: root.can-wrap ? clip : elide;
 
     // Measure the full string so eliding it cannot shrink the OSD and trigger a second fit.
     unabridged := Text {
@@ -155,6 +158,14 @@ component PlaybackOsdCaption inherits Text {
         text: root.message;
         font-size: root.font-size;
         font-weight: root.font-weight;
+    }
+    wrapped := Text {
+        visible: false;
+        width: root.width;
+        text: root.message;
+        font-size: root.font-size;
+        font-weight: root.font-weight;
+        wrap: word-wrap;
     }
 }
 
@@ -198,9 +209,14 @@ export component PlaybackOsd inherits Rectangle {
     private property <bool> wrapped-caption: PlayerOsdState.video-osd-wrap-text
         && video-message.natural-width > video-message.width;
     private property <bool> compact-card: root.wrapped-caption && root.controller-visible && root.compact-viewport;
+    private property <length> card-clearance: max(
+        root.controller-top - root.title-row-height,
+        root.viewport-height - root.controller-bottom) - 2 * root.controller-gap;
+    private property <length> bottom-padding: root.has-progress
+        ? (root.compact-card ? 7px : 15px) : (root.compact-card ? 5px : 9px);
     private property <length> progress-top: max(35px, root.text-bottom);
-    height: root.has-progress ? root.progress-top + (root.compact-card ? 7px : 15px)
-        : max(41px, root.text-bottom + (root.compact-card ? 5px : 9px));
+    height: root.has-progress ? root.progress-top + root.bottom-padding
+        : max(41px, root.text-bottom + root.bottom-padding);
 
     function placement() -> length {
         let preferred = Theme.playback-osd-top;
@@ -232,6 +248,11 @@ export component PlaybackOsd inherits Rectangle {
         x: 16px; y: root.compact-card ? 4px : 8px; width: max(0px, parent.width - 32px);
         message: PlayerOsdState.video-osd-text;
         wrap-text: PlayerOsdState.video-osd-wrap-text;
+        // A short pane uses the baseline middle elision to preserve the value at the end.
+        wrap-height-limit: root.compact-card && !PlayerOsdState.video-osd-required
+            ? max(0px, root.card-clearance - self.y - root.bottom-padding
+                - (root.has-detail ? video-detail.preferred-height + 2px : 0px))
+            : -1px;
         color: white; font-size: root.osd-text-size * 1px; font-weight: 600;
     }
     video-detail := PlaybackOsdCaption {
