@@ -11,6 +11,7 @@ export component PlaylistRowKeys inherits FocusScope {
     in property <int> requested-index;
     in property <int> tab-index;
     in property <bool> focus-requested;
+    in property <length> row-height;
     in property <int> page-size: 1;
     callback cancel-drag() -> bool;
     callback open-context-menu();
@@ -39,12 +40,17 @@ export component PlaylistRowKeys inherits FocusScope {
         if root.has-focus { root.focus-entered(); }
     }
     focus-changed-event(reason) => {
-        if root.has-focus { PlaylistInteraction.focused-playlist-token = root.token; }
-        if !root.has-focus && reason != FocusReason.window-activation
-            && PlaylistInteraction.focused-playlist-token == root.token {
-            PlaylistInteraction.focused-playlist-token = "";
+        if root.has-focus {
+            PlaylistInteraction.focused-playlist-token = root.token;
+            PlaylistInteraction.type-select-input-method(true, root.absolute-position.x / 1px,
+                root.absolute-position.y / 1px, root.row-height / 1px);
+            root.focus-entered();
+        } else if PlaylistInteraction.focused-playlist-token == root.token {
+            PlaylistInteraction.type-select-input-method(false, 0, 0, 0);
+            if reason != FocusReason.window-activation {
+                PlaylistInteraction.focused-playlist-token = "";
+            }
         }
-        if root.has-focus { root.focus-entered(); }
     }
     key-pressed(event) => {
         if event.text == Key.Escape && root.cancel-drag() { return accept; }

@@ -108,6 +108,12 @@ fn install_window_events(
         if script_keys.handle(&event_app, event) {
             return EventResult::PreventDefault;
         }
+        if let winit::event::WindowEvent::Ime(winit::event::Ime::Commit(text)) = event
+            && let Some(app) = event_app.upgrade()
+            && super::playlist_actions::commit_type_selection(&app, text)
+        {
+            return EventResult::PreventDefault;
+        }
         if handle_window_event(window, event) == EventResult::PreventDefault {
             return EventResult::PreventDefault;
         }

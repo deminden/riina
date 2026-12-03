@@ -137,6 +137,7 @@ export component MusicModePlaylist inherits Rectangle {
                     requested-index: music-rows.requested-index;
                     tab-index: music-rows.tab-index;
                     focus-requested: slot.focus-requested;
+                    row-height: row-item.height;
                     page-size: max(1, floor(playlist-scroll.visible-height / (row-item.height + 1px)));
                     cancel-drag => { return music-row-touch.cancel-drag(); }
                     open-context-menu => { music-row-menu.open-at(12px, row-item.height); }

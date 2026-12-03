@@ -89,14 +89,12 @@ impl TypeSelection {
 fn is_search_text(text: &str, continuing: bool) -> bool {
     !text.is_empty()
         && text.len() <= MAX_PREFIX_BYTES
+        && (continuing || !text.starts_with(' '))
         && text.chars().all(|character| {
-            if character == ' ' {
-                continuing
-            } else {
-                !character.is_control()
+            character == ' '
+                || (!character.is_control()
                     && !character.is_whitespace()
-                    && !matches!(character, '\u{e000}'..='\u{f8ff}')
-            }
+                    && !matches!(character, '\u{e000}'..='\u{f8ff}'))
         })
 }
 

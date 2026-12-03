@@ -1,6 +1,8 @@
 //! Playlist selection, context actions and drag ordering.
 mod selection;
 
+pub(super) use selection::commit_type_selection;
+
 use super::catalog::{
     playlist_paste_anchor, selected_playlist_ids, selected_playlist_paths, selected_playlist_rows,
 };

@@ -46,6 +46,39 @@ fn assert_selection(app: &PlayerWindow, expected: &[&str]) {
 }
 
 #[test]
+fn committed_composition_selects_a_title_only_in_the_focused_playlist()
+-> Result<(), slint::PlatformError> {
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    Selection::install(&app);
+    publish(&app, &[10, 20, 30]);
+    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let mut target = rows.row_data(2).unwrap();
+    target.label = "Étoile du Nord".into();
+    rows.set_row_data(2, target);
+    let sidebar = app.global::<PlayerSidebarState>();
+    if sidebar.get_playlist_at_leading() {
+        sidebar.set_leading_sidebar(4);
+    } else {
+        sidebar.set_sidebar(4);
+    }
+
+    let prefix = "e\u{301}toile du";
+    let interaction = app.global::<PlaylistInteraction>();
+    assert!(!commit_type_selection(&app, prefix));
+    interaction.set_focused_playlist_token("10".into());
+    let dialog = app.global::<PlayerDialogState>();
+    dialog.set_dialog_open(true);
+    assert!(!commit_type_selection(&app, prefix));
+    dialog.set_dialog_open(false);
+    assert!(commit_type_selection(&app, prefix));
+    assert_selection(&app, &["30"]);
+    assert_eq!(interaction.get_rebuild_focus_target(), "30");
+    assert!(rows.row_data(0).unwrap().playing);
+    Ok(())
+}
+
+#[test]
 fn range_rebases_to_a_surviving_selected_row_after_a_playlist_refresh()
 -> Result<(), slint::PlatformError> {
     i_slint_backend_testing::init_no_event_loop();

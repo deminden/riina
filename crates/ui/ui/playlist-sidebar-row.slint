@@ -104,6 +104,7 @@ export component CatalogSidebarRow inherits Rectangle {
         requested-index: root.requested-index;
         tab-index: root.tab-index;
         focus-requested: root.focus-requested;
+        row-height: root.height;
         page-size: max(1, floor(root.viewport-height / (root.height + 1px)));
         cancel-drag => { return row-input.cancel-drag(); }
         open-context-menu => { row-menu.open-at(12px, root.height); }

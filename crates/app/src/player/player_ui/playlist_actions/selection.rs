@@ -3,8 +3,20 @@ mod type_selection;
 
 use super::super::catalog::install_playlist_selection;
 use crate::{CatalogRow, PlayerWindow};
-use riina_ui::{PlayerCatalogState, PlayerSidebarActions, PlaylistInteraction};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use riina_ui::{
+    PlayerCatalogState, PlayerControlActions, PlayerDialogState, PlayerSidebarActions,
+    PlayerSidebarState, PlaylistInteraction, PlaylistPluginPopupState,
+};
+use slint::{
+    ComponentHandle, Model, ModelRc, SharedString, VecModel,
+    winit_030::{
+        WinitWindowAccessor,
+        winit::{
+            dpi::{LogicalPosition, LogicalSize},
+            window::ImePurpose,
+        },
+    },
+};
 use std::{cell::RefCell, collections::HashSet, rc::Rc, time::Instant};
 use type_selection::{TypeSelection, TypeSelectionResult};
 
@@ -170,6 +182,57 @@ fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
     let reset = selection.clone();
     interaction
         .on_reset_type_select(move || reset.type_selection.borrow_mut().reset(Instant::now()));
+    let weak = app.as_weak();
+    interaction.on_type_select_input_method(move |enabled, x, y, height| {
+        if let Some(app) = weak.upgrade() {
+            app.window().with_winit_window(|window| {
+                if enabled {
+                    window.set_ime_purpose(ImePurpose::Normal);
+                    window.set_ime_cursor_area(
+                        LogicalPosition::new(x, y),
+                        LogicalSize::new(1.0, height),
+                    );
+                }
+                window.set_ime_allowed(enabled);
+            });
+        }
+    });
+}
+
+pub(in super::super) fn commit_type_selection(app: &PlayerWindow, text: &str) -> bool {
+    let interaction = app.global::<PlaylistInteraction>();
+    let focused = interaction.get_focused_playlist_token();
+    if focused.is_empty()
+        || interaction.get_playlist_drag_active()
+        || app.global::<PlayerDialogState>().get_dialog_open()
+        || app.global::<PlaylistPluginPopupState>().get_shown()
+        || app.global::<PlayerControlActions>().get_mpv_console_ready()
+        || app
+            .global::<PlayerSidebarState>()
+            .get_visible_catalog_pane()
+            != 4
+    {
+        return false;
+    }
+    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let Some(index) = rows
+        .iter()
+        .position(|row| row.token == focused)
+        .and_then(|index| i32::try_from(index).ok())
+    else {
+        return false;
+    };
+    let matched = interaction.invoke_type_select(index, text.into());
+    if matched < 0 {
+        return false;
+    }
+    if matched != index
+        && let Some(row) = rows.row_data(matched as usize)
+    {
+        // Mount the matched row even when it lies outside the visible viewport.
+        interaction.set_rebuild_focus_target(row.token);
+    }
+    true
 }
 
 #[cfg(test)]

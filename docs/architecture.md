@@ -1160,6 +1160,8 @@ Mode. The player searches the full playlist, including rows outside the viewport
 and keeps selection, keyboard focus and the playing row independent. Matching
 uses case-folded Unicode titles and visible artist labels. A pause in typing
 starts a new search, and repeating a prefix can advance to another match.
+Playlist focus enables native text composition. Committed text goes through
+the same matcher and reveals the matching row by its token.
 [AppKit type selection](https://developer.apple.com/documentation/appkit/nstableview/allowstypeselect)
 
 Live Text uses the same desktop popup adapter. The overlay supplies the line,
