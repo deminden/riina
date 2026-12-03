@@ -82,7 +82,6 @@ class AccessibilityCheck:
         wide = check.player_view()
         wide_x, wide_y, wide_width, wide_height = check.geometry(wide)
         short_width, short_height = 285, 180
-        initial_aspect, = check.playback("video-aspect-override")
 
         def aspect_matches(expected):
             value, = check.playback("video-aspect-override")
@@ -129,9 +128,8 @@ class AccessibilityCheck:
         check.key("Left")
         check.wait("Left selects the preceding preset", lambda: aspect_matches(21 / 9))
         check.key("Home")
-        check.wait("Home restores the original aspect", lambda: (
-            check.playback("video-aspect-override") == (initial_aspect,)
-        ))
+        # Explicit Default sets mpv's -1 override even when startup left it at -2.
+        check.wait("Home selects the default aspect", lambda: aspect_matches(-1))
         check.resize_client(wide, wide_width, wide_height)
         check.move_client(wide, wide_x, wide_y)
         check.wait("restored player viewport", lambda: (

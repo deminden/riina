@@ -622,6 +622,15 @@ waiting for the full accessible bounds of the `5:4` preset. The 1280 × 800
 desktop capture confirmed that the end of the aspect rail was out of view.
 The process closed normally. Native Wayland compact preset navigation remains open.
 
+The isolated X11 replay on the same binary retained the whole `5:4` control
+in the short client. Left selected `21:9`, and Home selected Default. AT-SPI
+selected all four Quick Settings categories, collapsed and expanded Playback
+History and reopened the restored row in the same paused player. The test
+process closed normally.
+
+- Linux application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### Quick Settings Edit on Wayland (2026-12-02)
 
 The locked Linux build at `a4a414c6` passed a native replay on an isolated
