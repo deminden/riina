@@ -156,6 +156,40 @@ fn gesture_preserves_a_preexisting_pause() -> Result<(), slint::PlatformError> {
 }
 
 #[test]
+fn timeline_gestures_preserve_pause_during_seeking_and_buffering()
+-> Result<(), slint::PlatformError> {
+    let player = Player::new(Phase::Playing)?;
+    let input = &player.input;
+    let pause_and_resume = [Command::SetPaused(true), Command::SetPaused(false)];
+    for phase in [Phase::Seeking, Phase::Buffering] {
+        for paused in [false, true] {
+            *riina_core::sync::lock(&input.playback) = Arc::new(Playback {
+                generation: 4,
+                phase,
+                paused,
+                seekable: true,
+                duration: Some(30.0),
+                ..Playback::default()
+            });
+            let expected = if paused { &[][..] } else { &pause_and_resume };
+            input
+                .seek
+                .start_pointer(&player.app, &input.player, &input.playback, true);
+            input
+                .seek
+                .end_pointer(&player.app, &input.player, &input.playback);
+            player.assert_commands(expected);
+
+            player.event(TouchPhase::Started, 0.0, 0.0);
+            player.timeline(0.0, 0.0);
+            player.event(TouchPhase::Ended, 0.0, 0.0);
+            player.assert_commands(expected);
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn a_music_mode_handoff_ends_a_finger_seek_and_ignores_its_late_wheel_events()
 -> Result<(), slint::PlatformError> {
     use crate::player::presentation::set_music_mode;

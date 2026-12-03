@@ -146,6 +146,9 @@ Implement play/pause, stop, exact and relative seeking, source-configured seek
 increments, frame stepping where supported, playback speed, mute, volume, chapter
 navigation, file/playlist repeat, and A–B loops. Match what happens at boundaries, after
 seeking while paused, and at the end of a file or playlist.
+Playhead tracking temporarily pauses playback and restores the original pause
+state when it ends, as in IINA's `PlaySliderCell`. An A–B marker drag leaves
+the current play or pause state in place.
 
 Support the media formats available through the selected libmpv build. Discover its
 actual capabilities; do not promise every codec independently of how the binary was

@@ -262,5 +262,11 @@ fn resume(app: &PlayerWindow, player: &CommandSender, playback: &PlaybackStore, 
 }
 
 fn can_pause(playback: &Playback) -> bool {
-    playback.seekable && playback.phase == Phase::Playing && !playback.paused
+    // IINA's playback state remains playing during an unpaused seek or cache stall.
+    playback.seekable
+        && !playback.paused
+        && matches!(
+            playback.phase,
+            Phase::Playing | Phase::Seeking | Phase::Buffering
+        )
 }

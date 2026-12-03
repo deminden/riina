@@ -209,6 +209,9 @@ whether the video, a slider, or another control handles the scroll.
 The main and Music Mode playheads share that seek-pause ownership. A pointer
 drag seeks only its captured media and open request. It takes over an
 active touchpad seek's pause and holds it until release or interruption.
+The pause flag distinguishes a pre-existing pause from an unpaused seek
+or cache stall. Either kind of gesture can pause an unpaused seekable source
+during those transitions and restore playback on release.
 Switching between the main player and Music Mode also ends the current
 scroll gesture. Its owner releases a temporary pause only for the same
 media and open request. Late finger events and momentum from the old
