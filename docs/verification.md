@@ -636,6 +636,32 @@ behavior require their own evidence.
 
 ## Player controls and menus
 
+### Timeline drag pause ownership
+
+IINA v1.5.0's `PlaySliderCell` starts a temporary pause during pointer tracking
+and resumes only if playback was running before the gesture. Riina applies
+that policy to both player surfaces. The Windows fast gate at `68e430f0`
+passed 900 app tests, 136 widget tests and seven software-rendered comparisons.
+The gesture regression covers pointer and finger-scroll input in the
+seeking and buffering phases, with and without a pre-existing pause.
+The pinned Windows libmpv passed all six native seek tests.
+
+The Linux x64 build at `68e430f0` replayed native pointer presses and drags in
+the video controller and Music Mode. Each gesture moved the local file's
+playhead and held it near 1.667 seconds until release. The player then kept
+paused playback paused and resumed playback that had been running. The
+[live stream replay](#live-stream-and-timeline-recovery) also passed. Both
+sessions closed normally.
+
+The same Wayland build exposed a transient accessibility bounds offset after
+resizing the floating controller to 720 × 440. AT-SPI initially reported its
+timeline's window-relative left edge at x=57. The rail was near x=187, and
+the later AT-SPI measurement was x=186. The pointer replay used rendered
+geometry. Verify when the reported bounds refresh after resize and relocation.
+
+- Linux app SHA-256 `cbaad2c751ffa891a84051e31d27e7358d11ebb4e827721aa3b438a3c506854a`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### Live stream and timeline recovery
 
 The Windows fast gate at `d52ea948` passed 900 app tests, 136 widget tests
