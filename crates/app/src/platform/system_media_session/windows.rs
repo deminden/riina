@@ -2,9 +2,10 @@
 mod actions;
 mod registration;
 mod suspend;
+mod thumbnail;
 
 use super::{CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow, pause_for_suspend};
-use crate::platform::inactive_playback;
+use crate::platform::{inactive_playback, player_thumbnails::Samples};
 use ::windows::Win32::Foundation::HWND;
 use registration::Registration;
 use riina_core::sync::lock;
@@ -26,6 +27,7 @@ pub(crate) struct SystemMediaSession {
     timer: slint::Timer,
     registration: Rc<RefCell<Option<Registration>>>,
     suspend: Rc<RefCell<Option<suspend::Registration>>>,
+    timeline: Rc<RefCell<Option<Samples>>>,
 }
 
 impl SystemMediaSession {
@@ -46,6 +48,7 @@ impl SystemMediaSession {
             timer: slint::Timer::default(),
             registration: Rc::default(),
             suspend: Rc::default(),
+            timeline: Rc::default(),
         }
     }
 
@@ -55,6 +58,7 @@ impl SystemMediaSession {
         let state = self.registration.clone();
         let latest = self.latest.clone();
         let suspend = self.suspend.clone();
+        let timeline = self.timeline.clone();
         let mut suspend_attempted = false;
         let mut failed = false;
         self.timer.start(
@@ -101,7 +105,14 @@ impl SystemMediaSession {
                 }
                 if let Some(open) = registration.as_mut() {
                     let playback = lock(&latest).clone();
-                    if let Err(error) = open.synchronize(&playback) {
+                    let result = open.synchronize(
+                        &playback,
+                        timeline.borrow().as_ref(),
+                        window
+                            .global::<PlayerPreferences>()
+                            .get_thumbnail_preview_enabled(),
+                    );
+                    if let Err(error) = result {
                         crate::diagnostics::warn!(
                             "Could not update Windows media controls: {error}"
                         );
@@ -118,6 +129,11 @@ impl SystemMediaSession {
         self.registration.borrow_mut().take();
         self.suspend.borrow_mut().take();
         self.focus.borrow_mut().take();
+        self.timeline.borrow_mut().take();
+    }
+
+    pub(super) fn store_timeline_samples(&self, samples: &Samples) {
+        self.timeline.replace(Some(samples.clone()));
     }
 }
 

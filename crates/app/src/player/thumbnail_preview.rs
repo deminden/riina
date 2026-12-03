@@ -213,7 +213,7 @@ impl Controller {
     }
 
     /// Artwork uses the preceding frame from a completed cache for the current file.
-    #[cfg(any(target_os = "linux", target_os = "macos", test))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", test))]
     pub(crate) fn artwork_sample(&self, generation: u64, seconds: f64) -> Option<&[u8]> {
         if !self.complete || self.identity.as_ref()?.generation != generation {
             return None;

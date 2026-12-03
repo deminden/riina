@@ -333,11 +333,17 @@ after its frame was retired. The overlay takes text input inside a recognized
 region and leaves the regular video gestures available elsewhere.
 
 Windows system media controls belong to the player's native toplevel. The
-session publishes observed titles, playback state and seek bounds. Native
+session publishes observed titles, playback state and seek bounds. It gives the
+shell an in-memory stream for the current artwork. Native
 callbacks return to the UI thread and use the player's active key profile.
 The callback's published media generation must still match when it runs.
 Disabling system media controls or closing the player withdraws the session
 and removes its callbacks before the native window goes away.
+
+Windows and Linux share background preparation for local attached covers and
+the matching timeline thumbnail fallback. Each player owns the result and
+cancels work for superseded media. The Linux media session publishes a local
+JPEG through MPRIS and withdraws it when the source changes or the player closes.
 
 The macOS application owns one MediaPlayer registration for all player windows.
 It follows the most recently focused player when Settings or another application

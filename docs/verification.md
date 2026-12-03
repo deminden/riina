@@ -316,30 +316,26 @@ retains Services and visibility actions. The Apple-target probe passed strict
 Clippy for the platform modules. Exact order, shortcuts and native menu
 interaction still need a Mac desktop run.
 
+### Windows desktop artwork stream
+
+The Windows artwork adapter returned a complete 635-byte JPEG through WinRT
+after the input buffer was released. The grouped application test exercises
+publishing and clearing artwork on a system media transport registration and
+requires an isolated Windows desktop.
+[Windows media transport controls](https://learn.microsoft.com/en-us/windows/apps/develop/media-playback/system-media-transport-controls)
+
 ## Files and playlists
 
 ### Windows playlist drag handoff (2026-12-02)
 
-The Windows app passed strict Clippy for all targets and all five focused file
-drop tests. The tests exercised actual Windows Shell data objects, including
-mixed stream and local references in queue order, local-only `CF_HDROP`,
-and Unicode filenames and URLs. Returning through the source's alternate HWND
-recorded one DPI-scaled return and distinguished that route from a peer window.
-The focused checks also covered the split native video and controls surfaces
-and registration cleanup. Live pointer transfer between two visible players,
-insertion after hovering and cancellation still require a desktop pass.
-
-The [grouped Windows check](#windows-layout-and-playlist-callbacks-2026-12-02)
-also verified URI-list preview and owner/peer routing through native OLE
-receivers on two hidden windows in one process.
-
-The grouped Windows gate at `99835609` passed strict Clippy, 876 app tests,
-135 widget tests and six rendered comparisons. Thirteen app tests were ignored
-by the outer harness. An isolated Winit test queued the source start through
-its HWND, sent a real OLE receiver callback to a hidden peer and held a native
-message loop open. The peer received the playable offer and its stationary
-hover timer fired before the nested loop ended. The full physical pointer
-gesture between visible Windows players still needs a desktop run.
+The grouped Windows gate at `c18ae0d8` passed strict Clippy, 880 app library
+tests, 136 widget tests and six rendered comparisons. Thirteen app tests were
+ignored. Native tests verified the source's physical primary button, the
+other source HWND's DPI-scaled return, and selection of supported effects when
+modifiers change. An isolated Winit test sent an OLE callback to a hidden peer
+and let its stationary hover timer fire during the nested message loop.
+The [pointer procedure](#windows-playlist-pointer-transfer) remains open on
+two visible players.
 
 ### Windows Layout and playlist callbacks (2026-12-02)
 

@@ -7,7 +7,7 @@ type Redraw = Box<dyn Fn()>;
 
 #[derive(Clone)]
 pub(crate) struct Samples {
-    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
     pub(super) controller: Rc<RefCell<Controller>>,
     #[cfg(target_os = "macos")]
     redraw: Rc<RefCell<Option<Redraw>>>,
@@ -15,10 +15,10 @@ pub(crate) struct Samples {
 
 impl Samples {
     pub(crate) fn new(controller: &Rc<RefCell<Controller>>) -> Self {
-        #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+        #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
         let _ = controller;
         Self {
-            #[cfg(any(target_os = "linux", target_os = "macos"))]
+            #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
             controller: controller.clone(),
             #[cfg(target_os = "macos")]
             redraw: Rc::default(),

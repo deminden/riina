@@ -1,8 +1,11 @@
 //! Own the WinRT transport object, event registrations, and last published playback state.
+use super::super::desktop_artwork::Artwork;
 use super::{
     PlaybackStore, PlayerWindow,
     actions::{Action, Destination},
+    thumbnail::Thumbnail,
 };
+use crate::platform::player_thumbnails::Samples;
 use ::windows::{
     Foundation::{TimeSpan, TypedEventHandler},
     Media::{
@@ -51,6 +54,7 @@ pub(super) struct Registration {
     enabled: Arc<AtomicBool>,
     generation: Arc<AtomicU64>,
     last: Option<Projection>,
+    artwork: Artwork<Thumbnail>,
     _apartment: Apartment,
 }
 
@@ -74,6 +78,7 @@ impl Registration {
             enabled,
             generation,
             last: None,
+            artwork: Artwork::default(),
             _apartment: apartment,
         };
         let button = destination.clone();
@@ -108,8 +113,17 @@ impl Registration {
         Ok(state)
     }
 
-    pub(super) fn synchronize(&mut self, playback: &Playback) -> ::windows::core::Result<()> {
-        let now = Projection::read(playback);
+    pub(super) fn synchronize(
+        &mut self,
+        playback: &Playback,
+        samples: Option<&Samples>,
+        preview_enabled: bool,
+    ) -> ::windows::core::Result<()> {
+        let mut now = Projection::read(playback);
+        now.media.artwork = self
+            .artwork
+            .synchronize(playback, samples, preview_enabled, Thumbnail::prepare)
+            .cloned();
         let last = self.last.as_ref();
         if last.is_none_or(|last| last.media != now.media) {
             now.media.publish(&self.controls)?;
@@ -167,6 +181,7 @@ struct Metadata {
     artist: String,
     album: String,
     audio_only: bool,
+    artwork: Option<Thumbnail>,
 }
 
 impl Metadata {
@@ -183,6 +198,13 @@ impl Metadata {
         } else {
             updater.SetType(MediaPlaybackType::Video)?;
             updater.VideoProperties()?.SetTitle(&title)?;
+        }
+        if let Some(artwork) = &self.artwork
+            && let Err(error) = artwork
+                .reference()
+                .and_then(|stream| updater.SetThumbnail(&stream))
+        {
+            crate::diagnostics::warn!("Could not update Windows media artwork: {error}");
         }
         updater.Update()
     }
@@ -219,6 +241,7 @@ impl Projection {
                 artist: metadata.artist.unwrap_or_default().to_owned(),
                 album: metadata.album.unwrap_or_default().to_owned(),
                 audio_only,
+                artwork: None,
             },
             status: if matches!(
                 playback.phase,
@@ -270,9 +293,14 @@ mod tests {
     #[test]
     #[ignore = "requires the native Windows system media service and an isolated desktop"]
     fn owned_registration_publishes_and_clears_native_metadata() {
+        use crate::platform::system_media_session::desktop_artwork::playback_with_external_cover;
         use ::windows::{
             Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WS_OVERLAPPEDWINDOW},
             core::w,
+        };
+        use std::{
+            thread,
+            time::{Duration, Instant},
         };
 
         struct TestWindow(HWND);
@@ -306,27 +334,39 @@ mod tests {
         );
         let mut registration =
             Registration::open(window.0, Weak::default(), PlaybackStore::default()).unwrap();
-        let playback = Playback {
+        let mut playback = Playback {
             generation: 17,
             title: "Riina native isolated fixture".into(),
-            phase: Phase::Paused,
-            paused: true,
             seekable: true,
             position: Some(0.5),
             duration: Some(5.0),
-            ..Playback::default()
+            ..playback_with_external_cover()
         };
-        registration.synchronize(&playback).unwrap();
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            registration.synchronize(&playback, None, false).unwrap();
+            if registration
+                .last
+                .as_ref()
+                .is_some_and(|last| last.media.artwork.is_some())
+            {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "cover worker did not prepare a thumbnail"
+            );
+            thread::sleep(Duration::from_millis(10));
+        }
         let controls = registration.controls.clone();
+        let display = controls.DisplayUpdater().unwrap();
         assert!(controls.IsEnabled().unwrap());
         assert_eq!(
             controls.PlaybackStatus().unwrap(),
             MediaPlaybackStatus::Paused
         );
         assert_eq!(
-            controls
-                .DisplayUpdater()
-                .unwrap()
+            display
                 .MusicProperties()
                 .unwrap()
                 .Title()
@@ -334,6 +374,12 @@ mod tests {
                 .to_string_lossy(),
             playback.title,
         );
+        assert!(display.Thumbnail().is_ok());
+
+        playback.generation += 1;
+        playback.tracks = Default::default();
+        registration.synchronize(&playback, None, false).unwrap();
+        assert!(display.Thumbnail().is_err());
 
         drop(registration);
         assert!(!controls.IsEnabled().unwrap());
