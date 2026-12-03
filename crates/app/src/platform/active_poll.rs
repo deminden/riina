@@ -6,12 +6,16 @@ use std::{rc::Rc, time::Duration};
 pub(super) struct ActivePoll(Rc<Timer>);
 
 impl ActivePoll {
+    pub(super) fn is_running(&self) -> bool {
+        self.0.running()
+    }
+
     pub(super) fn start_if_idle(
         &self,
         interval: Duration,
         mut poll: impl FnMut() -> Option<Duration> + 'static,
     ) {
-        if self.0.running() {
+        if self.is_running() {
             return;
         }
         let weak = Rc::downgrade(&self.0);

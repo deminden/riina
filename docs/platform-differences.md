@@ -29,8 +29,10 @@ wallpaper. SDR samples are bounded to 320 x 180; HDR uses a tint fallback. Grain
 stays anchored to surface coordinates. Policy disables sampling and uses opaque
 fills when required: advanced effects and High Contrast gate materials; Battery
 Saver disables transient/sample-based Acrylic while leaving Mica eligible.
-Unreadable policy uses the opaque fallback. Backdrop retry and theme handling
-live in `crates/app/src/platform/windows/materials.rs`.
+Unreadable policy uses the opaque fallback. Auxiliary windows share backdrop
+setup and retries in `crates/app/src/platform/window_materials.rs`.
+The framed owner monitors the same Windows material policy through its own
+window lifecycle.
 
 The separate Windows controls surface needs explicit alpha composition. In
 fullscreen it is one physical scanline shorter than the full-size native video

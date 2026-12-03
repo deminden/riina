@@ -2,6 +2,9 @@
 use crate::{NativeVideoHost, PlaybackStore, PlayerWindow};
 use riina_mpv::CommandSender;
 
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+const DESKTOP_REFRESH_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
+
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", test))]
 fn pause_for_suspend(app: &PlayerWindow, playback: &PlaybackStore) {
     use riina_core::{Phase, sync::lock};

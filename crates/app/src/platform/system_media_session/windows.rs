@@ -4,8 +4,11 @@ mod registration;
 mod suspend;
 mod thumbnail;
 
-use super::{CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow, pause_for_suspend};
-use crate::platform::{inactive_playback, player_thumbnails::Samples};
+use super::{
+    CommandSender, DESKTOP_REFRESH_INTERVAL, NativeVideoHost, PlaybackStore, PlayerWindow,
+    pause_for_suspend,
+};
+use crate::platform::{active_poll::ActivePoll, inactive_playback, player_thumbnails::Samples};
 use ::windows::Win32::Foundation::HWND;
 use registration::Registration;
 use riina_core::sync::lock;
@@ -17,17 +20,27 @@ use slint::{
         winit::raw_window_handle::{HasWindowHandle, RawWindowHandle},
     },
 };
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 pub(crate) struct SystemMediaSession {
+    monitor: Rc<Monitor>,
+    focus: RefCell<Option<inactive_playback::Registration>>,
+}
+
+struct Monitor {
     app: Weak<PlayerWindow>,
     latest: PlaybackStore,
     native_host: Option<Weak<NativeVideoHost>>,
-    focus: RefCell<Option<inactive_playback::Registration>>,
-    timer: slint::Timer,
-    registration: Rc<RefCell<Option<Registration>>>,
-    suspend: Rc<RefCell<Option<suspend::Registration>>>,
-    timeline: Rc<RefCell<Option<Samples>>>,
+    poll: ActivePoll,
+    sender: RefCell<Option<CommandSender>>,
+    registration: RefCell<Option<Registration>>,
+    suspend: RefCell<Option<suspend::Registration>>,
+    timeline: RefCell<Option<Samples>>,
+    suspend_attempted: Cell<bool>,
+    failed: Cell<bool>,
 }
 
 impl SystemMediaSession {
@@ -36,105 +49,129 @@ impl SystemMediaSession {
         latest: PlaybackStore,
         native_host: Option<Weak<NativeVideoHost>>,
     ) -> Self {
-        Self {
+        let focus = inactive_playback::Registration::new(app, native_host.clone(), latest.clone());
+        let monitor = Rc::new(Monitor {
             app: app.as_weak(),
-            focus: RefCell::new(Some(inactive_playback::Registration::new(
-                app,
-                native_host.clone(),
-                latest.clone(),
-            ))),
             latest,
             native_host,
-            timer: slint::Timer::default(),
-            registration: Rc::default(),
-            suspend: Rc::default(),
-            timeline: Rc::default(),
+            poll: ActivePoll::default(),
+            sender: RefCell::default(),
+            registration: RefCell::default(),
+            suspend: RefCell::default(),
+            timeline: RefCell::default(),
+            suspend_attempted: Cell::default(),
+            failed: Cell::default(),
+        });
+        let weak = Rc::downgrade(&monitor);
+        app.on_system_media_observation_changed(move || {
+            if let Some(monitor) = weak.upgrade() {
+                monitor.wake();
+            }
+        });
+        Self {
+            monitor,
+            focus: RefCell::new(Some(focus)),
         }
     }
 
     pub(crate) fn bind(&self, sender: &CommandSender) {
-        let app = self.app.clone();
-        let native_host = self.native_host.clone();
-        let state = self.registration.clone();
-        let latest = self.latest.clone();
-        let suspend = self.suspend.clone();
-        let timeline = self.timeline.clone();
-        let sender = sender.clone();
-        let mut suspend_attempted = false;
-        let mut failed = false;
-        self.timer.start(
-            slint::TimerMode::Repeated,
-            Duration::from_millis(250),
-            move || {
-                let Some(window) = app.upgrade() else { return };
-                if !suspend_attempted
-                    && let Some(handle) = owning_hwnd(&window, native_host.as_ref())
-                {
-                    suspend_attempted = true;
-                    match suspend::Registration::open(handle, app.clone(), latest.clone()) {
-                        Ok(open) => *suspend.borrow_mut() = Some(open),
-                        Err(error) => crate::diagnostics::warn!(
-                            "Could not observe Windows sleep notifications: {error}"
-                        ),
-                    }
-                }
-                let mut registration = state.borrow_mut();
-                if !window.get_loaded()
-                    || !window
-                        .global::<PlayerPreferences>()
-                        .get_key_binding_use_system_media_controls()
-                {
-                    registration.take();
-                    failed = false;
-                    return;
-                }
-                if failed {
-                    return;
-                }
-                if registration.is_none()
-                    && let Some(handle) = owning_hwnd(&window, native_host.as_ref())
-                {
-                    match Registration::open(handle, app.clone(), latest.clone(), sender.clone()) {
-                        Ok(open) => *registration = Some(open),
-                        Err(error) => {
-                            crate::diagnostics::warn!(
-                                "Could not register Windows media controls: {error}"
-                            );
-                            failed = true;
-                        }
-                    }
-                }
-                if let Some(open) = registration.as_mut() {
-                    let playback = lock(&latest).clone();
-                    let result = open.synchronize(
-                        &playback,
-                        timeline.borrow().as_ref(),
-                        window
-                            .global::<PlayerPreferences>()
-                            .get_thumbnail_preview_enabled(),
-                    );
-                    if let Err(error) = result {
-                        crate::diagnostics::warn!(
-                            "Could not update Windows media controls: {error}"
-                        );
-                        registration.take();
-                        failed = true;
-                    }
-                }
-            },
-        );
+        self.monitor.sender.replace(Some(sender.clone()));
+        self.monitor.wake();
     }
 
     pub(crate) fn prepare_to_close(&self) {
-        self.timer.stop();
-        self.registration.borrow_mut().take();
-        self.suspend.borrow_mut().take();
-        self.focus.borrow_mut().take();
-        self.timeline.borrow_mut().take();
+        self.monitor.poll.stop();
+        self.monitor.sender.take();
+        self.monitor.registration.take();
+        self.monitor.suspend.take();
+        self.focus.take();
+        self.monitor.timeline.take();
     }
 
     pub(super) fn store_timeline_samples(&self, samples: &Samples) {
-        self.timeline.replace(Some(samples.clone()));
+        self.monitor.timeline.replace(Some(samples.clone()));
+    }
+}
+
+impl Monitor {
+    fn wake(self: &Rc<Self>) {
+        if self.sender.borrow().is_none() {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        self.poll.start_if_idle(DESKTOP_REFRESH_INTERVAL, move || {
+            weak.upgrade()
+                .is_some_and(|monitor| monitor.refresh())
+                .then_some(DESKTOP_REFRESH_INTERVAL)
+        });
+    }
+
+    fn refresh(&self) -> bool {
+        let Some(window) = self.app.upgrade() else {
+            return false;
+        };
+        if !self.ensure_suspend_observer(&window) {
+            return true;
+        }
+        let preferences = window.global::<PlayerPreferences>();
+        let mut registration = self.registration.borrow_mut();
+        if !window.get_loaded() || !preferences.get_key_binding_use_system_media_controls() {
+            registration.take();
+            self.failed.set(false);
+            return false;
+        }
+        if self.failed.get() {
+            return false;
+        }
+        if registration.is_none() {
+            let Some(handle) = owning_hwnd(&window, self.native_host.as_ref()) else {
+                return true;
+            };
+            let Some(sender) = self.sender.borrow().clone() else {
+                return false;
+            };
+            match Registration::open(handle, self.app.clone(), self.latest.clone(), sender) {
+                Ok(open) => *registration = Some(open),
+                Err(error) => {
+                    crate::diagnostics::warn!("Could not register Windows media controls: {error}");
+                    self.failed.set(true);
+                    return false;
+                }
+            }
+        }
+        let Some(open) = registration.as_mut() else {
+            return false;
+        };
+        let playback = lock(&self.latest).clone();
+        let result = open.synchronize(
+            &playback,
+            self.timeline.borrow().as_ref(),
+            preferences.get_thumbnail_preview_enabled(),
+        );
+        if let Err(error) = result {
+            crate::diagnostics::warn!("Could not update Windows media controls: {error}");
+            registration.take();
+            self.failed.set(true);
+            return false;
+        }
+        true
+    }
+
+    fn ensure_suspend_observer(&self, app: &PlayerWindow) -> bool {
+        if self.suspend_attempted.get() {
+            return true;
+        }
+        let Some(handle) = owning_hwnd(app, self.native_host.as_ref()) else {
+            return false;
+        };
+        self.suspend_attempted.set(true);
+        match suspend::Registration::open(handle, self.app.clone(), self.latest.clone()) {
+            Ok(open) => *self.suspend.borrow_mut() = Some(open),
+            Err(error) => {
+                crate::diagnostics::warn!("Could not observe Windows sleep notifications: {error}")
+            }
+        }
+        true
     }
 }
 
@@ -149,4 +186,45 @@ fn owning_hwnd(app: &PlayerWindow, native_host: Option<&Weak<NativeVideoHost>>) 
             _ => None,
         })
         .flatten()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use i_slint_backend_testing::mock_elapsed_time;
+
+    #[test]
+    fn media_polling_sleeps_when_idle_and_wakes_for_controls() {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new().unwrap();
+        let preferences = app.global::<PlayerPreferences>();
+        preferences.set_key_binding_use_system_media_controls(true);
+        let session = SystemMediaSession::new(&app, PlaybackStore::default(), None);
+        // This backend has no HWND for the independent power observer.
+        session.monitor.suspend_attempted.set(true);
+        let (sender, _engine) = CommandSender::recording(4);
+        session.bind(&sender);
+        let tick = || {
+            slint::platform::update_timers_and_animations();
+            mock_elapsed_time(DESKTOP_REFRESH_INTERVAL);
+        };
+        tick();
+        assert!(!session.monitor.poll.is_running());
+
+        app.set_loaded(true);
+        tick();
+        assert!(session.monitor.poll.is_running());
+
+        preferences.set_key_binding_use_system_media_controls(false);
+        tick();
+        assert!(!session.monitor.poll.is_running());
+
+        preferences.set_key_binding_use_system_media_controls(true);
+        tick();
+        assert!(session.monitor.poll.is_running());
+
+        session.prepare_to_close();
+        tick();
+        assert!(!session.monitor.poll.is_running());
+    }
 }

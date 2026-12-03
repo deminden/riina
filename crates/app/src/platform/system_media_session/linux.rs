@@ -7,20 +7,22 @@ mod projection;
 mod suspend;
 mod track_list;
 
-use super::{CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow, pause_for_suspend};
-use crate::platform::player_thumbnails::Samples;
+use super::{
+    CommandSender, DESKTOP_REFRESH_INTERVAL, NativeVideoHost, PlaybackStore, PlayerWindow,
+    pause_for_suspend,
+};
+use crate::platform::{active_poll::ActivePoll, player_thumbnails::Samples};
 use crate::{background::CancellableTask, platform::inactive_playback};
 use artwork::Artwork;
 use interface::{Operation, Request};
 use projection::Snapshot;
 use riina_core::sync::lock;
 use riina_ui::{PlayerMenuActions, PlayerPreferences};
-use slint::{ComponentHandle, Timer, TimerMode, Weak, winit_030::WinitWindowAccessor};
+use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak as RcWeak},
     sync::atomic::{AtomicU64, Ordering},
-    time::Duration,
 };
 use tokio::sync::watch;
 
@@ -55,7 +57,7 @@ struct Application {
     receiver: RefCell<Option<watch::Receiver<Snapshot>>>,
     broker: RefCell<Option<CancellableTask>>,
     suspend: RefCell<Option<CancellableTask>>,
-    timer: Timer,
+    poll: ActivePoll,
 }
 
 impl Application {
@@ -74,21 +76,23 @@ impl Application {
                 receiver: RefCell::new(Some(receiver)),
                 broker: RefCell::default(),
                 suspend: RefCell::default(),
-                timer: Timer::default(),
+                poll: ActivePoll::default(),
             });
             *existing.borrow_mut() = Rc::downgrade(&app);
-            let weak = Rc::downgrade(&app);
-            app.timer
-                .start(TimerMode::Repeated, Duration::from_millis(250), move || {
-                    if let Some(app) = weak.upgrade() {
-                        app.refresh();
-                    }
-                });
             app
         })
     }
 
-    fn refresh(&self) {
+    fn wake(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.poll.start_if_idle(DESKTOP_REFRESH_INTERVAL, move || {
+            weak.upgrade()
+                .is_some_and(|app| app.refresh())
+                .then_some(DESKTOP_REFRESH_INTERVAL)
+        });
+    }
+
+    fn refresh(&self) -> bool {
         let routes = self.routes.borrow();
         let previous_route = self.snapshots.borrow().active_route();
         let selected = routes
@@ -150,6 +154,7 @@ impl Application {
         if snapshot.media.is_some() {
             self.start_broker();
         }
+        let active = snapshot.active_route().is_some();
         self.snapshots.send_if_modified(|current| {
             if *current == snapshot {
                 return false;
@@ -157,6 +162,7 @@ impl Application {
             *current = snapshot;
             true
         });
+        active
     }
 
     fn start_broker(&self) {
@@ -300,6 +306,12 @@ impl SystemMediaSession {
             artwork: RefCell::default(),
             timeline: None,
         });
+        let weak = Rc::downgrade(&application);
+        app.on_system_media_observation_changed(move || {
+            if let Some(application) = weak.upgrade() {
+                application.wake();
+            }
+        });
         Self {
             application,
             route,
@@ -318,7 +330,9 @@ impl SystemMediaSession {
             route.sender = Some(sender.clone());
         }
         self.application.start_suspend_observer();
-        self.application.refresh();
+        if self.application.refresh() {
+            self.application.wake();
+        }
     }
 
     pub(crate) fn prepare_to_close(&self) {
@@ -327,7 +341,9 @@ impl SystemMediaSession {
             .routes
             .borrow_mut()
             .retain(|route| route.id != self.route);
-        self.application.refresh();
+        if !self.application.refresh() {
+            self.application.poll.stop();
+        }
     }
 
     pub(super) fn store_timeline_samples(&self, samples: &Samples) {
@@ -346,5 +362,66 @@ impl SystemMediaSession {
 impl Drop for SystemMediaSession {
     fn drop(&mut self) {
         self.prepare_to_close();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use i_slint_backend_testing::mock_elapsed_time;
+    use riina_core::{Phase, Playback};
+    use std::sync::Arc;
+
+    #[test]
+    fn mpris_polling_stops_at_idle_and_restarts_from_player_observations() {
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new().unwrap();
+        let playback = PlaybackStore::default();
+        let session = SystemMediaSession::new(&app, playback.clone(), None);
+        let application = &session.application;
+        // Observe the broker's published state without connecting to a desktop bus.
+        application.receiver.take();
+        let (sender, _engine) = CommandSender::recording(4);
+        application.routes.borrow_mut()[0].sender = Some(sender);
+        let prefs = app.global::<PlayerPreferences>();
+        prefs.set_key_binding_use_system_media_controls(true);
+        let tick = || {
+            slint::platform::update_timers_and_animations();
+            mock_elapsed_time(DESKTOP_REFRESH_INTERVAL);
+        };
+        tick();
+        assert!(!application.poll.is_running());
+
+        *lock(&playback) = Arc::new(Playback {
+            phase: Phase::Paused,
+            paused: true,
+            generation: 1,
+            ..Playback::default()
+        });
+        app.set_loaded(true);
+        tick();
+        assert!(application.poll.is_running());
+        assert_eq!(
+            application.snapshots.borrow().active_route(),
+            Some(session.route)
+        );
+
+        prefs.set_key_binding_use_system_media_controls(false);
+        tick();
+        assert!(!application.poll.is_running());
+        assert_eq!(application.snapshots.borrow().active_route(), None);
+
+        prefs.set_key_binding_use_system_media_controls(true);
+        tick();
+        assert_eq!(
+            application.snapshots.borrow().active_route(),
+            Some(session.route)
+        );
+
+        app.set_loaded(false);
+        *lock(&playback) = Arc::new(Playback::default());
+        tick();
+        assert!(!application.poll.is_running());
+        assert_eq!(application.snapshots.borrow().active_route(), None);
     }
 }
