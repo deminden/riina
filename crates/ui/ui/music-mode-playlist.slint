@@ -2,10 +2,10 @@ import { PlayerDialogState } from "player-dialog-state.slint";
 import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { CatalogPlayAction } from "catalog-play-action.slint";
 import { Theme } from "theme.slint";
-import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
+import { PlaylistInteraction, PlaylistMenuOrigin, PlaylistViewport } from "playlist-interaction.slint";
 import { PlaylistBlankMenuArea, PlaylistContextMenu } from "playlist-context-menu.slint";
 import { CatalogRow } from "catalog-row.slint";
-import { PlayerCatalogState, PlaylistViewport } from "player-catalog-state.slint";
+import { PlayerCatalogState } from "player-catalog-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { QuickSettingsScrollPage } from "quick-settings-scroll-page.slint";
 import { PlaylistInsertionIndicator, PlaylistRowInput } from "playlist-row-input.slint";
@@ -133,7 +133,7 @@ export component MusicModePlaylist inherits Rectangle {
                 music-row-focus := PlaylistRowKeys {
                     index: slot.index;
                     token: row-item.entry.token;
-                    music-mode: true;
+                    viewport: PlaylistViewport.music;
                     requested-index: music-rows.requested-index;
                     tab-index: music-rows.tab-index;
                     focus-requested: slot.focus-requested;

@@ -1,5 +1,6 @@
 import { PlayerSidebarState } from "player-sidebar-state.slint";
-import { PlayerCatalogState, PlaylistViewport } from "player-catalog-state.slint";
+import { PlayerCatalogState } from "player-catalog-state.slint";
+import { PlaylistViewport } from "playlist-interaction.slint";
 import { PlaybackTimelineState } from "playback-timeline-state.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { AudioQuickSettingsPage } from "quick-settings-audio.slint";
@@ -90,6 +91,7 @@ export component PlayerSidebarPage inherits VerticalLayout {
             y: slot.index * playlist-rows.row-stride;
             width: parent.width;
             entry: PlayerCatalogState.playlist[slot.index];
+            viewport: playlist-rows.viewport;
             index: slot.index;
             requested-index: playlist-rows.requested-index;
             tab-index: playlist-rows.tab-index;

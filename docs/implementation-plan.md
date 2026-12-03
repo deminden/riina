@@ -26,9 +26,9 @@ The baseline remains IINA v1.5.0.
   delivery and focus policy under another compositor. Repeat the Windows
   duplicate-open check for a second selection before the new host is realized.
   [Wayland duplicate-open evidence](verification.md#repeated-desktop-document-opens)
-  Verify a native Windows composition session and macOS playlist type-to-select
-  in the sidebar and Music Mode. Keep Unicode input, repeated keys and a
-  paused playhead in the regression sweep.
+  Verify [native playlist composition](verification.md#native-playlist-composition)
+  on Windows and macOS. Keep sidebar and Music Mode title selection, repeated
+  keys and a paused playhead in the regression sweep.
   [Windows keyboard evidence](verification.md#windows-layout-and-playlist-callbacks-2026-12-02) ·
   [Wayland keyboard evidence](verification.md#wayland-playlist-keyboard-selection)
   Check AppKit recent documents and bookmark recovery and the [installed

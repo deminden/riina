@@ -1,5 +1,5 @@
 //! Track the entered surface, enabled editor and in-flight edits for one seat.
-use super::{Delivery, Editor, Edits, Preedit, Surrounding};
+use super::{Delivery, Editor, EditorTarget, Edits, Preedit, Surrounding};
 use std::collections::VecDeque;
 use wayland_client::Proxy;
 use wayland_protocols::wp::text_input::zv3::client::zwp_text_input_v3::{Event, ZwpTextInputV3};
@@ -47,12 +47,12 @@ impl Seat {
     }
 
     pub(super) fn synchronize(&mut self, editor: Option<&Editor>) {
-        let Some(editor) = editor.filter(|editor| editor.context.upgrade().is_some()) else {
+        let Some(editor) = editor.filter(|editor| editor.target.is_live()) else {
             self.disable();
             return;
         };
         if self.sent.as_ref().is_some_and(|old| {
-            old.context.upgrade() != editor.context.upgrade()
+            !old.target.same_editor(&editor.target)
                 || (old.field.purpose == InputPurpose::Password)
                     != (editor.field.purpose == InputPurpose::Password)
         }) {
@@ -73,10 +73,7 @@ impl Seat {
         }
         self.snapshots
             .push_back((self.serial, editor.field.surrounding.clone()));
-        self.sent = Some(Editor {
-            context: editor.context.clone(),
-            field: editor.field.clone(),
-        });
+        self.sent = Some(editor.clone());
     }
 
     pub(super) fn event(&mut self, event: Event, editor: Option<&Editor>) -> Option<Delivery> {
@@ -130,13 +127,24 @@ impl Seat {
                 });
         };
         let editor = editor?;
-        let context = sent.context.upgrade()?;
-        if editor.context.upgrade().as_ref() != Some(&context)
+        if !sent.target.same_editor(&editor.target)
             || serial.wrapping_sub(self.enabled_at) > i32::MAX as u32
         {
             return None;
         }
         self.update_allowed = serial == self.serial;
+        let context = match &sent.target {
+            EditorTarget::Browser(context) => context.upgrade()?,
+            EditorTarget::Playlist(commit) => {
+                if !matches!(edits.deletion, None | Some((0, 0))) {
+                    return None;
+                }
+                return Some(Delivery::Playlist {
+                    commit: commit.upgrade()?,
+                    text: edits.commit?,
+                });
+            }
+        };
         let deletion = match edits.deletion {
             Some((0, 0)) | None => None,
             Some(lengths) => {

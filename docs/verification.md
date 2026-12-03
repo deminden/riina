@@ -147,6 +147,21 @@ the installed executable opens the exact file. Clear Open Recent and check
 that the entry disappears. Verify normal exit before uninstalling the test
 package. [Windows shortcut identity](https://learn.microsoft.com/en-us/windows/win32/properties/props-system-appusermodel-id)
 
+### Native playlist composition
+
+On a desktop with an input method installed, pause a file and queue two files
+whose titles start with characters that can be composed. Focus a playlist
+row and start composing one of those titles. Resize the player while the
+candidate window is open. Check that the candidate window follows the row and
+that only committed text changes the playlist selection. The original file
+and paused position must stay in place.
+
+Repeat at both sidebar placements and in Music Mode. Move focus from the
+playlist to an editable Quick Settings field and compose text there. Check
+that the field keeps the text and the playlist selection stays put. Switch
+away from the application and back, then repeat composition on the refocused
+playlist row. Record which native input method and window platform were used.
+
 ## Evidence index
 
 - [Exact Windows release](#current-windows-release)
@@ -560,6 +575,26 @@ rail and reopened a Playback History entry by keyboard.
 
 - Linux application SHA-256 `3ae493ada75a39ccda1b18cf7af171406603be0a4101473241003ef35c3c13a8`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Playlist composition and focus ownership
+
+In isolated Sway, a test input method sent preedit and committed text through
+the Wayland protocol in the sidebar and Music Mode. Preedit left selection
+where it was. Committing an accented prefix selected the matching row, and
+the original paused file and playhead stayed in place. The compositor trace
+showed candidate rectangles following the selected row while the player used
+the shared text-input object. The process exited normally. A second run of
+the same binary verified contextual replacement, preedit cancellation,
+password privacy and focus changes in the embedded browser.
+
+The Windows widget check resized both sidebar placements, restored the playlist
+input context after window activation and verified that focus transferred to
+the Quick Settings text field. The workspace gate passed 905 application
+library tests, 138 widget tests and seven rendered comparisons.
+[Native desktop procedure](#native-playlist-composition)
+
+- Linux application SHA-256 `7f71fb527f1c698ea0170235ddd00e03090a78963b8b8a80ed1c34e3aae2115f`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Wayland playlist transfer (2026-12-02)
 

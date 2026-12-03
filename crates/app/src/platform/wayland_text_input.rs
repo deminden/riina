@@ -1,9 +1,10 @@
-//! Compositor text input for browser sidebars on the player's Wayland surface.
+//! Compositor text input for browser editors and playlist selection on Wayland.
 mod native;
 mod seat;
 mod surrounding;
 
 use super::plugin_sidebar::input_method::Context;
+use crate::platform::PlaylistImeCommit;
 use gtk::glib::{WeakRef, prelude::*};
 use native::NativeEditors;
 use seat::Seat;
@@ -121,8 +122,35 @@ pub(in crate::platform) struct Preedit {
     pub(super) end: i32,
 }
 
+#[derive(Clone)]
+enum EditorTarget {
+    Browser(WeakRef<Context>),
+    Playlist(Weak<PlaylistImeCommit>),
+}
+
+impl EditorTarget {
+    fn is_live(&self) -> bool {
+        match self {
+            Self::Browser(context) => context.upgrade().is_some(),
+            Self::Playlist(commit) => commit.strong_count() > 0,
+        }
+    }
+
+    fn same_editor(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Browser(left), Self::Browser(right)) => left
+                .upgrade()
+                .zip(right.upgrade())
+                .is_some_and(|(left, right)| left == right),
+            (Self::Playlist(left), Self::Playlist(right)) => Weak::ptr_eq(left, right),
+            _ => false,
+        }
+    }
+}
+
+#[derive(Clone)]
 struct Editor {
-    context: WeakRef<Context>,
+    target: EditorTarget,
     field: Field,
 }
 
@@ -131,6 +159,10 @@ enum Delivery {
         context: Context,
         edits: Edits,
         deletion: Option<Deletion>,
+    },
+    Playlist {
+        commit: Rc<PlaylistImeCommit>,
+        text: String,
     },
     Native {
         surface: usize,
@@ -219,6 +251,7 @@ impl InputMethods {
                 edits,
                 deletion,
             }) => context.apply(edits, deletion),
+            Some(Delivery::Playlist { commit, text }) => commit(&text),
             Some(Delivery::Native { surface, edits }) => {
                 let editor = self.0.borrow().native_editors.get(surface);
                 if let Some(editor) = editor {
@@ -258,9 +291,23 @@ impl State {
     }
 
     fn synchronize(&mut self) {
+        self.editors.retain(|_, editor| editor.target.is_live());
         for seat in self.seats.values_mut() {
             seat.synchronize(seat.surface.and_then(|surface| self.editors.get(&surface)));
         }
+    }
+
+    fn set_editor(&mut self, surface: usize, target: EditorTarget, field: Option<Field>) {
+        if let Some(field) = field {
+            self.editors.insert(surface, Editor { target, field });
+        } else if self
+            .editors
+            .get(&surface)
+            .is_some_and(|editor| !editor.target.is_live() || editor.target.same_editor(&target))
+        {
+            self.editors.remove(&surface);
+        }
+        self.synchronize();
     }
 }
 
@@ -274,24 +321,45 @@ pub(super) fn set_editor(surface: usize, context: &Context, field: Option<Field>
     let Some(methods) = INPUT_METHODS.with(|current| current.borrow().upgrade()) else {
         return;
     };
+    methods
+        .borrow_mut()
+        .set_editor(surface, EditorTarget::Browser(context.downgrade()), field);
+}
+
+pub(crate) fn set_playlist_ime(
+    window: &slint::winit_030::winit::window::Window,
+    area: &riina_ui::PlaylistImeTarget,
+    commit: &Rc<PlaylistImeCommit>,
+) -> bool {
+    use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    let Ok(handle) = window.window_handle() else {
+        return false;
+    };
+    let RawWindowHandle::Wayland(handle) = handle.as_raw() else {
+        return false;
+    };
+    let Some(methods) = INPUT_METHODS.with(|current| current.borrow().upgrade()) else {
+        return false;
+    };
     let mut methods = methods.borrow_mut();
-    if let Some(field) = field {
-        methods.editors.insert(
-            surface,
-            Editor {
-                context: context.downgrade(),
-                field,
-            },
-        );
-    } else if methods.editors.get(&surface).is_some_and(|editor| {
-        editor
-            .context
-            .upgrade()
-            .is_none_or(|active| active == *context)
-    }) {
-        methods.editors.remove(&surface);
+    if methods.manager.is_none() {
+        return false;
     }
-    methods.synchronize();
+    let field = area.active.then_some(Field {
+        caret: (area.x as i32, area.y as i32, 1, (area.height as i32).max(1)),
+        surrounding: None,
+        external_change: false,
+        allows_surrounding: false,
+        purpose: InputPurpose::FreeForm,
+        hints: InputHints::empty(),
+    });
+    methods.set_editor(
+        handle.surface.as_ptr().addr(),
+        EditorTarget::Playlist(Rc::downgrade(commit)),
+        field,
+    );
+    true
 }
 
 type Desktop = super::wayland_drop::protocol::State;

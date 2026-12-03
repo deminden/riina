@@ -50,6 +50,9 @@ mod plugin_menus;
 #[path = "widgets/playlist_actions.rs"]
 mod playlist_actions;
 
+#[path = "widgets/playlist_ime.rs"]
+mod playlist_ime;
+
 #[path = "widgets/playlist_drag.rs"]
 mod playlist_drag;
 

@@ -3,7 +3,7 @@ import { PlayerCropState } from "player-crop-state.slint";
 import { PlayerMenuActions } from "player-menu-actions.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlaylistDropViewport } from "playlist-drop-viewport.slint";
-import { PlaylistInteraction } from "playlist-interaction.slint";
+import { PlaylistInteraction, PlaylistViewport } from "playlist-interaction.slint";
 
 // The leading and trailing sidebars retain their own pane and width.
 export global PlayerSidebarState {
@@ -43,6 +43,8 @@ export global PlayerSidebarState {
     out property <bool> quick-settings-visible: !PlayerMusicModeState.music-mode && !PlayerCropState.crop-editing
         && (root.is-quick-settings(root.sidebar) || root.is-quick-settings(root.leading-sidebar));
     private property <int> main-catalog-pane: root.playlist-at-leading ? root.leading-sidebar : root.sidebar;
+    out property <PlaylistViewport> playlist-viewport: PlayerMusicModeState.music-mode ? PlaylistViewport.music
+        : root.playlist-at-leading ? PlaylistViewport.leading : PlaylistViewport.trailing;
     out property <int> visible-catalog-pane: PlayerCropState.crop-editing ? 0
         : PlayerMusicModeState.music-mode
             ? (PlayerMusicModeState.music-mode-show-playlist ? root.remembered-playlist-pane : 0)

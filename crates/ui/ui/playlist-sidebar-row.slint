@@ -5,7 +5,7 @@ import { Theme } from "theme.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
 import { CatalogRow } from "catalog-row.slint";
 
-import { PlaylistInteraction, PlaylistMenuOrigin } from "playlist-interaction.slint";
+import { PlaylistInteraction, PlaylistMenuOrigin, PlaylistViewport } from "playlist-interaction.slint";
 import { PlaylistContextMenu } from "playlist-context-menu.slint";
 import { PlaylistResumeMark } from "playlist-resume-mark.slint";
 import { PlaylistSeriesTitle } from "playlist-series-title.slint";
@@ -14,6 +14,7 @@ import { PlaylistRowKeys } from "playlist-row-keys.slint";
 
 export component CatalogSidebarRow inherits Rectangle {
     in property <CatalogRow> entry;
+    in property <PlaylistViewport> viewport;
     in property <int> index;
     in property <bool> dark-theme;
     in property <color> interactive-accent-color;
@@ -101,6 +102,7 @@ export component CatalogSidebarRow inherits Rectangle {
     row-focus := PlaylistRowKeys {
         index: root.index;
         token: root.entry.token;
+        viewport: root.viewport;
         requested-index: root.requested-index;
         tab-index: root.tab-index;
         focus-requested: root.focus-requested;

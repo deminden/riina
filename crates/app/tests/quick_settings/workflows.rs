@@ -123,7 +123,7 @@ fn model() -> slint::ModelRc<CatalogRow> {
     clippy::panic,
     reason = "A missing playlist row must fail the widget test"
 )]
-fn playlist_row(app: &PlayerWindow, label: &str) -> ElementHandle {
+pub(super) fn playlist_row(app: &PlayerWindow, label: &str) -> ElementHandle {
     ElementHandle::find_by_accessible_label(app, label)
         .find(|element| {
             element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::ListItem)
@@ -131,7 +131,7 @@ fn playlist_row(app: &PlayerWindow, label: &str) -> ElementHandle {
         .unwrap_or_else(|| panic!("Missing playlist row: {label}"))
 }
 
-fn playlist_model(count: usize) -> slint::ModelRc<CatalogRow> {
+pub(super) fn playlist_model(count: usize) -> slint::ModelRc<CatalogRow> {
     slint::ModelRc::new(slint::VecModel::from(
         (0..count)
             .map(|index| CatalogRow {

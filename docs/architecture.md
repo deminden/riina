@@ -1221,7 +1221,19 @@ uses case-folded Unicode titles and visible artist labels. A pause in typing
 starts a new search, and repeating a prefix can advance to another match.
 Playlist focus enables native text composition. Committed text goes through
 the same matcher and reveals the matching row by its token.
-[AppKit type selection](https://developer.apple.com/documentation/appkit/nstableview/allowstypeselect)
+The focused row's viewport owns the input method and moves its candidate
+position as the row resizes or scrolls. A loss of window activation releases
+the input method while keeping the remembered row. Candidate position updates
+keep the active input context attached. A late commit cannot select the
+remembered row after focus has moved elsewhere.
+[AppKit type selection](https://developer.apple.com/documentation/appkit/nstableview/allowstypeselect) ·
+[Winit candidate area](https://docs.rs/winit/0.30.13/winit/window/struct.Window.html#method.set_ime_cursor_area)
+
+On Wayland, the playlist uses the same compositor text-input bridge as the
+embedded browser. The compositor can enter the bridge's text-input object
+instead of the one Winit registered. The bridge sends the playlist candidate
+position there and delivers committed text to the playlist without publishing
+surrounding text or applying deletion requests.
 
 Live Text uses the same desktop popup adapter. The overlay supplies the line,
 the selection state and the popup position. The resulting action is bound to

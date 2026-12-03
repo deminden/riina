@@ -1,13 +1,13 @@
 import { PlayerCatalogState } from "player-catalog-state.slint";
 import { PlayerControlActions } from "player-control-actions.slint";
-import { PlaylistEdit, PlaylistInteraction } from "playlist-interaction.slint";
+import { PlaylistEdit, PlaylistImeTarget, PlaylistInteraction, PlaylistViewport } from "playlist-interaction.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 
 export component PlaylistRowKeys inherits FocusScope {
     in property <int> index;
     in property <string> token;
-    in property <bool> music-mode: false;
+    in property <PlaylistViewport> viewport;
     in property <int> requested-index;
     in property <int> tab-index;
     in property <bool> focus-requested;
@@ -23,8 +23,22 @@ export component PlaylistRowKeys inherits FocusScope {
     focus-on-click: false;
     focus-on-tab-navigation: root.index == root.tab-index;
 
+    private property <PlaylistImeTarget> ime-target: {
+        active: true,
+        x: root.absolute-position.x / 1px,
+        y: root.absolute-position.y / 1px,
+        height: root.row-height / 1px,
+    };
+
+    pure function owns-focus() -> bool {
+        return PlaylistInteraction.focused-playlist-token == root.token
+            && PlaylistInteraction.focused-playlist-viewport == root.viewport;
+    }
+
     function restore-requested-focus() {
-        if !root.focus-requested || root.music-mode != PlayerMusicModeState.music-mode { return; }
+        if !root.focus-requested || (root.viewport == PlaylistViewport.music) != PlayerMusicModeState.music-mode {
+            return;
+        }
         let rebuilding = root.token != "" && PlaylistInteraction.rebuild-focus-target == root.token;
         let editing = root.token != "" && PlaylistInteraction.edit-focus-target == root.token;
         if root.requested-index != root.index && !rebuilding && !editing { return; }
@@ -39,14 +53,19 @@ export component PlaylistRowKeys inherits FocusScope {
     changed index => {
         if root.has-focus { root.focus-entered(); }
     }
+    changed ime-target => {
+        if root.has-focus && root.owns-focus() && PlaylistInteraction.ime-target.active {
+            PlaylistInteraction.update-type-select-ime(root.ime-target);
+        }
+    }
     focus-changed-event(reason) => {
         if root.has-focus {
+            PlaylistInteraction.focused-playlist-viewport = root.viewport;
             PlaylistInteraction.focused-playlist-token = root.token;
-            PlaylistInteraction.type-select-input-method(true, root.absolute-position.x / 1px,
-                root.absolute-position.y / 1px, root.row-height / 1px);
+            PlaylistInteraction.update-type-select-ime(root.ime-target);
             root.focus-entered();
-        } else if PlaylistInteraction.focused-playlist-token == root.token {
-            PlaylistInteraction.type-select-input-method(false, 0, 0, 0);
+        } else if root.owns-focus() {
+            PlaylistInteraction.update-type-select-ime({ active: false, x: 0, y: 0, height: 0 });
             if reason != FocusReason.window-activation {
                 PlaylistInteraction.focused-playlist-token = "";
             }

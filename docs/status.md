@@ -47,10 +47,11 @@ settings workflows. Use the [requirement inventory](parity.csv) and
 The playlist sidebar and Music Mode support title-prefix selection without
 starting playback. Private Windows and isolated Wayland runs verified Unicode
 selection in both surfaces with the current file paused. Isolated X11 runs
-checked the same two Unicode selection paths.
+checked the same two Unicode selection paths. An isolated Sway input method
+also verified preedit and commit in both playlist surfaces.
 [Windows evidence](verification.md#windows-layout-and-playlist-callbacks-2026-12-02) ·
 [X11 evidence](verification.md#x11-playlist-transfer) ·
-[Wayland evidence](verification.md#wayland-playlist-keyboard-selection)
+[Wayland composition evidence](verification.md#playlist-composition-and-focus-ownership)
 
 The isolated Wayland Music Mode comparison matched REF-22's artwork frame,
 client size and both clock labels. The comparison records differences in

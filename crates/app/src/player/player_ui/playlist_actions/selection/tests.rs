@@ -1,5 +1,6 @@
 use super::{super::super::catalog::playlist, *};
 use riina_core::{Playback, PlaylistEntry};
+use riina_ui::{PlayerDialogState, PlayerSidebarState};
 
 fn publish(app: &PlayerWindow, ids: &[i64]) {
     let playlist = ids.iter().map(|&id| PlaylistEntry {
@@ -67,6 +68,15 @@ fn committed_composition_selects_a_title_only_in_the_focused_playlist()
     let interaction = app.global::<PlaylistInteraction>();
     assert!(!commit_type_selection(&app, prefix));
     interaction.set_focused_playlist_token("10".into());
+    // The row is remembered after window deactivation, but its IME is inactive.
+    assert!(!commit_type_selection(&app, prefix));
+    interaction.set_ime_target(riina_ui::PlaylistImeTarget {
+        active: true,
+        ..Default::default()
+    });
+    interaction.set_focused_playlist_viewport(riina_ui::PlaylistViewport::Music);
+    assert!(!commit_type_selection(&app, prefix));
+    interaction.set_focused_playlist_viewport(sidebar.get_playlist_viewport());
     let dialog = app.global::<PlayerDialogState>();
     dialog.set_dialog_open(true);
     assert!(!commit_type_selection(&app, prefix));
