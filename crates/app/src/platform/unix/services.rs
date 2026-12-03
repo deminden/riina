@@ -1,7 +1,9 @@
-use std::{
-    cmp::Ordering,
-    path::{Path, PathBuf},
-};
+#[cfg(target_os = "macos")]
+use std::cmp::Ordering;
+use std::path::{Path, PathBuf};
+
+#[cfg(target_os = "linux")]
+pub use super::filename_order::natural_compare;
 
 #[cfg(target_os = "macos")]
 pub fn register_default_file_types(
@@ -434,70 +436,6 @@ pub fn natural_compare(left: &str, right: &str) -> Ordering {
         let right = NSString::from_str(right);
         left.localizedStandardCompare(&right).into()
     })
-}
-
-#[cfg(target_os = "linux")]
-pub fn natural_compare(left: &str, right: &str) -> Ordering {
-    let mut left = left.chars().peekable();
-    let mut right = right.chars().peekable();
-    loop {
-        match (left.peek(), right.peek()) {
-            (Some(a), Some(b)) if a.is_ascii_digit() && b.is_ascii_digit() => {
-                let a = digit_run(&mut left);
-                let b = digit_run(&mut right);
-                let a = a.trim_start_matches('0');
-                let b = b.trim_start_matches('0');
-                let order = a.len().cmp(&b.len()).then_with(|| a.cmp(b));
-                if order != Ordering::Equal {
-                    return order;
-                }
-            }
-            _ => match (left.next(), right.next()) {
-                (Some(a), Some(b)) if a == b => {}
-                (Some(a), Some(b)) => return a.cmp(&b),
-                (None, None) => return Ordering::Equal,
-                (None, _) => return Ordering::Less,
-                (_, None) => return Ordering::Greater,
-            },
-        }
-    }
-}
-
-#[cfg(target_os = "linux")]
-#[expect(
-    clippy::expect_used,
-    reason = "The preceding peek proves the iterator has another digit"
-)]
-fn digit_run(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) -> String {
-    let mut run = String::new();
-    while chars.peek().is_some_and(char::is_ascii_digit) {
-        run.push(chars.next().expect("peeked digit"));
-    }
-    run
-}
-
-#[cfg(all(test, target_os = "linux"))]
-mod tests {
-    use super::natural_compare;
-    use std::cmp::Ordering;
-
-    #[test]
-    fn filename_numbers_do_not_overflow_or_consume_the_next_character() {
-        for (left, right) in [
-            ("clip2.mkv", "clip10.mkv"),
-            ("clip0002a.mkv", "clip2b.mkv"),
-            (
-                "clip999999999999999999999999999999",
-                "clip1000000000000000000000000000000",
-            ),
-            ("音楽2.wav", "音楽10.wav"),
-        ] {
-            assert_eq!(natural_compare(left, right), Ordering::Less);
-            assert_eq!(natural_compare(right, left), Ordering::Greater);
-        }
-        assert_eq!(natural_compare("clip000", "clip0"), Ordering::Equal);
-        assert_eq!(natural_compare("", ""), Ordering::Equal);
-    }
 }
 
 #[cfg(all(test, target_os = "macos"))]

@@ -29,11 +29,10 @@ codec provenance and native packaging remain separate gates.
 owns presentation on both platforms. Windows D3D11 startup stays behind its
 platform boundary.
 
-Linux's numeric filename comparator handles arbitrary-length ASCII digit runs
-and preserves Unicode characters. Localized collation remains a Linux parity gap.
-macOS calls Foundation's
-localizedStandardCompare through pinned objc2 bindings, with an autorelease pool
-on the discovery worker. Its native worker/Unicode ordering test awaits macOS CI.
+Linux uses GLib filename collation keys for Unicode text and digit runs. Each
+worker uses the configured system locale during the comparison and restores
+its prior locale afterward. macOS calls Foundation's localizedStandardCompare
+through pinned objc2 bindings, with an autorelease pool on the discovery worker.
 Portal absence/failure reporting, modal input routing, focus restoration and
 native panel cancellation need runtime checks. rfd's optional result does not
 distinguish every backend failure from user cancellation.
@@ -60,5 +59,6 @@ visual comparisons. [Port acceptance procedures](../port-development.md)
 [rfd async dialog](https://docs.rs/rfd/0.18.0/rfd/struct.AsyncFileDialog.html),
 [dirs configuration directory](https://docs.rs/dirs/7.0.0/dirs/fn.config_dir.html),
 [XDG base directories](https://specifications.freedesktop.org/basedir/0.8/).
+[GLib filename collation](https://docs.gtk.org/glib/func.utf8_collate_key_for_filename.html).
 [Foundation localizedStandardCompare](https://developer.apple.com/documentation/foundation/nsstring/localizedstandardcompare(_:)),
 [objc2 NSString](https://docs.rs/objc2-foundation/0.3.2/objc2_foundation/struct.NSString.html).

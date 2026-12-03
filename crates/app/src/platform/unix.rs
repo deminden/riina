@@ -11,6 +11,8 @@ mod dialogs;
 #[cfg(target_os = "linux")]
 pub(super) mod display_blackout;
 #[cfg(target_os = "linux")]
+mod filename_order;
+#[cfg(target_os = "linux")]
 pub(super) mod fullscreen;
 #[cfg(target_os = "linux")]
 pub(super) mod offscreen_webview;

@@ -497,8 +497,8 @@ Validate first-frame rendering, play/pause, seek, stop/reopen, each picker purpo
 cancel/reopen, external tracks, fullscreen/Escape, resize/DPI, owned-dialog close
 handling and shutdown on each target. Record exact OS, architecture, library,
 binary hash and observed outcomes. Application CI proves compilation and unit
-tests only. Native HDR presentation, localized filename ordering, application
-bundles/installers and pixel-perfect reference comparisons remain open.
+tests only. Native HDR presentation, filename ordering across locale settings,
+application bundles/installers and pixel-perfect reference comparisons remain open.
 
 See [ADR 0004](adr/0004-shared-gl-application-ports.md) for the service boundary.
 
