@@ -117,10 +117,8 @@ mod tests {
             let item = ItemIdList::parse(&canonical).unwrap();
             let mut wide = [0; 1024];
             // SAFETY: the shell ID is live and the slice is writable for the call.
-            assert!(
-                unsafe { SHGetPathFromIDListEx(item.as_ptr(), &mut wide, GPFIDL_DEFAULT) }
-                    .as_bool()
-            );
+            let found = unsafe { SHGetPathFromIDListEx(item.as_ptr(), &mut wide, GPFIDL_DEFAULT) };
+            assert!(found.as_bool());
             let len = wide.iter().position(|&unit| unit == 0).unwrap();
             let selected = PathBuf::from(OsString::from_wide(&wide[..len]));
             assert_eq!(selected.canonicalize().unwrap(), canonical);
