@@ -25,6 +25,7 @@ class DesktopArtworkCheck:
         values = json.loads(profile.read_text())
         values["key_bindings"]["use_system_media_controls"] = True
         values["thumbnail_preview"]["enabled"] = True
+        values["auto_switch_to_music_mode"] = False
         profile.write_text(json.dumps(values))
         self.artwork_dir = workspace / "artwork"
         self.artwork_dir.mkdir(mode=0o700)
