@@ -29,6 +29,16 @@ fn plugin_sidebar_owns_keys_and_pointer_input_until_they_return_to_playback()
     let recorded = pause.clone();
     app.global::<PlayerMenuActions>()
         .on_toggle_pause(move || recorded.set(recorded.get() + 1));
+    let recorded = pause.clone();
+    app.global::<riina_ui::PlayerControlActions>()
+        .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
+            let space: slint::SharedString = Key::Space.into();
+            if text == space && !control && !alt && !shift && !meta {
+                recorded.set(recorded.get() + 1);
+                return true;
+            }
+            false
+        });
     let browser_keys = Rc::new(RefCell::new(Vec::new()));
     let recorded = browser_keys.clone();
     sidebar.on_key_input(move |text, _, _, _, _, released| {

@@ -92,8 +92,8 @@ fn equivalent(shortcut: &Keys) -> (String, Flags) {
     let mut key = String::new();
     for part in shortcut.to_parts() {
         match part {
-            "Meta" => modifiers |= Flags::Command,
-            "Control" => modifiers |= Flags::Control,
+            "Control" => modifiers |= Flags::Command,
+            "Meta" => modifiers |= Flags::Control,
             "Alt" => modifiers |= Flags::Option,
             "Shift" => modifiers |= Flags::Shift,
             "Shift?" | "Alt?" => {}
@@ -121,4 +121,22 @@ fn equivalent(shortcut: &Keys) -> (String, Flags) {
         }
     }
     (key, modifiers)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::key_binding_preferences::shortcut_keys;
+
+    #[test]
+    fn appkit_equivalents_match_the_physical_modifiers_in_profiles() {
+        for (binding, flags) in [
+            ("Meta+s", Flags::Command),
+            ("Ctrl+s", Flags::Control),
+            ("Ctrl+Meta+s", Flags::Control | Flags::Command),
+        ] {
+            let shortcut = shortcut_keys(binding).unwrap();
+            assert_eq!(equivalent(&shortcut), ("s".into(), flags));
+        }
+    }
 }

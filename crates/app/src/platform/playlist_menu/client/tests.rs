@@ -1,5 +1,5 @@
 use super::*;
-use riina_ui::{MenuShortcutRow, PlayerMenuActions};
+use riina_ui::PlayerMenuActions;
 use slint::{
     LogicalSize, SharedString,
     platform::{Key, WindowEvent},
@@ -148,11 +148,11 @@ fn keyboard_crosses_nested_playlist_menus_and_skips_headings_and_disabled_items(
     let app = PlayerWindow::new()?;
     app.window().set_size(LogicalSize::new(390.0, 390.0));
     app.set_loaded(true);
-    let mut shortcuts = vec![MenuShortcutRow::default(); 4];
-    for (index, key) in [(2, "RightArrow"), (3, "LeftArrow")] {
-        shortcuts[index].shortcut = slint::Keys::from_parts([key])?;
-    }
-    app.set_menu_shortcuts(ModelRc::new(VecModel::from(shortcuts)));
+    crate::key_binding_preferences::install_player(
+        &app,
+        &riina_core::key_bindings::Settings::default(),
+        Default::default(),
+    );
     let seeks = Rc::new(Cell::new(0));
     let recorded = seeks.clone();
     app.global::<PlayerMenuActions>()

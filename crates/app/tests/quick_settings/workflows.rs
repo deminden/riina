@@ -564,6 +564,16 @@ fn playlist_navigation_takes_precedence_over_the_same_player_menu_shortcut() {
     let recorded = adjustments.clone();
     app.global::<PlayerMenuActions>()
         .on_adjust_volume(move |delta| recorded.set(recorded.get() + delta));
+    let recorded = adjustments.clone();
+    app.global::<PlayerControlActions>()
+        .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
+            let down: slint::SharedString = Key::DownArrow.into();
+            if text == down && !control && !alt && !shift && !meta {
+                recorded.set(recorded.get() - 5.0);
+                return true;
+            }
+            false
+        });
     switch(&app, 4);
     focus(&app, &playlist_row(&app, "Clip 0"));
     key(&app, Key::DownArrow);

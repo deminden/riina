@@ -161,8 +161,12 @@ the transport results, both JPEGs and the fixture hash.
 
 Add `--screenshot-clipboard` with `wl-paste` and the Python D-Bus and AT-SPI
 bindings to check the private Wayland clipboard. The smoke check takes two
-JPEG XL screenshots from the Playback menu, reads both as PNGs from a separate
-clipboard client and checks that clipboard-only captures leave no files behind.
+JPEG XL screenshots using the Playback menu and Ctrl+S. A separate clipboard
+client reads both as PNGs, and the check verifies cleanup of clipboard-only files.
+
+Use `--key-profile` with the Python D-Bus and AT-SPI bindings to check a
+custom input profile. Unmapped F, Space and Right Arrow leave the player and
+playhead alone, K plays and pauses, and Ctrl+J still opens Jump to.
 
 Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
 REF-22 GIF and Python D-Bus and AT-SPI bindings. The check shortens a private

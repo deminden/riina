@@ -18,7 +18,10 @@ pub(crate) use editor::{
     MappingDraft, activate_profile, current_player, current_window, install_window, refresh,
     remove_mapping, search, select_profile,
 };
-pub(crate) use keys::{plugin_event_key, plugin_key_binding, recorded_key, shortcut_keys};
+pub(crate) use keys::{
+    plugin_event_key, plugin_key_binding, recorded_key, shortcut_keys, slint_control_and_meta,
+    slint_recorded_key,
+};
 #[cfg(any(target_os = "macos", test))]
 pub(crate) use menus::menu_shortcut_rows;
 

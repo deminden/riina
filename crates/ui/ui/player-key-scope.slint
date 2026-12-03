@@ -4,7 +4,6 @@ import { PlayerCropState } from "player-crop-state.slint";
 import { PlayerControlsState } from "player-controls-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { PlayerMenuActions } from "player-menu-actions.slint";
-import { PlayerPreferences } from "player-preferences.slint";
 import { MusicModeVolumePanel, PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlaylistPluginPopupState } from "playlist-plugin-popup.slint";
 
@@ -128,116 +127,27 @@ export component PlayerKeyScope inherits FocusScope {
             return accept;
         }
         PlayerControlsState.controls-visible = true; PlayerControlActions.activity();
+        // Fixed application commands still work when the compact menu is closed.
         let primary = primary-shortcut-is-meta ? event.modifiers.meta : event.modifiers.control;
-        let alternate = PlayerPreferences.key-binding-current-profile == "mpv Default"
-            || PlayerPreferences.key-binding-current-profile == "VLC Default"
-            || PlayerPreferences.key-binding-current-profile == "Movist Default"
-            || PlayerPreferences.key-binding-current-profile == "Movist v2 Default";
-        if primary && !event.modifiers.shift && !event.modifiers.alt {
-            let extra-command-modifier = primary-shortcut-is-meta ? event.modifiers.control : event.modifiers.meta;
-            if event.text == "j" && root.loaded && !extra-command-modifier {
+        let secondary = primary-shortcut-is-meta ? event.modifiers.control : event.modifiers.meta;
+        if primary && !secondary && !event.modifiers.shift && !event.modifiers.alt {
+            if event.text == "j" && root.loaded {
                 if !event.repeat { PlayerMenuActions.open-jump-time-dialog(); }
                 return accept;
             }
-            if event.text == "," {
-                PlayerMenuActions.open-preferences(); return accept;
-            }
-            if event.text == "o" && alternate {
-                PlayerMenuActions.open-file(); return accept;
-            }
-        }
-        if alternate {
-            if event.text == Key.Escape && !event.modifiers.shift && !event.modifiers.alt
-                && !event.modifiers.control && !event.modifiers.meta {
-                if root.fullscreen { PlayerMenuActions.toggle-fullscreen(); return accept; }
-                if PlayerSidebarState.sidebar != 0 || PlayerSidebarState.leading-sidebar != 0 {
-                    PlayerSidebarState.sidebar = 0; PlayerSidebarState.leading-sidebar = 0; return accept;
-                }
-            }
-            return reject;
-        }
-        if primary {
-            if event.modifiers.shift {
-                if event.modifiers.alt || (primary-shortcut-is-meta && event.modifiers.control) { return reject; }
-                if event.text == "L" { PlayerMenuActions.toggle-file-loop(); return accept; }
-                if event.text == ">" { PlayerMenuActions.adjust-chapter(1); return accept; }
-                if event.text == "<" { PlayerMenuActions.adjust-chapter(-1); return accept; }
-                if event.text == "C" { PlayerMenuActions.toggle-playlist-pane(3); return accept; }
-                if event.text == "P" { PlayerMenuActions.toggle-playlist-pane(4); return accept; }
-                if event.text == "A" { PlayerMenuActions.toggle-settings-pane(1); return accept; }
-                if event.text == "S" { PlayerMenuActions.take-screenshot(); return accept; }
-                if event.text == "V" { PlayerMenuActions.toggle-settings-pane(6); return accept; }
-                return reject;
-            }
-            // Windows/Linux map the extra macOS Control modifier to Alt;
-            // primary itself is already Control on those platforms.
-            if (primary-shortcut-is-meta ? event.modifiers.control : event.modifiers.alt) {
-                if primary-shortcut-is-meta && event.modifiers.alt { return reject; }
-                if event.text == "a" { PlayerMenuActions.cycle-audio-track(); return accept; }
-                if event.text == "s" { PlayerMenuActions.cycle-subtitle-track(); return accept; }
-                if event.text == "v" { PlayerMenuActions.cycle-video-track(); return accept; }
-                if primary-shortcut-is-meta { return reject; }
-            }
-            if event.modifiers.alt {
-                if event.text == "[" { PlayerMenuActions.speed(1 / 1.1); return accept; }
-                if event.text == "]" { PlayerMenuActions.speed(1.1); return accept; }
-                return reject;
-            }
-            if event.text == "l" { PlayerMenuActions.cycle-ab-loop(); return accept; }
-            if event.text == "." { PlayerMenuActions.stop(); return accept; }
-            if event.text == Key.RightArrow { PlayerMenuActions.playlist-next(); return accept; }
-            if event.text == Key.LeftArrow { PlayerMenuActions.playlist-previous(); return accept; }
+            if event.text == "," { PlayerMenuActions.open-preferences(); return accept; }
             if event.text == "o" { PlayerMenuActions.open-file(); return accept; }
-            if event.text == "/" { PlayerMenuActions.toggle-mute(); return accept; }
-            if event.text == "[" { PlayerMenuActions.speed(0.5); return accept; }
-            if event.text == "]" { PlayerMenuActions.speed(2); return accept; }
-            if event.text == "\\" { PlayerMenuActions.reset-speed(); return accept; }
-            return reject;
         }
-        if event.modifiers.alt && !event.modifiers.shift {
-            if !event.modifiers.control && !event.modifiers.meta && event.text == "v" { PlayerMenuActions.toggle-secondary-subtitle-visibility(); return accept; }
-            if event.text == Key.RightArrow { PlayerMenuActions.frame-step(); return accept; }
-            if event.text == Key.LeftArrow { PlayerMenuActions.frame-back-step(); return accept; }
-            if event.text == Key.UpArrow { PlayerMenuActions.adjust-volume(1); return accept; }
-            if event.text == Key.DownArrow { PlayerMenuActions.adjust-volume(-1); return accept; }
-        }
-        if !event.modifiers.control && !event.modifiers.meta {
-            if event.modifiers.shift {
-                if event.text == "(" { PlayerMenuActions.adjust-audio-delay(event.modifiers.alt ? 0.1 : 0.5); return accept; }
-                if event.text == ")" { PlayerMenuActions.adjust-audio-delay(event.modifiers.alt ? -0.1 : -0.5); return accept; }
-                if event.text == "_" && !event.modifiers.alt { PlayerMenuActions.reset-audio-delay(); return accept; }
+        // Escape can dismiss player layout when the active profile did not use it.
+        if event.text == Key.Escape && !event.modifiers.shift && !event.modifiers.alt
+            && !event.modifiers.control && !event.modifiers.meta {
+            if root.fullscreen { PlayerMenuActions.toggle-fullscreen(); return accept; }
+            if PlayerSidebarState.sidebar != 0 || PlayerSidebarState.leading-sidebar != 0 {
+                PlayerSidebarState.sidebar = 0;
+                PlayerSidebarState.leading-sidebar = 0;
+                return accept;
             }
-            if event.text == "Z" { PlayerMenuActions.adjust-subtitle-delay(event.modifiers.alt ? -0.1 : -0.5); return accept; }
-            if event.text == "X" { PlayerMenuActions.adjust-subtitle-delay(event.modifiers.alt ? 0.1 : 0.5); return accept; }
-            if event.text == "C" && !event.modifiers.alt { PlayerMenuActions.reset-subtitle-delay(); return accept; }
         }
-        if event.modifiers.shift && !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
-            if event.text == Key.PageUp { PlayerMenuActions.seek-relative(600); return accept; }
-            if event.text == Key.PageDown { PlayerMenuActions.seek-relative(-600); return accept; }
-            if event.text == Key.RightArrow { PlayerControlActions.subtitle-seek(1); return accept; }
-            if event.text == Key.LeftArrow { PlayerControlActions.subtitle-seek(-1); return accept; }
-        }
-        if !event.modifiers.alt && !event.modifiers.control && !event.modifiers.meta {
-            if event.text == "G" { PlayerControlActions.adjust-subtitle-scale(0.1); return accept; }
-            if event.text == "F" { PlayerControlActions.adjust-subtitle-scale(-0.1); return accept; }
-            if event.text == "R" { PlayerControlActions.adjust-subtitle-position(1); return accept; }
-        }
-        if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
-        if event.text == " " || event.text == "p" { PlayerMenuActions.toggle-pause(); return accept; }
-        if event.text == Key.RightArrow { PlayerMenuActions.seek-relative(5); return accept; }
-        if event.text == Key.LeftArrow { PlayerMenuActions.seek-relative(-5); return accept; }
-        if event.text == Key.UpArrow { PlayerMenuActions.adjust-volume(5); return accept; }
-        if event.text == Key.DownArrow { PlayerMenuActions.adjust-volume(-5); return accept; }
-        if event.text == "m" { PlayerMenuActions.toggle-mute(); return accept; }
-        if event.text == "v" { PlayerMenuActions.toggle-subtitle-visibility(); return accept; }
-        if event.text == "r" { PlayerControlActions.adjust-subtitle-position(-1); return accept; }
-        if event.text == "t" { PlayerControlActions.adjust-subtitle-position(1); return accept; }
-        if event.text == "." { PlayerMenuActions.frame-step(); return accept; }
-        if event.text == "," { PlayerMenuActions.frame-back-step(); return accept; }
-        if event.text == "f" { PlayerMenuActions.toggle-fullscreen(); return accept; }
-        if event.text == Key.Return { if !root.fullscreen { PlayerMenuActions.toggle-fullscreen(); } return accept; }
-        if event.text == Key.Escape && root.fullscreen { PlayerMenuActions.toggle-fullscreen(); return accept; }
-        if event.text == Key.Escape && (PlayerSidebarState.sidebar != 0 || PlayerSidebarState.leading-sidebar != 0) { PlayerSidebarState.sidebar = 0; PlayerSidebarState.leading-sidebar = 0; return accept; }
         return reject;
     }
 }

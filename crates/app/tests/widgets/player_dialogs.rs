@@ -191,8 +191,14 @@ fn external_track_alert_waits_for_the_picker_and_keeps_player_shortcuts_out() {
     let dialog = app.global::<PlayerDialogState>();
     let invoked = Rc::new(RefCell::new(false));
     let transport = invoked.clone();
-    app.global::<PlayerMenuActions>()
-        .on_toggle_pause(move || *transport.borrow_mut() = true);
+    app.global::<PlayerControlActions>()
+        .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
+            if text == "p" && !control && !alt && !shift && !meta {
+                *transport.borrow_mut() = true;
+                return true;
+            }
+            false
+        });
 
     dialog.set_dialog_open(true);
     dialog.invoke_report_track_error(TrackAttachmentError::Audio);

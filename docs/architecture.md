@@ -82,6 +82,14 @@ Quick Settings numeric fields give text input priority over profile shortcuts
 without an app-command modifier. Modified commands remain available from the
 focused field.
 
+Playback shortcuts come from the active input profile. When a focused widget
+declines a key, plugin listeners and the profile dispatcher get their normal
+turn. Removed mappings no longer trigger default playback actions. Fixed
+application commands such as Open, Settings and Jump to remain available.
+On macOS, the input boundary translates Slint's modifier fields to the
+profile's Command and Control names. The same mapping supplies menu hints
+and lets key recording preserve the physical modifiers.
+
 Each player defers video single-click actions using the same desktop interval
 as Slint's double-click recognizer. The portable click queue keeps each
 deadline separate. A double-click cancels its pending single, and leaving

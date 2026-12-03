@@ -110,6 +110,27 @@ pub(crate) fn recorded_key(
     Some(format_modifiers(key, control, alt, shift, meta))
 }
 
+// Slint uses its Control modifier for Command on macOS and Meta for Control.
+// The same conversion works in both directions at the Slint boundary.
+pub(crate) const fn slint_control_and_meta(control: bool, meta: bool) -> (bool, bool) {
+    if cfg!(target_os = "macos") {
+        (meta, control)
+    } else {
+        (control, meta)
+    }
+}
+
+pub(crate) fn slint_recorded_key(
+    text: &str,
+    control: bool,
+    alt: bool,
+    shift: bool,
+    meta: bool,
+) -> Option<String> {
+    let (control, meta) = slint_control_and_meta(control, meta);
+    recorded_key(text, control, alt, shift, meta)
+}
+
 pub(crate) fn plugin_key_binding(key: &str) -> Option<String> {
     let key = normalize_profile_key(key);
     (!key.is_empty()).then(|| riina_core::key_bindings::normalize_mpv_key(&key))
@@ -122,7 +143,7 @@ pub(crate) fn plugin_event_key(
     shift: bool,
     meta: bool,
 ) -> Option<String> {
-    let mut key = recorded_key(text, control, alt, shift, meta)?;
+    let mut key = slint_recorded_key(text, control, alt, shift, meta)?;
     // Caps Lock affects the emitted character even when Shift is absent.
     if !shift && text.chars().count() == 1 && text.starts_with(char::is_uppercase) {
         key.pop();
@@ -226,6 +247,8 @@ pub(crate) fn shortcut_keys(key: &str) -> Option<slint::Keys> {
             {
                 value.to_owned()
             }
+            "Ctrl" if cfg!(target_os = "macos") => "Meta".to_owned(),
+            "Meta" if cfg!(target_os = "macos") => "Control".to_owned(),
             "Ctrl" => "Control".to_owned(),
             " " | "SPACE" => "Space".to_owned(),
             "←" | "LEFT" => "LeftArrow".to_owned(),

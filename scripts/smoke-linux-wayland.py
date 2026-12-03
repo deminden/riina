@@ -172,10 +172,16 @@ class DesktopCheck:
     def dismiss_window(self, view):
         self.manage(view, "kill")
 
-    def key(self, key):
+    def key(self, key, *, control=False):
         # Give the compositor time to attach each virtual keyboard before the key arrives.
-        subprocess.run(["wtype", "-s", "200", "-P", key, "-s", "35", "-p", key, "-s", "100"],
-                       env=self.env, check=True, timeout=5)
+        command = ["wtype", "-s", "200"]
+        if control:
+            # Slint tracks physical modifier presses as well as Wayland modifier state.
+            command += ["-P", "Control_L", "-M", "ctrl", "-s", "60"]
+        command += ["-P", key, "-s", "35", "-p", key]
+        if control:
+            command += ["-m", "ctrl", "-p", "Control_L"]
+        subprocess.run(command + ["-s", "100"], env=self.env, check=True, timeout=5)
 
     def type_text(self, text):
         subprocess.run(["wtype", "-s", "200", "-d", "75", text],
@@ -356,7 +362,8 @@ def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
 
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
-          recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False):
+          recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False,
+          key_profile=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -395,6 +402,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
 
             scenario = ScreenshotClipboardCheck(workspace)
             player_env = scenario.player_environment
+        elif key_profile:
+            from wayland_smoke_key_profile import KeyProfileCheck
+
+            scenario = KeyProfileCheck(workspace)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -448,6 +459,8 @@ def main():
                        help="capture the REF-22 compact window with matching frame and clock labels")
     modes.add_argument("--screenshot-clipboard", action="store_true",
                        help="verify clipboard-only screenshot decoding and temporary file cleanup")
+    modes.add_argument("--key-profile", action="store_true",
+                       help="verify custom playback shortcuts and fixed application commands")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -462,7 +475,8 @@ def main():
         smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
               contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
               recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
-              music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard)
+              music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard,
+              key_profile=args.key_profile)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

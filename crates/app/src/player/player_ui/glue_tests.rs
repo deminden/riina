@@ -212,7 +212,15 @@ fn screenshot_bindings_use_the_players_capture_settings_and_ignore_key_repeat()
     player.app.set_screenshot_available(true);
     let controls = player.app.global::<PlayerControlActions>();
     let dispatch = |ctrl, alt, shift, repeat| {
-        assert!(controls.invoke_dispatch_key_binding("s".into(), ctrl, alt, shift, false, repeat));
+        let (control, meta) = crate::key_binding_preferences::slint_control_and_meta(ctrl, false);
+        assert!(controls.invoke_dispatch_key_binding(
+            "s".into(),
+            control,
+            alt,
+            shift,
+            meta,
+            repeat
+        ));
     };
     let directory = crate::platform::screenshot_directory(settings.directory.as_deref())?
         .to_string_lossy()

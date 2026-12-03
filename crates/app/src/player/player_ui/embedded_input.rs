@@ -1,6 +1,9 @@
 //! Route focused player input to active libmpv script bindings.
 use super::PlayerContext;
-use crate::{PlayerWindow, key_binding_preferences::recorded_key};
+use crate::{
+    PlayerWindow,
+    key_binding_preferences::{recorded_key, slint_control_and_meta},
+};
 use riina_core::{
     Command, Playback,
     key_bindings::{MpvInputOwner, SCRIPT_KEY_LIMIT, normalize_mpv_key},
@@ -77,13 +80,14 @@ pub(crate) fn route_window_key(
         ) => format!("{name:?}").into(),
         _ => SharedString::default(),
     };
+    let (control, meta) = slint_control_and_meta(modifiers.control_key(), modifiers.super_key());
     app.global::<PlayerControlActions>()
         .invoke_forward_mpv_script_key(
             text,
-            modifiers.control_key(),
+            control,
             modifiers.alt_key(),
             modifiers.shift_key(),
-            modifiers.super_key(),
+            meta,
             event.state == ElementState::Released,
         )
 }
@@ -155,6 +159,7 @@ pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
 
     let context = context.clone();
     controls.on_forward_mpv_script_key(move |text, control, alt, shift, meta, released| {
+        let (control, meta) = slint_control_and_meta(control, meta);
         let mut state = state.borrow_mut();
         if text.as_str() == "F10"
             || text

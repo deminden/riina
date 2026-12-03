@@ -287,8 +287,14 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
 
     let screenshots = Rc::new(Cell::new(0));
     let observed = screenshots.clone();
-    app.global::<PlayerMenuActions>()
-        .on_take_screenshot(move || observed.set(observed.get() + 1));
+    app.global::<PlayerControlActions>()
+        .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
+            if text == "s" && control && !alt && !shift && !meta {
+                observed.set(observed.get() + 1);
+                return true;
+            }
+            false
+        });
     let edits = Rc::new(Cell::new(0));
     let observed = edits.clone();
     app.global::<PlayerSidebarActions>()
@@ -306,17 +312,13 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
     key(&app, "2");
     assert_eq!(input.accessible_value().as_deref(), Some("2.252"));
     assert_eq!(mirrors.get(), 1);
-    for modifier in [Key::Control, Key::Shift] {
-        app.window().dispatch_event(WindowEvent::KeyPressed {
-            text: modifier.into(),
-        });
-    }
-    key(&app, "S");
-    for modifier in [Key::Shift, Key::Control] {
-        app.window().dispatch_event(WindowEvent::KeyReleased {
-            text: modifier.into(),
-        });
-    }
+    app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Control.into(),
+    });
+    key(&app, "s");
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Control.into(),
+    });
     assert_eq!(screenshots.get(), 1);
     assert_eq!(edits.get(), 0);
     assert_eq!(input.accessible_value().as_deref(), Some("2.252"));

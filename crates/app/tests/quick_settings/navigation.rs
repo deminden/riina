@@ -92,6 +92,11 @@ fn layout_theme_uses_one_keyboard_stop_and_owns_unmodified_navigation() {
                 profile.borrow_mut().push(5.0);
                 return true;
             }
+            let left: slint::SharedString = Key::LeftArrow.into();
+            if !control && text == left {
+                profile.borrow_mut().push(-5.0);
+                return true;
+            }
             received.set(received.get() + 1);
             false
         });

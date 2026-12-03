@@ -44,8 +44,9 @@ fn encoded_slint_keys_record_portable_profile_names() {
         (Key::F24, "F24"),
     ] {
         let text = slint::SharedString::from(key);
-        let recorded = recorded_key(text.as_str(), true, false, false, false).unwrap();
-        assert_eq!(recorded, format!("Ctrl+{name}"));
+        let recorded = slint_recorded_key(text.as_str(), true, false, false, false).unwrap();
+        let primary = shortcut("Meta", "Ctrl");
+        assert_eq!(recorded, format!("{primary}+{name}"));
         assert_eq!(normalize_profile_key(&recorded), recorded);
         let mapping = Mapping {
             key: recorded,
@@ -378,11 +379,7 @@ fn menu_shortcuts_follow_the_active_profile_for_both_player_surfaces() {
         rows[0].shortcut.to_string(),
         slint::Keys::from_parts(["Space"]).unwrap().to_string()
     );
-    let video_panel_key = if cfg!(target_os = "macos") {
-        slint::Keys::from_parts(["Shift", "Meta", "v"]).unwrap()
-    } else {
-        slint::Keys::from_parts(["Control", "Shift", "v"]).unwrap()
-    };
+    let video_panel_key = slint::Keys::from_parts(["Control", "Shift", "v"]).unwrap();
     assert_eq!(rows[18].shortcut, video_panel_key);
     let cycle_video_key = if cfg!(target_os = "macos") {
         slint::Keys::from_parts(["Control", "Meta", "v"]).unwrap()
@@ -390,11 +387,7 @@ fn menu_shortcuts_follow_the_active_profile_for_both_player_surfaces() {
         slint::Keys::from_parts(["Control", "Alt", "v"]).unwrap()
     };
     assert_eq!(rows[19].shortcut, cycle_video_key);
-    let ab_loop_key = if cfg!(target_os = "macos") {
-        slint::Keys::from_parts(["Meta", "l"]).unwrap()
-    } else {
-        slint::Keys::from_parts(["Control", "l"]).unwrap()
-    };
+    let ab_loop_key = slint::Keys::from_parts(["Control", "l"]).unwrap();
     assert_eq!(rows[46].shortcut, ab_loop_key);
     let mpv_rows = menu_shortcut_rows(&Bindings::new(builtin_mappings("mpv Default")));
     assert_eq!(
@@ -410,16 +403,12 @@ fn menu_shortcuts_follow_the_active_profile_for_both_player_surfaces() {
     let custom_rows = menu_shortcut_rows(&Bindings::new(vec![custom]));
     assert_eq!(
         custom_rows[0].shortcut,
-        slint::Keys::from_parts(["Control", "k"]).unwrap()
+        slint::Keys::from_parts([shortcut("Meta", "Control").as_str(), "k"]).unwrap()
     );
     assert!(custom_rows[18].shortcut.to_string().is_empty());
     assert!(custom_rows[46].shortcut.to_string().is_empty());
     let plugin_shortcut = shortcut_keys("Cmd+t").unwrap();
-    let plugin_expected = if cfg!(target_os = "macos") {
-        slint::Keys::from_parts(["Meta", "t"]).unwrap()
-    } else {
-        slint::Keys::from_parts(["Control", "t"]).unwrap()
-    };
+    let plugin_expected = slint::Keys::from_parts(["Control", "t"]).unwrap();
     assert_eq!(plugin_shortcut, plugin_expected);
 }
 
@@ -439,19 +428,11 @@ fn default_menu_hints_cover_bound_actions_and_prefer_primary_aliases() {
             .iter()
             .all(|row| row.shortcut.to_string().is_empty())
     );
-    let primary = if cfg!(target_os = "macos") {
-        "Meta"
-    } else {
-        "Control"
-    };
-    let secondary = if cfg!(target_os = "macos") {
-        "Control"
-    } else {
-        "Alt"
-    };
+    let primary = "Control";
+    let secondary = shortcut("Meta", "Alt");
     assert_eq!(
         rows[27].shortcut,
-        slint::Keys::from_parts([primary, secondary, "f"]).unwrap()
+        slint::Keys::from_parts([primary, secondary.as_str(), "f"]).unwrap()
     );
     assert_eq!(
         rows[37].shortcut,
@@ -472,7 +453,8 @@ fn shifted_punctuation_and_literal_plus_survive_profile_and_menu_conversion() {
         assert_eq!(normalize_profile_key(&key), key);
         assert_eq!(
             shortcut_keys(&key).unwrap(),
-            slint::Keys::from_parts(["Control", "Shift", punctuation]).unwrap(),
+            slint::Keys::from_parts([shortcut("Meta", "Control").as_str(), "Shift", punctuation])
+                .unwrap(),
             "{key}",
         );
     }
@@ -703,14 +685,7 @@ fn alternate_preset_events_resize_float_and_quit_through_player_owners() {
     assert!(controls.invoke_dispatch_key_binding("z".into(), false, false, false, false, false));
     assert!(controls.invoke_dispatch_key_binding("Z".into(), false, false, true, false, false));
     install_preset("Movist Default");
-    assert!(controls.invoke_dispatch_key_binding(
-        "+".into(),
-        !cfg!(target_os = "macos"),
-        false,
-        true,
-        cfg!(target_os = "macos"),
-        false,
-    ));
+    assert!(controls.invoke_dispatch_key_binding("+".into(), true, false, true, false, false));
     install_preset("mpv Default");
     assert!(controls.invoke_dispatch_key_binding("T".into(), false, false, true, false, false));
     assert!(
@@ -752,7 +727,7 @@ fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_ra
     let weak = window.as_weak();
     window.on_key_binding_key_recorded(move |key, control, alt, shift, meta| {
         let window = weak.upgrade().unwrap();
-        if let Some(key) = recorded_key(&key, control, alt, shift, meta) {
+        if let Some(key) = slint_recorded_key(&key, control, alt, shift, meta) {
             window
                 .global::<KeyBindingSettingsState>()
                 .set_key_binding_editor_key(key.into());

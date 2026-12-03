@@ -269,7 +269,7 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
     let key_window = window.as_weak();
     window.on_key_binding_key_recorded(move |text, control, alt, shift, meta| {
         if let Some(window) = key_window.upgrade()
-            && let Some(key) = crate::key_binding_preferences::recorded_key(
+            && let Some(key) = crate::key_binding_preferences::slint_recorded_key(
                 text.as_str(),
                 control,
                 alt,

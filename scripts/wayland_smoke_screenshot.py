@@ -59,15 +59,19 @@ class ScreenshotClipboardCheck(Accessibility):
                 return None
 
             position = check.wait(f"paused video near {timestamp}s", at_frame)
-            self.activate(check, "Playback", "button", "menu item")
-            self.activate(check, "Take a Screenshot", "button", "menu item")
+            if index == 1:
+                self.activate(check, "Playback", "button", "menu item")
+                self.activate(check, "Take a Screenshot", "button", "menu item")
+            else:
+                check.key("s", control=True)
 
             def configured_destination():
                 format_name, directory = check.playback("screenshot-format", "screenshot-directory")
                 return format_name == "jxl" and directory and Path(directory).parent == self.temporary
 
             check.wait("JPEG XL with the private destination", configured_destination)
-            print("The screenshot menu selected JPEG XL and the private output directory", flush=True)
+            source = "Playback menu" if index == 1 else "Ctrl+S"
+            print(f"{source} selected JPEG XL and the private output directory", flush=True)
 
             def clipboard():
                 paste = subprocess.run(
