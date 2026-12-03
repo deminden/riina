@@ -118,16 +118,14 @@ export component PlayerController inherits Rectangle {
         if !root.interaction-held && drag-area.dragging { drag-area.finish-drag(false); }
     }
 
+    // IINA updates the floating constraints with the viewport during resize.
+    // Share that layout with hit testing and accessibility in the same frame.
     width: floating ? min(osc-video-width, max(200px, min(460px, osc-video-width - 2px))) :
         osc-video-width;
-    animate width { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-reposition-duration; }
     height: root.geometry.osc-height;
     x: osc-video-leading-inset + (drag-area.dragging ? drag-area.draft-x : floating ? clamp(
             osc-video-width * root.floating-center - self.width / 2,
             0px, max(0px, osc-video-width - self.width)) : 0px);
-    animate x {
-        duration: PlayerAppearance.animations-disabled || drag-area.dragging ? 0ms : Theme.controller-reposition-duration;
-    }
     y: drag-area.dragging ? drag-area.draft-y : root.geometry.vertical-origin;
     opacity: PlayerControlsState.controls-visible ? 1 : 0;
     animate opacity { duration: PlayerAppearance.animations-disabled ? 0ms : Theme.controller-visibility-duration; }

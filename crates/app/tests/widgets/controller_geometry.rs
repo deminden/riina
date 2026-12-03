@@ -1,6 +1,28 @@
 //! Player controller geometry and its initial pointer interaction.
 use super::*;
 
+#[test]
+fn floating_controller_and_timeline_follow_resize_without_advancing_animations() {
+    let app = player(0);
+    app.global::<PlayerPreferences>()
+        .set_disable_animations(false);
+    let controller = ElementHandle::find_by_element_id(&app, "PlayerController::root")
+        .next()
+        .unwrap();
+    let timeline = field(&app, "Playback position");
+
+    for (width, height) in [(320.0, 180.0), (720.0, 440.0), (320.0, 180.0)] {
+        app.window().set_size(LogicalSize::new(width, height));
+        flush();
+        let body_width = controller.size().width;
+        assert!((body_width - (width - 2.0_f32).min(460.0)).abs() < 0.1);
+        for item in [&controller, &timeline] {
+            let center = item.absolute_position().x + item.size().width / 2.0;
+            assert!((center - width / 2.0).abs() < 0.1);
+        }
+    }
+}
+
 #[expect(
     clippy::unwrap_used,
     reason = "The checked-in triangle must provide the geometry under test"

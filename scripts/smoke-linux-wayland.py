@@ -78,7 +78,6 @@ def configure(workspace, *, scale=1):
         "playlist_auto_add": False,
         "quit_when_no_opened_window": True,
         "thumbnail_preview": {"enabled": False},
-        "interface": {"disable_animations": True},
         "advanced": {"enabled": True, "user_options": [
             {"name": "ao", "value": "null"},
             {"name": "input-ipc-server", "value": str(workspace / "mpv.sock")},
@@ -271,15 +270,15 @@ class DesktopCheck:
         return self.wait("focused player at the fixture's initial size", settled)
 
     def position_player(self, initial):
-        self.manage(initial, "resize set width 720 px height 440 px")
+        self.resize_client(initial, *WINDOW)
 
         def sized_player():
             view = self.player_view()
             return view if view and view["id"] == initial["id"] and player_geometry(view)[2:] == WINDOW else None
 
         resized = self.wait("resized player client", sized_player)
-        self.manage(resized, "move position 280 px 180 px")
-        self.manage(resized, "focus")
+        self.move_client(resized, *POSITION)
+        self.focus_window(resized)
         return self.wait("positioned and focused player", lambda: self.view_at(resized, (*POSITION, *WINDOW), False))
 
     def view_at(self, initial, geometry, fullscreen):
@@ -364,7 +363,7 @@ def stage_player(binary, library, workspace, evidence, *, media=FIXTURE):
 
 def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
           recent_privacy=None, desktop_artwork=False, music_reference=None, screenshot_clipboard=False,
-          key_profile=False, live_timeline=False):
+          key_profile=False, live_timeline=False, timeline_bounds=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -411,6 +410,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
             from wayland_smoke_live_timeline import LiveTimelineCheck
 
             scenario = LiveTimelineCheck(fixture)
+        elif timeline_bounds:
+            from linux_smoke_timeline_bounds import TimelineBoundsCheck
+
+            scenario = TimelineBoundsCheck(workspace, ppm_pixels, OUTPUT[0])
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -468,6 +471,8 @@ def main():
                        help="verify custom playback shortcuts and fixed application commands")
     modes.add_argument("--live-timeline", action="store_true",
                        help="verify playback and timeline controls around a non-seekable stream")
+    modes.add_argument("--timeline-bounds", action="store_true",
+                       help="compare painted and accessible timeline bounds across client resizing")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -483,7 +488,8 @@ def main():
               contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
               recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork,
               music_reference=music_reference, screenshot_clipboard=args.screenshot_clipboard,
-              key_profile=args.key_profile, live_timeline=args.live_timeline)
+              key_profile=args.key_profile, live_timeline=args.live_timeline,
+              timeline_bounds=args.timeline_bounds)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

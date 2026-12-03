@@ -173,6 +173,11 @@ loopback server. The elapsed clock advances while the timeline is disabled.
 Returning to a local file restores the timeline and allows an exact jump
 while paused.
 
+Use `--timeline-bounds` to compare the painted seek rail with its AT-SPI
+bounds as the client expands and returns to its initial size. The smoke keeps
+animations enabled and checks that resizing preserves the paused frame.
+The [X11 smoke](#isolated-x11-playback-check) accepts the same option.
+
 Use `--music-reference /path/to/sample-test-pattern.gif` with the supplied
 REF-22 GIF and Python D-Bus and AT-SPI bindings. The check shortens a private
 copy of the GIF to its first six frames, uses a 2× output, and checks both

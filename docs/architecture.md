@@ -223,6 +223,10 @@ knob, then B wins over A where both markers overlap. The grabbed marker
 keeps its draft position until release, so later hit tests and intermediate
 engine replies cannot change the target or move the knob away from the pointer.
 
+The floating controller takes its width and position directly from the
+current viewport. Painting, pointer input and accessibility share that
+geometry during resize, while visibility and content retain their fades.
+
 The slider reports pointer position and hover state to the timeline preview.
 The time and chapter caption anchors to the timeline. The thumbnail uses
 the player's client bounds and can move to the other side of a floating

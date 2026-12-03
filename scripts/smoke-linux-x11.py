@@ -134,6 +134,10 @@ def run_on_private_display(binary, library, evidence, workspace, scenario_name):
 
             scenario = PlaylistTransfer(workspace, fixture)
             media = scenario.arguments
+        elif scenario_name == "timeline-bounds":
+            from linux_smoke_timeline_bounds import TimelineBoundsCheck
+
+            scenario = TimelineBoundsCheck(workspace, desktop.ppm_pixels, desktop.OUTPUT[0])
         process = processes.enter_context(desktop.launch(
             [player, "--no-stdin", *media], env, evidence / "riina.log"))
         check = X11Check(process, env, workspace / "mpv.sock", evidence, workspace / "capture")
@@ -189,6 +193,8 @@ def main():
                            help="check Quick Settings and Playback History")
     scenarios.add_argument("--playlist-transfer", action="store_const", const="playlist-transfer", dest="scenario",
                            help="drag playlist rows between two windows in one process")
+    scenarios.add_argument("--timeline-bounds", action="store_const", const="timeline-bounds", dest="scenario",
+                           help="compare painted and accessible timeline bounds across client resizing")
     parser.add_argument("--private-display", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     binary, library, evidence = (path.resolve() for path in (args.binary, args.libmpv, args.evidence))
