@@ -381,9 +381,10 @@ On macOS, the platform adapter registers each player's AppKit Touch Bar with
 the playback observer and retires it before native window cleanup. The scrubber
 samples the player's existing thumbnail cache. The timeline timer publishes
 sample changes after releasing the cache borrow so AppKit can redraw safely.
-Now Playing uses that same cache as its artwork fallback after the current
-media's timeline finishes generating or loading. It keeps a weak reference to
-the cache and lets cover art or Quick Look replace the fallback when available.
+The macOS Now Playing artwork adapter keeps a weak reference to the same cache.
+For local media, a timeline thumbnail can fill in until cover art or Quick
+Look is available. The adapter crops each image to the size requested by
+MediaPlayer and keeps the central portion visible in wide and square panels.
 Artwork cancellation signals the background worker without blocking playback
 updates or window shutdown.
 A touch gesture records both the current file and

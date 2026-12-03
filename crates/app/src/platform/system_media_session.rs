@@ -106,6 +106,9 @@ pub(super) mod ownership;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(super) mod artwork;
 
+#[cfg(any(target_os = "macos", test))]
+pub(super) mod artwork_geometry;
+
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod desktop_artwork;
 

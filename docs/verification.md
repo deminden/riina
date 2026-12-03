@@ -383,6 +383,11 @@ The widget suite covered title selection in both playlist surfaces and
 preserved the application menu shortcut after Shift+F10. Thirteen app
 library tests were ignored in the grouped run.
 
+The Windows source gate at `8dedd195` also passed strict Clippy, 886 app
+library tests, 136 widget tests and six rendered comparisons. The app tests
+covered a composed title prefix, focus remaining within the playlist and
+playback feedback clearing the compact controller.
+
 ### Wayland playlist keyboard selection
 
 The locked Linux x64 application at `ac8c636b` selected a row by typing a
