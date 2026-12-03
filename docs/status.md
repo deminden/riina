@@ -49,6 +49,8 @@ The macOS and Linux application ports are in development.
   speed drafts during resize and Layout focus across a fullscreen round trip.
   At 300% scaling, the speed slider and custom aspect draft fit inside the
   measured minimum player client and still accepted keyboard input after resize.
+  The native sizing check preserves minimum and locked aspect sizes when the
+  menu wraps.
   [Controller and timeline](verification.md#timeline-preview-with-an-unpressed-pointer-2026-12-02) ·
   [Speed drafts](verification.md#quick-settings-speed-draft-through-client-resize-2026-12-02) ·
   [Slider and preset focus](verification.md#quick-settings-slider-and-preset-focus-through-client-resize) ·

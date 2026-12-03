@@ -639,6 +639,11 @@ both edges painted the same selection color as the wide control. Left and
 Home worked after the compositor settled. The rail now calculates its scroll
 target in content coordinates. The rebuilt application needs its own replay.
 
+The checked-in Wayland smoke check with the persistent keyboard and settled
+menu actions passed on the `0ba2a38c` binary. It selected all four Quick Settings
+pages, kept the `5:4` segment in view through resize, handled Left and Home,
+and reopened a Playback History row in the same paused player before normal quit.
+
 The isolated X11 replay on the same binary retained the whole `5:4` control
 in the short client. Left selected `21:9`, and Home selected Default. AT-SPI
 selected all four Quick Settings categories, collapsed and expanded Playback
@@ -647,6 +652,16 @@ process closed normally.
 
 - Linux application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+The Windows app at `bbc1cc95` passed the private desktop sizing check at
+288 DPI. A bottom-right `WM_SIZING` request at the menu-wrap boundary produced
+an 855 × 360 client with free sizing and 855 × 481 with the 16:9 lock enabled.
+In both runs the controls aligned with the video client, the visible slider
+accepted Right Arrow, and the exact process shut down. The replay exercises
+native sizing messages and keyboard input.
+
+- Windows application SHA-256 `6b52f83cd5aeb16f36dfb7b0e6366d0793d506c2d17c0c992be932ef85bd8798`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 ### Quick Settings Edit on Wayland (2026-12-02)
 
