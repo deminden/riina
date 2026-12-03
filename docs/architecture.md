@@ -337,6 +337,9 @@ session publishes observed titles, playback state and seek bounds. It gives the
 shell an in-memory stream for the current artwork. Native
 callbacks return to the UI thread and use the player's active key profile.
 The callback's published media generation must still match when it runs.
+Next and Previous use the playlist's repeat count when advertising whether
+navigation can wrap at either end. Default desktop navigation keeps the
+current pause state. A remapped key still uses the active profile action.
 Disabling system media controls or closing the player withdraws the session
 and removes its callbacks before the native window goes away.
 

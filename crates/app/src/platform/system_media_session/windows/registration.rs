@@ -1,7 +1,7 @@
 //! Own the WinRT transport object, event registrations, and last published playback state.
 use super::super::desktop_artwork::Artwork;
 use super::{
-    PlaybackStore, PlayerWindow,
+    CommandSender, PlaybackStore, PlayerWindow,
     actions::{Action, Destination},
     thumbnail::Thumbnail,
 };
@@ -23,7 +23,7 @@ use ::windows::{
     },
     core::{HSTRING, factory},
 };
-use riina_core::{Phase, Playback, TrackKind};
+use riina_core::{Phase, Playback, TrackKind, playlist::Direction};
 use slint::Weak;
 use std::sync::{
     Arc,
@@ -63,6 +63,7 @@ impl Registration {
         window: HWND,
         app: Weak<PlayerWindow>,
         latest: PlaybackStore,
+        sender: CommandSender,
     ) -> ::windows::core::Result<Self> {
         let apartment = Apartment::current_ui_thread()?;
         let interop = factory::<Controls, ISystemMediaTransportControlsInterop>()?;
@@ -70,7 +71,8 @@ impl Registration {
         let controls = unsafe { interop.GetForWindow::<Controls>(window) }?;
         let enabled = Arc::new(AtomicBool::new(false));
         let generation = Arc::new(AtomicU64::new(0));
-        let destination = Destination::new(app, latest, enabled.clone(), generation.clone());
+        let destination =
+            Destination::new(app, latest, sender, enabled.clone(), generation.clone());
         let mut state = Self {
             controls,
             pressed: None,
@@ -223,6 +225,8 @@ struct Projection {
 impl Projection {
     fn read(playback: &Playback) -> Self {
         let current = playback.playlist.current_index();
+        let count = playback.playlist.len();
+        let repeat = playback.loop_playlist.as_deref();
         let position = ticks(playback.position);
         let duration = ticks(playback.duration).max(position);
         let audio_only = !playback
@@ -255,8 +259,8 @@ impl Projection {
             } else {
                 MediaPlaybackStatus::Playing
             },
-            next: current.is_some_and(|index| index + 1 < playback.playlist.len()),
-            previous: current.is_some_and(|index| index > 0),
+            next: Direction::Next.available(current, count, repeat),
+            previous: Direction::Previous.available(current, count, repeat),
             seekable: playback.seekable,
             position,
             duration,
@@ -332,8 +336,10 @@ mod tests {
             }
             .unwrap(),
         );
+        let (sender, _engine) = CommandSender::recording(4);
         let mut registration =
-            Registration::open(window.0, Weak::default(), PlaybackStore::default()).unwrap();
+            Registration::open(window.0, Weak::default(), PlaybackStore::default(), sender)
+                .unwrap();
         let mut playback = Playback {
             generation: 17,
             title: "Riina native isolated fixture".into(),
@@ -414,5 +420,36 @@ mod tests {
         let ended = Projection::read(&playback);
         assert_eq!(ended.status, MediaPlaybackStatus::Stopped);
         assert_eq!((ended.position, ended.duration), (0, 0));
+    }
+
+    #[test]
+    fn shell_playlist_buttons_follow_remaining_playlist_repeat() {
+        let mut playback = Playback {
+            phase: Phase::Paused,
+            playlist: vec![
+                riina_core::PlaylistEntry {
+                    id: 1,
+                    filename: "first.mkv".into(),
+                    title: None,
+                    current: true,
+                    playing: true,
+                },
+                riina_core::PlaylistEntry {
+                    id: 2,
+                    filename: "next.mkv".into(),
+                    title: None,
+                    current: false,
+                    playing: false,
+                },
+            ]
+            .into(),
+            ..Playback::default()
+        };
+        for (repeat, allows_previous) in [("no", false), ("1", false), ("2", true), ("inf", true)] {
+            playback.loop_playlist = Some(repeat.into());
+            let projection = Projection::read(&playback);
+            assert!(projection.next);
+            assert_eq!(projection.previous, allows_previous);
+        }
     }
 }

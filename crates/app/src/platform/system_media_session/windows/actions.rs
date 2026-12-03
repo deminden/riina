@@ -1,7 +1,7 @@
 //! Dispatch shell requests through the active input profile on the UI thread.
-use super::{PlaybackStore, PlayerWindow};
+use super::{CommandSender, PlaybackStore, PlayerWindow};
 use ::windows::Media::SystemMediaTransportControlsButton as Button;
-use riina_core::sync::lock;
+use riina_core::{playlist::Direction, sync::lock};
 use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, Weak};
 use std::sync::{
@@ -13,6 +13,7 @@ use std::sync::{
 pub(super) struct Destination {
     app: Weak<PlayerWindow>,
     latest: PlaybackStore,
+    sender: CommandSender,
     enabled: Arc<AtomicBool>,
     generation: Arc<AtomicU64>,
 }
@@ -21,12 +22,14 @@ impl Destination {
     pub(super) fn new(
         app: Weak<PlayerWindow>,
         latest: PlaybackStore,
+        sender: CommandSender,
         enabled: Arc<AtomicBool>,
         generation: Arc<AtomicU64>,
     ) -> Self {
         Self {
             app,
             latest,
+            sender,
             enabled,
             generation,
         }
@@ -47,7 +50,7 @@ impl Destination {
                     .get_key_binding_use_system_media_controls()
                 && lock(&pending.latest).generation == generation
             {
-                action.apply(&app, &pending.latest);
+                action.apply(&app, &pending.latest, &pending.sender, generation);
             }
         });
     }
@@ -60,9 +63,15 @@ pub(super) enum Action {
 }
 
 impl Action {
-    fn apply(self, app: &PlayerWindow, latest: &PlaybackStore) {
+    fn apply(
+        self,
+        app: &PlayerWindow,
+        latest: &PlaybackStore,
+        sender: &CommandSender,
+        generation: u64,
+    ) {
         use super::super::key_actions::{
-            dispatch_system_media_key, system_skip_intervals_for_profile,
+            dispatch_system_media_key, step_remote_playlist, system_skip_intervals_for_profile,
         };
         let controls = app.global::<PlayerControlActions>();
         let menu = app.global::<PlayerMenuActions>();
@@ -78,8 +87,15 @@ impl Action {
             Button::Play => "PLAYONLY",
             Button::Pause => "PAUSEONLY",
             Button::Stop => "STOP",
-            Button::Next => "NEXT",
-            Button::Previous => "PREV",
+            Button::Next | Button::Previous => {
+                let direction = if button == Button::Next {
+                    Direction::Next
+                } else {
+                    Direction::Previous
+                };
+                step_remote_playlist(app, sender, generation, direction);
+                return;
+            }
             Button::FastForward => "FORWARD",
             Button::Rewind => "REWIND",
             _ => return,
@@ -91,8 +107,6 @@ impl Action {
             Button::Play => controls.invoke_set_paused(false),
             Button::Pause => controls.invoke_set_paused(true),
             Button::Stop => menu.invoke_stop(),
-            Button::Next => menu.invoke_playlist_next(),
-            Button::Previous => menu.invoke_playlist_previous(),
             Button::FastForward | Button::Rewind => {
                 let profile = app
                     .global::<PlayerPreferences>()

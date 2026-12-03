@@ -1,4 +1,5 @@
 //! Dispatch Linux media-controller operations through the active player.
+use super::super::key_actions::step_remote_playlist;
 use super::interface::{Operation, WindowAction};
 use crate::{PlaybackStore, PlayerWindow, player::playlist_edits};
 use riina_core::{Command, playlist::Direction, sync::lock};
@@ -40,8 +41,8 @@ pub(super) fn apply(
         Operation::Pause => controls.invoke_set_paused(true),
         Operation::PlayPause => menu.invoke_toggle_pause(),
         Operation::Stop => menu.invoke_stop(),
-        Operation::Next => step(app, sender, generation, Direction::Next),
-        Operation::Previous => step(app, sender, generation, Direction::Previous),
+        Operation::Next => step_remote_playlist(app, sender, generation, Direction::Next),
+        Operation::Previous => step_remote_playlist(app, sender, generation, Direction::Previous),
         Operation::Seek(offset) => seek(app, latest, sender, generation, offset),
         Operation::Position(position) => seek_to(app, sender, generation, position as f64 / 1e6),
         Operation::SelectTrack(id) => {
@@ -87,23 +88,6 @@ fn transport_key(operation: &Operation) -> Option<&'static str> {
         Operation::PlayPause => Some("PLAYPAUSE"),
         Operation::Stop => Some("STOP"),
         _ => None,
-    }
-}
-
-fn step(app: &PlayerWindow, sender: &CommandSender, generation: u64, direction: Direction) {
-    let controls = app.global::<PlayerControlActions>();
-    let key = match direction {
-        Direction::Next => "NEXT",
-        Direction::Previous => "PREV",
-    };
-    if !controls.invoke_dispatch_remapped_media_step(key.into()) {
-        controls.invoke_activity();
-        submit_playlist(
-            app,
-            sender,
-            generation,
-            Command::StepPlaylistPreservingPause(direction),
-        );
     }
 }
 

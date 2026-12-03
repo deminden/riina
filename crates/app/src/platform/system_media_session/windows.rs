@@ -52,13 +52,14 @@ impl SystemMediaSession {
         }
     }
 
-    pub(crate) fn bind(&self, _: &CommandSender) {
+    pub(crate) fn bind(&self, sender: &CommandSender) {
         let app = self.app.clone();
         let native_host = self.native_host.clone();
         let state = self.registration.clone();
         let latest = self.latest.clone();
         let suspend = self.suspend.clone();
         let timeline = self.timeline.clone();
+        let sender = sender.clone();
         let mut suspend_attempted = false;
         let mut failed = false;
         self.timer.start(
@@ -93,7 +94,7 @@ impl SystemMediaSession {
                 if registration.is_none()
                     && let Some(handle) = owning_hwnd(&window, native_host.as_ref())
                 {
-                    match Registration::open(handle, app.clone(), latest.clone()) {
+                    match Registration::open(handle, app.clone(), latest.clone(), sender.clone()) {
                         Ok(open) => *registration = Some(open),
                         Err(error) => {
                             crate::diagnostics::warn!(

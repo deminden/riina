@@ -18,7 +18,7 @@ pub(in crate::platform) fn capture_video_artwork(
     track_id: i64,
     cancel: &AtomicBool,
 ) -> Result<Vec<u8>, String> {
-    let mut generator = Generator::start_for_video_track(library, media, 768, track_id)?;
+    let generator = Generator::start_for_video_track(library, media, 768, track_id)?;
     loop {
         if cancel.load(Ordering::Acquire) {
             generator.cancel();
