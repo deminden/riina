@@ -347,7 +347,10 @@ and removes its callbacks before the native window goes away.
 
 Windows and Linux share background preparation for local attached covers and
 the matching timeline thumbnail fallback. Each player owns the result and
-cancels work for superseded media. The Linux media session publishes a local
+cancels work for superseded media. The independent libmpv thumbnail decoder
+waits for the first native playback restart before capturing. Its geometry
+observations can arrive after the frame is available.
+The Linux media session publishes a local
 JPEG through MPRIS. Each route retires its artwork when playback stops, media
 controls are disabled, the generation changes or the player closes.
 

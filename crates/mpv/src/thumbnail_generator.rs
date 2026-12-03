@@ -2,7 +2,7 @@
 //! It never seeks or changes state on the player's audible playback instance.
 
 use crate::{EngineError, Player};
-use riina_core::{CapturedFrame, Command, FrameError, Phase, Playback};
+use riina_core::{CapturedFrame, Command, FileFeedback, FrameError, Phase, Playback, TrackKind};
 use std::{
     path::Path,
     sync::{
@@ -192,17 +192,15 @@ fn extract(
     let commands = player.command_sender();
     commands.send(Command::SetPauseWhenOpen(true))?;
     commands.send(Command::Load(media.to_owned()))?;
-    let mut state = wait_for(&state_receiver, cancel, |state| {
-        state.phase == Phase::Paused && state.duration.is_some()
-    })?;
+    let mut state = wait_for(&state_receiver, cancel, ready_for_thumbnail_capture)?;
     if let Some(track_id) = video_track_id {
         commands.send(Command::SelectTrack {
-            kind: riina_core::TrackKind::Video,
+            kind: TrackKind::Video,
             id: Some(track_id),
         })?;
         state = wait_for(&state_receiver, cancel, |state| {
             state.tracks.iter().any(|track| {
-                track.kind == riina_core::TrackKind::Video && track.id == track_id && track.selected
+                track.kind == TrackKind::Video && track.id == track_id && track.selected
             })
         })?;
     }
@@ -210,7 +208,12 @@ fn extract(
         .duration
         .filter(|duration| duration.is_finite() && *duration > 0.0)
         .ok_or(EngineError::ThumbnailNoDuration)?;
-    if state.video.is_none() && state.video_target.is_none() && state.video_output.is_none() {
+    if state.track_list_observed
+        && !state
+            .tracks
+            .iter()
+            .any(|track| track.kind == TrackKind::Video)
+    {
         return Err(EngineError::ThumbnailNoVideo);
     }
 
@@ -262,6 +265,14 @@ fn extract(
         }
     }
     Ok(())
+}
+
+fn ready_for_thumbnail_capture(state: &Playback) -> bool {
+    // The pause and duration observations can arrive before libmpv has output
+    // its first frame. Video geometry properties use a separate event queue.
+    state.phase == Phase::Paused
+        && state.duration.is_some()
+        && matches!(state.file_feedback, FileFeedback::Restarted(_))
 }
 
 fn wait_for(
@@ -359,6 +370,19 @@ fn resize_frame(frame: &CapturedFrame, maximum_width: u32) -> Result<CapturedFra
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waits_for_native_playback_restart_before_requesting_the_first_frame() {
+        let mut state = Playback {
+            phase: Phase::Paused,
+            duration: Some(5.0),
+            file_feedback: FileFeedback::Loading,
+            ..Playback::default()
+        };
+        assert!(!ready_for_thumbnail_capture(&state));
+        state.file_feedback = FileFeedback::Restarted(std::time::Instant::now());
+        assert!(ready_for_thumbnail_capture(&state));
+    }
 
     #[test]
     fn downscaling_preserves_aspect_and_exact_rgba_storage() {

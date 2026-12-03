@@ -103,7 +103,7 @@ class DesktopArtworkCheck:
         self.accessibility.activate(check, "riina", "button")
         self.accessibility.activate(check, "Preferences…", "button", "menu item")
         settings = check.wait("Settings window", lambda: check.player_view("Settings"))
-        self.accessibility.activate(check, "Key Bindings", "button", "push button")
+        self.accessibility.activate(check, "Key Bindings", "button", "push button", "toggle button")
         self.accessibility.activate(check, "Use system media control", "check box")
         check.wait("the disabled media session is withdrawn", lambda: not bus.name_has_owner(name))
         check.wait("the cover file is removed while the player is still open", lambda: not cover.exists())
