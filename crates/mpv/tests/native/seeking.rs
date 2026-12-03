@@ -110,7 +110,7 @@ fn navigation_completions_follow_explicit_seek_and_same_position_reseek() {
 }
 
 #[test]
-#[ignore = "requires provisioned libmpv; verifies scrub commands remain on the original media"]
+#[ignore = "requires provisioned libmpv; verifies scrub and desktop seeks stay on the original media"]
 fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
     let root = fixture_root();
     let harness = Harness::start(&root).unwrap();
@@ -140,6 +140,24 @@ fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
     });
     assert!(scrubbed.paused);
 
+    let desktop_position = target * 0.6;
+    commands
+        .send_for_media(
+            original.generation,
+            Command::Seek {
+                seconds: desktop_position,
+                absolute: true,
+            },
+        )
+        .unwrap();
+    let desktop_seeked = harness.wait(|state| {
+        !state.seeking
+            && state
+                .position
+                .is_some_and(|clock| (clock - desktop_position).abs() < 0.15)
+    });
+    assert!(desktop_seeked.paused);
+
     harness
         .send(load("tests/fixtures/moving-square.avi"))
         .unwrap();
@@ -159,6 +177,20 @@ fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
             },
         )
         .unwrap();
+    for command in [
+        Command::Seek {
+            seconds: 1.0,
+            absolute: true,
+        },
+        Command::SeekWithType {
+            seconds: 1.0,
+            seek_type: riina_core::control_preferences::SeekType::Exact,
+        },
+    ] {
+        commands
+            .send_for_media(original.generation, command)
+            .unwrap();
+    }
     commands
         .send_for_media(
             original.generation,

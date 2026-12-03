@@ -217,13 +217,14 @@ pub(super) fn playback_with_external_cover() -> Playback {
             playing: true,
         }]
         .into(),
-        tracks: serde_json::from_value(serde_json::json!([{
+        tracks: serde_json::from_value::<Vec<riina_core::Track>>(serde_json::json!([{
             "id": 1,
             "type": "video",
             "albumart": true,
             "external-filename": cover,
         }]))
-        .unwrap(),
+        .unwrap()
+        .into(),
         ..Playback::default()
     }
 }

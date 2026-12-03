@@ -337,6 +337,8 @@ session publishes observed titles, playback state and seek bounds. It gives the
 shell an in-memory stream for the current artwork. Native
 callbacks return to the UI thread and use the player's active key profile.
 The callback's published media generation must still match when it runs.
+Desktop position changes and fallback seek intervals carry that generation
+through the playback queue and apply only to the original media.
 Next and Previous use the playlist's repeat count when advertising whether
 navigation can wrap at either end. Default desktop navigation keeps the
 current pause state. A remapped key still uses the active profile action.
@@ -352,6 +354,9 @@ The macOS application owns one MediaPlayer registration for all player windows.
 It follows the most recently focused player when Settings or another application
 takes focus. Before dispatch, it checks the window and media generation carried
 by each queued remote action against the current Now Playing item.
+The stock Next and Previous bindings use the same pause-preserving playlist
+step as Windows and Linux. A missing binding uses the player's menu action,
+including rewinding the first playlist entry for Previous.
 Playback readiness, the system-media preference, player focus and native
 activity or transport callbacks wake the session. Its existing refresh interval
 continues while there is a published item. The last player withdraws the

@@ -209,7 +209,7 @@ pub(super) fn navigate(
 }
 
 /// Queue a desktop request without letting it apply to a replacement file.
-#[cfg(any(target_os = "linux", target_os = "windows", test))]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", test))]
 pub(crate) fn submit_for_media(
     app: &PlayerWindow,
     sender: &CommandSender,

@@ -71,7 +71,8 @@ impl Action {
         generation: u64,
     ) {
         use super::super::key_actions::{
-            dispatch_system_media_key, step_remote_playlist, system_skip_intervals_for_profile,
+            dispatch_system_media_key, seek_remote_media, step_remote_playlist,
+            system_skip_intervals_for_profile,
         };
         let controls = app.global::<PlayerControlActions>();
         let menu = app.global::<PlayerMenuActions>();
@@ -79,7 +80,7 @@ impl Action {
             if let Action::Position(seconds) = self
                 && lock(latest).seekable
             {
-                menu.invoke_seek(seconds as f32);
+                seek_remote_media(app, sender, generation, seconds, true);
             }
             return;
         };
@@ -117,7 +118,9 @@ impl Action {
                 } else {
                     -backward.unwrap_or(15.0)
                 };
-                controls.invoke_execute_mpv_input_action(format!("seek {seconds} exact").into());
+                if lock(latest).seekable {
+                    seek_remote_media(app, sender, generation, seconds, false);
+                }
             }
             _ => {}
         }

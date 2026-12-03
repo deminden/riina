@@ -1,5 +1,5 @@
 //! Dispatch Linux media-controller operations through the active player.
-use super::super::key_actions::step_remote_playlist;
+use super::super::key_actions::{seek_remote_media, step_remote_playlist};
 use super::interface::{Operation, WindowAction};
 use crate::{PlaybackStore, PlayerWindow, player::playlist_edits};
 use riina_core::{Command, playlist::Direction, sync::lock};
@@ -44,7 +44,9 @@ pub(super) fn apply(
         Operation::Next => step_remote_playlist(app, sender, generation, Direction::Next),
         Operation::Previous => step_remote_playlist(app, sender, generation, Direction::Previous),
         Operation::Seek(offset) => seek(app, latest, sender, generation, offset),
-        Operation::Position(position) => seek_to(app, sender, generation, position as f64 / 1e6),
+        Operation::Position(position) => {
+            seek_remote_media(app, sender, generation, position as f64 / 1e6, true)
+        }
         Operation::SelectTrack(id) => {
             submit_playlist(app, sender, generation, Command::SelectPlaylistId(id))
         }
@@ -117,20 +119,7 @@ fn seek(
             Command::StepPlaylistPreservingPause(Direction::Next),
         );
     } else {
-        seek_to(app, sender, generation, target.max(0.0));
-    }
-}
-
-fn seek_to(app: &PlayerWindow, sender: &CommandSender, generation: u64, seconds: f64) {
-    app.global::<PlayerControlActions>().invoke_activity();
-    if let Err(error) = sender.send_for_media(
-        generation,
-        Command::Seek {
-            seconds,
-            absolute: true,
-        },
-    ) {
-        crate::diagnostics::report(app, error);
+        seek_remote_media(app, sender, generation, target.max(0.0), true);
     }
 }
 

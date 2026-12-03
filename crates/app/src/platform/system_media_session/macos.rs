@@ -267,14 +267,18 @@ impl Application {
 impl Window {
     fn dispatch(&self, target: PlaybackTarget, action: crate::platform::RemoteMediaAction) {
         let sender = self.route.sender.borrow().clone();
-        if target.generation == lock(&self.route.playback).generation
+        let (generation, seekable) = {
+            let playback = lock(&self.route.playback);
+            (playback.generation, playback.seekable)
+        };
+        if target.generation == generation
             && self
                 .app
                 .global::<PlayerPreferences>()
                 .get_key_binding_use_system_media_controls()
             && let Some(sender) = sender
         {
-            dispatch::apply(&self.app, action, &sender);
+            dispatch::apply(&self.app, action, &sender, generation, seekable);
         }
     }
 }
