@@ -4,7 +4,7 @@ mod bookmarks;
 use bookmarks::Bookmarks;
 use gtk::{
     gio,
-    gio::prelude::{FileExt, FileExtManual, SettingsExt as GioSettingsExt},
+    gio::prelude::{Cast, FileExt, FileExtManual, ObjectExt, SettingsExt as GioSettingsExt},
     glib,
     prelude::GtkSettingsExt,
 };
@@ -78,8 +78,26 @@ fn session_recording_enabled() -> bool {
         .and_then(|source| source.lookup("org.gnome.desktop.privacy", true))
         .filter(|schema| schema.has_key(REMEMBER))
         .is_none_or(|schema| {
-            gio::Settings::new_full(&schema, gio::SettingsBackend::NONE, None).boolean(REMEMBER)
+            let backend = privacy_settings_backend();
+            gio::Settings::new_full(&schema, Some(&backend), None).boolean(REMEMBER)
         })
+}
+
+fn privacy_settings_backend() -> gio::SettingsBackend {
+    let backend = gio::SettingsBackend::default();
+    let backend_type = backend.type_();
+    let keyfile_selected =
+        gio::IOExtensionPoint::lookup(gio::SETTINGS_BACKEND_EXTENSION_POINT_NAME)
+            .and_then(|point| point.extension_by_name("keyfile"))
+            .is_some_and(|extension| extension.type_() == backend_type);
+    if keyfile_selected {
+        // The shared keyfile backend updates its cache through GLib file monitor
+        // callbacks. A fresh instance reads the current values and system locks.
+        return glib::Object::with_type(backend_type)
+            .downcast::<gio::SettingsBackend>()
+            .unwrap_or(backend);
+    }
+    backend
 }
 
 pub(in crate::platform) fn clear() -> io::Result<()> {

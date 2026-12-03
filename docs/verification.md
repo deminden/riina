@@ -262,6 +262,12 @@ end-to-end check.
 - Linux application SHA-256 `9ad3a258e2d49097f6760a1cd853f91e5053cce335d1df71a3ac15d89306f2c0`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
+A separate native GIO probe reproduced the stale value with the shared settings
+backend until the GLib main context processed file-monitor notifications.
+Constructing a fresh instance of the selected file-backed provider observed
+both external toggles without GLib dispatch. The same probe passed using the
+normal dconf provider in a private session. [GIO file monitoring](https://gnome.pages.gitlab.gnome.org/gtk/gio/class.FileMonitor.html)
+
 ### Windows fullscreen Layout and folder ownership (2026-12-02)
 
 The private Windows desktop replay at `3664c27a` moved the Layout placement

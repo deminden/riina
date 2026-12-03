@@ -238,8 +238,9 @@ Linux registers local recent media in the per-user GTK bookmark store.
 Clearing Open Recent removes Riina's registration from each bookmark and
 retains media registered by another application. Updates reread the store
 when GIO detects a simultaneous change. The desktop writer reads the privacy
-setting after resolving paths. A queued registration still reached the store
-in the isolated live-toggle check. [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02) ·
+setting after resolving paths. When GIO selects its file-backed settings
+provider, the writer opens a fresh reader for the saved policy and system locks.
+[Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02) ·
 [GLib desktop bookmarks](https://docs.gtk.org/glib/struct.BookmarkFile.html)
 
 In **Settings → Utilities**, **Set Riina as the Default Application** writes
