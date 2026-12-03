@@ -23,10 +23,11 @@ The baseline remains IINA v1.5.0.
   rows, queues, paused playheads and owning windows.
   [Windows pointer transfer](verification.md#windows-playlist-pointer-transfer) ·
   [macOS desktop integration](port-development.md#desktop-integration-checks).
-  Keep the Wayland duplicate-open check in the desktop sweep. Verify token
-  delivery and focus policy under another compositor. Keep the Windows
-  pre-realization duplicate-open test in the source gate and check foreground
-  activation from Open Recent in an ordinary Windows desktop session.
+  Keep both Wayland duplicate-open replays in the desktop sweep. Sway covers
+  urgency and focus policy. Labwc covers focus from a real launcher token and
+  rejection of token reuse. Keep the Windows pre-realization duplicate-open
+  test in the source gate and check foreground activation from Open Recent in
+  an ordinary Windows desktop session.
   [Duplicate-open evidence](verification.md#repeated-desktop-document-opens)
   Verify [native playlist composition](verification.md#native-playlist-composition)
   on Windows and macOS. Keep sidebar and Music Mode title selection, repeated

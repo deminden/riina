@@ -215,6 +215,27 @@ clock labels on the paused magenta frame before taking a desktop capture and
 a compact client crop. The evidence includes the derived GIF hash.
 [Music Mode comparison](verification.md#ref-22-music-mode-with-matching-clock-labels)
 
+### Isolated Labwc desktop activation check
+
+Run as a regular Linux user with `labwc`, `wlrctl`, `wtype`, `grim`,
+`dbus-run-session`, and the Python D-Bus, GTK 3 and AT-SPI bindings. Use a new
+evidence directory and an existing Linux app and matching libmpv.
+
+```sh
+python3 scripts/smoke-linux-labwc.py target/debug/riina \
+  /absolute/path/to/libmpv.so.2 /tmp/riina-labwc-evidence
+```
+
+The runner starts an isolated headless compositor and private session bus.
+It registers the launcher from Settings and holds a loopback video response
+through two opens. A GTK launcher uses a keyboard event to obtain a token
+from Labwc and opens the same shortcut through the registered desktop entry.
+The check verifies focus on the existing stream player, visible decoded video,
+one HTTP request, and unchanged focus when the same token is submitted again.
+It closes both players and checks that the process exits. The evidence includes
+a desktop capture and client traces containing the test session's tokens.
+[Desktop document evidence](verification.md#repeated-desktop-document-opens)
+
 ## Isolated X11 playback check
 
 Run the X11 smoke check as a regular user with Python 3.11 or newer, the

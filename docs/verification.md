@@ -452,10 +452,16 @@ selection. The reused player became urgent under the default policy and received
 focus under `smart`. The player count and HTTP request count stayed the same,
 and both players closed normally. [Sway focus policy](https://raw.githubusercontent.com/swaywm/sway/1.11/sway/sway.5.scd)
 
-After the shared player manager refactor, the isolated Sway test replayed the
-held-response scenario against the locked Linux build. The original player and
-one stream player remained in the same process, with one request to the server.
-The runner closed both players.
+The locked Linux x64 build at `2956cf4d` passed the Sway replay and a native
+Wayland run on Labwc 0.9.3 with wlroots 0.19.2. Two shortcut opens during loading
+shared one stream player and one HTTP request. With the stream decoded, a
+focused GTK launcher obtained a token from a keyboard event and opened the
+shortcut through the desktop entry that Settings generated. Labwc focused the
+existing stream player, which showed the fixture in a 1280 × 720 desktop capture.
+Riina then submitted the consumed token to the same Wayland surface. Labwc
+rejected it and kept focus on the launcher. The player set and server request
+count stayed the same. Both player windows closed and the process exited normally.
+[Labwc activation implementation](https://github.com/labwc/labwc/blob/0.9.3/src/xdg.c)
 
 On a private Windows desktop, the locked build received two Open Recent
 commands while the response was held. The original frame and one stream frame
@@ -474,12 +480,13 @@ tests covered token delivery and rejected malformed packets. The refactored
 Apple Silicon app and launcher passed all-targets Clippy and cross-linked with
 a macOS 13 minimum. Native macOS playback and window lifecycle remain open.
 
-- Linux application SHA-256 `21505b325b437f30a5b1c738e35cbac7f3b745a07455f11090261d20dc0b5e15`
-- Linux application after the manager refactor SHA-256 `782b6d8485cb9d5cbb36c9e2d05f4567f6cc8c676af5199f4c063d782fc1e181`
+- Linux application for the Sway and Labwc replays SHA-256 `4c5ac152f5dff9dbfa667bcf590b70a7eeeb9782506b7cac8310dbeba3852b55`
+- Labwc desktop capture SHA-256 `7968e52497f0a2eece6398f005e7a3b2ae1c60f35606077ede6787e55a797e1f`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 - Windows application SHA-256 `42186323391c10934d336a200d4de92764fcd0fd6d6415ef55172e75aadada75`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - [Isolated Wayland procedure](port-development.md#isolated-wayland-playback-check)
+- [Isolated Labwc procedure](port-development.md#isolated-labwc-desktop-activation-check)
 
 ### Linux filename ordering
 

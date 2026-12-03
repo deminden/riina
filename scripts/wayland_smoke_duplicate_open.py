@@ -1,11 +1,74 @@
 """Repeat a desktop document open while its loopback stream is still pending."""
 
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import shlex
 import subprocess
 import threading
+
+
+class HeldDocument:
+    def __init__(self, path):
+        self.path = path
+        self._changed = threading.Condition()
+        self._count = 0
+        self._ready = threading.Event()
+
+    @property
+    def request_count(self):
+        with self._changed:
+            return self._count
+
+    def wait_for_extra_request(self, previous, timeout):
+        with self._changed:
+            return self._changed.wait_for(lambda: self._count > previous, timeout=timeout)
+
+    def release(self):
+        self._ready.set()
+
+    def receive(self):
+        with self._changed:
+            self._count += 1
+            self._changed.notify_all()
+        return self._ready.wait(25)
+
+
+@contextmanager
+def hold_document(workspace, clip, filename="Delayed clip.url"):
+    document = HeldDocument(workspace / filename)
+
+    class HeldClip(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def do_GET(self):
+            if self.path != "/delayed.avi":
+                self.send_error(404)
+                return
+            if not document.receive():
+                self.send_error(504)
+                return
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(clip)))
+            self.end_headers()
+            try:
+                self.wfile.write(clip)
+            except (BrokenPipeError, ConnectionResetError):
+                # The application can close while the held response is released.
+                pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), HeldClip) as server:
+        address = f"http://127.0.0.1:{server.server_port}/delayed.avi"
+        document.path.write_text(f"[InternetShortcut]\nURL={address}\n")
+        worker = threading.Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            yield document
+        finally:
+            document.release()
+            server.shutdown()
+            worker.join()
 
 
 class DuplicateOpenCheck:
@@ -58,55 +121,23 @@ class DuplicateOpenCheck:
     def verify(self, check, library):
         primary = check.verify_fixture(library)
         primary_id = check.window_id(primary)
-        release = threading.Event()
-        changed = threading.Condition()
-        requests = []
-        clip = self.clip
-
-        class HeldClip(BaseHTTPRequestHandler):
-            def log_message(self, *_):
-                pass
-
-            def do_GET(self):
-                if self.path != "/delayed.avi":
-                    self.send_error(404)
-                    return
-                with changed:
-                    requests.append(self.path)
-                    changed.notify_all()
-                if not release.wait(25):
-                    self.send_error(504)
-                    return
-                self.send_response(200)
-                self.send_header("Content-Length", str(len(clip)))
-                self.end_headers()
-                try:
-                    self.wfile.write(clip)
-                except (BrokenPipeError, ConnectionResetError):
-                    pass
 
         def player_ids():
             return {check.window_id(view) for view in check.player_views()
                     if view.get("name") != "Open URL"}
 
-        with ThreadingHTTPServer(("127.0.0.1", 0), HeldClip) as server:
-            worker = threading.Thread(target=server.serve_forever)
-            worker.start()
+        with hold_document(self.workspace, self.clip) as document:
             try:
-                shortcut = self.workspace / "Delayed clip.url"
-                address = f"http://127.0.0.1:{server.server_port}/delayed.avi"
-                shortcut.write_text(f"[InternetShortcut]\nURL={address}\n")
-                self.submit(check, shortcut, 2)
-                check.wait("the pending HTTP request", lambda: bool(requests))
-                with changed:
-                    if changed.wait_for(lambda: len(requests) > 1, timeout=6):
-                        raise RuntimeError("Two desktop activations started two loads of the same stream")
+                self.submit(check, document.path, 2)
+                check.wait("the pending HTTP request", lambda: document.request_count)
+                if document.wait_for_extra_request(1, timeout=6):
+                    raise RuntimeError("Two desktop activations started two loads of the same stream")
                 pending = player_ids()
                 if len(pending) != 2 or primary_id not in pending:
                     raise RuntimeError(f"Expected the original and one opening player, found {pending}")
                 print("Two desktop opens shared one pending HTTP request and player", flush=True)
 
-                release.set()
+                document.release()
                 opening_id, = pending - {primary_id}
                 check.wait("the opening player to decode the clip",
                            lambda: check.capture(check.window_by_id(opening_id), "opened"), timeout=60)
@@ -114,9 +145,9 @@ class DuplicateOpenCheck:
                 check.focus_window(primary)
                 check.wait("the original player to take focus", lambda: (
                     (view := check.window_by_id(primary_id)) and check.is_focused(view)))
-                previous_requests = len(requests)
+                previous_requests = document.request_count
                 self.set_activation_policy(check, "urgent")
-                self.submit_from_desktop(check, shortcut)
+                self.submit_from_desktop(check, document.path)
                 check.wait("the decoded player's urgency hint under Sway's default policy", lambda: (
                     (view := check.window_by_id(opening_id)) and view["urgent"]))
                 if not check.is_focused(check.window_by_id(primary_id)):
@@ -124,19 +155,16 @@ class DuplicateOpenCheck:
                 print("The compositor marked the reused player urgent under its default policy", flush=True)
 
                 self.set_activation_policy(check, "smart")
-                self.submit_from_desktop(check, shortcut)
+                self.submit_from_desktop(check, document.path)
                 check.wait("the decoded player's desktop activation", lambda: (
                     (view := check.window_by_id(opening_id)) and check.is_focused(view)))
-                with changed:
-                    if changed.wait_for(lambda: len(requests) > previous_requests, timeout=6):
-                        raise RuntimeError("Reopening the decoded stream issued another HTTP request")
+                if document.wait_for_extra_request(previous_requests, timeout=6):
+                    raise RuntimeError("Reopening the decoded stream issued another HTTP request")
                 if player_ids() != pending:
                     raise RuntimeError("Reopening the decoded stream created another player")
                 print("The compositor activated the same player after decode", flush=True)
             finally:
-                release.set()
-                server.shutdown()
-                worker.join()
+                document.release()
                 if check.process.poll() is None:
                     for view in check.player_views():
                         if check.window_id(view) != primary_id:
