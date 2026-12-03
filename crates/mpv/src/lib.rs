@@ -59,7 +59,7 @@ fn record_notice(playback: &mut Playback, severity: riina_core::NoticeSeverity, 
 }
 
 macro_rules! diagnostic {
-    ($($args:tt)*) => { diag(&format!($($args)*)) };
+    ($($args:tt)*) => { $crate::diag(&format!($($args)*)) };
 }
 
 mod worker;
