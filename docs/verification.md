@@ -224,6 +224,29 @@ frames from the interlaced fixtures.
 
 ## Application and desktop integration
 
+### Automatic pause during window transitions
+
+The Windows source gate at `2cc86b28` passed 906 app tests and seven rendered
+comparisons. Playback tests covered a replacement open queued before the next
+decoder generation, a rejected automatic pause, and an existing manual pause.
+The same build ran on a private Win32 desktop with the pinned engine. Minimizing
+the native player frame paused the fixture. Restoring it resumed playback and
+kept the native surfaces aligned. The exact process exited normally.
+
+The locked Linux x64 build ran the [X11 window pause check](port-development.md#isolated-x11-playback-check)
+under Openbox in an authenticated Xvfb desktop. Settings kept the current
+file playing. A separate X11 application took focus and paused playback, and
+returning focus resumed it. After disabling pause on inactive windows in
+Settings, minimize and restore still paused and resumed the same file. A
+replacement opened while minimized kept its paused state and position after
+restore. The exact process exited normally.
+
+- Windows application SHA-256 `fe7a0e31ff9e3242e3b3f2d41518c6a4ca2d9af1c64c07ab6f4b00b89c07ecff`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+- Windows smoke report SHA-256 `8810bd01b45b3dbd6d312894b39bd901730f49d86ea3747988ebf0f8930f724e`
+- Linux application SHA-256 `4c0d01e54139d8318257a7e109e5a8e46c58a1b5f64a7118688818822a29c03a`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
 ### X11 playback and fullscreen smoke (2026-12-03)
 
 The checked-in [X11 smoke procedure](port-development.md#isolated-x11-playback-check)

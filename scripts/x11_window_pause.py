@@ -5,19 +5,22 @@ import shutil
 import time
 
 from linux_smoke_support import launch, wait_for
+from wayland_smoke_accessibility import Accessibility
 
 
 class WindowPauseCheck:
     def __init__(self, workspace, fixture):
         if not shutil.which("xmessage"):
             raise RuntimeError("The window pause check requires xmessage on PATH")
+        self.accessibility = Accessibility()
+        self.accessibility.enable()
         self.fixture = fixture
         self.replacement = workspace / "replacement.avi"
         shutil.copyfile(fixture, self.replacement)
-        preferences = workspace / "config/riina/preferences.json"
-        values = json.loads(preferences.read_text())
+        self.preferences = workspace / "config/riina/preferences.json"
+        values = json.loads(self.preferences.read_text())
         values.update(pause_when_inactive=True, pause_when_minimized=True)
-        preferences.write_text(json.dumps(values))
+        self.preferences.write_text(json.dumps(values))
 
     def verify(self, check, library):
         player = check.verify_fixture(library)
@@ -25,9 +28,7 @@ class WindowPauseCheck:
         check.mpv_command("set_property", "pause", False)
         check.wait("playing fixture", lambda: check.playback("pause") == (False,))
 
-        check.key("ctrl+comma")
-        settings = check.wait("focused Settings window", lambda: (
-            (view := check.player_view("Settings")) and check.is_focused(view) and view))
+        settings = self.focus_settings(check)
         self.require_playing(check, self.fixture.name)
         check.dismiss_window(settings)
         check.wait("return from Settings", lambda: check.is_focused(player))
@@ -52,6 +53,13 @@ class WindowPauseCheck:
                 check.is_focused(player) and check.playback("pause") == (False,)))
             print("A separate application paused the player and focus return resumed it", flush=True)
 
+            settings = self.focus_settings(check)
+            self.accessibility.activate(check, "Pause/resume when", "button", "push button", "toggle button")
+            self.accessibility.activate(check, "Window becomes inactive/active", "toggle button", "switch", "check box")
+            check.wait("inactive-window pause preference disabled", lambda: (
+                json.loads(self.preferences.read_text()).get("pause_when_inactive") is False))
+            check.dismiss_window(settings)
+            check.wait("return from the pause preferences", lambda: check.is_focused(player))
             self.minimize(check, player)
             check.focus_window(player)
             check.wait("resume from minimizing the player", lambda: (
@@ -71,6 +79,12 @@ class WindowPauseCheck:
 
         check.close_player(player)
         print(f"Exact Riina PID {check.process.pid} exited normally", flush=True)
+
+    @staticmethod
+    def focus_settings(check):
+        check.key("ctrl+comma")
+        return check.wait("focused Settings window", lambda: (
+            (view := check.player_view("Settings")) and check.is_focused(view) and view))
 
     @staticmethod
     def minimize(check, player):
