@@ -2,6 +2,7 @@
 
 import json
 import shutil
+import subprocess
 
 
 HISTORY_TITLE = "Playback History"
@@ -76,12 +77,16 @@ class AccessibilityCheck(Accessibility):
         values = json.loads(preferences.read_text())
         values["control_bar"] = {"auto_hide_enabled": False}
         values["unlock_window_aspect_ratio"] = True
+        values["music_mode_show_playlist"] = True
         preferences.write_text(json.dumps(values))
 
         self.recording = workspace / "History clip.avi"
         shutil.copyfile(fixture, self.recording)
         self.other_recording = workspace / "History preview.avi"
         shutil.copyfile(fixture, self.other_recording)
+        self.playlist_titles = (workspace / "Étoile One.avi", workspace / "Étoile Two.avi")
+        for path in self.playlist_titles:
+            shutil.copyfile(fixture, path)
         self.archive = profile / "playback-history.json"
         self.archive.write_text(json.dumps({
             "schema_version": 1,
@@ -93,10 +98,7 @@ class AccessibilityCheck(Accessibility):
 
     def selected(self, check, label, role):
         item = self.find(check.process.pid, label, (role,))
-        if item is None:
-            return False
-        item.clear_cache()
-        return item.get_state_set().contains(self.atspi.StateType.SELECTED)
+        return item is not None and self.row_selected(item)
 
     def verify_aspect_preset_resize(self, check):
         preset_role = ("toggle button", "push button", "button")
@@ -168,6 +170,48 @@ class AccessibilityCheck(Accessibility):
         self.activate(check, "Expand All", "button")
         check.wait("restored History rows", lambda: find_row(self.recording) and find_row(self.other_recording))
 
+    def verify_playlist_keyboard(self, check):
+        state = check.playback("filename", "pause", "time-pos")
+        if state[:2] != (self.recording.name, True) or state[2] is None:
+            raise RuntimeError("The playlist check requires the paused History fixture")
+        for path in self.playlist_titles:
+            check.mpv_command("loadfile", str(path), "append")
+
+        def find_row(path):
+            return self.find_matching(check.process.pid, ("list item",), lambda name: name.endswith(str(path)))
+
+        def selected_titles():
+            return [path for path in (self.recording, *self.playlist_titles)
+                    if (item := find_row(path)) and self.row_selected(item)]
+
+        def type_text(value):
+            subprocess.run(["wtype", "-s", "200", "-d", "75", value], env=check.env, check=True, timeout=5)
+
+        def verify_surface(surface, text):
+            current = check.wait(f"{surface} playlist rows", lambda: (
+                find_row(self.recording) if all(find_row(path) for path in self.playlist_titles) else None
+            ))
+            self.activate(check, current.get_name(), "list item")
+            check.wait(f"{surface} focuses the first file", lambda: selected_titles() == [self.recording])
+            type_text(text)
+            check.wait(f"{surface} selects the second title", lambda: selected_titles() == [self.playlist_titles[1]])
+            if check.playback("filename", "pause", "time-pos") != state:
+                raise RuntimeError(f"Typing in the {surface} changed the paused playhead")
+            (check.evidence / f"playlist-keys-{surface.lower().replace(' ', '-')}.ppm").write_bytes(check.desktop_frame())
+            check.key("Escape")
+            print(f"{surface} selected the second Unicode title with the original clip paused", flush=True)
+
+        self.activate(check, "Playback", "button", "menu item")
+        self.activate(check, "Show Playlist Panel", "button", "menu item")
+        verify_surface("Sidebar", "étoile t")
+        self.activate(check, "Video", "button", "menu item")
+        self.activate(check, "Enter Music Mode", "button", "menu item", "toggle button")
+        verify_surface("Music Mode", "éé")
+
+    def row_selected(self, row):
+        row.clear_cache()
+        return row.get_state_set().contains(self.atspi.StateType.SELECTED)
+
     def verify(self, check, library):
         self.enable()
         player = check.position_player(check.verify_fixture(library))
@@ -206,6 +250,10 @@ class AccessibilityCheck(Accessibility):
             ))
             (check.evidence / "accessible-history.ppm").write_bytes(check.desktop_frame())
             print("AT-SPI selected a restored History row and Return opened it in the same paused player", flush=True)
+            check.dismiss_window(history)
+            check.wait("History closed", lambda: check.player_view(HISTORY_TITLE) is None)
+            history = None
+            self.verify_playlist_keyboard(check)
         finally:
             if check.process.poll() is None:
                 if history is not None and check.player_view(HISTORY_TITLE):

@@ -126,13 +126,15 @@ each state while the fixture stays paused and confirms the profile still uses
 System appearance after closing the player.
 
 Use `--accessibility` with the Python D-Bus and AT-SPI bindings to run the
-Quick Settings and Playback History actions together. The check enables
+Quick Settings, Playback History and playlist navigation in one session. The check enables
 accessibility on its private session bus, selects all four Quick Settings
 pages, keeps a virtual keyboard attached to the Wayland seat, and checks
 keyboard navigation on the Video aspect rail before and
 after shrinking the player. It then collapses and expands the History outline,
-selects a restored row, and presses Return. The same player must stay paused
-and close normally. A separate [verification run](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)
+selects a restored row, and presses Return. The playlist check types a Unicode
+title prefix in the sidebar and repeats a key in Music Mode to cycle to a
+different title. The same file must stay paused and the player must close
+normally. A separate [verification run](verification.md#wayland-menu-caption-contrast-and-filtered-history-action-2026-12-02)
 checks that selection also works after filtering History by filename.
 
 Run the same command with `--recent-privacy keyfile` or `--recent-privacy dconf`
