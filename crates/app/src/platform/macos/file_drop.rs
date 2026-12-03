@@ -20,7 +20,7 @@ struct Route {
     scale: Box<dyn Fn() -> Option<f32>>,
     hover: Box<dyn Fn(Hover)>,
     capture: Box<dyn Fn(LogicalPosition) -> Option<OpenDrop>>,
-    accepts_drag: Cell<bool>,
+    preview: RefCell<Option<DragPreview>>,
     first_click_player: RefCell<Option<slint::Weak<PlayerWindow>>>,
     mouse_down: RefCell<Option<Retained<NSEvent>>>,
 }
@@ -61,7 +61,7 @@ pub(crate) fn register<T: ComponentHandle + 'static>(
             }),
             hover: Box::new(hover),
             capture: Box::new(capture),
-            accepts_drag: Cell::new(false),
+            preview: RefCell::new(None),
             first_click_player: RefCell::new(None),
             mouse_down: RefCell::new(None),
         }),
@@ -92,7 +92,7 @@ impl Registration {
                 return;
             }
             drop(self.attachment.take());
-            self.route.accepts_drag.set(false);
+            self.route.preview.take();
             self.route.mouse_down.take();
             self.attachment
                 .replace(destination::Attachment::new(view, &self.route));
@@ -147,6 +147,32 @@ enum Event {
     Returned(usize, Position),
 }
 
+struct DragPreview {
+    sequence: isize,
+    paths: Vec<OsString>,
+    shown: bool,
+}
+
+impl DragPreview {
+    fn new(sequence: isize, paths: Vec<OsString>) -> Option<Self> {
+        (!paths.is_empty()).then_some(Self {
+            sequence,
+            paths,
+            shown: false,
+        })
+    }
+
+    fn update(&mut self, position: Option<Position>) -> Option<Event> {
+        let was_shown = std::mem::replace(&mut self.shown, position.is_some());
+        match (was_shown, position) {
+            (false, Some(point)) => Some(Event::Entered(self.paths.clone(), point)),
+            (true, Some(point)) => Some(Event::Moved(point)),
+            (true, None) => Some(Event::Left),
+            (false, None) => None,
+        }
+    }
+}
+
 fn queue(key: Key, event: Event) {
     // AppKit can run its drag loop while Slint is handling a window event.
     let _ = slint::invoke_from_event_loop(move || {
@@ -162,6 +188,12 @@ fn queue(key: Key, event: Event) {
 }
 
 impl Route {
+    fn take_preview(&self, sequence: Option<isize>) -> Option<DragPreview> {
+        self.preview
+            .borrow_mut()
+            .take_if(|preview| sequence.is_none_or(|value| preview.sequence == value))
+    }
+
     fn first_click(&self, view: &NSView, window_point: NSPoint) -> Option<bool> {
         let player = self.first_click_player.borrow().as_ref()?.upgrade()?;
         let point = Position::new(view, window_point)?.logical(player.window().scale_factor());

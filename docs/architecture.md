@@ -837,6 +837,11 @@ On macOS, AppKit routes Finder files, browser URLs and text to the Winit content
 view for the player or Welcome window. A subclass adds the drag destination
 methods to that view for the lifetime of its registration. AppKit supplies
 the release position, and a weak route delivers the drop on Slint's event loop.
+The destination checks AppKit's permitted operations for hover, preparation and
+release. A return to the source playlist reorders its existing rows only when
+Move is permitted. A peer can copy the ordered references. If the operation
+becomes unavailable, the preview closes and can reopen when permission returns.
+A drag sequence identifies its preview through exit, cancellation and release.
 [AppKit drag destinations](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/DragandDrop/Concepts/dragdestination.html)
 
 Each player retains its latest 16 engine notices. The status line and the

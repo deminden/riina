@@ -1,4 +1,4 @@
-use super::{Event, Key, Position, ROUTES, Route, lookup, queue, source};
+use super::{DragPreview, Event, Key, Position, ROUTES, Route, lookup, queue, source};
 use crate::platform::macos::pasteboard;
 use objc2::{
     Message,
@@ -91,6 +91,7 @@ fn destination_class(original: &'static AnyClass) -> Option<&'static AnyClass> {
         class.add_method(sel!(draggingEntered:), entered as DragOperation<'_, '_>);
         class.add_method(sel!(draggingUpdated:), updated as DragOperation<'_, '_>);
         class.add_method(sel!(draggingExited:), exited as DragExit<'_, '_>);
+        class.add_method(sel!(draggingEnded:), ended as DragEnd<'_, '_>);
         class.add_method(
             sel!(wantsPeriodicDraggingUpdates),
             wants_periodic_updates as DragUpdates<'_>,
@@ -116,6 +117,7 @@ fn destination_class(original: &'static AnyClass) -> Option<&'static AnyClass> {
 type DragOperation<'view, 'drag> =
     extern "C-unwind" fn(&'view NSView, Sel, &'drag DragInfo) -> NSDragOperation;
 type DragExit<'view, 'drag> = extern "C-unwind" fn(&'view NSView, Sel, Option<&'drag DragInfo>);
+type DragEnd<'view, 'drag> = extern "C-unwind" fn(&'view NSView, Sel, &'drag DragInfo);
 type DragUpdates<'view> = extern "C-unwind" fn(&'view NSView, Sel) -> Bool;
 type DropOperation<'view, 'drag> =
     extern "C-unwind" fn(&'view NSView, Sel, &'drag DragInfo) -> Bool;
@@ -158,15 +160,44 @@ extern "C-unwind" fn accepts_first_mouse(view: &NSView, _: Sel, event: Option<&N
     unsafe { msg_send![super(view, original), acceptsFirstMouse: event] }
 }
 
-fn operation(key: Key, info: &DragInfo) -> NSDragOperation {
-    let allowed = info.draggingSourceOperationMask();
-    if allowed.contains(NSDragOperation::Move) && source::returning(key, info).is_some() {
-        NSDragOperation::Move
-    } else if allowed.contains(NSDragOperation::Copy) {
-        NSDragOperation::Copy
-    } else {
-        allowed & NSDragOperation::Link
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum DropIntent {
+    Reorder(usize),
+    Copy,
+    Link,
+}
+
+impl DropIntent {
+    fn select(allowed: NSDragOperation, returning: Option<usize>) -> Option<Self> {
+        if let Some(id) = returning {
+            // A return to the source playlist can only reorder its existing rows.
+            return allowed
+                .contains(NSDragOperation::Move)
+                .then_some(Self::Reorder(id));
+        }
+        if allowed.contains(NSDragOperation::Copy) {
+            Some(Self::Copy)
+        } else {
+            allowed
+                .contains(NSDragOperation::Link)
+                .then_some(Self::Link)
+        }
     }
+
+    fn native(self) -> NSDragOperation {
+        match self {
+            Self::Reorder(_) => NSDragOperation::Move,
+            Self::Copy => NSDragOperation::Copy,
+            Self::Link => NSDragOperation::Link,
+        }
+    }
+}
+
+fn intent(key: Key, info: &DragInfo) -> Option<DropIntent> {
+    DropIntent::select(
+        info.draggingSourceOperationMask(),
+        source::returning(key, info),
+    )
 }
 
 extern "C-unwind" fn entered(view: &NSView, _: Sel, info: &DragInfo) -> NSDragOperation {
@@ -174,32 +205,57 @@ extern "C-unwind" fn entered(view: &NSView, _: Sel, info: &DragInfo) -> NSDragOp
         return NSDragOperation::None;
     };
     let paths = pasteboard::read_drop(&info.draggingPasteboard());
-    route.accepts_drag.set(!paths.is_empty());
-    if !paths.is_empty()
-        && let Some(position) = Position::new(view, info.draggingLocation())
+    if route
+        .preview
+        .replace(DragPreview::new(info.draggingSequenceNumber(), paths))
+        .is_some_and(|preview| preview.shown)
     {
-        queue(key, Event::Entered(paths, position));
-        operation(key, info)
-    } else {
         queue(key, Event::Left);
-        NSDragOperation::None
     }
+    proposal(view, key, &route, info)
 }
 
 extern "C-unwind" fn updated(view: &NSView, _: Sel, info: &DragInfo) -> NSDragOperation {
-    if let Some((key, route)) = lookup(view)
-        && route.accepts_drag.get()
-        && let Some(position) = Position::new(view, info.draggingLocation())
-    {
-        queue(key, Event::Moved(position));
-        return operation(key, info);
-    }
-    NSDragOperation::None
+    lookup(view).map_or(NSDragOperation::None, |(key, route)| {
+        proposal(view, key, &route, info)
+    })
 }
 
-extern "C-unwind" fn exited(view: &NSView, _: Sel, _: Option<&DragInfo>) {
-    if let Some((key, route)) = lookup(view) {
-        route.accepts_drag.set(false);
+fn proposal(view: &NSView, key: Key, route: &Route, info: &DragInfo) -> NSDragOperation {
+    let decision = intent(key, info);
+    let position = decision.and_then(|_| Position::new(view, info.draggingLocation()));
+    let event = {
+        let mut preview = route.preview.borrow_mut();
+        let Some(preview) = preview
+            .as_mut()
+            .filter(|preview| preview.sequence == info.draggingSequenceNumber())
+        else {
+            return NSDragOperation::None;
+        };
+        preview.update(position)
+    };
+    if let Some(event) = event {
+        queue(key, event);
+    }
+    position
+        .and(decision)
+        .map_or(NSDragOperation::None, DropIntent::native)
+}
+
+extern "C-unwind" fn exited(view: &NSView, _: Sel, info: Option<&DragInfo>) {
+    clear_preview(view, info.map(|info| info.draggingSequenceNumber()));
+}
+
+extern "C-unwind" fn ended(view: &NSView, _: Sel, info: &DragInfo) {
+    clear_preview(view, Some(info.draggingSequenceNumber()));
+}
+
+fn clear_preview(view: &NSView, sequence: Option<isize>) {
+    if let Some((key, route)) = lookup(view)
+        && route
+            .take_preview(sequence)
+            .is_some_and(|preview| preview.shown)
+    {
         queue(key, Event::Left);
     }
 }
@@ -210,29 +266,43 @@ extern "C-unwind" fn wants_periodic_updates(_: &NSView, _: Sel) -> Bool {
 }
 
 extern "C-unwind" fn prepare(view: &NSView, _: Sel, info: &DragInfo) -> Bool {
-    Bool::new(
-        lookup(view).is_some_and(|(key, route)| {
-            route.accepts_drag.get() && !operation(key, info).is_empty()
-        }),
-    )
+    let sequence = info.draggingSequenceNumber();
+    let accepted = lookup(view).is_some_and(|(key, route)| {
+        intent(key, info).is_some()
+            && route
+                .preview
+                .borrow()
+                .as_ref()
+                .is_some_and(|preview| preview.sequence == sequence)
+    });
+    if !accepted {
+        clear_preview(view, Some(sequence));
+    }
+    Bool::new(accepted)
 }
 
 extern "C-unwind" fn perform(view: &NSView, _: Sel, info: &DragInfo) -> Bool {
     let Some((key, route)) = lookup(view) else {
         return Bool::NO;
     };
-    route.accepts_drag.set(false);
-    if let (Some(id), Some(position)) = (
-        source::returning(key, info),
-        Position::new(view, info.draggingLocation()),
-    ) {
+    if route
+        .take_preview(Some(info.draggingSequenceNumber()))
+        .is_none()
+    {
+        return Bool::NO;
+    }
+    let decision = intent(key, info);
+    let (Some(decision), Some(position)) = (decision, Position::new(view, info.draggingLocation()))
+    else {
+        queue(key, Event::Left);
+        return Bool::NO;
+    };
+    if let DropIntent::Reorder(id) = decision {
         queue(key, Event::Returned(id, position));
         return Bool::YES;
     }
     let paths = pasteboard::read_drop(&info.draggingPasteboard());
-    if !paths.is_empty()
-        && let Some(position) = Position::new(view, info.draggingLocation())
-    {
+    if !paths.is_empty() {
         queue(key, Event::Dropped(paths, position));
         Bool::YES
     } else {
@@ -240,3 +310,6 @@ extern "C-unwind" fn perform(view: &NSView, _: Sel, info: &DragInfo) -> Bool {
         Bool::NO
     }
 }
+
+#[cfg(test)]
+mod tests;

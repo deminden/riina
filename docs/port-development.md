@@ -281,6 +281,14 @@ plain-text references on the player. Close the window during a drag and verify
 that the next window receives its own drops. Record the binary and OS with the
 [macOS drop checks](verification.md#macos-file-and-url-drops-2026-11-23).
 
+With two paused players in one process, drag two selected rows to a gap in the
+other playlist and check that the source selection and both playheads stay in
+place. Return another drag to the source playlist and reorder the original
+rows. Repeat the return while holding Option. A copy-only offer to the source
+playlist must leave its order intact and clear the insertion preview. Check
+that releasing Option before the drop restores the reorder preview.
+[AppKit drag modifier semantics](https://developer.apple.com/documentation/appkit/nsdragginginfo/draggingsourceoperationmask)
+
 To verify the macOS Open URL service, use the bundled app and select a loopback
 media URL in a text editor. Choose **Services > Riina: Open URL** with Riina
 closed, then repeat with a paused player and **Always open media in a new window**
