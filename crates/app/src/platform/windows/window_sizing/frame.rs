@@ -87,7 +87,6 @@ mod tests {
     }
 
     #[test]
-    #[expect(clippy::unwrap_used, reason = "Win32 fixture setup must succeed")]
     fn wrapped_menu_border_is_measured_before_changing_the_window() {
         // SAFETY: the test owns this menu and the labels have static storage.
         let menu = unsafe { CreateMenu() }.unwrap();
@@ -118,8 +117,9 @@ mod tests {
         );
         let mut outer = RECT::default();
         let mut client = RECT::default();
-        // SAFETY: both rectangles and the hidden test HWND are live.
+        // SAFETY: the hidden HWND and its outer rectangle are live.
         unsafe { GetWindowRect(window.0, &mut outer) }.unwrap();
+        // SAFETY: the hidden HWND and its client rectangle are live.
         unsafe { GetClientRect(window.0, &mut client) }.unwrap();
         let before = size(outer);
         let available = size(client);
