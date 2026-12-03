@@ -351,7 +351,7 @@ def stage_player(binary, library, workspace, evidence):
     return player, fixture
 
 
-def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False,
+def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=None,
           recent_privacy=None, desktop_artwork=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
@@ -371,7 +371,8 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
         elif accessibility:
             from wayland_smoke_accessibility import AccessibilityCheck
 
-            scenario = AccessibilityCheck(workspace, fixture, open_from_menu=True)
+            scenario = AccessibilityCheck(workspace, fixture, open_from_menu=True,
+                                          settings_at_leading=accessibility == "leading")
         elif recent_privacy:
             from wayland_smoke_recent_privacy import RecentPrivacyCheck
 
@@ -425,7 +426,8 @@ def main():
                        help="check the menu, controller and settings portal restart in the chosen theme")
     modes.add_argument("--system-theme", action="store_true",
                        help="check the System theme on live settings changes and portal restart")
-    modes.add_argument("--accessibility", action="store_true", help="exercise Quick Settings and History with AT-SPI")
+    modes.add_argument("--accessibility", nargs="?", const="trailing", choices=("trailing", "leading"),
+                       help="exercise Quick Settings and History with AT-SPI, optionally on the leading side")
     modes.add_argument("--recent-privacy", choices=("keyfile", "dconf"),
                        help="verify live desktop recent-file privacy on the selected settings backend")
     modes.add_argument("--desktop-artwork", action="store_true", help="verify MPRIS transport and artwork")

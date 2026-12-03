@@ -740,6 +740,16 @@ leaves material and edge treatment open.
 - Video capture SHA-256 `ffa02237f28deffdb6e4b6bb6ef22ecc9889019769868538e63f3c19374d3cfe`
 - Subtitles capture SHA-256 `ae68cc0f7a6414712aa1e74540e2425cbc8eae1c937a7bc3dbc7091df07553d7`
 
+The Linux build at `ac8c636b` ran the accessibility suite from separate
+leading and trailing sidebar profiles. At 285 × 180 logical points, the
+selected Video aspect preset stayed visible and retained arrow focus on both
+sides. Both runs also reopened a restored History row and selected Unicode
+titles in the sidebar and Music Mode. The relevant file and playhead stayed
+paused, and each process exited normally.
+
+- Leading full-desktop capture SHA-256 `e998c44c30902288d2c3da74fe76ab6546ca23fff9242de09411f2dd2169e533`
+- Trailing full-desktop capture SHA-256 `89e3e6a2d9a5d6485e9dd534eb6aee0097a682ba6b0547a60e1719f9e1c218d7`
+
 ### Wayland Layout relocation (2026-12-02)
 
 The locked Linux x64 app at `2bd5ad8e` played the paused fixture on an

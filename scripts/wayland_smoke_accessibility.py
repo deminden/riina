@@ -69,15 +69,17 @@ class Accessibility:
 
 
 class AccessibilityCheck(Accessibility):
-    def __init__(self, workspace, fixture, *, open_from_menu=False):
+    def __init__(self, workspace, fixture, *, open_from_menu=False, settings_at_leading=False):
         super().__init__()
         self.open_from_menu = open_from_menu
+        self.settings_at_leading = settings_at_leading
         profile = workspace / "config/riina"
         preferences = profile / "preferences.json"
         values = json.loads(preferences.read_text())
         values["control_bar"] = {"auto_hide_enabled": False}
         values["unlock_window_aspect_ratio"] = True
         values["music_mode_show_playlist"] = True
+        values["settings_at_leading"] = settings_at_leading
         preferences.write_text(json.dumps(values))
 
         self.recording = workspace / "History clip.avi"
@@ -105,6 +107,21 @@ class AccessibilityCheck(Accessibility):
         wide = check.player_view()
         wide_x, wide_y, wide_width, wide_height = check.geometry(wide)
         short_width, short_height = 285, 180
+        side = "leading" if self.settings_at_leading else "trailing"
+
+        def sidebar_on_requested_side():
+            item = self.find(check.process.pid, "Layout", ("page tab",))
+            component = item.get_component_iface() if item is not None else None
+            if component is None:
+                return False
+            rect = component.get_extents(self.atspi.CoordType.WINDOW)
+            center = rect.x + rect.width / 2
+            return (rect.width > 0 and 0 <= center < wide_width
+                    and (center < wide_width / 2) == self.settings_at_leading)
+
+        check.wait(f"visible Quick Settings on the {side} edge", sidebar_on_requested_side)
+        # A leading pane can cover the fixture's marker while the video stays paused.
+        (check.evidence / "accessible-video-pane.ppm").write_bytes(check.desktop_frame())
 
         def aspect_matches(expected):
             value, = check.playback("video-aspect-override")
@@ -158,7 +175,8 @@ class AccessibilityCheck(Accessibility):
         check.wait("restored player viewport", lambda: (
             check.view_at(wide, (wide_x, wide_y, wide_width, wide_height), False)
         ))
-        print(f"Video preset stayed visible at {bounds} and retained native arrow focus", flush=True)
+        print(f"Video preset stayed visible at {bounds} and retained arrow focus on the {side} side",
+              flush=True)
 
     def reopen_history_rows(self, check):
         def find_row(path):
@@ -227,7 +245,6 @@ class AccessibilityCheck(Accessibility):
             for category in CATEGORIES:
                 self.activate(check, category, "page tab")
                 check.wait(f"{category} selected", lambda: self.selected(check, category, "page tab"))
-            check.wait("visible video pane", lambda: check.capture(player, "accessible-video-pane"))
             self.verify_aspect_preset_resize(check)
             if check.playback("filename", "pause", "time-pos") != state:
                 raise RuntimeError("Changing Quick Settings tabs disturbed the paused fixture")
