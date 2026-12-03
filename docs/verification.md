@@ -24,6 +24,12 @@ asynchronously and record their exact revisions.
 The Windows source gates default to at most four concurrent Rust tests.
 Set `RUST_TEST_THREADS` to override that limit.
 
+Run `cargo xtask ui` for a batch of interface changes. It exercises widget
+interaction and Windows pixel comparisons in one Cargo invocation with shared
+dependencies. The standalone `cargo test -p riina-ui --test headless_visual --locked`
+is useful for render-only checks. Cargo can build a separate Slint dependency
+configuration the first time that target runs on its own.
+
 ### Native playback
 
 ```powershell
