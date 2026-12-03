@@ -60,6 +60,17 @@ while the decoder is busy, and preview supersession. The native screenshot
 tests cover successful and failed writes, six configured output formats and
 pixel decoding for JPEG XL and AVIF.
 
+The Windows app and UI gate passed again at `7150c1d7`. The full Linux x64 build
+at that revision passed the isolated Sway clipboard check with the same paused
+playhead before and after each capture. A separate Wayland client read distinct
+320 × 180 PNGs from JPEG XL screenshots taken at 0.208 and 1.125 seconds.
+Clipboard-only output left no saved files, and normal shutdown removed the
+private capture directory and closed the player.
+
+- Linux application SHA-256 `a5755d6a63c274080c44b9de2b468a116ed40c1aead9d0402a213a7435494c07`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
 ### Extracted application and desktop checks
 
 ```powershell
