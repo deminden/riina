@@ -75,6 +75,7 @@ export global PlaylistInteraction {
     callback toggle-series-prefix(string);
     callback edit(PlaylistEdit, bool) -> bool;
     callback type-select(int, string) -> int;
+    type-select(_, _) => { return -1; }
     callback reset-type-select() -> bool;
     in-out property <[string]> selected-playlist-tokens: [];
     in-out property <string> focused-playlist-token: "";
