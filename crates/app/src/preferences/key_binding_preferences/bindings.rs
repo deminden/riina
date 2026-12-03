@@ -44,4 +44,16 @@ impl Bindings {
     pub(super) fn effective(&self) -> impl Iterator<Item = &Mapping> {
         self.order.iter().map(|&index| &self.mappings[index])
     }
+
+    #[cfg(any(target_os = "macos", test))]
+    pub(crate) fn same_actions(&self, other: &Self) -> bool {
+        self.by_key.len() == other.by_key.len()
+            && self.by_key.keys().all(|key| {
+                self.get(key)
+                    .zip(other.get(key))
+                    .is_some_and(|(left, right)| {
+                        left.kind == right.kind && left.action == right.action
+                    })
+            })
+    }
 }

@@ -106,6 +106,12 @@ mod suspend_tests {
 #[cfg(any(target_os = "macos", test))]
 pub(super) mod ownership;
 
+#[cfg(any(target_os = "macos", test))]
+pub(super) mod remote_profile;
+
+#[cfg(target_os = "macos")]
+pub(crate) use macos::update_key_bindings;
+
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(super) mod artwork;
 

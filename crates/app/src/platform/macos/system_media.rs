@@ -1,48 +1,48 @@
 mod artwork;
+mod commands;
 
 use crate::platform::system_media_session::{
     artwork::{CoverSource, cover_sources, timeline_artwork_position},
     key_actions::Transport,
     ownership::PlaybackTarget,
+    remote_profile::{Profile, Refresh, Update},
 };
 use crate::thumbnail_preview::Controller as ThumbnailCache;
 use artwork::Artwork;
 use block2::RcBlock;
+use commands::Commands;
 use objc2::{
     rc::Retained,
-    runtime::{AnyObject, NSObject, ProtocolObject},
+    runtime::{NSObject, ProtocolObject},
 };
 use objc2_app_kit::{
     NSApplicationDidBecomeActiveNotification, NSApplicationDidResignActiveNotification,
     NSWorkspace, NSWorkspaceWillSleepNotification,
 };
 use objc2_foundation::{
-    NSArray, NSDictionary, NSNotificationCenter, NSNumber, NSObjectProtocol, NSOperationQueue,
-    NSString, NSURL,
+    NSDictionary, NSNotificationCenter, NSNumber, NSObjectProtocol, NSOperationQueue, NSString,
+    NSURL,
 };
 use objc2_media_player::{
-    MPChangePlaybackPositionCommandEvent, MPChangePlaybackRateCommandEvent,
-    MPChangeRepeatModeCommandEvent, MPMediaItemPropertyAlbumTitle, MPMediaItemPropertyArtist,
-    MPMediaItemPropertyArtwork, MPMediaItemPropertyPlaybackDuration, MPMediaItemPropertyTitle,
-    MPNowPlayingInfoCenter, MPNowPlayingInfoMediaType, MPNowPlayingInfoPropertyAssetURL,
+    MPMediaItemPropertyAlbumTitle, MPMediaItemPropertyArtist, MPMediaItemPropertyArtwork,
+    MPMediaItemPropertyPlaybackDuration, MPMediaItemPropertyTitle, MPNowPlayingInfoCenter,
+    MPNowPlayingInfoMediaType, MPNowPlayingInfoPropertyAssetURL,
     MPNowPlayingInfoPropertyChapterCount, MPNowPlayingInfoPropertyChapterNumber,
     MPNowPlayingInfoPropertyDefaultPlaybackRate, MPNowPlayingInfoPropertyElapsedPlaybackTime,
     MPNowPlayingInfoPropertyMediaType, MPNowPlayingInfoPropertyPlaybackQueueCount,
     MPNowPlayingInfoPropertyPlaybackQueueIndex, MPNowPlayingInfoPropertyPlaybackRate,
-    MPNowPlayingPlaybackState, MPRemoteCommand, MPRemoteCommandCenter, MPRemoteCommandEvent,
-    MPRemoteCommandHandlerStatus, MPRepeatType, MPSkipIntervalCommandEvent,
+    MPNowPlayingPlaybackState, MPRemoteCommandCenter, MPRepeatType,
 };
 use riina_core::{LoopMode, Phase, Playback, sync::lock};
 use std::{
     cell::RefCell,
     path::PathBuf,
-    ptr::NonNull,
     rc::Rc,
     sync::{
         Arc, Mutex,
         mpsc::{self, Receiver, SyncSender, TrySendError},
     },
-    time::{Duration, Instant},
+    time::Instant,
 };
 
 #[derive(Clone, Debug)]
@@ -65,7 +65,11 @@ pub(in crate::platform) enum SystemActivity {
 }
 
 pub(in crate::platform) enum MediaEvent {
-    Remote(PlaybackTarget, RemoteMediaAction),
+    Remote {
+        target: PlaybackTarget,
+        action: RemoteMediaAction,
+        registration: Arc<()>,
+    },
     Activity(SystemActivity),
 }
 
@@ -77,15 +81,8 @@ struct RemoteQueue {
 }
 
 impl RemoteQueue {
-    fn enqueue(&self, action: RemoteMediaAction) -> MPRemoteCommandHandlerStatus {
-        let Some(target) = *lock(&self.target) else {
-            return MPRemoteCommandHandlerStatus::NoActionableNowPlayingItem;
-        };
-        if self.send(MediaEvent::Remote(target, action)) {
-            MPRemoteCommandHandlerStatus::Success
-        } else {
-            MPRemoteCommandHandlerStatus::CommandFailed
-        }
+    fn current_target(&self) -> Option<PlaybackTarget> {
+        *lock(&self.target)
     }
 
     fn send(&self, event: MediaEvent) -> bool {
@@ -100,24 +97,16 @@ impl RemoteQueue {
     }
 }
 
-type HandlerBlock = dyn Fn(NonNull<MPRemoteCommandEvent>) -> MPRemoteCommandHandlerStatus;
-
-struct RegisteredTarget {
-    command: Retained<MPRemoteCommand>,
-    target: Retained<AnyObject>,
-}
-
 pub(crate) struct SystemMediaControls {
     center: Retained<MPRemoteCommandCenter>,
     queue: RemoteQueue,
     receiver: Receiver<MediaEvent>,
-    targets: Vec<RegisteredTarget>,
+    commands: Option<Commands>,
     now_playing: Retained<MPNowPlayingInfoCenter>,
     _lifecycle_observers: [LifecycleObserver; 3],
     last_published: Option<NowPlayingSnapshot>,
     artwork: Artwork,
-    configuration: Option<(String, Option<f64>, Option<f64>)>,
-    pending_install_at: Option<Instant>,
+    refresh: Refresh,
 }
 
 struct LifecycleObserver {
@@ -269,13 +258,12 @@ impl SystemMediaControls {
             center,
             queue,
             receiver,
-            targets: Vec::new(),
+            commands: None,
             now_playing,
             _lifecycle_observers: lifecycle_observers,
             last_published: None,
             artwork: Artwork::new(library),
-            configuration: None,
-            pending_install_at: None,
+            refresh: Refresh::default(),
         }
     }
 
@@ -288,43 +276,31 @@ impl SystemMediaControls {
     }
 
     pub(in crate::platform) fn set_remote_target(&self, target: Option<PlaybackTarget>) {
-        *lock(&self.queue.target) = target;
+        *lock(&self.queue.target) = target.filter(|_| self.commands.is_some());
     }
 
-    pub(crate) fn synchronize(
-        &mut self,
-        active: bool,
-        profile: &str,
-        forward_interval: Option<f64>,
-        backward_interval: Option<f64>,
-    ) {
-        let requested = active.then(|| (profile.to_owned(), forward_interval, backward_interval));
-        if self.configuration == requested {
-            if self
-                .pending_install_at
-                .is_some_and(|deadline| Instant::now() >= deadline)
-            {
-                self.pending_install_at = None;
-                if let Some((_, forward_interval, backward_interval)) = requested {
-                    self.install_targets(forward_interval, backward_interval);
-                }
+    pub(in crate::platform) fn synchronize(&mut self, profile: Option<Rc<Profile>>) {
+        match self.refresh.update(profile, Instant::now()) {
+            Update::Keep => {}
+            Update::Retire => self.retire_commands(),
+            Update::Disable => {
+                self.retire_commands();
+                self.last_published = None;
+                self.clear_now_playing();
             }
-            return;
+            Update::Install(intervals) => {
+                self.commands = Some(Commands::install(
+                    &self.center,
+                    self.queue.clone(),
+                    intervals,
+                ));
+            }
         }
-        let delay_reinstall = self.configuration.is_some() && requested.is_some();
-        self.remove_targets();
-        self.configuration = requested.clone();
-        let Some((_, forward_interval, backward_interval)) = requested else {
-            self.pending_install_at = None;
-            self.last_published = None;
-            self.clear_now_playing();
-            return;
-        };
-        if delay_reinstall {
-            self.pending_install_at = Some(Instant::now() + Duration::from_secs(1));
-            return;
-        }
-        self.install_targets(forward_interval, backward_interval);
+    }
+
+    fn retire_commands(&mut self) {
+        self.set_remote_target(None);
+        self.commands.take();
     }
 
     pub(crate) fn publish_playback(&mut self, state: &Playback, thumbnail_preview_enabled: bool) {
@@ -479,110 +455,13 @@ impl SystemMediaControls {
     }
 
     pub(in crate::platform) fn drain_events(&self) -> impl Iterator<Item = MediaEvent> + '_ {
-        self.receiver.try_iter()
-    }
-
-    fn install_targets(&mut self, forward_interval: Option<f64>, backward_interval: Option<f64>) {
-        // SAFETY: MPRemoteCommandCenter objects are accessed only from the
-        // main UI thread; the handler blocks enqueue owned actions and never
-        // call into AppKit from MediaPlayer's callback.
-        unsafe {
-            self.add_simple(
-                self.center.playCommand(),
-                RemoteMediaAction::Transport(Transport::Play),
-            );
-            self.add_simple(
-                self.center.pauseCommand(),
-                RemoteMediaAction::Transport(Transport::Pause),
-            );
-            self.add_simple(
-                self.center.togglePlayPauseCommand(),
-                RemoteMediaAction::Transport(Transport::Toggle),
-            );
-            self.add_simple(
-                self.center.stopCommand(),
-                RemoteMediaAction::Transport(Transport::Stop),
-            );
-            self.add_simple(self.center.nextTrackCommand(), RemoteMediaAction::Next);
-            self.add_simple(
-                self.center.previousTrackCommand(),
-                RemoteMediaAction::Previous,
-            );
-            let repeat = self.center.changeRepeatModeCommand();
-            let sender = self.queue.clone();
-            self.add_handler(repeat.into_super(), repeat_handler(sender));
-
-            let forward = self.center.skipForwardCommand();
-            self.set_interval(&forward, forward_interval);
-            let sender = self.queue.clone();
-            self.add_handler(forward.into_super(), skip_handler(sender, true));
-
-            let backward = self.center.skipBackwardCommand();
-            self.set_interval(&backward, backward_interval);
-            let sender = self.queue.clone();
-            self.add_handler(backward.into_super(), skip_handler(sender, false));
-
-            let position = self.center.changePlaybackPositionCommand();
-            let sender = self.queue.clone();
-            self.add_handler(position.into_super(), position_handler(sender));
-
-            let rate = self.center.changePlaybackRateCommand();
-            let supported = [
-                NSNumber::new_f64(0.5),
-                NSNumber::new_f64(1.0),
-                NSNumber::new_f64(1.5),
-                NSNumber::new_f64(2.0),
-            ];
-            let rates = NSArray::from_retained_slice(&supported);
-            rate.setSupportedPlaybackRates(&rates);
-            let sender = self.queue.clone();
-            self.add_handler(rate.into_super(), rate_handler(sender));
-        }
-    }
-
-    unsafe fn add_simple(&mut self, command: Retained<MPRemoteCommand>, action: RemoteMediaAction) {
-        let sender = self.queue.clone();
-        // SAFETY: the caller owns the command on the UI thread and the handler only queues actions.
-        unsafe { self.add_handler(command, move |_| sender.enqueue(action.clone())) };
-    }
-
-    unsafe fn add_handler(
-        &mut self,
-        command: Retained<MPRemoteCommand>,
-        handler: impl Fn(NonNull<MPRemoteCommandEvent>) -> MPRemoteCommandHandlerStatus + 'static,
-    ) {
-        let block: RcBlock<HandlerBlock> = RcBlock::new(handler);
-        // SAFETY: the UI thread retains the command and MediaPlayer copies the callback block.
-        let target = unsafe { command.addTargetWithHandler(&block) };
-        // SAFETY: the target is registered on the same live command on the UI thread.
-        unsafe { command.setEnabled(true) };
-        self.targets.push(RegisteredTarget { command, target });
-    }
-
-    unsafe fn set_interval(
-        &self,
-        command: &objc2_media_player::MPSkipIntervalCommand,
-        interval: Option<f64>,
-    ) {
-        let interval = interval
-            .filter(|value| value.is_finite() && *value > 0.0)
-            .map(NSNumber::new_f64);
-        let values = match interval {
-            Some(interval) => NSArray::from_retained_slice(&[interval]),
-            None => NSArray::<NSNumber>::from_slice(&[]),
-        };
-        // SAFETY: the retained array contains only valid positive interval numbers.
-        unsafe { command.setPreferredIntervals(&values) };
-    }
-
-    fn remove_targets(&mut self) {
-        for target in self.targets.drain(..) {
-            // SAFETY: each token is returned by addTargetWithHandler and is
-            // retained until it is removed from the same command object.
-            unsafe {
-                target.command.removeTarget(Some(&target.target));
-            }
-        }
+        self.receiver.try_iter().filter(|event| match event {
+            MediaEvent::Remote { registration, .. } => self
+                .commands
+                .as_ref()
+                .is_some_and(|commands| commands.accepts(registration)),
+            MediaEvent::Activity(_) => true,
+        })
     }
 }
 
@@ -597,73 +476,7 @@ fn now_playing_asset_url(value: &str) -> Option<Retained<NSURL>> {
 
 impl Drop for SystemMediaControls {
     fn drop(&mut self) {
-        self.remove_targets();
+        self.retire_commands();
         self.clear_now_playing();
-    }
-}
-
-fn repeat_handler(
-    sender: RemoteQueue,
-) -> impl Fn(NonNull<MPRemoteCommandEvent>) -> MPRemoteCommandHandlerStatus + 'static {
-    move |event| {
-        // SAFETY: MediaPlayer passes a live command-event object for this callback.
-        let event = unsafe { event.as_ref() };
-        if event
-            .downcast_ref::<MPChangeRepeatModeCommandEvent>()
-            .is_none()
-        {
-            return MPRemoteCommandHandlerStatus::CommandFailed;
-        }
-        sender.enqueue(RemoteMediaAction::Repeat)
-    }
-}
-
-fn skip_handler(
-    sender: RemoteQueue,
-    forward: bool,
-) -> impl Fn(NonNull<MPRemoteCommandEvent>) -> MPRemoteCommandHandlerStatus + 'static {
-    move |event| {
-        // SAFETY: MediaPlayer passes a live command-event object for this callback.
-        let event = unsafe { event.as_ref() };
-        let Some(event) = event.downcast_ref::<MPSkipIntervalCommandEvent>() else {
-            return MPRemoteCommandHandlerStatus::CommandFailed;
-        };
-        // SAFETY: the typed event was checked immediately above.
-        let interval = unsafe { event.interval() };
-        sender.enqueue(if forward {
-            RemoteMediaAction::Forward(interval)
-        } else {
-            RemoteMediaAction::Backward(interval)
-        })
-    }
-}
-
-fn position_handler(
-    sender: RemoteQueue,
-) -> impl Fn(NonNull<MPRemoteCommandEvent>) -> MPRemoteCommandHandlerStatus + 'static {
-    move |event| {
-        // SAFETY: MediaPlayer passes a live command-event object for this callback.
-        let event = unsafe { event.as_ref() };
-        let Some(event) = event.downcast_ref::<MPChangePlaybackPositionCommandEvent>() else {
-            return MPRemoteCommandHandlerStatus::CommandFailed;
-        };
-        // SAFETY: the typed event was checked immediately above.
-        let position = unsafe { event.positionTime() };
-        sender.enqueue(RemoteMediaAction::Position(position))
-    }
-}
-
-fn rate_handler(
-    sender: RemoteQueue,
-) -> impl Fn(NonNull<MPRemoteCommandEvent>) -> MPRemoteCommandHandlerStatus + 'static {
-    move |event| {
-        // SAFETY: MediaPlayer passes a live command-event object for this callback.
-        let event = unsafe { event.as_ref() };
-        let Some(event) = event.downcast_ref::<MPChangePlaybackRateCommandEvent>() else {
-            return MPRemoteCommandHandlerStatus::CommandFailed;
-        };
-        // SAFETY: the typed event was checked immediately above.
-        let rate = unsafe { event.playbackRate() };
-        sender.enqueue(RemoteMediaAction::Rate(rate))
     }
 }

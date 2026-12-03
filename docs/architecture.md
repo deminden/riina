@@ -407,8 +407,13 @@ Playback readiness and changes to the system media preference restart polling.
 
 The macOS application owns one MediaPlayer registration for all player windows.
 It follows the most recently focused player when Settings or another application
-takes focus. Before dispatch, it checks the window and media generation carried
-by each queued remote action against the current Now Playing item.
+takes focus. The remote controls use the same compiled profile as the player,
+including fallback bindings when a profile fails to load. After an effective
+profile edit or switch, the adapter retires its command targets and waits one
+second before installing the current targets and skip intervals. This gives
+compact Control Center time to refresh its buttons. A queued command must
+match the current registration, window and media generation before dispatch.
+[MediaPlayer handler registration](https://developer.apple.com/documentation/mediaplayer/mpremotecommand/addtarget(handler:))
 The stock Next and Previous bindings use the same pause-preserving playlist
 step as Windows and Linux. A missing binding uses the player's menu action,
 including rewinding the first playlist entry for Previous.

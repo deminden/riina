@@ -95,6 +95,22 @@ Check that Welcome or the player responds while the bookmark worker runs. In
 separate runs, clear recents or open another file before recovery finishes.
 Verify that the earlier backup stays out of the resulting recent-document list.
 
+### macOS Now Playing key profiles
+
+Open a seekable clip long enough to skip forward and backward while paused.
+Enable system media controls. Use a disposable key profile with `FORWARD` and
+`REWIND` bound to different relative seek intervals. Check the compact and
+expanded Now Playing controls, then compare the buttons' reported intervals
+and actual seeks with the profile. Edit the active profile in Settings and
+check that the compact controls refresh after the one-second delay. Repeat
+with two quick edits and verify that the final profile is the one applied.
+
+Switch between two loaded players with different paused clips. Verify that only
+the selected player responds, including when Settings has focus. Confirm that
+disabling system media controls during the refresh withdraws the commands and
+that re-enabling uses the current profile. Close the last player and confirm
+normal shutdown and removal of the Now Playing item.
+
 ## Isolated Wayland playback check
 
 On Linux, use the Wayland smoke check with an existing application binary and

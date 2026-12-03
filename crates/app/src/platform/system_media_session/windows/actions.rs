@@ -73,8 +73,8 @@ impl Action {
         generation: u64,
     ) {
         use super::super::key_actions::{
-            Transport, dispatch_system_media_key, seek_remote_media, send_remote_command,
-            set_remote_speed, step_remote_playlist, system_skip_intervals_for_profile,
+            DEFAULT_SKIP_SECONDS, Transport, dispatch_system_media_key, seek_remote_media,
+            send_remote_command, set_remote_speed, step_remote_playlist,
         };
         match self {
             Self::Position(seconds) if lock(latest).seekable => {
@@ -101,15 +101,10 @@ impl Action {
                 if dispatch_system_media_key(app, key) {
                     return;
                 }
-                let profile = app
-                    .global::<PlayerPreferences>()
-                    .get_key_binding_current_profile();
-                let (forward_interval, backward_interval) =
-                    system_skip_intervals_for_profile(profile.as_str());
                 let seconds = if forward {
-                    forward_interval.unwrap_or(15.0)
+                    DEFAULT_SKIP_SECONDS
                 } else {
-                    -backward_interval.unwrap_or(15.0)
+                    -DEFAULT_SKIP_SECONDS
                 };
                 if lock(latest).seekable {
                     seek_remote_media(app, sender, generation, seconds, false);
@@ -144,5 +139,41 @@ mod tests {
             Ok(Command::SetLoopMode(LoopMode::Playlist))
         );
         assert!(engine.commands.try_recv().is_err());
+    }
+
+    #[test]
+    fn shell_skip_dispatches_the_installed_binding_or_uses_the_default_interval() {
+        use riina_core::{Playback, control_preferences::SeekType};
+        use riina_ui::PlayerControlActions;
+        use std::{cell::RefCell, rc::Rc};
+
+        i_slint_backend_testing::init_no_event_loop();
+        let player = PlayerWindow::new().unwrap();
+        let playback = PlaybackStore::default();
+        *lock(&playback) = Arc::new(Playback {
+            seekable: true,
+            ..Playback::default()
+        });
+        let (sender, engine) = CommandSender::recording(4);
+        let dispatched = Rc::new(RefCell::new(Vec::new()));
+        let keys = dispatched.clone();
+        player
+            .global::<PlayerControlActions>()
+            .on_dispatch_key_binding(move |key, _, _, _, _, _| {
+                keys.borrow_mut().push(key.to_string());
+                key == "FORWARD"
+            });
+
+        Action::Button(Button::FastForward).apply(&player, &playback, &sender, 7);
+        assert!(engine.commands.try_recv().is_err());
+        Action::Button(Button::Rewind).apply(&player, &playback, &sender, 7);
+        assert_eq!(*dispatched.borrow(), ["FORWARD", "REWIND"]);
+        assert_eq!(
+            engine.commands.try_recv(),
+            Ok(Command::SeekWithType {
+                seconds: -15.0,
+                seek_type: SeekType::Exact,
+            })
+        );
     }
 }

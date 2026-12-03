@@ -37,6 +37,8 @@ The baseline remains IINA v1.5.0.
   [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02).
 - **Desktop media controls.** Check Apple Now Playing on hardware. Verify
   Windows rate, repeat and transport through the shell's desktop client.
+  On macOS, check compact Control Center after a live change to the active
+  key profile. [Native key profile check](port-development.md#macos-now-playing-key-profiles)
   Keep the Wayland transport and artwork scenario in the regression sweep.
   It checks rate changes, pause and repeat during navigation, seeks across
   track changes and artwork withdrawal on Stop.

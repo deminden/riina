@@ -4,8 +4,10 @@ mod dispatch;
 use super::{
     CommandSender, NativeVideoHost, PlaybackStore, PlayerWindow,
     ownership::{FocusOrder, PlaybackTarget},
+    remote_profile::Profile,
 };
 use crate::{
+    key_binding_preferences::Bindings,
     platform::{
         MediaEvent, SystemActivity, SystemMediaControls, active_poll::ActivePoll,
         player_input::some_player_window_is_focused, player_thumbnails::Samples,
@@ -18,7 +20,7 @@ use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak as RcWeak},
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 const MEDIA_UPDATE_INTERVAL: Duration = Duration::from_millis(50);
@@ -33,11 +35,38 @@ pub(in crate::platform) fn wake_application() {
     }
 }
 
+pub(crate) fn update_key_bindings(app: &PlayerWindow, name: &str, bindings: Rc<Bindings>) {
+    let Ok(Some(application)) = APPLICATION.try_with(|current| current.borrow().upgrade()) else {
+        return;
+    };
+    let route = application
+        .routes
+        .borrow()
+        .iter()
+        .find(|route| {
+            // Slint's window is shared by all handles to this player instance.
+            route
+                .player
+                .upgrade()
+                .is_some_and(|player| std::ptr::eq(player.window(), app.window()))
+        })
+        .cloned();
+    if let Some(route) = route {
+        route
+            .profile
+            .replace(Some(Rc::new(Profile::new(name, bindings))));
+        if route.sender.borrow().is_some() {
+            application.wake();
+        }
+    }
+}
+
 struct Route {
     id: u64,
     player: Weak<PlayerWindow>,
     playback: PlaybackStore,
     sender: RefCell<Option<CommandSender>>,
+    profile: RefCell<Option<Rc<Profile>>>,
     timeline: RefCell<Option<Samples>>,
     focused: Cell<bool>,
     automatic_pause: RefCell<InactivePause>,
@@ -73,13 +102,6 @@ struct Window {
     focused: bool,
 }
 
-struct SkipIntervals {
-    profile: String,
-    expires: Instant,
-    forward: Option<f64>,
-    backward: Option<f64>,
-}
-
 struct Application {
     controls: RefCell<SystemMediaControls>,
     routes: RefCell<Vec<Rc<Route>>>,
@@ -87,7 +109,6 @@ struct Application {
     selected: Cell<Option<u64>>,
     active: Cell<bool>,
     next_id: Cell<u64>,
-    intervals: RefCell<Option<SkipIntervals>>,
     poll: ActivePoll,
 }
 
@@ -106,7 +127,6 @@ impl Application {
                 selected: Cell::default(),
                 active: Cell::new(true),
                 next_id: Cell::new(1),
-                intervals: RefCell::default(),
                 poll: ActivePoll::default(),
             });
             *current.borrow_mut() = Rc::downgrade(&application);
@@ -158,14 +178,14 @@ impl Application {
         let events = self.controls.borrow().drain_events().collect::<Vec<_>>();
         for event in events {
             match event {
-                MediaEvent::Remote(target, action)
+                MediaEvent::Remote { target, action, .. }
                     if Some(target) == published && self.selected.get() == Some(target.window) =>
                 {
                     if let Some(owner) = owner {
                         owner.dispatch(target, action);
                     }
                 }
-                MediaEvent::Remote(..) => {}
+                MediaEvent::Remote { .. } => {}
                 MediaEvent::Activity(activity) => {
                     match activity {
                         SystemActivity::Active => self.active.set(true),
@@ -200,20 +220,24 @@ impl Application {
             let timeline = owner.and_then(|window| window.route.timeline.borrow().clone());
             controls.switch_player(timeline.as_ref().map(|samples| &samples.controller));
         }
-        let Some(owner) = owner.filter(|window| {
-            window
+        let configured = owner.and_then(|owner| {
+            let enabled = owner
                 .app
                 .global::<PlayerPreferences>()
-                .get_key_binding_use_system_media_controls()
-        }) else {
+                .get_key_binding_use_system_media_controls();
+            if !enabled {
+                return None;
+            }
+            let profile = owner.route.profile.borrow().clone()?;
+            Some((owner, profile))
+        });
+        let Some((owner, profile)) = configured else {
             controls.set_remote_target(None);
-            controls.synchronize(false, "", None, None);
+            controls.synchronize(None);
             return None;
         };
         let preferences = owner.app.global::<PlayerPreferences>();
-        let profile = preferences.get_key_binding_current_profile();
-        let (forward, backward) = self.skip_intervals(profile.as_str());
-        controls.synchronize(true, profile.as_str(), forward, backward);
+        controls.synchronize(Some(profile));
         let playback = lock(&owner.route.playback).clone();
         let target = (!matches!(
             playback.phase,
@@ -226,25 +250,6 @@ impl Application {
         controls.publish_playback(&playback, preferences.get_thumbnail_preview_enabled());
         controls.set_remote_target(target);
         target
-    }
-
-    fn skip_intervals(&self, profile: &str) -> (Option<f64>, Option<f64>) {
-        let mut saved = self.intervals.borrow_mut();
-        let now = Instant::now();
-        if let Some(saved) = saved.as_ref()
-            && saved.profile == profile
-            && now < saved.expires
-        {
-            return (saved.forward, saved.backward);
-        }
-        let (forward, backward) = super::key_actions::system_skip_intervals_for_profile(profile);
-        *saved = Some(SkipIntervals {
-            profile: profile.to_owned(),
-            expires: now + Duration::from_secs(1),
-            forward,
-            backward,
-        });
-        (forward, backward)
     }
 
     fn remove(self: &Rc<Self>, route: u64) {
@@ -302,6 +307,7 @@ impl SystemMediaSession {
             player: app.as_weak(),
             playback,
             sender: RefCell::default(),
+            profile: RefCell::default(),
             timeline: RefCell::default(),
             focused: Cell::default(),
             automatic_pause: RefCell::default(),

@@ -67,7 +67,15 @@ pub(crate) fn install_bindings(
         profile.get(&normalize_profile_key(key.as_str())).is_some()
     });
     crate::player_ui::refresh_plugin_menu_shortcuts(app);
+    #[cfg(target_os = "macos")]
+    let remote_bindings = mappings.clone();
     install_dispatch(app, mappings, latest_playback);
+    #[cfg(target_os = "macos")]
+    crate::platform::system_media_session::update_key_bindings(
+        app,
+        &settings.current_profile,
+        remote_bindings,
+    );
 }
 
 pub(super) fn install_dispatch(

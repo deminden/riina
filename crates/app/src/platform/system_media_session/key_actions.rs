@@ -1,12 +1,13 @@
 //! Project the active key profile into desktop media actions.
 #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 use crate::PlayerWindow;
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-use crate::key_binding_preferences::{Bindings, mappings_for};
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", test))]
 use riina_core::key_bindings::{ActionKind, Mapping};
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 use slint::ComponentHandle;
+
+#[cfg(any(target_os = "macos", target_os = "windows", test))]
+pub(super) const DEFAULT_SKIP_SECONDS: f64 = 15.0;
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 #[derive(Clone, Copy, Debug)]
@@ -128,10 +129,10 @@ pub(super) fn send_remote_command(
     }
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows", test))]
+#[cfg(any(target_os = "macos", test))]
 pub(crate) fn preferred_system_skip_interval(mapping: Option<&Mapping>) -> Option<f64> {
     let Some(mapping) = mapping else {
-        return Some(15.0);
+        return Some(DEFAULT_SKIP_SECONDS);
     };
     if mapping.kind != ActionKind::Mpv {
         return None;
@@ -153,16 +154,6 @@ pub(crate) fn preferred_system_skip_interval(mapping: Option<&Mapping>) -> Optio
         return None;
     }
     Some(target.abs())
-}
-
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-pub(super) fn system_skip_intervals_for_profile(profile: &str) -> (Option<f64>, Option<f64>) {
-    let Ok(mappings) = mappings_for(profile) else {
-        return (None, None);
-    };
-    let mappings = Bindings::new(mappings);
-    let interval_for = |key| preferred_system_skip_interval(mappings.get(key));
-    (interval_for("FORWARD"), interval_for("REWIND"))
 }
 
 #[cfg(all(

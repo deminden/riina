@@ -328,6 +328,17 @@ retains Services and visibility actions. The Apple-target probe passed strict
 Clippy for the platform modules. Exact order, shortcuts and native menu
 interaction still need a Mac desktop run.
 
+### Desktop media key profiles
+
+The grouped source gate checks that Windows routes a shell skip through the
+installed profile before using its default 15-second seek. The profile tests
+check interval derivation, a transport edit with unchanged intervals, rapid
+changes, and disable and re-enable during a pending refresh. The private
+Windows desktop check verified native metadata, artwork, rate, repeat and
+withdrawal on the app-owned WinRT registration. Shell-client transport and
+[native macOS Control Center](port-development.md#macos-now-playing-key-profiles)
+remain open.
+
 ### Windows desktop artwork stream
 
 At `8694d72b`, strict Clippy and 898 application tests passed on Windows. The

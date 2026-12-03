@@ -44,15 +44,15 @@ pub(super) fn install_session(
         latest_playback.clone(),
     );
     crate::preferences::model::install_player_sections(prefs, app);
-    crate::key_binding_preferences::install_player(
-        app,
-        &prefs.key_bindings,
-        latest_playback.clone(),
-    );
     let system_media = crate::platform::SystemMediaSession::new(
         app,
         latest_playback.clone(),
         native.map(|presentation| presentation.host()),
+    );
+    crate::key_binding_preferences::install_player(
+        app,
+        &prefs.key_bindings,
+        latest_playback.clone(),
     );
     install_media(app, prefs);
     let appearance_timer = install_layout(app, prefs, prefs_path);
