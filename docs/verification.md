@@ -21,6 +21,8 @@ Use the fast gate after a batch and the full gate at integration points. See
 for the checkout-local wrapper. Run `python scripts/check-assets.py --staged`
 after staging asset changes and before publishing. Launch long checks
 asynchronously and record their exact revisions.
+The Windows source gates default to at most four concurrent Rust tests.
+Set `RUST_TEST_THREADS` to override that limit.
 
 ### Native playback
 
@@ -38,6 +40,10 @@ worker was split into runtime and command-reply modules. The run covered
 window commands, file transitions, seeking, artwork and frame extraction
 with the pinned development engine. Its SHA-256 was
 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`.
+
+The regrouped Windows playlist suite passed all 20 tests at `5d304325` with
+the same engine. The run covered catalog actions, queue ordering, repeat,
+shuffle and export reopening relative media from a different directory.
 
 ### Extracted application and desktop checks
 
@@ -127,6 +133,10 @@ The published checksum file matches the asset digests reported by GitHub.
 - Installer SHA-256 `38856ffc86ed5593b27bc9f511c3cc4d616f1735411117acdfdd3bb36b0fdbbc`
 - Portable ZIP SHA-256 `780b2559ff77b4cde3e821b3e98466922717c50e264c9f34f18580dab59326a2`
 - Packaged libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
+
+The current installer smoke also reads the actual Start menu and optional
+desktop shortcut targets and their Jump List app ID. Pass
+`-PrivateDesktop` to run its application replay on a separate Windows desktop.
 
 The packaged engine passed runtime inventory, imports, license and
 source-manifest checks. With `RIINA_REQUIRE_FIELD_ORDER=1`, all 77 native
@@ -392,8 +402,9 @@ playback feedback clearing the compact controller.
 
 On the private Windows desktop, a Unicode keyboard event selected the
 accented sidebar title while the same file and playhead stayed paused.
-Windows Music Mode and input from a native composition session still need
-verification.
+A separate replay on the same binary repeated an accented key to cycle
+Music Mode selection. It preserved the paused file and playhead, then
+closed normally. Input from a native composition session remains open.
 
 - Windows application SHA-256 `80dc25132c473d2ec7c9dd2fd2aeadf07e0ff8e767ad2a52a18ca041b2a6bbbb`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`

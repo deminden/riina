@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][string]$Inventory,
     [Parameter(Mandatory)][string]$Fixture,
     [Parameter(Mandatory)][string]$ReportPath,
-    [switch]$HostedGraphics
+    [switch]$HostedGraphics,
+    [switch]$PrivateDesktop
 )
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -26,6 +27,7 @@ $destination = Join-Path $root 'Unicode test é\Riina player'
 $group = 'Riina'
 $shortcutFolder = Join-Path ([Environment]::GetFolderPath('Programs')) $group
 $desktopShortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Riina.lnk'
+$jumpListIdentity = 'org.riina.player'
 if ((Test-Path -LiteralPath $shortcutFolder) -or (Test-Path -LiteralPath $desktopShortcut)) {
     throw 'Existing Riina shortcuts must not be replaced during an installer smoke test'
 }
@@ -78,10 +80,20 @@ function Verify-Payload {
     if ($registration.DisplayVersion -ne $record.version -or $registration.InstallLocation.TrimEnd('\') -ne $destination) {
         throw 'Windows uninstall registration differs'
     }
-    $shortcut = Join-Path $shortcutFolder 'Riina.lnk'
-    if (!(Test-Path -LiteralPath $shortcut)) { throw 'Start menu shortcut is missing' }
-    $shell = New-Object -ComObject WScript.Shell
-    if ($shell.CreateShortcut($shortcut).TargetPath -ne (Join-Path $destination 'riina.exe')) { throw 'Start menu target differs' }
+    Verify-Shortcut (Join-Path $shortcutFolder 'Riina.lnk')
+}
+function Verify-Shortcut([string]$Path) {
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) { throw "Shortcut is missing: $Path" }
+    $shell = New-Object -ComObject Shell.Application
+    $folder = $shell.NameSpace((Split-Path -LiteralPath $Path))
+    if ($null -eq $folder) { throw "Shell could not open the shortcut folder: $Path" }
+    $item = $folder.ParseName([IO.Path]::GetFileName($Path))
+    if ($null -eq $item -or $item.GetLink.Path -ne (Join-Path $destination 'riina.exe')) {
+        throw "Shortcut target differs: $Path"
+    }
+    if ($item.ExtendedProperty('System.AppUserModel.ID') -cne $jumpListIdentity) {
+        throw "Shortcut Jump List identity differs: $Path"
+    }
 }
 function Run-Uninstall {
     if ($script:uninstallStarted) { return }
@@ -114,12 +126,12 @@ try {
     # test-only hosted graphics files are added to the installed directory.
     Run-Setup 'upgrade' 'desktopicon'
     Verify-Payload
-    if (!(Test-Path -LiteralPath $desktopShortcut)) { throw 'Optional desktop shortcut is missing' }
+    Verify-Shortcut $desktopShortcut
     Assert-ProfileUnchanged $profileBefore
     if ($HostedGraphics) {
         python (Join-Path $PSScriptRoot 'prepare-windows-ci-graphics.py') --application $destination --archive (Join-Path $root 'mesa.7z')
     }
-    & (Join-Path $PSScriptRoot 'smoke-windows-package.ps1') -Executable (Join-Path $destination 'riina.exe') -Fixture $Fixture -ReportPath ($ReportPath + '.playback.json')
+    & (Join-Path $PSScriptRoot 'smoke-windows-package.ps1') -Executable (Join-Path $destination 'riina.exe') -Fixture $Fixture -ReportPath ($ReportPath + '.playback.json') -PrivateDesktop:$PrivateDesktop
     # Remove only the two files staged by the hosted check. They are not installer
     # payload, so the uninstaller must never be responsible for deleting them.
     if ($HostedGraphics) {
@@ -146,6 +158,7 @@ try {
         installer_sha256 = $record.installer_sha256
         installed_payload_matches_portable = $true; same_version_reinstall = $true
         start_menu_shortcut = $true; uninstall_registration = $true
+        shortcut_app_user_model_id = $jumpListIdentity
         desktop_shortcut_opt_in = $true
         installed_application_smoke = $true; uninstall = $true; profile_preserved = $true
         hosted_software_graphics = [bool]$HostedGraphics

@@ -446,14 +446,8 @@ fn native(root: &Path, filter: Option<&OsStr>) -> Result<(), String> {
     let library = library
         .canonicalize()
         .map_err(|error| format!("Could not find libmpv at {}: {error}", library.display()))?;
-    let threads = env::var_os("RUST_TEST_THREADS").unwrap_or_else(|| {
-        // Each engine can start decoder and encoder threads of its own.
-        let limit = if cfg!(windows) { 4 } else { 1 };
-        std::thread::available_parallelism()
-            .map_or(1, |available| available.get().min(limit))
-            .to_string()
-            .into()
-    });
+    // Each engine can start decoder and encoder threads of its own.
+    let threads = test_threads(if cfg!(windows) { 4 } else { 1 });
     let mut command = Command::new(cargo_program());
     command
         .current_dir(root)
@@ -513,9 +507,21 @@ fn cargo_program() -> OsString {
 }
 
 fn cargo(root: &Path, arguments: &[&str]) -> Result<(), String> {
-    run(Command::new(cargo_program())
-        .current_dir(root)
-        .args(arguments))
+    let mut command = Command::new(cargo_program());
+    command.current_dir(root).args(arguments);
+    if cfg!(windows) && arguments.first() == Some(&"test") {
+        command.env("RUST_TEST_THREADS", test_threads(4));
+    }
+    run(&mut command)
+}
+
+fn test_threads(limit: usize) -> OsString {
+    env::var_os("RUST_TEST_THREADS").unwrap_or_else(|| {
+        std::thread::available_parallelism()
+            .map_or(1, |available| available.get().min(limit))
+            .to_string()
+            .into()
+    })
 }
 
 fn python(root: &Path, arguments: &[impl AsRef<OsStr>]) -> Result<(), String> {

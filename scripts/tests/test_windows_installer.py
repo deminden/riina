@@ -68,6 +68,7 @@ class InstallerTests(unittest.TestCase):
                   "installer": installer.name, "installer_sha256": builder.digest(installer),
                   "payload_files": inventory}
         lifecycle = {key: record[key] for key in ("version", "source_commit", "installer_sha256")}
+        lifecycle["shortcut_app_user_model_id"] = "org.riina.player"
         lifecycle.update(dict.fromkeys(("installed_payload_matches_portable", "same_version_reinstall",
                                        "start_menu_shortcut", "desktop_shortcut_opt_in", "uninstall_registration",
                                        "installed_application_smoke", "uninstall", "profile_preserved"), True))
@@ -103,6 +104,15 @@ class InstallerTests(unittest.TestCase):
                     inputs[2].write_text(json.dumps(report))
                 with self.assertRaises(ValueError):
                     checker.verify(*inputs)
+
+    def test_requires_the_jump_list_identity_observed_from_installed_shortcuts(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            inputs = self.inputs(Path(temporary))
+            report = json.loads(inputs[3].read_text())
+            report["shortcut_app_user_model_id"] = "org.riina.other"
+            inputs[3].write_text(json.dumps(report))
+            with self.assertRaisesRegex(ValueError, "shortcut Jump List identity"):
+                checker.verify(*inputs)
 
 
 if __name__ == "__main__":

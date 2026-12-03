@@ -18,6 +18,8 @@ def verify(archive, installer, inventory, smoke):
             raise ValueError(f"Installer lifecycle identity differs: {field}")
     if installer.name != record["installer"] or installer.name != f'riina-{record["version"]}-windows-x86_64-setup.exe':
         raise ValueError("Installer filename differs")
+    if lifecycle.get("shortcut_app_user_model_id") != "org.riina.player":
+        raise ValueError("Installed shortcut Jump List identity differs")
     for field in ("installed_payload_matches_portable", "same_version_reinstall",
                   "start_menu_shortcut", "desktop_shortcut_opt_in", "uninstall_registration", "installed_application_smoke",
                   "uninstall", "profile_preserved"):

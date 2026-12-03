@@ -1,5 +1,10 @@
 use super::*;
 use riina_test_support::TempDir;
+use std::time::{Duration, Instant};
+
+const WRITER_COUNT: u32 = 4;
+const WRITES_PER_WORKER: u32 = 12;
+const PROCESS_PHASE_TIMEOUT: Duration = Duration::from_secs(30);
 
 #[test]
 fn independent_writers_preserve_settings_and_can_return_to_initial_values() {
@@ -31,11 +36,11 @@ fn concurrent_players_do_not_lose_read_modify_write_updates() {
     let profile = TempDir::new("concurrent").unwrap();
     let path = profile.path().join("preferences.json");
     let gate = path.with_extension("start");
-    let ready = path.with_extension("ready");
     let (_, module) = module_path!().split_once("::").unwrap();
     let worker_test = format!("{module}::preference_process_worker");
     let mut workers = Vec::new();
-    for index in 0..4 {
+    let ready_until = Instant::now() + PROCESS_PHASE_TIMEOUT;
+    for index in 0..WRITER_COUNT {
         let child = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &worker_test, "--ignored", "--nocapture"])
             .env("RIINA_TEST_PREFERENCES", &path)
@@ -44,17 +49,19 @@ fn concurrent_players_do_not_lose_read_modify_write_updates() {
             .unwrap();
         workers.push(ChildGuard(child));
     }
-    let until = std::time::Instant::now() + std::time::Duration::from_secs(15);
     wait_until(
-        until,
-        || (0..4).all(|i| ready.with_extension(i.to_string()).exists()),
+        ready_until,
+        || (0..WRITER_COUNT).all(|index| path.with_extension(index.to_string()).exists()),
         "writers ready",
     );
     std::fs::write(gate, []).unwrap();
+    // Loading the test executable can compete with other suites on a busy runner.
+    // Give the transactions their own deadline once every writer can start.
+    let write_until = Instant::now() + PROCESS_PHASE_TIMEOUT;
     for (index, worker) in workers.iter_mut().enumerate() {
         let mut status = None;
         wait_until(
-            until,
+            write_until,
             || {
                 status = worker.0.try_wait().unwrap();
                 status.is_some()
@@ -66,7 +73,11 @@ fn concurrent_players_do_not_lose_read_modify_write_updates() {
     let saved = Preferences::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
     // Every process performs a read/modify/write. A process-local mutex cannot
     // satisfy this total, even if each individual replacement is atomic.
-    assert_eq!(saved.video_threads, 4 * 12, "lost a cross-process update");
+    assert_eq!(
+        saved.video_threads,
+        WRITER_COUNT * WRITES_PER_WORKER,
+        "lost a cross-process update"
+    );
 }
 
 struct ChildGuard(std::process::Child);
@@ -79,13 +90,10 @@ impl Drop for ChildGuard {
     }
 }
 
-fn wait_until(until: std::time::Instant, mut done: impl FnMut() -> bool, label: &str) {
+fn wait_until(until: Instant, mut done: impl FnMut() -> bool, label: &str) {
     while !done() {
-        assert!(
-            std::time::Instant::now() < until,
-            "Timed out waiting for {label}"
-        );
-        std::thread::sleep(std::time::Duration::from_millis(5));
+        assert!(Instant::now() < until, "Timed out waiting for {label}");
+        std::thread::sleep(Duration::from_millis(5));
     }
 }
 
@@ -97,16 +105,16 @@ fn preference_process_worker() {
     let index = std::env::var("RIINA_TEST_WRITER").unwrap();
     std::fs::write(path.with_extension(index), []).unwrap();
     wait_until(
-        std::time::Instant::now() + std::time::Duration::from_secs(10),
+        Instant::now() + PROCESS_PHASE_TIMEOUT,
         || path.with_extension("start").exists(),
         "start gate",
     );
-    for _ in 0..12 {
+    for _ in 0..WRITES_PER_WORKER {
         update(&path, &Preferences::default(), |latest| {
             // Widen the contested read/commit interval deterministically; the
             // start gate ensures all four independent processes participate.
             let previous = latest.video_threads;
-            std::thread::sleep(std::time::Duration::from_millis(2));
+            std::thread::sleep(Duration::from_millis(2));
             latest.video_threads = previous + 1;
             Ok(())
         })
