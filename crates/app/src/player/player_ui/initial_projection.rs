@@ -38,11 +38,6 @@ pub(super) fn install_session(
         },
     );
     let latest_playback = crate::PlaybackStore::default();
-    super::lifecycle::install_pause_on_minimize(
-        app,
-        native.map(|presentation| presentation.host()),
-        latest_playback.clone(),
-    );
     crate::preferences::model::install_player_sections(prefs, app);
     let system_media = crate::platform::SystemMediaSession::new(
         app,

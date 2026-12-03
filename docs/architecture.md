@@ -223,6 +223,14 @@ knob, then B wins over A where both markers overlap. The grabbed marker
 keeps its draft position until release, so later hit tests and intermediate
 engine replies cannot change the target or move the knob away from the pointer.
 
+Window focus and minimize callbacks use the same automatic pause policy. The
+Windows native frame owns its minimize events. Focus leaving a Windows or
+Linux player is classified after the window handoff, so focusing an auxiliary
+Riina window keeps playback running. AppKit supplies player focus transitions
+on macOS. An accepted automatic pause records the UI open request and engine
+generation. Restore releases only that pause, and the worker checks the media
+generation again before dispatching either command.
+
 The floating controller takes its width and position directly from the
 current viewport. Painting, pointer input and accessibility share that
 geometry during resize, while visibility and content retain their fades.

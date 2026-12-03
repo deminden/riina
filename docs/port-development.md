@@ -265,6 +265,12 @@ It also verifies that typing a title prefix selects a row while the original
 clip stays paused.
 Run this scenario separately from `--accessibility`.
 
+Use `--window-pause` with `xmessage` available on `PATH`. The check verifies
+that focusing Settings lets playback continue, focusing another application
+pauses it, and returning focus resumes the same file. It also checks minimize
+and restore with the original file and with a paused replacement. The runner
+reads the decoder state through its private IPC socket and closes the player.
+
 ## Desktop integration checks
 
 On macOS, focus a Riina text field in Quick Settings or Settings. In Edit,

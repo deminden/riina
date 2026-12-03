@@ -12,7 +12,7 @@ use crate::{
         MediaEvent, SystemActivity, SystemMediaControls, active_poll::ActivePoll,
         player_input::some_player_window_is_focused, player_thumbnails::Samples,
     },
-    player_ui::lifecycle::{InactivePause, apply_inactive_pause},
+    player_ui::lifecycle::{AutomaticPause, PauseWhen},
 };
 use riina_core::{Phase, sync::lock};
 use riina_ui::PlayerPreferences;
@@ -69,7 +69,7 @@ struct Route {
     profile: RefCell<Option<Rc<Profile>>>,
     timeline: RefCell<Option<Samples>>,
     focused: Cell<bool>,
-    automatic_pause: RefCell<InactivePause>,
+    automatic_pause: RefCell<AutomaticPause>,
 }
 
 impl Route {
@@ -78,7 +78,7 @@ impl Route {
         if !app.global::<PlayerPreferences>().get_pause_when_inactive() {
             self.automatic_pause.borrow_mut().cancel();
         } else if focused || (was_focused && another_player_focused) {
-            apply_inactive_pause(&self.automatic_pause, app, &self.playback, focused);
+            self.apply_inactive_pause(app, !focused);
         }
     }
 
@@ -88,10 +88,22 @@ impl Route {
             SystemActivity::Inactive
                 if self.focused.get() && preferences.get_pause_when_inactive() =>
             {
-                apply_inactive_pause(&self.automatic_pause, app, &self.playback, false);
+                self.apply_inactive_pause(app, true);
             }
             SystemActivity::Sleep => super::pause_for_suspend(app, &self.playback),
             _ => {}
+        }
+    }
+
+    fn apply_inactive_pause(&self, app: &PlayerWindow, inactive: bool) {
+        let sender = self.sender.borrow().clone();
+        if let Some(sender) = sender {
+            self.automatic_pause.borrow_mut().window_changed(
+                app,
+                &self.playback,
+                &sender,
+                inactive,
+            );
         }
     }
 }
@@ -310,7 +322,7 @@ impl SystemMediaSession {
             profile: RefCell::default(),
             timeline: RefCell::default(),
             focused: Cell::default(),
-            automatic_pause: RefCell::default(),
+            automatic_pause: RefCell::new(AutomaticPause::new(PauseWhen::Inactive)),
         });
         application.routes.borrow_mut().push(route.clone());
         app.on_system_media_observation_changed(wake_application);

@@ -145,6 +145,10 @@ def run_on_private_display(binary, library, evidence, workspace, scenario_name, 
             from linux_smoke_timeline_bounds import TimelineBoundsCheck
 
             scenario = TimelineBoundsCheck(workspace, desktop.ppm_pixels, desktop.OUTPUT[0])
+        elif scenario_name == "window-pause":
+            from x11_window_pause import WindowPauseCheck
+
+            scenario = WindowPauseCheck(workspace, fixture)
         elif playlist_end:
             from linux_smoke_playlist_end import PlaylistEndCheck
 
@@ -208,6 +212,8 @@ def main():
                            help="drag playlist rows between two windows in one process")
     scenarios.add_argument("--timeline-bounds", action="store_const", const="timeline-bounds", dest="scenario",
                            help="compare painted and accessible timeline bounds across client resizing")
+    scenarios.add_argument("--window-pause", action="store_const", const="window-pause", dest="scenario",
+                           help="check focus, minimize, and media replacement while automatically paused")
     scenarios.add_argument("--playlist-end", choices=("advance", "hold", "close"),
                            help="verify the final frame, Play restart and playlist end policy")
     parser.add_argument("--private-display", type=Path, help=argparse.SUPPRESS)

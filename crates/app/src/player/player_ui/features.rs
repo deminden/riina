@@ -121,6 +121,12 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         capture_transition_first,
         resize_filter,
     } = inputs;
+    super::lifecycle::install_pause_on_minimize(
+        app,
+        native.map(platform::NativePresentation::host),
+        playback.clone(),
+        commands.clone(),
+    );
     let (history_archive, history_sync) =
         history.window_context(prefs_path, plugin_host.cloned(), playback.clone());
     let playback_history_window = history_window.install(

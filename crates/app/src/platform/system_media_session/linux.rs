@@ -320,6 +320,9 @@ impl SystemMediaSession {
     }
 
     pub(crate) fn bind(&self, sender: &CommandSender) {
+        if let Some(focus) = self.focus.borrow().as_ref() {
+            focus.bind(sender);
+        }
         if let Some(route) = self
             .application
             .routes

@@ -142,6 +142,11 @@ Keep the [end-of-file replay](verification.md#playlist-end-policy-and-visible-re
 in the playlist and lifecycle sweep. It checks final-frame retention, restart,
 automatic advance and normal shutdown when the queue is exhausted.
 
+Keep the [X11 window pause replay](port-development.md#isolated-x11-playback-check)
+in the lifecycle sweep. It checks focus handoff, minimize and restore, and a
+paused replacement in the same window. The Windows source gate covers a
+replacement queued before the decoder publishes its next media generation.
+
 Use [Verification](verification.md) for commands and evidence requirements.
 
 ## Architecture constraints

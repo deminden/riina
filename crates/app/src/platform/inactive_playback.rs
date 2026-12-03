@@ -1,8 +1,9 @@
 //! Classify keyboard focus before applying a player's inactive-window preference.
 use crate::{
     NativeVideoHost, PlaybackStore, PlayerWindow,
-    player_ui::lifecycle::{InactivePause, apply_inactive_pause},
+    player_ui::lifecycle::{AutomaticPause, PauseWhen},
 };
+use riina_mpv::CommandSender;
 use slint::{
     ComponentHandle, Timer, TimerMode, Weak,
     winit_030::{
@@ -52,7 +53,8 @@ struct Route {
     app: Weak<PlayerWindow>,
     owner: Option<Weak<NativeVideoHost>>,
     playback: PlaybackStore,
-    pause: RefCell<InactivePause>,
+    pause: RefCell<AutomaticPause>,
+    commands: RefCell<Option<CommandSender>>,
 }
 
 impl Route {
@@ -77,7 +79,12 @@ impl Route {
                 // A host file chooser may own focus outside the Winit event loop.
                 return;
             }
-            apply_inactive_pause(&self.pause, &app, &self.playback, focused);
+            let commands = self.commands.borrow().clone();
+            if let Some(commands) = commands {
+                self.pause
+                    .borrow_mut()
+                    .window_changed(&app, &self.playback, &commands, !focused);
+            }
         }
     }
 }
@@ -135,12 +142,21 @@ impl Registration {
                     app: app.as_weak(),
                     owner,
                     playback,
-                    pause: RefCell::default(),
+                    pause: RefCell::new(AutomaticPause::new(PauseWhen::Inactive)),
+                    commands: RefCell::default(),
                 }),
             );
             focus.schedule();
             Self(id)
         })
+    }
+
+    pub(super) fn bind(&self, commands: &CommandSender) {
+        FOCUS.with_borrow(|focus| {
+            if let Some(route) = focus.routes.get(&self.0) {
+                route.commands.replace(Some(commands.clone()));
+            }
+        });
     }
 }
 

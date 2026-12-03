@@ -76,6 +76,9 @@ impl SystemMediaSession {
     }
 
     pub(crate) fn bind(&self, sender: &CommandSender) {
+        if let Some(focus) = self.focus.borrow().as_ref() {
+            focus.bind(sender);
+        }
         self.monitor.sender.replace(Some(sender.clone()));
         self.monitor.wake();
     }
