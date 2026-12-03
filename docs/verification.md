@@ -1379,6 +1379,11 @@ application and reused engine match the hashes in the timeline hover record.
 
 ### Plugin sidebar manifest discovery 2026-10-14
 
+At `00a6a284`, nine focused Windows plugin UI tests passed. The sidebar test
+covered preferred placement, renaming a tab in place, keeping the selection
+when an earlier tab is removed, and clearing it when the selected tab is
+removed. Keyboard and pointer routing also passed in the same group.
+
 Manifest tests cover bounded localized labels. Runtime tests cover scoped
 documents, messages, visibility, late activation and lifecycle delivery. A Windows
 smoke displayed a package-owned sidebar page. Isolated X11 runs checked late
