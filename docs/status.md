@@ -71,7 +71,8 @@ The macOS and Linux application ports are in development.
   fullscreen restoration and shutdown. Wayland also covered file selection,
   Quick Settings text input and plugin text composition. The accessible Video
   aspect preset stayed visible and keyboard-operable in the compact X11 check.
-  Wayland still loses the preset from view after the same resize.
+  Wayland initially clipped the same preset and recovered when the input seat
+  stayed active through the resize. The updated rail still needs a native replay.
   [X11 playback](verification.md#x11-playback-and-fullscreen-smoke-2026-12-03) ·
   [Wayland playback](verification.md#wayland-smoke-check-and-file-open-preferences-2026-12-02) ·
   [Quick Settings](verification.md#quick-settings-edit-on-wayland-2026-12-02) ·

@@ -9,7 +9,7 @@ CATEGORIES = ("Layout", "Audio", "Subtitles", "Video")
 
 
 class AccessibilityCheck:
-    def __init__(self, workspace, fixture):
+    def __init__(self, workspace, fixture, *, open_from_menu=False):
         try:
             import dbus
             import gi
@@ -21,6 +21,7 @@ class AccessibilityCheck:
         self.dbus = dbus
         self.atspi = Atspi
         self.glib = GLib
+        self.open_from_menu = open_from_menu
         profile = workspace / "config/riina"
         preferences = profile / "preferences.json"
         values = json.loads(preferences.read_text())
@@ -68,14 +69,23 @@ class AccessibilityCheck:
         return None
 
     def activate(self, check, label, *roles):
-        item = check.wait(label, lambda: self.find(check.process.pid, label, roles))
-        action = item.get_action_iface()
-        if action is None or action.get_n_actions() == 0 or not action.do_action(0):
-            raise RuntimeError(f"No usable AT-SPI action on {label!r}")
+        def request():
+            item = self.find(check.process.pid, label, roles)
+            if item is None:
+                return False
+            item.clear_cache()
+            action = item.get_action_iface()
+            # A menu can expose a newly opened pane before its modal focus clears.
+            return action is not None and action.get_n_actions() > 0 and action.do_action(0)
+
+        check.wait(f"usable AT-SPI action on {label!r}", request)
 
     def selected(self, check, label, role):
         item = self.find(check.process.pid, label, (role,))
-        return item is not None and item.get_state_set().contains(self.atspi.StateType.SELECTED)
+        if item is None:
+            return False
+        item.clear_cache()
+        return item.get_state_set().contains(self.atspi.StateType.SELECTED)
 
     def verify_aspect_preset_resize(self, check):
         preset_role = ("toggle button", "push button", "button")
@@ -148,13 +158,17 @@ class AccessibilityCheck:
         check.wait("restored History rows", lambda: find_row(self.recording) and find_row(self.other_recording))
 
     def verify(self, check, library):
+        self.enable()
         player = check.position_player(check.verify_fixture(library))
         state = check.playback("filename", "pause", "time-pos")
         archive_before = self.archive.read_bytes()
         history = None
         try:
-            self.enable()
-            self.activate(check, "Quick Settings", "button", "push button")
+            if self.open_from_menu:
+                self.activate(check, "Video", "button", "menu item")
+                self.activate(check, "Show Video Panel", "button", "menu item")
+            else:
+                self.activate(check, "Quick Settings", "button", "push button")
             for category in CATEGORIES:
                 self.activate(check, category, "page tab")
                 check.wait(f"{category} selected", lambda: self.selected(check, category, "page tab"))

@@ -357,7 +357,7 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
         if accessibility:
             from wayland_smoke_accessibility import AccessibilityCheck
 
-            accessibility_check = AccessibilityCheck(workspace, fixture)
+            accessibility_check = AccessibilityCheck(workspace, fixture, open_from_menu=True)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -369,6 +369,9 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
 
         env["WAYLAND_DISPLAY"], env["SWAYSOCK"] = wait_for("private Wayland and Sway sockets",
                                                           compositor_sockets, compositor)
+        if accessibility:
+            # Keep a keyboard on the headless seat between individual wtype commands.
+            processes.enter_context(launch(["wtype", "-s", "900000"], env, evidence / "keyboard.log"))
         process = processes.enter_context(launch([player, "--no-stdin", fixture], env, evidence / "riina.log"))
         check = DesktopCheck(process, env, workspace / "mpv.sock", evidence)
         try:

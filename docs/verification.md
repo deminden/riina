@@ -253,6 +253,13 @@ from an installed application still need an end-to-end check.
 [Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shaddtorecentdocs) ·
 [Native dialog options](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions)
 
+The grouped Windows gate at `bbc1cc95` passed strict Clippy, 878 app library
+tests, 136 widget tests and six rendered comparisons. The native COM test
+inspected open and save options and checked the current-media folder containing
+`#` and `%` through an actual hidden file picker. Its starting folder resolved
+from the canonical Windows path. The native Jump List still requires an
+installed-app check.
+
 The Linux x64 build at `0ba2a38c` passed strict Clippy and 17 focused
 recent-file tests. An isolated Wayland replay held a path resolution until
 the GNOME desktop privacy setting changed to disabled. The queued file still
@@ -626,7 +633,11 @@ The isolated Wayland accessibility run at `0ba2a38c` opened the Video pane.
 After shrinking the player to 285 × 180 logical points, the check timed out
 waiting for the full accessible bounds of the `5:4` preset. The 1280 × 800
 desktop capture confirmed that the end of the aspect rail was out of view.
-The process closed normally. Native Wayland compact preset navigation remains open.
+The process closed normally. A follow-up held a virtual keyboard connected
+through the resize. The first compact capture showed a clipped segment, then
+both edges painted the same selection color as the wide control. Left and
+Home worked after the compositor settled. The rail now calculates its scroll
+target in content coordinates. The rebuilt application needs its own replay.
 
 The isolated X11 replay on the same binary retained the whole `5:4` control
 in the short client. Left selected `21:9`, and Home selected Default. AT-SPI
