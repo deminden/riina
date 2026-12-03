@@ -79,7 +79,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
         if formats.is_empty() || accepted == DROPEFFECT_NONE {
             return Ok(());
         }
-        let preview = if source::is_playlist_export()
+        let preview = if source::is_playlist_export(data)
             || (link_only
                 && formats.iter().any(|format| {
                     matches!(format.kind, Kind::WideLink | Kind::AnsiLink | Kind::UriList)
@@ -136,7 +136,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
         let drag = self.drag.borrow_mut().take();
         if let (Some(drag), Some(data), Some(point)) = (drag, data.as_ref(), self.client(point)) {
             let accepted = effect.preferred(drag.link_only);
-            if accepted != DROPEFFECT_NONE && source::record_return(self.key, point) {
+            if accepted != DROPEFFECT_NONE && source::record_return(self.key, data, point) {
                 queue(self.key, Event::Left);
                 effect.set(accepted);
                 return Ok(());

@@ -17,6 +17,7 @@ use windows::{
         },
         Graphics::Gdi::ScreenToClient,
         System::{
+            Com::IDataObject,
             Ole::{DROPEFFECT, DROPEFFECT_COPY, DoDragDrop, IDropSource, IDropSource_Impl},
             SystemServices::{MK_LBUTTON, MODIFIERKEYS_FLAGS},
         },
@@ -25,7 +26,7 @@ use windows::{
             WindowsAndMessaging::{GetClientRect, GetCursorPos},
         },
     },
-    core::{BOOL, HRESULT, implement},
+    core::{BOOL, HRESULT, IUnknown, Interface, implement},
 };
 
 thread_local! {
@@ -60,11 +61,11 @@ impl PlaylistDrag {
         let Some(route) = target_route(self.key).filter(|_| self.key.left_button_outside()) else {
             return Ok(None);
         };
-        let Some(active) = ActiveDrag::start(&route) else {
-            return Ok(None);
-        };
         let _apartment = Apartment::new()?;
         let payload = data::from_references(paths)?;
+        let Some(active) = ActiveDrag::start(&route, &payload)? else {
+            return Ok(None);
+        };
         let source: IDropSource = DropSource { key: self.key }.into();
         let _wake = message_loop::ModalWake::start()?;
 
@@ -100,25 +101,32 @@ impl Key {
     }
 }
 
-pub(super) fn is_playlist_export() -> bool {
-    ACTIVE_SOURCE.with_borrow(Option::is_some)
+pub(super) fn is_playlist_export(data: &IDataObject) -> bool {
+    active_drag_for(data).is_some()
 }
 
-pub(super) fn record_return(key: Key, position: POINT) -> bool {
-    ACTIVE_SOURCE.with_borrow(|source| {
-        let Some(source) = source.as_ref() else {
-            return false;
-        };
-        if !target_route(key).is_some_and(|route| source.owns(&route)) {
-            return false;
-        }
-        source.returned.set(Some(position));
-        true
-    })
+pub(super) fn record_return(key: Key, data: &IDataObject, position: POINT) -> bool {
+    let Some(source) = active_drag_for(data) else {
+        return false;
+    };
+    if !target_route(key).is_some_and(|route| source.owns(&route)) {
+        return false;
+    }
+    source.returned.set(Some(position));
+    true
+}
+
+fn active_drag_for(data: &IDataObject) -> Option<Rc<DragState>> {
+    // OLE can dispatch another data object's callback during the nested loop.
+    // COM guarantees a canonical IUnknown pointer for the original object.
+    let source = ACTIVE_SOURCE.with_borrow(Clone::clone)?;
+    let identity = data.cast::<IUnknown>().ok()?;
+    (source.data_identity.as_raw() == identity.as_raw()).then_some(source)
 }
 
 struct DragState {
     route: Weak<Route>,
+    data_identity: IUnknown,
     returned: Cell<Option<POINT>>,
 }
 
@@ -133,18 +141,20 @@ impl DragState {
 struct ActiveDrag(Rc<DragState>);
 
 impl ActiveDrag {
-    fn start(route: &Rc<Route>) -> Option<Self> {
-        ACTIVE_SOURCE.with_borrow_mut(|current| {
+    fn start(route: &Rc<Route>, data: &IDataObject) -> windows::core::Result<Option<Self>> {
+        let data_identity = data.cast::<IUnknown>()?;
+        Ok(ACTIVE_SOURCE.with_borrow_mut(|current| {
             if current.is_some() {
                 return None;
             }
             let state = Rc::new(DragState {
                 route: Rc::downgrade(route),
+                data_identity,
                 returned: Cell::new(None),
             });
             *current = Some(state.clone());
             Some(Self(state))
-        })
+        }))
     }
 
     fn returned_position(&self, outcome: HRESULT) -> Option<LogicalPosition> {

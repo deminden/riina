@@ -578,7 +578,10 @@ drag loop can then dispatch the receiving player's events with Winit's handler
 available. A Windows timer advances Slint during the drag. This lets the
 receiving playlist reveal itself while the pointer holds still before release.
 Closing the source retires its pending start. Slint resumes its normal event
-loop timing when OLE returns.
+loop timing when OLE returns. A return must carry the active OLE object's COM
+identity and arrive at a native handle registered to its owning player. A
+separate offer with identical references follows the receiving player's normal
+drop path. [COM object identity](https://learn.microsoft.com/en-us/windows/win32/com/rules-for-implementing-queryinterface)
 [Win32 drag loop](https://learn.microsoft.com/en-us/windows/win32/api/ole2/nf-ole2-dodragdrop)
 
 The player and Welcome window bind desktop drops through the same platform

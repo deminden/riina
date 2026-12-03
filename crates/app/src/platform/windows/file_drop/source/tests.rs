@@ -52,28 +52,35 @@ fn returning_through_the_other_source_handle_reports_one_local_drop() -> windows
     let controls = register(1, &owner)?;
     let video = register(2, &owner)?;
     let other_player = register(3, &peer)?;
-    let active = ActiveDrag::start(&owner).unwrap();
+    let paths = [r"C:\Media\Clip #7.avi".into()];
+    let payload = data::from_references(&paths)?;
+    let unrelated = data::from_references(&paths)?;
+    let active = ActiveDrag::start(&owner, &payload)?.unwrap();
     let position = POINT { x: 120, y: 80 };
-    assert!(ActiveDrag::start(&peer).is_none());
-    assert!(!record_return(other_player, position));
+    assert!(ActiveDrag::start(&peer, &unrelated)?.is_none());
+    assert!(is_playlist_export(&payload));
+    assert!(!is_playlist_export(&unrelated));
+    assert!(!record_return(other_player, &payload, position));
+    assert!(!record_return(video, &unrelated, position));
     assert!(!record_return(
         Key {
             token: 0,
             ..controls
         },
+        &payload,
         position
     ));
-    assert!(record_return(video, position));
+    assert!(record_return(video, &payload, position));
     assert!(active.returned_position(DRAGDROP_S_CANCEL).is_none());
     assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
-    assert!(record_return(video, position));
+    assert!(record_return(video, &payload, position));
     assert_eq!(
         active.returned_position(DRAGDROP_S_DROP),
         Some(LogicalPosition::new(60.0, 40.0)),
     );
     assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
     drop(active);
-    assert!(!is_playlist_export());
+    assert!(!is_playlist_export(&payload));
     ATTACHED.with_borrow_mut(|attached| attached.clear());
     Ok(())
 }
@@ -172,7 +179,7 @@ fn run_native_messages(
     payload: &IDataObject,
     stationary: &Cell<bool>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let _active = ActiveDrag::start(owner).ok_or("Could not start drag fixture")?;
+    let _active = ActiveDrag::start(owner, payload)?.ok_or("Could not start drag fixture")?;
     let _wake = message_loop::ModalWake::start()?;
     peer.enter(payload)?;
     let deadline = Instant::now() + Duration::from_secs(2);
@@ -236,7 +243,9 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     let to = CallbackTarget::new(480, &peer)?;
     let local = r"C:\Media\Clip #7.avi";
     let stream = "https://example.test/clip.mkv?sig=A%2fb";
-    let payload = data::from_references(&[local.into(), stream.into()])?;
+    let paths = [local.into(), stream.into()];
+    let payload = data::from_references(&paths)?;
+    let unrelated = data::from_references(&paths)?;
 
     // SAFETY: this empty Shell data object is populated only by the fixture.
     let uri_only: IDataObject = unsafe { SHCreateDataObject(None, None, None::<&IDataObject>) }?;
@@ -248,7 +257,8 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     to.enter(&uri_only)?;
     to.cancel()?;
 
-    let active = ActiveDrag::start(&owner).ok_or("Could not start playlist drag fixture")?;
+    let active =
+        ActiveDrag::start(&owner, &payload)?.ok_or("Could not start playlist drag fixture")?;
     to.enter(&payload)?;
     to.complete(&payload)?;
     assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
@@ -256,6 +266,11 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
     to.cancel()?;
     assert!(active.returned_position(DRAGDROP_S_CANCEL).is_none());
 
+    // The target can see an ordinary incoming drop while a local drag is active.
+    // Matching contents do not turn that incoming drop into a reorder.
+    from.enter(&unrelated)?;
+    from.complete(&unrelated)?;
+    assert!(active.returned_position(DRAGDROP_S_DROP).is_none());
     from.enter(&payload)?;
     from.complete(&payload)?;
     let position = LogicalPosition::new(60.0, 40.0);
@@ -270,7 +285,10 @@ pub(crate) fn exercise_playlist_drop_callbacks() -> Result<(), Box<dyn std::erro
         OsString::from(local.replace('\\', "/")),
         OsString::from(stream),
     ];
-    assert_eq!(*received.borrow(), [(false, position, order)]);
+    assert_eq!(
+        *received.borrow(),
+        [(false, position, order.clone()), (true, position, order)]
+    );
     assert_eq!(previews.get(), 3);
     Ok(())
 }
