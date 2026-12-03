@@ -52,9 +52,11 @@ export component PresetRail inherits Rectangle {
         }
     }
 
-    public function reveal-horizontal(left: length, width: length) {
+    public function reveal-content(left: length, width: length) {
         root.programmatic-scroll = false;
-        root.content-x = ScrollReveal.offset(root.content-x, left - root.absolute-position.x,
+        // A compositor resize can move the rail and its viewport together.
+        // Content coordinates stay valid while the window geometry updates.
+        root.content-x = ScrollReveal.offset(root.content-x, left + root.content-x,
             width, view.visible-width, view.content-width);
     }
 

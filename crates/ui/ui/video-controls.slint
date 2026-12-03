@@ -204,7 +204,7 @@ export component VideoControls inherits Rectangle {
                         background: root.windows-acrylic-surface
                             ? (Theme.video-preset-rail-material(root.dark-theme))
                             : (Theme.video-preset-rail-surface(root.dark-theme));
-                        HorizontalLayout { x: 1px; y: 0px; spacing: 0px;
+                        aspect-buttons := HorizontalLayout { x: 1px; y: 0px; spacing: 0px;
                             for label[index] in root.aspect-presets : VideoSegment {
                                 width: index == 0 ? root.aspect-default-width : index == 1 ? 45px
                                     : index == 2 ? 50px : index == 3 ? 56px
@@ -225,7 +225,7 @@ export component VideoControls inherits Rectangle {
                                 rail-viewport-width: aspect-scroll.viewport-width;
                                 chosen => { aspect-keys.choose(index); }
                                 reveal => {
-                                    aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
+                                    aspect-scroll.reveal-content(aspect-buttons.x + self.x, self.width);
                                 }
                             }
                         }
@@ -241,7 +241,7 @@ export component VideoControls inherits Rectangle {
                         windows-acrylic-surface: root.windows-acrylic-surface;
                         observed-value: root.custom-aspect;
                         focus-entered(top, height) => {
-                            aspect-scroll.reveal-horizontal(self.absolute-position.x, self.width);
+                            aspect-scroll.reveal-content(self.x, self.width);
                             root.focus-entered(top, height);
                         }
                         committed(value) => {
@@ -285,7 +285,7 @@ export component VideoControls inherits Rectangle {
                         background: root.windows-acrylic-surface
                             ? (Theme.video-preset-rail-material(root.dark-theme))
                             : (Theme.video-preset-rail-surface(root.dark-theme));
-                        HorizontalLayout { x: 1px; y: 0px; spacing: 0px;
+                        crop-buttons := HorizontalLayout { x: 1px; y: 0px; spacing: 0px;
                             for label[index] in root.crop-presets : VideoSegment {
                                 width: index == 6 ? root.crop-custom-width : index == 0 ? root.crop-none-width
                                     : index == 1 ? 45px : index == 2 ? 50px
@@ -305,7 +305,7 @@ export component VideoControls inherits Rectangle {
                                 rail-viewport-width: crop-scroll.viewport-width;
                                 chosen => { crop-keys.choose(index); }
                                 reveal => {
-                                    crop-scroll.reveal-horizontal(self.absolute-position.x, self.width);
+                                    crop-scroll.reveal-content(crop-buttons.x + self.x, self.width);
                                 }
                             }
                         }

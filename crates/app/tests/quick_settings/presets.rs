@@ -81,7 +81,7 @@ fn video_preset_and_decode_actions_respect_the_player_prompt() {
 #[test]
 fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     let app = player(6);
-    app.window().set_size(LogicalSize::new(335.0, 700.0));
+    app.window().set_size(LogicalSize::new(720.0, 440.0));
     let video = install_video_presets(&app);
     let actions = app.global::<PlayerSidebarActions>();
     let aspects = Rc::new(RefCell::new(Vec::new()));
