@@ -1,7 +1,9 @@
 //! Route AppKit document opens and idle launch actions into the player manager.
 use super::{
-    PlayerManager, document_open::ApplicationOpen, lifecycle::OpenWork, schedule_quit,
-    schedule_welcome, show_welcome,
+    PlayerManager,
+    closing::{schedule_quit, schedule_welcome, show_welcome},
+    document_open::ApplicationOpen,
+    lifecycle::OpenWork,
 };
 use crate::preference_load;
 use riina_core::ActionAfterLaunch;

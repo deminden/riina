@@ -1,26 +1,27 @@
 //! One Windows event loop owns the native player frames in this application.
+#[cfg(test)]
+mod tests;
+mod window_actions;
+
 use super::{NativeLaunch, NativePlayer};
 use crate::platform::application_lifecycle::{
     self, ClosedWindow, LastWindowAction, last_window_action,
 };
 use crate::player_ui::InitialMedia;
-use crate::plugins::plugin_players::Ticket;
 use crate::{PlayerWindow, media_open, preference_load};
 use riina_core::{Preferences, ThemeMaterial, sync::lock};
-use riina_ui::{PlayerDialogState, PlayerMenuActions, PlayerPreferences};
-use slint::{
-    CloseRequestResponse, ComponentHandle, Model, PlatformError,
-    winit_030::{WinitWindowAccessor, winit},
-};
+use riina_ui::PlayerPreferences;
+use slint::{ComponentHandle, PlatformError, winit_030::winit};
 use std::{
     cell::{Cell, RefCell},
-    ffi::OsString,
-    rc::{Rc, Weak},
+    rc::Rc,
     sync::{
         Arc, Mutex,
         atomic::{AtomicIsize, Ordering},
     },
 };
+use window_actions::Origin;
+pub(super) use window_actions::WindowActions;
 use winit::{platform::windows::WindowAttributesExtWindows, window::Theme};
 
 #[derive(Clone, Default)]
@@ -79,14 +80,7 @@ pub(super) fn run(
     launches: impl Iterator<Item = NativeLaunch>,
     browser: &crate::browser_links::Inbox,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let application = Rc::new(Application {
-        backend: Backend::install()?,
-        players: RefCell::default(),
-        services: Default::default(),
-        initial_error: RefCell::default(),
-        quitting: Cell::default(),
-        pending_close: Cell::default(),
-    });
+    let application = Rc::new(Application::new()?);
     let owner = Rc::downgrade(&application);
     application
         .services
@@ -199,6 +193,17 @@ struct Application {
 }
 
 impl Application {
+    fn new() -> Result<Self, PlatformError> {
+        Ok(Self {
+            backend: Backend::install()?,
+            players: RefCell::default(),
+            services: Default::default(),
+            initial_error: RefCell::default(),
+            quitting: Cell::default(),
+            pending_close: Cell::default(),
+        })
+    }
+
     fn open_browser_link(
         self: &Rc<Self>,
         link: crate::browser_links::Link,
@@ -296,10 +301,7 @@ impl Application {
             existing.iter().map(|player| player.current_media()),
         );
         if let Some(player) = duplicate.and_then(|index| existing.get(index)) {
-            player.host.window().with_winit_window(|window| {
-                window.set_minimized(false);
-                window.focus_window();
-            });
+            player.focus_for_duplicate_open();
             owner.set_status("The selected media is already open.".into());
             return Ok(());
         }
@@ -482,207 +484,5 @@ impl NativePlayer {
             Some(app) => media_open::current_media(app),
             None => self.opening_before_chrome.borrow().clone(),
         }
-    }
-}
-
-#[derive(Clone)]
-enum Origin {
-    Player(slint::Weak<PlayerWindow>),
-    Welcome(slint::Weak<PlayerWindow>),
-    History(slint::Weak<crate::PlaybackHistoryWindow>),
-    CommandLine,
-    BrowserLink,
-    ReturnToWelcome,
-}
-
-#[derive(Clone)]
-pub(super) struct WindowActions {
-    application: Weak<Application>,
-    player: Weak<NativePlayer>,
-    origin: Option<Origin>,
-    managed: Option<Arc<Ticket>>,
-}
-
-impl WindowActions {
-    pub(super) fn playback_stopped(&self, request: u32) {
-        let application = self.application.clone();
-        let player = self.player.clone();
-        schedule(move || {
-            if let (Some(application), Some(player)) = (application.upgrade(), player.upgrade()) {
-                application.finish_stop(&player, request);
-            }
-        });
-    }
-
-    pub(super) fn is_initial_window(&self) -> bool {
-        self.origin.is_none()
-    }
-
-    pub(super) fn opens_welcome(&self) -> bool {
-        matches!(
-            self.origin,
-            Some(Origin::Welcome(_) | Origin::ReturnToWelcome)
-        )
-    }
-
-    pub(super) fn bind_welcome_close(&self, app: &PlayerWindow, welcome: &crate::WelcomeWindow) {
-        let actions = self.clone();
-        let owner = app.as_weak();
-        welcome.window().on_close_requested(move || {
-            if !owner
-                .upgrade()
-                .is_some_and(|app| app.global::<PlayerDialogState>().get_dialog_open())
-            {
-                actions.close_welcome();
-            }
-            CloseRequestResponse::KeepWindowShown
-        });
-    }
-
-    pub(super) fn bind(&self, app: &PlayerWindow) {
-        let actions = self.clone();
-        let controls = app.as_weak();
-        app.window().on_close_requested(move || {
-            if !controls
-                .upgrade()
-                .is_some_and(|app| app.global::<PlayerDialogState>().get_dialog_open())
-            {
-                actions.close();
-            }
-            CloseRequestResponse::KeepWindowShown
-        });
-
-        let menus = app.global::<PlayerMenuActions>();
-        let actions = self.clone();
-        menus.on_close_player(move || actions.close());
-        let application = self.application.clone();
-        let welcome_owner = app.as_weak();
-        menus.on_create_welcome_window(move || {
-            let (application, owner) = (application.clone(), welcome_owner.clone());
-            schedule(move || {
-                if let (Some(application), Some(owner)) = (application.upgrade(), owner.upgrade())
-                    && owner.get_player_manager_ready()
-                    && let Err(error) = application.open_welcome(&owner)
-                {
-                    crate::diagnostics::report(&owner, error.to_string());
-                }
-            });
-        });
-        let application = self.application.clone();
-        menus.on_quit_riina(move || {
-            let application = application.clone();
-            schedule(move || {
-                if let Some(application) = application.upgrade() {
-                    application.quit();
-                }
-            });
-        });
-
-        let owner = app.as_weak();
-        let application = self.application.clone();
-        let player = self.player.clone();
-        app.on_open_player_requested(move |paths, reference, position, explicit_playlist| {
-            let owner = owner.clone();
-            let application = application.clone();
-            let player = player.clone();
-            schedule(move || {
-                if let (Some(application), Some(owner), Some(player)) =
-                    (application.upgrade(), owner.upgrade(), player.upgrade())
-                    && owner.get_player_manager_ready()
-                    && !application.quitting.get()
-                    && application.owns(&player)
-                {
-                    let paths = paths
-                        .iter()
-                        .map(|path| OsString::from(path.as_str()))
-                        .collect();
-                    let resume_position =
-                        (position.is_finite() && position >= 0.0).then_some(f64::from(position));
-                    let media = InitialMedia {
-                        files: paths,
-                        resume_position,
-                        explicit_playlist,
-                        ..InitialMedia::default()
-                    };
-                    if let Err(error) = application.open(&owner, media, reference.as_str()) {
-                        crate::diagnostics::report(&owner, error.to_string());
-                    }
-                }
-            });
-        });
-        app.set_player_manager_ready(true);
-    }
-
-    pub(super) fn close(&self) {
-        self.close_for(ClosedWindow::Player);
-    }
-
-    pub(super) fn close_welcome(&self) {
-        self.close_for(ClosedWindow::Welcome);
-    }
-
-    fn close_for(&self, closed: ClosedWindow) {
-        if let Some(player) = self.player.upgrade()
-            && let Some(app) = player.chrome.borrow().as_ref()
-        {
-            app.set_player_manager_ready(false);
-        }
-        let application = self.application.clone();
-        let player = self.player.clone();
-        let managed = self.managed.clone();
-        schedule(move || {
-            if let Some(ticket) = managed {
-                ticket.close();
-            }
-            if let (Some(application), Some(player)) = (application.upgrade(), player.upgrade()) {
-                application.close(&player, closed);
-            }
-        });
-    }
-
-    pub(super) fn startup_failed(&self, error: Box<dyn std::error::Error>) {
-        if let Some(ticket) = &self.managed {
-            ticket.close();
-        }
-        let (Some(application), Some(player)) = (self.application.upgrade(), self.player.upgrade())
-        else {
-            return;
-        };
-        match &self.origin {
-            Some(Origin::Player(origin) | Origin::Welcome(origin)) => {
-                if let Some(app) = origin.upgrade() {
-                    crate::diagnostics::report(&app, error.to_string());
-                } else {
-                    crate::diagnostics::warn!("Could not open the new player: {error}");
-                }
-            }
-            Some(Origin::History(origin)) => {
-                if let Some(window) = origin.upgrade() {
-                    crate::playback_history_window::report(&window, error.to_string());
-                } else {
-                    crate::diagnostics::warn!(
-                        "Could not open media from Playback History: {error}"
-                    );
-                }
-            }
-            Some(Origin::BrowserLink) => {
-                crate::diagnostics::warn!("Could not initialize the browser-link player: {error}");
-            }
-            Some(Origin::ReturnToWelcome) => {
-                crate::diagnostics::warn!("Could not reopen the welcome window: {error}");
-            }
-            None | Some(Origin::CommandLine) => {
-                *application.initial_error.borrow_mut() = Some(error);
-                application.quit();
-                return;
-            }
-        }
-        application.close(&player, ClosedWindow::Retired);
-    }
-}
-
-fn schedule(action: impl FnOnce() + 'static) {
-    if let Err(error) = slint::spawn_local(async move { action() }) {
-        crate::diagnostics::warn!("Could not route the native player action: {error}");
     }
 }

@@ -15,7 +15,7 @@ use crate::{
 };
 use riina_core::{Command, Preferences, sync::lock};
 use riina_mpv::{CommandSender, Player, StartupOptions};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{
     cell::Cell,
     path::{Path, PathBuf},
@@ -267,6 +267,20 @@ pub(crate) struct InitialMedia {
 }
 
 impl InitialMedia {
+    pub(crate) fn for_window_selection(
+        paths: &ModelRc<SharedString>,
+        position: f32,
+        explicit_playlist: bool,
+    ) -> Self {
+        Self {
+            files: paths.iter().map(|path| path.as_str().into()).collect(),
+            resume_position: (position.is_finite() && position >= 0.0)
+                .then_some(f64::from(position)),
+            explicit_playlist,
+            ..Self::default()
+        }
+    }
+
     pub(crate) fn requests_playback(&self) -> bool {
         !self.files.is_empty() || self.stream.is_some() || self.launch.stdin
     }

@@ -50,6 +50,7 @@ type Slot<T> = Rc<RefCell<Option<T>>>;
 struct NativePlayer {
     startup_task: Slot<slint::JoinHandle<()>>,
     opening_before_chrome: Slot<String>,
+    focus_on_realization: Rc<Cell<bool>>,
     placement: StartupCenter,
     menu_focus: Rc<Cell<bool>>,
     menu_lifecycle: Slot<super::menu_focus::MenuFocus>,
@@ -93,7 +94,14 @@ impl NativePlayer {
             opening_before_chrome: Rc::new(RefCell::new(
                 media.opening_reference().map(str::to_owned),
             )),
+            focus_on_realization: Default::default(),
         })
+    }
+
+    fn focus_for_duplicate_open(&self) {
+        if self.host.window().with_winit_window(focus_host).is_none() {
+            self.focus_on_realization.set(true);
+        }
     }
 
     fn start(
@@ -119,6 +127,7 @@ impl NativePlayer {
         let weak_host = self.host.as_weak();
         let startup_chrome = self.chrome.clone();
         let opening_before_chrome = self.opening_before_chrome.clone();
+        let focus_on_realization = self.focus_on_realization.clone();
         let startup_welcome = self.welcome_window.clone();
         let startup_session = self.session.clone();
         let startup_pip = self.pip_controller.clone();
@@ -140,15 +149,13 @@ impl NativePlayer {
             };
             let result = async {
                 let window = host.window().winit_window().await?;
-                if disable_animation {
-                    crate::platform::window_sizing::disable_plugin_window_animation(host.window());
-                }
-                // Winit's first placement is an implementation default, often near
-                // the upper-left corner. Correct it as soon as the native frame is
-                // realized so the user never sees the temporary location while the
-                // player and playback session are still being initialized.
-                center_host_in_work_area(&window, startup_display);
-                window.set_min_inner_size(Some(winit::dpi::LogicalSize::new(285.0, 120.0)));
+                initialize_host_frame(
+                    &host,
+                    &window,
+                    startup_display,
+                    disable_animation,
+                    &focus_on_realization,
+                );
                 material_watch::install(&host, &window, &startup_material_policy_timer);
                 let presentation = super::NativePresentation::new(window, host.as_weak())
                     .map_err(std::io::Error::other)?;
@@ -315,6 +322,29 @@ impl NativePlayer {
         }
         let _ = self.host.hide();
     }
+}
+
+fn initialize_host_frame(
+    host: &NativeVideoHost,
+    window: &winit::window::Window,
+    startup_display: Option<(i32, i32)>,
+    disable_animation: bool,
+    focus_on_realization: &Cell<bool>,
+) {
+    if disable_animation {
+        crate::platform::window_sizing::disable_plugin_window_animation(host.window());
+    }
+    // Apply the initial placement before the frame receives deferred focus.
+    center_host_in_work_area(window, startup_display);
+    if focus_on_realization.replace(false) {
+        focus_host(window);
+    }
+    window.set_min_inner_size(Some(winit::dpi::LogicalSize::new(285.0, 120.0)));
+}
+
+fn focus_host(window: &winit::window::Window) {
+    window.set_minimized(false);
+    window.focus_window();
 }
 
 fn restore_recreated_chrome(

@@ -437,21 +437,32 @@ selection. The reused player became urgent under the default policy and received
 focus under `smart`. The player count and HTTP request count stayed the same,
 and both players closed normally. [Sway focus policy](https://raw.githubusercontent.com/swaywm/sway/1.11/sway/sway.5.scd)
 
-On a private Windows desktop, Open Recent submitted the same shortcut again
-while the response was held. The original frame and one stream frame remained
-visible, and the server received one request. A third Open Recent selection
-after load kept the same stream frame without another request. A second run
-queued both native menu commands before waiting for the HTTP load and observed
-the same window and request counts. Both runs closed normally and kept the
-active desktop in place. The precise host-realization ordering is unverified.
+After the shared player manager refactor, the isolated Sway test replayed the
+held-response scenario against the locked Linux build. The original player and
+one stream player remained in the same process, with one request to the server.
+The runner closed both players.
 
-The full Windows source gate passed. Linux all-targets Clippy and 879 app
-tests covered token delivery and rejected malformed packets. Apple Silicon
-passed the all-targets Clippy cross-check.
+On a private Windows desktop, the locked build received two Open Recent
+commands while the response was held. The original frame and one stream frame
+remained visible, and the server received one request. Another selection after
+load kept the same stream frame and HTTP request count. Both frames closed
+normally and the active desktop stayed in place.
+
+The Windows source gate includes a regression that submits both opens before
+the event loop creates the target HWND. It verifies that the same player owns
+both requests and that startup retains the focus request. Foreground activation
+still needs a replay in an ordinary Windows desktop session.
+
+The full Windows source gate passed with 906 app library tests, 138 widget
+tests and seven rendered comparisons. Linux all-targets Clippy and 879 app
+tests covered token delivery and rejected malformed packets. The refactored
+Apple Silicon app and launcher passed all-targets Clippy and cross-linked with
+a macOS 13 minimum. Native macOS playback and window lifecycle remain open.
 
 - Linux application SHA-256 `21505b325b437f30a5b1c738e35cbac7f3b745a07455f11090261d20dc0b5e15`
+- Linux application after the manager refactor SHA-256 `782b6d8485cb9d5cbb36c9e2d05f4567f6cc8c676af5199f4c063d782fc1e181`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-- Windows application SHA-256 `9ccfe8f4d596408331fabe6a7764a6f2f25f2ec094bea06da8a5c6b2c66030fb`
+- Windows application SHA-256 `42186323391c10934d336a200d4de92764fcd0fd6d6415ef55172e75aadada75`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - [Isolated Wayland procedure](port-development.md#isolated-wayland-playback-check)
 

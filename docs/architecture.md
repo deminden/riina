@@ -1745,6 +1745,18 @@ can outlive a player on every desktop. The idle AppKit menu also retains About,
 Log Viewer, Open URL, Software Update, Release Highlights, Settings and plugin
 tools. Each tool owns its own visibility, cleanup and close notification.
 
+The shared player manager owns session registration and media routing.
+Its closing module handles deferred teardown, parked players and the action
+after the last window closes. On Windows, native window callbacks reach the
+application owner through weak handles. Both managers use the same conversion
+for a player window's media selection and optional resume position.
+
+The Windows application owns a new player before Winit realizes its host.
+Selecting the same media during startup can match that player by its opening
+reference. If the host is still pending, startup requests focus as soon as the
+native window exists. Windows applies its usual foreground activation rules.
+[Winit window focus](https://docs.rs/winit/0.30.13/winit/window/struct.Window.html#method.focus_window)
+
 The Window menu adapter owns a shared catalog on Windows and Linux. Each
 session supplies the display it owns and retires its registration before native
 teardown. The catalog keeps minimized players and omits hidden playback frames
