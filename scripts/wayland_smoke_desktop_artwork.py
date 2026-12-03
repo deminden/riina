@@ -100,7 +100,8 @@ class DesktopArtworkCheck:
         check.wait("the cover is withdrawn on replacement", lambda: withdrawn(cover))
 
         cover = load_cover()
-        check.key("comma", modifier="ctrl")
+        self.accessibility.activate(check, "riina", "button")
+        self.accessibility.activate(check, "Preferences…", "button", "menu item")
         settings = check.wait("Settings window", lambda: check.player_view("Settings"))
         self.accessibility.activate(check, "Key Bindings", "button", "push button")
         self.accessibility.activate(check, "Use system media control", "check box")

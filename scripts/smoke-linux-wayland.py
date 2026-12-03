@@ -172,15 +172,10 @@ class DesktopCheck:
     def dismiss_window(self, view):
         self.manage(view, "kill")
 
-    def key(self, key, *, modifier=None):
+    def key(self, key):
         # Give the compositor time to attach each virtual keyboard before the key arrives.
-        command = ["wtype", "-s", "200"]
-        if modifier is not None:
-            command.extend(("-M", modifier))
-        command.extend(("-P", key, "-s", "35", "-p", key))
-        if modifier is not None:
-            command.extend(("-m", modifier))
-        subprocess.run([*command, "-s", "100"], env=self.env, check=True, timeout=5)
+        subprocess.run(["wtype", "-s", "200", "-P", key, "-s", "35", "-p", key, "-s", "100"],
+                       env=self.env, check=True, timeout=5)
 
     def playback(self, *properties):
         # Query through the exact player's private socket; keyboard input still goes through Wayland.
