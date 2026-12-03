@@ -14149,6 +14149,15 @@ paused, and normal shutdown finished a second pending clear.
 - Wayland desktop capture SHA-256 `500c28ae8c3934b740ef031076868639db0fb3628909a44d919cd7f5c7ccf520`
 - X11 desktop capture SHA-256 `f445905d617b05a482364ba2ee42bff12339806b83ed6843d29243f012619f7f`
 
+A December 3 Windows Shell probe identified the disposable file `Recent
+#50%.avi` from its ordinary absolute spelling. Its canonical `\\?\` spelling
+returned `E_INVALIDARG` from the Shell parser. Recent registration now uses
+the resolved Shell item ID and the player's AppUserModelID. The native picker
+leaves recent-document registration to the player policy. Jump List updates
+from an installed application still need an end-to-end check.
+[Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shaddtorecentdocs) ·
+[Native dialog options](https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/ne-shobjidl_core-_fileopendialogoptions)
+
 ### X11 playback and fullscreen smoke (2026-12-03)
 
 The checked-in [X11 smoke procedure](port-development.md#isolated-x11-playback-check)
