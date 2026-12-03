@@ -33,6 +33,7 @@ Linux uses GLib filename collation keys for Unicode text and digit runs. Each
 worker uses the configured system locale during the comparison and restores
 its prior locale afterward. macOS calls Foundation's localizedStandardCompare
 through pinned objc2 bindings, with an autorelease pool on the discovery worker.
+[Linux collation evidence](../verification.md#linux-filename-ordering)
 Portal absence/failure reporting, modal input routing, focus restoration and
 native panel cancellation need runtime checks. rfd's optional result does not
 distinguish every backend failure from user cancellation.

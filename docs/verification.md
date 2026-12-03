@@ -297,6 +297,14 @@ paused. Re-enabling restored the image. Normal shutdown removed it again.
 
 ## Files and playlists
 
+### Linux filename ordering
+
+The comparator at `04ad206f` was compiled against the locked GLib bindings
+and tested with private German and Swedish locale data. The same accented
+filenames changed order with `LC_COLLATE`. Both runs preserved numeric order
+for long digit runs, treated canonically equivalent Unicode spellings alike,
+and restored the calling thread's locale. [GLib filename collation](https://docs.gtk.org/glib/func.utf8_collate_key_for_filename.html)
+
 ### Windows playlist drag handoff (2026-12-02)
 
 The grouped Windows gate at `c18ae0d8` passed strict Clippy, 880 app library
