@@ -1,10 +1,13 @@
 # Observe an mpv property
 
-Register fixed playback observations in `crates/mpv/src/properties.rs`. The worker
-and its event dispatcher both use the `OBSERVED` table. Each entry declares the
-native name, payload type, projection and any cleanup when the value becomes
-unavailable. Consult the pinned libmpv headers and player documentation for the
-property's native format and availability rules.
+Register fixed observations in the relevant catalog under
+`crates/mpv/src/properties/`. The transport catalog describes playback and window
+state, the media catalog describes tracks and video output, and the subtitle
+catalog describes text styling and synchronization. Startup and event dispatch
+use the same entries. Each entry declares the native name, payload type,
+projection and cleanup when the value becomes unavailable. Consult the pinned
+libmpv headers and player documentation for the property's native format and
+availability rules.
 
 ## Example
 
@@ -18,8 +21,8 @@ stay unknown.
 +++ b/crates/core/src/playback.rs
 @@
 +    pub deinterlace_active: Option<bool>,
---- a/crates/mpv/src/properties.rs
-+++ b/crates/mpv/src/properties.rs
+--- a/crates/mpv/src/properties/media.rs
++++ b/crates/mpv/src/properties/media.rs
 @@
 +    property!(c"deinterlace-active", Flag, |state, flag| {
 +        state.deinterlace_active = Some(flag);

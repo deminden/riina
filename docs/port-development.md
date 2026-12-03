@@ -184,6 +184,11 @@ Run this scenario separately from `--accessibility`.
 
 ## Desktop integration checks
 
+On macOS, focus a Riina text field in Quick Settings or Settings. In Edit,
+use Transformations to change the case of an accented word at the caret and
+of a shorter selection in both selection directions. Check Undo and Redo
+and repeat in the embedded browser to exercise AppKit responder forwarding.
+
 On Linux, the player follows the desktop portal's higher-contrast setting.
 With a paused video and the controller visible, toggle higher contrast and
 check that the controller becomes opaque. Turn higher contrast off and check

@@ -2,7 +2,7 @@
 use super::{Handle, WorkerState, audio_route, timeline_queue};
 use crate::{
     EngineError, Message, StartupOptions, WakeupContext, ffi::Api, pending::WindowProperty,
-    properties::OBSERVED, record_notice, trace_shutdown,
+    properties::observations, record_notice, trace_shutdown,
 };
 use riina_core::{NoticeSeverity, Playback};
 use std::{
@@ -259,7 +259,7 @@ fn configure(
     {
         ignored.push(format!("audio-device: {error}"));
     }
-    for property in OBSERVED {
+    for property in observations() {
         handle.observe(0, property.name, property.format)?;
     }
     Ok(ignored)

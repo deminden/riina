@@ -835,6 +835,11 @@ pair still differs in material, tab shape, symbols and typography.
 
 ### Compact playback controls and idle feedback 2026-11-25
 
+An isolated Linux Slint check at `e80cbf87` exercised a Russian audio-delay
+caption at a 285-point client width. It measured a 35-point caption in the
+short floating layout and a 105-point wrapped caption in the two docked
+layouts. The progress track cleared the controller in all three positions.
+
 The compact controller keeps its title and timeline when the main controller's
 idle timer runs. Its transport appears when the pointer is over artwork or the
 controls, and keyboard focus can reveal the corresponding actions. Wheel input
