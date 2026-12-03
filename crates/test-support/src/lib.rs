@@ -1,10 +1,11 @@
-//! Filesystem and snapshot helpers shared by workspace tests.
+//! Filesystem, subprocess and snapshot helpers shared by workspace tests.
 
 use std::{
     ffi::OsStr,
     fmt::Debug,
     fs, io,
     path::{Path, PathBuf},
+    process::Command,
     sync::{
         atomic::{AtomicU64, Ordering},
         mpsc,
@@ -71,6 +72,39 @@ fn workspace_from(directory: &Path) -> Option<&Path> {
 
 pub fn fixture(name: &str) -> io::Result<PathBuf> {
     Ok(workspace_root()?.join("tests/fixtures").join(name))
+}
+
+pub fn run_isolated_test(
+    module: &str,
+    test: &str,
+    timeout: Duration,
+    configure: impl FnOnce(&mut Command),
+) -> io::Result<()> {
+    let suite = module.split_once("::").map_or(module, |(_, suite)| suite);
+    let name = format!("{suite}::{test}");
+    let mut command = Command::new(std::env::current_exe()?);
+    command.args(["--exact", &name]);
+    configure(&mut command);
+    let mut child = command.spawn()?;
+    let deadline = Instant::now() + timeout;
+    loop {
+        if let Some(status) = child.try_wait()? {
+            return status
+                .success()
+                .then_some(())
+                .ok_or_else(|| io::Error::other(format!("{name} exited with {status}")));
+        }
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            child.kill()?;
+            child.wait()?;
+            return Err(io::Error::new(
+                io::ErrorKind::TimedOut,
+                format!("{name} timed out after {timeout:?}"),
+            ));
+        }
+        std::thread::sleep(remaining.min(Duration::from_millis(10)));
+    }
 }
 
 #[track_caller]

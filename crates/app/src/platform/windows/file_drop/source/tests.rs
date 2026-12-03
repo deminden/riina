@@ -5,6 +5,7 @@ use super::super::{
 };
 use super::*;
 use crate::platform::desktop_drop::Hover;
+use riina_test_support::run_isolated_test;
 use std::{
     ffi::OsString,
     time::{Duration, Instant},
@@ -120,27 +121,15 @@ fn peer_hover_timer_runs_while_a_native_drag_dispatches() -> Result<(), Box<dyn 
         return exercise_live_hover();
     }
     // The Winit backend registers a process-wide event proxy.
-    let suite = module_path!()
-        .split_once("::")
-        .map_or(module_path!(), |(_, suite)| suite);
-    let test = format!("{suite}::peer_hover_timer_runs_while_a_native_drag_dispatches");
-    let mut child = std::process::Command::new(std::env::current_exe()?)
-        .args(["--exact", &test])
-        .env(WORKER, "1")
-        .spawn()?;
-    let deadline = Instant::now() + Duration::from_secs(8);
-    while Instant::now() < deadline {
-        if let Some(status) = child.try_wait()? {
-            return status
-                .success()
-                .then_some(())
-                .ok_or_else(|| format!("Native drag test exited with {status}").into());
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    child.kill()?;
-    child.wait()?;
-    Err("Native drag loop timed out".into())
+    run_isolated_test(
+        module_path!(),
+        "peer_hover_timer_runs_while_a_native_drag_dispatches",
+        Duration::from_secs(8),
+        |command| {
+            command.env(WORKER, "1");
+        },
+    )?;
+    Ok(())
 }
 
 fn exercise_live_hover() -> Result<(), Box<dyn std::error::Error>> {

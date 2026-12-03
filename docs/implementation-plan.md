@@ -122,6 +122,9 @@ Run the [screenshot clipboard check](port-development.md#isolated-wayland-playba
 when changing capture, decoding or clipboard ownership. Keep the worker and
 queue regression tests in the grouped source gate.
 
+Run the [live timeline replay](verification.md#live-stream-and-timeline-recovery)
+when changing seek routing, timeline availability or the playback clock.
+
 Use [Verification](verification.md) for commands and evidence requirements.
 
 ## Architecture constraints

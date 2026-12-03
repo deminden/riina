@@ -24,6 +24,11 @@ asynchronously and record their exact revisions.
 The Windows source gates default to at most four concurrent Rust tests.
 Set `RUST_TEST_THREADS` to override that limit.
 
+The headless player check shares one isolated Slint test process across
+startup, input bindings, transport, timeline, recents and playlist scenarios.
+Run it on its own with
+`cargo test -p riina --lib --locked player_callbacks_and_playback_projection_work_headlessly`.
+
 Run `cargo xtask ui` for a batch of interface changes. It exercises widget
 interaction and Windows pixel comparisons in one Cargo invocation with shared
 dependencies. The standalone `cargo test -p riina-ui --test headless_visual --locked`
@@ -630,6 +635,26 @@ validation only when enabled. Live preference interaction and exact native loop
 behavior require their own evidence.
 
 ## Player controls and menus
+
+### Live stream and timeline recovery
+
+The Windows fast gate at `d52ea948` passed 900 app tests, 136 widget tests
+and seven software-rendered comparisons. The headless player check covered
+unknown duration, a known duration without seeking, and a range that disappears
+during a drag. Finishing that drag released its pause. The pinned Windows
+engine passed all six focused seek tests, including media replacement while a
+seek or pause was queued. Run them with `cargo xtask native seeking::`.
+
+The Linux x64 build at the same revision passed the
+[Wayland live timeline scenario](port-development.md#isolated-wayland-playback-check).
+File → Open URL played the loopback video, AT-SPI exposed a disabled timeline
+and the visible elapsed clock reached `00:02`. The engine supplied a growing
+duration estimate for this stream. The smoke used private test IPC to restore
+the local file in the same window. The timeline re-enabled, Ctrl+J sought to
+1.250 seconds while paused, and the player closed normally.
+
+- Linux app SHA-256 `e009ba32d9b9a7bf9ee7bcf9999994bcd695b9273c3db195ad820a8b9ece34f4`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Timeline preview with an unpressed pointer (2026-12-02)
 

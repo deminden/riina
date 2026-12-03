@@ -59,7 +59,7 @@ The release page includes checksums and verification reports. Read the
 |---|---|
 | **Windows 11 x64** | Supported. Installer and portable ZIP use native D3D11 video by default |
 | macOS | Apple Silicon port in development. The app and launcher cross-link for macOS 13 or later. Native playback and lifecycle verification are pending. [Build evidence](docs/verification.md#macos-development-bundle-smoke-workflow-2026-12-02) |
-| Linux x64 | Port in development. Isolated X11 and Wayland runs cover visible playback, fullscreen, playlist transfers and shutdown. [Desktop checks](docs/port-development.md#isolated-wayland-playback-check) |
+| Linux x64 | Port in development. Isolated X11 and Wayland runs cover visible playback, fullscreen, playlist transfers and shutdown. Wayland also covers live-stream playback and recovery of seeking when returning to a local file. [Desktop checks](docs/port-development.md#isolated-wayland-playback-check) |
 | Other Windows versions and Windows on ARM64 | Verification pending |
 
 Full IINA feature, behavior and visual parity remain active goals. The
