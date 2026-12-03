@@ -31,6 +31,17 @@ impl<T> Default for Artwork<T> {
 }
 
 impl<T: Send + 'static> Artwork<T> {
+    #[cfg(target_os = "linux")]
+    pub(super) fn retain_generation(&mut self, generation: Option<u64>) {
+        if self
+            .request
+            .as_ref()
+            .is_some_and(|request| Some(request.generation) != generation)
+        {
+            *self = Self::default();
+        }
+    }
+
     pub(super) fn synchronize(
         &mut self,
         state: &Playback,

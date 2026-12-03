@@ -348,7 +348,8 @@ and removes its callbacks before the native window goes away.
 Windows and Linux share background preparation for local attached covers and
 the matching timeline thumbnail fallback. Each player owns the result and
 cancels work for superseded media. The Linux media session publishes a local
-JPEG through MPRIS and withdraws it when the source changes or the player closes.
+JPEG through MPRIS. Each route retires its artwork when playback stops, media
+controls are disabled, the generation changes or the player closes.
 
 The macOS application owns one MediaPlayer registration for all player windows.
 It follows the most recently focused player when Settings or another application

@@ -10,6 +10,10 @@ use tempfile::NamedTempFile;
 pub(super) struct Artwork(Pipeline<Published>);
 
 impl Artwork {
+    pub(super) fn retain_generation(&mut self, generation: Option<u64>) {
+        self.0.retain_generation(generation);
+    }
+
     pub(super) fn synchronize(
         &mut self,
         state: &Playback,
@@ -69,9 +73,12 @@ mod tests {
         assert_eq!((decoded.width(), decoded.height()), (96, 64));
         assert_eq!(artwork.synchronize(&state, None, false), Some(uri));
 
+        artwork.retain_generation(Some(state.generation));
+        assert!(file.is_file());
         state.generation += 1;
+        artwork.retain_generation(Some(state.generation));
+        assert!(!file.exists());
         state.tracks = Default::default();
         assert_eq!(artwork.synchronize(&state, None, false), None);
-        assert!(!file.exists());
     }
 }

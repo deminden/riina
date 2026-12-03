@@ -94,10 +94,24 @@ impl Application {
         let selected = routes
             .iter()
             .filter_map(|route| {
-                let app = route.target()?;
+                let app = route.target();
+                let playback = lock(&route.playback).clone();
+                let artwork_generation = app
+                    .as_ref()
+                    .filter(|app| {
+                        app.get_loaded()
+                            && playback.phase.has_loaded_file()
+                            && !playback.engine_shutdown
+                    })
+                    .map(|_| playback.generation);
+                route
+                    .artwork
+                    .borrow_mut()
+                    .retain_generation(artwork_generation);
+                let app = app?;
                 if !app.get_loaded()
                     && !(previous_route == Some(route.id)
-                        && lock(&route.playback).phase == riina_core::Phase::Loading)
+                        && playback.phase == riina_core::Phase::Loading)
                 {
                     return None;
                 }
@@ -110,31 +124,29 @@ impl Application {
                 } else {
                     u8::from(self.last_focused.get() == Some(route.id))
                 };
-                Some((priority, route, app))
+                Some((priority, route, app, playback))
             })
-            .max_by_key(|(priority, _, _)| *priority);
-        let snapshot = selected.map_or_else(Snapshot::default, |(priority, route, app)| {
-            // Remember observed focus. With no keyboard seat, the newest ready
-            // window remains the fallback when desktop controls open media.
-            if priority == 2 {
-                self.last_focused.set(Some(route.id));
-            }
-            let playback = lock(&route.playback).clone();
-            let mut snapshot = Snapshot::read(route.id, &playback, app.get_fullscreen());
-            if let Some(media) = snapshot.media.as_mut() {
-                let thumbnail_preview_enabled = app
-                    .global::<PlayerPreferences>()
-                    .get_thumbnail_preview_enabled();
-                media.artwork_uri = route.artwork.borrow_mut().synchronize(
-                    &playback,
-                    route.timeline.as_ref(),
-                    thumbnail_preview_enabled,
-                );
-            } else {
-                route.artwork.replace(Artwork::default());
-            }
-            snapshot
-        });
+            .max_by_key(|(priority, _, _, _)| *priority);
+        let snapshot =
+            selected.map_or_else(Snapshot::default, |(priority, route, app, playback)| {
+                // Remember observed focus. With no keyboard seat, the newest ready
+                // window remains the fallback when desktop controls open media.
+                if priority == 2 {
+                    self.last_focused.set(Some(route.id));
+                }
+                let mut snapshot = Snapshot::read(route.id, &playback, app.get_fullscreen());
+                if let Some(media) = snapshot.media.as_mut() {
+                    let thumbnail_preview_enabled = app
+                        .global::<PlayerPreferences>()
+                        .get_thumbnail_preview_enabled();
+                    media.artwork_uri = route.artwork.borrow_mut().synchronize(
+                        &playback,
+                        route.timeline.as_ref(),
+                        thumbnail_preview_enabled,
+                    );
+                }
+                snapshot
+            });
         if snapshot.media.is_some() {
             self.start_broker();
         }

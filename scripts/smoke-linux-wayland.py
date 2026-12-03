@@ -172,33 +172,46 @@ class DesktopCheck:
     def dismiss_window(self, view):
         self.manage(view, "kill")
 
-    def key(self, key):
+    def key(self, key, *, modifier=None):
         # Give the compositor time to attach each virtual keyboard before the key arrives.
-        subprocess.run(["wtype", "-s", "200", "-P", key, "-s", "35", "-p", key, "-s", "100"],
-                       env=self.env, check=True, timeout=5)
+        command = ["wtype", "-s", "200"]
+        if modifier is not None:
+            command.extend(("-M", modifier))
+        command.extend(("-P", key, "-s", "35", "-p", key))
+        if modifier is not None:
+            command.extend(("-m", modifier))
+        subprocess.run([*command, "-s", "100"], env=self.env, check=True, timeout=5)
 
     def playback(self, *properties):
         # Query through the exact player's private socket; keyboard input still goes through Wayland.
         try:
-            with socket.socket(socket.AF_UNIX) as connection:
-                connection.settimeout(1)
-                connection.connect(str(self.ipc))
-                commands = [
-                    json.dumps({"command": ["get_property", name], "request_id": index})
-                    for index, name in enumerate(properties, start=1)
-                ]
-                connection.sendall(("\n".join(commands) + "\n").encode())
-                replies = {}
-                with connection.makefile() as stream:
-                    for line in stream:
-                        reply = json.loads(line)
-                        if request_id := reply.get("request_id"):
-                            replies[request_id] = reply.get("data")
-                            if len(replies) == len(properties):
-                                break
-                return tuple(replies.get(index) for index in range(1, len(properties) + 1))
+            return tuple(reply.get("data") for reply in self.mpv_requests(
+                [("get_property", name) for name in properties], timeout=1))
         except OSError:
             return (None,) * len(properties)
+
+    def mpv_command(self, *arguments):
+        reply, = self.mpv_requests([arguments], timeout=4)
+        if reply.get("error") != "success":
+            raise RuntimeError(f"The private player rejected {arguments[0]!r}: {reply}")
+
+    def mpv_requests(self, commands, *, timeout):
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.settimeout(timeout)
+            connection.connect(str(self.ipc))
+            requests = [json.dumps({"command": command, "request_id": index})
+                        for index, command in enumerate(commands, start=1)]
+            connection.sendall(("\n".join(requests) + "\n").encode())
+            replies = {}
+            with connection.makefile() as stream:
+                for line in stream:
+                    reply = json.loads(line)
+                    request_id = reply.get("request_id", 0)
+                    if 1 <= request_id <= len(requests):
+                        replies[request_id] = reply
+                        if len(replies) == len(requests):
+                            break
+            return tuple(replies.get(index, {}) for index in range(1, len(requests) + 1))
 
     def capture(self, view, name, accepts=None):
         if view is None:
@@ -343,7 +356,8 @@ def stage_player(binary, library, workspace, evidence):
     return player, fixture
 
 
-def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False, recent_privacy=None):
+def smoke(binary, library, evidence, *, contrast=None, system_theme=False, accessibility=False,
+          recent_privacy=None, desktop_artwork=False):
     for executable in ("sway", "swaymsg", "wtype", "grim"):
         if not shutil.which(executable):
             raise RuntimeError(f"Missing tool on PATH: {executable}")
@@ -368,6 +382,10 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
 
             scenario = RecentPrivacyCheck(workspace, fixture, env, recent_privacy)
             player_env = scenario.player_environment
+        elif desktop_artwork:
+            from wayland_smoke_desktop_artwork import DesktopArtworkCheck
+
+            scenario = DesktopArtworkCheck(workspace, env, FIXTURE.parent)
 
         compositor = processes.enter_context(launch(["sway", "-c", sway_config], env, evidence / "sway.log"))
 
@@ -379,7 +397,7 @@ def smoke(binary, library, evidence, *, contrast=None, system_theme=False, acces
 
         env["WAYLAND_DISPLAY"], env["SWAYSOCK"] = wait_for("private Wayland and Sway sockets",
                                                           compositor_sockets, compositor)
-        if scenario is not None:
+        if accessibility or recent_privacy or desktop_artwork:
             # Keep a keyboard on the headless seat between individual wtype commands.
             processes.enter_context(launch(["wtype", "-s", "900000"], env, evidence / "keyboard.log"))
         process = processes.enter_context(launch([player, "--no-stdin", fixture],
@@ -415,6 +433,7 @@ def main():
     modes.add_argument("--accessibility", action="store_true", help="exercise Quick Settings and History with AT-SPI")
     modes.add_argument("--recent-privacy", choices=("keyfile", "dconf"),
                        help="verify live desktop recent-file privacy on the selected settings backend")
+    modes.add_argument("--desktop-artwork", action="store_true", help="verify MPRIS cover art and cleanup")
     args = parser.parse_args()
     if sys.platform != "linux" or os.geteuid() == 0:
         parser.error("run as a non-root Linux user")
@@ -427,7 +446,7 @@ def main():
         evidence.mkdir(parents=True)
         smoke(args.binary.resolve(strict=True), args.libmpv.resolve(strict=True), evidence,
               contrast=args.contrast, system_theme=args.system_theme, accessibility=args.accessibility,
-              recent_privacy=args.recent_privacy)
+              recent_privacy=args.recent_privacy, desktop_artwork=args.desktop_artwork)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"{error}\nEvidence directory: {args.evidence}\n")
     return 0

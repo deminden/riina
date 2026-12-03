@@ -143,6 +143,14 @@ It pauses one registration while recording is disabled, then checks Clear Menu,
 the other application's retained entry and registration after re-enabling.
 [Desktop recent-file evidence](verification.md#desktop-open-recent-registration-2026-12-02)
 
+Add `--desktop-artwork` to check the player's MPRIS artwork over the private
+session bus. This mode needs the Python D-Bus and AT-SPI bindings. It checks
+a video timeline and a synthetic audio file with an attached front cover.
+The check verifies that the published image is withdrawn on media replacement,
+when media controls are disabled in Settings and on normal shutdown. The
+evidence directory contains both JPEGs and the fixture hash.
+[Desktop artwork evidence](verification.md#linux-desktop-artwork)
+
 ## Isolated X11 playback check
 
 Run the X11 smoke check as a regular user with Python 3.11 or newer, the
@@ -250,8 +258,8 @@ active profile still takes precedence.
 For local media, Riina can publish cover artwork to the desktop media session.
 It uses the front-cover track when present and falls back to the existing
 timeline thumbnails when previews are enabled. Image preparation runs off the
-UI thread. The player owns the temporary artwork and retires it when the
-source changes or the player closes.
+UI thread. The player owns the temporary artwork and retires it when playback
+stops, the source changes, media controls are disabled or the player closes.
 [MPRIS player interface](https://specifications.freedesktop.org/mpris/latest/Player_Interface.html),
 [MPRIS TrackList interface](https://specifications.freedesktop.org/mpris/latest/Track_List_Interface.html),
 [MPRIS application interface](https://specifications.freedesktop.org/mpris/latest/Media_Player.html)

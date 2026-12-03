@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 import shutil
-import socket
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -89,15 +88,7 @@ class RecentPrivacyCheck:
 
     def open_media(self, check, path):
         shutil.copyfile(self.fixture, path)
-        with socket.socket(socket.AF_UNIX) as connection:
-            connection.settimeout(3)
-            connection.connect(str(check.ipc))
-            request = {"command": ["loadfile", str(path), "replace"], "request_id": 88}
-            connection.sendall((json.dumps(request) + "\n").encode())
-            with connection.makefile() as stream:
-                reply = json.loads(stream.readline())
-        if reply.get("error") != "success":
-            raise RuntimeError(f"The private player could not open {path.name}: {reply}")
+        check.mpv_command("loadfile", str(path), "replace")
 
     def verify(self, check, library):
         check.position_player(check.verify_fixture(library))
