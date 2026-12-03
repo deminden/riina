@@ -1,6 +1,7 @@
 use super::{super::super::catalog::playlist, *};
+use crate::player_ui::catalog_ime::commit;
 use riina_core::{Playback, PlaylistEntry};
-use riina_ui::{PlayerDialogState, PlayerSidebarState};
+use riina_ui::{CatalogImeTarget, CatalogInputOwner, CatalogTypeSelect, PlayerDialogState};
 
 fn publish(app: &PlayerWindow, ids: &[i64]) {
     let playlist = ids.iter().map(|&id| PlaylistEntry {
@@ -66,22 +67,23 @@ fn committed_composition_selects_a_title_only_in_the_focused_playlist()
 
     let prefix = "e\u{301}toile du";
     let interaction = app.global::<PlaylistInteraction>();
-    assert!(!commit_type_selection(&app, prefix));
+    assert!(!commit(&app, prefix));
     interaction.set_focused_playlist_token("10".into());
     // The row is remembered after window deactivation, but its IME is inactive.
-    assert!(!commit_type_selection(&app, prefix));
-    interaction.set_ime_target(riina_ui::PlaylistImeTarget {
-        active: true,
-        ..Default::default()
-    });
+    assert!(!commit(&app, prefix));
+    app.global::<CatalogTypeSelect>()
+        .set_target(CatalogImeTarget {
+            owner: CatalogInputOwner::Playlist,
+            ..Default::default()
+        });
     interaction.set_focused_playlist_viewport(riina_ui::PlaylistViewport::Music);
-    assert!(!commit_type_selection(&app, prefix));
+    assert!(!commit(&app, prefix));
     interaction.set_focused_playlist_viewport(sidebar.get_playlist_viewport());
     let dialog = app.global::<PlayerDialogState>();
     dialog.set_dialog_open(true);
-    assert!(!commit_type_selection(&app, prefix));
+    assert!(!commit(&app, prefix));
     dialog.set_dialog_open(false);
-    assert!(commit_type_selection(&app, prefix));
+    assert!(commit(&app, prefix));
     assert_selection(&app, &["30"]);
     assert_eq!(interaction.get_rebuild_focus_target(), "30");
     assert!(rows.row_data(0).unwrap().playing);

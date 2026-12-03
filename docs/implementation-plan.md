@@ -8,9 +8,10 @@ The baseline remains IINA v1.5.0.
 
 - **Quick Settings and player input.** Verify Edit on macOS. Extend focus
   traversal, accessibility and input-method coverage in narrow clients and
-  both sidebar placements. Keep compact Video presets and Layout fullscreen
-  round trips in the regression sweep. Measure the Windows client when checking
-  compact layouts because the native menu can wrap at high DPI.
+  both sidebar placements. Include [native track composition](verification.md#native-quick-settings-track-composition)
+  and modified shortcuts while a track list owns focus. Keep compact Video
+  presets and Layout fullscreen round trips in the regression sweep. Measure
+  the Windows client in compact layouts because the native menu can wrap at high DPI.
   Keep the comparison between reported timeline bounds and the rendered rail
   in the desktop resize and floating-controller drag sweep.
   [Floating controller bounds](verification.md#floating-controller-resize-and-accessibility)

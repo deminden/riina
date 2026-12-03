@@ -1219,21 +1219,24 @@ Mode. The player searches the full playlist, including rows outside the viewport
 and keeps selection, keyboard focus and the playing row independent. Matching
 uses case-folded Unicode titles and visible artist labels. A pause in typing
 starts a new search, and repeating a prefix can advance to another match.
-Playlist focus enables native text composition. Committed text goes through
-the same matcher and reveals the matching row by its token.
-The focused row's viewport owns the input method and moves its candidate
-position as the row resizes or scrolls. A loss of window activation releases
-the input method while keeping the remembered row. Candidate position updates
-keep the active input context attached. A late commit cannot select the
-remembered row after focus has moved elsewhere.
+Quick Settings track lists share the prefix matcher and match the track
+caption shown in the list. A match activates the focused track lane through
+the normal selection command. The displayed selected indicator follows the
+engine observation. Modified shortcuts continue through the player key scope.
+
+Playlist rows and Quick Settings track lists share one native input context
+per player. Committed text goes through the same matcher as keyboard input.
+The focused row moves the candidate position as it resizes or scrolls, and
+losing focus releases the context. Pending matches use stable row tokens so
+a track-list reorder can preserve the destination. The remembered playlist
+row can recover focus after window activation.
 [AppKit type selection](https://developer.apple.com/documentation/appkit/nstableview/allowstypeselect) ·
 [Winit candidate area](https://docs.rs/winit/0.30.13/winit/window/struct.Window.html#method.set_ime_cursor_area)
 
-On Wayland, the playlist uses the same compositor text-input bridge as the
+On Wayland, both tables use the same compositor text-input bridge as the
 embedded browser. The compositor can enter the bridge's text-input object
-instead of the one Winit registered. The bridge sends the playlist candidate
-position there and delivers committed text to the playlist without publishing
-surrounding text or applying deletion requests.
+instead of the one Winit registered. The bridge sends the focused row's candidate
+position there. Tables accept committed text and omit surrounding text.
 
 Live Text uses the same desktop popup adapter. The overlay supplies the line,
 the selection state and the popup position. The resulting action is bound to

@@ -1,6 +1,7 @@
+import { CatalogImeTarget, CatalogInputOwner, CatalogTypeSelect } from "catalog-type-select.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
 import { PlayerControlActions } from "player-control-actions.slint";
-import { PlaylistEdit, PlaylistImeTarget, PlaylistInteraction, PlaylistViewport } from "playlist-interaction.slint";
+import { PlaylistEdit, PlaylistInteraction, PlaylistViewport } from "playlist-interaction.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 
@@ -23,8 +24,8 @@ export component PlaylistRowKeys inherits FocusScope {
     focus-on-click: false;
     focus-on-tab-navigation: root.index == root.tab-index;
 
-    private property <PlaylistImeTarget> ime-target: {
-        active: true,
+    private property <CatalogImeTarget> ime-target: {
+        owner: CatalogInputOwner.playlist,
         x: root.absolute-position.x / 1px,
         y: root.absolute-position.y / 1px,
         height: root.row-height / 1px,
@@ -54,18 +55,18 @@ export component PlaylistRowKeys inherits FocusScope {
         if root.has-focus { root.focus-entered(); }
     }
     changed ime-target => {
-        if root.has-focus && root.owns-focus() && PlaylistInteraction.ime-target.active {
-            PlaylistInteraction.update-type-select-ime(root.ime-target);
+        if root.has-focus && root.owns-focus() && CatalogTypeSelect.target.owner == CatalogInputOwner.playlist {
+            CatalogTypeSelect.update-target(root.ime-target);
         }
     }
     focus-changed-event(reason) => {
         if root.has-focus {
             PlaylistInteraction.focused-playlist-viewport = root.viewport;
             PlaylistInteraction.focused-playlist-token = root.token;
-            PlaylistInteraction.update-type-select-ime(root.ime-target);
+            CatalogTypeSelect.update-target(root.ime-target);
             root.focus-entered();
         } else if root.owns-focus() {
-            PlaylistInteraction.update-type-select-ime({ active: false, x: 0, y: 0, height: 0 });
+            CatalogTypeSelect.release-target(CatalogInputOwner.playlist);
             if reason != FocusReason.window-activation {
                 PlaylistInteraction.focused-playlist-token = "";
             }

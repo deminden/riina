@@ -1,4 +1,4 @@
-//! Incremental title selection belongs to the playlist, including unmounted rows.
+//! Incremental selection over the complete catalog, including unmounted rows.
 
 use crate::CatalogRow;
 use icu_casemap::CaseMapperBorrowed;
@@ -14,6 +14,30 @@ pub(super) enum TypeSelectionResult {
     Unhandled,
     Unchanged,
     Selected(usize),
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum TypeSelectionText<'a> {
+    Playlist,
+    Track { none: &'a str },
+}
+
+impl TypeSelectionText<'_> {
+    fn matches(self, row: &CatalogRow, prefix: &str) -> bool {
+        match self {
+            Self::Playlist => {
+                folded(&row.label).starts_with(prefix) || folded(&row.detail).starts_with(prefix)
+            }
+            Self::Track { none } => {
+                let label = if row.token == "no" && row.label == "<None>" {
+                    none
+                } else {
+                    row.label.as_str()
+                };
+                folded(label).starts_with(prefix)
+            }
+        }
+    }
 }
 
 #[derive(Default)]
@@ -40,6 +64,7 @@ impl TypeSelection {
         current: usize,
         text: &str,
         now: Instant,
+        titles: TypeSelectionText<'_>,
     ) -> TypeSelectionResult {
         let Some(row) = rows.row_data(current) else {
             return TypeSelectionResult::Unhandled;
@@ -59,13 +84,13 @@ impl TypeSelection {
             return TypeSelectionResult::Unchanged;
         }
         let first = current + usize::from(!continuing);
-        if let Some((index, token)) = matching_row(rows, first, &prefix) {
+        if let Some((index, token)) = matching_row(rows, first, &prefix, titles) {
             self.matched(prefix, token, now);
             return TypeSelectionResult::Selected(index);
         }
         if continuing
             && self.prefix == key
-            && let Some((index, token)) = matching_row(rows, current + 1, &key)
+            && let Some((index, token)) = matching_row(rows, current + 1, &key, titles)
         {
             self.matched(key, token, now);
             return TypeSelectionResult::Selected(index);
@@ -109,13 +134,13 @@ fn matching_row(
     rows: &ModelRc<CatalogRow>,
     first: usize,
     prefix: &str,
+    titles: TypeSelectionText<'_>,
 ) -> Option<(usize, SharedString)> {
     let count = rows.row_count();
     (first..first + count).find_map(|offset| {
         let index = offset % count;
         let row = rows.row_data(index)?;
-        (folded(&row.label).starts_with(prefix) || folded(&row.detail).starts_with(prefix))
-            .then_some((index, row.token))
+        titles.matches(&row, prefix).then_some((index, row.token))
     })
 }
 
@@ -140,18 +165,48 @@ mod tests {
         ));
         let mut select = TypeSelection::default();
         let now = Instant::now();
-        assert_eq!(select.find(&rows, 0, " ", now), Unhandled);
-        assert_eq!(select.find(&rows, 0, "C", now), Selected(1));
-        assert_eq!(select.find(&rows, 1, "AFE\u{301}", now), Selected(1));
-        assert_eq!(select.find(&rows, 1, " ", now), Selected(1));
-        assert_eq!(select.find(&rows, 1, "s", now), Selected(2));
-        assert_eq!(select.find(&rows, 2, "x", now), Unchanged);
-        assert_eq!(select.find(&rows, 2, "\u{f700}", now), Unhandled);
+        assert_eq!(
+            select.find(&rows, 0, " ", now, TypeSelectionText::Playlist),
+            Unhandled
+        );
+        assert_eq!(
+            select.find(&rows, 0, "C", now, TypeSelectionText::Playlist),
+            Selected(1)
+        );
+        assert_eq!(
+            select.find(&rows, 1, "AFE\u{301}", now, TypeSelectionText::Playlist),
+            Selected(1)
+        );
+        assert_eq!(
+            select.find(&rows, 1, " ", now, TypeSelectionText::Playlist),
+            Selected(1)
+        );
+        assert_eq!(
+            select.find(&rows, 1, "s", now, TypeSelectionText::Playlist),
+            Selected(2)
+        );
+        assert_eq!(
+            select.find(&rows, 2, "x", now, TypeSelectionText::Playlist),
+            Unchanged
+        );
+        assert_eq!(
+            select.find(&rows, 2, "\u{f700}", now, TypeSelectionText::Playlist),
+            Unhandled
+        );
 
         let later = now + TIMEOUT;
-        assert_eq!(select.find(&rows, 2, "c", later), Selected(3));
-        assert_eq!(select.find(&rows, 3, "c", later), Selected(1));
+        assert_eq!(
+            select.find(&rows, 2, "c", later, TypeSelectionText::Playlist),
+            Selected(3)
+        );
+        assert_eq!(
+            select.find(&rows, 3, "c", later, TypeSelectionText::Playlist),
+            Selected(1)
+        );
         assert!(select.reset(later));
-        assert_eq!(select.find(&rows, 1, "x", later), Unhandled);
+        assert_eq!(
+            select.find(&rows, 1, "x", later, TypeSelectionText::Playlist),
+            Unhandled
+        );
     }
 }

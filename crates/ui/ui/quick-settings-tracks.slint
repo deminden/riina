@@ -1,8 +1,11 @@
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { ScrollView } from "std-widgets.slint";
-import { CatalogRow } from "catalog-row.slint";
+import { CatalogRow, CatalogSelection } from "catalog-row.slint";
+import { CatalogInputOwner, CatalogTypeSelect } from "catalog-type-select.slint";
+import { PlayerMenuActions } from "player-menu-actions.slint";
 import { PlayerSidebarActions } from "player-sidebar-actions.slint";
+import { QuickSettingsTrackKeys } from "quick-settings-track-keys.slint";
 import { MiddleElidedLabel } from "player-tooltip.slint";
 import { TrackText } from "track-text.slint";
 
@@ -12,7 +15,7 @@ export component QuickSettingsTrackList inherits Rectangle {
     in property <[CatalogRow]> tracks;
     in property <int> observed-index: 0;
     in property <length> page-viewport-height;
-    in property <int> track-kind;
+    in property <CatalogSelection> track-kind;
     in property <string> hint;
     pure callback describe-track(string) -> string;
     describe-track(label) => { return label; }
@@ -22,7 +25,6 @@ export component QuickSettingsTrackList inherits Rectangle {
     in property <color> focus-accent-color: Theme.player-focus-accent;
     in property <color> card-fill: Theme.sidebar-card-default-fill;
     in property <color> card-edge: Theme.sidebar-card-default-border;
-    callback selected(int, string);
     callback focus-entered(length, length);
     private property <int> cursor: 0;
     private property <string> cursor-token;
@@ -58,10 +60,11 @@ export component QuickSettingsTrackList inherits Rectangle {
         root.accessible-cursor = -1;
         root.cursor = clamp(index, 0, root.tracks.length - 1);
         root.cursor-token = root.tracks[root.cursor].token;
+        keys.publish-cursor(root.cursor);
         root.reveal();
         root.reveal-focused-row();
         if select {
-            root.selected(root.track-kind, root.cursor-token);
+            PlayerMenuActions.select-item(root.track-kind, root.cursor-token);
         }
         root.focus-pending = keys.has-focus;
     }
@@ -118,7 +121,7 @@ export component QuickSettingsTrackList inherits Rectangle {
                 accessible-item-selectable: true;
                 accessible-item-selected: row.selected;
                 accessible-action-default => {
-                    if root.available { keys.focus(); root.move(index, true); }
+                    if root.available { keys.focus(); root.select-row(index); }
                 }
                 Rectangle { x: 0; y: parent.height - 1px; width: parent.width; height: 1px;
                     background: Theme.sidebar-material-border(root.dark-theme); }
@@ -148,15 +151,28 @@ export component QuickSettingsTrackList inherits Rectangle {
                     border-radius: 3px; background: transparent;
                 }
                 TouchArea { enabled: root.available;
-                    clicked => { keys.focus(); root.move(index, true); }
+                    clicked => { keys.focus(); root.select-row(index); }
                 }
             }
         }
     }
-    keys := FocusScope {
-        width: 0px; enabled: root.available;
-        focus-on-tab-navigation: root.available;
-        focus-changed-event => {
+    function select-row(index: int) {
+        CatalogTypeSelect.reset-track-prefix();
+        root.move(index, true);
+    }
+    keys := QuickSettingsTrackKeys {
+        available: root.available;
+        track-kind: root.track-kind;
+        tracks: root.tracks;
+        cursor: root.cursor;
+        page-size: max(1, floor(rows.visible-height / root.row-step));
+        ime-target: {
+            owner: CatalogInputOwner.track,
+            x: rows.absolute-position.x / 1px,
+            y: (rows.absolute-position.y + root.cursor * root.row-step + rows.content-y) / 1px,
+            height: Theme.quick-settings-track-row-height / 1px,
+        };
+        focus-moved => {
             root.accessible-cursor = -1;
             root.focus-pending = false;
             rows.has-focus = self.has-focus;
@@ -164,18 +180,7 @@ export component QuickSettingsTrackList inherits Rectangle {
                 root.move(root.observed-index, false);
             }
         }
-        key-pressed(event) => {
-            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta || event.modifiers.shift { return reject; }
-            root.reconcile-cursor();
-            if event.text == Key.Return || event.text == " " { root.move(root.cursor, true); return accept; }
-            let page = max(1, floor(rows.visible-height / root.row-step));
-            if event.text == Key.UpArrow { root.move(root.cursor - 1, true); return accept; }
-            if event.text == Key.DownArrow { root.move(root.cursor + 1, true); return accept; }
-            if event.text == Key.Home { root.move(0, true); return accept; }
-            if event.text == Key.End { root.move(root.tracks.length - 1, true); return accept; }
-            if event.text == Key.PageUp { root.move(root.cursor - page, true); return accept; }
-            if event.text == Key.PageDown { root.move(root.cursor + page, true); return accept; }
-            return reject;
-        }
+        reconcile-cursor => { root.reconcile-cursor(); }
+        move-cursor(index) => { root.move(index, true); }
     }
 }

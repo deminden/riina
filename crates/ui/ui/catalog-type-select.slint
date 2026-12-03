@@ -1,0 +1,35 @@
+import { CatalogRow, CatalogSelection } from "catalog-row.slint";
+
+export enum CatalogInputOwner { none, playlist, track }
+
+export struct CatalogImeTarget {
+    owner: CatalogInputOwner,
+    x: float,
+    y: float,
+    height: float,
+}
+
+export global CatalogTypeSelect {
+    in-out property <CatalogImeTarget> target;
+    in-out property <CatalogSelection> track-kind: CatalogSelection.unknown;
+    in-out property <[CatalogRow]> tracks;
+    in-out property <int> track-cursor: -1;
+    in-out property <string> committed-track-token;
+
+    callback input-method(CatalogImeTarget);
+    callback find-track-prefix(int, string) -> int;
+    find-track-prefix(_, _) => { return -1; }
+    callback reset-track-prefix() -> bool;
+
+    public function update-target(target: CatalogImeTarget) {
+        root.target = target;
+        // Release the native context before the next editor claims it.
+        root.input-method(target);
+    }
+
+    public function release-target(owner: CatalogInputOwner) {
+        if root.target.owner == owner {
+            root.update-target({ owner: CatalogInputOwner.none, x: 0, y: 0, height: 0 });
+        }
+    }
+}

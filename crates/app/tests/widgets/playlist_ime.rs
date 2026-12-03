@@ -29,11 +29,12 @@ fn playlist_ime_tracks_the_focused_row_and_releases_to_quick_settings() {
         let target_updates = Rc::new(RefCell::new(Vec::new()));
         let observed = target_updates.clone();
         let interaction = app.global::<PlaylistInteraction>();
-        interaction.on_type_select_input_method(move |target| observed.borrow_mut().push(target));
+        let input = app.global::<CatalogTypeSelect>();
+        input.on_input_method(move |target| observed.borrow_mut().push(target));
         let row = || playlist_row(&app, "Clip 1");
         focus(&app, &row());
-        let original = interaction.get_ime_target();
-        assert!(original.active);
+        let original = input.get_target();
+        assert_eq!(original.owner, CatalogInputOwner::Playlist);
         assert_eq!(interaction.get_focused_playlist_token(), "2");
         assert_eq!(
             interaction.get_focused_playlist_viewport(),
@@ -53,8 +54,8 @@ fn playlist_ime_tracks_the_focused_row_and_releases_to_quick_settings() {
         let resized_position = resized_row.absolute_position();
         let resized_height = resized_row.size().height;
         flush();
-        let moved = interaction.get_ime_target();
-        assert!(moved.active);
+        let moved = input.get_target();
+        assert_eq!(moved.owner, CatalogInputOwner::Playlist);
         assert!(
             moved.height > original.height,
             "Ime target {original:?} to {moved:?}, resized row height {resized_height}"
@@ -63,27 +64,32 @@ fn playlist_ime_tracks_the_focused_row_and_releases_to_quick_settings() {
             assert!(moved.x < original.x);
         }
         assert!((moved.y - resized_position.y).abs() < 0.1);
-        assert!(target_updates.borrow().iter().all(|target| target.active));
+        assert!(
+            target_updates
+                .borrow()
+                .iter()
+                .all(|target| target.owner == CatalogInputOwner::Playlist)
+        );
         assert_eq!(target_updates.borrow().last(), Some(&moved));
 
         app.window()
             .dispatch_event(WindowEvent::WindowActiveChanged(false));
         flush();
         assert_eq!(interaction.get_focused_playlist_token(), "2");
-        assert!(!interaction.get_ime_target().active);
+        assert_eq!(input.get_target().owner, CatalogInputOwner::None);
         app.window()
             .dispatch_event(WindowEvent::WindowActiveChanged(true));
         flush();
-        assert!(interaction.get_ime_target().active);
+        assert_eq!(input.get_target().owner, CatalogInputOwner::Playlist);
 
         focus(&app, &field(&app, "Audio delay in seconds"));
-        assert!(!interaction.get_ime_target().active);
+        assert_eq!(input.get_target().owner, CatalogInputOwner::None);
         assert!(interaction.get_focused_playlist_token().is_empty());
         assert!(
             target_updates
                 .borrow()
                 .last()
-                .is_some_and(|target| !target.active)
+                .is_some_and(|target| target.owner == CatalogInputOwner::None)
         );
         assert!(
             app.global::<PlayerSidebarState>()

@@ -53,6 +53,11 @@ also verified preedit and commit in both playlist surfaces.
 [X11 evidence](verification.md#x11-playlist-transfer) ·
 [Wayland composition evidence](verification.md#playlist-composition-and-focus-ownership)
 
+Quick Settings track lists also support prefix selection. The Wayland replay
+confirmed independent primary and secondary subtitle choices, window resizing
+from track-list focus, and composition after moving into the playlist.
+[Track selection evidence](verification.md#quick-settings-track-prefix-selection)
+
 The isolated Wayland Music Mode comparison matched REF-22's artwork frame,
 client size and both clock labels. The comparison records differences in
 material, typography, corners and seek-thumb placement.

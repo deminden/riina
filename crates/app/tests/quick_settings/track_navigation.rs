@@ -221,6 +221,81 @@ fn secondary_subtitle_arrows_keep_their_lane_and_keyboard_owner() {
 }
 
 #[test]
+fn track_prefix_and_composition_keep_the_focused_lane_on_both_sidebar_edges() {
+    let app = player(1);
+    let sidebar = app.global::<PlayerSidebarState>();
+    let input = app.global::<CatalogTypeSelect>();
+    let selected = Rc::new(RefCell::new(Vec::new()));
+    let observed = selected.clone();
+    app.global::<PlayerMenuActions>()
+        .on_select_item(move |lane, token| observed.borrow_mut().push((lane, token.to_string())));
+    let shortcuts = Rc::new(std::cell::Cell::new(0));
+    let observed = shortcuts.clone();
+    app.global::<PlayerControlActions>()
+        .on_dispatch_key_binding(move |key, control, _, _, meta, _| {
+            let matched = key == "2" && (control || meta);
+            if matched {
+                observed.set(observed.get() + 1);
+            }
+            matched
+        });
+    input.on_find_track_prefix(|_, text| if text == "T" { 4 } else { -1 });
+
+    for leading in [false, true] {
+        sidebar.set_sidebar(0);
+        sidebar.set_leading_sidebar(0);
+        sidebar.set_settings_at_leading(leading);
+        if leading {
+            sidebar.set_leading_sidebar(1);
+        } else {
+            sidebar.set_sidebar(1);
+        }
+        set_tracks(&app, 1, 8, 1);
+        focus(&app, &track_row(&app, "Track 1"));
+        assert_eq!(input.get_target().owner, CatalogInputOwner::Track);
+        assert_eq!(input.get_track_kind(), CatalogSelection::AudioTrack);
+        selected.borrow_mut().clear();
+        key(&app, "T");
+        assert_eq!(input.get_track_cursor(), 4);
+        assert_eq!(
+            &*selected.borrow(),
+            &[(CatalogSelection::AudioTrack, "4".into())]
+        );
+
+        input.set_committed_track_token("6".into());
+        flush();
+        assert_eq!(input.get_track_cursor(), 6);
+        assert_eq!(
+            selected.borrow().last(),
+            Some(&(CatalogSelection::AudioTrack, "6".into()))
+        );
+        assert_eq!(
+            app.global::<PlaybackAudioState>()
+                .get_audio_track_selected_index(),
+            1,
+            "Opening a matching row leaves the observed selection with the engine"
+        );
+
+        app.window().dispatch_event(WindowEvent::KeyPressed {
+            text: Key::Control.into(),
+        });
+        key(&app, "2");
+        app.window().dispatch_event(WindowEvent::KeyReleased {
+            text: Key::Control.into(),
+        });
+        assert_eq!(shortcuts.get(), 1 + u32::from(leading));
+        assert_eq!(input.get_track_cursor(), 6);
+
+        focus(&app, &field(&app, "Audio delay in seconds"));
+        assert_eq!(input.get_target().owner, CatalogInputOwner::None);
+        let count = selected.borrow().len();
+        input.set_committed_track_token("7".into());
+        flush();
+        assert_eq!(selected.borrow().len(), count);
+    }
+}
+
+#[test]
 fn tab_visits_the_list_once_and_focus_alone_does_not_switch_tracks() {
     let app = player(1);
     connect_settings_tabs(&app);

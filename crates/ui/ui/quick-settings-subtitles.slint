@@ -1,3 +1,4 @@
+import { CatalogSelection } from "catalog-row.slint";
 import { PlaybackSubtitleState } from "playback-subtitle-state.slint";
 import { Theme } from "theme.slint";
 import { PlayerSlider } from "shared-controls.slint";
@@ -40,7 +41,6 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
     in property <color> sidebar-control-material-fill;
     callback toggle-secondary-subtitle-visibility();
     callback toggle-subtitle-visibility();
-    callback track-selected(int, string);
     callback focus-entered(length, length);
     in property <color> windows-accent-color;
     in property <color> windows-accent-foreground;
@@ -81,11 +81,11 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
             hint: @tr("Primary subtitle tracks");
             describe-track(label) => { return @tr("Primary subtitle: {}", label); }
             focus-accent-color: root.interactive-accent-color;
-            track-kind: 2; dark-theme: root.dark-theme; enabled: root.loaded;
+            track-kind: CatalogSelection.primary-subtitle; dark-theme: root.dark-theme; enabled: root.loaded;
             accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent;
             card-fill: root.sidebar-card-material-fill;
             card-edge: Theme.sidebar-card-border(root.dark-theme);
-            selected(kind, token) => { root.track-selected(kind, token); } }
+        }
     }
     VerticalLayout { width: parent.width; spacing: root.compact-ui ? 8px : 12px;
         SubtitleVisibilityRow { label: @tr("Secondary"); number: "2";
@@ -104,12 +104,12 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
             observed-index: PlaybackSubtitleState.secondary-subtitle-track-selected-index;
             hint: @tr("Secondary subtitle tracks");
             describe-track(label) => { return @tr("Secondary subtitle: {}", label); }
-            focus-accent-color: root.interactive-accent-color; track-kind: 5;
+            focus-accent-color: root.interactive-accent-color; track-kind: CatalogSelection.secondary-subtitle;
             dark-theme: root.dark-theme; enabled: root.loaded;
             accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent;
             card-fill: root.sidebar-card-material-fill;
             card-edge: Theme.sidebar-card-border(root.dark-theme);
-            selected(kind, token) => { root.track-selected(kind, token); } }
+        }
     }
     Rectangle {
         width: root.sidebar-width - (root.compact-ui ? 30px : 36px);

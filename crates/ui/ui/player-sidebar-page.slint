@@ -27,13 +27,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
     callback focus-entered(length, length);
     callback restore-player-focus();
 
-    pure function selection-for-pane(kind: int) -> CatalogSelection {
-        return kind == 1 ? CatalogSelection.audio-track :
-            kind == 2 ? CatalogSelection.primary-subtitle :
-            kind == 5 ? CatalogSelection.secondary-subtitle :
-            kind == 6 ? CatalogSelection.video-track : CatalogSelection.unknown;
-    }
-
     alignment: start; spacing: 1px;
     cross-axis-alignment: quick-settings-pane ? center : start;
     if pane-kind == 1 : AudioQuickSettingsPage {
@@ -59,7 +52,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         set-volume-boost(value-1) => { PlayerSidebarActions.set-volume-boost(value-1); }
         sidebar-card-material-fill: PlayerAppearance.sidebar-card-material-fill;
         sidebar-control-material-fill: PlayerAppearance.sidebar-control-material-fill;
-        track-selected(value-1, value-2) => { PlayerMenuActions.select-item(root.selection-for-pane(value-1), value-2); }
         validate-audio-equalizer-profile-name(value-1, value-2) => { return PlayerSidebarActions.validate-audio-equalizer-profile-name(value-1, value-2); }
         volume-boost: PlayerPreferences.volume-boost;
         windows-accent-color: PlayerAppearance.windows-accent-color;
@@ -128,7 +120,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         speed-edit-value: PlaybackTimelineState.speed-edit-value;
         speed-slider-position: PlaybackTimelineState.speed-slider-position;
         speed-value: PlaybackTimelineState.speed-value;
-        track-selected(kind, token) => { PlayerMenuActions.select-item(root.selection-for-pane(kind), token); }
         windows-accent-color: PlayerAppearance.windows-accent-color;
         windows-accent-foreground: PlayerAppearance.windows-accent-foreground;
         windows-sidebar-material-active: PlayerAppearance.windows-sidebar-material-active;
@@ -161,7 +152,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         sidebar-control-material-fill: PlayerAppearance.sidebar-control-material-fill;
         toggle-secondary-subtitle-visibility => { PlayerMenuActions.toggle-secondary-subtitle-visibility(); }
         toggle-subtitle-visibility => { PlayerMenuActions.toggle-subtitle-visibility(); }
-        track-selected(kind, token) => { PlayerMenuActions.select-item(root.selection-for-pane(kind), token); }
         windows-accent-color: PlayerAppearance.windows-accent-color;
         windows-accent-foreground: PlayerAppearance.windows-accent-foreground;
         windows-sidebar-material-active: PlayerAppearance.windows-sidebar-material-active;

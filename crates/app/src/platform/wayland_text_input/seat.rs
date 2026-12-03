@@ -135,11 +135,11 @@ impl Seat {
         self.update_allowed = serial == self.serial;
         let context = match &sent.target {
             EditorTarget::Browser(context) => context.upgrade()?,
-            EditorTarget::Playlist(commit) => {
+            EditorTarget::Catalog(commit) => {
                 if !matches!(edits.deletion, None | Some((0, 0))) {
                     return None;
                 }
-                return Some(Delivery::Playlist {
+                return Some(Delivery::Catalog {
                     commit: commit.upgrade()?,
                     text: edits.commit?,
                 });

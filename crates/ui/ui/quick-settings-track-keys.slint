@@ -1,0 +1,105 @@
+import { CatalogRow, CatalogSelection } from "catalog-row.slint";
+import { CatalogImeTarget, CatalogInputOwner, CatalogTypeSelect } from "catalog-type-select.slint";
+import { PlayerControlActions } from "player-control-actions.slint";
+import { PlayerSidebarActions } from "player-sidebar-actions.slint";
+
+export component QuickSettingsTrackKeys inherits FocusScope {
+    in property <bool> available;
+    in property <CatalogSelection> track-kind;
+    in property <[CatalogRow]> tracks;
+    in property <int> cursor;
+    in property <int> page-size;
+    in property <CatalogImeTarget> ime-target;
+    private property <string> committed-track-token: CatalogTypeSelect.committed-track-token;
+    callback focus-moved();
+    callback reconcile-cursor();
+    callback move-cursor(int);
+
+    width: 0px;
+    enabled: root.available;
+    focus-on-tab-navigation: root.available;
+
+    pure function owns-input() -> bool {
+        return CatalogTypeSelect.target.owner == CatalogInputOwner.track
+            && CatalogTypeSelect.track-kind == root.track-kind;
+    }
+
+    public function publish-cursor(index: int) {
+        if root.has-focus && root.owns-input() { CatalogTypeSelect.track-cursor = index; }
+    }
+
+    function release-input() {
+        if !root.owns-input() { return; }
+        CatalogTypeSelect.release-target(CatalogInputOwner.track);
+        CatalogTypeSelect.reset-track-prefix();
+        CatalogTypeSelect.committed-track-token = "";
+        CatalogTypeSelect.tracks = [];
+    }
+
+    focus-changed-event => {
+        root.focus-moved();
+        if root.has-focus && root.available {
+            CatalogTypeSelect.reset-track-prefix();
+            CatalogTypeSelect.committed-track-token = "";
+            CatalogTypeSelect.track-kind = root.track-kind;
+            CatalogTypeSelect.tracks = root.tracks;
+            CatalogTypeSelect.track-cursor = root.cursor;
+            CatalogTypeSelect.update-target(root.ime-target);
+        } else {
+            root.release-input();
+        }
+    }
+    changed available => { if !root.available { root.release-input(); } }
+    changed tracks => {
+        if root.has-focus && root.owns-input() { CatalogTypeSelect.tracks = root.tracks; }
+    }
+    changed ime-target => {
+        if root.has-focus && root.available && root.owns-input() {
+            CatalogTypeSelect.update-target(root.ime-target);
+        }
+    }
+
+    // The IME match can arrive just before a track observation reorders the list.
+    changed committed-track-token => {
+        if !root.has-focus || !root.available || !root.owns-input() { return; }
+        let token = CatalogTypeSelect.committed-track-token;
+        if token == "" { return; }
+        CatalogTypeSelect.committed-track-token = "";
+        let index = PlayerSidebarActions.find-track-index(root.tracks, token);
+        if index >= 0 && index != root.cursor { root.move-cursor(index); }
+    }
+
+    key-pressed(event) => {
+        if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
+        if !root.has-focus || !root.available || !root.owns-input() { return reject; }
+        if event.text == Key.Escape && CatalogTypeSelect.reset-track-prefix() {
+            PlayerControlActions.held-control-key = event.text;
+            return accept;
+        }
+        root.reconcile-cursor();
+        let index = event.modifiers.shift ? -1
+            : event.text == Key.Return ? root.cursor
+            : event.text == Key.UpArrow ? max(0, root.cursor - 1)
+            : event.text == Key.DownArrow ? min(root.tracks.length - 1, root.cursor + 1)
+            : event.text == Key.Home ? 0
+            : event.text == Key.End ? root.tracks.length - 1
+            : event.text == Key.PageUp ? max(0, root.cursor - root.page-size)
+            : event.text == Key.PageDown ? min(root.tracks.length - 1, root.cursor + root.page-size) : -1;
+        if index >= 0 {
+            CatalogTypeSelect.reset-track-prefix();
+            root.move-cursor(index);
+            return accept;
+        }
+        let matched = CatalogTypeSelect.find-track-prefix(root.cursor, event.text);
+        if matched >= 0 {
+            PlayerControlActions.held-control-key = event.text;
+            if matched != root.cursor { root.move-cursor(matched); }
+            return accept;
+        }
+        if event.text == " " && !event.modifiers.shift {
+            root.move-cursor(root.cursor);
+            return accept;
+        }
+        return reject;
+    }
+}

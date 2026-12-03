@@ -89,9 +89,9 @@ pub(crate) mod wayland_drop;
 #[cfg(target_os = "linux")]
 mod wayland_text_input;
 #[cfg(target_os = "linux")]
-pub(crate) use wayland_text_input::set_playlist_ime;
+pub(crate) use wayland_text_input::set_catalog_ime;
 #[cfg(target_os = "linux")]
-pub(crate) type PlaylistImeCommit = dyn Fn(&str);
+pub(crate) type CatalogImeCommit = dyn Fn(&str);
 pub(crate) mod window_sizing;
 #[cfg(windows)]
 pub(crate) mod windows_job;

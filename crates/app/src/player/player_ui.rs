@@ -3,6 +3,7 @@ mod application_tools;
 mod audio_controls;
 mod audio_equalizer;
 mod catalog;
+mod catalog_ime;
 mod chapters;
 mod context;
 mod control_actions;
@@ -38,6 +39,7 @@ mod playlist_hover;
 mod playlist_menu;
 mod playlist_subtitles;
 mod recent_activity;
+mod type_selection;
 #[cfg(target_os = "macos")]
 pub(crate) use recent_activity::distinct_documents;
 mod rendering;

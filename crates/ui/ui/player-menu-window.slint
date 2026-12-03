@@ -4,6 +4,7 @@ import { LinuxPlayerMenuStrip } from "linux-player-menu-strip.slint";
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
+import { CatalogInputOwner, CatalogTypeSelect } from "catalog-type-select.slint";
 import { PlayerCatalogState } from "player-catalog-state.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 import { PlaylistInteraction } from "playlist-interaction.slint";
@@ -85,7 +86,8 @@ export component PlayerMenuWindow inherits Window {
         // The Linux strip displays snapshot hints. Let the player dispatch its live profile keys
         // so focused controls and plugin listeners get their normal input order.
         if !root.menu-value-snapshot-shortcuts && (root.has-player-menu-strip
-            || (PlayerSidebarState.quick-settings-visible && PlayerSidebarState.quick-settings-input-focused
+            || (PlayerSidebarState.quick-settings-visible
+                && (PlayerSidebarState.quick-settings-input-focused || CatalogTypeSelect.target.owner == CatalogInputOwner.track)
                 && !binding.has-command-modifier)) {
             return @keys();
         }

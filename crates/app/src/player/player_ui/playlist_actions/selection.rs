@@ -1,15 +1,10 @@
 //! Keep the playlist range anchor on a native entry across model changes.
-mod ime;
-mod type_selection;
-
-pub(in super::super) use ime::{commit_type_selection, refresh_type_selection_ime};
-
 use super::super::catalog::install_playlist_selection;
+use super::super::type_selection::{TypeSelection, TypeSelectionResult, TypeSelectionText};
 use crate::{CatalogRow, PlayerWindow};
-use riina_ui::{PlayerCatalogState, PlayerSidebarActions, PlaylistInteraction};
+use riina_ui::{PlayerCatalogState, PlayerSidebarActions, PlayerSidebarState, PlaylistInteraction};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::{cell::RefCell, collections::HashSet, rc::Rc, time::Instant};
-use type_selection::{TypeSelection, TypeSelectionResult};
 
 #[derive(Default)]
 pub(super) struct Selection {
@@ -151,11 +146,13 @@ fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
             return -1;
         };
         let rows = app.global::<PlayerCatalogState>().get_playlist();
-        let result =
-            select
-                .type_selection
-                .borrow_mut()
-                .find(&rows, index, text.as_str(), Instant::now());
+        let result = select.type_selection.borrow_mut().find(
+            &rows,
+            index,
+            text.as_str(),
+            Instant::now(),
+            TypeSelectionText::Playlist,
+        );
         match result {
             TypeSelectionResult::Unhandled => -1,
             TypeSelectionResult::Unchanged => i32::try_from(index).unwrap_or(-1),
@@ -173,7 +170,38 @@ fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
     let reset = selection.clone();
     interaction
         .on_reset_type_select(move || reset.type_selection.borrow_mut().reset(Instant::now()));
-    ime::install(app);
+}
+
+pub(in super::super) fn commit_playlist_prefix(app: &PlayerWindow, text: &str) -> bool {
+    let interaction = app.global::<PlaylistInteraction>();
+    let sidebar = app.global::<PlayerSidebarState>();
+    let focused = interaction.get_focused_playlist_token();
+    if focused.is_empty()
+        || sidebar.get_visible_catalog_pane() != 4
+        || sidebar.get_playlist_viewport() != interaction.get_focused_playlist_viewport()
+        || interaction.get_playlist_drag_active()
+    {
+        return false;
+    }
+    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let Some(index) = rows
+        .iter()
+        .position(|row| row.token == focused)
+        .and_then(|index| i32::try_from(index).ok())
+    else {
+        return false;
+    };
+    let matched = interaction.invoke_type_select(index, text.into());
+    if matched < 0 {
+        return false;
+    }
+    if matched != index
+        && let Some(row) = rows.row_data(matched as usize)
+    {
+        // Mount the matched row even when it lies outside the visible viewport.
+        interaction.set_rebuild_focus_target(row.token);
+    }
+    true
 }
 
 #[cfg(test)]

@@ -7,13 +7,6 @@ export enum PlaylistSubtitleAction { add, clear }
 export enum PlaylistEdit { none, cut, copy, paste, remove, select-all }
 export enum PlaylistViewport { leading, trailing, music }
 
-export struct PlaylistImeTarget {
-    active: bool,
-    x: float,
-    y: float,
-    height: float,
-}
-
 export struct PlaylistSubtitleTargets {
     single: bool,
     matched: int,
@@ -85,8 +78,6 @@ export global PlaylistInteraction {
     callback type-select(int, string) -> int;
     type-select(_, _) => { return -1; }
     callback reset-type-select() -> bool;
-    callback type-select-input-method(PlaylistImeTarget);
-    in-out property <PlaylistImeTarget> ime-target;
     in-out property <[string]> selected-playlist-tokens: [];
     in-out property <string> focused-playlist-token: "";
     in-out property <PlaylistViewport> focused-playlist-viewport;
@@ -97,12 +88,6 @@ export global PlaylistInteraction {
     in-out property <length> playlist-drag-x;
     in-out property <length> playlist-drag-y;
     in-out property <PlaylistDropHover> external-drop-hover;
-
-    public function update-type-select-ime(target: PlaylistImeTarget) {
-        root.ime-target = target;
-        // Focus changes must release the input method before the next editor claims it.
-        root.type-select-input-method(target);
-    }
 
     public pure function row-description(row: CatalogRow) -> string {
         let title = row.detail == "" ? row.label : row.label + ", " + row.detail;

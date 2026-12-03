@@ -110,14 +110,14 @@ fn install_window_events(
         }
         if let winit::event::WindowEvent::Ime(winit::event::Ime::Commit(text)) = event
             && let Some(app) = event_app.upgrade()
-            && super::playlist_actions::commit_type_selection(&app, text)
+            && super::catalog_ime::commit(&app, text)
         {
             return EventResult::PreventDefault;
         }
         if matches!(event, winit::event::WindowEvent::ScaleFactorChanged { .. })
             && let Some(app) = event_app.upgrade()
         {
-            super::playlist_actions::refresh_type_selection_ime(&app);
+            super::catalog_ime::refresh(&app);
         }
         if handle_window_event(window, event) == EventResult::PreventDefault {
             return EventResult::PreventDefault;

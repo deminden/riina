@@ -1,3 +1,4 @@
+import { CatalogSelection } from "catalog-row.slint";
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { ScrollView } from "std-widgets.slint";
 import { ScrollReveal } from "scroll-reveal.slint";
@@ -37,7 +38,6 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     callback set-volume-boost(bool);
     in property <color> sidebar-card-material-fill;
     in property <color> sidebar-control-material-fill;
-    callback track-selected(int, string);
     callback validate-audio-equalizer-profile-name(string, int) -> string;
     in property <bool> volume-boost;
     in property <color> windows-accent-color;
@@ -51,13 +51,12 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
         page-viewport-height: root.viewport-height;
         width: root.card-width;
         tracks: PlaybackAudioState.audio-tracks; observed-index: PlaybackAudioState.audio-track-selected-index;
-        track-kind: 1; hint: @tr("Audio tracks"); enabled: root.loaded;
+        track-kind: CatalogSelection.audio-track; hint: @tr("Audio tracks"); enabled: root.loaded;
         dark-theme: root.dark-theme;
         accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent;
         focus-accent-color: root.interactive-accent-color;
         card-fill: root.sidebar-card-material-fill;
         card-edge: Theme.sidebar-card-border(root.dark-theme);
-        selected(kind, token) => { root.track-selected(kind, token); }
     }
     // The parent adds 8/6 pt on both sides; this spacer completes
     // IINA's 18/16 pt Audio stack gap in spacious/compact mode.

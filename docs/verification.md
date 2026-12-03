@@ -162,6 +162,21 @@ that the field keeps the text and the playlist selection stays put. Switch
 away from the application and back, then repeat composition on the refocused
 playlist row. Record which native input method and window platform were used.
 
+### Native Quick Settings track composition
+
+Pause a file with several named tracks, including captions whose names can
+be composed. Focus a track row in Video, Audio, or Subtitles. Type a prefix
+and check that the focused list selects the matching track. During native
+composition check that preedit leaves the active track in place and that
+committing the prefix selects the requested lane. In Subtitles, check the
+primary and secondary selections separately. Compare the paused filename
+and playhead before and after the change.
+
+Repeat at both sidebar placements. Check a modified player shortcut while
+the list owns focus. Move focus to an editable field, compose there and check
+that the track selection stays in place. Record the input method, window
+platform and track IDs.
+
 ## Evidence index
 
 - [Exact Windows release](#current-windows-release)
@@ -569,7 +584,7 @@ On the private Windows desktop, a Unicode keyboard event selected the
 accented sidebar title while the same file and playhead stayed paused.
 A separate replay on the same binary repeated an accented key to cycle
 Music Mode selection. It preserved the paused file and playhead, then
-closed normally. Input from a native composition session remains open.
+closed normally. Native Windows input-method composition remains open.
 
 - Windows application SHA-256 `80dc25132c473d2ec7c9dd2fd2aeadf07e0ff8e767ad2a52a18ca041b2a6bbbb`
 - Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
@@ -998,6 +1013,30 @@ native sizing messages and keyboard input.
 
 - Windows application SHA-256 `6b52f83cd5aeb16f36dfb7b0e6366d0793d506c2d17c0c992be932ef85bd8798`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
+
+### Quick Settings track prefix selection
+
+Windows widget tests exercised the track list on both sidebar edges. A
+typed prefix and a committed match moved the focused row through the existing
+track selection callback. A modified shortcut still reached playback input,
+and the selected-track indicator remained tied to the engine observation.
+Focus transfer to the Audio delay field released the track input context.
+The full Windows gate passed with 907 app tests, 139 widget tests and seven
+rendered comparisons. [Native procedure](#native-quick-settings-track-composition)
+
+On isolated Sway, typing a prefix selected primary subtitle track 1. After
+the secondary row reported focus, preedit kept the existing tracks in place.
+Committing a decomposed accented prefix selected secondary track 3 and kept
+primary track 1. With the track list still focused, Ctrl+2 resized the client
+from 720 × 440 to 640 × 360. Composition then selected a row in the playlist.
+The original file and position stayed paused throughout and the app exited
+normally. A second run of the same build verified playlist composition in
+both the sidebar and Music Mode.
+
+- Linux application SHA-256 `4c5ac152f5dff9dbfa667bcf590b70a7eeeb9782506b7cac8310dbeba3852b55`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+- Subtitle focus capture SHA-256 `83a5e82c770ab8c747ded9d875b098f7faa1fb6e214e113845ec559a568d2642`
+- Playlist focus capture SHA-256 `a654ff834cfd84b15190c0920f3706bf424e9d778bcc16f93e77b8fd4afcbec8`
 
 ### Quick Settings Edit on Wayland (2026-12-02)
 

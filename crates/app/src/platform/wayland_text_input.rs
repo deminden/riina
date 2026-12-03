@@ -1,10 +1,10 @@
-//! Compositor text input for browser editors and playlist selection on Wayland.
+//! Compositor text input for browser editors and table selection on Wayland.
 mod native;
 mod seat;
 mod surrounding;
 
 use super::plugin_sidebar::input_method::Context;
-use crate::platform::PlaylistImeCommit;
+use crate::platform::CatalogImeCommit;
 use gtk::glib::{WeakRef, prelude::*};
 use native::NativeEditors;
 use seat::Seat;
@@ -125,14 +125,14 @@ pub(in crate::platform) struct Preedit {
 #[derive(Clone)]
 enum EditorTarget {
     Browser(WeakRef<Context>),
-    Playlist(Weak<PlaylistImeCommit>),
+    Catalog(Weak<CatalogImeCommit>),
 }
 
 impl EditorTarget {
     fn is_live(&self) -> bool {
         match self {
             Self::Browser(context) => context.upgrade().is_some(),
-            Self::Playlist(commit) => commit.strong_count() > 0,
+            Self::Catalog(commit) => commit.strong_count() > 0,
         }
     }
 
@@ -142,7 +142,7 @@ impl EditorTarget {
                 .upgrade()
                 .zip(right.upgrade())
                 .is_some_and(|(left, right)| left == right),
-            (Self::Playlist(left), Self::Playlist(right)) => Weak::ptr_eq(left, right),
+            (Self::Catalog(left), Self::Catalog(right)) => Weak::ptr_eq(left, right),
             _ => false,
         }
     }
@@ -160,8 +160,8 @@ enum Delivery {
         edits: Edits,
         deletion: Option<Deletion>,
     },
-    Playlist {
-        commit: Rc<PlaylistImeCommit>,
+    Catalog {
+        commit: Rc<CatalogImeCommit>,
         text: String,
     },
     Native {
@@ -251,7 +251,7 @@ impl InputMethods {
                 edits,
                 deletion,
             }) => context.apply(edits, deletion),
-            Some(Delivery::Playlist { commit, text }) => commit(&text),
+            Some(Delivery::Catalog { commit, text }) => commit(&text),
             Some(Delivery::Native { surface, edits }) => {
                 let editor = self.0.borrow().native_editors.get(surface);
                 if let Some(editor) = editor {
@@ -326,10 +326,10 @@ pub(super) fn set_editor(surface: usize, context: &Context, field: Option<Field>
         .set_editor(surface, EditorTarget::Browser(context.downgrade()), field);
 }
 
-pub(crate) fn set_playlist_ime(
+pub(crate) fn set_catalog_ime(
     window: &slint::winit_030::winit::window::Window,
-    area: &riina_ui::PlaylistImeTarget,
-    commit: &Rc<PlaylistImeCommit>,
+    area: &riina_ui::CatalogImeTarget,
+    commit: &Rc<CatalogImeCommit>,
 ) -> bool {
     use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
@@ -346,7 +346,7 @@ pub(crate) fn set_playlist_ime(
     if methods.manager.is_none() {
         return false;
     }
-    let field = area.active.then_some(Field {
+    let field = (area.owner != riina_ui::CatalogInputOwner::None).then_some(Field {
         caret: (area.x as i32, area.y as i32, 1, (area.height as i32).max(1)),
         surrounding: None,
         external_change: false,
@@ -356,7 +356,7 @@ pub(crate) fn set_playlist_ime(
     });
     methods.set_editor(
         handle.surface.as_ptr().addr(),
-        EditorTarget::Playlist(Rc::downgrade(commit)),
+        EditorTarget::Catalog(Rc::downgrade(commit)),
         field,
     );
     true

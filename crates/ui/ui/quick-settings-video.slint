@@ -1,3 +1,4 @@
+import { CatalogSelection } from "catalog-row.slint";
 import { PlaybackVideoState } from "playback-video-state.slint";
 import { Theme } from "theme.slint";
 import { PlayerSlider } from "shared-controls.slint";
@@ -31,7 +32,6 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     in property <string> speed-edit-value;
     in property <float> speed-slider-position;
     in property <float> speed-value;
-    callback track-selected(int, string);
     callback focus-entered(length, length);
     in property <color> windows-accent-color;
     in property <color> windows-accent-foreground;
@@ -47,13 +47,12 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
         page-viewport-height: root.viewport-height;
         width: parent.width;
         tracks: PlaybackVideoState.video-tracks; observed-index: PlaybackVideoState.video-track-selected-index;
-        track-kind: 6; hint: @tr("Video tracks"); enabled: root.loaded;
+        track-kind: CatalogSelection.video-track; hint: @tr("Video tracks"); enabled: root.loaded;
         dark-theme: root.dark-theme;
         accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-catalog-accent;
         focus-accent-color: root.interactive-accent-color;
         card-fill: root.sidebar-card-material-fill;
         card-edge: Theme.sidebar-card-border(root.dark-theme);
-        selected(kind, token) => { root.track-selected(kind, token); }
     }
     VideoControls {
         focus-entered(top, height) => { root.focus-entered(top, height); }

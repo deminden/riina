@@ -85,6 +85,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     catalog::install_catalog_selection(app, context);
     delays::install_sliders(app, command_sender);
     playlist_actions::install(app, command_sender);
+    super::catalog_ime::install(app);
     dialogs::install_browse(app, context, native.map(platform::NativePresentation::host));
     transport::install_seek(app, context);
     input::install_timeline(app, context, seek_gestures);
