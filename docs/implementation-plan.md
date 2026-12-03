@@ -11,9 +11,9 @@ The baseline remains IINA v1.5.0.
   both sidebar placements. Keep compact Video presets and Layout fullscreen
   round trips in the regression sweep. Measure the Windows client when checking
   compact layouts because the native menu can wrap at high DPI.
-  Compare the reported Wayland timeline bounds with the rendered rail after
-  resizing and moving the floating controller.
-  [Wayland bounds observation](verification.md#timeline-drag-pause-ownership)
+  Keep the comparison between reported timeline bounds and the rendered rail
+  in the desktop resize and floating-controller drag sweep.
+  [Floating controller bounds](verification.md#floating-controller-resize-and-accessibility)
   [Windows](verification.md#windows-fullscreen-layout-and-folder-ownership-2026-12-02) ·
   [Wayland](verification.md#wayland-layout-relocation-2026-12-02)
 - **Files, playlists and history.** Verify drag-and-drop between two visible

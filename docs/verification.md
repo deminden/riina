@@ -657,9 +657,45 @@ The same Wayland build exposed a transient accessibility bounds offset after
 resizing the floating controller to 720 × 440. AT-SPI initially reported its
 timeline's window-relative left edge at x=57. The rail was near x=187, and
 the later AT-SPI measurement was x=186. The pointer replay used rendered
-geometry. Verify when the reported bounds refresh after resize and relocation.
+geometry. See [the resize replay](#floating-controller-resize-and-accessibility)
+for the follow-up.
 
 - Linux app SHA-256 `cbaad2c751ffa891a84051e31d27e7358d11ebb4e827721aa3b438a3c506854a`
+- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
+
+### Floating controller resize and accessibility
+
+The Wayland baseline at `68e430f0` resized the paused client from 320 × 180
+to 720 × 440 with animations enabled. The native regression measured the
+timeline's reported left edge at x=135 while the filled rail began at
+x=152 during repositioning. A separate passive observation found the bounds
+and rail aligned by the sample at 0.6 seconds without a click or seek.
+With animations disabled, they aligned by the 0.25-second sample.
+
+IINA updates the floating layout constraints directly from the viewport in
+its resize callback. Riina uses the current layout for the controller's
+width and position and keeps its visibility and content fades.
+[IINA v1.5.0 floating controller](https://github.com/iina/iina/blob/v1.5.0/iina/OSCFloatingView.swift#L91)
+
+The Windows widget check at `e0b9b27f` went from compact to wide and back
+with animations enabled. It checked the controller width and timeline
+center before advancing the animation clock. The grouped gate passed all
+137 widget tests and seven software-rendered comparisons.
+
+The Linux x64 build at the same revision ran `--timeline-bounds` on Wayland
+and X11. The accessible left edge and the start of the painted fill were
+x=43 and x=46 in the 320 × 180 client, x=186 and x=188 in the 720 × 440
+client, and x=43 and x=46 after restoring the initial size. The small
+difference is the inset of the filled rail within the slider. Both runs
+retained the paused fixture at 1.25 seconds.
+
+A separate Wayland replay moved the floating controller 79 pixels right
+and 45 pixels up with a native pointer. The AT-SPI slider moved by the same
+amount while held, and the painted fill stayed two pixels inside its left
+edge. Releasing the controller preserved both bounds and the paused frame.
+All three desktop checks closed their player normally.
+
+- Linux app SHA-256 `a5c48e83c10fd9dc413900c5fd1e42bbc4f33927652028c42061ae222802ec19`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
 ### Live stream and timeline recovery
