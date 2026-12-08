@@ -241,4 +241,24 @@ mod tests {
         assert!(checked_download_url("https://shooter.cn@attacker.example/a.srt").is_err());
         assert!(checked_download_url("https://attacker.example/a.srt").is_err());
     }
+
+    #[test]
+    fn shooter_errors_keep_their_text() {
+        assert_eq!(
+            checked_download_url("https://example.com/a.srt")
+                .unwrap_err()
+                .to_string(),
+            "Shooter.cn returned a download URL outside its secure service."
+        );
+        assert_eq!(
+            checked_download_url("not a url").unwrap_err().to_string(),
+            "Shooter.cn returned an invalid subtitle URL: relative URL without a base"
+        );
+        assert!(
+            decode_matches(b"{")
+                .unwrap_err()
+                .to_string()
+                .starts_with("Shooter.cn returned invalid search data: ")
+        );
+    }
 }

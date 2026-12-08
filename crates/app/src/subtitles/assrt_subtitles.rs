@@ -295,7 +295,9 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{SearchEnvelope, check_status, checked_download_url, detail_sources};
+    use super::{
+        SearchEnvelope, check_status, checked_download_url, checked_token, detail_sources, search,
+    };
 
     #[test]
     fn parses_assrt_search_fields_and_partial_language_data() {
@@ -364,5 +366,46 @@ mod tests {
         assert!(checked_download_url("https://example.com/movie.srt").is_err());
         assert!(checked_download_url("http://assrt.net.evil.example/movie.srt").is_err());
         assert!(checked_download_url("https://viewer@file0.assrt.net/movie.srt").is_err());
+    }
+
+    #[test]
+    fn assrt_errors_keep_their_text() {
+        let token = "0123456789abcdef0123456789ABCDEF";
+        let messages = [
+            (check_status(101), "Assrt needs a longer search phrase."),
+            (
+                check_status(20001),
+                "Assrt rejected the API token. Check it in Subtitles settings.",
+            ),
+            (check_status(20900), "Assrt no longer has that subtitle."),
+            (
+                check_status(30900),
+                "Assrt's request quota has been reached. Try again later.",
+            ),
+            (check_status(7), "Assrt returned error 7."),
+            (
+                checked_token("short").map(|_| ()),
+                "Enter a valid 32-character Assrt token in Settings > Subtitles.",
+            ),
+            (
+                search(token, " ab ").map(|_| ()),
+                "Assrt subtitle searches need at least three characters.",
+            ),
+            (
+                checked_download_url("mailto:someone").map(|_| ()),
+                "Assrt returned a download URL without a host.",
+            ),
+            (
+                checked_download_url("https://example.com/a.srt").map(|_| ()),
+                "Assrt returned a download URL outside its secure service.",
+            ),
+            (
+                checked_download_url("not a url").map(|_| ()),
+                "Assrt returned an invalid download URL: relative URL without a base",
+            ),
+        ];
+        for (result, message) in messages {
+            assert_eq!(result.unwrap_err().to_string(), message);
+        }
     }
 }

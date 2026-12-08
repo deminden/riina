@@ -346,7 +346,8 @@ fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, String> {
 #[cfg(test)]
 mod provider_tests {
     use super::{
-        Provider, provider_from_index, provider_index, provider_name, safe_file_name, search_url,
+        Provider, checked_api_key, provider_from_index, provider_index, provider_name,
+        safe_file_name, search_url,
     };
 
     #[test]
@@ -395,5 +396,17 @@ mod provider_tests {
         assert_eq!(safe_file_name("subtitles.sup"), "subtitles.sup");
         assert_eq!(safe_file_name("subtitles.idx"), "subtitles.idx");
         assert_eq!(safe_file_name("subtitles.zip"), "subtitle.srt");
+    }
+
+    #[test]
+    fn open_subtitles_errors_keep_their_text() {
+        assert_eq!(
+            search_url(None, "  ", "eng").unwrap_err().to_string(),
+            "Enter a title to search for subtitles."
+        );
+        assert_eq!(
+            checked_api_key(" ").unwrap_err().to_string(),
+            "Enter a valid OpenSubtitles API key in Settings > Subtitles."
+        );
     }
 }

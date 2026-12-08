@@ -79,3 +79,23 @@ fn rejects_invalid_empty_and_oversized_sets() {
     );
     assert_eq!(files.uncompressed, MAX_SET_BYTES - 2);
 }
+
+#[test]
+fn file_set_errors_keep_their_text() {
+    let mut files = Files::default();
+    assert_eq!(
+        files.add("a.srt", Vec::new()).unwrap_err().to_string(),
+        "Assrt returned an empty subtitle file."
+    );
+    assert_eq!(
+        files
+            .add("a.zip", b"PK\x03\x04broken".to_vec())
+            .unwrap_err()
+            .to_string(),
+        "Assrt returned an invalid subtitle ZIP archive."
+    );
+    assert_eq!(
+        Files::default().finish().unwrap_err().to_string(),
+        "Assrt's download contains no supported subtitle files or complete VobSub pairs."
+    );
+}
