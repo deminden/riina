@@ -19,7 +19,6 @@ use crate::{
     player_ui::{ApplicationServices, InitialMedia, UiSession},
     preference_load::LoadedPreferences,
 };
-use riina_ui::PlayerMenuActions;
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc};
 
@@ -217,7 +216,7 @@ impl PlayerManager {
 
         let state = Rc::downgrade(&self.state);
         let closing_player = app.as_weak();
-        app.global::<PlayerMenuActions>().on_close_player(move || {
+        app.menu_actions().on_close_player(move || {
             let was_visible = closing_player.upgrade().is_some_and(|app| {
                 crate::platform::player_screen::remember(&app, app.window());
                 app.window().is_visible()
@@ -225,29 +224,28 @@ impl PlayerManager {
             schedule_close(state.clone(), id, PlayerClose::Player { was_visible });
         });
         let state = Rc::downgrade(&self.state);
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_quit_riina(move || schedule_quit(state.clone()));
         let state = Rc::downgrade(&self.state);
         let owner = app.as_weak();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_create_welcome_window(move || schedule_welcome(state.clone(), Some(owner.clone())));
         let state = Rc::downgrade(&self.state);
         let owner = app.as_weak();
-        app.global::<PlayerMenuActions>()
-            .on_bring_all_to_front(move || {
-                let (Some(state), Some(owner)) = (state.upgrade(), owner.upgrade()) else {
-                    return;
-                };
-                bring_all_to_front(&state, &owner);
-            });
+        app.menu_actions().on_bring_all_to_front(move || {
+            let (Some(state), Some(owner)) = (state.upgrade(), owner.upgrade()) else {
+                return;
+            };
+            bring_all_to_front(&state, &owner);
+        });
         if let Some(welcome) = welcome {
             let state = Rc::downgrade(&self.state);
             let owner = app.as_weak();
             welcome.window().on_close_requested(move || {
-                if owner.upgrade().is_some_and(|app| {
-                    app.global::<riina_ui::PlayerDialogState>()
-                        .get_dialog_open()
-                }) {
+                if owner
+                    .upgrade()
+                    .is_some_and(|app| app.dialog_state().get_dialog_open())
+                {
                     return CloseRequestResponse::KeepWindowShown;
                 }
                 schedule_close(state.clone(), id, PlayerClose::Welcome);
@@ -435,7 +433,7 @@ fn show_opened_player(
         crate::platform::window_sizing::disable_plugin_window_animation(app.window());
     }
     let initial_position = app
-        .global::<riina_ui::PlayerPreferences>()
+        .player_preferences()
         .get_initial_window_position_enabled();
     if let Some(owner) = owner {
         crate::platform::center_player_window_for_owner(app, owner, initial_position);

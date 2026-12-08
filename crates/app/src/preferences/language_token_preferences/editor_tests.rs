@@ -1,5 +1,5 @@
 use super::{apply_audio, apply_subtitle, connect};
-use crate::{AudioSettingsState, PreferencesWindow, SubtitleSettingsState};
+use crate::PreferencesWindow;
 use i_slint_backend_testing::ElementHandle;
 use slint::{
     ComponentHandle, LogicalSize, Model,
@@ -50,7 +50,7 @@ fn audio_and_subtitle_suggestions_keep_focus_and_commit_to_their_own_preferences
     key(&settings, Key::DownArrow.into());
     key(&settings, Key::Return.into());
 
-    let audio = settings.global::<AudioSettingsState>();
+    let audio = settings.audio_settings();
     assert_eq!(audio.get_audio_preferred_languages(), "eng,deu,jpn");
     assert!(find(&settings, "Japanese (ja)").is_none());
     type_text(&settings, "jap");
@@ -90,7 +90,7 @@ fn audio_and_subtitle_suggestions_keep_focus_and_commit_to_their_own_preferences
     assert!(find(&settings, "Catalan (cat)").is_none());
     assert_eq!(
         settings
-            .global::<SubtitleSettingsState>()
+            .subtitle_settings()
             .get_subtitle_preferred_languages_text(),
         "eng,cat"
     );

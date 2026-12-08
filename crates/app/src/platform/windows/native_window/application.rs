@@ -10,7 +10,6 @@ use crate::platform::application_lifecycle::{
 use crate::player_ui::InitialMedia;
 use crate::{PlayerWindow, media_open, preference_load};
 use riina_core::{Preferences, ThemeMaterial, sync::lock};
-use riina_ui::PlayerPreferences;
 use slint::{ComponentHandle, PlatformError, winit_030::winit};
 use std::{
     cell::{Cell, RefCell},
@@ -341,10 +340,11 @@ impl Application {
                 .map(|index| players.remove(index))
         };
         if let Some(player) = removed {
-            let quit = player.chrome.borrow().as_ref().is_none_or(|app| {
-                app.global::<PlayerPreferences>()
-                    .get_quit_when_no_opened_window()
-            });
+            let quit = player
+                .chrome
+                .borrow()
+                .as_ref()
+                .is_none_or(|app| app.player_preferences().get_quit_when_no_opened_window());
             player.finish();
             if !self.has_open_players() {
                 let parked = std::mem::take(&mut *self.players.borrow_mut());

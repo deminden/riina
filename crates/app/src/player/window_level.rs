@@ -2,38 +2,35 @@
 use crate::PlayerWindow;
 use riina_core::{Command, Phase, Playback};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerLayoutState, PlayerPreferences};
 use slint::ComponentHandle;
 
 pub(crate) fn request(app: &PlayerWindow, on_top: Option<bool>) {
     if is_windowed(app) {
-        let layout = app.global::<PlayerLayoutState>();
+        let layout = app.layout_state();
         layout.invoke_set_window_on_top(on_top.unwrap_or_else(|| !layout.get_window_on_top()));
     }
 }
 
 pub(in crate::player) fn connect(app: &PlayerWindow, sender: CommandSender) {
     let owner = app.as_weak();
-    app.global::<PlayerLayoutState>()
+    app.layout_state()
         .on_request_main_window_on_top(move |on_top| {
             let Some(app) = owner.upgrade() else { return };
             match sender.send(Command::SetWindowOnTop(on_top)) {
-                Ok(()) => app
-                    .global::<PlayerLayoutState>()
-                    .set_main_window_on_top(on_top),
+                Ok(()) => app.layout_state().set_main_window_on_top(on_top),
                 Err(error) => crate::diagnostics::report(&app, error),
             }
         });
 }
 
 pub(crate) fn apply_preference(app: &PlayerWindow, enabled: bool) {
-    let preferences = app.global::<PlayerPreferences>();
+    let preferences = app.player_preferences();
     if preferences.get_always_float_on_top() == enabled {
         return;
     }
     preferences.set_always_float_on_top(enabled);
     if app.get_loaded() && !app.get_paused() {
-        let layout = app.global::<PlayerLayoutState>();
+        let layout = app.layout_state();
         layout.invoke_request_main_window_on_top(enabled);
         if layout.get_music_window_level_initialized() {
             layout.set_music_window_on_top(enabled);
@@ -46,8 +43,8 @@ pub(in crate::player) fn observe(
     current: &Playback,
     previous: Option<&Playback>,
 ) {
-    let layout = app.global::<PlayerLayoutState>();
-    if app.global::<PlayerPreferences>().get_always_float_on_top()
+    let layout = app.layout_state();
+    if app.player_preferences().get_always_float_on_top()
         && let Some(level @ (_, on_top)) = automatic_level(current)
         && previous.and_then(automatic_level) != Some(level)
     {
@@ -83,15 +80,14 @@ fn automatic_level(state: &Playback) -> Option<(u64, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::PlayerMusicModeState;
 
     #[test]
     fn engine_pin_projects_after_load_and_leaves_music_and_fullscreen_alone()
     -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
-        let layout = app.global::<PlayerLayoutState>();
-        let music = app.global::<PlayerMusicModeState>();
+        let layout = app.layout_state();
+        let music = app.music_mode_state();
         let (sender, engine) = CommandSender::recording(4);
         connect(&app, sender);
         let loading = Playback {
@@ -190,10 +186,10 @@ mod tests {
     -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
-        let layout = app.global::<PlayerLayoutState>();
-        let music = app.global::<PlayerMusicModeState>();
+        let layout = app.layout_state();
+        let music = app.music_mode_state();
         request(&app, Some(true));
-        assert!(!app.global::<PlayerPreferences>().get_always_float_on_top());
+        assert!(!app.player_preferences().get_always_float_on_top());
         assert!(app.get_native_window_on_top());
 
         app.set_fullscreen(true);

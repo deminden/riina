@@ -6,7 +6,6 @@ use crate::platform::language::TrackLabels;
 use caption::Caption;
 use observations::changed_all;
 use riina_core::{FilterChange, Phase, Playback};
-use slint::ComponentHandle;
 use std::collections::VecDeque;
 
 #[derive(Debug, PartialEq)]
@@ -76,15 +75,14 @@ pub(crate) fn present(
         return;
     }
     app.set_video_osd_request_feedback(matches!(visibility, Visibility::KeepStopped));
-    let osd = app.global::<riina_ui::PlayerOsdState>();
+    let osd = app.osd_state();
     osd.set_video_osd_text(text.into());
     osd.set_video_osd_wrap_text(matches!(layout, CaptionLayout::Wrap));
     osd.set_video_osd_detail(detail.into());
     osd.set_video_osd_progress(progress.unwrap_or(-1.0));
     osd.set_video_osd_required(matches!(visibility, Visibility::Required));
     osd.set_video_osd_external(matches!(visibility, Visibility::External));
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_show_video_osd();
+    app.control_actions().invoke_show_video_osd();
 }
 
 impl Message {

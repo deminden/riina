@@ -1,6 +1,5 @@
 //! Opt-in integration driver used only by the extracted-package release check.
 use crate::{NativeVideoHost, PlayerWindow};
-use riina_ui::PlayerMenuActions;
 use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{ComponentHandle, Model, winit_030::WinitWindowAccessor};
 use std::{
@@ -65,8 +64,8 @@ impl Runner {
     }
 
     fn tick(&mut self, app: &PlayerWindow, host: &NativeVideoHost) -> Result<bool, String> {
-        let controls = app.global::<riina_ui::PlayerControlsState>();
-        let actions = app.global::<riina_ui::PlayerControlActions>();
+        let controls = app.controls_state();
+        let actions = app.control_actions();
         if self.started.elapsed() > Duration::from_secs(40) {
             return Err(format!(
                 "GUI smoke timed out at stage {}: {}",
@@ -75,26 +74,17 @@ impl Runner {
             ));
         }
         self.progressed |= !matches!(self.stage, Stage::WaitForMedia)
-            && (app
-                .global::<riina_ui::PlaybackTimelineState>()
-                .get_position()
-                - self.position)
-                .abs()
-                > 0.1;
+            && (app.timeline_state().get_position() - self.position).abs() > 0.1;
         let next = match self.stage {
             Stage::WaitForMedia => return self.initial_playback(app, host),
             Stage::WaitForVolume => {
-                if (app.global::<riina_ui::PlaybackAudioState>().get_volume()
-                    - (self.volume - 5.0).max(0.0))
-                .abs()
-                    > 0.1
-                {
+                if (app.playback_audio().get_volume() - (self.volume - 5.0).max(0.0)).abs() > 0.1 {
                     return Ok(false);
                 }
                 if self.initial.as_ref() != Some(&surfaces(app, host)?) {
                     return Err("Volume update changed client bounds or menu identity".into());
                 }
-                app.global::<PlayerMenuActions>().invoke_adjust_volume(5.0);
+                app.menu_actions().invoke_adjust_volume(5.0);
                 self.checks.push("volume_preserves_surfaces");
                 Stage::EnterFullscreen
             }
@@ -132,7 +122,7 @@ impl Runner {
                 }
                 surfaces(app, host)?;
                 self.checks.push("controller_reveal_keeps_native_surface");
-                app.global::<PlayerMenuActions>().invoke_toggle_fullscreen();
+                app.menu_actions().invoke_toggle_fullscreen();
                 Stage::WaitForWindowed
             }
             Stage::WaitForWindowed => {
@@ -189,8 +179,7 @@ impl Runner {
                 }
                 self.checks
                     .push("encoded_escape_dispatches_profile_fullscreen_exit");
-                app.global::<riina_ui::PlayerPreferences>()
-                    .set_pause_when_minimized(true);
+                app.player_preferences().set_pause_when_minimized(true);
                 host.window()
                     .with_winit_window(|window| window.set_minimized(true));
                 Stage::WaitForMinimize
@@ -222,13 +211,7 @@ impl Runner {
         app: &PlayerWindow,
         host: &NativeVideoHost,
     ) -> Result<bool, String> {
-        if !app.get_loaded()
-            || app.get_paused()
-            || app
-                .global::<riina_ui::PlaybackTimelineState>()
-                .get_position()
-                <= 0.1
-        {
+        if !app.get_loaded() || app.get_paused() || app.timeline_state().get_position() <= 0.1 {
             return Ok(false);
         }
         if self.expect_recovery {
@@ -243,10 +226,8 @@ impl Runner {
         }
         self.initial = Some(surfaces(app, host)?);
         check_audio_menu(host)?;
-        self.volume = app.global::<riina_ui::PlaybackAudioState>().get_volume();
-        self.position = app
-            .global::<riina_ui::PlaybackTimelineState>()
-            .get_position();
+        self.volume = app.playback_audio().get_volume();
+        self.position = app.timeline_state().get_position();
         let path = crate::platform::preferences_path().map_err(|e| e.to_string())?;
         crate::preference_store::update(&path, &riina_core::Preferences::default(), |prefs| {
             prefs.video_threads = 7;
@@ -256,19 +237,14 @@ impl Runner {
             prefs.hdr_tone_mapping.algorithm = riina_core::hdr_preferences::Algorithm::Hable;
             Ok(())
         })?;
-        app.global::<riina_ui::PlayerLayoutState>()
-            .set_control_bar_position_horizontal(0.45);
+        app.layout_state().set_control_bar_position_horizontal(0.45);
         app.invoke_layout_settings_changed();
-        app.global::<riina_ui::PlayerSidebarState>()
-            .set_trailing_sidebar_width(
-                app.global::<riina_ui::PlayerSidebarState>()
-                    .get_trailing_sidebar_width()
-                    + 8.0,
-            );
+        app.sidebar_state()
+            .set_trailing_sidebar_width(app.sidebar_state().get_trailing_sidebar_width() + 8.0);
         app.invoke_sidebar_resize_finished();
         check_preferences()?;
         self.checks.push("preference_writers_preserve_settings");
-        app.global::<PlayerMenuActions>().invoke_adjust_volume(-5.0);
+        app.menu_actions().invoke_adjust_volume(-5.0);
         self.checks.push("playing_native_video_and_audio_menu");
         self.wait_for(Stage::WaitForVolume);
         Ok(false)
@@ -323,7 +299,7 @@ pub(super) fn start(app: &PlayerWindow, host: &NativeVideoHost) -> Option<SmokeR
             }
             // The runner checks process exit separately: a stalled decoder shutdown
             // must fail even when all playback and controls checks completed.
-            app.global::<PlayerMenuActions>().invoke_quit_riina();
+            app.menu_actions().invoke_quit_riina();
         },
     );
     Some(SmokeRun { _timer: timer })

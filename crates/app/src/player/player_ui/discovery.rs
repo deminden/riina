@@ -38,7 +38,7 @@ pub(super) fn install(
     let auto_folder_player = player.clone();
     let discovery_app = app.as_weak();
     let settings_timer = Rc::downgrade(&subtitle_priority_timer);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .on_discovery_settings_changed(move || {
             if let Some(timer) = settings_timer.upgrade() {
                 super::features::wake_timer(&timer);
@@ -79,7 +79,7 @@ pub(super) fn install(
 }
 
 fn folder_options(app: &PlayerWindow) -> crate::auto_playlist::Options {
-    let preferences = app.global::<riina_ui::PlayerPreferences>();
+    let preferences = app.player_preferences();
     crate::auto_playlist::Options {
         append: preferences.get_playlist_auto_add(),
         series: AutoLoadMode::from_index(preferences.get_subtitle_auto_load_mode_index())
@@ -255,7 +255,6 @@ fn discover_playlist_files(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::PlayerPreferences;
 
     #[test]
     fn discovery_observes_settings_once_and_returns_to_idle() -> Result<(), slint::PlatformError> {
@@ -273,7 +272,7 @@ mod tests {
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(120));
         assert!(!timer.running());
 
-        app.global::<PlayerPreferences>()
+        app.player_preferences()
             .set_subtitle_auto_load_priority("test".into());
         i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         assert!(timer.running());
@@ -329,7 +328,7 @@ mod tests {
             Assignments::default(),
             series::Cache::default(),
         );
-        app.global::<PlayerPreferences>()
+        app.player_preferences()
             .set_subtitle_auto_load_priority("forced".into());
         i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(120));

@@ -92,7 +92,7 @@ pub(crate) mod windows_job;
 
 #[cfg(any(target_os = "windows", test))]
 pub(crate) fn update_hdr_display(app: &PlayerWindow, active: bool) {
-    let video = app.global::<riina_ui::PlaybackVideoState>();
+    let video = app.playback_video();
     if video.get_hdr_display_active() != active {
         video.set_hdr_display_active(active);
         // Display observations arrive independently of playback snapshots,
@@ -149,12 +149,11 @@ pub(crate) fn track_plugin_pointer(
     window: &slint::Window,
     event: &slint::winit_030::winit::event::WindowEvent,
 ) {
-    use slint::ComponentHandle;
     if let slint::winit_030::winit::event::WindowEvent::CursorMoved { position, .. } = event {
         let scale = f64::from(window.scale_factor());
         let x = position.x / scale;
         let y = (f64::from(window.size().height) - position.y) / scale;
-        app.global::<riina_ui::PlayerControlActions>()
+        app.control_actions()
             .invoke_plugin_pointer_location(x as f32, y as f32);
     }
 }
@@ -409,7 +408,7 @@ pub(crate) fn resolve_alias_path(path: &str) -> String {
 }
 
 pub(crate) fn configure_player_appearance(app: &PlayerWindow) {
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
+    let appearance = app.appearance();
     appearance.set_system_reduce_motion(system_reduce_motion_enabled());
     appearance.set_platform_macos(cfg!(target_os = "macos"));
     appearance.set_platform_windows(cfg!(target_os = "windows"));
@@ -417,7 +416,7 @@ pub(crate) fn configure_player_appearance(app: &PlayerWindow) {
     if let Some(main) = objc2::MainThreadMarker::new() {
         use objc2_app_kit::{NSApplication, NSUserInterfaceLayoutDirection};
         let direction = NSApplication::sharedApplication(main).userInterfaceLayoutDirection();
-        app.global::<riina_ui::PlayerLayoutState>()
+        app.layout_state()
             .set_right_to_left(direction == NSUserInterfaceLayoutDirection::RightToLeft);
     }
     #[cfg(target_os = "linux")]

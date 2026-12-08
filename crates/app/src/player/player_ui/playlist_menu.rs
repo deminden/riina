@@ -7,9 +7,8 @@ use crate::{
 };
 use riina_core::plugin_menu::PluginMenuItem;
 use riina_ui::{
-    ApplicationMenuText, PlayerCatalogState, PlayerMenuActions, PlayerMusicModeState,
-    PlayerSidebarActions, PlayerSidebarState, PlaylistFooterMenu, PlaylistInteraction,
-    PlaylistMenuOrigin, PlaylistMenuText, PlaylistSubtitleAction,
+    ApplicationMenuText, PlaylistFooterMenu, PlaylistMenuOrigin, PlaylistMenuText,
+    PlaylistSubtitleAction,
 };
 use slint::{ComponentHandle, LogicalPosition, Model, SharedString};
 use std::sync::Arc;
@@ -32,14 +31,12 @@ enum FooterAction {
 
 impl FooterAction {
     fn activate(self, app: &PlayerWindow) {
-        let menu = app.global::<PlayerMenuActions>();
+        let menu = app.menu_actions();
         match self {
             Self::AddFiles => menu.invoke_browse_files(4),
             Self::AddFolders => menu.invoke_browse_files(5),
             Self::AddUrl => menu.invoke_open_playlist_url_dialog(),
-            Self::Sort(index) => app
-                .global::<PlayerSidebarActions>()
-                .invoke_sort_playlist(index),
+            Self::Sort(index) => app.sidebar_actions().invoke_sort_playlist(index),
         }
     }
 }
@@ -111,15 +108,10 @@ impl MenuOwner {
     }
 
     fn current(&self, app: &PlayerWindow) -> bool {
-        self.generation
-            == app
-                .global::<PlaylistInteraction>()
-                .get_playlist_menu_generation()
+        self.generation == app.playlist_interaction().get_playlist_menu_generation()
             && Surface::visible(app, self.origin).as_ref() == Some(&self.surface)
-            && !app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
-            && !app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+            && !app.dialog_state().get_dialog_open()
+            && !app.crop_state().get_crop_editing()
     }
 }
 
@@ -137,7 +129,7 @@ pub(super) fn dismiss(app: &PlayerWindow) {
 }
 
 fn next_generation(app: &PlayerWindow) -> i32 {
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     let generation = interaction.get_playlist_menu_generation().wrapping_add(1);
     interaction.set_playlist_menu_generation(generation);
     generation
@@ -147,7 +139,7 @@ pub(super) fn install(app: &PlayerWindow, host: Option<&PluginHostHandle>) {
     install_footer(app);
     let host = host.cloned();
     let weak = app.as_weak();
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .on_request_playlist_menu(move |origin, token, x, y| {
             let Some(app) = weak.upgrade() else {
                 return;
@@ -185,7 +177,7 @@ pub(super) fn install(app: &PlayerWindow, host: Option<&PluginHostHandle>) {
 
 fn install_footer(app: &PlayerWindow) {
     let weak = app.as_weak();
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .on_request_playlist_footer_menu(move |origin, menu, x, y| {
             let Some(app) = weak.upgrade() else { return };
             let generation = next_generation(&app);
@@ -193,8 +185,7 @@ fn install_footer(app: &PlayerWindow) {
                 return;
             };
             playlist_menu::dismiss(&app);
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
+            app.control_actions().invoke_activity();
             let _ = weak.upgrade_in_event_loop(move |app| {
                 if !request.current(&app) {
                     return;
@@ -226,7 +217,7 @@ impl Request {
         position: LogicalPosition,
     ) -> Option<Self> {
         let owner = MenuOwner::new(app, generation, origin)?;
-        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let rows = app.catalog_state().get_playlist();
         let playlist = rows.iter().map(|row| (row.token, row.path)).collect();
         let selection = if token.is_empty() {
             Vec::new()
@@ -253,7 +244,7 @@ impl Request {
         if self.token.is_empty() {
             return true;
         }
-        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let rows = app.catalog_state().get_playlist();
         playlist_row_targets(app, &rows, &self.token).is_some_and(|(_, indices)| {
             self.selection
                 .iter()
@@ -266,7 +257,7 @@ impl Request {
     }
 
     fn catalog_matches(&self, app: &PlayerWindow) -> bool {
-        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let rows = app.catalog_state().get_playlist();
         self.playlist
             .iter()
             .cloned()
@@ -313,14 +304,14 @@ impl Request {
         {
             return;
         }
-        let actions = app.global::<PlayerMenuActions>();
+        let actions = app.menu_actions();
         match action {
             Action::Player(action) => {
                 actions.invoke_playlist_action(action, self.token.clone());
             }
             Action::Footer(action) => action.activate(app),
             Action::Subtitle(action) => app
-                .global::<PlaylistInteraction>()
+                .playlist_interaction()
                 .invoke_subtitle_action(action, self.token.clone()),
             Action::Plugin { identifier, id } => {
                 if let Some(host) = host
@@ -337,9 +328,9 @@ impl Request {
         app: &PlayerWindow,
         contributions: Vec<PlaylistMenuContribution>,
     ) -> Vec<Entry<Action>> {
-        let interaction = app.global::<PlaylistInteraction>();
+        let interaction = app.playlist_interaction();
         let text = app.global::<PlaylistMenuText>();
-        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let rows = app.catalog_state().get_playlist();
         let target = playlist_row_targets(app, &rows, &self.token).map(|(index, indices)| {
             Row::new(
                 index,
@@ -410,8 +401,8 @@ impl Request {
 
 impl Surface {
     fn visible(app: &PlayerWindow, origin: PlaylistMenuOrigin) -> Option<Self> {
-        let music = app.global::<PlayerMusicModeState>();
-        let state = app.global::<PlayerSidebarState>();
+        let music = app.music_mode_state();
+        let state = app.sidebar_state();
         match origin {
             PlaylistMenuOrigin::MusicMode => (music.get_music_mode()
                 && state.get_visible_catalog_pane() == 4)
@@ -562,7 +553,7 @@ fn plugin_item(identifier: &str, item: PluginMenuItem) -> Entry<Action> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use slint::{ModelRc, VecModel};
+    use slint::ModelRc;
 
     fn titles<A>(entries: &[Entry<A>]) -> Vec<&str> {
         entries
@@ -590,9 +581,9 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
         slint::select_bundled_translation("en").unwrap();
-        app.global::<PlayerSidebarState>().set_leading_sidebar(4);
-        let catalog = app.global::<PlayerCatalogState>();
-        catalog.set_playlist(ModelRc::new(VecModel::from(
+        app.sidebar_state().set_leading_sidebar(4);
+        let catalog = app.catalog_state();
+        catalog.set_playlist(riina_ui::row_model(
             [
                 ("1", "one.avi"),
                 ("2", "https://example.test/video"),
@@ -607,11 +598,11 @@ mod tests {
                 ..Default::default()
             })
             .collect::<Vec<_>>(),
-        )));
-        let interaction = app.global::<PlaylistInteraction>();
-        interaction.set_selected_playlist_tokens(ModelRc::new(VecModel::from(
+        ));
+        let interaction = app.playlist_interaction();
+        interaction.set_selected_playlist_tokens(riina_ui::row_model(
             ["4", "2", "1", "3"].map(SharedString::from).to_vec(),
-        )));
+        ));
         let make_request = |token: &str| {
             Request::new(
                 &app,
@@ -692,15 +683,15 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         for origin in [PlaylistMenuOrigin::Sidebar, PlaylistMenuOrigin::MusicMode] {
             let app = PlayerWindow::new()?;
-            let sidebar = app.global::<PlayerSidebarState>();
+            let sidebar = app.sidebar_state();
             sidebar.set_leading_sidebar(4);
-            let music = app.global::<PlayerMusicModeState>();
+            let music = app.music_mode_state();
             let compact = origin == PlaylistMenuOrigin::MusicMode;
             music.set_music_mode(compact);
             music.set_music_mode_show_playlist(compact);
-            let catalog = app.global::<PlayerCatalogState>();
+            let catalog = app.catalog_state();
             let set_queue = |tokens: &[&str]| {
-                catalog.set_playlist(ModelRc::new(VecModel::from(
+                catalog.set_playlist(riina_ui::row_model(
                     tokens
                         .iter()
                         .map(|&token| crate::CatalogRow {
@@ -710,13 +701,13 @@ mod tests {
                             ..Default::default()
                         })
                         .collect::<Vec<_>>(),
-                )));
+                ));
             };
             set_queue(&["1", "2", "3"]);
-            app.global::<PlaylistInteraction>()
-                .set_selected_playlist_tokens(ModelRc::new(VecModel::from(
+            app.playlist_interaction()
+                .set_selected_playlist_tokens(riina_ui::row_model(
                     ["2", "3"].map(SharedString::from).to_vec(),
-                )));
+                ));
             let request =
                 Request::new(&app, 0, origin, "2".into(), LogicalPosition::default()).unwrap();
             assert_eq!(request.selection, [1, 2]);
@@ -724,10 +715,9 @@ mod tests {
 
             let received = Rc::new(RefCell::new(Vec::new()));
             let callback = received.clone();
-            app.global::<PlayerMenuActions>()
-                .on_playlist_action(move |action, token| {
-                    callback.borrow_mut().push((action, token))
-                });
+            app.menu_actions().on_playlist_action(move |action, token| {
+                callback.borrow_mut().push((action, token))
+            });
 
             set_queue(&["2", "3", "1", "4"]);
             assert!(!request.catalog_matches(&app));

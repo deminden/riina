@@ -16,8 +16,7 @@ use automatic_search::install_automatic_search;
 use media::Media;
 use riina_core::online_subtitles::{Provider, ResultSelection};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerMenuActions, PlayerPreferences};
-use slint::{ComponentHandle, ModelRc, Timer, VecModel, Weak};
+use slint::{ComponentHandle, ModelRc, Timer, Weak};
 use source::Source;
 use std::{
     cell::{Cell, RefCell},
@@ -44,7 +43,7 @@ struct SearchRequests {
 }
 
 fn provider_credential(app: &PlayerWindow, provider: ChoiceProvider) -> (Credential, String) {
-    let preferences = app.global::<PlayerPreferences>();
+    let preferences = app.player_preferences();
     let (credential, cached) = match provider {
         ChoiceProvider::OpenSubtitles => (
             Credential::OpenSubtitles,
@@ -229,7 +228,7 @@ pub(crate) fn connect_player(
         let shooter = shooter.clone();
         let requests = requests.clone();
         let playback = playback.clone();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_find_online_subtitles_with_plugin(move |key| {
                 requests
                     .manual
@@ -251,93 +250,90 @@ pub(crate) fn connect_player(
     let callback_search = search.clone();
     let callback_plugin = plugin_search.clone();
     let callback_shooter = shooter.clone();
-    app.global::<PlayerMenuActions>()
-        .on_find_online_subtitles(move || {
-            let automatic_generation = requests_for_open.automatic.take();
-            let requested_provider = requested_provider_for_open.replace(None);
-            let Some(app) = app_weak.upgrade() else {
+    app.menu_actions().on_find_online_subtitles(move || {
+        let automatic_generation = requests_for_open.automatic.take();
+        let requested_provider = requested_provider_for_open.replace(None);
+        let Some(app) = app_weak.upgrade() else {
+            return;
+        };
+        let playback = riina_core::sync::lock(&playback_callback).clone();
+        if automatic_generation.is_none() {
+            requests_for_open.manual.set(Some(playback.generation));
+        }
+        if automatic_generation.is_some_and(|generation| {
+            generation != playback.generation || !source::has_local_media(&playback)
+        }) {
+            return;
+        }
+        let search = &callback_search;
+        if let Some(plugin) = &callback_plugin {
+            let key = app
+                .player_preferences()
+                .get_open_subtitles_plugin_provider();
+            if requested_provider.is_none()
+                && crate::online_subtitles_preferences::plugin_label(&app, key.as_str()).is_some()
+            {
+                callback_shooter.cancel();
+                if let Some(window) = window_slot_callback.borrow().as_ref() {
+                    search.retire(window);
+                    _ = window.hide();
+                }
+                plugin.open(key.as_str());
                 return;
-            };
-            let playback = riina_core::sync::lock(&playback_callback).clone();
-            if automatic_generation.is_none() {
-                requests_for_open.manual.set(Some(playback.generation));
             }
-            if automatic_generation.is_some_and(|generation| {
-                generation != playback.generation || !source::has_local_media(&playback)
-            }) {
-                return;
-            }
-            let search = &callback_search;
-            if let Some(plugin) = &callback_plugin {
-                let key = app
-                    .global::<riina_ui::PlayerPreferences>()
-                    .get_open_subtitles_plugin_provider();
-                if requested_provider.is_none()
-                    && crate::online_subtitles_preferences::plugin_label(&app, key.as_str())
-                        .is_some()
-                {
-                    callback_shooter.cancel();
-                    if let Some(window) = window_slot_callback.borrow().as_ref() {
-                        search.retire(window);
-                        _ = window.hide();
-                    }
-                    plugin.open(key.as_str());
-                    return;
-                }
-                plugin.close();
-            }
-            let preferences = app.global::<riina_ui::PlayerPreferences>();
-            let provider = requested_provider.unwrap_or_else(|| {
-                provider_from_index(preferences.get_open_subtitles_provider_index())
-            });
-            let source = match Source::for_media(&app, &playback, provider) {
-                Ok(source) => source,
-                Err(error) => {
-                    app.set_status(error.into());
-                    return;
-                }
-            };
-            let (media, media_path, query, choice) = match source {
-                Source::Choice {
-                    media,
-                    path,
-                    query,
-                    provider,
-                } => (media, path, query, provider),
-                Source::Shooter { media, path } => {
-                    if let Some(window) = window_slot_callback.borrow().as_ref() {
-                        search.retire(window);
-                        let _ = window.hide();
-                    }
-                    callback_shooter.start(&app, media, path, &playback_callback, &sender);
-                    return;
-                }
-            };
-            callback_shooter.cancel();
-            let context = SearchContext {
-                media,
-                media_path,
-                languages: preferences.get_subtitle_preferred_languages().to_string(),
-                provider: choice,
-            };
-            search.start(
-                &app,
-                &window_slot_callback,
-                &sender,
-                &playback_callback,
-                context,
-                query,
-            );
+            plugin.close();
+        }
+        let preferences = app.player_preferences();
+        let provider = requested_provider.unwrap_or_else(|| {
+            provider_from_index(preferences.get_open_subtitles_provider_index())
         });
+        let source = match Source::for_media(&app, &playback, provider) {
+            Ok(source) => source,
+            Err(error) => {
+                app.set_status(error.into());
+                return;
+            }
+        };
+        let (media, media_path, query, choice) = match source {
+            Source::Choice {
+                media,
+                path,
+                query,
+                provider,
+            } => (media, path, query, provider),
+            Source::Shooter { media, path } => {
+                if let Some(window) = window_slot_callback.borrow().as_ref() {
+                    search.retire(window);
+                    let _ = window.hide();
+                }
+                callback_shooter.start(&app, media, path, &playback_callback, &sender);
+                return;
+            }
+        };
+        callback_shooter.cancel();
+        let context = SearchContext {
+            media,
+            media_path,
+            languages: preferences.get_subtitle_preferred_languages().to_string(),
+            provider: choice,
+        };
+        search.start(
+            &app,
+            &window_slot_callback,
+            &sender,
+            &playback_callback,
+            context,
+            query,
+        );
+    });
     let requested_provider_for_menu = requested_provider.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_find_online_subtitles_with_provider(move |index| {
             let Some(app) = app_weak_for_provider.upgrade() else {
                 return;
             };
             requested_provider_for_menu.set(Some(provider_from_index(index)));
-            app.global::<PlayerMenuActions>()
-                .invoke_find_online_subtitles();
+            app.menu_actions().invoke_find_online_subtitles();
         });
 
     SearchWindowGuard {
@@ -477,7 +473,7 @@ fn show_results(
     let model = ui_rows(&found, &ResultSelection::default());
     *riina_core::sync::lock(rows) = found;
     window.set_selected_count(0);
-    window.set_results(ModelRc::new(VecModel::from(model)));
+    window.set_results(riina_ui::row_model(model));
     match count {
         1 => {
             window.invoke_select_result(0, false, false);
@@ -505,7 +501,7 @@ fn install_selection(window: &OnlineSubtitlesWindow, state: &SearchState) {
         selection.click(index, rows.len(), extend, range);
         let selected_count = i32::try_from(selection.len()).unwrap_or(i32::MAX);
         let model = ui_rows(&rows, &selection);
-        window.set_results(ModelRc::new(VecModel::from(model)));
+        window.set_results(riina_ui::row_model(model));
         window.set_selected_count(selected_count);
         window.set_status_text(window.invoke_selection_message(selected_count));
     });
@@ -522,7 +518,7 @@ fn install_selection(window: &OnlineSubtitlesWindow, state: &SearchState) {
         };
         let mut selection = selection.borrow_mut();
         selection.select_all(rows.len());
-        window.set_results(ModelRc::new(VecModel::from(ui_rows(&rows, &selection))));
+        window.set_results(riina_ui::row_model(ui_rows(&rows, &selection)));
         let selected_count = i32::try_from(selection.len()).unwrap_or(i32::MAX);
         window.set_selected_count(selected_count);
         window.set_status_text(window.invoke_selection_message(selected_count));

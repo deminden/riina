@@ -5,8 +5,7 @@ use super::{
 };
 use crate::PlayerWindow;
 use riina_core::{AbLoopPoint, Command, sync::lock};
-use riina_ui::{PlayerControlActions, PlayerCropState, PlayerDialogState, TimelineGesture};
-use slint::ComponentHandle;
+use riina_ui::TimelineGesture;
 use std::rc::Rc;
 
 pub(in crate::player::player_ui) fn install(
@@ -14,7 +13,7 @@ pub(in crate::player::player_ui) fn install(
     context: &PlayerContext,
     gestures: Rc<SeekGestures>,
 ) {
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     let tracking = gestures.clone();
     bind!(context, actions, on_timeline_gesture, |ctx, action| {
         let Some(app) = ctx.app() else { return };
@@ -72,8 +71,8 @@ pub(in crate::player::player_ui) fn install(
 
 fn accepts_input(app: &PlayerWindow) -> bool {
     app.get_loaded()
-        && !app.global::<PlayerCropState>().get_crop_editing()
-        && !app.global::<PlayerDialogState>().get_dialog_open()
+        && !app.crop_state().get_crop_editing()
+        && !app.dialog_state().get_dialog_open()
 }
 
 fn send(ctx: &PlayerContext, gestures: &SeekGestures, command: Command) {

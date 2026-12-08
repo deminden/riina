@@ -1,8 +1,7 @@
 use crate::{PlayerWindow, platform::window_sizing, window_aspect};
 use riina_core::window_aspect::PixelSize;
-use riina_ui::PlayerMusicModeState;
 use slint::{
-    ComponentHandle, PhysicalSize, Window,
+    PhysicalSize, Window,
     winit_030::{WinitWindowAccessor, winit::dpi::LogicalSize},
 };
 use std::cell::Cell;
@@ -95,10 +94,7 @@ pub(crate) fn compact_window_target(app: &PlayerWindow, window: &Window) -> Phys
 fn compact_size(app: &PlayerWindow, scale: f64, maximum_height: Option<u32>) -> PhysicalSize {
     let desired = physical(base_height(app) + visible_catalog_height(app), scale);
     let controls = physical(
-        f64::from(
-            app.global::<PlayerMusicModeState>()
-                .get_control_bar_height(),
-        ),
+        f64::from(app.music_mode_state().get_control_bar_height()),
         scale,
     );
     let height = desired.min(maximum_height.unwrap_or(desired).max(controls));
@@ -106,7 +102,7 @@ fn compact_size(app: &PlayerWindow, scale: f64, maximum_height: Option<u32>) -> 
 }
 
 fn visible_catalog_height(app: &PlayerWindow) -> f64 {
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     if mode.get_music_mode_show_playlist() {
         f64::from(mode.get_music_mode_catalog_height())
     } else {
@@ -115,7 +111,7 @@ fn visible_catalog_height(app: &PlayerWindow) -> f64 {
 }
 
 pub(crate) fn base_height(app: &PlayerWindow) -> f64 {
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     f64::from(mode.get_control_bar_height()) + f64::from(mode.get_artwork_height())
 }
 
@@ -124,14 +120,12 @@ pub(crate) fn physical(points: f64, scale: f64) -> u32 {
 }
 
 pub(crate) fn can_resize(app: &PlayerWindow) -> bool {
-    app.get_loaded()
-        && !app.get_fullscreen()
-        && app.global::<PlayerMusicModeState>().get_music_mode()
+    app.get_loaded() && !app.get_fullscreen() && app.music_mode_state().get_music_mode()
 }
 
 pub(crate) fn preview_resize(app: &PlayerWindow, height: u32, scale: f64) {
     let additional = (f64::from(height) / scale - base_height(app)).max(0.0);
-    app.global::<PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_live_catalog_height(additional as f32);
 }
 
@@ -143,7 +137,7 @@ fn settled_catalog_height(height: u32, base: f64, scale: f64) -> Option<f32> {
 }
 
 pub(crate) fn finish_resize(app: &PlayerWindow, window: &Window) {
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     if mode.get_music_mode_live_catalog_height() < 0.0 {
         return;
     }
@@ -173,7 +167,7 @@ pub(crate) fn apply_compact_size(
     window.with_winit_window(|native| {
         native.set_min_inner_size(Some(LogicalSize::new(WINDOW_WIDTH, minimum)));
     });
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     if mode.get_music_mode_live_catalog_height() >= 0.0 {
         return;
     }
@@ -227,7 +221,7 @@ mod tests {
     -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
-        let mode = app.global::<PlayerMusicModeState>();
+        let mode = app.music_mode_state();
         mode.set_music_mode(true);
         mode.set_music_mode_artwork_height(artwork_height(1.0) as f32);
         assert_eq!(compact_size(&app, 1.0, None), PhysicalSize::new(300, 390));

@@ -1,29 +1,24 @@
 use super::Harness;
 use crate::CatalogSelection;
 use riina_core::{Command, Phase, Playback, TrackKind};
-use riina_ui::PlayerMenuActions;
-use slint::ComponentHandle;
 
 pub(super) fn exercise_transport_settings(harness: &Harness) {
     let app = &harness.app;
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_set_paused(false);
+    app.control_actions().invoke_set_paused(false);
     harness.expect(Command::SetPaused(false));
-    app.global::<PlayerMenuActions>().invoke_frame_step();
+    app.menu_actions().invoke_frame_step();
     harness.expect(Command::FrameStep);
-    app.global::<PlayerMenuActions>().invoke_frame_back_step();
+    app.menu_actions().invoke_frame_back_step();
     harness.expect(Command::FrameBackStep);
-    app.global::<PlayerMenuActions>().invoke_adjust_chapter(-1);
+    app.menu_actions().invoke_adjust_chapter(-1);
     harness.expect(Command::AdjustChapter(-1));
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_subtitle_seek(1);
+    app.control_actions().invoke_subtitle_seek(1);
     harness.expect(Command::SubtitleSeek(1));
-    app.global::<PlayerMenuActions>().invoke_reset_speed();
+    app.menu_actions().invoke_reset_speed();
     harness.expect(Command::Speed(1.0));
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .invoke_set_speed_slider(16.0);
+    app.sidebar_actions().invoke_set_speed_slider(16.0);
     harness.expect(Command::Speed(4.0));
-    let actions = app.global::<riina_ui::PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let speed = actions.invoke_set_speed_text("1.2345675".into());
     assert!(speed.accepted);
     assert_eq!(
@@ -53,35 +48,33 @@ pub(super) fn exercise_transport_settings(harness: &Harness) {
         );
         harness.expect(command);
     }
-    app.global::<PlayerMenuActions>().invoke_cycle_ab_loop();
+    app.menu_actions().invoke_cycle_ab_loop();
     harness.expect(Command::CycleAbLoop);
-    app.global::<PlayerMenuActions>().invoke_toggle_file_loop();
+    app.menu_actions().invoke_toggle_file_loop();
     harness.expect(Command::ToggleFileLoop);
-    app.global::<PlayerMenuActions>()
-        .invoke_toggle_file_repeat();
+    app.menu_actions().invoke_toggle_file_repeat();
     harness.expect(Command::ToggleLoopMode(riina_core::LoopMode::File));
-    app.global::<PlayerMenuActions>()
-        .invoke_toggle_playlist_repeat();
+    app.menu_actions().invoke_toggle_playlist_repeat();
     harness.expect(Command::ToggleLoopMode(riina_core::LoopMode::Playlist));
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .invoke_execute_mpv_input_action("cycle pause".into());
     harness.expect(Command::MpvInputAction("cycle pause".into()));
 }
 
 pub(super) fn exercise_transport_and_tracks(harness: &Harness) {
     let app = &harness.app;
-    app.global::<PlayerMenuActions>().invoke_toggle_pause();
+    app.menu_actions().invoke_toggle_pause();
     harness.expect(Command::TogglePause);
-    app.global::<PlayerMenuActions>().invoke_stop();
+    app.menu_actions().invoke_stop();
     harness.expect(Command::Stop(Some(
         app.get_media_request_generation().cast_unsigned(),
     )));
-    app.global::<PlayerMenuActions>().invoke_seek(17.5);
+    app.menu_actions().invoke_seek(17.5);
     harness.expect(Command::Seek {
         seconds: 17.5,
         absolute: true,
     });
-    app.global::<PlayerMenuActions>().invoke_seek_relative(-5.0);
+    app.menu_actions().invoke_seek_relative(-5.0);
     harness.expect(Command::Seek {
         seconds: -5.0,
         absolute: false,
@@ -91,27 +84,26 @@ pub(super) fn exercise_transport_and_tracks(harness: &Harness) {
         (CatalogSelection::PrimarySubtitle, TrackKind::Sub),
         (CatalogSelection::VideoTrack, TrackKind::Video),
     ] {
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .invoke_select_item(category, "9007199254740993".into());
         harness.expect(Command::SelectTrack {
             kind,
             id: Some(9007199254740993),
         });
     }
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .invoke_select_item(CatalogSelection::SecondarySubtitle, "no".into());
     harness.expect(Command::SelectSecondarySubtitle(None));
-    app.global::<PlayerMenuActions>().invoke_playlist_next();
+    app.menu_actions().invoke_playlist_next();
     harness.expect(Command::PlaylistNext);
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_set_ab_loop_point(0, 1.25);
+    app.control_actions().invoke_set_ab_loop_point(0, 1.25);
     harness.expect_idle();
 }
 
 fn exercise_jump_time(harness: &Harness) {
     let app = &harness.app;
-    let menu = app.global::<PlayerMenuActions>();
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
+    let menu = app.menu_actions();
+    let dialog = app.dialog_state();
     menu.invoke_open_jump_time_dialog();
     assert!(!dialog.get_jump_time_dialog_visible());
 
@@ -124,8 +116,7 @@ fn exercise_jump_time(harness: &Harness) {
         ..Playback::default()
     };
     harness.engine.publish(playback.clone());
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_position_label("02:04".into());
+    app.timeline_state().set_position_label("02:04".into());
     menu.invoke_open_jump_time_dialog();
     assert!(dialog.get_jump_time_dialog_visible());
     assert_eq!(dialog.get_jump_time_draft(), "02:05.469");
@@ -163,9 +154,8 @@ fn exercise_jump_time(harness: &Harness) {
 pub(super) fn exercise_dialogs_and_relative_controls(harness: &Harness) {
     exercise_jump_time(harness);
     let app = &harness.app;
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
-    app.global::<PlayerMenuActions>()
-        .invoke_open_playlist_url_dialog();
+    let dialog = app.dialog_state();
+    app.menu_actions().invoke_open_playlist_url_dialog();
     assert!(dialog.get_url_dialog_visible());
     assert!(!dialog.invoke_append_playlist_url("bad url".into()));
     assert!(!dialog.get_url_dialog_error().is_empty());
@@ -174,29 +164,28 @@ pub(super) fn exercise_dialogs_and_relative_controls(harness: &Harness) {
     harness.expect(Command::AppendFiles(vec![
         "https://example.com/video.mp4".into(),
     ]));
-    app.global::<PlayerMenuActions>()
-        .invoke_open_playlist_url_dialog();
+    app.menu_actions().invoke_open_playlist_url_dialog();
     assert!(dialog.get_url_dialog_draft().is_empty());
     assert!(dialog.get_url_dialog_error().is_empty());
     dialog.set_url_dialog_visible(false);
-    app.global::<PlayerMenuActions>().invoke_browse_files(-1);
+    app.menu_actions().invoke_browse_files(-1);
     harness.expect_idle();
 
-    app.global::<PlayerMenuActions>().invoke_speed(1.5);
+    app.menu_actions().invoke_speed(1.5);
     harness.expect(Command::MultiplySpeed(1.5));
-    let controls = app.global::<riina_ui::PlayerPreferences>();
+    let controls = app.player_preferences();
     controls.set_control_vertical_scroll_index(
         riina_core::control_preferences::ScrollAction::PlaybackSpeed.index(),
     );
     controls.set_control_speed_sensitivity(4);
     for (wheel, change) in [(60.0, 0.02), (-60.0, -0.02), (5.0, 0.05)] {
         assert!(
-            app.global::<riina_ui::PlayerControlActions>()
+            app.control_actions()
                 .invoke_scroll_action_request(0.0, wheel)
         );
         harness.expect(Command::ScrollSpeed(change));
     }
-    app.global::<PlayerMenuActions>().invoke_adjust_volume(-3.0);
+    app.menu_actions().invoke_adjust_volume(-3.0);
     harness.expect(Command::AdjustVolume {
         delta: -3.0,
         boost: false,
@@ -224,56 +213,38 @@ pub(super) fn exercise_observation_and_volume(
     });
     assert!(app.get_loaded());
     assert!(app.get_paused());
-    assert_eq!(
-        app.global::<riina_ui::PlaybackTimelineState>()
-            .get_position(),
-        1.25
-    );
-    assert_eq!(
-        app.global::<riina_ui::PlaybackTimelineState>()
-            .get_duration(),
-        10.0
-    );
-    assert_eq!(
-        app.global::<riina_ui::PlaybackAudioState>().get_volume(),
-        45.0
-    );
+    assert_eq!(app.timeline_state().get_position(), 1.25);
+    assert_eq!(app.timeline_state().get_duration(), 10.0);
+    assert_eq!(app.playback_audio().get_volume(), 45.0);
     assert_eq!(app.get_media_title(), "Headless fixture");
 
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_seek_timeline(0.25);
+    app.control_actions().invoke_seek_timeline(0.25);
     harness.expect(Command::SeekTimeline {
         fraction: 0.25,
         exact: true,
     });
 
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_set_ab_loop_point(0, 1.25);
+    app.control_actions().invoke_set_ab_loop_point(0, 1.25);
     harness.expect(Command::SetAbLoopPoint {
         point: riina_core::AbLoopPoint::A,
         value: Some(1.25),
     });
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_set_volume(140.0);
+    app.control_actions().invoke_set_volume(140.0);
     harness.expect(Command::Volume(100.0));
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .invoke_set_volume_boost(true);
+    app.sidebar_actions().invoke_set_volume_boost(true);
     harness.expect(Command::SetVolumeBoost(true));
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_set_volume(140.0);
+    app.control_actions().invoke_set_volume(140.0);
     harness.expect(Command::Volume(140.0));
     Ok(())
 }
 
 pub(super) fn exercise_controller_arrows(harness: &Harness) {
     use riina_core::osc_preferences::ArrowAction;
-    use riina_ui::{
-        ControllerArrowPhase, PlayerControlActions, PlayerControlsState, PlayerPreferences,
-    };
+    use riina_ui::ControllerArrowPhase;
 
-    let preferences = harness.app.global::<PlayerPreferences>();
-    let controls = harness.app.global::<PlayerControlsState>();
-    let actions = harness.app.global::<PlayerControlActions>();
+    let preferences = harness.app.player_preferences();
+    let controls = harness.app.controls_state();
+    let actions = harness.app.control_actions();
     assert_eq!(
         preferences.get_control_arrow_action(),
         ArrowAction::Speed.index()

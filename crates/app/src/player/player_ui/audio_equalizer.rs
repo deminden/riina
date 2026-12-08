@@ -5,8 +5,7 @@ use riina_core::{
     audio_equalizer::{MAX_GAIN_DB, MIN_GAIN_DB, ProfileId, Settings},
 };
 use riina_mpv::{CommandSender, EngineError};
-use riina_ui::{PlaybackAudioState, PlayerControlActions, PlayerSidebarActions};
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -75,7 +74,7 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
     let band_editor = equalizer.clone();
     let editor_player = player.clone();
     let weak = app.as_weak();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_audio_equalizer(move |index, value| {
             let Some(index) = usize::try_from(index).ok().filter(|index| *index < 10) else {
                 return;
@@ -99,12 +98,12 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
                 project_profiles(&app, &settings);
             }
             drop(settings);
-            app.global::<PlayerControlActions>().invoke_activity();
+            app.control_actions().invoke_activity();
         });
     let profile_selector = equalizer.clone();
     let selector_player = player.clone();
     let weak = app.as_weak();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_select_audio_equalizer_profile(move |index| {
             let Some(app) = weak.upgrade() else { return };
             let Some(index) = usize::try_from(index).ok() else {
@@ -127,7 +126,7 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
         });
     let audio_eq_settings_for_validation = equalizer.clone();
     let weak = app.as_weak();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_validate_audio_equalizer_profile_name(move |name, mode| {
             let Some(app) = weak.upgrade() else {
                 return "Audio equalizer settings are unavailable".into();
@@ -150,7 +149,7 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
         });
     let save = equalizer.clone();
     let weak = app.as_weak();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_save_audio_equalizer_profile(move |name| {
             with_profile_edit(&weak, &save, Some(name.as_str()), |settings| {
                 settings.save_profile(name.as_str())
@@ -158,7 +157,7 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
         });
     let rename = equalizer.clone();
     let weak = app.as_weak();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_rename_audio_equalizer_profile(move |replacement| {
             with_profile_edit(&weak, &rename, Some(replacement.as_str()), |settings| {
                 settings.rename_selected_profile(replacement.as_str())
@@ -166,7 +165,7 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
         });
     let delete = equalizer.clone();
     let weak = app.as_weak();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_delete_audio_equalizer_profile(move || {
             with_profile_edit(&weak, &delete, None, Settings::remove_selected_profile);
         });
@@ -203,10 +202,8 @@ fn with_profile_edit<E: ToString>(
 }
 
 fn project_gains(app: &PlayerWindow, gains: [f64; 10]) {
-    app.global::<PlaybackAudioState>()
-        .set_audio_equalizer_values(ModelRc::new(VecModel::from(
-            gains.map(|gain| gain as f32).to_vec(),
-        )));
+    app.playback_audio()
+        .set_audio_equalizer_values(riina_ui::row_model(gains.map(|gain| gain as f32).to_vec()));
 }
 
 fn project_profiles(app: &PlayerWindow, settings: &Settings) {
@@ -217,8 +214,8 @@ fn project_profiles(app: &PlayerWindow, settings: &Settings) {
         .position(|id| id == selected)
         .unwrap_or(0);
     let is_user = matches!(selected, ProfileId::User(_));
-    let audio = app.global::<PlaybackAudioState>();
-    audio.set_audio_equalizer_profile_names(slint::ModelRc::new(slint::VecModel::from(
+    let audio = app.playback_audio();
+    audio.set_audio_equalizer_profile_names(riina_ui::row_model(
         profile_ids
             .iter()
             .map(|id| match id {
@@ -239,7 +236,7 @@ fn project_profiles(app: &PlayerWindow, settings: &Settings) {
             })
             .map(slint::SharedString::from)
             .collect::<Vec<_>>(),
-    )));
+    ));
     audio.set_audio_equalizer_profile_index(selected_index as i32);
     audio.set_audio_equalizer_user_profile_start_index(
         profile_ids
@@ -253,9 +250,7 @@ fn project_profiles(app: &PlayerWindow, settings: &Settings) {
 }
 
 fn audio_equalizer_visible_profile_names(app: &PlayerWindow) -> Vec<String> {
-    let names = app
-        .global::<PlaybackAudioState>()
-        .get_audio_equalizer_profile_names();
+    let names = app.playback_audio().get_audio_equalizer_profile_names();
     (1..names.row_count())
         .filter_map(|index| names.row_data(index))
         .map(|name| name.to_string())
@@ -299,11 +294,8 @@ mod tests {
         let equalizer = Rc::new(Equalizer::new(&app, Settings::default()));
         let (player, submissions) = CommandSender::recording(1);
         install(&app, &player, &equalizer);
-        let actions = app.global::<PlayerSidebarActions>();
-        let displayed_gains = || {
-            app.global::<PlaybackAudioState>()
-                .get_audio_equalizer_values()
-        };
+        let actions = app.sidebar_actions();
+        let displayed_gains = || app.playback_audio().get_audio_equalizer_values();
         let flat = Playback {
             audio_equalizer: Some([0.0; 10]),
             ..Playback::default()

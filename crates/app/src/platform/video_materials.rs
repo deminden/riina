@@ -2,7 +2,6 @@
 use crate::{PlaybackStore, PlayerWindow, platform::NativePresentation};
 use riina_core::Playback;
 use riina_mpv::CommandSender;
-use slint::ComponentHandle;
 
 #[cfg(any(target_os = "windows", test))]
 pub(super) mod native_blur;
@@ -90,18 +89,16 @@ impl Monitor {
 }
 
 pub(crate) fn set_video_material_sample(app: &PlayerWindow, image: slint::Image, ready: bool) {
-    app.global::<riina_ui::PlayerRenderedVideo>()
-        .set_video_blurred_frame(image);
-    app.global::<riina_ui::PlayerRenderedVideo>()
-        .set_video_material_sample_ready(ready);
+    app.rendered_video().set_video_blurred_frame(image);
+    app.rendered_video().set_video_material_sample_ready(ready);
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(super) fn apply_system_policy(app: &PlayerWindow, enabled: bool) {
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
+    let appearance = app.appearance();
     if appearance.get_system_materials_enabled() != enabled {
         appearance.set_system_materials_enabled(enabled);
         // A paused player needs a redraw to retire or recreate its blur sample.
-        app.window().request_redraw();
+        slint::ComponentHandle::window(app).request_redraw();
     }
 }

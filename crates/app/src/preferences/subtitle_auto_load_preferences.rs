@@ -1,5 +1,4 @@
 //! Keep the Auto Load controls aligned with the persisted shared preference.
-use slint::ComponentHandle;
 
 use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
@@ -29,7 +28,7 @@ impl PreferenceSection for AutoLoadPreferences {
 }
 
 pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<AutoLoadPreferences, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let mode = AutoLoadMode::from_index(player_preferences.get_subtitle_auto_load_mode_index())
         .ok_or_else(|| "Invalid subtitle auto-load mode".to_owned())?;
     let preferences = AutoLoadPreferences {
@@ -48,18 +47,18 @@ pub(crate) fn current_window(
 ) -> Result<AutoLoadPreferences, String> {
     let mode = AutoLoadMode::from_index(
         window
-            .global::<crate::SubtitleSettingsState>()
+            .subtitle_settings()
             .get_subtitle_auto_load_mode_index(),
     )
     .ok_or_else(|| "Invalid subtitle auto-load mode".to_owned())?;
     let preferences = AutoLoadPreferences {
         mode,
         priority_keywords: window
-            .global::<crate::SubtitleSettingsState>()
+            .subtitle_settings()
             .get_subtitle_auto_load_priority_text()
             .to_string(),
         search_paths: window
-            .global::<crate::SubtitleSettingsState>()
+            .subtitle_settings()
             .get_subtitle_search_paths_text()
             .to_string(),
     };
@@ -68,7 +67,7 @@ pub(crate) fn current_window(
 }
 
 pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &AutoLoadPreferences) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_subtitle_auto_load_mode_index(preferences.mode.index());
     player_preferences
         .set_subtitle_auto_load_priority(preferences.priority_keywords.clone().into());
@@ -77,13 +76,13 @@ pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &AutoLoadPr
 
 pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &AutoLoadPreferences) {
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_auto_load_mode_index(preferences.mode.index());
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_auto_load_priority_text(preferences.priority_keywords.clone().into());
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_search_paths_text(preferences.search_paths.clone().into());
 }
 
@@ -98,7 +97,7 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let window = PreferencesWindow::new()?;
         slint::select_bundled_translation("en")?;
-        let state = window.global::<crate::SubtitleSettingsState>();
+        let state = window.subtitle_settings();
         let options = state.get_subtitle_auto_load_mode_options();
         assert_eq!(options.row_count(), SUBTITLE_AUTO_LOAD_MODES.len());
         for (index, label) in SUBTITLE_AUTO_LOAD_MODES.iter().enumerate() {

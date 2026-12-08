@@ -2,8 +2,7 @@
 use super::super::catalog::install_playlist_selection;
 use super::super::type_selection::{TypeSelection, TypeSelectionResult, TypeSelectionText};
 use crate::{CatalogRow, PlayerWindow};
-use riina_ui::{PlayerCatalogState, PlayerSidebarActions, PlayerSidebarState, PlaylistInteraction};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{cell::RefCell, collections::HashSet, rc::Rc, time::Instant};
 
 #[derive(Default)]
@@ -15,7 +14,7 @@ pub(super) struct Selection {
 impl Selection {
     pub(super) fn install(app: &PlayerWindow) -> Rc<Self> {
         let selection = Rc::new(Self::default());
-        let actions = app.global::<PlayerSidebarActions>();
+        let actions = app.sidebar_actions();
         let weak = app.as_weak();
         let clear = selection.clone();
         actions.on_clear_playlist_selection(move || {
@@ -45,10 +44,8 @@ impl Selection {
         extend: bool,
         range: bool,
     ) -> ModelRc<SharedString> {
-        let rows = app.global::<PlayerCatalogState>().get_playlist();
-        let selection = app
-            .global::<PlaylistInteraction>()
-            .get_selected_playlist_tokens();
+        let rows = app.catalog_state().get_playlist();
+        let selection = app.playlist_interaction().get_selected_playlist_tokens();
         let Some((index, clicked)) = usize::try_from(index)
             .ok()
             .and_then(|index| rows.row_data(index).map(|row| (index, row.token)))
@@ -64,7 +61,7 @@ impl Selection {
             vec![clicked]
         };
         install_playlist_selection(app, &tokens);
-        ModelRc::new(VecModel::from(tokens))
+        riina_ui::row_model(tokens)
     }
 
     fn range(
@@ -132,20 +129,20 @@ impl Selection {
         *self.anchor.borrow_mut() = Some(focused);
         let tokens = rows.iter().map(|row| row.token).collect::<Vec<_>>();
         install_playlist_selection(app, &tokens);
-        app.global::<PlaylistInteraction>()
-            .set_selected_playlist_tokens(ModelRc::new(VecModel::from(tokens)));
+        app.playlist_interaction()
+            .set_selected_playlist_tokens(riina_ui::row_model(tokens));
     }
 }
 
 fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     let weak = app.as_weak();
     let select = selection.clone();
     interaction.on_type_select(move |index, text| {
         let (Some(app), Ok(index)) = (weak.upgrade(), usize::try_from(index)) else {
             return -1;
         };
-        let rows = app.global::<PlayerCatalogState>().get_playlist();
+        let rows = app.catalog_state().get_playlist();
         let result = select.type_selection.borrow_mut().find(
             &rows,
             index,
@@ -161,7 +158,7 @@ fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
                     return -1;
                 };
                 let tokens = select.select(&app, row, false, false);
-                app.global::<PlaylistInteraction>()
+                app.playlist_interaction()
                     .set_selected_playlist_tokens(tokens);
                 row
             }
@@ -173,8 +170,8 @@ fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
 }
 
 pub(in super::super) fn commit_playlist_prefix(app: &PlayerWindow, text: &str) -> bool {
-    let interaction = app.global::<PlaylistInteraction>();
-    let sidebar = app.global::<PlayerSidebarState>();
+    let interaction = app.playlist_interaction();
+    let sidebar = app.sidebar_state();
     let focused = interaction.get_focused_playlist_token();
     if focused.is_empty()
         || sidebar.get_visible_catalog_pane() != 4
@@ -183,7 +180,7 @@ pub(in super::super) fn commit_playlist_prefix(app: &PlayerWindow, text: &str) -
     {
         return false;
     }
-    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     let Some(index) = rows
         .iter()
         .position(|row| row.token == focused)

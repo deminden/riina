@@ -4,7 +4,7 @@ use super::{
     schedule::{Interval, Permission, State},
 };
 use crate::PreferencesWindow;
-use riina_ui::{GeneralSettingsState, UpdatePreference};
+use riina_ui::UpdatePreference;
 use slint::{ComponentHandle, Weak};
 use std::{io, rc::Rc};
 
@@ -18,7 +18,7 @@ impl ApplicationUpdates {
         let weak = window.as_weak();
         let updates = Rc::downgrade(self);
         window
-            .global::<GeneralSettingsState>()
+            .general_settings()
             .on_update_setting_changed(move |field| {
                 if let (Some(updates), Some(window)) = (updates.upgrade(), weak.upgrade())
                     && let Err(error) = updates.save_setting(&window, field)
@@ -38,7 +38,7 @@ impl ApplicationUpdates {
         window: &PreferencesWindow,
         field: UpdatePreference,
     ) -> io::Result<()> {
-        let controls = window.global::<GeneralSettingsState>();
+        let controls = window.general_settings();
         match field {
             UpdatePreference::Automatic => {
                 self.set_permission(controls.get_automatic_update_checks())?;
@@ -95,7 +95,7 @@ impl ApplicationUpdates {
 }
 
 fn project(window: &PreferencesWindow, state: State) {
-    let controls = window.global::<GeneralSettingsState>();
+    let controls = window.general_settings();
     controls.set_automatic_update_checks(state.permission == Permission::Enabled);
     controls.set_update_interval_index(state.interval.index());
     controls.set_receive_prerelease_updates(state.include_prereleases);
@@ -120,8 +120,8 @@ mod tests {
         updates.refresh_settings(&first);
         updates.refresh_settings(&second);
 
-        let first = first.global::<GeneralSettingsState>();
-        let second = second.global::<GeneralSettingsState>();
+        let first = first.general_settings();
+        let second = second.general_settings();
         first.set_receive_prerelease_updates(true);
         first.invoke_update_setting_changed(UpdatePreference::Prereleases);
         second.set_update_interval_index(Interval::Weekly.index());

@@ -80,18 +80,11 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
             #[cfg(target_os = "linux")]
             crate::platform::refresh_desktop_materials(&app);
             let reduce_motion = crate::platform::system_reduce_motion_enabled();
-            if app
-                .global::<riina_ui::PlayerAppearance>()
-                .get_system_reduce_motion()
-                != reduce_motion
-            {
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_system_reduce_motion(reduce_motion);
+            if app.appearance().get_system_reduce_motion() != reduce_motion {
+                app.appearance().set_system_reduce_motion(reduce_motion);
             }
-            let Some(mode) = ThemeMaterial::from_index(
-                app.global::<riina_ui::PlayerAppearance>()
-                    .get_appearance_mode(),
-            ) else {
+            let Some(mode) = ThemeMaterial::from_index(app.appearance().get_appearance_mode())
+            else {
                 return;
             };
             let system_theme = desktop_theme();
@@ -100,7 +93,7 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
                 ThemeMaterial::Light => Some(Theme::Light),
                 ThemeMaterial::System => system_theme,
             };
-            let previous_dark = app.global::<riina_ui::PlayerAppearance>().get_dark_theme();
+            let previous_dark = app.appearance().get_dark_theme();
             app.window().with_winit_window(|window| {
                 if last_override.replace(Some(theme_override)) != Some(theme_override)
                     || (mode == ThemeMaterial::System && !cfg!(target_os = "linux"))
@@ -113,8 +106,7 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
                     .unwrap_or(cfg!(target_os = "linux") || previous_dark);
                 let effective_dark = mode.dark_for(system_is_dark);
                 if previous_dark != effective_dark {
-                    app.global::<riina_ui::PlayerAppearance>()
-                        .set_dark_theme(effective_dark);
+                    app.appearance().set_dark_theme(effective_dark);
                 }
             });
         },

@@ -152,7 +152,7 @@ mod tests {
     fn extends_unicode_prefixes_and_cycles_matches_after_a_pause() {
         use TypeSelectionResult::{Selected, Unchanged, Unhandled};
 
-        let rows = ModelRc::new(slint::VecModel::from(
+        let rows = riina_ui::row_model(
             ["Archive", "Café First", "Café Second", "Cinema"]
                 .into_iter()
                 .enumerate()
@@ -162,7 +162,7 @@ mod tests {
                     ..CatalogRow::default()
                 })
                 .collect::<Vec<_>>(),
-        ));
+        );
         let mut select = TypeSelection::default();
         let now = Instant::now();
         assert_eq!(

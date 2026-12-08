@@ -3,7 +3,7 @@ use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::osc_preferences::{ArrowAction, ControllerOptions, Settings, TimePrecision};
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc};
 
 impl PreferenceSection for Settings {
     fn get(all: &Preferences) -> Self {
@@ -31,49 +31,25 @@ pub(crate) fn current_player(window: &PlayerWindow) -> Settings {
     let defaults = Settings::default();
     Settings {
         controller: player_controller_options(window),
-        auto_hide_enabled: window
-            .global::<riina_ui::PlayerPreferences>()
-            .get_control_auto_hide_enabled(),
+        auto_hide_enabled: window.player_preferences().get_control_auto_hide_enabled(),
         auto_hide_timeout_secs: f64::from(
             window
-                .global::<riina_ui::PlayerPreferences>()
+                .player_preferences()
                 .get_control_auto_hide_timeout_secs(),
         ),
         toolbar_buttons: toolbar_mask([
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_plugins(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_pip(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_playlist(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_quick_settings(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_fullscreen(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_music_mode(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_subtitle_track(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_screenshot(),
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_show_live_text(),
+            window.controls_state().get_toolbar_show_plugins(),
+            window.controls_state().get_toolbar_show_pip(),
+            window.controls_state().get_toolbar_show_playlist(),
+            window.controls_state().get_toolbar_show_quick_settings(),
+            window.controls_state().get_toolbar_show_fullscreen(),
+            window.controls_state().get_toolbar_show_music_mode(),
+            window.controls_state().get_toolbar_show_subtitle_track(),
+            window.controls_state().get_toolbar_show_screenshot(),
+            window.controls_state().get_toolbar_show_live_text(),
         ]),
-        toolbar_order: read_order(
-            window
-                .global::<riina_ui::PlayerControlsState>()
-                .get_toolbar_order(),
-        )
-        .unwrap_or(defaults.toolbar_order),
+        toolbar_order: read_order(window.controls_state().get_toolbar_order())
+            .unwrap_or(defaults.toolbar_order),
     }
 }
 
@@ -104,10 +80,10 @@ pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings
 pub(crate) fn install_player(window: &PlayerWindow, settings: Settings) {
     install_player_controller_options(window, settings.controller);
     window
-        .global::<riina_ui::PlayerPreferences>()
+        .player_preferences()
         .set_control_auto_hide_enabled(settings.auto_hide_enabled);
     window
-        .global::<riina_ui::PlayerPreferences>()
+        .player_preferences()
         .set_control_auto_hide_timeout_secs(settings.auto_hide_timeout_secs as f32);
     refresh_visible_order_for(window, settings);
     install_toolbar(window, settings);
@@ -127,8 +103,8 @@ fn refresh_visible_order_for(window: &PlayerWindow, settings: Settings) {
         .map(i32::from)
         .collect::<Vec<_>>();
     window
-        .global::<riina_ui::PlayerControlsState>()
-        .set_toolbar_visible_order(ModelRc::new(VecModel::from(visible)));
+        .controls_state()
+        .set_toolbar_visible_order(riina_ui::row_model(visible));
 }
 
 pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings) {
@@ -140,7 +116,7 @@ pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings
 }
 
 pub(crate) fn player_controller_options(window: &PlayerWindow) -> ControllerOptions {
-    let preferences = window.global::<riina_ui::PlayerPreferences>();
+    let preferences = window.player_preferences();
     ControllerOptions {
         arrow_action: ArrowAction::from_index(preferences.get_control_arrow_action())
             .unwrap_or_default(),
@@ -167,7 +143,7 @@ pub(crate) fn form_controller_options(
 }
 
 pub(crate) fn install_player_controller_options(window: &PlayerWindow, options: ControllerOptions) {
-    let preferences = window.global::<riina_ui::PlayerPreferences>();
+    let preferences = window.player_preferences();
     preferences.set_control_arrow_action(options.arrow_action.index());
     preferences.set_control_stick_to_center(options.stick_to_center);
     preferences.set_control_show_remaining_time(options.show_remaining_time);
@@ -195,7 +171,7 @@ pub(crate) fn connect_preferences(window: &PreferencesWindow) {
             .filter_map(|index| model.row_data(index))
             .collect();
         if let Some(order) = reordered_toolbar_order(&order, position, destination) {
-            window.set_toolbar_order(ModelRc::new(VecModel::from(order)));
+            window.set_toolbar_order(riina_ui::row_model(order));
             window.invoke_settings_changed();
         }
     });
@@ -319,46 +295,36 @@ trait ToolbarVisibility {
 
 impl ToolbarVisibility for crate::PlayerWindow {
     fn set_toolbar_show_plugins(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_plugins(value);
+        self.controls_state().set_toolbar_show_plugins(value);
     }
     fn set_toolbar_show_pip(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_pip(value);
+        self.controls_state().set_toolbar_show_pip(value);
     }
     fn set_toolbar_show_playlist(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_playlist(value);
+        self.controls_state().set_toolbar_show_playlist(value);
     }
     fn set_toolbar_show_quick_settings(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_quick_settings(value);
+        self.controls_state().set_toolbar_show_quick_settings(value);
     }
     fn set_toolbar_show_fullscreen(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_fullscreen(value);
+        self.controls_state().set_toolbar_show_fullscreen(value);
     }
     fn set_toolbar_show_music_mode(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_music_mode(value);
+        self.controls_state().set_toolbar_show_music_mode(value);
     }
     fn set_toolbar_show_subtitle_track(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_subtitle_track(value);
+        self.controls_state().set_toolbar_show_subtitle_track(value);
     }
     fn set_toolbar_show_screenshot(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_screenshot(value);
+        self.controls_state().set_toolbar_show_screenshot(value);
     }
     fn set_toolbar_show_live_text(&self, value: bool) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_show_live_text(value);
+        self.controls_state().set_toolbar_show_live_text(value);
     }
     fn install_toolbar_order(&self, order: [u8; 9]) {
-        self.global::<riina_ui::PlayerControlsState>()
-            .set_toolbar_order(ModelRc::new(VecModel::from(
-                order.into_iter().map(i32::from).collect::<Vec<_>>(),
-            )));
+        self.controls_state().set_toolbar_order(riina_ui::row_model(
+            order.into_iter().map(i32::from).collect::<Vec<_>>(),
+        ));
     }
 }
 
@@ -391,9 +357,9 @@ impl ToolbarVisibility for crate::PreferencesWindow {
         self.set_toolbar_show_live_text(value);
     }
     fn install_toolbar_order(&self, order: [u8; 9]) {
-        self.set_toolbar_order(ModelRc::new(VecModel::from(
+        self.set_toolbar_order(riina_ui::row_model(
             order.into_iter().map(i32::from).collect::<Vec<_>>(),
-        )));
+        ));
     }
 }
 

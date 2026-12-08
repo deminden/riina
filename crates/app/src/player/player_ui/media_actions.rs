@@ -9,7 +9,6 @@ use crate::{
 };
 use riina_core::{Command, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::PlayerMenuActions;
 use slint::{
     ComponentHandle, Model,
     winit_030::{EventResult, WinitWindowAccessor},
@@ -261,16 +260,15 @@ fn install_external_file_actions(
     let save_subtitle_app = app.as_weak();
     let save_subtitle_host = open_host.clone();
     let save_subtitle_playback = latest_playback.clone();
-    app.global::<PlayerMenuActions>()
-        .on_save_downloaded_subtitle(move || {
-            if let Some(app) = save_subtitle_app.upgrade() {
-                crate::file_actions::save_downloaded_subtitle(
-                    &app,
-                    save_subtitle_host.clone(),
-                    &save_subtitle_playback,
-                );
-            }
-        });
+    app.menu_actions().on_save_downloaded_subtitle(move || {
+        if let Some(app) = save_subtitle_app.upgrade() {
+            crate::file_actions::save_downloaded_subtitle(
+                &app,
+                save_subtitle_host.clone(),
+                &save_subtitle_playback,
+            );
+        }
+    });
 }
 
 fn install_file_open(
@@ -301,7 +299,7 @@ fn install_file_open(
     };
     let primary = open.clone();
     let alternative = open.clone();
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     menu.on_open_file(move || primary(MediaPicker::Files));
     menu.on_open_file_alternative(move || alternative(MediaPicker::FilesAlternative));
     app.set_folder_picker_available(ui_dialogs::SEPARATE_FOLDER_PICKER);
@@ -316,9 +314,7 @@ fn install_open_recent_menu(app: &PlayerWindow, context: &Context<'_>) {
     let weak = app.as_weak();
     app.on_remember_recent_paths(move |paths| {
         if let Some(app) = weak.upgrade()
-            && app
-                .global::<riina_ui::PlayerPreferences>()
-                .get_record_recent_files()
+            && app.player_preferences().get_record_recent_files()
             && let Err(error) =
                 remember.record_selections(paths.iter().map(|path| path.to_string()))
         {
@@ -328,24 +324,22 @@ fn install_open_recent_menu(app: &PlayerWindow, context: &Context<'_>) {
     let documents = recent.clone();
     let player = context.commands.clone();
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_open_recent_path(move |path| {
-            let (Some(app), Some(media)) = (weak.upgrade(), documents.document(&path)) else {
-                return;
-            };
-            documents.remember_document(&app, media.path.clone(), media.title.clone());
-            media_open::open_recent(&app, media, false, player.clone());
-        });
+    app.menu_actions().on_open_recent_path(move |path| {
+        let (Some(app), Some(media)) = (weak.upgrade(), documents.document(&path)) else {
+            return;
+        };
+        documents.remember_document(&app, media.path.clone(), media.title.clone());
+        media_open::open_recent(&app, media, false, player.clone());
+    });
     let clear = recent.clone();
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_clear_open_recent(move || {
-            if let Some(app) = weak.upgrade()
-                && let Err(error) = clear.clear_documents()
-            {
-                crate::diagnostics::report(&app, format!("Could not clear Open Recent: {error}"));
-            }
-        });
+    app.menu_actions().on_clear_open_recent(move || {
+        if let Some(app) = weak.upgrade()
+            && let Err(error) = clear.clear_documents()
+        {
+            crate::diagnostics::report(&app, format!("Could not clear Open Recent: {error}"));
+        }
+    });
 }
 
 fn install_url_open(app: &PlayerWindow, context: &Context<'_>, pending: &WelcomeRequests) {
@@ -373,18 +367,17 @@ fn install_url_open(app: &PlayerWindow, context: &Context<'_>, pending: &Welcome
 
 fn install_help_links(app: &PlayerWindow) {
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_open_help_link(move |destination| {
-            let Some(app) = weak.upgrade() else {
-                return;
-            };
-            let Some(url) = help_menu_url(destination.as_str()) else {
-                return;
-            };
-            if let Err(error) = crate::platform::open_http_url_in_browser(url) {
-                crate::diagnostics::report(&app, format!("Could not open the Help link: {error}"));
-            }
-        });
+    app.menu_actions().on_open_help_link(move |destination| {
+        let Some(app) = weak.upgrade() else {
+            return;
+        };
+        let Some(url) = help_menu_url(destination.as_str()) else {
+            return;
+        };
+        if let Err(error) = crate::platform::open_http_url_in_browser(url) {
+            crate::diagnostics::report(&app, format!("Could not open the Help link: {error}"));
+        }
+    });
 }
 
 fn install_welcome_recent(
@@ -436,7 +429,7 @@ fn install_media_opened(app: &PlayerWindow, context: &Context<'_>, welcome_windo
         resume_revision.set(recent.revision());
         if let Some(app) = opened_app.upgrade()
             && app
-                .global::<riina_ui::PlayerPreferences>()
+                .player_preferences()
                 .get_track_all_files_in_recent_open_menu()
         {
             recent.remember_document(&app, path.to_string(), title.to_string());

@@ -2,8 +2,8 @@
 use super::PlayerContext;
 use crate::{CatalogRow, MenuCatalogRow, PlayerWindow};
 use riina_core::{Chapter, Command, Playback, osc_preferences::ControllerOptions, sync::lock};
-use riina_ui::{PlaybackTimelineState, PlayerCatalogState, PlayerSidebarState};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use riina_ui::PlayerCatalogState;
+use slint::{Model, ModelRc, SharedString};
 use std::sync::Arc;
 
 #[cfg(test)]
@@ -51,9 +51,9 @@ fn parse_token(token: &str) -> Option<(u64, usize, f64)> {
 }
 
 pub(super) fn update(app: &PlayerWindow, previous: Option<&Playback>, state: &Playback) {
-    let catalog = app.global::<PlayerCatalogState>();
+    let catalog = app.catalog_state();
     let Some(old) = previous.filter(|old| old.generation == state.generation) else {
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         sidebar.set_chapter_cursor(-1);
         sidebar.set_chapter_focus(0);
         sidebar.set_chapters_scroll_y(0.0);
@@ -61,7 +61,7 @@ pub(super) fn update(app: &PlayerWindow, previous: Option<&Playback>, state: &Pl
         return;
     };
     if !Arc::ptr_eq(&old.chapters, &state.chapters) && old.chapters != state.chapters {
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         let cursor = sidebar.get_chapter_cursor();
         let focus = sidebar.get_chapter_focus();
         let last = i32::try_from(state.chapters.len().saturating_sub(1)).unwrap_or(i32::MAX);
@@ -90,7 +90,7 @@ pub(super) fn update(app: &PlayerWindow, previous: Option<&Playback>, state: &Pl
             row.selected = menu_index == Some(index);
             row
         });
-        catalog.set_chapter_menu_rows(ModelRc::new(VecModel::from(menu.collect::<Vec<_>>())));
+        catalog.set_chapter_menu_rows(riina_ui::row_model(menu.collect::<Vec<_>>()));
     }
 }
 
@@ -173,7 +173,7 @@ fn replace_rows(app: &PlayerWindow, catalog: &PlayerCatalogState<'_>, state: &Pl
         catalog.set_chapter_menu_rows(rows)
     });
     // The reference omits the first boundary because it coincides with the bar origin.
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     let times = state
         .chapters
         .iter()

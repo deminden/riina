@@ -2,7 +2,6 @@
 use super::{Application, NativePlayer};
 use crate::plugins::plugin_players::Ticket;
 use crate::{PlayerWindow, platform::application_lifecycle::ClosedWindow, player_ui::InitialMedia};
-use riina_ui::{PlayerDialogState, PlayerMenuActions};
 use slint::{CloseRequestResponse, ComponentHandle};
 use std::{rc::Weak, sync::Arc};
 
@@ -56,7 +55,7 @@ impl WindowActions {
         welcome.window().on_close_requested(move || {
             if !owner
                 .upgrade()
-                .is_some_and(|app| app.global::<PlayerDialogState>().get_dialog_open())
+                .is_some_and(|app| app.dialog_state().get_dialog_open())
             {
                 actions.close_welcome();
             }
@@ -70,14 +69,14 @@ impl WindowActions {
         app.window().on_close_requested(move || {
             if !controls
                 .upgrade()
-                .is_some_and(|app| app.global::<PlayerDialogState>().get_dialog_open())
+                .is_some_and(|app| app.dialog_state().get_dialog_open())
             {
                 actions.close();
             }
             CloseRequestResponse::KeepWindowShown
         });
 
-        let menus = app.global::<PlayerMenuActions>();
+        let menus = app.menu_actions();
         let actions = self.clone();
         menus.on_close_player(move || actions.close());
         let application = self.application.clone();

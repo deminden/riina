@@ -12,7 +12,7 @@ pub(super) struct DisplayColor {
 
 impl DisplayColor {
     pub(super) fn update(&mut self, app: &PlayerWindow, video: &mut VideoSurface, player: &Player) {
-        let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = app.player_preferences();
         if let Some(display) = platform::display_identity(app.window()) {
             if !player_preferences.get_load_icc_profile()
                 && let Some((cached_display, profile, _)) = self.profile.take()
@@ -46,7 +46,7 @@ impl DisplayColor {
                 .profile
                 .as_ref()
                 .is_some_and(|(_, profile, _)| profile.is_some());
-            let video = app.global::<riina_ui::PlaybackVideoState>();
+            let video = app.playback_video();
             let hdr_output_active = video.get_hdr_source_detected()
                 && video.get_hdr_enabled()
                 && video.get_hdr_display_active();

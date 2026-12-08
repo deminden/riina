@@ -8,7 +8,6 @@ use crate::{
     NativeVideoHost, PlayerWindow, PreferencesWindow, UpdateWindow,
     platform::{NativePresentation, update_installer::InstallFlow},
 };
-use riina_ui::{PlayerAppearance, PlayerMenuActions};
 use schedule::{Permission, State, Store};
 use slint::{ComponentHandle, Timer, TimerMode, Weak, winit_030::WinitWindowAccessor};
 use std::{
@@ -58,17 +57,16 @@ impl ApplicationUpdates {
         self.owners.borrow_mut().push(owner.clone());
         self.initialize_schedule(preferences_path);
         let updates = Rc::downgrade(self);
-        app.global::<PlayerMenuActions>()
-            .on_check_for_updates(move || {
-                if let (Some(updates), Some(app)) = (updates.upgrade(), owner.player.upgrade())
-                    && let Err(error) = updates.show_manual(Some(&owner))
-                {
-                    crate::diagnostics::report(
-                        &app,
-                        format!("Could not open Software Update: {error}"),
-                    );
-                }
-            });
+        app.menu_actions().on_check_for_updates(move || {
+            if let (Some(updates), Some(app)) = (updates.upgrade(), owner.player.upgrade())
+                && let Err(error) = updates.show_manual(Some(&owner))
+            {
+                crate::diagnostics::report(
+                    &app,
+                    format!("Could not open Software Update: {error}"),
+                );
+            }
+        });
     }
 
     fn initialize_schedule(self: &Rc<Self>, preferences_path: &Path) {
@@ -295,7 +293,7 @@ impl ApplicationUpdates {
     ) -> Result<(), slint::PlatformError> {
         let app = owner.and_then(|owner| owner.player.upgrade());
         if let Some(app) = app.as_ref() {
-            window.set_dark_theme(app.global::<PlayerAppearance>().get_dark_theme());
+            window.set_dark_theme(app.appearance().get_dark_theme());
             if !window.window().is_visible() {
                 if let Some(host) = owner
                     .and_then(|owner| owner.host.as_ref())

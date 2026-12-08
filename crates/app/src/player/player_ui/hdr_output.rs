@@ -7,8 +7,7 @@ use std::{cell::Cell, rc::Rc};
 pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), String> + 'static) {
     let send = Rc::new(send);
     let requested = Rc::new(Cell::new(
-        app.global::<riina_ui::PlayerPreferences>()
-            .get_default_hdr_mode_enabled(),
+        app.player_preferences().get_default_hdr_mode_enabled(),
     ));
     let request = requested.clone();
     let player = send.clone();
@@ -22,28 +21,23 @@ pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), S
     let weak = app.as_weak();
     app.on_reset_hdr_output(move || {
         if let Some(app) = weak.upgrade() {
-            request.set(
-                app.global::<riina_ui::PlayerPreferences>()
-                    .get_default_hdr_mode_enabled(),
-            );
+            request.set(app.player_preferences().get_default_hdr_mode_enabled());
             app.invoke_refresh_hdr_output();
         }
     });
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_set_hdr_enabled(move |enabled| {
-            let Some(app) = weak.upgrade() else { return };
-            let video = app.global::<riina_ui::PlaybackVideoState>();
-            if !video.get_hdr_source_detected() || (enabled && !video.get_hdr_display_active()) {
-                app.set_status("HDR needs an HDR source and an HDR-enabled display".into());
-                return;
-            }
-            if apply(&app, enabled, send.as_ref()) {
-                requested.set(enabled);
-                app.global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
-            }
-        });
+    app.sidebar_actions().on_set_hdr_enabled(move |enabled| {
+        let Some(app) = weak.upgrade() else { return };
+        let video = app.playback_video();
+        if !video.get_hdr_source_detected() || (enabled && !video.get_hdr_display_active()) {
+            app.set_status("HDR needs an HDR source and an HDR-enabled display".into());
+            return;
+        }
+        if apply(&app, enabled, send.as_ref()) {
+            requested.set(enabled);
+            app.control_actions().invoke_activity();
+        }
+    });
 }
 
 fn apply(
@@ -51,13 +45,12 @@ fn apply(
     requested: bool,
     send: &impl Fn(Command) -> Result<(), String>,
 ) -> bool {
-    let video = app.global::<riina_ui::PlaybackVideoState>();
+    let video = app.playback_video();
     let enabled = requested && video.get_hdr_source_detected() && video.get_hdr_display_active();
     match send(Command::SetHdrEnabledWithIcc {
         enabled,
         load_icc_profile: crate::platform::video_materials::use_display_icc_profile(
-            app.global::<riina_ui::PlayerPreferences>()
-                .get_load_icc_profile(),
+            app.player_preferences().get_load_icc_profile(),
             video.get_hdr_source_detected(),
             app.get_native_video(),
         ),
@@ -81,11 +74,11 @@ pub(super) fn initialize_display(
     prefs: &riina_core::Preferences,
     native: Option<&crate::platform::NativePresentation>,
 ) {
-    let video = app.global::<riina_ui::PlaybackVideoState>();
+    let video = app.playback_video();
     video.set_hdr_enabled(prefs.hdr_enabled);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_default_hdr_mode_enabled(prefs.hdr_enabled);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_load_icc_profile(prefs.load_icc_profile);
     video.set_hdr_display_active(
         native.is_some_and(|presentation| presentation.hdr_display_active()),
@@ -103,10 +96,9 @@ mod tests {
     fn native_windows_hdr_conversion_keeps_the_swapchain_target_instead_of_an_sdr_profile() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_load_icc_profile(true);
+        app.player_preferences().set_load_icc_profile(true);
         app.set_native_video(true);
-        let video = app.global::<riina_ui::PlaybackVideoState>();
+        let video = app.playback_video();
         video.set_hdr_source_detected(true);
         let commands = Rc::new(RefCell::new(Vec::new()));
         let observed = commands.clone();
@@ -138,8 +130,7 @@ mod tests {
             .collect();
         assert_eq!(profiles, [false, true, true]);
         assert!(
-            app.global::<riina_ui::PlayerPreferences>()
-                .get_load_icc_profile(),
+            app.player_preferences().get_load_icc_profile(),
             "The saved preference is retained"
         );
     }
@@ -148,13 +139,11 @@ mod tests {
     fn paused_hdr_video_resets_output_when_desktop_changes_to_sdr_and_restores_intent() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_default_hdr_mode_enabled(true);
-        let video = app.global::<riina_ui::PlaybackVideoState>();
+        app.player_preferences().set_default_hdr_mode_enabled(true);
+        let video = app.playback_video();
         video.set_hdr_source_detected(true);
         app.set_paused(true);
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_load_icc_profile(false);
+        app.player_preferences().set_load_icc_profile(false);
         let commands = Rc::new(RefCell::new(Vec::new()));
         let observed = commands.clone();
         install(&app, move |command| {
@@ -188,14 +177,12 @@ mod tests {
     fn manual_disable_survives_display_changes_until_the_next_file() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_default_hdr_mode_enabled(true);
-        let video = app.global::<riina_ui::PlaybackVideoState>();
+        app.player_preferences().set_default_hdr_mode_enabled(true);
+        let video = app.playback_video();
         video.set_hdr_source_detected(true);
         install(&app, |_| Ok(()));
         update_hdr_display(&app, true);
-        app.global::<riina_ui::PlayerSidebarActions>()
-            .invoke_set_hdr_enabled(false);
+        app.sidebar_actions().invoke_set_hdr_enabled(false);
         update_hdr_display(&app, false);
         update_hdr_display(&app, true);
         assert!(!video.get_hdr_enabled());
@@ -210,14 +197,12 @@ mod tests {
     fn sdr_display_cannot_enable_hdr_and_failed_updates_keep_confirmed_state() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
-        let video = app.global::<riina_ui::PlaybackVideoState>();
+        let video = app.playback_video();
         video.set_hdr_enabled(false);
         video.set_hdr_source_detected(true);
-        app.global::<riina_ui::PlayerPreferences>()
-            .set_default_hdr_mode_enabled(true);
+        app.player_preferences().set_default_hdr_mode_enabled(true);
         install(&app, |_| Err("engine closed".into()));
-        app.global::<riina_ui::PlayerSidebarActions>()
-            .invoke_set_hdr_enabled(true);
+        app.sidebar_actions().invoke_set_hdr_enabled(true);
         assert!(!video.get_hdr_enabled());
         update_hdr_display(&app, true);
         assert!(!video.get_hdr_enabled());

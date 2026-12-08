@@ -1,5 +1,4 @@
 use super::*;
-use riina_ui::PlayerMenuActions;
 use slint::{
     LogicalSize, SharedString,
     platform::{Key, WindowEvent},
@@ -114,7 +113,7 @@ fn jump_to_shortcut_reaches_the_player_with_the_client_menu_strip()
     app.invoke_focus_player();
     let jumps = Rc::new(Cell::new(0));
     let observed = jumps.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_open_jump_time_dialog(move || observed.set(observed.get() + 1));
     let dispatch = |text: SharedString, down| {
         let event = if down {
@@ -129,7 +128,7 @@ fn jump_to_shortcut_reaches_the_player_with_the_client_menu_strip()
     assert_eq!(jumps.get(), 0);
 
     for (index, profile) in ["IINA Default", "mpv Default"].into_iter().enumerate() {
-        app.global::<riina_ui::PlayerPreferences>()
+        app.player_preferences()
             .set_key_binding_current_profile(profile.into());
         dispatch(Key::Control.into(), true);
         dispatch("j".into(), true);
@@ -155,7 +154,7 @@ fn keyboard_crosses_nested_playlist_menus_and_skips_headings_and_disabled_items(
     );
     let seeks = Rc::new(Cell::new(0));
     let recorded = seeks.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_seek_relative(move |_| recorded.set(recorded.get() + 1));
     app.show()?;
     slint::platform::update_timers_and_animations();

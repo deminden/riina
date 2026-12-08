@@ -1,7 +1,6 @@
 use super::*;
 use riina_core::{Phase, Playback, control_preferences::SeekType};
 use riina_mpv::RecordingEngine;
-use riina_ui::PlayerPreferences;
 use slint::winit_030::winit::{
     dpi::PhysicalPosition,
     event::{DeviceId, MouseScrollDelta},
@@ -64,13 +63,13 @@ impl Player {
 
     fn video(&self, x: f32, y: f32) {
         self.app
-            .global::<PlayerControlActions>()
+            .control_actions()
             .invoke_scroll_action_request(x, y);
     }
 
     fn timeline(&self, x: f32, y: f32) {
         self.app
-            .global::<PlayerControlActions>()
+            .control_actions()
             .invoke_seek_scroll_action_request(x, y);
     }
 
@@ -196,7 +195,7 @@ fn a_music_mode_handoff_ends_a_finger_seek_and_ignores_its_late_wheel_events()
 
     let player = Player::new(Phase::Playing)?;
     player.app.set_loaded(true);
-    let mode = player.app.global::<PlayerMusicModeState>();
+    let mode = player.app.music_mode_state();
     player.event(TouchPhase::Started, 20.0, 0.0);
     player.video(20.0, 0.0);
     player.assert_commands(&[
@@ -307,7 +306,7 @@ fn crop_takes_over_a_scroll_pause_until_editing_ends() -> Result<(), Box<dyn std
     };
     *riina_core::sync::lock(&player.input.playback) = Arc::new(state.clone());
     editor.observe(&player.app, &state);
-    let crop = player.app.global::<PlayerCropState>();
+    let crop = player.app.crop_state();
 
     for (begin, restored_pause) in [
         (
@@ -347,7 +346,7 @@ fn mouse_scrub_owns_a_scroll_pause_through_focus_loss() -> Result<(), slint::Pla
     let player = Player::new(Phase::Playing)?;
     player
         .app
-        .global::<PlayerPreferences>()
+        .player_preferences()
         .set_pause_when_inactive(true);
     player.event(TouchPhase::Started, 0.0, 0.0);
     player.timeline(0.0, 0.0);
@@ -384,7 +383,7 @@ fn gesture_discards_input_and_momentum_for_replacement() -> Result<(), slint::Pl
     player.event(TouchPhase::Ended, 0.0, 0.0);
     player
         .app
-        .global::<PlayerPreferences>()
+        .player_preferences()
         .set_control_vertical_scroll_index(ScrollAction::Seek.index());
     player.input.native.set(ScrollInputState {
         momentum: true,
@@ -404,7 +403,7 @@ fn focus_return_releases_the_gestures_pause_when_inactive_playback_is_disabled()
     let player = Player::new(Phase::Playing)?;
     player
         .app
-        .global::<PlayerPreferences>()
+        .player_preferences()
         .set_pause_when_inactive(true);
     player.event(TouchPhase::Started, 0.0, 0.0);
     player.timeline(0.0, 0.0);
@@ -464,7 +463,7 @@ fn compact_volume_uses_the_finger_lifetime_after_a_zero_start() -> Result<(), sl
 {
     let player = Player::new(Phase::Playing)?;
     player.app.set_loaded(true);
-    let mode = player.app.global::<PlayerMusicModeState>();
+    let mode = player.app.music_mode_state();
     mode.set_music_mode(true);
 
     player.event(TouchPhase::Started, 0.0, 0.0);
@@ -487,7 +486,7 @@ fn compact_volume_uses_the_finger_lifetime_after_a_zero_start() -> Result<(), sl
 
     player
         .app
-        .global::<PlayerPreferences>()
+        .player_preferences()
         .set_control_horizontal_scroll_index(ScrollAction::Volume.index());
     player.event(TouchPhase::Started, 0.0, 0.0);
     player.video(0.0, 0.0);
@@ -518,7 +517,7 @@ fn compact_trackpad_feedback_closes_on_end_without_retiring_manual_volume()
     i_slint_backend_testing::init_no_event_loop();
     let app = PlayerWindow::new()?;
     app.set_loaded(true);
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     mode.set_music_mode(true);
 
     let mut input = ScrollInputState::default();

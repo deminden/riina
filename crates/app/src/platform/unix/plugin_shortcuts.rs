@@ -60,10 +60,10 @@ impl MenuShortcut {
     }
 
     fn enabled(self, app: &PlayerWindow) -> bool {
-        if app.global::<PlayerDialogState>().get_dialog_open() {
+        if app.dialog_state().get_dialog_open() {
             return false;
         }
-        let editing = app.global::<PlayerCropState>().get_crop_editing();
+        let editing = app.crop_state().get_crop_editing();
         match self {
             Self::Preferences
             | Self::OpenFile
@@ -71,10 +71,7 @@ impl MenuShortcut {
             | Self::OpenUrl
             | Self::OpenUrlAlternative => !editing,
             Self::NewWindow => {
-                !editing
-                    && app
-                        .global::<PlayerPreferences>()
-                        .get_enable_new_window_shortcut()
+                !editing && app.player_preferences().get_enable_new_window_shortcut()
             }
             Self::Jump | Self::VideoFilters | Self::AudioFilters => app.get_loaded() && !editing,
             _ => true,
@@ -82,7 +79,7 @@ impl MenuShortcut {
     }
 
     fn invoke(self, app: &PlayerWindow) {
-        let actions = app.global::<PlayerMenuActions>();
+        let actions = app.menu_actions();
         match self {
             Self::Preferences => actions.invoke_open_preferences(),
             Self::Hide => actions.invoke_hide_riina(),

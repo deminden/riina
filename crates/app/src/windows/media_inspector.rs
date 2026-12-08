@@ -9,7 +9,7 @@ mod watch;
 use crate::{PlaybackStore, PlayerWindow, platform, ui_models::set_rows_if_changed};
 use riina_core::{Phase, Playback, Track, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::{MediaInspectorWindow, PlayerMenuActions};
+use riina_ui::MediaInspectorWindow;
 use sample::{Request, Sampler, Subject};
 use slint::{CloseRequestResponse, ComponentHandle, Timer, winit_030::WinitWindowAccessor};
 use std::{
@@ -84,18 +84,14 @@ impl ApplicationInspector {
             }
         });
         let owner = self.clone();
-        app.global::<PlayerMenuActions>()
-            .on_show_inspector(move || {
-                if let Some(app) = target.app.upgrade() {
-                    owner.activate(&target);
-                    if let Err(error) = owner.show(&app, &target.preferences) {
-                        crate::diagnostics::report(
-                            &app,
-                            format!("Could not open Inspector: {error}"),
-                        );
-                    }
+        app.menu_actions().on_show_inspector(move || {
+            if let Some(app) = target.app.upgrade() {
+                owner.activate(&target);
+                if let Err(error) = owner.show(&app, &target.preferences) {
+                    crate::diagnostics::report(&app, format!("Could not open Inspector: {error}"));
                 }
-            });
+            }
+        });
     }
 
     fn activate(&self, target: &Rc<Target>) {

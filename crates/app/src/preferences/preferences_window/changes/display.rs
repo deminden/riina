@@ -11,7 +11,6 @@ use riina_core::{
     pip_preferences::Settings as PictureInPicture,
     thumbnail_preferences::Settings as ThumbnailPreview, window_resize,
 };
-use slint::ComponentHandle;
 
 struct Layout {
     position: i32,
@@ -53,25 +52,17 @@ impl Draft {
         let thumbnail_preview =
             read_or_refresh(model.read_section::<ThumbnailPreview>(window), app, window)?;
         let previous_layout = Layout {
-            position: app
-                .global::<riina_ui::PlayerLayoutState>()
-                .get_osc_position(),
-            compact: app.global::<riina_ui::PlayerAppearance>().get_compact_ui(),
-            docked: app
-                .global::<riina_ui::PlayerLayoutState>()
-                .get_docked_controls(),
+            position: app.layout_state().get_osc_position(),
+            compact: app.appearance().get_compact_ui(),
+            docked: app.layout_state().get_docked_controls(),
         };
-        let previous_chapter_positions = app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_show_chapter_pos();
+        let previous_chapter_positions = app.player_preferences().get_show_chapter_pos();
         let previous_resize = read_or_refresh(
             crate::window_resize_preferences::from_player(app),
             app,
             window,
         )?;
-        let previous_volume_boost = app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_volume_boost();
+        let previous_volume_boost = app.player_preferences().get_volume_boost();
         let previous_material = crate::liquid_glass_preferences::current_player(app);
         let material = read_or_refresh(
             model.read_section::<liquid_glass::SurfaceSettings>(window),
@@ -106,21 +97,17 @@ impl Draft {
     }
 
     pub(super) fn project_before_save(&self, app: &PlayerWindow, window: &PreferencesWindow) {
-        let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = app.player_preferences();
         self.resize.write_player(app);
         player_preferences.set_osd_enabled(window.get_osd_enabled());
         player_preferences.set_disable_osd_speed(window.get_disable_osd_speed());
         player_preferences.set_disable_osd_seek(window.get_disable_osd_seek());
-        app.global::<riina_ui::PlayerLayoutState>()
+        app.layout_state()
             .set_osc_position(window.get_osc_position().clamp(0, 2));
         player_preferences.set_show_chapter_pos(window.get_show_chapter_pos());
-        app.global::<riina_ui::PlayerAppearance>()
-            .set_compact_ui(window.get_compact_ui());
-        if !app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_edge_to_edge_video()
-        {
-            app.global::<riina_ui::PlayerLayoutState>()
+        app.appearance().set_compact_ui(window.get_compact_ui());
+        if !app.layout_state().get_edge_to_edge_video() {
+            app.layout_state()
                 .set_docked_controls(window.get_docked_controls());
         }
     }
@@ -137,13 +124,13 @@ impl Draft {
 
     pub(super) fn restore(&self, app: &PlayerWindow) {
         self.previous_osd.install_player(app);
-        app.global::<riina_ui::PlayerLayoutState>()
+        app.layout_state()
             .set_osc_position(self.previous_layout.position);
-        app.global::<riina_ui::PlayerPreferences>()
+        app.player_preferences()
             .set_show_chapter_pos(self.previous_chapter_positions);
-        app.global::<riina_ui::PlayerAppearance>()
+        app.appearance()
             .set_compact_ui(self.previous_layout.compact);
-        app.global::<riina_ui::PlayerLayoutState>()
+        app.layout_state()
             .set_docked_controls(self.previous_layout.docked);
         self.previous_material.write_player(app);
         self.previous_resize.write_player(app);

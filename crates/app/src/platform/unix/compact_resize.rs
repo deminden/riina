@@ -15,7 +15,7 @@ pub(crate) struct WorkAreaWatch(ActivePoll);
 
 impl WorkAreaWatch {
     pub(crate) fn update(&self, app: &PlayerWindow) {
-        let mode = app.global::<PlayerMusicModeState>();
+        let mode = app.music_mode_state();
         if !(mode.get_music_mode_show_album_art() || mode.get_music_mode_show_playlist()) {
             self.stop();
             return;
@@ -101,7 +101,7 @@ impl ResizeObservation {
 
     fn cancel_preview(&self, app: &PlayerWindow) {
         self.settle.stop();
-        app.global::<PlayerMusicModeState>()
+        app.music_mode_state()
             .set_music_mode_live_catalog_height(-1.0);
     }
 }

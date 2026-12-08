@@ -15,7 +15,6 @@ use riina_core::{
     subtitle_controls::{AutoLoadPreferences, BorderStyle},
     video_controls::HardwareDecoder,
 };
-use riina_ui::{PlaybackTimelineState, PlayerControlActions};
 use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
@@ -166,8 +165,7 @@ impl ProfilePlayback {
                 {
                     player.context.report(error);
                 }
-                app.global::<riina_ui::PlayerPreferences>()
-                    .set_hardware_decoder_index(index);
+                app.player_preferences().set_hardware_decoder_index(index);
             }
             if let Some(form) = player.form.borrow().upgrade() {
                 form.set_hardware_decoder_index(index);
@@ -182,7 +180,7 @@ impl ProfilePlayback {
     ) {
         let profile = Rc::downgrade(self);
         let path = path.to_owned();
-        form.global::<riina_ui::KeyBindingSettingsState>()
+        form.key_binding_settings()
             .on_profile_file_changed(move |name| {
                 if let Some(profile) = profile.upgrade() {
                     profile.reload_key_bindings(&path, name.as_str());
@@ -267,7 +265,7 @@ impl ProfilePlayback {
         players.push(Rc::downgrade(&player));
         drop(players);
 
-        let actions = app.global::<PlayerControlActions>();
+        let actions = app.control_actions();
         crate::platform::bind_controller_alignment_feedback(app);
         let clocks = Rc::clone(self);
         let binding = ProfilePlaybackBinding {
@@ -316,8 +314,7 @@ impl ProfilePlayback {
                 saved.subtitle_font = font.to_owned();
             });
             if let Some(form) = player.form.borrow().upgrade() {
-                form.global::<crate::SubtitleSettingsState>()
-                    .set_subtitle_font(font.into());
+                form.subtitle_settings().set_subtitle_font(font.into());
             }
             player.apply_subtitle(SubtitleEdit::Font(font.to_owned()));
         });
@@ -341,10 +338,10 @@ impl ProfilePlayback {
             player.context.preferences().adopt_committed(|saved| {
                 saved.subtitle_text_style.border_style = style;
             });
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .set_subtitle_border_style_index(style.index());
             if let Some(form) = player.form.borrow().upgrade() {
-                form.global::<crate::SubtitleSettingsState>()
+                form.subtitle_settings()
                     .set_subtitle_border_style_index(style.index());
             }
             player.apply_subtitle(SubtitleEdit::BorderStyle(style));
@@ -394,8 +391,7 @@ impl ProfilePlayback {
             osc_preferences::install_player_controller_options(app, options);
             let state = riina_core::sync::lock(target.playback()).clone();
             update_labels(app, &state);
-            app.global::<PlayerControlActions>()
-                .invoke_refresh_controller_options();
+            app.control_actions().invoke_refresh_controller_options();
         });
     }
 
@@ -425,7 +421,7 @@ fn refresh_key_binding_form(player: &PlayerPreferences, settings: &KeyBindings) 
 
 pub(super) fn update_labels(app: &PlayerWindow, state: &Playback) {
     let options = osc_preferences::player_controller_options(app);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_position_label(options.elapsed_label(state.timeline_position()).into());
     timeline.set_duration_label(options.end_label(state).into());
 }
@@ -443,8 +439,7 @@ fn save(context: &PlayerContext, edit: impl FnOnce(&mut ControllerOptions)) {
         return;
     }
     osc_preferences::install_player_controller_options(&app, options);
-    app.global::<PlayerControlActions>()
-        .invoke_publish_controller_options();
+    app.control_actions().invoke_publish_controller_options();
     context.activity();
 }
 
@@ -497,7 +492,7 @@ mod tests {
         style: BorderStyle,
     ) {
         assert_eq!(model.snapshot().subtitle_text_style.border_style, style);
-        let subtitles = form.global::<crate::SubtitleSettingsState>();
+        let subtitles = form.subtitle_settings();
         assert_eq!(subtitles.get_subtitle_border_style_index(), style.index());
     }
 
@@ -566,7 +561,7 @@ mod tests {
         assert_eq!(source_engine.commands.try_recv(), Ok(expected.clone()));
         assert_eq!(peer_engine.commands.try_recv(), Ok(expected));
         assert_eq!(peer_model.snapshot().audio.preferred_device(), device);
-        let devices = peer_form.global::<riina_ui::AudioSettingsState>();
+        let devices = peer_form.audio_settings();
         assert_eq!(devices.get_audio_device_index(), 1);
         let caption = || {
             use slint::Model;
@@ -714,7 +709,7 @@ mod tests {
         );
         assert_eq!(peer_model.snapshot().audio.replay_gain_options(), options);
         assert_eq!(peer_model.snapshot().audio.gapless, Gapless::Strong);
-        let audio = peer_form.global::<riina_ui::AudioSettingsState>();
+        let audio = peer_form.audio_settings();
         assert_eq!(audio.get_audio_replay_gain_index(), 2);
         assert_eq!(audio.get_audio_replay_gain_preamp_text(), "-2.5");
         assert_eq!(audio.get_audio_preferred_languages(), "ja,eng");
@@ -733,9 +728,7 @@ mod tests {
         );
         assert_eq!(peer_model.snapshot().subtitle_font, "Test family");
         assert_eq!(
-            peer_form
-                .global::<crate::SubtitleSettingsState>()
-                .get_subtitle_font(),
+            peer_form.subtitle_settings().get_subtitle_font(),
             "Test family"
         );
         assert_eq!(other_engine.commands.try_recv(), Err(TryRecvError::Empty));
@@ -789,7 +782,7 @@ mod tests {
         assert_eq!(other_model.snapshot().key_bindings, KeyBindings::default());
         assert_eq!(
             peer_form
-                .global::<riina_ui::KeyBindingSettingsState>()
+                .key_binding_settings()
                 .get_key_binding_current_profile(),
             "Movist Default"
         );
@@ -797,9 +790,9 @@ mod tests {
             let seek = Rc::new(std::cell::Cell::new(0.0));
             let captured = seek.clone();
             player
-                .global::<riina_ui::PlayerMenuActions>()
+                .menu_actions()
                 .on_seek_relative(move |seconds| captured.set(seconds));
-            let controls = player.global::<PlayerControlActions>();
+            let controls = player.control_actions();
             assert!(controls.invoke_dispatch_key_binding(
                 slint::platform::Key::LeftArrow.into(),
                 false,
@@ -820,7 +813,7 @@ mod tests {
         }
         assert_ne!(
             other_app
-                .global::<riina_ui::PlayerPreferences>()
+                .player_preferences()
                 .get_key_binding_current_profile(),
             "Movist Default"
         );
@@ -860,14 +853,10 @@ mod tests {
         };
         let first_model = attach(&first);
         let second_model = attach(&second);
-        first
-            .global::<PlayerControlActions>()
-            .invoke_toggle_time_display();
-        second
-            .global::<PlayerControlActions>()
-            .invoke_select_time_precision(3);
+        first.control_actions().invoke_toggle_time_display();
+        second.control_actions().invoke_select_time_precision(3);
         for app in [&first, &second] {
-            let timeline = app.global::<PlaybackTimelineState>();
+            let timeline = app.timeline_state();
             assert_eq!(timeline.get_position_label(), "00:30.000");
             assert_eq!(timeline.get_duration_label(), "-00:30.000");
         }

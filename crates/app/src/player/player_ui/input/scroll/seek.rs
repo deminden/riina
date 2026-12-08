@@ -2,7 +2,6 @@
 use crate::{PlaybackStore, PlayerWindow, player_ui::media_scope::MediaScope};
 use riina_core::{Command, Phase, Playback};
 use riina_mpv::CommandSender;
-use slint::ComponentHandle;
 use std::cell::Cell;
 
 #[derive(Clone, Copy)]
@@ -191,11 +190,7 @@ impl Gesture {
         media: MediaScope,
         reason: End,
     ) {
-        if matches!(reason, End::FocusLost)
-            && app
-                .global::<riina_ui::PlayerPreferences>()
-                .get_pause_when_inactive()
-        {
+        if matches!(reason, End::FocusLost) && app.player_preferences().get_pause_when_inactive() {
             self.resume_on_focus.set(Some(media));
         } else {
             resume(app, player, playback, media);

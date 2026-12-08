@@ -261,7 +261,7 @@ mod tests {
     use i_slint_backend_testing::{AccessibleRole, ElementHandle};
     use riina_ui::PlaybackHistoryAction;
     use slint::{
-        LogicalPosition, LogicalSize, VecModel,
+        LogicalPosition, LogicalSize,
         platform::{Key, PointerEventButton, WindowEvent},
     };
 
@@ -285,13 +285,13 @@ mod tests {
             group_key: key.into(),
             ..Default::default()
         };
-        window.set_rows(ModelRc::new(VecModel::from(vec![
+        window.set_rows(riina_ui::row_model(vec![
             group("first"),
             row("one", true),
             group("second"),
             row("two", false),
             row("three", true),
-        ])));
+        ]));
         window.invoke_navigate(Navigation::Next, false, 4);
         assert_eq!(window.get_focused_group(), "first");
         window.invoke_navigate(Navigation::Next, false, 4);
@@ -302,14 +302,14 @@ mod tests {
         assert_eq!(read_selected_paths(&window), HashSet::from(["two".into()]));
         assert!(!window.get_has_playable_selection());
 
-        window.set_rows(ModelRc::new(VecModel::from(vec![
+        window.set_rows(riina_ui::row_model(vec![
             group("first"),
             row("new", true),
             row("one", true),
             group("second"),
             row("two", false),
             row("three", true),
-        ])));
+        ]));
         window.invoke_navigate(Navigation::Next, true, 4);
         assert_eq!(
             read_selected_paths(&window),
@@ -395,7 +395,7 @@ mod tests {
             }
             rows
         };
-        window.set_rows(ModelRc::new(VecModel::from(records(false))));
+        window.set_rows(riina_ui::row_model(records(false)));
         let weak = window.as_weak();
         window.on_toggle_group(move |key| {
             let window = weak.upgrade().unwrap();
@@ -457,7 +457,7 @@ mod tests {
                 ..PlaybackHistoryRow::default()
             })
             .collect::<Vec<_>>();
-        window.set_rows(ModelRc::new(VecModel::from(rows)));
+        window.set_rows(riina_ui::row_model(rows));
         let surface = window.window();
         surface.set_size(LogicalSize::new(720.0, 400.0));
         window.show()?;

@@ -9,7 +9,6 @@ use crate::{
 use riina_core::{
     Preferences, RecentMedia, media_reference::absolute_playback_reference, sync::lock,
 };
-use riina_ui::{PlayerCatalogState, PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, Model};
 use std::{
     cell::{Cell, OnceCell, RefCell},
@@ -104,7 +103,7 @@ impl RecentActivity {
     }
 
     fn refresh_welcome(&self, app: &PlayerWindow, welcome: &welcome::Welcome) {
-        let settings = app.global::<PlayerPreferences>();
+        let settings = app.player_preferences();
         if settings.get_record_recent_files() {
             let resume = settings
                 .get_resume_last_position()
@@ -132,7 +131,7 @@ impl RecentActivity {
         token: &str,
         resume_selected: bool,
     ) -> Option<RecentMedia> {
-        let prefs = app.global::<PlayerPreferences>();
+        let prefs = app.player_preferences();
         if !prefs.get_record_recent_files() {
             return None;
         }
@@ -164,7 +163,7 @@ impl RecentActivity {
     }
 
     pub(super) fn remember_document(&self, app: &PlayerWindow, path: String, title: String) {
-        if app.global::<PlayerPreferences>().get_record_recent_files()
+        if app.player_preferences().get_record_recent_files()
             && let Err(error) = self.record_documents([(path, title)])
         {
             crate::diagnostics::report(app, error);
@@ -391,12 +390,11 @@ impl RecentActivity {
     fn refresh(&self) {
         let rows = recent_open_menu_rows(&lock(&self.documents));
         for (app, welcome) in self.live_windows() {
-            app.global::<PlayerCatalogState>()
+            app.catalog_state()
                 .set_recent_open_menu_rows(slint::ModelRc::new(slint::VecModel::from(
                     rows.clone(),
                 )));
-            app.global::<PlayerMenuActions>()
-                .invoke_video_menu_changed();
+            app.menu_actions().invoke_video_menu_changed();
             if let Some(welcome) = welcome {
                 self.refresh_welcome(&app, &welcome);
             }

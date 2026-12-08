@@ -1,5 +1,4 @@
 //! Map the reference slider's visible order to typed native option values.
-use slint::ComponentHandle;
 
 use riina_core::subtitle_controls::{AssOverrideLevel, BorderStyle};
 
@@ -56,8 +55,7 @@ pub(crate) fn format_number(value: f32) -> slint::SharedString {
 
 pub(crate) fn current_font_size(app: &crate::PlayerWindow) -> f64 {
     round_source_precision(f64::from(
-        app.global::<riina_ui::PlayerPreferences>()
-            .get_subtitle_font_size_preference(),
+        app.player_preferences().get_subtitle_font_size_preference(),
     ))
 }
 
@@ -79,7 +77,7 @@ pub(crate) fn install_style(
     app: &crate::PlayerWindow,
     style: riina_core::subtitle_controls::TextStylePreferences,
 ) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_subtitle_text_preference_color(style_color_to_ui(style.text_color));
     player_preferences.set_subtitle_bold_preference(style.bold);
     player_preferences.set_subtitle_italic_preference(style.italic);
@@ -96,7 +94,7 @@ pub(crate) fn install_style(
 pub(crate) fn current_style(
     app: &crate::PlayerWindow,
 ) -> Result<riina_core::subtitle_controls::TextStylePreferences, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let style = riina_core::subtitle_controls::TextStylePreferences {
         text_color: style_color_from_ui(player_preferences.get_subtitle_text_preference_color())?,
         bold: player_preferences.get_subtitle_bold_preference(),
@@ -126,7 +124,7 @@ pub(crate) fn current_style(
 pub(crate) fn current_window_style(
     window: &crate::PreferencesWindow,
 ) -> Result<riina_core::subtitle_controls::TextStylePreferences, String> {
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     let parse = |text: slint::SharedString| {
         text.trim()
             .parse::<f64>()
@@ -153,7 +151,7 @@ pub(crate) fn install_window_style(
     window: &crate::PreferencesWindow,
     style: riina_core::subtitle_controls::TextStylePreferences,
 ) {
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     subtitles.set_subtitle_border_style_index(style.border_style.index());
     subtitles.set_subtitle_text_color(style_color_to_ui(style.text_color));
     subtitles.set_subtitle_bold(style.bold);

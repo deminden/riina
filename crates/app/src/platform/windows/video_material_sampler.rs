@@ -129,30 +129,17 @@ pub(crate) fn install_windows_material_policy_monitor(app: &PlayerWindow) -> Rc<
             let Some(app) = weak.upgrade() else { return };
             let enabled = crate::platform::native_materials_enabled();
             if let Some(accent) = crate::platform::windows_accent_color()
-                && app
-                    .global::<riina_ui::PlayerAppearance>()
-                    .get_windows_accent_color()
-                    != accent
+                && app.appearance().get_windows_accent_color() != accent
             {
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_windows_accent_color(accent);
+                app.appearance().set_windows_accent_color(accent);
             }
             if let Some(foreground) = crate::platform::windows_accent_foreground()
-                && app
-                    .global::<riina_ui::PlayerAppearance>()
-                    .get_windows_accent_foreground()
-                    != foreground
+                && app.appearance().get_windows_accent_foreground() != foreground
             {
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_windows_accent_foreground(foreground);
+                app.appearance().set_windows_accent_foreground(foreground);
             }
-            if app
-                .global::<riina_ui::PlayerAppearance>()
-                .get_system_materials_enabled()
-                != enabled
-            {
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_system_materials_enabled(enabled);
+            if app.appearance().get_system_materials_enabled() != enabled {
+                app.appearance().set_system_materials_enabled(enabled);
                 if !enabled {
                     set_video_material_sample(&app, slint::Image::default(), false);
                 }
@@ -511,8 +498,7 @@ mod tests {
             Ok(Command::CaptureMaterialFrame)
         );
 
-        app.global::<riina_ui::PlaybackVideoState>()
-            .set_hdr_source_detected(true);
+        app.playback_video().set_hdr_source_detected(true);
         i_slint_backend_testing::mock_elapsed_time(NATIVE_MATERIAL_UPDATE_INTERVAL);
         assert!(!sampler.timer.running());
         assert_eq!(

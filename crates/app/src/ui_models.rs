@@ -1,6 +1,6 @@
 //! Preserve model identity when observations have not changed their visible rows.
 
-use slint::{Model, ModelRc, VecModel};
+use slint::{Model, ModelRc};
 
 pub(crate) fn set_rows_if_changed<T: Clone + PartialEq + 'static>(
     current: &ModelRc<T>,
@@ -17,14 +17,14 @@ pub(crate) fn set_rows_if_changed<T: Clone + PartialEq + 'static>(
     {
         return;
     }
-    set(ModelRc::new(VecModel::from(rows)));
+    set(riina_ui::row_model(rows));
 }
 
 #[cfg(test)]
 mod tests {
     use super::set_rows_if_changed;
     use crate::MenuCatalogRow;
-    use slint::{Model, ModelRc, VecModel};
+    use slint::Model;
     use std::cell::Cell;
 
     #[test]
@@ -34,7 +34,7 @@ mod tests {
             label: "Chapter Two".into(),
             selected: true,
         }];
-        let model = ModelRc::new(VecModel::from(rows.clone()));
+        let model = riina_ui::row_model(rows.clone());
         let writes = Cell::new(0);
         for _ in 0..120 {
             set_rows_if_changed(&model, rows.clone(), |_| writes.set(writes.get() + 1));
@@ -57,7 +57,7 @@ mod tests {
             selected: false,
         };
         let rows = vec![row("1", "One"), row("2", "Two")];
-        let model = ModelRc::new(VecModel::from(rows.clone()));
+        let model = riina_ui::row_model(rows.clone());
         let changes = [
             vec![row("3", "One"), row("2", "Two")],
             vec![row("1", "Renamed"), row("2", "Two")],

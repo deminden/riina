@@ -1,12 +1,12 @@
 //! Project the saved endpoint alongside the currently enumerated outputs.
 
-use crate::{AudioSettingsState, PreferencesWindow};
+use crate::PreferencesWindow;
 use riina_core::audio_preferences::{Driver, OutputDevice, Settings, device_alias};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{rc::Rc, sync::Arc, time::Duration};
 
 pub(super) fn select_device(window: &PreferencesWindow, name: &str) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     let index = audio
         .get_audio_device_names()
         .iter()
@@ -16,7 +16,7 @@ pub(super) fn select_device(window: &PreferencesWindow, name: &str) {
 }
 
 pub(super) fn selected_device(window: &PreferencesWindow) -> Option<OutputDevice> {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     let index = usize::try_from(audio.get_audio_device_index()).ok()?;
     Some(OutputDevice {
         name: audio.get_audio_device_names().row_data(index)?.to_string(),
@@ -32,7 +32,7 @@ pub(crate) fn install_devices(
     preferred: &OutputDevice,
     available_devices: &[OutputDevice],
 ) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     audio.set_available_audio_device_names(strings(
         available_devices.iter().map(|device| &device.name),
     ));
@@ -43,15 +43,15 @@ pub(crate) fn install_devices(
 }
 
 fn strings<'a>(values: impl Iterator<Item = &'a String>) -> ModelRc<SharedString> {
-    ModelRc::new(VecModel::from(
+    riina_ui::row_model(
         values
             .map(|value| value.as_str().into())
             .collect::<Vec<_>>(),
-    ))
+    )
 }
 
 fn available_devices(window: &PreferencesWindow) -> Vec<OutputDevice> {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     audio
         .get_available_audio_device_names()
         .iter()
@@ -68,7 +68,7 @@ pub(super) fn restore_selection(window: &PreferencesWindow, preferred: &OutputDe
 }
 
 pub(super) fn synchronize_driver(window: &PreferencesWindow, settings: &mut Settings) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     if audio.get_audio_device_list_driver_index() == audio.get_audio_driver_index() {
         return;
     }
@@ -87,7 +87,7 @@ fn project_choices(
     preferred: &OutputDevice,
     available_devices: &[OutputDevice],
 ) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     let index = audio.get_audio_driver_index();
     let driver = usize::try_from(index)
         .ok()
@@ -112,19 +112,19 @@ fn project_choices(
         .position(|(name, _)| name == &preferred.name)
         .unwrap_or(0);
     let automatic_caption = text.get_automatic_device();
-    audio.set_audio_device_names(slint::ModelRc::new(slint::VecModel::from(
+    audio.set_audio_device_names(riina_ui::row_model(
         devices
             .iter()
             .map(|(name, _)| name.clone().into())
             .collect::<Vec<slint::SharedString>>(),
-    )));
-    audio.set_audio_device_descriptions(slint::ModelRc::new(slint::VecModel::from(
+    ));
+    audio.set_audio_device_descriptions(riina_ui::row_model(
         devices
             .iter()
             .map(|(_, description)| description.clone().into())
             .collect::<Vec<slint::SharedString>>(),
-    )));
-    audio.set_audio_device_options(slint::ModelRc::new(slint::VecModel::from(
+    ));
+    audio.set_audio_device_options(riina_ui::row_model(
         devices
             .into_iter()
             .map(|(name, description)| {
@@ -138,7 +138,7 @@ fn project_choices(
                 text.invoke_device_caption(caption, name.into())
             })
             .collect::<Vec<slint::SharedString>>(),
-    )));
+    ));
     audio.set_audio_device_index(selected_device as i32);
 }
 

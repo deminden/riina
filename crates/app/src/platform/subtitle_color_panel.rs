@@ -14,7 +14,7 @@ pub(crate) use native::{connect_player, connect_preferences};
 mod native {
     use super::{PlayerWindow, PreferencesWindow};
     use crate::platform::macos::MacSubtitleColorPanel;
-    use riina_ui::{PlayerSidebarActions, SubtitleColorTarget, SubtitleSettingsState};
+    use riina_ui::SubtitleColorTarget;
     use slint::{Color, ComponentHandle};
     use std::{cell::RefCell, rc::Rc};
 
@@ -40,7 +40,7 @@ mod native {
     pub(crate) fn connect_player(app: &PlayerWindow) {
         let owner = PanelOwner::default();
         let dismiss = owner.clone();
-        let actions = app.global::<PlayerSidebarActions>();
+        let actions = app.sidebar_actions();
         actions.on_dismiss_native_subtitle_color(move || dismiss.dismiss());
         let weak = app.as_weak();
         actions.on_request_native_subtitle_color(move |target, color| {
@@ -53,7 +53,7 @@ mod native {
                     .upgrade()
                     .filter(|app| app.get_loaded() && app.window().is_visible())
                 {
-                    app.global::<PlayerSidebarActions>()
+                    app.sidebar_actions()
                         .invoke_set_subtitle_color(target, value);
                 }
             }) {
@@ -77,7 +77,7 @@ mod native {
                 else {
                     return;
                 };
-                let subtitles = window.global::<SubtitleSettingsState>();
+                let subtitles = window.subtitle_settings();
                 match target {
                     SubtitleColorTarget::Text => subtitles.set_subtitle_text_color(value),
                     SubtitleColorTarget::Shadow => subtitles.set_subtitle_shadow_color(value),

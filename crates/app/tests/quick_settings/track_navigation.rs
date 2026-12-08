@@ -51,27 +51,24 @@ fn set_track_model(
 ) {
     match kind {
         1 => {
-            app.global::<riina_ui::PlaybackAudioState>()
+            app.playback_audio()
                 .set_audio_track_selected_index(selected as i32);
-            app.global::<riina_ui::PlaybackAudioState>()
-                .set_audio_tracks(model);
+            app.playback_audio().set_audio_tracks(model);
         }
         6 => {
-            app.global::<riina_ui::PlaybackVideoState>()
+            app.playback_video()
                 .set_video_track_selected_index(selected as i32);
-            app.global::<riina_ui::PlaybackVideoState>()
-                .set_video_tracks(model);
+            app.playback_video().set_video_tracks(model);
         }
         2 => {
-            app.global::<riina_ui::PlaybackSubtitleState>()
+            app.playback_subtitles()
                 .set_subtitle_track_selected_index(selected as i32);
-            app.global::<riina_ui::PlaybackSubtitleState>()
-                .set_subtitle_tracks(model);
+            app.playback_subtitles().set_subtitle_tracks(model);
         }
         5 => {
-            app.global::<riina_ui::PlaybackSubtitleState>()
+            app.playback_subtitles()
                 .set_secondary_subtitle_track_selected_index(selected as i32);
-            app.global::<riina_ui::PlaybackSubtitleState>()
+            app.playback_subtitles()
                 .set_secondary_subtitle_tracks(model);
         }
         _ => panic!("Not a Quick Settings track kind"),
@@ -99,11 +96,11 @@ fn navigation(kind: i32) {
     set_tracks(&app, kind, 8, 2);
     let selected = Rc::new(RefCell::new(Vec::new()));
     let received = selected.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |kind, token| received.borrow_mut().push((kind, token.to_string())));
     let playback = Rc::new(std::cell::Cell::new(0));
     let received = playback.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |_, _, _, _, _, _| {
             received.set(received.get() + 1);
             false
@@ -223,15 +220,15 @@ fn secondary_subtitle_arrows_keep_their_lane_and_keyboard_owner() {
 #[test]
 fn track_prefix_and_composition_keep_the_focused_lane_on_both_sidebar_edges() {
     let app = player(1);
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     let input = app.global::<CatalogTypeSelect>();
     let selected = Rc::new(RefCell::new(Vec::new()));
     let observed = selected.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |lane, token| observed.borrow_mut().push((lane, token.to_string())));
     let shortcuts = Rc::new(std::cell::Cell::new(0));
     let observed = shortcuts.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |key, control, _, _, meta, _| {
             let matched = key == "2" && (control || meta);
             if matched {
@@ -270,8 +267,7 @@ fn track_prefix_and_composition_keep_the_focused_lane_on_both_sidebar_edges() {
             Some(&(CatalogSelection::AudioTrack, "6".into()))
         );
         assert_eq!(
-            app.global::<PlaybackAudioState>()
-                .get_audio_track_selected_index(),
+            app.playback_audio().get_audio_track_selected_index(),
             1,
             "Opening a matching row leaves the observed selection with the engine"
         );
@@ -302,11 +298,11 @@ fn tab_visits_the_list_once_and_focus_alone_does_not_switch_tracks() {
     set_tracks(&app, 1, 8, 2);
     let selected = Rc::new(RefCell::new(Vec::new()));
     let received = selected.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |_, token| received.borrow_mut().push(token.to_string()));
     let browsed = Rc::new(std::cell::Cell::new(0));
     let received = browsed.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_browse_files(move |_| received.set(received.get() + 1));
     focus(&app, &tab(&app, "Audio"));
     key(&app, Key::Tab);
@@ -324,7 +320,7 @@ fn disabled_and_empty_lists_cannot_dispatch_stale_track_tokens() {
     set_tracks(&app, 1, 8, 2);
     let selected = Rc::new(RefCell::new(Vec::new()));
     let received = selected.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |_, token| received.borrow_mut().push(token.to_string()));
     let row = track_row(&app, "Track 2");
     focus(&app, &row);
@@ -344,7 +340,7 @@ fn disabled_and_empty_lists_cannot_dispatch_stale_track_tokens() {
 #[test]
 fn language_badges_fit_the_name_and_narrow_card_in_both_themes() {
     let app = player(6);
-    app.global::<riina_ui::PlaybackVideoState>()
+    app.playback_video()
         .set_video_tracks(slint::ModelRc::new(slint::VecModel::from(vec![
             CatalogRow {
                 token: "1".into(),
@@ -355,8 +351,7 @@ fn language_badges_fit_the_name_and_narrow_card_in_both_themes() {
             },
         ])));
     for dark in [false, true] {
-        app.global::<riina_ui::PlayerAppearance>()
-            .set_dark_theme(dark);
+        app.appearance().set_dark_theme(dark);
         for width in [285.0, 440.0, 960.0] {
             app.window().set_size(LogicalSize::new(width, 900.0));
             flush();
@@ -386,7 +381,7 @@ fn page_navigation_and_a_shorter_model_keep_the_cursor_in_bounds() {
     set_tracks(&app, 1, 12, 1);
     let selected = Rc::new(RefCell::new(Vec::new()));
     let received = selected.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |_, token| received.borrow_mut().push(token.to_string()));
     focus(&app, &track_row(&app, "Track 1"));
     selected.borrow_mut().clear();
@@ -417,7 +412,7 @@ fn keyboard_reveals_track_rows_below_the_in_window_menu() -> Result<(), &'static
 
 fn short_sidebar_track_navigation(in_window_menu: bool, leading: bool) -> Result<(), &'static str> {
     let app = player(0);
-    let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     sidebar.set_settings_at_leading(leading);
     if in_window_menu {
         app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
@@ -427,7 +422,7 @@ fn short_sidebar_track_navigation(in_window_menu: bool, leading: bool) -> Result
     }
     let requests = Rc::new(RefCell::new(Vec::new()));
     let received = requests.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |_, token| received.borrow_mut().push(token.to_string()));
     for (pane, kind) in [(1, 1), (6, 6), (2, 2), (2, 5)] {
         app.window().set_size(LogicalSize::new(285.0, 720.0));

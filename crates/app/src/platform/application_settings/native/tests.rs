@@ -5,7 +5,6 @@ use riina_core::{
     screenshot::Format,
     subtitle_controls::AssOverrideLevel,
 };
-use riina_ui::{GeneralSettingsState, KeyBindingSettingsState, NetworkSettingsState};
 use std::cell::Cell;
 
 fn credentials() -> Credentials {
@@ -101,15 +100,15 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
         Ok(())
     })
     .unwrap();
-    let general = window.global::<GeneralSettingsState>();
+    let general = window.general_settings();
     general.set_launch_action_index(ActionAfterLaunch::OpenPanel.index());
     general.set_show_preview(false);
     general.set_pause_when_open(true);
     window.set_video_threads_text("8".into());
-    let audio = window.global::<riina_ui::AudioSettingsState>();
+    let audio = window.audio_settings();
     audio.set_audio_replay_gain_index(2);
     audio.set_audio_gapless_index(2);
-    let network = window.global::<NetworkSettingsState>();
+    let network = window.network_settings();
     network.set_network_user_agent("Application Settings test".into());
     network.set_network_rtsp_transport_index(2);
     network.set_network_cache_pause_wait_text("2.5".into());
@@ -118,11 +117,11 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
         .global::<riina_ui::ControlSettingsState>()
         .set_control_relative_seek_amount(4);
     window.set_appearance_index(ThemeMaterial::Dark.index());
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     subtitles.set_subtitle_font("Serif".into());
     subtitles.set_subtitle_ass_override_primary_index(AssOverrideLevel::Force.slider_index());
     window
-        .global::<KeyBindingSettingsState>()
+        .key_binding_settings()
         .set_key_binding_current_profile("Movist Default".into());
     window.invoke_settings_changed();
     let saved = crate::preference_load::read_valid(&path).unwrap().unwrap();
@@ -173,7 +172,7 @@ fn invalid_edit_restores_the_form_and_keeps_the_existing_profile() {
         )
         .unwrap();
     let threads = window.get_video_threads_text();
-    let network = window.global::<NetworkSettingsState>();
+    let network = window.network_settings();
     let enabled = network.get_network_cache_enabled();
     network.set_network_cache_enabled(!enabled);
     window.set_video_threads_text("invalid".into());
@@ -199,7 +198,7 @@ fn credential_store_failure_keeps_the_previous_key_and_saves_other_changes() {
     };
     let owner = Rc::new(ApplicationSettings::default());
     let window = owner.create(&path, saved, calls, || Ok(0), |_| {}).unwrap();
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     subtitles.set_open_subtitles_api_key("new-test-key".into());
     window.set_load_icc_profile(false);
     window.invoke_settings_changed();

@@ -76,10 +76,10 @@ fn flush() {
 fn activation_click_query_uses_the_visible_video_area() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(1120.0, 720.0));
-    app.global::<PlayerAppearance>().set_platform_macos(true);
+    app.appearance().set_platform_macos(true);
     app.set_show_player_title_row(true);
-    app.global::<PlayerLayoutState>().set_osc_position(2);
-    let controls = app.global::<PlayerControlsState>();
+    app.layout_state().set_osc_position(2);
+    let controls = app.controls_state();
     controls.set_controls_visible(true);
     let update_scene = || {
         // The headless backend has no paint pass to instantiate conditional overlays.
@@ -97,24 +97,23 @@ fn activation_click_query_uses_the_visible_video_area() {
 
     controls.set_controls_visible(false);
     assert!(hits_video(560.0, 695.0));
-    app.global::<PlayerLayoutState>()
-        .set_always_show_on_top_icon(true);
+    app.layout_state().set_always_show_on_top_icon(true);
     update_scene();
     assert!(
         !hits_video(1098.0, 12.0),
         "the floating pin owns this point"
     );
-    let sidebars = app.global::<PlayerSidebarState>();
+    let sidebars = app.sidebar_state();
     sidebars.set_leading_sidebar(4);
     update_scene();
     assert!(!hits_video(40.0, 350.0), "the sidebar owns this point");
     assert!(hits_video(560.0, 350.0));
-    app.global::<PlayerDialogState>().set_dialog_open(true);
+    app.dialog_state().set_dialog_open(true);
     assert!(!hits_video(560.0, 350.0));
-    app.global::<PlayerDialogState>().set_dialog_open(false);
+    app.dialog_state().set_dialog_open(false);
     sidebars.set_leading_sidebar(0);
 
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_live_catalog_height(160.0);
     music.set_music_mode_show_album_art(true);
@@ -138,7 +137,7 @@ fn playback_feedback_fits_long_detail_without_shrinking_the_card() {
             caption
         }
     });
-    let feedback = app.global::<PlayerOsdState>();
+    let feedback = app.osd_state();
     feedback.set_video_osd_visible(true);
     feedback.set_video_osd_text("Chapter 2".into());
     feedback.set_video_osd_detail("Long diagnostic text ".repeat(12).into());
@@ -158,7 +157,7 @@ fn sidebar_and_controller_open_the_subtitle_chooser_without_cycling_tracks() {
     let app = player(2);
     let menus = Rc::new(RefCell::new(Vec::new()));
     let reported = menus.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_show_subtitle_menu(move |source, x, y| {
             assert!(x > 0.0 && y > 0.0);
             reported.borrow_mut().push(source);
@@ -167,7 +166,7 @@ fn sidebar_and_controller_open_the_subtitle_chooser_without_cycling_tracks() {
     key(&app, Key::Return);
     assert_eq!(menus.take(), [SubtitleMenuSource::Sidebar; 2]);
 
-    let controls = app.global::<PlayerControlsState>();
+    let controls = app.controls_state();
     controls.set_toolbar_visible_order(slint::ModelRc::new(slint::VecModel::from(vec![5])));
     controls.set_controls_visible(true);
     flush();
@@ -184,17 +183,12 @@ fn player(pane: i32) -> PlayerWindow {
     let app = PlayerWindow::new().unwrap();
     bind_track_list_lookup(&app);
     bind_playlist_viewports(&app);
-    app.global::<riina_ui::PlayerPreferences>()
-        .set_disable_animations(true);
+    app.player_preferences().set_disable_animations(true);
     app.set_loaded(true);
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_sidebar(pane);
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_audio_delay_text("0".into());
-    app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_subtitle_delay_text("0".into());
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_speed_edit_value("1".into());
+    app.sidebar_state().set_sidebar(pane);
+    app.playback_audio().set_audio_delay_text("0".into());
+    app.playback_subtitles().set_subtitle_delay_text("0".into());
+    app.timeline_state().set_speed_edit_value("1".into());
     app.window().set_size(LogicalSize::new(1000.0, 900.0));
     app.show().unwrap();
     flush();
@@ -285,17 +279,16 @@ fn move_caret_to_end(app: &PlayerWindow) {
 fn delay_submissions(app: &PlayerWindow) -> Rc<RefCell<Vec<(DelayLane, String)>>> {
     let submissions = Rc::new(RefCell::new(Vec::new()));
     let recorded = submissions.clone();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_set_delay_text(move |lane, text| {
-            recorded.borrow_mut().push((lane, text.to_string()));
-            riina_core::timing_controls::parse_delay_seconds(&text).map_or_else(
-                |_| QuickSettingsEdit::default(),
-                |delay| QuickSettingsEdit {
-                    accepted: true,
-                    display_text: delay.to_string().into(),
-                },
-            )
-        });
+    app.sidebar_actions().on_set_delay_text(move |lane, text| {
+        recorded.borrow_mut().push((lane, text.to_string()));
+        riina_core::timing_controls::parse_delay_seconds(&text).map_or_else(
+            |_| QuickSettingsEdit::default(),
+            |delay| QuickSettingsEdit {
+                accepted: true,
+                display_text: delay.to_string().into(),
+            },
+        )
+    });
     submissions
 }
 
@@ -303,8 +296,8 @@ fn delay_submissions(app: &PlayerWindow) -> Rc<RefCell<Vec<(DelayLane, String)>>
 fn playback_timeline_observations_belong_to_each_player() {
     let first = player(0);
     let second = PlayerWindow::new().unwrap();
-    let first_timeline = first.global::<PlaybackTimelineState>();
-    let second_timeline = second.global::<PlaybackTimelineState>();
+    let first_timeline = first.timeline_state();
+    let second_timeline = second.timeline_state();
 
     first_timeline.set_seekable(true);
     first_timeline.set_duration(72.0);
@@ -325,8 +318,8 @@ fn playback_timeline_observations_belong_to_each_player() {
 fn playback_audio_observations_belong_to_each_player() {
     let first = player(0);
     let second = PlayerWindow::new().unwrap();
-    let first_audio = first.global::<PlaybackAudioState>();
-    let second_audio = second.global::<PlaybackAudioState>();
+    let first_audio = first.playback_audio();
+    let second_audio = second.playback_audio();
 
     first_audio.set_volume(27.0);
     first_audio.set_muted(true);
@@ -354,8 +347,8 @@ fn playback_audio_observations_belong_to_each_player() {
 fn playback_feedback_belongs_to_each_player() {
     let first = player(0);
     let second = PlayerWindow::new().unwrap();
-    let first_feedback = first.global::<PlayerOsdState>();
-    let second_feedback = second.global::<PlayerOsdState>();
+    let first_feedback = first.osd_state();
+    let second_feedback = second.osd_state();
 
     first_feedback.set_video_osd_visible(true);
     first_feedback.set_video_osd_text("Paused".into());
@@ -376,8 +369,7 @@ fn playback_feedback_belongs_to_each_player() {
 fn title_bar_pin_projects_and_toggles_the_player_window_level() {
     let app = player(0);
     app.set_show_player_title_row(true);
-    app.global::<riina_ui::PlayerLayoutState>()
-        .set_always_show_on_top_icon(true);
+    app.layout_state().set_always_show_on_top_icon(true);
     let toggles = Rc::new(RefCell::new(Vec::new()));
     let recorded = toggles.clone();
     let weak = app.as_weak();
@@ -392,10 +384,7 @@ fn title_bar_pin_projects_and_toggles_the_player_window_level() {
     assert!(app.get_native_window_on_top());
     focus(&app, &button(&app, "Remove float on top"));
     assert!(!app.get_native_window_on_top());
-    assert!(
-        !app.global::<riina_ui::PlayerPreferences>()
-            .get_always_float_on_top()
-    );
+    assert!(!app.player_preferences().get_always_float_on_top());
     assert_eq!(*toggles.borrow(), [true, false]);
 }
 
@@ -407,8 +396,7 @@ fn controller_hide_keeps_delay_focus_and_return_submits_once() {
     focus(&app, &input);
     input.set_accessible_value("0.7");
     move_caret_to_end(&app);
-    app.global::<riina_ui::PlayerControlsState>()
-        .set_controls_visible(false);
+    app.controls_state().set_controls_visible(false);
     flush();
     key(&app, "5");
     assert_eq!(input.accessible_value().unwrap(), "0.75");
@@ -422,24 +410,20 @@ fn draft_survives_observations_and_escape_restores_latest_without_submission() {
     app.set_fullscreen(true);
     let fullscreen_toggles = Rc::new(std::cell::Cell::new(0));
     let toggles = fullscreen_toggles.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_fullscreen(move || toggles.set(toggles.get() + 1));
     let submissions = delay_submissions(&app);
     let input = field(&app, "Audio delay in seconds");
     focus(&app, &input);
     input.set_accessible_value("-0.");
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_audio_delay_text("2".into());
+    app.playback_audio().set_audio_delay_text("2".into());
     flush();
     assert_eq!(input.accessible_value().unwrap(), "-0.");
     key(&app, Key::Escape);
     assert_eq!(input.accessible_value().unwrap(), "2");
     assert!(submissions.borrow().is_empty());
     assert_eq!(fullscreen_toggles.get(), 0);
-    assert_eq!(
-        app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
-        1
-    );
+    assert_eq!(app.sidebar_state().get_sidebar(), 1);
     key(&app, Key::Escape);
     assert_eq!(
         fullscreen_toggles.get(),
@@ -451,16 +435,15 @@ fn draft_survives_observations_and_escape_restores_latest_without_submission() {
 #[test]
 fn changing_subtitle_lane_discards_its_draft_before_secondary_submission() {
     let app = player(2);
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_secondary_subtitle_delay_known(true);
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_secondary_subtitle_delay_text("-0.75".into());
     let submissions = delay_submissions(&app);
     let primary = field(&app, "Subtitle delay in seconds");
     focus(&app, &primary);
     primary.set_accessible_value("1.5");
-    app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_edit_secondary_subtitle(true);
+    app.playback_subtitles().set_edit_secondary_subtitle(true);
     flush();
     let secondary = field(&app, "Secondary subtitle delay in seconds");
     assert_eq!(secondary.accessible_value().unwrap(), "-0.75");
@@ -522,29 +505,24 @@ fn speed_draft_survives_observations_and_a_shorter_viewport() {
     let app = player(6);
     let submissions = Rc::new(RefCell::new(Vec::new()));
     let recorded = submissions.clone();
-    app.global::<PlayerSidebarActions>()
-        .on_set_speed_text(move |value| {
-            recorded.borrow_mut().push(value.clone());
-            QuickSettingsEdit {
-                accepted: true,
-                display_text: value,
-            }
-        });
+    app.sidebar_actions().on_set_speed_text(move |value| {
+        recorded.borrow_mut().push(value.clone());
+        QuickSettingsEdit {
+            accepted: true,
+            display_text: value,
+        }
+    });
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
     let input = field(&app, "Custom playback speed");
     focus(&app, &input);
     input.set_accessible_value("1.");
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_speed_edit_value("2".into());
+    app.timeline_state().set_speed_edit_value("2".into());
     flush();
     assert_eq!(input.accessible_value().unwrap(), "1.");
     key(&app, Key::Escape);
     assert_eq!(input.accessible_value().unwrap(), "2");
-    assert_eq!(
-        app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
-        6
-    );
+    assert_eq!(app.sidebar_state().get_sidebar(), 6);
 
     focus(&app, &input);
     input.set_accessible_value("1.5");
@@ -580,20 +558,14 @@ fn disabling_a_field_discards_its_draft_and_blocks_accessible_edits() {
 )]
 fn connect_settings_tabs(app: &PlayerWindow) {
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_select_settings_pane(move |pane| {
-            let app = weak.upgrade().unwrap();
-            if app
-                .global::<riina_ui::PlayerSidebarState>()
-                .get_settings_at_leading()
-            {
-                app.global::<riina_ui::PlayerSidebarState>()
-                    .set_leading_sidebar(pane);
-            } else {
-                app.global::<riina_ui::PlayerSidebarState>()
-                    .set_sidebar(pane);
-            }
-        });
+    app.sidebar_actions().on_select_settings_pane(move |pane| {
+        let app = weak.upgrade().unwrap();
+        if app.sidebar_state().get_settings_at_leading() {
+            app.sidebar_state().set_leading_sidebar(pane);
+        } else {
+            app.sidebar_state().set_sidebar(pane);
+        }
+    });
 }
 
 fn button(app: &PlayerWindow, label: &str) -> ElementHandle {
@@ -632,7 +604,7 @@ fn reverse_tab_leaves_the_editor_for_its_slider_and_commits_once() {
     let submissions = delay_submissions(&app);
     let slider_changes = Rc::new(RefCell::new(Vec::new()));
     let changes = slider_changes.clone();
-    app.global::<riina_ui::PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_delay(move |lane, value| changes.borrow_mut().push((lane, value)));
     let input = field(&app, "Audio delay in seconds");
     focus(&app, &input);
@@ -667,7 +639,7 @@ fn menu_return_clears_a_consumed_alt_release_before_category_navigation() {
     connect_settings_tabs(&app);
     let modified_keys = Rc::new(RefCell::new(Vec::new()));
     let recorded = modified_keys.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
             recorded
                 .borrow_mut()
@@ -681,7 +653,7 @@ fn menu_return_clears_a_consumed_alt_release_before_category_navigation() {
     modified_keys.borrow_mut().clear();
     key(&app, Key::LeftArrow);
     assert_eq!(
-        app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
+        app.sidebar_state().get_sidebar(),
         1,
         "First reproduce the stale Alt rejection"
     );
@@ -690,10 +662,7 @@ fn menu_return_clears_a_consumed_alt_release_before_category_navigation() {
     menu_modifiers::reconcile_alt(app.window(), false);
     assert!(!app.get_menu_alternates_visible());
     key(&app, Key::LeftArrow);
-    assert_eq!(
-        app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
-        6
-    );
+    assert_eq!(app.sidebar_state().get_sidebar(), 6);
     assert!(
         modified_keys.borrow().is_empty(),
         "Plain Left must stay in the category group"
@@ -707,7 +676,7 @@ fn menu_return_preserves_a_physically_held_alt_and_other_modifiers() {
     app.invoke_focus_player();
     let modifiers = Rc::new(RefCell::new(Vec::new()));
     let recorded = modifiers.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
             if text == "x" {
                 recorded.borrow_mut().push((control, alt, shift, meta));

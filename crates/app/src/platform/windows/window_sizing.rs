@@ -8,7 +8,6 @@ use riina_core::{
     window_aspect::{self as policy, PixelSize},
     window_resize::{ScreenRect, clamp_position_with_margin},
 };
-use slint::ComponentHandle;
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::Window,
@@ -83,11 +82,7 @@ unsafe extern "system" fn sizing_proc(
         return result;
     };
     if message == WM_EXITSIZEMOVE {
-        if app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode_live_catalog_height()
-            >= 0.0
-        {
+        if app.music_mode_state().get_music_mode_live_catalog_height() >= 0.0 {
             // Finish after Windows releases its interactive resize loop. Resizing
             // the host synchronously from the subclass would reenter it.
             let _ = weak.upgrade_in_event_loop(|app| app.invoke_music_mode_resize_finished());
@@ -98,7 +93,7 @@ unsafe extern "system" fn sizing_proc(
         return result;
     }
     let compact = music_mode_layout::can_resize(&app);
-    let layout = app.global::<riina_ui::PlayerLayoutState>();
+    let layout = app.layout_state();
     let aspect = f64::from(app.get_video_display_aspect_ratio());
     let aspect_locked = !layout.get_unlock_window_aspect_ratio()
         && layout.get_edge_to_edge_video()

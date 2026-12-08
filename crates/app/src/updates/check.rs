@@ -154,9 +154,7 @@ mod tests {
         assert!(updates.running.get().is_some_and(|running| running.manual));
         let player = crate::PlayerWindow::new()?;
         updates.connect(&player, None, &path);
-        player
-            .global::<riina_ui::PlayerMenuActions>()
-            .invoke_check_for_updates();
+        player.menu_actions().invoke_check_for_updates();
         updates.finish(Ok(releases::Outcome::Current(Version::parse(env!(
             "CARGO_PKG_VERSION"
         ))?)));

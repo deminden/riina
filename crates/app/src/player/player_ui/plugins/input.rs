@@ -5,7 +5,6 @@ mod tests;
 
 use crate::plugin_runtime::input::{Arguments, Kind, Router};
 use crate::{PlayerWindow, key_binding_preferences::plugin_event_key};
-use riina_ui::{PlayerControlActions, PlayerCropState, PlayerDialogState};
 use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
@@ -21,7 +20,7 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
     let bindings = router.bindings.clone();
     app.on_plugin_input_bindings_changed(move |value| bindings.replace(value.to_string()));
 
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     let position = Rc::new(Cell::new((0.0, 0.0)));
     let cursor = position.clone();
     actions.on_plugin_pointer_location(move |x, y| cursor.set((x, y)));
@@ -71,9 +70,7 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
         let Some(app) = player.upgrade() else {
             return false;
         };
-        if app.global::<PlayerCropState>().get_crop_editing()
-            || app.global::<PlayerDialogState>().get_dialog_open()
-        {
+        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
             state.reset();
             return false;
         }

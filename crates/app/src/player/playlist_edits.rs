@@ -3,7 +3,6 @@ use super::player_ui::{NavigationCapture, ObserverId};
 use crate::{PlayerWindow, background, diagnostics, file_selection};
 use riina_core::Command;
 use riina_mpv::CommandSender;
-use riina_ui::PlayerCropState;
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
@@ -238,7 +237,7 @@ fn navigation_blocked(app: &PlayerWindow, command: &Command) -> bool {
     matches!(
         command,
         Command::PlaylistNext | Command::PlaylistPrevious | Command::StepPlaylistPreservingPause(_)
-    ) && app.global::<PlayerCropState>().get_crop_editing()
+    ) && app.crop_state().get_crop_editing()
 }
 
 fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), String> {

@@ -1,5 +1,4 @@
 //! Edit subtitle preferences while preserving the decoder's accepted state.
-use slint::ComponentHandle;
 
 use super::read_or_refresh;
 use crate::{
@@ -51,7 +50,7 @@ impl Draft {
         model: &PreferenceModel,
         saved: &Preferences,
     ) -> Option<Self> {
-        let playback = app.global::<riina_ui::PlaybackSubtitleState>();
+        let playback = app.playback_subtitles();
         let previous_size = crate::subtitle_preferences::current_font_size(app);
         let previous_live_size = if playback.get_subtitle_font_size_known() {
             f64::from(playback.get_subtitle_font_size())
@@ -69,9 +68,7 @@ impl Draft {
         // Opening Settings or editing a different field keeps the menu's
         // temporary encoding. Choosing a default applies it to this player.
         if other.default_encoding == saved.subtitle_other.default_encoding
-            && !window
-                .global::<crate::SubtitleSettingsState>()
-                .get_default_encoding_selected()
+            && !window.subtitle_settings().get_default_encoding_selected()
         {
             live_other
                 .default_encoding
@@ -88,9 +85,8 @@ impl Draft {
                 window,
             )?,
             previous_overrides: (
-                app.global::<riina_ui::PlayerPreferences>()
-                    .get_subtitle_ass_override_index(),
-                app.global::<riina_ui::PlayerPreferences>()
+                app.player_preferences().get_subtitle_ass_override_index(),
+                app.player_preferences()
                     .get_secondary_subtitle_ass_override_index(),
             ),
             previous_position: read_or_refresh(
@@ -122,15 +118,13 @@ impl Draft {
     ) -> Result<Applied, String> {
         let selected_overrides = (
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .get_subtitle_ass_override_primary_index(),
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .get_subtitle_ass_override_secondary_index(),
         );
-        let selected_font = window
-            .global::<crate::SubtitleSettingsState>()
-            .get_subtitle_font();
+        let selected_font = window.subtitle_settings().get_subtitle_font();
         let font = crate::font_picker::font_name(selected_font)?;
         // An unrelated edit leaves a temporary player font in place.
         let live_font = if font == self.saved_font {
@@ -140,7 +134,7 @@ impl Draft {
         };
         let size = crate::subtitle_preferences::font_size(
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .get_subtitle_font_size_text()
                 .as_str(),
         )?;

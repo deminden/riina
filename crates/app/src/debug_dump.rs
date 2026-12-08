@@ -1,6 +1,5 @@
 use crate::{PlaybackStore, PlayerWindow};
 use riina_core::{Playback, sync::lock};
-use riina_ui::PlayerMenuActions;
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
@@ -45,7 +44,7 @@ impl ApplicationDebugInformation {
 
         let application = self.clone();
         let player = app.as_weak();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_dump_debug_info(move || application.dump(Some(&player)));
         Registration {
             source: RefCell::new(Some(source)),

@@ -65,9 +65,7 @@ impl UiSession {
     ) -> Option<StopDisposition> {
         if !app.get_player_manager_ready()
             || app.get_media_request_generation().cast_unsigned() != request
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
+            || app.dialog_state().get_dialog_open()
         {
             return None;
         }
@@ -88,9 +86,7 @@ impl UiSession {
             || app.get_fullscreen()
             || app.get_entering_fullscreen()
             || app.get_picture_in_picture_active()
-            || app
-                .global::<riina_ui::PlayerMusicModeState>()
-                .get_music_mode()
+            || app.music_mode_state().get_music_mode()
         {
             // Fullscreen, PiP and compact presenters have independent window
             // transitions. Use their normal teardown before releasing the player.
@@ -102,8 +98,7 @@ impl UiSession {
         self.observer_state.parked.set(true);
         app.set_player_manager_ready(false);
         app.invoke_dismiss_font_picker();
-        app.global::<riina_ui::PlayerSidebarActions>()
-            .invoke_dismiss_native_subtitle_color();
+        app.sidebar_actions().invoke_dismiss_native_subtitle_color();
         if let Err(error) = display.hide_playback(app) {
             self.observer_state.parked.set(false);
             app.set_player_manager_ready(true);
@@ -123,9 +118,7 @@ impl UiSession {
         let available = observer.idle_media()?;
         let parked = &self.observer_state.parked;
         if (!parked.get() && !app.get_player_manager_ready())
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
+            || app.dialog_state().get_dialog_open()
             || media_open::has_playlist(app)
             || !available.get().is_ready(
                 app.get_media_request_generation().cast_unsigned(),

@@ -1,5 +1,5 @@
 use super::{current_window, install_window};
-use crate::{AdvancedSettingsState, PreferencesWindow, preference_store::Writer};
+use crate::{PreferencesWindow, preference_store::Writer};
 use i_slint_backend_testing::{AccessibleRole, ElementHandle, testing_backend::mock_elapsed_time};
 use riina_core::{Preferences, advanced_preferences::MpvOption};
 use slint::{
@@ -150,12 +150,7 @@ fn option_pair_paste_commits_once_and_ordinary_edits_follow_focus() -> Result<()
     let row = || current_window(&window).unwrap().user_options.remove(0);
 
     click("Key");
-    assert_eq!(
-        window
-            .global::<AdvancedSettingsState>()
-            .get_focused_option_key(),
-        0
-    );
+    assert_eq!(window.advanced_settings().get_focused_option_key(), 0);
     clipboard(" screenshot-template = frame=%n ");
     control("v".into());
     assert_eq!(
@@ -261,11 +256,7 @@ fn option_editor_scrolls_and_persists_completed_moves_once() -> Result<(), Box<d
         view.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
         view.dispatch_event(WindowEvent::KeyReleased { text });
     };
-    let options = || {
-        window
-            .global::<AdvancedSettingsState>()
-            .get_advanced_mpv_options()
-    };
+    let options = || window.advanced_settings().get_advanced_mpv_options();
     let values = || {
         options()
             .iter()
@@ -288,7 +279,7 @@ fn option_editor_scrolls_and_persists_completed_moves_once() -> Result<(), Box<d
     assert_eq!(writes.get(), 1);
     assert_eq!(
         window
-            .global::<AdvancedSettingsState>()
+            .advanced_settings()
             .get_advanced_mpv_option_selection(),
         2
     );

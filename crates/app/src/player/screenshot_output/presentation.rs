@@ -2,7 +2,6 @@
 use super::{Capture, Scratch, decode};
 use crate::{PlaybackStore, PlayerWindow};
 use riina_core::{CapturedFrame, Phase, Playback, sync::lock};
-use riina_ui::{PlayerCropState, PlayerOsdState, PlayerPreferences};
 use slint::ComponentHandle;
 use std::{
     collections::VecDeque,
@@ -64,7 +63,7 @@ impl Output {
         if completed.is_empty() {
             return;
         }
-        let prefs = app.global::<PlayerPreferences>();
+        let prefs = app.player_preferences();
         let feedback = if prefs.get_screenshot_show_preview() && shows_feedback(app) {
             Feedback::Preview
         } else {
@@ -214,10 +213,10 @@ impl Preview {
 
 impl Ready {
     fn present(self, app: &PlayerWindow) {
-        let Some(preview) = self.preview.filter(|_| {
-            app.global::<PlayerPreferences>()
-                .get_screenshot_show_preview()
-        }) else {
+        let Some(preview) = self
+            .preview
+            .filter(|_| app.player_preferences().get_screenshot_show_preview())
+        else {
             // Capture succeeded even if its pixels could not be displayed.
             show_captured(app);
             return;
@@ -227,7 +226,7 @@ impl Ready {
             preview.frame.width,
             preview.frame.height,
         );
-        let osd = app.global::<PlayerOsdState>();
+        let osd = app.osd_state();
         osd.set_screenshot_preview_image(slint::Image::from_rgba8(pixels));
         osd.set_screenshot_preview_width(preview.width);
         osd.set_screenshot_preview_height(preview.height);
@@ -250,8 +249,7 @@ fn show_captured(app: &PlayerWindow) {
 }
 
 fn shows_feedback(app: &PlayerWindow) -> bool {
-    crate::player::presentation::playback_osd_allowed(app)
-        && !app.global::<PlayerCropState>().get_crop_editing()
+    crate::player::presentation::playback_osd_allowed(app) && !app.crop_state().get_crop_editing()
 }
 
 fn matches_current(capture: &Capture, state: &Playback) -> bool {

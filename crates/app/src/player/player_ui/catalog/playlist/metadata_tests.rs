@@ -5,7 +5,7 @@ fn playlist_marks_the_playing_row_while_the_queue_cursor_advances()
 -> Result<(), slint::PlatformError> {
     i_slint_backend_testing::init_no_event_loop();
     let app = PlayerWindow::new()?;
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     let entries = [1, 2]
         .map(|id| riina_core::PlaylistEntry {
             id,
@@ -64,19 +64,18 @@ fn playlist_keyboard_activation_follows_the_focused_entry_after_a_reorder()
 
 fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> {
     use i_slint_backend_testing::ElementHandle;
-    use riina_ui::{CatalogSelection, PlayerMusicModeState};
+    use riina_ui::CatalogSelection;
     use slint::platform::{Key, WindowEvent};
     use std::cell::RefCell;
 
     let app = PlayerWindow::new()?;
     riina_ui::bind_playlist_viewports(&app);
     app.set_loaded(true);
-    app.global::<riina_ui::PlayerPreferences>()
-        .set_disable_animations(true);
-    let sidebar = app.global::<PlayerSidebarState>();
+    app.player_preferences().set_disable_animations(true);
+    let sidebar = app.sidebar_state();
     sidebar.set_playlist_at_leading(false);
     sidebar.set_sidebar(4);
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(music_mode);
     music.set_music_mode_show_playlist(music_mode);
     music.set_music_mode_show_album_art(false);
@@ -100,10 +99,9 @@ fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> 
     };
     let selected = Rc::new(RefCell::new(None));
     let observed = selected.clone();
-    app.global::<PlayerMenuActions>()
-        .on_select_item(move |kind, token| {
-            *observed.borrow_mut() = Some((kind, token));
-        });
+    app.menu_actions().on_select_item(move |kind, token| {
+        *observed.borrow_mut() = Some((kind, token));
+    });
     let flush = slint::platform::update_timers_and_animations;
     let press = |text: SharedString| {
         app.window()
@@ -116,7 +114,7 @@ fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> 
     flush();
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     let slots = || {
         if music_mode {
             catalog.get_music_playlist_slots()
@@ -132,7 +130,7 @@ fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> 
         .unwrap()
         .invoke_accessible_default_action();
     flush();
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     assert_eq!(interaction.get_focused_playlist_token(), "2");
     press(Key::Return.into());
     assert_eq!(
@@ -178,20 +176,20 @@ fn exercise_reorder_focus(music_mode: bool) -> Result<(), slint::PlatformError> 
 
 fn exercise_bulk_insert(app: &PlayerWindow, state: &mut Playback, label: &str) {
     use i_slint_backend_testing::ElementHandle;
-    use riina_ui::PlayerSidebarActions;
+
     use slint::{
         LogicalPosition,
         platform::{PointerEventButton, WindowEvent},
     };
     use std::cell::RefCell;
 
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     let current = catalog.get_playlist();
     let source = current.clone();
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     actions.on_select_playlist_row(move |index, _, _| {
         let row = source.row_data(usize::try_from(index).unwrap()).unwrap();
-        ModelRc::new(VecModel::from(vec![row.token]))
+        riina_ui::row_model(vec![row.token])
     });
     let drop_tokens = Rc::new(RefCell::new(None));
     let observed = drop_tokens.clone();
@@ -212,7 +210,7 @@ fn exercise_bulk_insert(app: &PlayerWindow, state: &mut Playback, label: &str) {
     });
     pointer(WindowEvent::PointerMoved { position: end });
     flush();
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     assert!(interaction.get_playlist_drag_active());
     assert_eq!(interaction.get_playlist_drag_token(), "2");
 
@@ -260,7 +258,7 @@ fn playlist_duration_summary_requires_every_item_and_tracks_the_selection()
     i_slint_backend_testing::init_no_event_loop();
     let app = PlayerWindow::new()?;
     slint::select_bundled_translation("en")?;
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     let row = |seconds: f32, selected| CatalogRow {
         duration_label: duration_label(f64::from(seconds)).into(),
         duration_seconds: seconds,
@@ -268,7 +266,7 @@ fn playlist_duration_summary_requires_every_item_and_tracks_the_selection()
         ..CatalogRow::default()
     };
     let publish = |first, second| {
-        catalog.set_playlist(ModelRc::new(VecModel::from(vec![first, second])));
+        catalog.set_playlist(riina_ui::row_model(vec![first, second]));
         refresh_duration_summary(&app);
     };
     publish(row(5.5, true), row(3.0, false));
@@ -318,7 +316,7 @@ fn a_played_stream_keeps_its_duration_after_advancing_to_another_row()
         playlist: entries.into(),
         ..Playback::default()
     };
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     update(&app, &state, &MetadataSnapshot::default());
     assert_eq!(
         catalog.get_playlist().row_data(0).unwrap().duration_label,
@@ -377,7 +375,7 @@ fn saved_progress_stays_with_the_media_across_row_moves_and_duration_changes()
         ..Playback::default()
     };
     let rows = || {
-        app.global::<riina_ui::PlayerCatalogState>()
+        app.catalog_state()
             .get_playlist()
             .iter()
             .map(|row| (row.token.to_string(), row.resume_fraction))
@@ -429,12 +427,7 @@ fn expanding_an_episode_preserves_its_full_title_and_survives_reordering()
         series: Some(Arc::new(series::Series::from_files(&paths))),
         ..MetadataSnapshot::default()
     };
-    let row = |index| {
-        app.global::<riina_ui::PlayerCatalogState>()
-            .get_playlist()
-            .row_data(index)
-            .unwrap()
-    };
+    let row = |index| app.catalog_state().get_playlist().row_data(index).unwrap();
     update(&app, &state, &metadata);
     assert_eq!(row(0).series_prefix.as_str(), "Show name - ");
     assert_eq!(row(0).label.as_str(), paths[0]);
@@ -471,7 +464,7 @@ fn metadata_refresh_coalesces_changes_into_one_tick() -> Result<(), slint::Platf
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(300));
     assert!(!refresh._timer.running());
 
-    let preferences = app.global::<riina_ui::PlayerPreferences>();
+    let preferences = app.player_preferences();
     preferences.set_playlist_show_metadata(false);
     i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
     assert!(!refresh._timer.running());

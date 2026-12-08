@@ -168,7 +168,7 @@ impl Profile {
             &previous.assrt_token,
         );
         if api_key.is_err() || assrt.is_err() {
-            let subtitles = window.global::<crate::SubtitleSettingsState>();
+            let subtitles = window.subtitle_settings();
             subtitles.set_open_subtitles_api_key(selected.api_key.clone().into());
             subtitles.set_assrt_token(selected.assrt_token.clone().into());
         }
@@ -200,7 +200,6 @@ pub(super) fn bind_plugin_archive(
     application: &Rc<ApplicationSettings>,
 ) {
     use super::PLUGINS_PANE;
-    use riina_ui::PlayerMenuActions;
 
     let settings = local.clone();
     let application = application.clone();
@@ -214,7 +213,7 @@ pub(super) fn bind_plugin_archive(
         };
         let previous_pane = app.get_preferences_target_pane();
         app.set_preferences_target_pane(PLUGINS_PANE);
-        app.global::<PlayerMenuActions>().invoke_open_preferences();
+        app.menu_actions().invoke_open_preferences();
         app.set_preferences_target_pane(previous_pane);
         let window = settings
             .borrow()
@@ -362,9 +361,7 @@ impl ApplicationSettings {
         let service = Rc::downgrade(self);
         window.window().on_close_requested(move || {
             if let Some(window) = weak.upgrade()
-                && !window
-                    .global::<riina_ui::GeneralSettingsState>()
-                    .get_folder_dialog_open()
+                && !window.general_settings().get_folder_dialog_open()
             {
                 close(&window);
                 if let Some(service) = service.upgrade() {

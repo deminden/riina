@@ -5,7 +5,6 @@ use crate::{
     platform::language::{LanguageNames, TrackLabels, track_menu_title},
 };
 use riina_core::{Command, Playback, Track, TrackKind};
-use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, Model};
 use std::collections::HashSet;
 pub(super) mod playlist;
@@ -16,7 +15,7 @@ pub(super) fn install_catalog_selection(app: &PlayerWindow, context: &PlayerCont
     riina_ui::bind_playlist_viewports(app);
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_select_item,
         |ctx, category, token| {
             if category == CatalogSelection::Chapter {
@@ -38,7 +37,7 @@ pub(super) fn install_catalog_selection(app: &PlayerWindow, context: &PlayerCont
     );
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_select_chapter_menu,
         |ctx, token| super::chapters::activate(&ctx, token.as_str(), true)
     );
@@ -69,7 +68,7 @@ fn parse_track_id(token: &str) -> Result<Option<i64>, std::num::ParseIntError> {
 }
 
 pub(super) fn install_playlist_selection(app: &PlayerWindow, selected: &[slint::SharedString]) {
-    let current = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+    let current = app.catalog_state().get_playlist();
     let selected: HashSet<_> = selected.iter().collect();
     for (index, mut row) in current.iter().enumerate() {
         let is_selected = selected.contains(&row.token);
@@ -90,7 +89,7 @@ pub(super) fn selected_playlist_paths(app: &PlayerWindow, clicked_token: &str) -
 }
 
 pub(super) fn selected_playlist_rows(app: &PlayerWindow, clicked_token: &str) -> Vec<CatalogRow> {
-    let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     playlist_row_targets(app, &rows, clicked_token).map_or_else(Vec::new, |(_, indices)| {
         indices
             .into_iter()
@@ -111,7 +110,7 @@ pub(super) fn playlist_row_targets(
         .iter()
         .position(|row| row.token.as_str() == clicked_token)?;
     let selected = app
-        .global::<riina_ui::PlaylistInteraction>()
+        .playlist_interaction()
         .get_selected_playlist_tokens()
         .iter()
         .collect::<std::collections::BTreeSet<_>>();
@@ -132,7 +131,7 @@ pub(super) fn selected_playlist_ids(
     clicked_token: &str,
 ) -> Result<Vec<i64>, String> {
     let selected = app
-        .global::<riina_ui::PlaylistInteraction>()
+        .playlist_interaction()
         .get_selected_playlist_tokens()
         .iter()
         .map(|token| token.to_string())
@@ -150,11 +149,11 @@ pub(super) fn selected_playlist_ids(
 
 pub(super) fn playlist_paste_anchor(app: &PlayerWindow) -> Result<Option<i64>, String> {
     let selected = app
-        .global::<riina_ui::PlaylistInteraction>()
+        .playlist_interaction()
         .get_selected_playlist_tokens()
         .iter()
         .collect::<HashSet<_>>();
-    let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     rows.iter()
         .find(|row| selected.contains(&row.token))
         .or_else(|| rows.row_data(0))
@@ -207,43 +206,38 @@ fn update_tracks(app: &PlayerWindow, state: &Playback) {
     app.set_downloaded_subtitle_save_available(
         crate::file_actions::downloaded_subtitle_path(state).is_some(),
     );
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_has_active_audio_track(
-            state
-                .tracks
-                .iter()
-                .any(|track| track.kind == TrackKind::Audio && track.is_primary_selected()),
-        );
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_audio_device_menu_rows(slint::ModelRc::new(slint::VecModel::from(
-            audio_device_menu_rows(state),
-        )));
+    app.playback_audio().set_has_active_audio_track(
+        state
+            .tracks
+            .iter()
+            .any(|track| track.kind == TrackKind::Audio && track.is_primary_selected()),
+    );
+    app.playback_audio()
+        .set_audio_device_menu_rows(riina_ui::row_model(audio_device_menu_rows(state)));
     let languages = LanguageNames::current();
     let labels = TrackLabels::from_ui(app.global::<riina_ui::TrackText>());
     for kind in [TrackKind::Video, TrackKind::Audio, TrackKind::Sub] {
         let (model, selected_index) = track_rows(&state.tracks, kind, 0, &languages, &labels);
         match kind {
             TrackKind::Video => {
-                let video = app.global::<riina_ui::PlaybackVideoState>();
+                let video = app.playback_video();
                 video.set_video_track_selected_index(selected_index);
                 video.set_video_tracks(model);
             }
             TrackKind::Audio => {
-                app.global::<riina_ui::PlaybackAudioState>()
+                app.playback_audio()
                     .set_audio_track_selected_index(selected_index);
-                app.global::<riina_ui::PlaybackAudioState>()
-                    .set_audio_tracks(model);
+                app.playback_audio().set_audio_tracks(model);
             }
             TrackKind::Sub => {
-                app.global::<riina_ui::PlaybackSubtitleState>()
+                app.playback_subtitles()
                     .set_subtitle_track_selected_index(selected_index);
-                app.global::<riina_ui::PlaybackSubtitleState>()
-                    .set_subtitle_tracks(model);
+                app.playback_subtitles().set_subtitle_tracks(model);
             }
         }
     }
     let (model, selected_index) = track_rows(&state.tracks, TrackKind::Sub, 1, &languages, &labels);
-    let subtitle = app.global::<riina_ui::PlaybackSubtitleState>();
+    let subtitle = app.playback_subtitles();
     subtitle.set_secondary_subtitle_track_selected_index(selected_index);
     subtitle.set_secondary_subtitle_tracks(model);
 }
@@ -285,17 +279,13 @@ fn track_rows(
     );
     let selected_index = rows.iter().position(|row| row.selected).unwrap_or(0);
     rows[0].selected = selected_index == 0;
-    (
-        slint::ModelRc::new(slint::VecModel::from(rows)),
-        selected_index as i32,
-    )
+    (riina_ui::row_model(rows), selected_index as i32)
 }
 
 #[cfg(test)]
 #[test]
 fn localized_tracks_keep_caption_and_selection_in_both_subtitle_lanes()
 -> Result<(), Box<dyn std::error::Error>> {
-    use riina_ui::PlaybackSubtitleState;
     use serde_json::json;
 
     i_slint_backend_testing::init_no_event_loop();
@@ -324,7 +314,7 @@ fn localized_tracks_keep_caption_and_selection_in_both_subtitle_lanes()
     ] {
         slint::select_bundled_translation(locale)?;
         update_tracks(&app, &state);
-        let subtitles = app.global::<PlaybackSubtitleState>();
+        let subtitles = app.playback_subtitles();
         let primary = subtitles.get_subtitle_tracks();
         let secondary = subtitles.get_secondary_subtitle_tracks();
         for rows in [&primary, &secondary] {
@@ -366,19 +356,19 @@ fn localized_tracks_keep_caption_and_selection_in_both_subtitle_lanes()
 pub(super) fn install_track_cycles(app: &PlayerWindow, context: &PlayerContext) {
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_cycle_audio_track,
         Command::CycleTrack(TrackKind::Audio)
     );
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_cycle_subtitle_track,
         Command::CycleTrack(TrackKind::Sub)
     );
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_cycle_video_track,
         Command::CycleTrack(TrackKind::Video)
     );

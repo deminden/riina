@@ -5,10 +5,7 @@ use crate::{
     playlist_metadata::{media, resume, series},
 };
 use riina_core::{Phase, Playback, sync::lock, time_label};
-use riina_ui::{
-    PlayerDialogState, PlayerMenuActions, PlayerSidebarState, PlaylistDurationLabels,
-    PlaylistInteraction,
-};
+use riina_ui::PlaylistDurationLabels;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use std::{
     collections::{HashMap, HashSet},
@@ -25,7 +22,7 @@ pub(in super::super) struct MetadataSnapshot {
 }
 
 pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &MetadataSnapshot) {
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     let current = catalog.get_playlist();
     let expanded: HashMap<_, _> = current
         .iter()
@@ -47,7 +44,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
     {
         media::remember_duration(source, seconds);
     }
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     let selection = interaction.get_selected_playlist_tokens();
     let selected_playlist_tokens = selection.iter().collect::<HashSet<_>>();
     let rows = state
@@ -135,21 +132,18 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
     } else {
         let focused = interaction.get_focused_playlist_token();
         let restore_focus = !focused.is_empty()
-            && app
-                .global::<PlayerSidebarState>()
-                .get_visible_catalog_pane()
-                == 4
-            && !app.global::<PlayerDialogState>().get_dialog_open()
+            && app.sidebar_state().get_visible_catalog_pane() == 4
+            && !app.dialog_state().get_dialog_open()
             && rows.iter().any(|row| row.token == focused);
         interaction.set_rebuild_focus_target(if restore_focus {
             focused
         } else {
             SharedString::default()
         });
-        catalog.set_playlist(slint::ModelRc::new(slint::VecModel::from(rows)));
+        catalog.set_playlist(riina_ui::row_model(rows));
     }
     if retained.len() != selection.row_count() {
-        interaction.set_selected_playlist_tokens(ModelRc::new(VecModel::from(retained)));
+        interaction.set_selected_playlist_tokens(riina_ui::row_model(retained));
     }
     refresh_duration_summary(app);
 }
@@ -183,7 +177,7 @@ fn duration_label(seconds: f64) -> String {
 }
 
 pub(super) fn refresh_duration_summary(app: &PlayerWindow) {
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
+    let catalog = app.catalog_state();
     catalog.set_playlist_duration_labels(duration_labels(catalog.get_playlist().iter()));
 }
 
@@ -270,12 +264,11 @@ pub(in super::super) fn install_metadata_refresh(
                 Vec::new()
             };
             demand.borrow_mut().update(sources);
-            app.global::<PlayerMenuActions>()
-                .invoke_video_menu_changed();
+            app.menu_actions().invoke_video_menu_changed();
         },
     );
     let weak = app.as_weak();
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .on_toggle_series_prefix(move |token| {
             if let Some(app) = weak.upgrade() {
                 toggle_series_prefix(&app, &token);
@@ -295,11 +288,7 @@ pub(in super::super) fn install_metadata_refresh(
             move || {
                 if let Some(app) = weak.upgrade()
                     && (app.get_show_playlist_metadata() || app.get_prefetch_playlist_durations())
-                    && app
-                        .global::<riina_ui::PlayerCatalogState>()
-                        .get_playlist()
-                        .row_count()
-                        > 0
+                    && app.catalog_state().get_playlist().row_count() > 0
                 {
                     app.invoke_refresh_playlist_metadata();
                 }
@@ -314,7 +303,7 @@ pub(in super::super) fn install_metadata_refresh(
 }
 
 fn toggle_series_prefix(app: &PlayerWindow, token: &str) {
-    let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     if let Some((index, mut row)) = rows
         .iter()
         .enumerate()

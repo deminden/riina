@@ -322,12 +322,11 @@ impl ObserverId {
             }
         });
         let weak = app.as_weak();
-        app.global::<riina_ui::PlayerDialogState>()
-            .on_dialog_closed(move || {
-                if let Some(app) = weak.upgrade() {
-                    self.dialog_closed(&app);
-                }
-            });
+        app.dialog_state().on_dialog_closed(move || {
+            if let Some(app) = weak.upgrade() {
+                self.dialog_closed(&app);
+            }
+        });
     }
 
     pub(super) fn stop_disposition(
@@ -365,9 +364,7 @@ impl ObserverId {
     pub(super) fn finalize_idle_media(self, app: &crate::PlayerWindow, playback: &Playback) {
         if !playback.idle_for_finalization()
             || !app.get_player_manager_ready()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
+            || app.dialog_state().get_dialog_open()
         {
             return;
         }
@@ -417,9 +414,7 @@ impl ObserverId {
         let request = app.get_media_request_generation().cast_unsigned();
         if !playback.confirmed_stop(request)
             || !app.get_player_manager_ready()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
+            || app.dialog_state().get_dialog_open()
         {
             return;
         }

@@ -90,10 +90,8 @@ fn start<T: 'static, F: Future<Output = Result<Option<T>, String>> + 'static>(
             pick(owner).await
         }
         .await;
-        app.global::<riina_ui::PlayerDialogState>()
-            .set_dialog_open(false);
-        app.global::<riina_ui::PlayerControlActions>()
-            .invoke_activity();
+        app.dialog_state().set_dialog_open(false);
+        app.control_actions().invoke_activity();
         complete(&app, result);
     });
     if let Err(error) = started {

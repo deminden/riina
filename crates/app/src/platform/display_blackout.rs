@@ -82,10 +82,8 @@ impl Session {
             self.covers.borrow_mut().clear();
             return;
         };
-        let enabled = app.get_fullscreen()
-            && app
-                .global::<riina_ui::PlayerPreferences>()
-                .get_black_out_other_monitors();
+        let enabled =
+            app.get_fullscreen() && app.player_preferences().get_black_out_other_monitors();
         let host = self.host.as_ref().and_then(slint::Weak::upgrade);
         let owner = match (&self.host, &host) {
             (None, _) => Some(app.window()),

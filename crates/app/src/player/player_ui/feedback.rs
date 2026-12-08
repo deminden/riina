@@ -1,23 +1,19 @@
 //! Player feedback and controller visibility share the current UI policy.
 use crate::{PlayerWindow, platform, player::presentation::playback_osd_allowed};
 use riina_core::Command;
-use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 pub(super) fn clear_screenshot_preview(app: &PlayerWindow) {
-    let osd = app.global::<riina_ui::PlayerOsdState>();
+    let osd = app.osd_state();
     osd.set_screenshot_preview_visible(false);
     osd.set_screenshot_preview_path("".into());
     osd.set_screenshot_preview_image(slint::Image::default());
 }
 
 fn configured_osd_timeout(app: &PlayerWindow) -> Duration {
-    Duration::try_from_secs_f64(f64::from(
-        app.global::<riina_ui::PlayerPreferences>()
-            .get_osd_timeout_secs(),
-    ))
-    .unwrap_or_default()
+    Duration::try_from_secs_f64(f64::from(app.player_preferences().get_osd_timeout_secs()))
+        .unwrap_or_default()
 }
 
 #[derive(Default, Clone, Copy)]
@@ -45,22 +41,16 @@ impl ControlHide {
 
 fn schedule_control_hide(app: &PlayerWindow, timer: &slint::Timer) {
     timer.stop();
-    if !app
-        .global::<riina_ui::PlayerPreferences>()
-        .get_control_auto_hide_enabled()
-        || !app
-            .global::<riina_ui::PlayerControlsState>()
-            .get_controls_visible()
+    if !app.player_preferences().get_control_auto_hide_enabled()
+        || !app.controls_state().get_controls_visible()
         || !app.get_loaded()
-        || app
-            .global::<riina_ui::PlayerDialogState>()
-            .get_dialog_open()
-        || app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+        || app.dialog_state().get_dialog_open()
+        || app.crop_state().get_crop_editing()
     {
         return;
     }
     let timeout = Duration::try_from_secs_f64(f64::from(
-        app.global::<riina_ui::PlayerPreferences>()
+        app.player_preferences()
             .get_control_auto_hide_timeout_secs(),
     ))
     .unwrap_or_default();
@@ -72,34 +62,19 @@ fn schedule_control_hide(app: &PlayerWindow, timer: &slint::Timer) {
             // Quick Settings surface covers it. Do not let that stale hover
             // keep the transport tray over the panel indefinitely.
             if (ControlHide {
-                enabled: app
-                    .global::<riina_ui::PlayerPreferences>()
-                    .get_control_auto_hide_enabled(),
+                enabled: app.player_preferences().get_control_auto_hide_enabled(),
                 loaded: app.get_loaded(),
-                dialog_open: app
-                    .global::<riina_ui::PlayerDialogState>()
-                    .get_dialog_open(),
-                crop_editing: app.global::<riina_ui::PlayerCropState>().get_crop_editing(),
-                title_bar_hovered: app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_title_bar_hovered(),
-                control_bar_hovered: app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_control_bar_hovered(),
-                control_bar_dragging: app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_control_bar_interaction_held(),
-                settings_panel_open: app.global::<riina_ui::PlayerSidebarState>().get_sidebar()
-                    != 0
-                    || app
-                        .global::<riina_ui::PlayerSidebarState>()
-                        .get_leading_sidebar()
-                        != 0,
+                dialog_open: app.dialog_state().get_dialog_open(),
+                crop_editing: app.crop_state().get_crop_editing(),
+                title_bar_hovered: app.controls_state().get_title_bar_hovered(),
+                control_bar_hovered: app.controls_state().get_control_bar_hovered(),
+                control_bar_dragging: app.controls_state().get_control_bar_interaction_held(),
+                settings_panel_open: app.sidebar_state().get_sidebar() != 0
+                    || app.sidebar_state().get_leading_sidebar() != 0,
             })
             .allowed()
             {
-                app.global::<riina_ui::PlayerControlsState>()
-                    .set_controls_visible(false);
+                app.controls_state().set_controls_visible(false);
             }
         }
     });
@@ -131,7 +106,7 @@ pub(super) fn install(
 
 fn install_controls_fade(app: &PlayerWindow) {
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerControlsState>()
+    app.controls_state()
         .on_cursor_visibility_changed(move |visible| {
             if let Some(app) = weak.upgrade() {
                 app.window()
@@ -147,17 +122,11 @@ fn install_controls_fade(app: &PlayerWindow) {
             return;
         };
         if visible {
-            app.global::<riina_ui::PlayerControlsState>()
-                .set_controls_rendered(true);
-        } else if app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_disable_animations()
-            || app
-                .global::<riina_ui::PlayerAppearance>()
-                .get_system_reduce_motion()
+            app.controls_state().set_controls_rendered(true);
+        } else if app.player_preferences().get_disable_animations()
+            || app.appearance().get_system_reduce_motion()
         {
-            app.global::<riina_ui::PlayerControlsState>()
-                .set_controls_rendered(false);
+            app.controls_state().set_controls_rendered(false);
         } else {
             let weak = app.as_weak();
             controls_fade_timeout.start(
@@ -165,12 +134,9 @@ fn install_controls_fade(app: &PlayerWindow) {
                 Duration::from_millis(250),
                 move || {
                     if let Some(app) = weak.upgrade()
-                        && !app
-                            .global::<riina_ui::PlayerControlsState>()
-                            .get_controls_visible()
+                        && !app.controls_state().get_controls_visible()
                     {
-                        app.global::<riina_ui::PlayerControlsState>()
-                            .set_controls_rendered(false);
+                        app.controls_state().set_controls_rendered(false);
                     }
                 },
             );
@@ -199,13 +165,9 @@ fn install_osd_policy(
         disable_seek_timer.stop();
         disable_screenshot_timer.stop();
         disable_video_osd.borrow_mut().clear_pending();
-        let osd = app.global::<riina_ui::PlayerOsdState>();
+        let osd = app.osd_state();
         osd.set_seek_osd_visible(false);
-        if !osd.get_video_osd_required()
-            || app
-                .global::<riina_ui::PlayerMusicModeState>()
-                .get_music_mode()
-        {
+        if !osd.get_video_osd_required() || app.music_mode_state().get_music_mode() {
             disable_video_timer.stop();
             osd.set_video_osd_visible(false);
             osd.set_video_osd_required(false);
@@ -225,15 +187,12 @@ fn install_screenshot_actions(
     let capture = move |binding: Option<riina_core::screenshot::Binding>| {
         let Some(app) = weak.upgrade() else { return };
         if !app.get_screenshot_available()
-            || app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
+            || app.crop_state().get_crop_editing()
+            || app.dialog_state().get_dialog_open()
         {
             return;
         }
-        app.global::<riina_ui::PlayerControlActions>()
-            .invoke_activity();
+        app.control_actions().invoke_activity();
         let result = crate::screenshot_preferences::current(&app).and_then(|screenshot_settings| {
             if !screenshot_settings.destinations.enabled() {
                 return Ok(());
@@ -271,80 +230,61 @@ fn install_screenshot_actions(
         }
     };
     let menu_capture = capture.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_take_screenshot(move || menu_capture(None));
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_take_key_screenshot(move |action| {
-            if let Some(binding) = riina_core::screenshot::Binding::parse(action.as_str()) {
-                capture(Some(binding));
-            }
-        });
+    app.control_actions().on_take_key_screenshot(move |action| {
+        if let Some(binding) = riina_core::screenshot::Binding::parse(action.as_str()) {
+            capture(Some(binding));
+        }
+    });
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_open_screenshot_folder(move || {
-            let Some(app) = weak.upgrade() else { return };
-            if app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-                || app
-                    .global::<riina_ui::PlayerDialogState>()
-                    .get_dialog_open()
-            {
-                return;
-            }
-            if let Err(error) = crate::screenshot_preferences::current(&app).and_then(|settings| {
-                platform::open_screenshot_directory(settings.directory.as_deref())
-                    .map_err(|error| error.to_string())
-            }) {
-                app.set_status(error.to_string().into());
-            }
-        });
+    app.menu_actions().on_open_screenshot_folder(move || {
+        let Some(app) = weak.upgrade() else { return };
+        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+            return;
+        }
+        if let Err(error) = crate::screenshot_preferences::current(&app).and_then(|settings| {
+            platform::open_screenshot_directory(settings.directory.as_deref())
+                .map_err(|error| error.to_string())
+        }) {
+            app.set_status(error.to_string().into());
+        }
+    });
 }
 
 fn install_seek_osd(app: &PlayerWindow, seek_timer: Rc<slint::Timer>) {
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_show_seek_osd(move || {
-            let Some(app) = weak.upgrade() else { return };
-            if !playback_osd_allowed(&app)
-                || app
-                    .global::<riina_ui::PlayerPreferences>()
-                    .get_disable_osd_seek()
-            {
-                return;
-            }
-            app.global::<riina_ui::PlayerOsdState>()
-                .set_seek_osd_visible(true);
-            clear_screenshot_preview(&app);
-            app.global::<riina_ui::PlayerOsdState>()
-                .set_video_osd_visible(false);
-            let weak = weak.clone();
-            seek_timer.start(
-                slint::TimerMode::SingleShot,
-                configured_osd_timeout(&app),
-                move || {
-                    if let Some(app) = weak.upgrade() {
-                        app.global::<riina_ui::PlayerOsdState>()
-                            .set_seek_osd_visible(false);
-                    }
-                },
-            );
-        });
+    app.control_actions().on_show_seek_osd(move || {
+        let Some(app) = weak.upgrade() else { return };
+        if !playback_osd_allowed(&app) || app.player_preferences().get_disable_osd_seek() {
+            return;
+        }
+        app.osd_state().set_seek_osd_visible(true);
+        clear_screenshot_preview(&app);
+        app.osd_state().set_video_osd_visible(false);
+        let weak = weak.clone();
+        seek_timer.start(
+            slint::TimerMode::SingleShot,
+            configured_osd_timeout(&app),
+            move || {
+                if let Some(app) = weak.upgrade() {
+                    app.osd_state().set_seek_osd_visible(false);
+                }
+            },
+        );
+    });
 }
 
 fn install_screenshot_preview(app: &PlayerWindow, screenshot_timer: Rc<slint::Timer>) {
     let weak = app.as_weak();
     app.on_show_screenshot_preview(move || {
         let Some(app) = weak.upgrade() else { return };
-        if !playback_osd_allowed(&app)
-            || app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-        {
+        if !playback_osd_allowed(&app) || app.crop_state().get_crop_editing() {
             return;
         }
-        app.global::<riina_ui::PlayerOsdState>()
-            .set_seek_osd_visible(false);
-        app.global::<riina_ui::PlayerOsdState>()
-            .set_video_osd_visible(false);
-        app.global::<riina_ui::PlayerOsdState>()
-            .set_screenshot_preview_visible(true);
+        app.osd_state().set_seek_osd_visible(false);
+        app.osd_state().set_video_osd_visible(false);
+        app.osd_state().set_screenshot_preview_visible(true);
         let weak = weak.clone();
         screenshot_timer.start(
             slint::TimerMode::SingleShot,
@@ -359,19 +299,13 @@ fn install_screenshot_preview(app: &PlayerWindow, screenshot_timer: Rc<slint::Ti
     let weak = app.as_weak();
     app.on_screenshot_preview_action(move |action| {
         let Some(app) = weak.upgrade() else { return };
-        if !app
-            .global::<riina_ui::PlayerOsdState>()
-            .get_screenshot_preview_visible()
-            || app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
+        if !app.osd_state().get_screenshot_preview_visible()
+            || app.crop_state().get_crop_editing()
+            || app.dialog_state().get_dialog_open()
         {
             return;
         }
-        let path = app
-            .global::<riina_ui::PlayerOsdState>()
-            .get_screenshot_preview_path();
+        let path = app.osd_state().get_screenshot_preview_path();
         if path.is_empty() {
             return;
         }
@@ -413,48 +347,46 @@ fn install_video_osd(
     pending_video_osd: Rc<RefCell<crate::video_osd::VideoOsd>>,
 ) {
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_show_video_osd(move || {
-            let Some(app) = weak.upgrade() else { return };
-            let osd = app.global::<riina_ui::PlayerOsdState>();
-            if !playback_osd_allowed(&app) && !osd.get_video_osd_required() {
-                return;
-            }
-            osd.set_seek_osd_visible(false);
-            clear_screenshot_preview(&app);
-            osd.set_video_osd_visible(true);
-            let weak = weak.clone();
-            let pending_video_osd = pending_video_osd.clone();
-            video_timer.start(
-                slint::TimerMode::SingleShot,
-                configured_osd_timeout(&app),
-                move || {
-                    let Some(app) = weak.upgrade() else { return };
-                    let osd = app.global::<riina_ui::PlayerOsdState>();
-                    if !playback_osd_allowed(&app) {
-                        pending_video_osd.borrow_mut().clear_pending();
-                        osd.set_video_osd_visible(false);
-                        osd.set_video_osd_required(false);
-                        app.set_video_osd_request_feedback(false);
-                        return;
-                    }
-                    let next = pending_video_osd.borrow_mut().take_pending();
-                    if let Some(message) = next {
-                        message.present(&app);
-                    } else {
-                        osd.set_video_osd_visible(false);
-                        osd.set_video_osd_required(false);
-                        app.set_video_osd_request_feedback(false);
-                    }
-                },
-            );
-        });
+    app.control_actions().on_show_video_osd(move || {
+        let Some(app) = weak.upgrade() else { return };
+        let osd = app.osd_state();
+        if !playback_osd_allowed(&app) && !osd.get_video_osd_required() {
+            return;
+        }
+        osd.set_seek_osd_visible(false);
+        clear_screenshot_preview(&app);
+        osd.set_video_osd_visible(true);
+        let weak = weak.clone();
+        let pending_video_osd = pending_video_osd.clone();
+        video_timer.start(
+            slint::TimerMode::SingleShot,
+            configured_osd_timeout(&app),
+            move || {
+                let Some(app) = weak.upgrade() else { return };
+                let osd = app.osd_state();
+                if !playback_osd_allowed(&app) {
+                    pending_video_osd.borrow_mut().clear_pending();
+                    osd.set_video_osd_visible(false);
+                    osd.set_video_osd_required(false);
+                    app.set_video_osd_request_feedback(false);
+                    return;
+                }
+                let next = pending_video_osd.borrow_mut().take_pending();
+                if let Some(message) = next {
+                    message.present(&app);
+                } else {
+                    osd.set_video_osd_visible(false);
+                    osd.set_video_osd_required(false);
+                    app.set_video_osd_request_feedback(false);
+                }
+            },
+        );
+    });
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::{PlayerControlsState, PlayerOsdState, PlayerPreferences};
 
     #[test]
     fn video_hover_reveals_the_hidden_controller_and_restarts_its_deadline()
@@ -466,14 +398,14 @@ mod tests {
         app.set_loaded(true);
         app.set_paused(true);
         app.window().set_size(LogicalSize::new(900.0, 700.0));
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         preferences.set_disable_animations(true);
         preferences.set_control_auto_hide_enabled(true);
         preferences.set_control_auto_hide_timeout_secs(2.0);
         install_controls_fade(&app);
         install_controls_deadline(&app);
         app.show()?;
-        let controls = app.global::<PlayerControlsState>();
+        let controls = app.controls_state();
         controls.set_controls_visible(false);
         slint::platform::update_timers_and_animations();
         assert!(!controls.get_controls_rendered());
@@ -498,7 +430,7 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
         app.set_loaded(true);
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         preferences.set_osd_timeout_secs(1.0);
         preferences.set_osd_enabled(false);
         let timer = Rc::new(slint::Timer::default());
@@ -511,7 +443,7 @@ mod tests {
             pending.clone(),
         );
         install_video_osd(&app, timer, pending);
-        let osd = app.global::<PlayerOsdState>();
+        let osd = app.osd_state();
 
         super::super::show_osd_message(&app, "Optional", false);
         assert!(!osd.get_video_osd_visible());
@@ -538,80 +470,55 @@ pub(super) fn install_controls_deadline(app: &PlayerWindow) {
     let idle_timer = Rc::new(slint::Timer::default());
     let weak = app.as_weak();
     let activity_timer = idle_timer.clone();
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_activity(move || {
-            if let Some(app) = weak.upgrade()
-                && !app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_plugin_ui_disabled()
-            {
-                app.global::<riina_ui::PlayerControlsState>()
-                    .set_controls_visible(true);
-                schedule_control_hide(&app, &activity_timer);
-            }
-        });
+    app.control_actions().on_activity(move || {
+        if let Some(app) = weak.upgrade()
+            && !app.controls_state().get_plugin_ui_disabled()
+        {
+            app.controls_state().set_controls_visible(true);
+            schedule_control_hide(&app, &activity_timer);
+        }
+    });
     let auto_hide_parent = app.as_weak();
     let auto_hide_timer = idle_timer.clone();
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .on_control_bar_settings_changed(move || {
             let Some(app) = auto_hide_parent.upgrade() else {
                 return;
             };
-            if app
-                .global::<riina_ui::PlayerControlsState>()
-                .get_title_bar_hovered()
-                || app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_control_bar_hovered()
-                || app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_control_bar_interaction_held()
+            if app.controls_state().get_title_bar_hovered()
+                || app.controls_state().get_control_bar_hovered()
+                || app.controls_state().get_control_bar_interaction_held()
             {
                 auto_hide_timer.stop();
-                app.global::<riina_ui::PlayerControlsState>()
-                    .set_controls_visible(true);
-            } else if app
-                .global::<riina_ui::PlayerPreferences>()
-                .get_control_auto_hide_enabled()
-            {
+                app.controls_state().set_controls_visible(true);
+            } else if app.player_preferences().get_control_auto_hide_enabled() {
                 schedule_control_hide(&app, &auto_hide_timer);
             } else {
                 auto_hide_timer.stop();
                 if app.get_loaded()
-                    && !app
-                        .global::<riina_ui::PlayerDialogState>()
-                        .get_dialog_open()
-                    && !app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+                    && !app.dialog_state().get_dialog_open()
+                    && !app.crop_state().get_crop_editing()
                 {
-                    app.global::<riina_ui::PlayerControlsState>()
-                        .set_controls_visible(true);
+                    app.controls_state().set_controls_visible(true);
                 }
             }
         });
     let hover_parent = app.as_weak();
     let hover_timer = idle_timer.clone();
-    app.global::<riina_ui::PlayerControlsState>()
-        .on_control_bar_hover_changed(move || {
-            let Some(app) = hover_parent.upgrade() else {
-                return;
-            };
-            if app
-                .global::<riina_ui::PlayerControlsState>()
-                .get_title_bar_hovered()
-                || app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_control_bar_hovered()
-                || app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_control_bar_interaction_held()
-            {
-                hover_timer.stop();
-                app.global::<riina_ui::PlayerControlsState>()
-                    .set_controls_visible(true);
-            } else {
-                schedule_control_hide(&app, &hover_timer);
-            }
-        });
+    app.controls_state().on_control_bar_hover_changed(move || {
+        let Some(app) = hover_parent.upgrade() else {
+            return;
+        };
+        if app.controls_state().get_title_bar_hovered()
+            || app.controls_state().get_control_bar_hovered()
+            || app.controls_state().get_control_bar_interaction_held()
+        {
+            hover_timer.stop();
+            app.controls_state().set_controls_visible(true);
+        } else {
+            schedule_control_hide(&app, &hover_timer);
+        }
+    });
 }
 
 #[cfg(test)]

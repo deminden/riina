@@ -1,8 +1,7 @@
 use super::{ApplicationServices, Harness, InitialMedia, drain_observations};
 use crate::{PlayerWindow, WelcomeWindow};
 use riina_core::{Command, Playback, Preferences, RecentMedia};
-use riina_ui::PlayerMenuActions;
-use slint::{ComponentHandle, Model};
+use slint::Model;
 use std::{
     path::Path,
     sync::mpsc::TryRecvError,
@@ -36,7 +35,7 @@ pub(super) fn exercise_recent_folder(profile: &Path) -> Result<(), Box<dyn std::
     player.app.set_player_manager_ready(true);
     player
         .app
-        .global::<PlayerMenuActions>()
+        .menu_actions()
         .invoke_open_recent_path(reference.into());
 
     let deadline = std::time::Instant::now() + Duration::from_secs(3);
@@ -109,10 +108,7 @@ pub(super) fn exercise_shared_recents(profile: &Path) -> Result<(), Box<dyn std:
         application.clone(),
         None,
     )?;
-    let menu_rows = |app: &PlayerWindow| {
-        app.global::<riina_ui::PlayerCatalogState>()
-            .get_recent_open_menu_rows()
-    };
+    let menu_rows = |app: &PlayerWindow| app.catalog_state().get_recent_open_menu_rows();
     await_welcome_resume(&welcome, &old_media)?;
     assert_eq!(welcome.get_recent_documents().row_count(), 0);
     assert_eq!(menu_rows(&first.app).row_count(), 1);
@@ -152,10 +148,7 @@ pub(super) fn exercise_shared_recents(profile: &Path) -> Result<(), Box<dyn std:
     let saved = crate::preference_load::read_valid(&path)?.ok_or("Missing recent preferences")?;
     assert_eq!(saved.recent_open_documents.len(), 3);
     assert_eq!(saved.recent_open_documents[0].path, alias);
-    first
-        .app
-        .global::<PlayerMenuActions>()
-        .invoke_clear_open_recent();
+    first.app.menu_actions().invoke_clear_open_recent();
     assert_eq!(menu_rows(&second.app).row_count(), 0);
     assert_eq!(welcome.get_recent_media().row_count(), 1);
     first

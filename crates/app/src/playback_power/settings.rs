@@ -1,7 +1,7 @@
 use super::ApplicationPower;
 use crate::PreferencesWindow;
 use riina_core::{Preferences, playback_power::Settings};
-use riina_ui::{GeneralSettingsState, PlaybackPowerPreference};
+use riina_ui::PlaybackPowerPreference;
 use slint::ComponentHandle;
 use std::{
     path::{Path, PathBuf},
@@ -22,7 +22,7 @@ impl ApplicationPower {
         let path: PathBuf = path.to_owned();
         let baseline = baseline.clone();
         window
-            .global::<GeneralSettingsState>()
+            .general_settings()
             .on_playback_power_setting_changed(move |field| {
                 let (Some(power), Some(window)) = (power.upgrade(), window_weak.upgrade()) else {
                     return;
@@ -45,7 +45,7 @@ impl ApplicationPower {
         baseline: &Preferences,
         field: PlaybackPowerPreference,
     ) -> Result<(), String> {
-        let controls = window.global::<GeneralSettingsState>();
+        let controls = window.general_settings();
         let mut saved = self.settings.get();
         crate::preference_store::update(path, baseline, |preferences| {
             match field {
@@ -75,7 +75,7 @@ impl ApplicationPower {
 }
 
 fn project(window: &PreferencesWindow, settings: Settings) {
-    let controls = window.global::<GeneralSettingsState>();
+    let controls = window.general_settings();
     controls.set_prevent_screen_saver(settings.prevent_screen_saver);
     controls.set_allow_screen_saver_for_audio(settings.allow_screen_saver_for_audio);
 }
@@ -98,8 +98,8 @@ mod tests {
         let service = Rc::new(ApplicationPower::default());
         service.connect_settings(&first, &path, &baseline, |error| panic!("{error}"));
         service.connect_settings(&other, &path, &baseline, |error| panic!("{error}"));
-        let first = first.global::<GeneralSettingsState>();
-        let other = other.global::<GeneralSettingsState>();
+        let first = first.general_settings();
+        let other = other.general_settings();
 
         first.set_allow_screen_saver_for_audio(true);
         first.invoke_playback_power_setting_changed(PlaybackPowerPreference::AllowAudio);

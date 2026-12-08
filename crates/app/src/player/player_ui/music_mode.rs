@@ -18,10 +18,7 @@ pub(super) fn install_window_resize(app: &PlayerWindow) {
     app.on_music_mode_changed(move || {
         let Some(app) = weak.upgrade() else { return };
         let window = app.window();
-        if app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
-        {
+        if app.music_mode_state().get_music_mode() {
             if saved_frame.get().is_none() {
                 saved_frame.set(Some(music_mode_layout::MainWindowFrame::leave(window)));
             }

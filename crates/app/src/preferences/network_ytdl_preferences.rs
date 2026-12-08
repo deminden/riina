@@ -1,5 +1,4 @@
 //! Bind IINA's optional online-video extraction settings to the shared UI state.
-use slint::ComponentHandle;
 
 use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
@@ -34,7 +33,7 @@ fn validate(preferences: OnlineVideos) -> Result<OnlineVideos, String> {
 }
 
 pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OnlineVideos, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     validate(OnlineVideos {
         enabled: player_preferences.get_network_ytdl_enabled(),
         search_path: player_preferences
@@ -47,7 +46,7 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OnlineVideos, 
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<OnlineVideos, String> {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.network_settings();
     validate(OnlineVideos {
         enabled: form.get_network_ytdl_enabled(),
         search_path: form.get_network_ytdl_search_path().to_string(),
@@ -56,14 +55,14 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Online
 }
 
 pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &OnlineVideos) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_network_ytdl_enabled(preferences.enabled);
     player_preferences.set_network_ytdl_search_path(preferences.search_path.clone().into());
     player_preferences.set_network_ytdl_raw_options(preferences.raw_options.clone().into());
 }
 
 pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &OnlineVideos) {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.network_settings();
     form.set_network_ytdl_enabled(preferences.enabled);
     form.set_network_ytdl_search_path(preferences.search_path.clone().into());
     form.set_network_ytdl_raw_options(preferences.raw_options.clone().into());
@@ -119,9 +118,7 @@ fn live_change(
     previous: &OnlineVideos,
     selected: &OnlineVideos,
 ) -> Option<OnlineVideos> {
-    let plugin_active = app
-        .global::<riina_ui::PlayerPreferences>()
-        .get_network_ytdl_plugin_active();
+    let plugin_active = app.player_preferences().get_network_ytdl_plugin_active();
     // The executable search folder is installed before libmpv starts.
     ((!plugin_active && previous.enabled != selected.enabled)
         || previous.raw_options != selected.raw_options)

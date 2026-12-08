@@ -152,16 +152,12 @@ pub(super) fn enable_video_transparency(window: &winit::window::Window) -> Resul
 }
 
 pub(super) fn dismiss_unaligned_transition_cover(app: &PlayerWindow) {
-    if app
-        .global::<riina_ui::PlayerRenderedVideo>()
-        .get_native_transition_frame()
-    {
+    if app.rendered_video().get_native_transition_frame() {
         // A retained frame is opaque by design. If the controls HWND cannot be
         // verified over its video host, discard it before it can remain painted
         // at the overlay's previous desktop coordinates.
-        app.global::<riina_ui::PlayerRenderedVideo>()
-            .set_native_transition_frame(false);
-        app.global::<riina_ui::PlayerRenderedVideo>()
+        app.rendered_video().set_native_transition_frame(false);
+        app.rendered_video()
             .set_video_frame(slint::Image::default());
         app.window().request_redraw();
     }
@@ -208,8 +204,8 @@ pub(super) fn align(host: &slint::Window, chrome: &PlayerWindow) -> bool {
                     );
                 }
             });
-            let layout = if chrome.global::<riina_ui::PlayerMusicModeState>().get_music_mode() {
-                let music = chrome.global::<riina_ui::PlayerMusicModeState>();
+            let layout = if chrome.music_mode_state().get_music_mode() {
+                let music = chrome.music_mode_state();
                 let scale = window.scale_factor();
                 let client_height = f64::from(window.inner_size().height) / scale;
                 let catalog = music.invoke_displayed_catalog_height(client_height as f32);
@@ -324,9 +320,7 @@ pub(super) fn watch_alignment(
                 host.window().with_winit_window(|window| {
                     sync_native_theme(
                         window,
-                        chrome
-                            .global::<riina_ui::PlayerAppearance>()
-                            .get_dark_theme(),
+                        chrome.appearance().get_dark_theme(),
                         &alignment_native_theme,
                     );
                 });

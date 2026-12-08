@@ -25,7 +25,7 @@ impl ManagedPlayer {
         self.app.set_player_manager_ready(false);
         self.app.invoke_window_will_close();
         self.app
-            .global::<riina_ui::PlayerSidebarActions>()
+            .sidebar_actions()
             .invoke_dismiss_native_subtitle_color();
         self.session.prepare_to_close();
         if let Some(welcome) = &self.welcome {
@@ -37,7 +37,7 @@ impl ManagedPlayer {
             // Slint holds a strong reference while the player is visible.
             // Release its borrowed texture before unmapping its GL surface.
             self.app
-                .global::<riina_ui::PlayerRenderedVideo>()
+                .rendered_video()
                 .set_video_frame(slint::Image::default());
             self.app.set_engine_ready(false);
             if let Err(error) = self.app.hide() {
@@ -145,7 +145,7 @@ pub(super) fn close_player(state: &Rc<RefCell<ManagerState>>, id: u64, source: P
     player.hide_windows();
     let quit = player
         .app
-        .global::<riina_ui::PlayerPreferences>()
+        .player_preferences()
         .get_quit_when_no_opened_window();
     drop(player);
     let closed = match source {
@@ -185,7 +185,7 @@ pub(super) fn finish_stop(state: &Rc<RefCell<ManagerState>>, id: u64, request: u
     {
         let quit = player
             .app
-            .global::<riina_ui::PlayerPreferences>()
+            .player_preferences()
             .get_quit_when_no_opened_window();
         after_player_disappeared(state, ClosedWindow::Player, true, quit);
     } else {

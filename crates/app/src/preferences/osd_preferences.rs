@@ -2,7 +2,6 @@
 use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
-use slint::ComponentHandle;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Settings {
@@ -55,7 +54,7 @@ impl PreferenceSection for Settings {
 }
 
 pub(crate) fn current_player(window: &PlayerWindow) -> Settings {
-    let player_preferences = window.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = window.player_preferences();
     Settings {
         enabled: player_preferences.get_osd_enabled(),
         disable_file_start: player_preferences.get_disable_osd_file_start(),
@@ -95,7 +94,7 @@ impl Settings {
     }
 
     pub(crate) fn install_player(self, window: &PlayerWindow) {
-        let player_preferences = window.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = window.player_preferences();
         player_preferences.set_osd_enabled(self.enabled);
         player_preferences.set_disable_osd_file_start(self.disable_file_start);
         player_preferences.set_disable_osd_pause_resume(self.disable_pause_resume);

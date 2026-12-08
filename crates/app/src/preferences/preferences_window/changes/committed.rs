@@ -27,7 +27,7 @@ pub(super) fn project(
     previous: PreviousValues<'_>,
     restart_notice: Option<&str>,
 ) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let saved = model.snapshot();
     crate::screenshot_preferences::install(app, &saved.screenshot);
     player_preferences.set_show_chapter_pos(saved.show_chapter_pos);
@@ -65,20 +65,18 @@ pub(super) fn project(
     player_preferences.set_load_icc_profile(saved.load_icc_profile);
     player_preferences.set_default_hdr_mode_enabled(saved.hdr_enabled);
     player_preferences.set_disable_animations(saved.disable_animations);
-    app.global::<riina_ui::PlayerAppearance>()
+    app.appearance()
         .set_appearance_mode(saved.theme_material.index());
     let dark = crate::appearance_preferences::window_is_dark(app.window(), saved.theme_material);
-    app.global::<riina_ui::PlayerAppearance>()
-        .set_dark_theme(dark);
+    app.appearance().set_dark_theme(dark);
     model.write_player::<Osd>(app);
     let previous_controller = crate::osc_preferences::player_controller_options(app);
     model.write_player::<riina_core::osc_preferences::Settings>(app);
     if previous_controller != saved.control_bar.controller {
-        app.global::<riina_ui::PlayerControlActions>()
-            .invoke_publish_controller_options();
+        app.control_actions().invoke_publish_controller_options();
     }
     crate::player::window_level::apply_preference(app, saved.always_float_on_top);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_always_show_on_top_icon(saved.always_show_on_top_icon);
     model.write_player::<riina_core::control_preferences::Settings>(app);
     model.write_player::<riina_core::liquid_glass::SurfaceSettings>(app);
@@ -106,7 +104,7 @@ fn project_subtitle_providers(
     previous_assrt_token: &str,
     credentials: &CredentialStore,
 ) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     if selected.api_key == player_preferences.get_open_subtitles_api_key().as_str() {
         crate::online_subtitles_preferences::install_player(app, selected);
     } else {
@@ -117,7 +115,7 @@ fn project_subtitle_providers(
                 retained.api_key = player_preferences.get_open_subtitles_api_key().to_string();
                 crate::online_subtitles_preferences::install_player(app, &retained);
                 window
-                    .global::<crate::SubtitleSettingsState>()
+                    .subtitle_settings()
                     .set_open_subtitles_api_key(retained.api_key.into());
                 app.set_status(error.into());
             }
@@ -131,7 +129,7 @@ fn project_subtitle_providers(
         retained.assrt_token = previous_assrt_token.into();
         crate::online_subtitles_preferences::install_player(app, &retained);
         window
-            .global::<crate::SubtitleSettingsState>()
+            .subtitle_settings()
             .set_assrt_token(retained.assrt_token.into());
         app.set_status(error.into());
     }

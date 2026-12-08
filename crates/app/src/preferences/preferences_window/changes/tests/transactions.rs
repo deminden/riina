@@ -90,7 +90,7 @@ impl Transaction {
 fn connection_edit_is_published_after_save_and_restored_after_a_failed_write() {
     use riina_core::network_preferences::{LiveConnection, RtspTransport};
     let transaction = Transaction::new();
-    let form = transaction.window.global::<crate::NetworkSettingsState>();
+    let form = transaction.window.network_settings();
     form.set_network_user_agent("Riina local fixture".into());
     form.set_network_rtsp_transport_index(2);
     assert!(transaction.apply().is_empty());
@@ -152,8 +152,8 @@ fn dedicated_gpu_choice_is_saved_only_when_the_renderer_supports_it() {
 fn temporary_player_font_survives_other_settings_edits_and_never_becomes_the_default() {
     let transaction = Transaction::new();
     let app = &transaction.player.app;
-    let live = app.global::<riina_ui::PlaybackSubtitleState>();
-    let form = transaction.window.global::<crate::SubtitleSettingsState>();
+    let live = app.playback_subtitles();
+    let form = transaction.window.subtitle_settings();
     let default_font = transaction.profile.read().subtitle_font;
     live.set_subtitle_font("Temporary face".into());
     refresh(&transaction.window, app);
@@ -188,7 +188,7 @@ fn appearance_saves_only_the_selected_mode() {
 
     let transaction = Transaction::new();
     let app = &transaction.player.app;
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
+    let appearance = app.appearance();
     for (theme, dark) in [(ThemeMaterial::Light, false), (ThemeMaterial::Dark, true)] {
         transaction.window.set_appearance_index(theme.index());
         assert!(transaction.apply().is_empty());
@@ -209,7 +209,7 @@ fn subtitle_border_style_reaches_the_decoder_and_rolls_back_an_unsaved_edit() {
     use riina_core::subtitle_controls::BorderStyle;
 
     let transaction = Transaction::new();
-    let form = transaction.window.global::<crate::SubtitleSettingsState>();
+    let form = transaction.window.subtitle_settings();
     let saved = BorderStyle::BackgroundBox;
     form.set_subtitle_border_style_index(saved.index());
     assert_eq!(transaction.apply(), [Command::SubtitleBorderStyle(saved)]);
@@ -235,7 +235,7 @@ fn audio_edits_reach_the_live_decoder_and_persist_without_a_restart() {
     use riina_core::audio_preferences::{Gapless, ReplayGain, ReplayGainOptions, SpdifCodec};
 
     let transaction = Transaction::new();
-    let form = transaction.window.global::<riina_ui::AudioSettingsState>();
+    let form = transaction.window.audio_settings();
     form.set_audio_replay_gain_index(2);
     form.set_audio_replay_gain_preamp_text("-2.5".into());
     form.set_audio_replay_gain_clip(true);
@@ -288,7 +288,7 @@ fn preferred_device_is_published_only_after_commit_and_ignores_catalog_refreshes
         &previous,
         std::slice::from_ref(&device),
     );
-    let form = transaction.window.global::<riina_ui::AudioSettingsState>();
+    let form = transaction.window.audio_settings();
     form.set_audio_device_index(1);
     assert!(transaction.apply().is_empty());
     assert_eq!(
@@ -320,7 +320,7 @@ fn audio_save_failure_restores_the_changed_options_and_form() {
 
     let transaction = Transaction::new();
     let previous = transaction.profile.read().audio.replay_gain_options();
-    let form = transaction.window.global::<riina_ui::AudioSettingsState>();
+    let form = transaction.window.audio_settings();
     form.set_audio_replay_gain_index(1);
     form.set_audio_gapless_index(0);
     std::fs::remove_file(&transaction.profile.file).unwrap();
@@ -527,13 +527,13 @@ invalid_values! {
 
 #[test]
 fn cache_steps_preserve_fractional_wait_and_exact_whole_values() {
-    use crate::{NetworkCacheField, NetworkSettingsState};
+    use crate::NetworkCacheField;
     use riina_core::network_preferences::{Cache, MAX_CACHE_BUFFER_KIB, MAX_CACHE_PREFETCH_SECS};
 
     let transaction = Transaction::new();
     let window = &transaction.window;
     crate::network_cache_preferences::connect_steps(window);
-    let form = window.global::<NetworkSettingsState>();
+    let form = window.network_settings();
     form.set_network_cache_pause_wait_text("1.5".into());
     form.set_network_cache_prefetch_secs_text((MAX_CACHE_PREFETCH_SECS - 1).to_string().into());
     form.set_network_cache_size_kib_text("0".into());
@@ -586,7 +586,7 @@ fn volume_boost_updates_the_engine_once() {
         transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_volume_boost()
     );
 }
@@ -607,14 +607,14 @@ fn pause_when_open_callback_observes_the_persisted_edit_and_fires_once() {
         });
     transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .set_pause_when_open(true);
     assert!(transaction.apply().is_empty());
     assert!(
         transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_pause_when_open()
     );
     assert_eq!(observed.get(), 1);
@@ -627,11 +627,11 @@ fn resume_policy_sends_its_command_only_when_changed() {
     let transaction = Transaction::new();
     let target = !transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .get_resume_last_position();
     transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .set_resume_last_position(target);
     assert_eq!(
         transaction.apply(),
@@ -642,7 +642,7 @@ fn resume_policy_sends_its_command_only_when_changed() {
         transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_resume_last_position(),
         target
     );
@@ -665,14 +665,14 @@ fn record_history_callback_fires_after_the_file_changes_and_only_once() {
         });
     transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .set_record_playback_history(false);
     assert!(transaction.apply().is_empty());
     assert!(
         !transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_record_playback_history()
     );
     assert_eq!(observed.get(), 1);
@@ -685,7 +685,7 @@ fn advanced_edits_report_that_the_player_must_restart() {
     let transaction = Transaction::new();
     transaction
         .window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_enabled(true);
     assert!(transaction.apply().is_empty());
     assert!(transaction.profile.read().advanced.enabled);
@@ -707,7 +707,7 @@ fn audio_driver_edits_follow_the_platform_live_setting() {
         .unwrap();
     transaction
         .window
-        .global::<crate::AudioSettingsState>()
+        .audio_settings()
         .set_audio_driver_index(index as i32);
     assert!(transaction.apply().is_empty());
     assert_eq!(&transaction.profile.read().audio.driver, selected);
@@ -743,7 +743,7 @@ fn rejected_volume_boost_restores_the_setting_without_writing() {
         !transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_volume_boost()
     );
 }
@@ -756,17 +756,17 @@ fn app_only_settings_commit_when_the_decoder_queue_is_full() {
     let queued = transaction.saturate();
     transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .set_fullscreen_when_open(true);
     transaction
         .window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_auto_load_mode_index(AutoLoadMode::Disabled.index());
     assert_eq!(transaction.apply(), queued);
     let saved = transaction.profile.read();
     assert!(saved.fullscreen_when_open);
     assert_eq!(saved.subtitle_auto_load.mode, AutoLoadMode::Disabled);
-    let preferences = transaction.player.app.global::<PlayerPreferences>();
+    let preferences = transaction.player.app.player_preferences();
     assert!(preferences.get_fullscreen_when_open());
     assert_eq!(
         preferences.get_subtitle_auto_load_mode_index(),
@@ -779,9 +779,9 @@ fn app_only_settings_commit_when_the_decoder_queue_is_full() {
 fn temporary_encoding_is_preserved_when_opening_settings_and_saving_other_edits() {
     let transaction = Transaction::new();
     let app = &transaction.player.app;
-    let playback = app.global::<riina_ui::PlaybackSubtitleState>();
-    let form = transaction.window.global::<crate::SubtitleSettingsState>();
-    app.global::<riina_ui::PlayerMenuActions>()
+    let playback = app.playback_subtitles();
+    let form = transaction.window.subtitle_settings();
+    app.menu_actions()
         .invoke_set_subtitle_encoding("SHIFT-JIS".into());
     assert_eq!(
         transaction
@@ -827,11 +827,8 @@ fn a_failed_save_restores_the_encoding_and_keeps_subtitle_discovery_unchanged() 
 
     let transaction = Transaction::new();
     let previous = transaction.profile.read();
-    let form = transaction.window.global::<crate::SubtitleSettingsState>();
-    let playback = transaction
-        .player
-        .app
-        .global::<riina_ui::PlaybackSubtitleState>();
+    let form = transaction.window.subtitle_settings();
+    let playback = transaction.player.app.playback_subtitles();
     playback.set_subtitle_encoding("SHIFT-JIS".into());
     let encoding_index = SUBTITLE_ENCODING_CHOICES
         .iter()
@@ -891,11 +888,11 @@ fn music_mode_callback_reads_the_updated_preference_file() {
         });
     let target = !transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .get_auto_switch_to_music_mode();
     transaction
         .window
-        .global::<riina_ui::GeneralSettingsState>()
+        .general_settings()
         .set_auto_switch_to_music_mode(target);
     assert!(transaction.apply().is_empty());
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::ZERO);
@@ -912,22 +909,21 @@ fn opensubtitles_storage_failure_keeps_the_prior_key_and_omits_secrets_from_json
         assrt: |_| panic!("Unexpected Assrt credential write"),
     });
     let app = &transaction.player.app;
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_open_subtitles_api_key("existing-api-key".into());
     transaction
         .window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_open_subtitles_api_key("candidate-api-key".into());
     assert!(transaction.apply().is_empty());
     assert_eq!(
-        app.global::<PlayerPreferences>()
-            .get_open_subtitles_api_key(),
+        app.player_preferences().get_open_subtitles_api_key(),
         "existing-api-key"
     );
     assert_eq!(
         transaction
             .window
-            .global::<crate::SubtitleSettingsState>()
+            .subtitle_settings()
             .get_open_subtitles_api_key(),
         "existing-api-key"
     );
@@ -954,22 +950,19 @@ fn assrt_storage_failure_keeps_the_prior_token_and_omits_secrets_from_json() {
         },
     });
     let app = &transaction.player.app;
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_assrt_token("existing-assrt-token".into());
     transaction
         .window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_assrt_token("candidate-assrt-token".into());
     assert!(transaction.apply().is_empty());
     assert_eq!(
-        app.global::<PlayerPreferences>().get_assrt_token(),
+        app.player_preferences().get_assrt_token(),
         "existing-assrt-token"
     );
     assert_eq!(
-        transaction
-            .window
-            .global::<crate::SubtitleSettingsState>()
-            .get_assrt_token(),
+        transaction.window.subtitle_settings().get_assrt_token(),
         "existing-assrt-token"
     );
     assert_eq!(app.get_status(), "credential store rejected the token");
@@ -1002,11 +995,11 @@ fn cache_edits_apply_only_the_saved_cache_policy() {
     let transaction = Transaction::new();
     let enabled = !transaction
         .window
-        .global::<crate::NetworkSettingsState>()
+        .network_settings()
         .get_network_cache_enabled();
     transaction
         .window
-        .global::<crate::NetworkSettingsState>()
+        .network_settings()
         .set_network_cache_enabled(enabled);
     let commands = transaction.apply();
     let saved = transaction.profile.read();
@@ -1015,7 +1008,7 @@ fn cache_edits_apply_only_the_saved_cache_policy() {
         transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_network_cache_enabled(),
         enabled
     );
@@ -1031,9 +1024,9 @@ fn enabled_online_media_plugin_keeps_the_saved_extractor_choice() {
     use riina_core::network_preferences::OnlineVideos;
 
     let transaction = Transaction::new();
-    let player = transaction.player.app.global::<PlayerPreferences>();
+    let player = transaction.player.app.player_preferences();
     player.set_network_ytdl_plugin_active(true);
-    let form = transaction.window.global::<crate::NetworkSettingsState>();
+    let form = transaction.window.network_settings();
     form.set_network_ytdl_plugin_active(true);
     form.set_network_ytdl_enabled(false);
     assert!(transaction.apply().is_empty());
@@ -1057,7 +1050,7 @@ fn enabled_online_media_plugin_keeps_the_saved_extractor_choice() {
 #[test]
 fn changing_the_online_video_search_folder_applies_at_startup() {
     let transaction = Transaction::new();
-    let form = transaction.window.global::<crate::NetworkSettingsState>();
+    let form = transaction.window.network_settings();
     form.set_network_ytdl_search_path("local helpers".into());
     assert!(transaction.apply().is_empty());
     assert_eq!(
@@ -1076,14 +1069,14 @@ fn changing_the_online_video_search_folder_applies_at_startup() {
 #[test]
 fn stream_indicator_edits_apply_without_reconfiguring_the_playback_cache() {
     let transaction = Transaction::new();
-    let network = transaction.window.global::<crate::NetworkSettingsState>();
+    let network = transaction.window.network_settings();
     network.set_network_show_buffering_throbber(false);
     network.set_network_show_seeking_throbber(false);
     assert!(transaction.apply().is_empty());
     let saved = transaction.profile.read();
     assert!(!saved.network_cache.show_buffering_throbber);
     assert!(!saved.network_cache.show_seeking_throbber);
-    let player = transaction.player.app.global::<PlayerPreferences>();
+    let player = transaction.player.app.player_preferences();
     assert!(!player.get_network_show_buffering_throbber());
     assert!(!player.get_network_show_seeking_throbber());
 }
@@ -1095,7 +1088,7 @@ fn mixed_invalid_edit_reverses_the_live_volume_command_before_returning() {
     transaction.window.set_volume_boost(true);
     transaction
         .window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_font_size_text("abc".into());
     assert_eq!(
         transaction.apply(),
@@ -1109,7 +1102,7 @@ fn mixed_invalid_edit_reverses_the_live_volume_command_before_returning() {
         !transaction
             .player
             .app
-            .global::<PlayerPreferences>()
+            .player_preferences()
             .get_volume_boost()
     );
     assert!(!transaction.window.get_volume_boost());
@@ -1120,9 +1113,7 @@ fn an_invalid_launch_action_cannot_trigger_a_live_decoder_edit() {
     let transaction = Transaction::new();
     let before = transaction.bytes();
     transaction.window.set_volume_boost(true);
-    let general = transaction
-        .window
-        .global::<riina_ui::GeneralSettingsState>();
+    let general = transaction.window.general_settings();
     general.set_launch_action_index(-1);
 
     assert!(transaction.apply().is_empty());
@@ -1144,9 +1135,7 @@ fn screenshot_settings_select_avif_and_preserve_the_custom_template() {
     screenshot.encoding.template = "%F-%P".into();
     crate::screenshot_preferences::install(app, &screenshot);
     refresh(&transaction.window, app);
-    let general = transaction
-        .window
-        .global::<riina_ui::GeneralSettingsState>();
+    let general = transaction.window.general_settings();
     assert_eq!(general.get_format_index(), 4);
     general.set_format_index(0);
     general.set_save_to_file(false);
@@ -1172,7 +1161,7 @@ fn saving_a_session_retains_committed_preferences_without_storing_startup_volume
     let transaction = Transaction::new();
     transaction
         .window
-        .global::<crate::AudioSettingsState>()
+        .audio_settings()
         .set_audio_threads_text("3".into());
     transaction.window.set_thumbnail_preview_enabled(false);
     assert_eq!(
@@ -1181,11 +1170,7 @@ fn saving_a_session_retains_committed_preferences_without_storing_startup_volume
             3
         )])]
     );
-    transaction
-        .player
-        .app
-        .global::<riina_ui::PlaybackAudioState>()
-        .set_volume(72.0);
+    transaction.player.app.playback_audio().set_volume(72.0);
     transaction
         .player
         .session
@@ -1207,11 +1192,7 @@ fn a_session_save_keeps_a_different_writer_s_newer_engine_settings() {
     foreign.audio.audio_threads = 5;
     foreign.volume = 56.0;
     writer.save(&foreign).unwrap();
-    transaction
-        .player
-        .app
-        .global::<riina_ui::PlaybackAudioState>()
-        .set_volume(65.0);
+    transaction.player.app.playback_audio().set_volume(65.0);
     transaction
         .player
         .session
@@ -1226,15 +1207,11 @@ fn a_session_save_keeps_a_different_writer_s_newer_engine_settings() {
 fn session_save_captures_controls_edited_directly_in_the_player() {
     let transaction = Transaction::new();
     let app = &transaction.player.app;
-    app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode_show_album_art(false);
-    app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode_show_playlist(true);
-    app.global::<riina_ui::PlayerLayoutState>()
-        .set_control_bar_position_horizontal(0.25);
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_trailing_sidebar_width(320.0);
-    app.global::<PlayerPreferences>()
+    app.music_mode_state().set_music_mode_show_album_art(false);
+    app.music_mode_state().set_music_mode_show_playlist(true);
+    app.layout_state().set_control_bar_position_horizontal(0.25);
+    app.sidebar_state().set_trailing_sidebar_width(320.0);
+    app.player_preferences()
         .set_subtitle_font_size_preference(38.0);
     transaction.player.session.save(app).unwrap();
     let saved = transaction.profile.read();

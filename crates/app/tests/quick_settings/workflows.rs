@@ -5,7 +5,7 @@ use std::{cell::Cell, time::Duration};
 #[test]
 fn interactive_editor_uses_the_full_view_and_owns_keys_and_wheel_input() {
     let app = player(0);
-    let layout = app.global::<riina_ui::PlayerLayoutState>();
+    let layout = app.layout_state();
     layout.set_edge_to_edge_video(false);
     layout.set_docked_controls(true);
     app.set_show_player_title_row(true);
@@ -14,14 +14,13 @@ fn interactive_editor_uses_the_full_view_and_owns_keys_and_wheel_input() {
     let docked_height = app.get_video_height();
     assert!(docked_origin > 0.0 && docked_height < app.get_window_height());
 
-    let crop = app.global::<riina_ui::PlayerCropState>();
+    let crop = app.crop_state();
     let wheel_events = Rc::new(Cell::new(0));
     let observed = wheel_events.clone();
-    app.global::<PlayerControlActions>()
-        .on_scroll_action_request(move |_, _| {
-            observed.set(observed.get() + 1);
-            true
-        });
+    app.control_actions().on_scroll_action_request(move |_, _| {
+        observed.set(observed.get() + 1);
+        true
+    });
     let decisions = Rc::new(RefCell::new(Vec::new()));
     let observed = decisions.clone();
     crop.on_finish_custom_crop(move |confirm| observed.borrow_mut().push(confirm));
@@ -68,7 +67,7 @@ fn system_media_wakes_on_playback_readiness_and_preference_changes() {
     let app = player(1);
     app.set_loaded(false);
     flush();
-    let preferences = app.global::<riina_ui::PlayerPreferences>();
+    let preferences = app.player_preferences();
     let changes = Rc::new(Cell::new(0));
     let recorded = changes.clone();
     app.on_system_media_observation_changed(move || recorded.set(recorded.get() + 1));
@@ -98,7 +97,7 @@ fn system_media_wakes_on_playback_readiness_and_preference_changes() {
 #[test]
 fn audio_and_subtitle_actions_activate_on_first_click() {
     let app = player(1);
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     let file_kind = Rc::new(Cell::new(None));
     let recorded = file_kind.clone();
     menu.on_browse_files(move |kind| recorded.set(Some(kind)));
@@ -146,8 +145,7 @@ pub(super) fn playlist_model(count: usize) -> slint::ModelRc<CatalogRow> {
 }
 
 pub(super) fn switch(app: &PlayerWindow, pane: i32) {
-    app.global::<riina_ui::PlayerSidebarState>()
-        .set_sidebar(pane);
+    app.sidebar_state().set_sidebar(pane);
     flush();
     // Headless components are instantiated lazily. Materialize a recreated
     // scrolling body before advancing its deferred-restore timer.
@@ -188,13 +186,10 @@ fn page_y(app: &PlayerWindow) -> f32 {
 fn settings_pages_keep_independent_scroll_positions() {
     let app = player(6);
     app.window().set_size(LogicalSize::new(1000.0, 320.0));
-    app.global::<riina_ui::PlaybackVideoState>()
-        .set_video_tracks(model());
-    app.global::<riina_ui::PlaybackAudioState>()
-        .set_audio_tracks(model());
-    app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_subtitle_tracks(model());
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_video().set_video_tracks(model());
+    app.playback_audio().set_audio_tracks(model());
+    app.playback_subtitles().set_subtitle_tracks(model());
+    app.playback_subtitles()
         .set_secondary_subtitle_tracks(model());
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
@@ -234,13 +229,11 @@ fn settings_pages_keep_independent_scroll_positions() {
 #[test]
 fn playlist_rows_and_six_footer_actions_fit_normal_and_narrow_sidebars() {
     let app = player(4);
-    app.global::<riina_ui::PlayerCatalogState>()
-        .set_playlist(model());
+    app.catalog_state().set_playlist(model());
     for width in [1000.0, 285.0] {
         app.window().set_size(LogicalSize::new(width, 700.0));
         for dark in [false, true] {
-            app.global::<riina_ui::PlayerAppearance>()
-                .set_dark_theme(dark);
+            app.appearance().set_dark_theme(dark);
             flush();
             for index in 0..3 {
                 let row = playlist_row(&app, &format!("Clip {index}"));
@@ -283,25 +276,25 @@ fn playlist_footer_anchors_add_and_sort_in_both_surfaces() {
     use riina_ui::PlaylistFooterMenu;
 
     let app = player(4);
-    app.global::<PlayerCatalogState>().set_playlist(model());
+    app.catalog_state().set_playlist(model());
     let requested = Rc::new(RefCell::new(Vec::new()));
     let player_keys = Rc::new(Cell::new(0));
     let recorded = player_keys.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |_, _, _, _, _, _| {
             recorded.set(recorded.get() + 1);
             true
         });
     let observe = requested.clone();
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .on_request_playlist_footer_menu(move |origin, menu, x, y| {
             observe.borrow_mut().push((origin, menu, x, y));
         });
     for origin in [PlaylistMenuOrigin::Sidebar, PlaylistMenuOrigin::MusicMode] {
         if origin == PlaylistMenuOrigin::MusicMode {
             app.window().set_size(LogicalSize::new(300.0, 480.0));
-            app.global::<PlayerSidebarState>().set_sidebar(0);
-            let music = app.global::<PlayerMusicModeState>();
+            app.sidebar_state().set_sidebar(0);
+            let music = app.music_mode_state();
             music.set_music_mode(true);
             music.set_music_mode_show_playlist(true);
         }
@@ -337,8 +330,7 @@ fn playlist_footer_anchors_add_and_sort_in_both_surfaces() {
     }
     assert!(requested.borrow().is_empty());
     assert_eq!(player_keys.get(), 0);
-    app.global::<riina_ui::PlayerDialogState>()
-        .set_url_dialog_visible(true);
+    app.dialog_state().set_url_dialog_visible(true);
     flush();
     let add = button(&app, "Add");
     assert!(add.absolute_position().x >= 0.0);
@@ -351,19 +343,19 @@ fn playlist_footer_anchors_add_and_sort_in_both_surfaces() {
 #[test]
 fn playlist_context_requests_keep_row_and_blank_targets_in_both_surfaces() {
     let app = player(4);
-    app.global::<PlayerCatalogState>().set_playlist(model());
+    app.catalog_state().set_playlist(model());
     let requested = Rc::new(RefCell::new(Vec::new()));
     let observe = requested.clone();
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .on_request_playlist_menu(move |origin, token, x, y| {
             observe.borrow_mut().push((origin, token, x, y));
         });
     flush();
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     let mut expected = Vec::new();
     for origin in [PlaylistMenuOrigin::Sidebar, PlaylistMenuOrigin::MusicMode] {
         if origin == PlaylistMenuOrigin::MusicMode {
-            app.global::<PlayerSidebarState>().set_sidebar(0);
+            app.sidebar_state().set_sidebar(0);
             music.set_music_mode(true);
             music.set_music_mode_show_playlist(true);
         }
@@ -396,7 +388,7 @@ fn playlist_context_requests_keep_row_and_blank_targets_in_both_surfaces() {
 fn playlist_drop_target_tracks_visible_rows_and_scroll_position() {
     let app = player(4);
     app.window().set_size(LogicalSize::new(1000.0, 320.0));
-    app.global::<PlayerCatalogState>()
+    app.catalog_state()
         .set_playlist(slint::ModelRc::new(slint::VecModel::from(
             (0..30)
                 .map(|index| CatalogRow {
@@ -406,7 +398,7 @@ fn playlist_drop_target_tracks_visible_rows_and_scroll_position() {
                 })
                 .collect::<Vec<_>>(),
         )));
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     flush();
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
@@ -442,22 +434,20 @@ fn playlist_drop_target_tracks_visible_rows_and_scroll_position() {
 #[test]
 fn playlist_keyboard_selection_moves_focus_and_opens_the_selected_token() {
     let app = player(4);
-    app.global::<riina_ui::PlayerCatalogState>()
-        .set_playlist(model());
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_select_playlist_row(|index, _, _| {
-            slint::ModelRc::new(slint::VecModel::from(vec![(index + 1).to_string().into()]))
-        });
+    app.catalog_state().set_playlist(model());
+    app.sidebar_actions().on_select_playlist_row(|index, _, _| {
+        slint::ModelRc::new(slint::VecModel::from(vec![(index + 1).to_string().into()]))
+    });
     let opened = Rc::new(RefCell::new(Vec::new()));
     let observed = opened.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |kind, token| observed.borrow_mut().push((kind, token.to_string())));
     flush();
 
     focus(&app, &playlist_row(&app, "Clip 0"));
     key(&app, Key::DownArrow);
     assert_eq!(
-        app.global::<riina_ui::PlaylistInteraction>()
+        app.playlist_interaction()
             .get_selected_playlist_tokens()
             .row_data(0)
             .unwrap(),
@@ -469,7 +459,7 @@ fn playlist_keyboard_selection_moves_focus_and_opens_the_selected_token() {
         &[(CatalogSelection::Playlist, String::from("2"))]
     );
     assert!(
-        app.global::<riina_ui::PlaylistInteraction>()
+        app.playlist_interaction()
             .get_selected_playlist_tokens()
             .row_count()
             == 0
@@ -480,16 +470,14 @@ fn playlist_keyboard_selection_moves_focus_and_opens_the_selected_token() {
 fn playlist_focus_tracks_its_row_index_after_an_insertion() {
     let app = player(4);
     let rows = Rc::new(slint::VecModel::from(model().iter().collect::<Vec<_>>()));
-    app.global::<PlayerCatalogState>()
-        .set_playlist(rows.clone().into());
-    app.global::<PlayerSidebarActions>()
-        .on_select_playlist_row(|index, _, _| {
-            let token = if index == 1 { "1" } else { "unexpected" };
-            slint::ModelRc::new(slint::VecModel::from(vec![token.into()]))
-        });
+    app.catalog_state().set_playlist(rows.clone().into());
+    app.sidebar_actions().on_select_playlist_row(|index, _, _| {
+        let token = if index == 1 { "1" } else { "unexpected" };
+        slint::ModelRc::new(slint::VecModel::from(vec![token.into()]))
+    });
     switch(&app, 4);
     focus(&app, &playlist_row(&app, "Clip 1"));
-    let interaction = app.global::<riina_ui::PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     assert_eq!(interaction.get_focused_playlist_token(), "2");
     rows.insert(
         0,
@@ -517,14 +505,14 @@ fn playlist_focus_tracks_its_row_index_after_an_insertion() {
 fn releasing_shift_before_f10_keeps_the_playlist_menu_route() {
     let app = player(4);
     app.set_native_video(true);
-    app.global::<PlayerCatalogState>().set_playlist(model());
+    app.catalog_state().set_playlist(model());
     let shortcuts = Rc::new(Cell::new(0));
     let reported = shortcuts.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_open_application_menu(move || reported.set(reported.get() + 1));
     let contexts = Rc::new(RefCell::new(Vec::new()));
     let reported = contexts.clone();
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .on_request_playlist_menu(move |origin, token, _, _| {
             reported.borrow_mut().push((origin, token))
         });
@@ -556,16 +544,16 @@ fn releasing_shift_before_f10_keeps_the_playlist_menu_route() {
 #[test]
 fn playlist_navigation_takes_precedence_over_the_same_player_menu_shortcut() {
     let app = player(4);
-    app.global::<PlayerCatalogState>().set_playlist(model());
+    app.catalog_state().set_playlist(model());
     let mut shortcuts = vec![MenuShortcutRow::default(); 35];
     shortcuts[34].shortcut = slint::Keys::from_parts(["DownArrow"]).unwrap();
     app.set_menu_shortcuts(slint::ModelRc::new(slint::VecModel::from(shortcuts)));
     let adjustments = Rc::new(Cell::new(0.0));
     let recorded = adjustments.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_adjust_volume(move |delta| recorded.set(recorded.get() + delta));
     let recorded = adjustments.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
             let down: slint::SharedString = Key::DownArrow.into();
             if text == down && !control && !alt && !shift && !meta {
@@ -578,12 +566,8 @@ fn playlist_navigation_takes_precedence_over_the_same_player_menu_shortcut() {
     focus(&app, &playlist_row(&app, "Clip 0"));
     key(&app, Key::DownArrow);
     assert_eq!(adjustments.get(), 0.0);
-    assert_eq!(
-        app.global::<riina_ui::PlaylistInteraction>()
-            .get_focused_playlist_token(),
-        "2"
-    );
-    app.global::<PlayerSidebarState>().set_sidebar(0);
+    assert_eq!(app.playlist_interaction().get_focused_playlist_token(), "2");
+    app.sidebar_state().set_sidebar(0);
     app.invoke_focus_player();
     flush();
     key(&app, Key::DownArrow);
@@ -594,22 +578,21 @@ fn playlist_navigation_takes_precedence_over_the_same_player_menu_shortcut() {
 fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
     let app = player(4);
     app.window().set_size(LogicalSize::new(1000.0, 460.0));
-    app.global::<PlayerCatalogState>()
-        .set_playlist(playlist_model(30));
+    app.catalog_state().set_playlist(playlist_model(30));
     let selection = Rc::new(RefCell::new(Vec::new()));
     let observed = selection.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_select_playlist_row(move |index, _, range| {
             observed.borrow_mut().push((index, range));
             slint::ModelRc::new(slint::VecModel::from(vec![(index + 1).to_string().into()]))
         });
     let opened = Rc::new(RefCell::new(Vec::new()));
     let observed = opened.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |_, token| observed.borrow_mut().push(token.to_string()));
     let edits = Rc::new(RefCell::new(Vec::new()));
     let observed = edits.clone();
-    let interaction = app.global::<riina_ui::PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     interaction.on_edit(move |action, apply| {
         observed.borrow_mut().push((action, apply));
         true
@@ -618,11 +601,11 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
     switch(&app, 4);
     for music_mode in [false, true] {
         if music_mode {
-            let sidebar = app.global::<PlayerSidebarState>();
+            let sidebar = app.sidebar_state();
             let top_row = sidebar.get_playlist_scroll_row();
             assert_eq!(sidebar.get_playlist_row_stride(), 31.0);
             switch(&app, 0);
-            let music = app.global::<PlayerMusicModeState>();
+            let music = app.music_mode_state();
             music.set_music_mode(true);
             music.set_music_mode_artwork_height(70.0);
             music.set_music_mode_show_playlist(true);
@@ -665,7 +648,7 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
             text: Key::Shift.into(),
         });
         assert_eq!(selection.borrow().last(), Some(&(29, true)));
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         let viewport = if music_mode {
             sidebar.get_music_list_drop_viewport()
         } else {
@@ -705,7 +688,7 @@ fn playlist_keyboard_reveals_rows_and_extends_selection_in_both_surfaces() {
 fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
     let app = player(3);
     app.window().set_size(LogicalSize::new(1000.0, 460.0));
-    app.global::<PlayerCatalogState>()
+    app.catalog_state()
         .set_chapters(slint::ModelRc::new(slint::VecModel::from(
             (0..24)
                 .map(|index| CatalogRow {
@@ -719,12 +702,11 @@ fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
         )));
     let jumps = Rc::new(RefCell::new(Vec::new()));
     let observed = jumps.clone();
-    app.global::<PlayerMenuActions>()
-        .on_select_item(move |kind, token| {
-            assert_eq!(kind, CatalogSelection::Chapter);
-            observed.borrow_mut().push(token.to_string());
-        });
-    let sidebar = app.global::<PlayerSidebarState>();
+    app.menu_actions().on_select_item(move |kind, token| {
+        assert_eq!(kind, CatalogSelection::Chapter);
+        observed.borrow_mut().push(token.to_string());
+    });
+    let sidebar = app.sidebar_state();
     sidebar.set_playlist_at_leading(false);
     switch(&app, 3);
     let chapter_row =
@@ -741,7 +723,7 @@ fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
     assert_eq!(sidebar.get_chapter_focus(), 23);
 
     sidebar.set_remembered_playlist_pane(3);
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_artwork_height(70.0);
     music.set_music_mode_show_playlist(true);
@@ -778,7 +760,7 @@ fn chapter_rows_keep_focus_between_modes_and_clear_selection_on_activation() {
 #[test]
 fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
     let app = player(0);
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_show_album_art(false);
     app.set_paused(true);
@@ -831,17 +813,17 @@ fn compact_catalog_expands_below_the_controls_during_and_after_resize() {
 fn main_title_and_controller_keep_wheel_input_off_the_video() {
     let app = player(0);
     app.set_show_player_title_row(true);
-    let controls = app.global::<PlayerControlsState>();
+    let controls = app.controls_state();
     controls.set_controls_visible(true);
     controls.set_controls_rendered(true);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(75.0);
     flush();
 
     let generic = Rc::new(Cell::new(0));
     let seeks = Rc::new(Cell::new(0));
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     let observed = generic.clone();
     actions.on_scroll_action_request(move |_, _| {
         observed.set(observed.get() + 1);
@@ -878,7 +860,7 @@ fn main_title_and_controller_keep_wheel_input_off_the_video() {
     wheel(center(&slider));
     assert_eq!(seeks.get(), 1);
     assert_eq!(generic.get(), 0);
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_control_disable_play_slider_scrolling(true);
     wheel(center(&slider));
     assert_eq!(seeks.get(), 1);
@@ -894,16 +876,16 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
         "File".into(),
         "Playback".into(),
     ])));
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_show_album_art(false);
     music.set_music_mode_show_playlist(true);
     app.set_paused(true);
     app.window().set_size(LogicalSize::new(300.0, 372.0));
-    let controls = app.global::<PlayerControlsState>();
+    let controls = app.controls_state();
     controls.set_controls_visible(false);
     controls.set_controls_rendered(false);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(75.0);
     flush();
@@ -914,7 +896,7 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     assert!((seek_y - 55.0).abs() < 2.0);
     let generic_wheels = Rc::new(Cell::new(0));
     let observe = generic_wheels.clone();
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     actions.on_scroll_action_request(move |_, _| {
         observe.set(observe.get() + 1);
         true
@@ -938,14 +920,14 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     assert_eq!(generic_wheels.get(), 0);
     wheel(seek_y);
     assert_eq!(seeks.get(), 1);
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_control_disable_play_slider_scrolling(true);
     wheel(seek_y);
     assert_eq!(seeks.get(), 1);
     assert_eq!(generic_wheels.get(), 0);
     let pauses = Rc::new(Cell::new(0));
     let observe = pauses.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_pause(move || observe.set(observe.get() + 1));
     focus(&app, &button(&app, "Play"));
     assert_eq!(
@@ -960,19 +942,19 @@ fn compact_volume_keeps_the_mute_button_in_place_and_expires_wheel_feedback() {
     use riina_ui::MusicModeVolumePanel;
 
     let app = player(0);
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_show_album_art(false);
     app.window().set_size(LogicalSize::new(300.0, 72.0));
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(75.0);
-    app.global::<PlayerPreferences>().set_osd_timeout_secs(0.2);
+    app.player_preferences().set_osd_timeout_secs(0.2);
     flush();
 
     let mutes = Rc::new(Cell::new(0));
     let observe = mutes.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_mute(move || observe.set(observe.get() + 1));
     let volume = button(&app, "Volume");
     let x = volume.absolute_position().x;
@@ -1023,7 +1005,7 @@ fn compact_volume_keeps_the_mute_button_in_place_and_expires_wheel_feedback() {
 fn quick_settings_tab_reveals_equalizer_and_restores_its_scroll_position() {
     let app = player(1);
     app.window().set_size(LogicalSize::new(1000.0, 290.0));
-    app.global::<PlaybackAudioState>().set_audio_tracks(model());
+    app.playback_audio().set_audio_tracks(model());
     switch(&app, 1);
     let initial_y = page_y(&app);
     focus(&app, &field(&app, "Audio tracks"));
@@ -1057,7 +1039,7 @@ fn paused_catalog_returns_to_video_and_replays_geometry_after_restoration() {
     };
     mode.observe(&playback);
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(301));
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     assert!(music.get_music_mode());
     assert_eq!(events.take(), ["presentation"]);
 
@@ -1095,14 +1077,11 @@ fn paused_catalog_returns_to_video_and_replays_geometry_after_restoration() {
 #[test]
 fn music_window_buttons_do_not_cover_transport_or_timeline() {
     let app = player(0);
-    app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode(true);
-    app.global::<riina_ui::PlayerControlsState>()
-        .set_controls_visible(true);
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_seekable(true);
+    app.music_mode_state().set_music_mode(true);
+    app.controls_state().set_controls_visible(true);
+    app.timeline_state().set_seekable(true);
     for artwork in [true, false] {
-        app.global::<riina_ui::PlayerMusicModeState>()
+        app.music_mode_state()
             .set_music_mode_show_album_art(artwork);
         app.window()
             .set_size(LogicalSize::new(300.0, if artwork { 390.0 } else { 72.0 }));
@@ -1131,11 +1110,11 @@ fn music_window_buttons_do_not_cover_transport_or_timeline() {
 #[test]
 fn first_pointer_press_opens_subtitle_color_and_changes_an_equalizer_band() {
     let app = player(1);
-    app.global::<riina_ui::PlaybackAudioState>()
+    app.playback_audio()
         .set_audio_equalizer_values(slint::ModelRc::new(slint::VecModel::from(vec![0.0; 10])));
     let changes = Rc::new(RefCell::new(Vec::new()));
     let recorded = changes.clone();
-    app.global::<riina_ui::PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_audio_equalizer(move |index, value| recorded.borrow_mut().push((index, value)));
     focus(&app, &field(&app, "32 Hz equalizer gain"));
     assert!(!changes.borrow().is_empty());
@@ -1146,9 +1125,8 @@ fn first_pointer_press_opens_subtitle_color_and_changes_an_equalizer_band() {
             .all(|(index, gain)| *index == 0 && gain.abs() < 0.5)
     );
     switch(&app, 2);
-    app.global::<riina_ui::PlaybackSubtitleState>()
-        .set_subtitle_text_color_known(true);
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles().set_subtitle_text_color_known(true);
+    app.playback_subtitles()
         .set_subtitle_text_style_available(true);
     flush();
     focus(&app, &field(&app, "Subtitle text color"));

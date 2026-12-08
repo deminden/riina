@@ -43,7 +43,7 @@ impl Route {
     fn target(&self) -> Option<PlayerWindow> {
         self.sender.as_ref()?;
         let app = self.app.upgrade()?;
-        app.global::<PlayerPreferences>()
+        app.player_preferences()
             .get_key_binding_use_system_media_controls()
             .then_some(app)
     }
@@ -140,9 +140,8 @@ impl Application {
                 }
                 let mut snapshot = Snapshot::read(route.id, &playback, app.get_fullscreen());
                 if let Some(media) = snapshot.media.as_mut() {
-                    let thumbnail_preview_enabled = app
-                        .global::<PlayerPreferences>()
-                        .get_thumbnail_preview_enabled();
+                    let thumbnail_preview_enabled =
+                        app.player_preferences().get_thumbnail_preview_enabled();
                     media.artwork_uri = route.artwork.borrow_mut().synchronize(
                         &playback,
                         route.timeline.as_ref(),
@@ -227,7 +226,7 @@ impl Application {
                 // Each registered player delegates Quit to the same player manager.
                 let target = self.routes.borrow().iter().find_map(Route::target);
                 if let Some(app) = target {
-                    app.global::<PlayerMenuActions>().invoke_quit_riina();
+                    app.menu_actions().invoke_quit_riina();
                 }
             }
             Request::Window { route, action } => {
@@ -386,7 +385,7 @@ mod tests {
         application.receiver.take();
         let (sender, _engine) = CommandSender::recording(4);
         application.routes.borrow_mut()[0].sender = Some(sender);
-        let prefs = app.global::<PlayerPreferences>();
+        let prefs = app.player_preferences();
         prefs.set_key_binding_use_system_media_controls(true);
         let tick = || {
             slint::platform::update_timers_and_animations();

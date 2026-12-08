@@ -5,7 +5,7 @@ use crate::{
 };
 use riina_core::{Command, Playback, TrackKind, osc_preferences::TimePrecision, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerDialogState, PlayerMenuActions, TrackAttachmentError};
+use riina_ui::TrackAttachmentError;
 use slint::ComponentHandle;
 use std::{cell::Cell, rc::Rc};
 
@@ -16,7 +16,7 @@ pub(super) fn install_browse(
 ) {
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_browse_files,
         |ctx, category| {
             let Some(app) = ctx.app() else { return };
@@ -39,11 +39,11 @@ pub(super) fn install_jump_time(app: &PlayerWindow, context: &PlayerContext) {
     let opening = target.clone();
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_open_jump_time_dialog,
         |ctx| {
             let Some(app) = ctx.app() else { return };
-            let dialog = app.global::<PlayerDialogState>();
+            let dialog = app.dialog_state();
             if dialog.get_dialog_open() || dialog.get_jump_time_dialog_visible() {
                 return;
             }
@@ -57,11 +57,11 @@ pub(super) fn install_jump_time(app: &PlayerWindow, context: &PlayerContext) {
     );
     bind!(
         context,
-        app.global::<PlayerDialogState>(),
+        app.dialog_state(),
         on_jump_to_time,
         |ctx, input| {
             let Some(app) = ctx.app() else { return };
-            let dialog = app.global::<PlayerDialogState>();
+            let dialog = app.dialog_state();
             if !dialog.get_jump_time_dialog_visible() {
                 return;
             }
@@ -111,7 +111,7 @@ pub(super) fn update_track_attachment_error(
     state: &Playback,
     previous: Option<&Playback>,
 ) {
-    let dialogs = app.global::<PlayerDialogState>();
+    let dialogs = app.dialog_state();
     if previous.is_some_and(|old| old.generation != state.generation) || !media_is_active(state) {
         dialogs.invoke_clear_track_errors();
     }
@@ -134,42 +134,40 @@ pub(super) fn update_track_attachment_error(
 
 pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandSender) {
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_open_playlist_url_dialog(move || {
-            if let Some(app) = weak.upgrade() {
-                let dialog = app.global::<PlayerDialogState>();
-                if dialog.get_dialog_open() {
-                    return;
-                }
-                dialog.set_url_dialog_draft("".into());
-                dialog.set_url_dialog_error("".into());
-                dialog.set_url_dialog_visible(true);
+    app.menu_actions().on_open_playlist_url_dialog(move || {
+        if let Some(app) = weak.upgrade() {
+            let dialog = app.dialog_state();
+            if dialog.get_dialog_open() {
+                return;
             }
-        });
+            dialog.set_url_dialog_draft("".into());
+            dialog.set_url_dialog_error("".into());
+            dialog.set_url_dialog_visible(true);
+        }
+    });
     let weak = app.as_weak();
     let commands = command_sender.clone();
-    app.global::<PlayerDialogState>()
-        .on_append_playlist_url(move |input| {
-            let Some(app) = weak.upgrade() else {
-                return false;
-            };
-            let dialog = app.global::<PlayerDialogState>();
-            let result = crate::player::media_open::validate_url(input.as_str())
-                .map_err(|_| dialog.get_invalid_url_message())
-                .and_then(|url| {
-                    crate::player::playlist_edits::submit_addition(
-                        &app,
-                        &commands,
-                        Command::AppendFiles(vec![url.to_owned()]),
-                    )
-                    .map_err(Into::into)
-                });
-            if let Err(error) = result {
-                dialog.set_url_dialog_error(error);
-                return false;
-            }
-            true
-        });
+    app.dialog_state().on_append_playlist_url(move |input| {
+        let Some(app) = weak.upgrade() else {
+            return false;
+        };
+        let dialog = app.dialog_state();
+        let result = crate::player::media_open::validate_url(input.as_str())
+            .map_err(|_| dialog.get_invalid_url_message())
+            .and_then(|url| {
+                crate::player::playlist_edits::submit_addition(
+                    &app,
+                    &commands,
+                    Command::AppendFiles(vec![url.to_owned()]),
+                )
+                .map_err(Into::into)
+            });
+        if let Err(error) = result {
+            dialog.set_url_dialog_error(error);
+            return false;
+        }
+        true
+    });
 }
 
 #[cfg(test)]
@@ -202,12 +200,12 @@ mod tests {
         );
         let mirrors = Rc::new(Cell::new(0));
         let actions = mirrors.clone();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_toggle_video_reflection(move |_| actions.set(actions.get() + 1));
         app.window().set_size(LogicalSize::new(285.0, 160.0));
         app.show()?;
-        let menu = app.global::<PlayerMenuActions>();
-        let dialog = app.global::<PlayerDialogState>();
+        let menu = app.menu_actions();
+        let dialog = app.dialog_state();
         let press = |text: SharedString| {
             app.window()
                 .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });

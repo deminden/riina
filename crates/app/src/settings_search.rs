@@ -1,12 +1,10 @@
 //! Search only controls currently represented in the Settings UI.
-use crate::{
-    GeneralSettingsState, PreferencesSearchResult, PreferencesWindow, SubtitleSettingsState,
-};
+use crate::{PreferencesSearchResult, PreferencesWindow};
 use riina_ui::{
     SettingsHelpEntry, SettingsHelpText, SettingsSearchChoiceGroup, SettingsSearchChoices,
     layout_settings_search_results,
 };
-use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod entries;
@@ -155,7 +153,7 @@ struct SearchCapabilities {
 
 impl SearchCapabilities {
     fn for_window(window: &PreferencesWindow) -> Self {
-        let general = window.global::<GeneralSettingsState>();
+        let general = window.general_settings();
         Self {
             platform_macos: window.get_platform_macos(),
             live_text_available: window.get_live_text_available(),
@@ -164,7 +162,7 @@ impl SearchCapabilities {
             suspend_pause_available: general.get_suspend_pause_available(),
             subtitle_provider: Some(
                 window
-                    .global::<SubtitleSettingsState>()
+                    .subtitle_settings()
                     .get_open_subtitles_provider_index(),
             ),
         }
@@ -236,7 +234,7 @@ fn localized_results_for_query(
 }
 
 pub(crate) fn connect(window: &PreferencesWindow) {
-    window.set_search_results(ModelRc::new(VecModel::from(Vec::new())));
+    window.set_search_results(riina_ui::row_model(Vec::new()));
     let labels = window
         .global::<riina_ui::SettingsSearchText>()
         .get_captions()
@@ -258,12 +256,12 @@ pub(crate) fn connect(window: &PreferencesWindow) {
                 .get_groups()
                 .iter()
                 .collect::<Vec<_>>();
-            window.set_search_results(ModelRc::new(VecModel::from(localized_results_for_query(
+            window.set_search_results(riina_ui::row_model(localized_results_for_query(
                 &query,
                 &index,
                 SearchCapabilities::for_window(&window),
                 &option_groups,
-            ))));
+            )));
         }
     });
 
@@ -338,9 +336,7 @@ fn reveal_target(window: &PreferencesWindow, target: i32) -> bool {
         _ => entry.title.into(),
     };
     if entry.parent_title(entry.title) == Some("S/PDIF output") {
-        window
-            .global::<crate::AudioSettingsState>()
-            .set_audio_spdif_expanded(true);
+        window.audio_settings().set_audio_spdif_expanded(true);
     }
     reveal_result_section(window, entry.page_index, entry.section, entry.title);
     window.invoke_highlight_settings_search_row(entry.page_index, key);
@@ -373,7 +369,7 @@ fn general_target(window: &PreferencesWindow, section: &str, title: &str) -> f32
             | "Show playlist in Music Mode"
             | "Show album artwork in Music Mode" => {
                 window
-                    .global::<GeneralSettingsState>()
+                    .general_settings()
                     .set_when_media_opened_expanded(true);
                 window.get_general_media_opened_target()
             }
@@ -383,7 +379,7 @@ fn general_target(window: &PreferencesWindow, section: &str, title: &str) -> f32
             | "Minimized/un-minimized"
             | "Pause when machine goes to sleep" => {
                 window
-                    .global::<GeneralSettingsState>()
+                    .general_settings()
                     .set_pause_resume_when_expanded(true);
                 window.get_general_pause_policy_target()
             }
@@ -489,12 +485,12 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
     if page == 4 {
         if section == "Auto Load" && matches!(title, "Priority keywords" | "Search paths") {
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .set_subtitle_auto_load_advanced_expanded(true);
         }
         if matches!(title, "Other styles" | "Blur" | "Font spacing") {
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .set_subtitle_text_advanced_expanded(true);
         }
         window.invoke_reveal_subtitle_section(match section {

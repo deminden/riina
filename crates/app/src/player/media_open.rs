@@ -22,7 +22,7 @@ pub(super) use selection::{SelectionFailure, prepare_application_documents, prep
 use selection::{SelectionSource, open_new_players, selection_at, startup_selection};
 #[cfg(test)]
 use selection::{prepare_explicit_player, prepare_selection};
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString, VecModel};
 use std::ffi::OsString;
 
 pub(crate) fn apply_manual_open_repeat(
@@ -30,10 +30,8 @@ pub(crate) fn apply_manual_open_repeat(
     sender: &CommandSender,
 ) -> Result<(), String> {
     if let Some(command) = manual_open_repeat_command(
-        app.global::<riina_ui::PlayerPreferences>()
-            .get_auto_repeat(),
-        app.global::<riina_ui::PlayerPreferences>()
-            .get_default_repeat_mode_index(),
+        app.player_preferences().get_auto_repeat(),
+        app.player_preferences().get_default_repeat_mode_index(),
     )? {
         sender.send(command).map_err(|error| error.to_string())?;
     }
@@ -146,7 +144,7 @@ pub(crate) fn current_media(app: &PlayerWindow) -> Option<String> {
     if let Some(reference) = ObserverId::for_window(app).and_then(ObserverId::opening_reference) {
         return Some(reference);
     }
-    app.global::<riina_ui::PlayerCatalogState>()
+    app.catalog_state()
         .get_playlist()
         .iter()
         .find(|row| row.playing)
@@ -154,10 +152,7 @@ pub(crate) fn current_media(app: &PlayerWindow) -> Option<String> {
 }
 
 pub(crate) fn has_playlist(app: &PlayerWindow) -> bool {
-    app.global::<riina_ui::PlayerCatalogState>()
-        .get_playlist()
-        .row_count()
-        > 0
+    app.catalog_state().get_playlist().row_count() > 0
 }
 
 fn preferences_for_open() -> Result<riina_core::Preferences, String> {
@@ -621,15 +616,12 @@ mod tests {
     #[test]
     fn a_closed_file_picker_owner_does_not_begin_a_separate_open() {
         use super::file_dialog_selection;
-        use riina_ui::PlayerPreferences;
-        use slint::ComponentHandle;
 
         i_slint_backend_testing::init_no_event_loop();
         let app = crate::PlayerWindow::new().unwrap();
         app.set_player_manager_ready(false);
         app.set_status("Closing".into());
-        app.global::<PlayerPreferences>()
-            .set_open_in_new_player(true);
+        app.player_preferences().set_open_in_new_player(true);
         let (sender, engine) = riina_mpv::CommandSender::recording(2);
 
         file_dialog_selection(&app, vec!["replacement.avi".into()], false, sender, None);

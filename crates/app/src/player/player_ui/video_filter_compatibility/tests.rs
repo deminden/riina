@@ -141,6 +141,6 @@ fn decoder_choices_are_saved_and_retired_with_the_requesting_media()
     owner.answer(VideoFilterDecoderChoice::Copy);
     assert_eq!(results.take(), None);
     assert!(recorded.commands.try_recv().is_err());
-    assert!(!app.global::<PlayerDialogState>().get_dialog_open());
+    assert!(!app.dialog_state().get_dialog_open());
     Ok(())
 }

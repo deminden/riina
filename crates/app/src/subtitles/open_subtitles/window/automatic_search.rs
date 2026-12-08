@@ -9,7 +9,6 @@ use riina_core::{
     online_subtitles::{Preferences, Provider},
     subtitle_controls::AutoLoadMode,
 };
-use riina_ui::{PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, Timer, TimerMode};
 use std::{
     cell::RefCell,
@@ -180,15 +179,10 @@ pub(super) fn install_automatic_search(
                 .decide(&app, &state, &subtitle_discovery_ready, &requests);
         if should_start {
             requests.automatic.set(Some(state.generation));
-            app.global::<PlayerMenuActions>()
-                .invoke_find_online_subtitles();
+            app.menu_actions().invoke_find_online_subtitles();
         }
     });
-    if !app.get_loaded()
-        || !app
-            .global::<PlayerPreferences>()
-            .get_open_subtitles_auto_search()
-    {
+    if !app.get_loaded() || !app.player_preferences().get_open_subtitles_auto_search() {
         timer.stop();
     }
     let weak_timer = Rc::downgrade(&timer);

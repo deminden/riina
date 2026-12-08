@@ -22,7 +22,7 @@ impl PluginPresenters {
             use slint::ComponentHandle;
             let presenter: Rc<RefCell<super::plugin_overlay::Presenter>> = Rc::default();
             let overlay = Rc::downgrade(&presenter);
-            app.global::<riina_ui::PlayerControlActions>()
+            app.control_actions()
                 .on_plugin_overlay_pointer(move |phase, button, x, y| {
                     overlay.upgrade().is_some_and(|presenter| {
                         presenter.try_borrow_mut().is_ok_and(|mut presenter| {
@@ -139,13 +139,11 @@ impl PluginOverlayDelivery {
                 app.get_video_width(),
                 app.get_video_height(),
             );
-            let dialog = app.global::<riina_ui::PlayerDialogState>();
+            let dialog = app.dialog_state();
             let allowed = app.get_video_width() > 0.0
                 && app.get_video_height() > 0.0
-                && !app
-                    .global::<riina_ui::PlayerMusicModeState>()
-                    .get_music_mode()
-                && !app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+                && !app.music_mode_state().get_music_mode()
+                && !app.crop_state().get_crop_editing()
                 && !dialog.get_dialog_open()
                 && !dialog.get_jump_time_dialog_visible()
                 && !dialog.get_url_dialog_visible()
@@ -181,7 +179,7 @@ impl PluginOverlayDelivery {
         #[cfg(target_os = "linux")]
         if let Some(frames) = presenter.frames() {
             use slint::ComponentHandle;
-            app.global::<riina_ui::PlayerRenderedVideo>()
+            app.rendered_video()
                 .set_plugin_overlays(slint::ModelRc::new(slint::VecModel::from(frames)));
         }
     }

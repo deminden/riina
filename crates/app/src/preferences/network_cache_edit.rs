@@ -1,7 +1,6 @@
 //! Apply only the cache fields changed by a saved Settings edit.
-use crate::{NetworkSettingsState, PreferencesWindow};
+use crate::PreferencesWindow;
 use riina_core::network_preferences::{Cache, LiveCache};
-use slint::ComponentHandle;
 
 pub(crate) struct CacheEdit {
     engine: LiveCache,
@@ -39,7 +38,7 @@ impl CacheEdit {
     }
 
     pub(crate) fn update_form(&self, window: &PreferencesWindow) {
-        let form = window.global::<NetworkSettingsState>();
+        let form = window.network_settings();
         if let Some(value) = self.engine.enabled {
             form.set_network_cache_enabled(value);
         }

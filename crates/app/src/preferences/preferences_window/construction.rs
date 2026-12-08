@@ -4,7 +4,6 @@ use crate::preferences::model::PreferenceModel;
 use crate::{PlaybackStore, PlayerWindow, PreferencesWindow, plugin_host::PluginHostHandle};
 use riina_core::Preferences;
 use riina_mpv::CommandSender;
-use riina_ui::PlayerMenuActions;
 use slint::ComponentHandle;
 use std::path::Path;
 
@@ -52,7 +51,7 @@ pub(super) fn create(
     let log_owner = app.as_weak();
     profile_window::connect_actions(&window, Some(app), path, move || {
         if let Some(app) = log_owner.upgrade() {
-            app.global::<PlayerMenuActions>().invoke_show_log_viewer();
+            app.menu_actions().invoke_show_log_viewer();
         }
     });
     crate::online_subtitles_preferences::install_window_catalog(&window, app);

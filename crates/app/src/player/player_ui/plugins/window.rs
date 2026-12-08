@@ -6,7 +6,6 @@ use crate::{
     plugin_files::WindowProperties,
 };
 use riina_core::plugin::WindowAction;
-use riina_ui::{PlayerLayoutState, PlayerMenuActions, PlayerSidebarActions, PlayerSidebarState};
 use serde_json::json;
 use slint::{ComponentHandle, Model};
 use std::collections::BTreeMap;
@@ -32,7 +31,7 @@ pub(super) fn properties(
             ("sidebar".into(), json!(settings_tab(app))),
             (
                 "ontop".into(),
-                json!(app.global::<PlayerLayoutState>().get_window_on_top()),
+                json!(app.layout_state().get_window_on_top()),
             ),
             (
                 "window-size-adjusted-event".into(),
@@ -43,7 +42,7 @@ pub(super) fn properties(
 }
 
 fn settings_tab(app: &PlayerWindow) -> Option<&'static str> {
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     if !sidebar.get_quick_settings_visible() {
         return None;
     }
@@ -68,7 +67,7 @@ pub(super) fn apply(
         .as_ref()
         .map_or_else(|| app.window(), |host| host.window());
     match action {
-        WindowAction::Quit => app.global::<PlayerMenuActions>().invoke_quit_riina(),
+        WindowAction::Quit => app.menu_actions().invoke_quit_riina(),
         WindowAction::SetFrame {
             x,
             y,
@@ -85,13 +84,11 @@ pub(super) fn apply(
             }
         }
         WindowAction::SetFullscreen(active) => {
-            app.global::<PlayerMenuActions>()
-                .invoke_request_fullscreen(active);
+            app.menu_actions().invoke_request_fullscreen(active);
         }
         WindowAction::SetPictureInPicture(active) => {
             if app.get_picture_in_picture_active() != active {
-                app.global::<PlayerMenuActions>()
-                    .invoke_toggle_picture_in_picture();
+                app.menu_actions().invoke_toggle_picture_in_picture();
             }
         }
         WindowAction::SetOnTop(active) => crate::player::window_level::request(app, Some(active)),
@@ -101,8 +98,8 @@ pub(super) fn apply(
 }
 
 fn set_sidebar(app: &PlayerWindow, name: Option<&str>) {
-    let sidebar = app.global::<PlayerSidebarState>();
-    let actions = app.global::<PlayerSidebarActions>();
+    let sidebar = app.sidebar_state();
+    let actions = app.sidebar_actions();
     match name {
         None => {
             sidebar.set_sidebar(0);
@@ -139,7 +136,7 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
         crate::sidebar_preferences::connect(&app, Default::default(), Default::default());
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         sidebar.set_settings_at_leading(true);
         sidebar.set_playlist_at_leading(false);
         set_sidebar(&app, Some("chapters"));

@@ -1,8 +1,6 @@
 //! Project native cache and seek observations into the owning player's OSD.
 use crate::{PlayerWindow, localized_number};
 use riina_core::{Phase, Playback, PlaybackCache, media_reference::is_network_url_candidate};
-use riina_ui::PlayerOsdState;
-use slint::ComponentHandle;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Activity {
@@ -49,7 +47,7 @@ pub(super) fn update(app: &PlayerWindow, playback: &Playback, previous: Option<&
         }) => (buffering, seeking, Some(cache)),
         _ => (false, false, None),
     };
-    let osd = app.global::<PlayerOsdState>();
+    let osd = app.osd_state();
     osd.set_stream_opening(current == Some(Activity::Opening));
     osd.set_stream_buffering(buffering);
     osd.set_stream_seeking(seeking);
@@ -77,15 +75,14 @@ pub(super) fn update(app: &PlayerWindow, playback: &Playback, previous: Option<&
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::{PlayerMusicModeState, PlayerPreferences};
 
     #[test]
     fn stream_activity_uses_native_state_and_live_display_preferences()
     -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
-        let osd = app.global::<PlayerOsdState>();
-        let preferences = app.global::<PlayerPreferences>();
+        let osd = app.osd_state();
+        let preferences = app.player_preferences();
         let mut state = Playback {
             phase: Phase::Loading,
             active_playlist_entry: Some(2),
@@ -126,9 +123,9 @@ mod tests {
         preferences.set_network_show_seeking_throbber(false);
         assert!(!osd.get_stream_activity_visible());
         preferences.set_network_show_seeking_throbber(true);
-        app.global::<PlayerMusicModeState>().set_music_mode(true);
+        app.music_mode_state().set_music_mode(true);
         assert!(!osd.get_stream_activity_visible());
-        app.global::<PlayerMusicModeState>().set_music_mode(false);
+        app.music_mode_state().set_music_mode(false);
 
         let previous = state.clone();
         state.phase = Phase::Stopped;

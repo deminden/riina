@@ -1,12 +1,11 @@
 //! Collect and restore the General tab's playback and opening policy.
-use slint::ComponentHandle;
 
 use super::refresh::refresh;
 use crate::{PlayerWindow, PreferencesWindow, preferences::section_fields::FieldGlobal};
 use riina_core::{ActionAfterLaunch, DefaultRepeatMode, Preferences};
 
 pub(super) fn install_open_policy(window: &PreferencesWindow, saved: &Preferences) {
-    let general = window.global::<riina_ui::GeneralSettingsState>();
+    let general = window.general_settings();
     general.set_allow_multiple_windows(saved.allow_multiple_windows);
     general.set_group_simultaneous_opens_in_playlist(saved.group_simultaneous_opens_in_playlist);
     general.set_allow_duplicate_players(saved.allow_duplicate_players);
@@ -105,7 +104,7 @@ impl Draft {
 
 impl Policy {
     pub(super) fn from_player(app: &PlayerWindow) -> Self {
-        let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = app.player_preferences();
         Self {
             flags: player_preferences.read_fields(),
             default_repeat_mode: player_preferences.get_default_repeat_mode_index(),
@@ -122,7 +121,7 @@ impl Policy {
     }
 
     pub(super) fn install_window(&self, window: &PreferencesWindow) {
-        let general = window.global::<riina_ui::GeneralSettingsState>();
+        let general = window.general_settings();
         general.write_fields(&self.flags);
         general.set_monitor_blackout_available(crate::platform::display_blackout::available());
         let has_power_and_focus_events = cfg!(any(
@@ -137,7 +136,7 @@ impl Policy {
     }
 
     fn from_window(window: &PreferencesWindow) -> Self {
-        let general = window.global::<riina_ui::GeneralSettingsState>();
+        let general = window.general_settings();
         Self {
             flags: general.read_fields(),
             default_repeat_mode: general.get_default_repeat_mode_index(),
@@ -146,7 +145,7 @@ impl Policy {
     }
 
     pub(super) fn project_open_policy(&self, app: &PlayerWindow) {
-        let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = app.player_preferences();
         player_preferences.set_pause_when_open(self.flags.pause_when_open);
         player_preferences.set_fullscreen_when_open(self.flags.fullscreen_when_open);
         player_preferences.set_resume_last_position(self.flags.resume_last_position);
@@ -155,7 +154,7 @@ impl Policy {
     }
 
     pub(super) fn restore(&self, app: &PlayerWindow) {
-        let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = app.player_preferences();
         player_preferences.write_fields(&self.flags);
         player_preferences.set_default_repeat_mode_index(self.default_repeat_mode);
         player_preferences.set_launch_action_index(self.launch_action);

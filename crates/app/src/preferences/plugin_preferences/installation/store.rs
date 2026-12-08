@@ -10,7 +10,7 @@ use crate::{
     },
 };
 use riina_ui::{PluginStoreEntry, PluginStoreLoad, PluginStoreState};
-use slint::{ComponentHandle, ModelRc, StandardListViewItem, VecModel, Weak};
+use slint::{ComponentHandle, ModelRc, StandardListViewItem, Weak};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -188,7 +188,7 @@ impl Store {
     }
 
     fn rows(&self, entries: &[Entry]) -> ModelRc<StandardListViewItem> {
-        ModelRc::new(VecModel::from(
+        riina_ui::row_model(
             entries
                 .iter()
                 .map(|entry| {
@@ -200,7 +200,7 @@ impl Store {
                     StandardListViewItem::from(slint::SharedString::from(label))
                 })
                 .collect::<Vec<_>>(),
-        ))
+        )
     }
 
     fn project(&self, entry: Option<&Entry>) -> PluginStoreEntry {

@@ -4,8 +4,7 @@ use super::*;
 #[test]
 fn floating_controller_and_timeline_follow_resize_without_advancing_animations() {
     let app = player(0);
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(false);
+    app.player_preferences().set_disable_animations(false);
     let controller = ElementHandle::find_by_element_id(&app, "PlayerController::root")
         .next()
         .unwrap();
@@ -70,24 +69,18 @@ fn transport_center_is_independent_of_audio_and_toolbar_population() {
     let triangle_center = play_triangle_center();
     let app = player(0);
     app.set_paused(true);
-    app.global::<riina_ui::PlayerControlsState>()
-        .set_controls_visible(true);
-    app.global::<riina_ui::PlayerLayoutState>()
-        .set_osc_position(0);
+    app.controls_state().set_controls_visible(true);
+    app.layout_state().set_osc_position(0);
     for order in [vec![], vec![0], vec![7, 2, 1, 0], vec![7, 2, 1, 0, 6]] {
-        app.global::<riina_ui::PlayerControlsState>()
+        app.controls_state()
             .set_toolbar_visible_order(slint::ModelRc::new(slint::VecModel::from(order)));
         for has_audio in [false, true] {
-            app.global::<riina_ui::PlaybackAudioState>()
-                .set_has_active_audio_track(has_audio);
+            app.playback_audio().set_has_active_audio_track(has_audio);
             for compact in [false, true] {
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_compact_ui(compact);
+                app.appearance().set_compact_ui(compact);
                 for (leading, trailing) in [(0, 0), (5, 0), (0, 5)] {
-                    app.global::<riina_ui::PlayerSidebarState>()
-                        .set_leading_sidebar(leading);
-                    app.global::<riina_ui::PlayerSidebarState>()
-                        .set_sidebar(trailing);
+                    app.sidebar_state().set_leading_sidebar(leading);
+                    app.sidebar_state().set_sidebar(trailing);
                     flush();
                     let play = button(&app, "Play");
                     let play_glyph = descendant(&play, "Tool::glyph");
@@ -131,16 +124,12 @@ fn transport_center_is_independent_of_audio_and_toolbar_population() {
 #[test]
 fn music_mode_transport_has_its_own_center_and_disjoint_utility_buttons() {
     let app = player(0);
-    app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode(true);
-    app.global::<riina_ui::PlayerControlsState>()
-        .set_controls_visible(true);
-    app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode_show_album_art(true);
+    app.music_mode_state().set_music_mode(true);
+    app.controls_state().set_controls_visible(true);
+    app.music_mode_state().set_music_mode_show_album_art(true);
     app.window().set_size(LogicalSize::new(300.0, 390.0));
     for dark in [false, true] {
-        app.global::<riina_ui::PlayerAppearance>()
-            .set_dark_theme(dark);
+        app.appearance().set_dark_theme(dark);
         for paused in [true, false] {
             app.set_paused(paused);
             flush();
@@ -182,15 +171,12 @@ fn music_mode_transport_has_its_own_center_and_disjoint_utility_buttons() {
 #[test]
 fn first_timeline_pointer_press_seeks_instead_of_only_focusing() {
     let app = player(0);
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_duration(60.0);
-    app.global::<riina_ui::PlaybackTimelineState>()
-        .set_seekable(true);
-    app.global::<riina_ui::PlayerControlsState>()
-        .set_controls_visible(true);
+    app.timeline_state().set_duration(60.0);
+    app.timeline_state().set_seekable(true);
+    app.controls_state().set_controls_visible(true);
     let seeks = Rc::new(RefCell::new(Vec::new()));
     let recorded = seeks.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_seek_timeline(move |value| recorded.borrow_mut().push(value));
     flush();
     focus(&app, &field(&app, "Playback position"));
@@ -202,8 +188,7 @@ fn first_timeline_pointer_press_seeks_instead_of_only_focusing() {
 fn narrow_controller_keeps_actions_disjoint_and_centers_when_symmetric_space_fits() {
     let app = player(0);
     app.set_paused(true);
-    app.global::<riina_ui::PlayerControlsState>()
-        .set_controls_visible(true);
+    app.controls_state().set_controls_visible(true);
     for width in [200.0, 285.0, 340.0, 360.0, 380.0, 400.0, 440.0] {
         app.window().set_size(LogicalSize::new(width, 600.0));
         flush();

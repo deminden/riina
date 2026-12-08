@@ -1,8 +1,8 @@
 use riina_ui::{
-    IdlePlaybackAction, PlaybackAudioState, PlaybackMenuCatalog, PlaybackMenuRow, PlaybackMenuText,
-    PlayerMenuActions, PlayerMenuCatalog, PlayerPreferences, PluginMenuRow,
+    IdlePlaybackAction, PlaybackMenuCatalog, PlaybackMenuRow, PlaybackMenuText, PlayerMenuCatalog,
+    PluginMenuRow,
 };
-use slint::{ComponentHandle, Keys, ModelRc, VecModel};
+use slint::{ComponentHandle, Keys};
 use std::{cell::Cell, rc::Rc};
 
 #[test]
@@ -17,7 +17,7 @@ fn idle_playback_catalog_follows_the_player_sections_and_profile() {
     }
     catalog.set_options(super::playback_menu_options::from_profile(&prefs));
     let profile = super::playback_menu_options::shortcuts("IINA Default").unwrap();
-    let rows = catalog.snapshot(ModelRc::new(VecModel::from(profile.clone())));
+    let rows = catalog.snapshot(riina_ui::row_model(profile.clone()));
     assert_eq!(
         rows.iter()
             .map(|row| row.title.as_str())
@@ -82,7 +82,7 @@ fn idle_playback_catalog_follows_the_player_sections_and_profile() {
     let mut profile = profile;
     let alternate = Keys::from_parts(["Meta", "p"]).unwrap();
     profile[0].shortcut = alternate.clone();
-    let changed = catalog.snapshot(ModelRc::new(VecModel::from(profile)));
+    let changed = catalog.snapshot(riina_ui::row_model(profile));
     assert_eq!(row(&changed[0], "Pause").shortcut, alternate);
     assert_eq!(&changed[1..], &rows[1..]);
 }
@@ -95,9 +95,9 @@ fn localized_playback_menus_keep_intents_shortcuts_and_user_names() {
     prefs.video_filters.save("Видеофильтры…", "hflip").unwrap();
     catalog.set_options(super::playback_menu_options::from_profile(&prefs));
     let profile = super::playback_menu_options::shortcuts("IINA Default").unwrap();
-    let shortcuts = ModelRc::new(VecModel::from(profile));
+    let shortcuts = riina_ui::row_model(profile);
     let player = crate::PlayerWindow::new().unwrap();
-    let audio = player.global::<PlaybackAudioState>();
+    let audio = player.playback_audio();
     audio.set_volume_menu_value("42".into());
     audio.set_muted(true);
     slint::select_bundled_translation("en").unwrap();
@@ -180,9 +180,9 @@ fn localized_application_menus_keep_file_and_plugin_commands()
     ] {
         slint::select_bundled_translation(locale)?;
         let (window, menu) = PlayerMenuCatalog::new_player()?;
-        let preferences = window.global::<PlayerPreferences>();
+        let preferences = window.player_preferences();
         preferences.set_open_in_new_player(false);
-        let actions = window.global::<PlayerMenuActions>();
+        let actions = window.menu_actions();
         let opened = Rc::new(Cell::new(false));
         let observed = opened.clone();
         actions.on_open_file(move || observed.set(true));
@@ -204,7 +204,7 @@ fn localized_application_menus_keep_file_and_plugin_commands()
             enabled: true,
             ..Default::default()
         }));
-        window.set_plugin_menu_rows(ModelRc::new(VecModel::from(plugin_rows)));
+        window.set_plugin_menu_rows(riina_ui::row_model(plugin_rows));
 
         let families = menu.items();
         assert_eq!(families.len(), 10);
@@ -240,9 +240,7 @@ fn localized_application_menus_keep_file_and_plugin_commands()
         assert_eq!(swapped[1].children[0].title, alternate);
         assert_eq!(swapped[1].children[1].title, open);
         assert_eq!(swapped[1].children[2].title, new_folder);
-        window
-            .global::<riina_ui::PlayerCropState>()
-            .set_crop_editing(true);
+        window.crop_state().set_crop_editing(true);
         assert!(!menu.items_in_family(1)[2].enabled);
     }
     slint::select_bundled_translation("en")?;

@@ -71,8 +71,7 @@ impl PlayerContext {
 
     pub(crate) fn activity(&self) {
         if let Some(app) = self.app() {
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
+            app.control_actions().invoke_activity();
         }
     }
 

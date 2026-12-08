@@ -1,6 +1,6 @@
 use super::*;
 use riina_core::key_bindings::Settings;
-use riina_ui::{PlaybackMenuCatalog, PlayerControlActions, PlayerMenuActions};
+use riina_ui::PlaybackMenuCatalog;
 use slint::{
     ComponentHandle, Model, SharedString,
     platform::{Key, WindowEvent},
@@ -29,7 +29,7 @@ fn switching_profiles_replaces_playback_shortcuts_and_keeps_fixed_commands()
     app.set_loaded(true);
     app.show()?;
     app.invoke_focus_player();
-    let actions = app.global::<PlayerMenuActions>();
+    let actions = app.menu_actions();
     let received = Rc::new(RefCell::new(Vec::new()));
     let record = |name| {
         let received = received.clone();
@@ -160,10 +160,10 @@ fn profile_menu_steps_show_and_dispatch_the_first_compatible_binding()
             .any(|row| row.title == format!("Volume + {volume_amount}%"))
     );
 
-    let actions = app.global::<PlayerMenuActions>();
+    let actions = app.menu_actions();
     let raw = Rc::new(RefCell::new(Vec::<SharedString>::new()));
     let received = raw.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_execute_mpv_input_action(move |action| received.borrow_mut().push(action));
     let volume = Rc::new(RefCell::new(Vec::new()));
     let received = volume.clone();

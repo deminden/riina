@@ -19,7 +19,6 @@ use crate::{
     window_aspect::MediaGeometry,
 };
 use riina_core::{Phase, Playback, Preferences, RecentMedia, sync::lock, video_filters};
-use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     cell::RefCell,
@@ -266,7 +265,7 @@ impl WindowDelivery {
             && let Some(Delivery { state, captures }) = latest.take()
         {
             if state.engine_shutdown {
-                app.global::<PlayerMenuActions>().invoke_quit_riina();
+                app.menu_actions().invoke_quit_riina();
                 return;
             }
             if let Some(managed) = &self.managed_visibility {
@@ -287,12 +286,9 @@ impl WindowDelivery {
             let enter_fullscreen = lock(&self.opening_fullscreen).observe(
                 &state,
                 startup_presentation == StartupPresentation::None
-                    && app
-                        .global::<riina_ui::PlayerPreferences>()
-                        .get_fullscreen_when_open(),
+                    && app.player_preferences().get_fullscreen_when_open(),
                 app.get_fullscreen() || app.get_entering_fullscreen(),
-                app.global::<riina_ui::PlayerMusicModeState>()
-                    .get_music_mode(),
+                app.music_mode_state().get_music_mode(),
             );
             let previous = observer.borrow().displayed.clone();
             let resize_for_media = update_ui(
@@ -338,9 +334,7 @@ impl WindowDelivery {
                     &app,
                     "Picture in Picture requires a loaded video".to_owned(),
                 ),
-                _ if enter_fullscreen => app
-                    .global::<PlayerMenuActions>()
-                    .invoke_request_fullscreen(true),
+                _ if enter_fullscreen => app.menu_actions().invoke_request_fullscreen(true),
                 StartupPresentation::None => {
                     let controller = observer.borrow().fullscreen.upgrade();
                     if let Some(controller) = controller {
@@ -370,14 +364,11 @@ pub(super) fn apply_startup_presentation(
         "launch",
         format_args!("Routing {presentation:?} for initial playback"),
     );
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     match presentation {
         Presentation::Fullscreen => menu.invoke_request_fullscreen(true),
         Presentation::Music => {
-            if !app
-                .global::<riina_ui::PlayerMusicModeState>()
-                .get_music_mode()
-            {
+            if !app.music_mode_state().get_music_mode() {
                 menu.invoke_toggle_music_mode();
             }
         }

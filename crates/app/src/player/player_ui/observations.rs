@@ -51,10 +51,10 @@ pub(super) fn update_ui(
     update_media_actions(app, state);
     update_feedback(app, state, displayed.as_deref(), last_seek, last_video);
     super::stream_activity::update(app, state, displayed.as_deref());
-    let timeline = app.global::<riina_ui::PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seek_position_label(seek_osd::clock(state.timeline_position()).into());
     timeline.set_seek_duration_label(seek_osd::clock(state.timeline_duration()).into());
-    app.global::<riina_ui::PlayerCatalogState>()
+    app.catalog_state()
         .set_playlist_shuffled(state.playlist_shuffled);
     super::chapters::update(app, displayed.as_deref(), state);
     // Preserve row identity across clock ticks so focus and accessibility indexes
@@ -103,7 +103,7 @@ pub(super) fn update_ui(
     super::live_text::observe(app, displayed.as_deref(), state);
     *displayed = Some(state.clone());
     update_delays_and_subtitle_style(app, state);
-    app.global::<riina_ui::PlayerCatalogState>()
+    app.catalog_state()
         .set_loop_label(state.loop_mode().label().into());
     update_hdr_source(app, state, first_loaded);
     app.set_media_title(state.title.as_str().into());
@@ -117,7 +117,7 @@ pub(super) fn update_ui(
 
 fn update_music_metadata(app: &PlayerWindow, state: &Playback) {
     let metadata = state.music_metadata();
-    let music = app.global::<riina_ui::PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_title(metadata.title.into());
     music.set_music_artist(metadata.artist.unwrap_or_default().into());
     music.set_music_album(metadata.album.unwrap_or_default().into());
@@ -131,8 +131,7 @@ fn update_transition_cover(
     if app.get_native_video() {
         let show_transition = platform::transition_cover::should_display(
             state,
-            app.global::<riina_ui::PlayerPreferences>()
-                .get_playlist_auto_play_next(),
+            app.player_preferences().get_playlist_auto_play_next(),
             resources.transition_release_generation,
         );
         // The transition surface has an opaque black matte beneath its image.
@@ -176,16 +175,13 @@ fn update_transition_cover(
                 // Slint can schedule a render between property updates; enabling
                 // the cover first would briefly show its black backing instead of
                 // the retained frame during a native-output handoff.
-                app.global::<riina_ui::PlayerRenderedVideo>()
-                    .set_video_frame(image);
-                app.global::<riina_ui::PlayerRenderedVideo>()
-                    .set_native_transition_frame(true);
+                app.rendered_video().set_video_frame(image);
+                app.rendered_video().set_native_transition_frame(true);
             } else {
                 // Keep the last opaque frame until the cover is disabled. Clearing
                 // it first can expose the cover's black backing for one render.
-                app.global::<riina_ui::PlayerRenderedVideo>()
-                    .set_native_transition_frame(false);
-                app.global::<riina_ui::PlayerRenderedVideo>()
+                app.rendered_video().set_native_transition_frame(false);
+                app.rendered_video()
                     .set_video_frame(slint::Image::default());
             }
         }
@@ -268,8 +264,8 @@ fn update_feedback(
     last_seek: &mut seek_osd::SeekOsd,
     last_video: &std::cell::RefCell<crate::video_osd::VideoOsd>,
 ) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
-    let osd = app.global::<riina_ui::PlayerOsdState>();
+    let player_preferences = app.player_preferences();
+    let osd = app.osd_state();
     let keep_stopped_feedback = app.get_video_osd_request_feedback();
     let generation_changed = displayed.is_none_or(|old| old.generation != state.generation);
     let external = osd.get_video_osd_external();
@@ -295,9 +291,7 @@ fn update_feedback(
     }
     match last_seek.observe_with_suppression(state, player_preferences.get_disable_osd_seek()) {
         Change::Hide => osd.set_seek_osd_visible(false),
-        Change::Show => app
-            .global::<riina_ui::PlayerControlActions>()
-            .invoke_show_seek_osd(),
+        Change::Show => app.control_actions().invoke_show_seek_osd(),
         Change::Keep => {}
     }
     let video_message = {
@@ -322,7 +316,7 @@ fn update_feedback(
     }
     if osd.get_screenshot_preview_visible()
         && (crate::screenshot_osd::should_clear(state, displayed)
-            || app.global::<riina_ui::PlayerCropState>().get_crop_editing())
+            || app.crop_state().get_crop_editing())
     {
         clear_screenshot_preview(app);
     }
@@ -355,8 +349,7 @@ fn update_playback_phase(
     app.set_paused(state.paused);
     app.set_playing(state.phase == Phase::Playing);
     if matches!(state.phase, Phase::Paused | Phase::Ended | Phase::Failed) {
-        app.global::<riina_ui::PlayerControlsState>()
-            .set_controls_visible(true);
+        app.controls_state().set_controls_visible(true);
     }
     geometry
         .filter(|geometry| Some(*geometry) != *projected)
@@ -404,36 +397,34 @@ fn notify_current_media(
 }
 
 fn notify_media_loaded(app: &PlayerWindow, state: &Playback) {
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
-    let osd = app.global::<riina_ui::PlayerOsdState>();
+    app.control_actions().invoke_activity();
+    let osd = app.osd_state();
     if osd.get_video_osd_external() && osd.get_video_osd_visible() {
         return;
     }
     if let Some(message) = crate::video_osd::file_start_message(
         &state.title,
         playback_osd_allowed(app),
-        app.global::<riina_ui::PlayerPreferences>()
-            .get_disable_osd_file_start(),
+        app.player_preferences().get_disable_osd_file_start(),
     ) {
         message.present(app);
     }
 }
 
 fn update_transport(app: &PlayerWindow, state: &Playback) {
-    let timeline = app.global::<riina_ui::PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(state.timeline_seekable());
     timeline.set_position(state.timeline_position().unwrap_or(0.0) as f32);
     timeline.set_duration(state.timeline_duration().unwrap_or(0.0) as f32);
-    app.global::<riina_ui::PlaybackTimelineState>()
+    app.timeline_state()
         .set_ab_loop_a(state.ab_loop_a.unwrap_or_default() as f32);
-    app.global::<riina_ui::PlaybackTimelineState>()
+    app.timeline_state()
         .set_ab_loop_a_known(state.ab_loop_a.is_some());
-    app.global::<riina_ui::PlaybackTimelineState>()
+    app.timeline_state()
         .set_ab_loop_b(state.ab_loop_b.unwrap_or_default() as f32);
-    app.global::<riina_ui::PlaybackTimelineState>()
+    app.timeline_state()
         .set_ab_loop_b_known(state.ab_loop_b.is_some());
-    let audio = app.global::<riina_ui::PlaybackAudioState>();
+    let audio = app.playback_audio();
     audio.set_volume(state.volume as f32);
     audio.set_volume_menu_value(
         crate::localized_number::format_up_to_six_decimals(state.volume).into(),
@@ -452,7 +443,7 @@ fn update_video_and_artwork(
     state: &Playback,
     geometry: Option<WindowMediaGeometry>,
 ) {
-    let video = app.global::<riina_ui::PlaybackVideoState>();
+    let video = app.playback_video();
     video.set_video_aspect_known(state.video_aspect_override.is_some());
     let display_aspect = geometry.map(WindowMediaGeometry::aspect).or_else(|| {
         state.display_video_parameters().and_then(|video| {
@@ -479,11 +470,10 @@ fn update_video_and_artwork(
                     && track.selected
                     && track.main_selection == Some(1)))
     });
-    app.global::<riina_ui::PlayerMusicModeState>()
-        .set_music_mode_is_audio(is_audio);
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state().set_music_mode_is_audio(is_audio);
+    app.music_mode_state()
         .set_music_mode_has_album_art(album_art.is_some());
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_has_visible_subtitles(has_visible_subtitles);
     let artwork_aspect = if is_audio {
         album_art
@@ -494,7 +484,7 @@ fn update_video_and_artwork(
         display_aspect
     };
     let artwork_height = crate::music_mode_layout::artwork_height(artwork_aspect.unwrap_or(0.0));
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_artwork_height(artwork_height as f32);
     let aspect_preset = state.video_aspect.preset_index();
     video.set_video_aspect_index(aspect_preset.map_or(-1, |index| index as i32));
@@ -529,15 +519,15 @@ fn update_video_and_artwork(
     video.set_video_crop_menu_index(
         riina_core::crop::observed_menu_index(state).map_or(-1, |index| index as i32),
     );
-    video.set_video_equalizer_values(slint::ModelRc::new(slint::VecModel::from(
+    video.set_video_equalizer_values(riina_ui::row_model(
         state
             .video_equalizer
             .map(|value| value.unwrap_or(0) as i32)
             .to_vec(),
-    )));
-    video.set_video_equalizer_known(slint::ModelRc::new(slint::VecModel::from(
+    ));
+    video.set_video_equalizer_known(riina_ui::row_model(
         state.video_equalizer.map(|value| value.is_some()).to_vec(),
-    )));
+    ));
     video.set_hardware_decoding_known(state.hardware_decoding.is_some());
     video.set_hardware_decoding_enabled(
         state
@@ -554,8 +544,8 @@ fn update_video_and_artwork(
 }
 
 fn update_delays_and_subtitle_style(app: &PlayerWindow, state: &Playback) {
-    let subtitles = app.global::<riina_ui::PlaybackSubtitleState>();
-    let audio = app.global::<riina_ui::PlaybackAudioState>();
+    let subtitles = app.playback_subtitles();
+    let audio = app.playback_audio();
     let (audio_editor, audio_menu) =
         crate::localized_number::format_delay_readouts(state.audio_delay);
     audio.set_audio_delay(state.audio_delay as f32);
@@ -625,7 +615,7 @@ fn update_hdr_source(app: &PlayerWindow, state: &Playback, first_loaded: bool) {
         .or(state.video_target.as_ref())
         .or(state.video_output.as_ref())
         .is_some_and(riina_core::VideoParameters::is_hdr);
-    let video = app.global::<riina_ui::PlaybackVideoState>();
+    let video = app.playback_video();
     let hdr_source_changed = video.get_hdr_source_detected() != hdr_source_detected;
     video.set_hdr_source_detected(hdr_source_detected);
     if first_loaded {
@@ -643,7 +633,6 @@ mod tests {
     fn playback_menu_readouts_use_decoder_precision_without_changing_editors()
     -> Result<(), slint::PlatformError> {
         use crate::localized_number::{format_delay, format_up_to_six_decimals};
-        use riina_ui::{PlaybackAudioState, PlaybackSubtitleState, PlaybackTimelineState};
 
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
@@ -657,9 +646,9 @@ mod tests {
         };
         update_transport(&app, &state);
         update_delays_and_subtitle_style(&app, &state);
-        let audio = app.global::<PlaybackAudioState>();
-        let timeline = app.global::<PlaybackTimelineState>();
-        let subtitles = app.global::<PlaybackSubtitleState>();
+        let audio = app.playback_audio();
+        let timeline = app.timeline_state();
+        let subtitles = app.playback_subtitles();
         for (text, value) in [
             (audio.get_volume_menu_value(), state.volume),
             (timeline.get_speed_edit_value(), state.speed),
@@ -686,7 +675,7 @@ mod tests {
     -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
-        let osd = app.global::<riina_ui::PlayerOsdState>();
+        let osd = app.osd_state();
         let mut seek = seek_osd::SeekOsd::default();
         let mut feedback = crate::video_osd::VideoOsd::default();
         feedback.external_generation = Some(2);

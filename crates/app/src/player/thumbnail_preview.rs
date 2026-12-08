@@ -1,6 +1,5 @@
 use crate::PlayerWindow;
 use riina_core::{Phase, Playback, music_mode::AudioStatus, thumbnail_preferences::Settings};
-use slint::ComponentHandle;
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::{
     path::{Path, PathBuf},
@@ -119,7 +118,7 @@ impl Controller {
         settings: &Settings,
         library: &Path,
     ) -> bool {
-        app.global::<riina_ui::PlaybackTimelineState>()
+        app.timeline_state()
             .set_thumbnail_preview_width(settings.width as f32);
         let next = active_identity(state, settings);
         if next != self.identity {
@@ -129,7 +128,7 @@ impl Controller {
             self.complete = false;
             self.sample_revision = self.sample_revision.wrapping_add(1);
             self.displayed_index = None;
-            app.global::<riina_ui::PlaybackTimelineState>()
+            app.timeline_state()
                 .set_timeline_thumbnail_image(Image::default());
             if let Some(identity) = next {
                 self.frames.resize_with(THUMBNAIL_COUNT, || None);
@@ -253,7 +252,7 @@ impl Controller {
                 (state.seekable && duration.is_finite() && duration > 0.0)
                     .then_some(seconds.min(duration))
             });
-        let timeline = app.global::<riina_ui::PlaybackTimelineState>();
+        let timeline = app.timeline_state();
         let caption = seconds.map(|seconds| riina_core::time_label(Some(seconds)));
         let chapter = seconds
             .and_then(|seconds| state.chapter_at(seconds))
@@ -268,19 +267,18 @@ impl Controller {
         }
         let Some((_, jpeg)) = sample else {
             self.displayed_index = None;
-            app.global::<riina_ui::PlaybackTimelineState>()
+            app.timeline_state()
                 .set_timeline_thumbnail_image(Image::default());
             return;
         };
         match decode_image(jpeg) {
             Ok(image) => {
                 self.displayed_index = index;
-                app.global::<riina_ui::PlaybackTimelineState>()
-                    .set_timeline_thumbnail_image(image);
+                app.timeline_state().set_timeline_thumbnail_image(image);
             }
             Err(error) => {
                 self.displayed_index = index;
-                app.global::<riina_ui::PlaybackTimelineState>()
+                app.timeline_state()
                     .set_timeline_thumbnail_image(Image::default());
                 crate::diagnostics::report(app, format!("Could not display a thumbnail: {error}"));
             }

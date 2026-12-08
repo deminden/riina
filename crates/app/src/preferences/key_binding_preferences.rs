@@ -9,7 +9,6 @@ mod menus;
 use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::{Preferences, key_bindings::Settings};
-use slint::ComponentHandle;
 
 pub(crate) use bindings::Bindings;
 pub(crate) use builtins::{editable_mappings_for, mappings_for};
@@ -45,7 +44,7 @@ impl PreferenceSection for Settings {
     }
 
     fn write_player(&self, app: &PlayerWindow) {
-        let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+        let player_preferences = app.player_preferences();
         player_preferences.set_key_binding_current_profile(self.current_profile.clone().into());
         player_preferences
             .set_key_binding_use_system_media_controls(self.use_system_media_controls);

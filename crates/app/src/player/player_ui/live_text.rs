@@ -2,7 +2,7 @@
 use crate::{PlayerWindow, platform::text_recognition};
 use riina_core::{Phase, Playback, Preferences, video_controls::Rotation};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerMenuActions, PlayerRenderedVideo, VideoPicture};
+use riina_ui::VideoPicture;
 use slint::ComponentHandle;
 use std::{path::Path, rc::Rc};
 
@@ -11,7 +11,7 @@ mod menu;
 mod sampling;
 
 pub(super) fn observe(app: &PlayerWindow, previous: Option<&Playback>, state: &Playback) {
-    let rendering = app.global::<PlayerRenderedVideo>();
+    let rendering = app.rendered_video();
     if previous.is_none_or(|old| old.video_picture != state.video_picture) {
         let picture = state.video_picture.map(|rect| VideoPicture {
             x: rect.x as f32,
@@ -54,7 +54,7 @@ fn can_sample(state: &Playback) -> bool {
 
 pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services: bool) {
     app.set_live_text_enabled(enabled);
-    app.global::<PlayerRenderedVideo>()
+    app.rendered_video()
         .set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
     app.set_live_text_available(false);
     if use_system_services && text_recognition::SUPPORTED {
@@ -77,32 +77,31 @@ pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services:
 pub(super) fn install_actions(app: &PlayerWindow, prefs_path: &Path) {
     let live_text_parent = app.as_weak();
     let live_text_path = prefs_path.to_owned();
-    app.global::<PlayerMenuActions>()
-        .on_toggle_live_text(move || {
-            let Some(app) = live_text_parent.upgrade() else {
-                return;
-            };
-            if !app.get_live_text_available() {
-                app.set_status("Live Text is unavailable on this system".into());
-                return;
-            }
-            let enabled = !app.get_live_text_enabled();
-            let result = crate::preference_store::update(
-                &live_text_path,
-                &Preferences::default(),
-                |preferences| {
-                    preferences.live_text_enabled = enabled;
-                    Ok(())
-                },
-            );
-            match result {
-                Ok(()) => app.set_live_text_enabled(enabled),
-                Err(error) => crate::diagnostics::report(
-                    &app,
-                    format!("Could not save Live Text preference: {error}"),
-                ),
-            }
-        });
+    app.menu_actions().on_toggle_live_text(move || {
+        let Some(app) = live_text_parent.upgrade() else {
+            return;
+        };
+        if !app.get_live_text_available() {
+            app.set_status("Live Text is unavailable on this system".into());
+            return;
+        }
+        let enabled = !app.get_live_text_enabled();
+        let result = crate::preference_store::update(
+            &live_text_path,
+            &Preferences::default(),
+            |preferences| {
+                preferences.live_text_enabled = enabled;
+                Ok(())
+            },
+        );
+        match result {
+            Ok(()) => app.set_live_text_enabled(enabled),
+            Err(error) => crate::diagnostics::report(
+                &app,
+                format!("Could not save Live Text preference: {error}"),
+            ),
+        }
+    });
 }
 
 pub(super) fn install(
@@ -176,7 +175,7 @@ mod tests {
         let playback = crate::PlaybackStore::default();
         *riina_core::sync::lock(&playback) = Arc::new(paused());
         menu::install(&app, playback.clone());
-        let rendering = app.global::<riina_ui::PlayerRenderedVideo>();
+        let rendering = app.rendered_video();
         rendering.set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(vec![
             riina_ui::LiveTextRegion {
                 text: "Riina media playback".into(),
@@ -268,7 +267,7 @@ mod tests {
 
         check_rotated_selection(&app, moved, update, &recognized_line, controller_exists);
 
-        let player_actions = app.global::<riina_ui::PlayerControlActions>();
+        let player_actions = app.control_actions();
         let playback_key = Rc::new(Cell::new(false));
         let received_key = playback_key.clone();
         player_actions.on_dispatch_key_binding(move |key, _, _, _, _, _| {
@@ -339,7 +338,7 @@ mod tests {
         );
 
         open();
-        let rendering = app.global::<PlayerRenderedVideo>();
+        let rendering = app.rendered_video();
         let revision = rendering.get_live_text_menu_command().revision;
         let state = riina_core::sync::lock(playback).clone();
         *riina_core::sync::lock(playback) = Arc::new(Playback {

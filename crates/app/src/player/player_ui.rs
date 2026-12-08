@@ -131,10 +131,10 @@ pub(crate) fn reorder_all_open_plugin_menus(order: &[String]) {
 
 pub(crate) fn project_open_window_policy(owner: &PlayerWindow, always_open_new: bool) {
     owner
-        .global::<riina_ui::PlayerPreferences>()
+        .player_preferences()
         .set_open_in_new_player(always_open_new);
     for app in input::open_player_windows() {
-        app.global::<riina_ui::PlayerPreferences>()
+        app.player_preferences()
             .set_open_in_new_player(always_open_new);
     }
 }
@@ -144,9 +144,7 @@ pub(crate) fn show_osd_message(
     text: impl Into<slint::SharedString>,
     keep_stopped: bool,
 ) {
-    if !super::presentation::playback_osd_allowed(app)
-        || app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-    {
+    if !super::presentation::playback_osd_allowed(app) || app.crop_state().get_crop_editing() {
         return;
     }
     let visibility = if keep_stopped {
@@ -166,10 +164,8 @@ pub(crate) fn show_osd_message(
 
 pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
     if app.get_loaded()
-        && !app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
-        && !app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+        && !app.music_mode_state().get_music_mode()
+        && !app.crop_state().get_crop_editing()
     {
         crate::video_osd::present(
             app,
@@ -585,7 +581,7 @@ impl ApplicationServices {
                 .filter(PlayerWindow::get_player_manager_ready)
             {
                 app.set_status("".into());
-                let dark = app.global::<riina_ui::PlayerAppearance>().get_dark_theme();
+                let dark = app.appearance().get_dark_theme();
                 match kind {
                     riina_ui::FileSelectionError::Empty => open_errors.nothing_to_open(dark),
                     riina_ui::FileSelectionError::Failed => open_errors.report(detail.into(), dark),

@@ -6,7 +6,6 @@ use riina_core::{
     sync::lock,
 };
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerControlActions, PlayerControlsState, PlayerMenuActions, PlayerPreferences};
 use slint::{
     ComponentHandle, Timer, TimerMode, Weak,
     winit_030::{WinitWindowAccessor, winit::event::WindowEvent},
@@ -37,11 +36,7 @@ impl ClickState {
         let Some(action) = action_from_index(&app, index) else {
             return;
         };
-        if app
-            .global::<PlayerPreferences>()
-            .get_control_double_click_index()
-            == MouseAction::None.index()
-        {
+        if app.player_preferences().get_control_double_click_index() == MouseAction::None.index() {
             perform(&app, &self.player, action, None);
             return;
         }
@@ -113,7 +108,7 @@ pub(super) fn install(
         playback,
         clicks: RefCell::default(),
     });
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     let single = state.clone();
     actions.on_single_click_action(move |index| single.single(index));
     let double = state.clone();
@@ -125,21 +120,20 @@ pub(super) fn install(
 
 pub(super) fn install_window_drag(app: &PlayerWindow, native_host: Option<Weak<NativeVideoHost>>) {
     let owner = app.as_weak();
-    app.global::<PlayerControlActions>()
-        .on_drag_player_window(move || {
-            let Some(app) = owner.upgrade() else { return };
-            let host = native_host.as_ref().and_then(Weak::upgrade);
-            if native_host.is_some() && host.is_none() {
-                return;
-            }
-            // The Windows controls surface follows its separate video frame.
-            let window = host
-                .as_ref()
-                .map_or_else(|| app.window(), ComponentHandle::window);
-            if let Some(Err(error)) = window.with_winit_window(|native| native.drag_window()) {
-                crate::diagnostics::warn!("Could not drag the player window: {error}");
-            }
-        });
+    app.control_actions().on_drag_player_window(move || {
+        let Some(app) = owner.upgrade() else { return };
+        let host = native_host.as_ref().and_then(Weak::upgrade);
+        if native_host.is_some() && host.is_none() {
+            return;
+        }
+        // The Windows controls surface follows its separate video frame.
+        let window = host
+            .as_ref()
+            .map_or_else(|| app.window(), ComponentHandle::window);
+        if let Some(Err(error)) = window.with_winit_window(|native| native.drag_window()) {
+            crate::diagnostics::warn!("Could not drag the player window: {error}");
+        }
+    });
 }
 
 pub(super) fn dispatch(app: &PlayerWindow, player: &CommandSender, index: i32) {
@@ -162,18 +156,14 @@ fn perform(
     action: MouseAction,
     media_generation: Option<u64>,
 ) {
-    if app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-        || app
-            .global::<riina_ui::PlayerDialogState>()
-            .get_dialog_open()
-    {
+    if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
         return;
     }
     let effect = action.effect(app.get_paused());
     let command = match effect {
         MouseEffect::None => return,
         MouseEffect::Fullscreen => {
-            app.global::<PlayerMenuActions>().invoke_toggle_fullscreen();
+            app.menu_actions().invoke_toggle_fullscreen();
             return;
         }
         MouseEffect::SetPaused(paused) => {
@@ -183,18 +173,13 @@ fn perform(
             Command::SetPaused(paused)
         }
         MouseEffect::HideControls => {
-            if app
-                .global::<PlayerPreferences>()
-                .get_control_auto_hide_enabled()
-            {
-                app.global::<PlayerControlsState>()
-                    .set_controls_visible(false);
+            if app.player_preferences().get_control_auto_hide_enabled() {
+                app.controls_state().set_controls_visible(false);
             }
             return;
         }
         MouseEffect::PictureInPicture => {
-            app.global::<PlayerMenuActions>()
-                .invoke_toggle_picture_in_picture();
+            app.menu_actions().invoke_toggle_picture_in_picture();
             return;
         }
         MouseEffect::CycleAbLoop => {

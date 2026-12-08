@@ -1,7 +1,7 @@
 use super::{super::super::catalog::playlist, *};
 use crate::player_ui::catalog_ime::commit;
 use riina_core::{Playback, PlaylistEntry};
-use riina_ui::{CatalogImeTarget, CatalogInputOwner, CatalogTypeSelect, PlayerDialogState};
+use riina_ui::{CatalogImeTarget, CatalogInputOwner, CatalogTypeSelect};
 
 fn publish(app: &PlayerWindow, ids: &[i64]) {
     let playlist = ids.iter().map(|&id| PlaylistEntry {
@@ -22,15 +22,13 @@ fn publish(app: &PlayerWindow, ids: &[i64]) {
 }
 
 fn select(app: &PlayerWindow, index: i32, extend: bool, range: bool) {
-    app.global::<PlaylistInteraction>()
+    app.playlist_interaction()
         .invoke_select_row(index, extend, range);
 }
 
 fn assert_selection(app: &PlayerWindow, expected: &[&str]) {
-    let rows = app.global::<PlayerCatalogState>().get_playlist();
-    let tokens = app
-        .global::<PlaylistInteraction>()
-        .get_selected_playlist_tokens();
+    let rows = app.catalog_state().get_playlist();
+    let tokens = app.playlist_interaction().get_selected_playlist_tokens();
     let selected = rows
         .iter()
         .filter(|row| row.selected)
@@ -54,11 +52,11 @@ fn committed_composition_selects_a_title_only_in_the_focused_playlist()
     let app = PlayerWindow::new()?;
     Selection::install(&app);
     publish(&app, &[10, 20, 30]);
-    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     let mut target = rows.row_data(2).unwrap();
     target.label = "Étoile du Nord".into();
     rows.set_row_data(2, target);
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     if sidebar.get_playlist_at_leading() {
         sidebar.set_leading_sidebar(4);
     } else {
@@ -66,7 +64,7 @@ fn committed_composition_selects_a_title_only_in_the_focused_playlist()
     }
 
     let prefix = "e\u{301}toile du";
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     assert!(!commit(&app, prefix));
     interaction.set_focused_playlist_token("10".into());
     // The row is remembered after window deactivation, but its IME is inactive.
@@ -79,7 +77,7 @@ fn committed_composition_selects_a_title_only_in_the_focused_playlist()
     interaction.set_focused_playlist_viewport(riina_ui::PlaylistViewport::Music);
     assert!(!commit(&app, prefix));
     interaction.set_focused_playlist_viewport(sidebar.get_playlist_viewport());
-    let dialog = app.global::<PlayerDialogState>();
+    let dialog = app.dialog_state();
     dialog.set_dialog_open(true);
     assert!(!commit(&app, prefix));
     dialog.set_dialog_open(false);
@@ -132,11 +130,11 @@ fn shift_sets_a_new_anchor_and_select_all_reuses_the_focused_entry()
     select(&app, 0, true, true);
     assert_selection(&app, &["10", "20", "30", "40", "50"]);
 
-    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     selection.select_all(&app, &rows, "30".into());
     select(&app, 4, false, true);
     assert_selection(&app, &["30", "40", "50"]);
-    app.global::<PlaylistInteraction>().invoke_clear_selection();
+    app.playlist_interaction().invoke_clear_selection();
     assert_selection(&app, &[]);
     select(&app, 1, false, true);
     select(&app, 3, false, true);
@@ -151,7 +149,7 @@ fn type_selection_updates_the_observed_model_without_changing_the_playing_row()
     let app = PlayerWindow::new()?;
     Selection::install(&app);
     publish(&app, &[10, 20, 30]);
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     assert_eq!(interaction.invoke_type_select(0, "clip-30".into()), 2);
     assert_selection(&app, &["30"]);
 
@@ -162,7 +160,7 @@ fn type_selection_updates_the_observed_model_without_changing_the_playing_row()
     assert_eq!(interaction.invoke_type_select(1, "clip-20".into()), 0);
     assert_selection(&app, &["20"]);
     assert!(
-        app.global::<PlayerCatalogState>()
+        app.catalog_state()
             .get_playlist()
             .row_data(2)
             .unwrap()

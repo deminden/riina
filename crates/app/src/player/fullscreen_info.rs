@@ -25,25 +25,23 @@ fn battery_label(value: f32) -> Option<String> {
 fn update(app: &PlayerWindow) {
     // Use the local clock and minute precision; the system's locale-specific
     // 12/24-hour display preference remains a platform adaptation to refine.
-    app.global::<riina_ui::PlayerOsdState>()
+    app.osd_state()
         .set_fullscreen_info_time(Local::now().format("%H:%M").to_string().into());
     let battery = current_battery_percent();
-    app.global::<riina_ui::PlayerOsdState>()
+    app.osd_state()
         .set_fullscreen_info_battery(battery.and_then(battery_label).unwrap_or_default().into());
-    app.global::<riina_ui::PlayerOsdState>()
+    app.osd_state()
         .set_fullscreen_info_battery_level(battery.unwrap_or_default());
 }
 
 fn should_show(app: &PlayerWindow) -> bool {
     app.get_fullscreen()
         && app
-            .global::<riina_ui::PlayerPreferences>()
+            .player_preferences()
             .get_display_time_and_battery_in_fullscreen()
-        && app
-            .global::<riina_ui::PlayerControlsState>()
-            .get_controls_visible()
+        && app.controls_state().get_controls_visible()
         && app.get_loaded()
-        && !app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+        && !app.crop_state().get_crop_editing()
 }
 
 pub(crate) fn connect(app: &PlayerWindow) {
@@ -56,12 +54,9 @@ pub(crate) fn connect(app: &PlayerWindow) {
             return;
         };
         if !should_show(&app) {
-            app.global::<riina_ui::PlayerOsdState>()
-                .set_fullscreen_info_time("".into());
-            app.global::<riina_ui::PlayerOsdState>()
-                .set_fullscreen_info_battery("".into());
-            app.global::<riina_ui::PlayerOsdState>()
-                .set_fullscreen_info_battery_level(0.0);
+            app.osd_state().set_fullscreen_info_time("".into());
+            app.osd_state().set_fullscreen_info_battery("".into());
+            app.osd_state().set_fullscreen_info_battery_level(0.0);
             timer_for_callback.stop();
             return;
         }

@@ -6,7 +6,6 @@ use crate::{
     NativeVideoHost, PlayerWindow,
     plugin_runtime::utilities::{DialogRequest, FileRequest, PluginDialogs},
 };
-use riina_ui::{PlayerControlActions, PlayerDialogState};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::sync::{Arc, Mutex, Weak};
 
@@ -159,7 +158,7 @@ fn present(
     native_host: Option<slint::Weak<NativeVideoHost>>,
     request: DialogRequest,
 ) {
-    if app.global::<PlayerDialogState>().get_dialog_open() {
+    if app.dialog_state().get_dialog_open() {
         request.fail("The player already has an open dialog".into());
         return;
     }
@@ -199,8 +198,8 @@ fn pick_file(
 }
 
 fn set_active(app: &PlayerWindow, active: bool) {
-    app.global::<PlayerDialogState>().set_dialog_open(active);
-    app.global::<PlayerControlActions>().invoke_activity();
+    app.dialog_state().set_dialog_open(active);
+    app.control_actions().invoke_activity();
 }
 
 async fn pick(

@@ -1,13 +1,11 @@
 use super::Harness;
 use riina_core::{Command, Playback};
 use riina_test_support::TempDir;
-use slint::ComponentHandle;
 
 pub(super) fn exercise_script_key_ownership(
     profile: &std::path::Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use riina_core::key_bindings::MpvInputOwner;
-    use riina_ui::PlayerControlActions;
 
     let player = Harness::start(profile.join("mpv-console-routing/preferences.json"), false)?;
     crate::key_binding_preferences::install_player(
@@ -18,7 +16,7 @@ pub(super) fn exercise_script_key_ownership(
         },
         crate::PlaybackStore::default(),
     );
-    let controls = player.app.global::<PlayerControlActions>();
+    let controls = player.app.control_actions();
     let route = |key: &str| {
         controls.invoke_forward_mpv_script_key(key.into(), false, false, false, false, false)
     };
@@ -72,7 +70,6 @@ pub(super) fn exercise_script_key_ownership(
 fn screenshot_bindings_use_the_players_capture_settings_and_ignore_key_repeat()
 -> Result<(), Box<dyn std::error::Error>> {
     use riina_core::screenshot::{Binding, Content, Encoding, Format, Settings};
-    use riina_ui::{PlayerControlActions, PlayerPreferences};
 
     i_slint_backend_testing::init_no_event_loop();
     let scratch = TempDir::new("screenshot-bindings")?;
@@ -93,7 +90,7 @@ fn screenshot_bindings_use_the_players_capture_settings_and_ignore_key_repeat()
         crate::PlaybackStore::default(),
     );
     player.app.set_screenshot_available(true);
-    let controls = player.app.global::<PlayerControlActions>();
+    let controls = player.app.control_actions();
     let dispatch = |ctrl, alt, shift, repeat| {
         let (control, meta) = crate::key_binding_preferences::slint_control_and_meta(ctrl, false);
         assert!(controls.invoke_dispatch_key_binding(
@@ -131,11 +128,11 @@ fn screenshot_bindings_use_the_players_capture_settings_and_ignore_key_repeat()
     }
     player
         .app
-        .global::<PlayerPreferences>()
+        .player_preferences()
         .set_screenshot_save_to_file(false);
     dispatch(true, false, false, false);
     player.expect_idle();
-    let preferences = player.app.global::<PlayerPreferences>();
+    let preferences = player.app.player_preferences();
     preferences.set_screenshot_copy_to_clipboard(true);
     preferences.set_screenshot_format("avif".into());
     preferences.set_screenshot_template(

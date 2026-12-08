@@ -15,7 +15,6 @@ use crate::{
 };
 use application::{Backend, WindowActions};
 use placement::{StartupCenter, center_host_in_work_area};
-use riina_ui::PlayerMenuActions;
 use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit},
@@ -164,7 +163,7 @@ impl NativePlayer {
                 // Construct only after its owner HWND exists, as in the verified probe.
                 let app = backend.create_controls(video_hwnd)?;
                 app.set_native_video(true);
-                app.global::<riina_ui::PlayerAppearance>()
+                app.appearance()
                     .set_system_materials_enabled(super::materials::native_materials_enabled());
                 connect_video_surfaces(
                     &host,
@@ -238,7 +237,7 @@ impl NativePlayer {
                     && managed_ticket.is_none()
                     && action_after_launch.open_file_panel(supplied_media_argument)
                 {
-                    app.global::<PlayerMenuActions>().invoke_open_file();
+                    app.menu_actions().invoke_open_file();
                 }
                 surfaces::align_realized_overlay(&host, &app).await?;
                 if let Some(welcome) = &welcome {
@@ -288,10 +287,11 @@ impl NativePlayer {
     fn install_close_handler(&self, actions: WindowActions) {
         let chrome = self.chrome.clone();
         self.host.window().on_close_requested(move || {
-            if !chrome.borrow().as_ref().is_some_and(|app| {
-                app.global::<riina_ui::PlayerDialogState>()
-                    .get_dialog_open()
-            }) {
+            if !chrome
+                .borrow()
+                .as_ref()
+                .is_some_and(|app| app.dialog_state().get_dialog_open())
+            {
                 actions.close();
             }
             slint::CloseRequestResponse::KeepWindowShown
@@ -393,13 +393,8 @@ fn install_menu_lifecycle(
             .map_err(std::io::Error::other)?,
     );
     if let Some(menu) = lifecycle.borrow().as_ref() {
-        menu.set_visible(
-            !app.get_fullscreen()
-                && !app
-                    .global::<riina_ui::PlayerMusicModeState>()
-                    .get_music_mode(),
-        )
-        .map_err(std::io::Error::other)?;
+        menu.set_visible(!app.get_fullscreen() && !app.music_mode_state().get_music_mode())
+            .map_err(std::io::Error::other)?;
     }
     let fullscreen_menu = lifecycle.clone();
     let fullscreen_host = host.as_weak();
@@ -409,12 +404,8 @@ fn install_menu_lifecycle(
             return false;
         };
         if let Some(menu) = fullscreen_menu.borrow().as_ref()
-            && let Err(error) = menu.set_visible(
-                !fullscreen
-                    && !app
-                        .global::<riina_ui::PlayerMusicModeState>()
-                        .get_music_mode(),
-            )
+            && let Err(error) =
+                menu.set_visible(!fullscreen && !app.music_mode_state().get_music_mode())
         {
             app.set_status(error.into());
             return false;
@@ -425,15 +416,14 @@ fn install_menu_lifecycle(
     });
     let keyboard_host = host.as_weak();
     let keyboard_app = app.as_weak();
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_open_application_menu(move || {
-            if let Some(_host) = keyboard_host.upgrade()
-                && let Err(error) = super::menu_focus::request(menu_handle)
-                && let Some(app) = keyboard_app.upgrade()
-            {
-                app.set_status(error.to_string().into());
-            }
-        });
+    app.control_actions().on_open_application_menu(move || {
+        if let Some(_host) = keyboard_host.upgrade()
+            && let Err(error) = super::menu_focus::request(menu_handle)
+            && let Some(app) = keyboard_app.upgrade()
+        {
+            app.set_status(error.to_string().into());
+        }
+    });
     menus::install(host, app);
     menu_actions::install(host, app);
     Ok(())

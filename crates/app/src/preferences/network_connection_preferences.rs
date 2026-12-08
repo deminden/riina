@@ -1,5 +1,4 @@
 //! Bind the source-matched Network pane to validated persisted settings.
-use slint::ComponentHandle;
 
 use super::model::{PreferenceSection, SectionError};
 use crate::PreferencesWindow;
@@ -37,7 +36,7 @@ impl ConnectionEdit {
     }
 
     pub(crate) fn update_form(&self, window: &PreferencesWindow) {
-        let form = window.global::<crate::NetworkSettingsState>();
+        let form = window.network_settings();
         if let Some(agent) = &self.user_agent {
             form.set_network_user_agent(agent.as_str().into());
         }
@@ -91,7 +90,7 @@ pub(crate) fn transport(index: i32) -> Option<RtspTransport> {
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Connection, String> {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.network_settings();
     let preferences = Connection {
         user_agent: form.get_network_user_agent().to_string(),
         http_proxy: form.get_network_http_proxy().to_string(),
@@ -103,7 +102,7 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Connec
 }
 
 pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &Connection) {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.network_settings();
     form.set_network_user_agent(preferences.user_agent.clone().into());
     form.set_network_http_proxy(preferences.http_proxy.clone().into());
     form.set_network_rtsp_transport_index(transport_index(preferences.rtsp_transport));

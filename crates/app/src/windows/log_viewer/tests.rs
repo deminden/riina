@@ -302,9 +302,7 @@ fn player_commands_share_a_viewer_that_only_polls_while_visible() -> Result<(), 
         .write_all(b"tial\n")?;
     i_slint_backend_testing::mock_elapsed_time(REFRESH_INTERVAL);
     assert_eq!(window.get_rows().row_count(), 1);
-    second
-        .global::<PlayerMenuActions>()
-        .invoke_show_log_viewer();
+    second.menu_actions().invoke_show_log_viewer();
     assert!(window.window().is_visible());
     assert_eq!(window.get_rows().row_count(), 2);
     assert!(window.get_rows().iter().any(|row| row.message == "partial"));

@@ -2,7 +2,6 @@
 use super::{ObserverId, context::PlayerContext, profile_playback::ProfilePlayback};
 use crate::PlayerWindow;
 use riina_core::{Command, Playback, sync::lock, video_controls::HardwareDecoder};
-use riina_ui::{PlayerAppearance, PlayerDialogState, PlayerPreferences};
 use riina_ui::{VideoFilterDecoderChoice, VideoFilterDecoderWindow};
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
@@ -102,13 +101,13 @@ impl Compatibility {
         media: Media,
         apply: Apply,
     ) -> Result<(), String> {
-        let dialogs = app.global::<PlayerDialogState>();
+        let dialogs = app.dialog_state();
         if dialogs.get_dialog_open() {
             return Err("Close the current dialog before changing video filters".into());
         }
         let window = VideoFilterDecoderWindow::new().map_err(|error| error.to_string())?;
         crate::appearance_preferences::install_system_typography(&window);
-        window.set_dark_theme(app.global::<PlayerAppearance>().get_dark_theme());
+        window.set_dark_theme(app.appearance().get_dark_theme());
         crate::platform::center_auxiliary_window(&window, app);
         let weak = Rc::downgrade(self);
         window.on_answered(move |choice| {
@@ -173,7 +172,7 @@ impl Compatibility {
             }
         }
         let _ = window.hide();
-        app.global::<PlayerDialogState>().set_dialog_open(false);
+        app.dialog_state().set_dialog_open(false);
     }
 
     fn change_decoder(
@@ -194,7 +193,7 @@ impl Compatibility {
             crate::diagnostics::report(app, format!("Could not save hardware decoding: {error}"));
         } else {
             model.adopt_committed(|saved| saved.hardware_decoder = mode);
-            app.global::<PlayerPreferences>()
+            app.player_preferences()
                 .set_hardware_decoder_index(crate::codec_preferences::index(mode));
             if let Some(profile) = self.profile.upgrade() {
                 profile.publish_hardware_decoder(path, app, mode);

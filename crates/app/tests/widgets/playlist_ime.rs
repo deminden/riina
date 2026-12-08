@@ -5,7 +5,7 @@ use super::{workflows::*, *};
 fn playlist_ime_tracks_the_focused_row_and_releases_to_quick_settings() {
     let app = player(0);
     for leading in [false, true] {
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         sidebar.set_sidebar(0);
         sidebar.set_leading_sidebar(0);
         flush();
@@ -19,16 +19,15 @@ fn playlist_ime_tracks_the_focused_row_and_releases_to_quick_settings() {
             sidebar.set_sidebar(4);
         }
         app.window().set_size(LogicalSize::new(1100.0, 620.0));
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         preferences.set_playlist_show_metadata_in_music_mode(false);
         preferences.set_playlist_show_metadata(false);
-        app.global::<PlayerCatalogState>()
-            .set_playlist(playlist_model(12));
+        app.catalog_state().set_playlist(playlist_model(12));
         flush();
 
         let target_updates = Rc::new(RefCell::new(Vec::new()));
         let observed = target_updates.clone();
-        let interaction = app.global::<PlaylistInteraction>();
+        let interaction = app.playlist_interaction();
         let input = app.global::<CatalogTypeSelect>();
         input.on_input_method(move |target| observed.borrow_mut().push(target));
         let row = || playlist_row(&app, "Clip 1");
@@ -91,9 +90,6 @@ fn playlist_ime_tracks_the_focused_row_and_releases_to_quick_settings() {
                 .last()
                 .is_some_and(|target| target.owner == CatalogInputOwner::None)
         );
-        assert!(
-            app.global::<PlayerSidebarState>()
-                .get_quick_settings_input_focused()
-        );
+        assert!(app.sidebar_state().get_quick_settings_input_focused());
     }
 }

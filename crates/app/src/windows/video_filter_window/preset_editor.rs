@@ -1,7 +1,7 @@
 //! Project preset drafts into the filter form after releasing the mutable borrow.
 use crate::{VideoFilterParameterRow, VideoFiltersWindow};
 use riina_core::video_filters;
-use slint::{ComponentHandle, ModelRc, VecModel, winit_030::WinitWindowAccessor};
+use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -23,9 +23,8 @@ pub(super) fn install(window: &VideoFiltersWindow, is_audio: bool) {
         };
         if index <= 0 {
             *select_draft.borrow_mut() = PresetDraft::default();
-            window.set_preset_parameters(ModelRc::new(VecModel::from(Vec::<
-                VideoFilterParameterRow,
-            >::new())));
+            window
+                .set_preset_parameters(riina_ui::row_model(Vec::<VideoFilterParameterRow>::new()));
             return;
         }
         let Some(preset) = usize::try_from(index - 1).ok() else {
@@ -104,9 +103,8 @@ pub(super) fn install(window: &VideoFiltersWindow, is_audio: bool) {
         *raw_draft.borrow_mut() = PresetDraft::default();
         if let Some(window) = raw_window.upgrade() {
             window.set_preset_index(0);
-            window.set_preset_parameters(ModelRc::new(VecModel::from(Vec::<
-                VideoFilterParameterRow,
-            >::new())));
+            window
+                .set_preset_parameters(riina_ui::row_model(Vec::<VideoFilterParameterRow>::new()));
         }
     });
 }
@@ -211,9 +209,7 @@ fn preset_parameters(
 
 fn update_preset_form(window: &VideoFiltersWindow, draft: &PresetDraft, is_audio: bool) {
     let Some(index) = draft.index else {
-        window.set_preset_parameters(ModelRc::new(VecModel::from(
-            Vec::<VideoFilterParameterRow>::new(),
-        )));
+        window.set_preset_parameters(riina_ui::row_model(Vec::<VideoFilterParameterRow>::new()));
         return;
     };
     let Some(specs) = preset_parameters(index, is_audio) else {
@@ -238,12 +234,12 @@ fn update_preset_form(window: &VideoFiltersWindow, draft: &PresetDraft, is_audio
                 minimum: spec.minimum as f32,
                 maximum: spec.maximum as f32,
                 step: spec.step as f32,
-                choices: ModelRc::new(VecModel::from(
+                choices: riina_ui::row_model(
                     spec.choices
                         .iter()
                         .map(|choice| (*choice).into())
                         .collect::<Vec<_>>(),
-                )),
+                ),
                 choice_index: spec
                     .choices
                     .iter()
@@ -252,7 +248,7 @@ fn update_preset_form(window: &VideoFiltersWindow, draft: &PresetDraft, is_audio
             }
         })
         .collect::<Vec<_>>();
-    window.set_preset_parameters(ModelRc::new(VecModel::from(rows)));
+    window.set_preset_parameters(riina_ui::row_model(rows));
     let filter = if is_audio {
         video_filters::build_audio_preset_filter(index, &draft.values)
     } else {

@@ -37,8 +37,7 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
         );
         return;
     }
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
+    app.control_actions().invoke_activity();
     app.set_status("Preparing media for a new player…".into());
     let weak = app.as_weak();
     let cancellation = ObserverId::for_window(app)
@@ -197,11 +196,7 @@ pub(crate) fn file_dialog_selection(
     sender: CommandSender,
     display: Option<SelectionDisplay>,
 ) {
-    if app
-        .global::<riina_ui::PlayerPreferences>()
-        .get_open_in_new_player()
-        != alternative
-    {
+    if app.player_preferences().get_open_in_new_player() != alternative {
         // Leave the caller's playback and pending work alone. The manager
         // checks duplicates and reserves any idle player after preparation.
         new_player_selection(app, paths, NewPlayerSource::FileDialog);

@@ -6,8 +6,8 @@ fn floating_controller_follows_the_pointer_and_saves_only_a_completed_drag() {
     let controller = ElementHandle::find_by_element_id(&app, "PlayerController::root")
         .next()
         .unwrap();
-    let controls = app.global::<PlayerControlsState>();
-    let layout = app.global::<PlayerLayoutState>();
+    let controls = app.controls_state();
+    let layout = app.layout_state();
     let position = || {
         (
             layout.get_control_bar_position_horizontal(),
@@ -20,7 +20,7 @@ fn floating_controller_follows_the_pointer_and_saves_only_a_completed_drag() {
     let weak = app.as_weak();
     app.on_layout_settings_changed(move || {
         let app = weak.upgrade().unwrap();
-        let layout = app.global::<PlayerLayoutState>();
+        let layout = app.layout_state();
         recorded.borrow_mut().push((
             layout.get_control_bar_position_horizontal(),
             layout.get_control_bar_position_vertical(),
@@ -79,7 +79,7 @@ fn floating_controller_follows_the_pointer_and_saves_only_a_completed_drag() {
 #[test]
 fn floating_controller_saves_right_to_left_placement_from_the_right_edge() {
     let app = player(0);
-    let layout = app.global::<PlayerLayoutState>();
+    let layout = app.layout_state();
     layout.set_right_to_left(true);
     layout.set_control_bar_position_horizontal(0.65);
     flush();
@@ -139,14 +139,12 @@ fn floating_controller_keeps_its_drag_margin_when_center_snapping_is_enabled() {
 #[test]
 fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_active() {
     let app = player(0);
-    app.global::<PlayerControlsState>()
-        .set_controls_visible(true);
-    app.global::<PlaybackAudioState>()
-        .set_has_active_audio_track(true);
-    let timeline = app.global::<PlaybackTimelineState>();
+    app.controls_state().set_controls_visible(true);
+    app.playback_audio().set_has_active_audio_track(true);
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(100.0);
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     let requests = Rc::new(RefCell::new(Vec::new()));
     let recorded = requests.clone();
     actions.on_seek_scroll_action_request(move |_, _| {
@@ -181,7 +179,7 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
     };
 
     let check_timeline = || {
-        let prefs = app.global::<PlayerPreferences>();
+        let prefs = app.player_preferences();
         prefs.set_control_disable_play_slider_scrolling(false);
         flush();
         assert_eq!(
@@ -193,7 +191,7 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
         assert!(scroll("Playback position", AccessibleRole::Slider).is_empty());
     };
     let check_volume_slider = || {
-        let prefs = app.global::<PlayerPreferences>();
+        let prefs = app.player_preferences();
         prefs.set_control_disable_volume_slider_scrolling(false);
         flush();
         assert_eq!(scroll("Volume", AccessibleRole::Slider), ["volume"]);
@@ -205,7 +203,7 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
     check_timeline();
     check_volume_slider();
 
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     app.window().set_size(LogicalSize::new(300.0, 259.0));
     flush();
@@ -226,10 +224,10 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
 fn music_mode_clocks_keep_equal_space_for_longer_time_labels() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(300.0, 259.0));
-    app.global::<PlayerMusicModeState>().set_music_mode(true);
-    app.global::<PlayerPreferences>()
+    app.music_mode_state().set_music_mode(true);
+    app.player_preferences()
         .set_control_show_remaining_time(true);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(7_200.0);
     for (elapsed, remaining) in [("00:25.123", "-1:59:34.877"), ("1:55:12.432", "-04:47.568")] {
@@ -248,16 +246,16 @@ fn music_mode_clocks_keep_equal_space_for_longer_time_labels() {
 #[test]
 fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
     let app = player(0);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(100.0);
     timeline.set_position(20.0);
     timeline.set_position_label("0:20".into());
     timeline.set_ab_loop_a_known(true);
     timeline.set_ab_loop_a(80.0);
-    let music = app.global::<PlayerMusicModeState>();
-    let controls = app.global::<PlayerControlsState>();
-    let actions = app.global::<PlayerControlActions>();
+    let music = app.music_mode_state();
+    let controls = app.controls_state();
+    let actions = app.control_actions();
 
     let gestures = Rc::new(RefCell::new(Vec::new()));
     let recorded = gestures.clone();
@@ -359,7 +357,7 @@ fn player_and_music_timelines_distinguish_playhead_and_loop_tracking() {
 #[test]
 fn loop_knobs_keep_capture_and_apply_priority_at_the_pressed_point() {
     let app = player(0);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_seekable(true);
     timeline.set_duration(100.0);
     timeline.set_position(20.0);
@@ -371,7 +369,7 @@ fn loop_knobs_keep_capture_and_apply_priority_at_the_pressed_point() {
 
     let gestures = Rc::new(RefCell::new(Vec::new()));
     let recorded = gestures.clone();
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     actions.on_timeline_gesture(move |gesture| recorded.borrow_mut().push(gesture));
     let markers = Rc::new(RefCell::new(Vec::new()));
     let recorded = markers.clone();

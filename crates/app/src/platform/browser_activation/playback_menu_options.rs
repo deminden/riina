@@ -1,6 +1,6 @@
 use riina_core::{Preferences, crop, video_controls};
 use riina_ui::PlaybackMenuOptions;
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{ModelRc, SharedString};
 
 pub(super) fn shortcuts(name: &str) -> Result<Vec<crate::MenuShortcutRow>, String> {
     use crate::key_binding_preferences::{Bindings, mappings_for, menu_shortcut_rows};
@@ -26,5 +26,5 @@ fn labels(values: &[&str]) -> ModelRc<SharedString> {
 }
 
 fn model<T: Clone + 'static>(rows: Vec<T>) -> ModelRc<T> {
-    ModelRc::new(VecModel::from(rows))
+    riina_ui::row_model(rows)
 }

@@ -1,5 +1,4 @@
 use crate::PlayerWindow;
-use riina_ui::PlayerMenuActions;
 use slint::{
     ComponentHandle, Weak,
     winit_030::{
@@ -55,7 +54,7 @@ unsafe extern "system" fn menu_proc(
             // SAFETY: this callback owns the allocation until WM_NCDESTROY.
             let owner = unsafe { &*owner }.clone();
             if let Some(app) = owner.upgrade() {
-                app.global::<PlayerMenuActions>()
+                app.menu_actions()
                     .set_edit_menu_state(super::menu_state(&app));
             }
         }
@@ -64,8 +63,7 @@ unsafe extern "system" fn menu_proc(
             let owner = unsafe { &*owner }.clone();
             slint::Timer::single_shot(Duration::ZERO, move || {
                 if let Some(app) = owner.upgrade() {
-                    app.global::<PlayerMenuActions>()
-                        .set_edit_menu_state(Default::default());
+                    app.menu_actions().set_edit_menu_state(Default::default());
                 }
             });
         }

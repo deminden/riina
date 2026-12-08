@@ -30,7 +30,7 @@ fn player_routes_keys_and_video_clicks_without_stealing_protected_input() {
     app.show().unwrap();
     app.invoke_focus_player();
     slint::platform::update_timers_and_animations();
-    let controls = app.global::<PlayerControlActions>();
+    let controls = app.control_actions();
     let events = Rc::new(RefCell::new(Vec::new()));
     let consume = Rc::new(Cell::new(false));
     let key_events = events.clone();
@@ -62,9 +62,9 @@ fn player_routes_keys_and_video_clicks_without_stealing_protected_input() {
     assert_eq!(key(), ["before", "binding", "after", "released"]);
     consume.set(true);
     assert_eq!(key(), ["before", "released"]);
-    app.global::<PlayerDialogState>().set_dialog_open(true);
+    app.dialog_state().set_dialog_open(true);
     assert_eq!(key(), ["binding"]);
-    app.global::<PlayerDialogState>().set_dialog_open(false);
+    app.dialog_state().set_dialog_open(false);
 
     let pointer_events = events.clone();
     let consume_pointer = consume.clone();
@@ -127,16 +127,14 @@ fn composited_menu_profile_keys_use_plugin_priority_before_playback() {
         crate::PlaybackStore::default(),
     );
     app.set_native_video(false);
-    app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
-        "Playback".into(),
-    ])));
+    app.set_player_menu_labels(riina_ui::row_model(vec!["Playback".into()]));
     app.set_loaded(true);
     app.show().unwrap();
     app.invoke_focus_player();
     slint::platform::update_timers_and_animations();
 
     let events = Rc::new(RefCell::new(Vec::new()));
-    let controls = app.global::<PlayerControlActions>();
+    let controls = app.control_actions();
     let consume = Rc::new(Cell::new(true));
     let plugin_events = events.clone();
     let plugin_consume = consume.clone();
@@ -148,7 +146,7 @@ fn composited_menu_profile_keys_use_plugin_priority_before_playback() {
         plugin_consume.get()
     });
     let playback = events.clone();
-    app.global::<riina_ui::PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_pause(move || playback.borrow_mut().push("pause"));
     let low = events.clone();
     controls.on_finish_plugin_key(move || {
@@ -200,7 +198,7 @@ fn video_surface_delivers_pointer_events_to_the_plugin_and_honors_consumption() 
     let _input = install(&app, &router);
     let ordinary_clicks = Rc::new(Cell::new(0));
     let actions = ordinary_clicks.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_single_click_action(move |_| actions.set(actions.get() + 1));
 
     let position = |x| LogicalPosition::new(x, 145.0);

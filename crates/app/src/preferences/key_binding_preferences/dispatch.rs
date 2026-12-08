@@ -8,7 +8,6 @@ use crate::{PlayerWindow, preferences::model::PreferenceSection};
 use riina_core::key_bindings::{
     ActionKind, InputCommand, Mapping, Settings, normalize_mpv_key, parse_mpv_input,
 };
-use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::rc::Rc;
 
@@ -54,14 +53,13 @@ pub(crate) fn install_bindings(
     app.set_menu_shortcuts(ModelRc::new(VecModel::from(menu.rows)));
     let player = app.as_weak();
     let menu_playback = latest_playback.clone();
-    app.global::<PlayerMenuActions>()
-        .on_profile_menu_step(move |index| {
-            let (Some(app), Some(mapping)) = (player.upgrade(), menu.steps.get(&index)) else {
-                return false;
-            };
-            dispatch_action(&app, mapping, runtime_action(mapping), &menu_playback);
-            true
-        });
+    app.menu_actions().on_profile_menu_step(move |index| {
+        let (Some(app), Some(mapping)) = (player.upgrade(), menu.steps.get(&index)) else {
+            return false;
+        };
+        dispatch_action(&app, mapping, runtime_action(mapping), &menu_playback);
+        true
+    });
     let profile = mappings.clone();
     app.on_profile_has_shortcut(move |key| {
         profile.get(&normalize_profile_key(key.as_str())).is_some()
@@ -86,7 +84,7 @@ pub(super) fn install_dispatch(
     let remapped_player = app.as_weak();
     let remapped_actions = mappings.clone();
     let remapped_playback = observed_playback.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_remapped_media_step(move |key| {
             let key = key.as_str();
             let (Some(app), Some(mapping)) = (remapped_player.upgrade(), remapped_actions.get(key))
@@ -105,8 +103,8 @@ pub(super) fn install_dispatch(
             true
         });
     let player = app.as_weak();
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_dispatch_key_binding(move |text, control, alt, shift, meta, repeat| {
+    app.control_actions().on_dispatch_key_binding(
+        move |text, control, alt, shift, meta, repeat| {
             let Some(key) = slint_recorded_key(text.as_str(), control, alt, shift, meta) else {
                 return false;
             };
@@ -127,7 +125,7 @@ pub(super) fn install_dispatch(
             };
             if is_system_media_key(&key)
                 && !app
-                    .global::<riina_ui::PlayerPreferences>()
+                    .player_preferences()
                     .get_key_binding_use_system_media_controls()
             {
                 return false;
@@ -137,7 +135,8 @@ pub(super) fn install_dispatch(
                 dispatch_action(&app, mapping, action, &observed_playback);
             }
             true
-        });
+        },
+    );
 }
 
 fn allows_repeat(action: Option<&RuntimeAction>, override_value: Option<bool>) -> bool {
@@ -385,18 +384,16 @@ fn dispatch_action(
         return;
     };
     match action {
-        RuntimeAction::TogglePause => app.global::<PlayerMenuActions>().invoke_toggle_pause(),
-        RuntimeAction::SetPaused(paused) => app
-            .global::<riina_ui::PlayerControlActions>()
-            .invoke_set_paused(paused),
+        RuntimeAction::TogglePause => app.menu_actions().invoke_toggle_pause(),
+        RuntimeAction::SetPaused(paused) => app.control_actions().invoke_set_paused(paused),
         RuntimeAction::Quit { save_position } => {
             if save_position {
-                app.global::<riina_ui::PlayerControlActions>()
+                app.control_actions()
                     .invoke_execute_mpv_input_action("write-watch-later-config".into());
             }
-            app.global::<PlayerMenuActions>().invoke_quit_riina();
+            app.menu_actions().invoke_quit_riina();
         }
-        RuntimeAction::Stop => app.global::<PlayerMenuActions>().invoke_stop(),
+        RuntimeAction::Stop => app.menu_actions().invoke_stop(),
         RuntimeAction::ShowProgress => {
             let message = {
                 let playback = riina_core::sync::lock(latest_playback);
@@ -406,110 +403,74 @@ fn dispatch_action(
                 message.present(app);
             }
         }
-        RuntimeAction::Seek(seconds) => app
-            .global::<PlayerMenuActions>()
-            .invoke_seek_relative(seconds),
-        RuntimeAction::Volume(amount) => app
-            .global::<PlayerMenuActions>()
-            .invoke_adjust_volume(amount),
-        RuntimeAction::Mute => app.global::<PlayerMenuActions>().invoke_toggle_mute(),
-        RuntimeAction::SubtitleVisibility => app
-            .global::<PlayerMenuActions>()
-            .invoke_toggle_subtitle_visibility(),
+        RuntimeAction::Seek(seconds) => app.menu_actions().invoke_seek_relative(seconds),
+        RuntimeAction::Volume(amount) => app.menu_actions().invoke_adjust_volume(amount),
+        RuntimeAction::Mute => app.menu_actions().invoke_toggle_mute(),
+        RuntimeAction::SubtitleVisibility => app.menu_actions().invoke_toggle_subtitle_visibility(),
         RuntimeAction::Fullscreen(desired) => {
             if desired.is_none_or(|desired| desired != app.get_fullscreen()) {
-                app.global::<PlayerMenuActions>().invoke_toggle_fullscreen();
+                app.menu_actions().invoke_toggle_fullscreen();
             }
         }
-        RuntimeAction::CycleAudio => app.global::<PlayerMenuActions>().invoke_cycle_audio_track(),
-        RuntimeAction::CycleSubtitle => app
-            .global::<PlayerMenuActions>()
-            .invoke_cycle_subtitle_track(),
-        RuntimeAction::CycleVideo => app.global::<PlayerMenuActions>().invoke_cycle_video_track(),
-        RuntimeAction::FrameStep => app.global::<PlayerMenuActions>().invoke_frame_step(),
-        RuntimeAction::FrameBackStep => app.global::<PlayerMenuActions>().invoke_frame_back_step(),
+        RuntimeAction::CycleAudio => app.menu_actions().invoke_cycle_audio_track(),
+        RuntimeAction::CycleSubtitle => app.menu_actions().invoke_cycle_subtitle_track(),
+        RuntimeAction::CycleVideo => app.menu_actions().invoke_cycle_video_track(),
+        RuntimeAction::FrameStep => app.menu_actions().invoke_frame_step(),
+        RuntimeAction::FrameBackStep => app.menu_actions().invoke_frame_back_step(),
         RuntimeAction::SubtitlePosition(amount) => app
-            .global::<riina_ui::PlayerControlActions>()
+            .control_actions()
             .invoke_adjust_subtitle_position(amount),
-        RuntimeAction::OpenPreferences => {
-            app.global::<PlayerMenuActions>().invoke_open_preferences()
+        RuntimeAction::OpenPreferences => app.menu_actions().invoke_open_preferences(),
+        RuntimeAction::SettingsPane(index) => app.menu_actions().invoke_toggle_settings_pane(index),
+        RuntimeAction::PlaylistNext => app.menu_actions().invoke_playlist_next(),
+        RuntimeAction::PlaylistPrevious => app.menu_actions().invoke_playlist_previous(),
+        RuntimeAction::PlaylistShuffle => app.sidebar_actions().invoke_toggle_playlist_shuffle(),
+        RuntimeAction::AdjustChapter(direction) => {
+            app.menu_actions().invoke_adjust_chapter(direction)
         }
-        RuntimeAction::SettingsPane(index) => app
-            .global::<PlayerMenuActions>()
-            .invoke_toggle_settings_pane(index),
-        RuntimeAction::PlaylistNext => app.global::<PlayerMenuActions>().invoke_playlist_next(),
-        RuntimeAction::PlaylistPrevious => {
-            app.global::<PlayerMenuActions>().invoke_playlist_previous()
+        RuntimeAction::TogglePlaylistPane(kind) => {
+            app.menu_actions().invoke_toggle_playlist_pane(kind)
         }
-        RuntimeAction::PlaylistShuffle => app
-            .global::<riina_ui::PlayerSidebarActions>()
-            .invoke_toggle_playlist_shuffle(),
-        RuntimeAction::AdjustChapter(direction) => app
-            .global::<PlayerMenuActions>()
-            .invoke_adjust_chapter(direction),
-        RuntimeAction::TogglePlaylistPane(kind) => app
-            .global::<PlayerMenuActions>()
-            .invoke_toggle_playlist_pane(kind),
-        RuntimeAction::ToggleMusicMode => {
-            app.global::<PlayerMenuActions>().invoke_toggle_music_mode()
+        RuntimeAction::ToggleMusicMode => app.menu_actions().invoke_toggle_music_mode(),
+        RuntimeAction::TogglePictureInPicture => {
+            app.menu_actions().invoke_toggle_picture_in_picture()
         }
-        RuntimeAction::TogglePictureInPicture => app
-            .global::<PlayerMenuActions>()
-            .invoke_toggle_picture_in_picture(),
-        RuntimeAction::FitToScreen => app
-            .global::<PlayerMenuActions>()
-            .invoke_resize_window_command(3),
-        RuntimeAction::ResizeWindow(command) => app
-            .global::<PlayerMenuActions>()
-            .invoke_resize_window_command(command),
+        RuntimeAction::FitToScreen => app.menu_actions().invoke_resize_window_command(3),
+        RuntimeAction::ResizeWindow(command) => {
+            app.menu_actions().invoke_resize_window_command(command)
+        }
         RuntimeAction::ResizeProfileWindow(action) => {
             app.invoke_profile_window_scale_requested(action.into())
         }
         RuntimeAction::WindowLevel(value) => crate::player::window_level::request(app, value),
-        RuntimeAction::ToggleFileLoop => {
-            app.global::<PlayerMenuActions>().invoke_toggle_file_loop()
+        RuntimeAction::ToggleFileLoop => app.menu_actions().invoke_toggle_file_loop(),
+        RuntimeAction::TogglePluginsPanel => app.menu_actions().invoke_toggle_plugins_pane(),
+        RuntimeAction::FindOnlineSubs => app.menu_actions().invoke_find_online_subtitles(),
+        RuntimeAction::ToggleLiveText => app.menu_actions().invoke_toggle_live_text(),
+        RuntimeAction::OpenFile => app.menu_actions().invoke_open_file(),
+        RuntimeAction::OpenUrl => app.menu_actions().invoke_open_url_dialog(),
+        RuntimeAction::SaveCurrentPlaylist => app.menu_actions().invoke_save_current_playlist(),
+        RuntimeAction::SaveDownloadedSubtitle => {
+            app.menu_actions().invoke_save_downloaded_subtitle()
         }
-        RuntimeAction::TogglePluginsPanel => app
-            .global::<PlayerMenuActions>()
-            .invoke_toggle_plugins_pane(),
-        RuntimeAction::FindOnlineSubs => app
-            .global::<PlayerMenuActions>()
-            .invoke_find_online_subtitles(),
-        RuntimeAction::ToggleLiveText => {
-            app.global::<PlayerMenuActions>().invoke_toggle_live_text()
+        RuntimeAction::RevealCurrentMedia => app.menu_actions().invoke_reveal_current_media(),
+        RuntimeAction::TrashCurrentMedia => app.menu_actions().invoke_delete_current_media(),
+        RuntimeAction::DeleteCurrentMediaPermanently => {
+            app.menu_actions().invoke_delete_current_media_permanently()
         }
-        RuntimeAction::OpenFile => app.global::<PlayerMenuActions>().invoke_open_file(),
-        RuntimeAction::OpenUrl => app.global::<PlayerMenuActions>().invoke_open_url_dialog(),
-        RuntimeAction::SaveCurrentPlaylist => app
-            .global::<PlayerMenuActions>()
-            .invoke_save_current_playlist(),
-        RuntimeAction::SaveDownloadedSubtitle => app
-            .global::<PlayerMenuActions>()
-            .invoke_save_downloaded_subtitle(),
-        RuntimeAction::RevealCurrentMedia => app
-            .global::<PlayerMenuActions>()
-            .invoke_reveal_current_media(),
-        RuntimeAction::TrashCurrentMedia => app
-            .global::<PlayerMenuActions>()
-            .invoke_delete_current_media(),
-        RuntimeAction::DeleteCurrentMediaPermanently => app
-            .global::<PlayerMenuActions>()
-            .invoke_delete_current_media_permanently(),
         RuntimeAction::ToggleVideoReflection { horizontal } => app
-            .global::<PlayerMenuActions>()
+            .menu_actions()
             .invoke_toggle_video_reflection(horizontal),
-        RuntimeAction::AbLoop => app.global::<PlayerMenuActions>().invoke_cycle_ab_loop(),
+        RuntimeAction::AbLoop => app.menu_actions().invoke_cycle_ab_loop(),
         RuntimeAction::Screenshot if mapping.action.trim() == "screenshot" => {
-            app.global::<PlayerMenuActions>().invoke_take_screenshot()
+            app.menu_actions().invoke_take_screenshot()
         }
         RuntimeAction::Screenshot => app
-            .global::<riina_ui::PlayerControlActions>()
+            .control_actions()
             .invoke_take_key_screenshot(mapping.action.as_str().into()),
-        RuntimeAction::OpenMpvConsole => app
-            .global::<riina_ui::PlayerControlActions>()
-            .invoke_open_mpv_console(),
+        RuntimeAction::OpenMpvConsole => app.control_actions().invoke_open_mpv_console(),
         RuntimeAction::MpvInputAction(action) => app
-            .global::<riina_ui::PlayerControlActions>()
+            .control_actions()
             .invoke_execute_mpv_input_action(action.into()),
         RuntimeAction::Ignore => {}
     }

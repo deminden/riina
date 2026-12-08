@@ -5,10 +5,7 @@ use crate::{
     platform::playlist_menu::{self, Entry, Target},
 };
 use riina_core::{Phase, sync::lock};
-use riina_ui::{
-    ApplicationMenuText, LiveTextMenuAction, LiveTextMenuCommand, LiveTextRegion,
-    PlayerRenderedVideo,
-};
+use riina_ui::{ApplicationMenuText, LiveTextMenuAction, LiveTextMenuCommand, LiveTextRegion};
 use slint::{ComponentHandle, LogicalPosition, Model, ModelRc, Timer};
 use std::time::Duration;
 
@@ -23,7 +20,7 @@ impl Line {
     fn current(&self, app: &PlayerWindow, playback: &PlaybackStore) -> bool {
         if !app.get_observe_live_text()
             || self.open_request != app.get_media_request_generation()
-            || self.regions != app.global::<PlayerRenderedVideo>().get_live_text_regions()
+            || self.regions != app.rendered_video().get_live_text_regions()
         {
             return false;
         }
@@ -34,7 +31,7 @@ impl Line {
     }
 
     fn select(&self, app: &PlayerWindow, action: LiveTextMenuAction) {
-        let rendering = app.global::<PlayerRenderedVideo>();
+        let rendering = app.rendered_video();
         rendering.set_live_text_menu_command(LiveTextMenuCommand {
             row: self.index,
             action,
@@ -48,10 +45,10 @@ impl Line {
 
 pub(super) fn install(app: &PlayerWindow, playback: PlaybackStore) {
     let weak = app.as_weak();
-    app.global::<PlayerRenderedVideo>()
+    app.rendered_video()
         .on_request_live_text_menu(move |index, can_copy, x, y| {
             let Some(app) = weak.upgrade() else { return };
-            let regions = app.global::<PlayerRenderedVideo>().get_live_text_regions();
+            let regions = app.rendered_video().get_live_text_regions();
             if usize::try_from(index).map_or(true, |index| index >= regions.row_count()) {
                 return;
             }
@@ -100,9 +97,7 @@ fn show(
     playlist_menu::popup(
         app,
         position,
-        app.global::<PlayerRenderedVideo>()
-            .get_live_text_menu_label()
-            .as_str(),
+        app.rendered_video().get_live_text_menu_label().as_str(),
         entries,
         move |action| {
             if let Some(app) = weak.upgrade()

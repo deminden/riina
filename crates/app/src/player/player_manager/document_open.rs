@@ -193,9 +193,7 @@ impl PlayerManager {
             ApplicationOpen::Desktop {
                 activation: Some(_)
             }
-        ) && app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_open_in_new_player()
+        ) && app.player_preferences().get_open_in_new_player()
         {
             // The desktop token belongs to the resulting window. Let the manager
             // retain it through discovery and duplicate lookup.

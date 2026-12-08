@@ -1,7 +1,6 @@
 //! Run folder pickers under the actual Settings window's modality.
 use super::owner::Owner;
-use crate::{AdvancedSettingsState, PreferencesWindow};
-use riina_ui::GeneralSettingsState;
+use crate::PreferencesWindow;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 
 pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
@@ -10,9 +9,7 @@ pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
         owner,
         "Choose screenshot save path",
         |window, path| {
-            window
-                .global::<GeneralSettingsState>()
-                .set_directory(path.into());
+            window.general_settings().set_directory(path.into());
             window.set_custom_directory(true);
         },
     );
@@ -23,7 +20,7 @@ pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
         "Choose mpv config directory",
         |window, path| {
             window
-                .global::<AdvancedSettingsState>()
+                .advanced_settings()
                 .set_advanced_config_directory_text(path.into());
         },
     );

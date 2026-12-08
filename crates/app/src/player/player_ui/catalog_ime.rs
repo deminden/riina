@@ -4,8 +4,7 @@ use crate::PlayerWindow;
 #[cfg(target_os = "linux")]
 use crate::platform;
 use riina_ui::{
-    CatalogInputOwner, CatalogSelection, CatalogTypeSelect, PlayerControlActions,
-    PlayerDialogState, PlaylistPluginPopupState, TrackText,
+    CatalogInputOwner, CatalogSelection, CatalogTypeSelect, PlaylistPluginPopupState, TrackText,
 };
 use slint::{
     ComponentHandle, Model,
@@ -103,9 +102,9 @@ fn install_track_matcher(app: &PlayerWindow) {
 }
 
 pub(super) fn commit(app: &PlayerWindow, text: &str) -> bool {
-    if app.global::<PlayerDialogState>().get_dialog_open()
+    if app.dialog_state().get_dialog_open()
         || app.global::<PlaylistPluginPopupState>().get_shown()
-        || app.global::<PlayerControlActions>().get_mpv_console_ready()
+        || app.control_actions().get_mpv_console_ready()
     {
         return false;
     }
@@ -175,9 +174,9 @@ mod tests {
         assert_eq!(input.get_committed_track_token(), "1");
         assert!(commit(&app, "toile t"));
         assert_eq!(input.get_committed_track_token(), "2");
-        app.global::<PlayerDialogState>().set_dialog_open(true);
+        app.dialog_state().set_dialog_open(true);
         assert!(!commit(&app, "wo"));
-        app.global::<PlayerDialogState>().set_dialog_open(false);
+        app.dialog_state().set_dialog_open(false);
         input.set_target(riina_ui::CatalogImeTarget::default());
         assert!(!commit(&app, "wo"));
         Ok(())

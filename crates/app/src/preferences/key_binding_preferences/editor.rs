@@ -3,7 +3,6 @@ use super::builtins::{BUILTIN_PROFILES, platform_equivalent, stored_mappings_for
 use super::keys::shortcut_keys;
 use crate::{KeyBindingRow, PlayerWindow, PreferencesWindow, key_binding_profiles::ProfileStore};
 use riina_core::key_bindings::{ActionKind, Mapping, Settings};
-use slint::ComponentHandle;
 use slint::{ModelRc, SharedString, VecModel};
 
 pub(super) fn display_row(mapping: &Mapping, raw: bool) -> KeyBindingRow {
@@ -112,7 +111,7 @@ fn set_rows(
 ) {
     let query = query.trim().to_lowercase();
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .set_key_binding_rows(ModelRc::new(VecModel::from(
             mappings
                 .iter()
@@ -151,11 +150,9 @@ fn selected_mapping_index(
     let visible = visible_source_indices(
         mappings,
         window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .get_key_binding_display_raw_values(),
-        &window
-            .global::<riina_ui::KeyBindingSettingsState>()
-            .get_key_binding_search_query(),
+        &window.key_binding_settings().get_key_binding_search_query(),
     );
     usize::try_from(row)
         .ok()
@@ -165,7 +162,7 @@ fn selected_mapping_index(
 
 fn profile_name(window: &PreferencesWindow) -> String {
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .get_key_binding_current_profile()
         .to_string()
 }
@@ -247,7 +244,7 @@ impl MappingDraft {
             .map_err(|error| error.to_string())?;
         project_rows(window, &self.profile, &updated);
         window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .invoke_profile_file_changed(self.profile.as_str().into());
         Ok(())
     }
@@ -264,7 +261,7 @@ pub(crate) fn remove_mapping(window: &PreferencesWindow, row: i32) -> Result<(),
 }
 
 fn project_rows(window: &PreferencesWindow, profile: &str, mappings: &[Mapping]) {
-    let state = window.global::<riina_ui::KeyBindingSettingsState>();
+    let state = window.key_binding_settings();
     set_rows(
         window,
         profile,
@@ -289,7 +286,7 @@ fn profile_names(settings: &Settings) -> Result<Vec<String>, String> {
 }
 
 pub(crate) fn current_player(app: &PlayerWindow) -> Result<Settings, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let settings = Settings {
         current_profile: player_preferences
             .get_key_binding_current_profile()
@@ -307,7 +304,7 @@ pub(crate) fn install_window(
 ) -> Result<(), String> {
     let names = profile_names(settings)?;
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .set_key_binding_profiles(ModelRc::new(VecModel::from(
             names
                 .iter()
@@ -315,22 +312,20 @@ pub(crate) fn install_window(
                 .map(SharedString::from)
                 .collect::<Vec<_>>(),
         )));
+    window.key_binding_settings().set_key_binding_profile_index(
+        names
+            .iter()
+            .position(|name| name == &settings.current_profile)
+            .unwrap_or(0) as i32,
+    );
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
-        .set_key_binding_profile_index(
-            names
-                .iter()
-                .position(|name| name == &settings.current_profile)
-                .unwrap_or(0) as i32,
-        );
-    window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .set_key_binding_current_profile(settings.current_profile.clone().into());
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .set_key_binding_use_system_media_controls(settings.use_system_media_controls);
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .set_key_binding_display_raw_values(settings.display_raw_values);
     let mappings = stored_mappings_for(&settings.current_profile)?;
     set_rows(
@@ -338,9 +333,7 @@ pub(crate) fn install_window(
         &settings.current_profile,
         &mappings,
         settings.display_raw_values,
-        &window
-            .global::<riina_ui::KeyBindingSettingsState>()
-            .get_key_binding_search_query(),
+        &window.key_binding_settings().get_key_binding_search_query(),
     );
     Ok(())
 }
@@ -348,14 +341,14 @@ pub(crate) fn install_window(
 pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
     let settings = Settings {
         current_profile: window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .get_key_binding_current_profile()
             .to_string(),
         use_system_media_controls: window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .get_key_binding_use_system_media_controls(),
         display_raw_values: window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .get_key_binding_display_raw_values(),
     };
     settings.validate().map_err(|error| error.to_string())?;
@@ -370,7 +363,7 @@ pub(crate) fn select_profile(window: &PreferencesWindow, name: &str) -> Result<(
 pub(crate) fn search(window: &PreferencesWindow, query: &str) -> Result<(), String> {
     let profile = profile_name(window);
     let mappings = stored_mappings_for(&profile)?;
-    let form = window.global::<riina_ui::KeyBindingSettingsState>();
+    let form = window.key_binding_settings();
     set_rows(
         window,
         &profile,
@@ -402,7 +395,7 @@ mod tests {
     fn a_draft_does_not_follow_the_form_to_a_different_profile() {
         i_slint_backend_testing::init_no_event_loop();
         let window = PreferencesWindow::new().unwrap();
-        let state = window.global::<riina_ui::KeyBindingSettingsState>();
+        let state = window.key_binding_settings();
         state.set_key_binding_current_profile("Another set".into());
         let draft = MappingDraft {
             profile: "Original set".into(),

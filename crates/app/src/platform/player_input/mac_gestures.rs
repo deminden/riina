@@ -1,7 +1,6 @@
 //! Use the trackpad's native pressure and pinch phases for player actions.
 use crate::{PlayerWindow, platform};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerControlActions, PlayerMenuActions};
 use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit::event::WindowEvent},
@@ -78,7 +77,7 @@ pub(super) fn handler(
                     force_touch_active.set(false);
                 }
                 if app
-                    .global::<PlayerControlActions>()
+                    .control_actions()
                     .invoke_controller_arrow_pressure(i32::try_from(stage).unwrap_or(i32::MAX))
                 {
                     return;
@@ -87,8 +86,7 @@ pub(super) fn handler(
                     dispatch(
                         &app,
                         &player,
-                        app.global::<riina_ui::PlayerPreferences>()
-                            .get_control_force_touch_index(),
+                        app.player_preferences().get_control_force_touch_index(),
                     );
                 }
             }
@@ -96,11 +94,7 @@ pub(super) fn handler(
                 use platform::GesturePhase;
                 use riina_core::control_preferences::PinchAction;
 
-                if app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-                    || app
-                        .global::<riina_ui::PlayerDialogState>()
-                        .get_dialog_open()
-                {
+                if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
                     return;
                 }
                 let Ok(settings) = crate::control_preferences::current_player(&app) else {
@@ -120,7 +114,7 @@ pub(super) fn handler(
                             if pinch_fullscreen_direction.is_none()
                                 && wants_fullscreen != app.get_fullscreen()
                             {
-                                app.global::<PlayerMenuActions>().invoke_toggle_fullscreen();
+                                app.menu_actions().invoke_toggle_fullscreen();
                             }
                             pinch_fullscreen_direction = Some(wants_fullscreen);
                         }

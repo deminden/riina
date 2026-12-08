@@ -19,39 +19,37 @@ pub(super) fn install(host: &NativeVideoHost, app: &PlayerWindow) {
     let menu_host = host.as_weak();
     let menu_app = app.as_weak();
     let menu_pending = Rc::new(Cell::new(false));
-    app.global::<riina_ui::PlayerMenuActions>()
-        .on_video_menu_changed(move || {
-            if menu_pending.replace(true) {
-                return;
+    app.menu_actions().on_video_menu_changed(move || {
+        if menu_pending.replace(true) {
+            return;
+        }
+        let menu_host = menu_host.clone();
+        let menu_app = menu_app.clone();
+        let menu_pending = menu_pending.clone();
+        slint::Timer::single_shot(std::time::Duration::from_millis(80), move || {
+            menu_pending.set(false);
+            if let (Some(host), Some(app)) = (menu_host.upgrade(), menu_app.upgrade()) {
+                sync(&host, &app);
             }
-            let menu_host = menu_host.clone();
-            let menu_app = menu_app.clone();
-            let menu_pending = menu_pending.clone();
-            slint::Timer::single_shot(std::time::Duration::from_millis(80), move || {
-                menu_pending.set(false);
-                if let (Some(host), Some(app)) = (menu_host.upgrade(), menu_app.upgrade()) {
-                    sync(&host, &app);
-                }
-            });
         });
-    app.global::<riina_ui::PlayerMenuActions>()
-        .invoke_video_menu_changed();
+    });
+    app.menu_actions().invoke_video_menu_changed();
 }
 
 fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
-    let sidebar = app.global::<riina_ui::PlayerSidebarState>();
-    let crop = app.global::<riina_ui::PlayerCropState>();
-    let layout = app.global::<riina_ui::PlayerLayoutState>();
-    let catalog = app.global::<riina_ui::PlayerCatalogState>();
-    let audio = app.global::<riina_ui::PlaybackAudioState>();
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
-    let subtitles = app.global::<riina_ui::PlaybackSubtitleState>();
+    let sidebar = app.sidebar_state();
+    let crop = app.crop_state();
+    let layout = app.layout_state();
+    let catalog = app.catalog_state();
+    let audio = app.playback_audio();
+    let player_preferences = app.player_preferences();
+    let subtitles = app.playback_subtitles();
     let settings_pane = if sidebar.get_settings_at_leading() {
         sidebar.get_leading_sidebar()
     } else {
         sidebar.get_sidebar()
     };
-    let video = app.global::<riina_ui::PlaybackVideoState>();
+    let video = app.playback_video();
     host.set_visible_catalog_pane(sidebar.get_visible_catalog_pane());
     host.set_video_panel_open(settings_pane == 6);
     host.set_audio_panel_open(settings_pane == 1);
@@ -172,10 +170,7 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
         |rows| host.set_subtitle_encoding_menu_rows(rows),
     );
     host.set_music_mode_available(app.get_loaded() && !crop.get_crop_editing());
-    host.set_music_mode(
-        app.global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode(),
-    );
+    host.set_music_mode(app.music_mode_state().get_music_mode());
     host.set_video_resize_available(
         app.get_video_window_width() > 0.0
             && app.get_video_window_height() > 0.0

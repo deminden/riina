@@ -4,8 +4,8 @@ mod completion;
 #[cfg(test)]
 mod editor_tests;
 
-use crate::{AudioSettingsState, PreferencesWindow, PreferredLanguageSuggestions};
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use crate::{PreferencesWindow, PreferredLanguageSuggestions};
+use slint::{ComponentHandle, ModelRc, SharedString};
 
 fn parse(value: &str) -> Vec<String> {
     value
@@ -17,12 +17,12 @@ fn parse(value: &str) -> Vec<String> {
 }
 
 fn model(value: &str) -> ModelRc<SharedString> {
-    ModelRc::new(VecModel::from(
+    riina_ui::row_model(
         parse(value)
             .into_iter()
             .map(SharedString::from)
             .collect::<Vec<_>>(),
-    ))
+    )
 }
 
 fn add(value: &str, entry: &str) -> Option<String> {
@@ -57,15 +57,15 @@ fn remove(value: &str, index: i32) -> Option<String> {
 
 fn apply_subtitle(window: &PreferencesWindow, value: String) {
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_preferred_languages_text(value.clone().into());
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_language_tokens(model(&value));
 }
 
 fn apply_audio(window: &PreferencesWindow, value: String) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     audio.set_audio_preferred_languages(value.clone().into());
     audio.set_audio_language_tokens(model(&value));
 }
@@ -80,7 +80,7 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         let Some(window) = weak.upgrade() else { return };
         let Some(value) = add(
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .get_subtitle_preferred_languages_text()
                 .as_str(),
             entry.as_str(),
@@ -95,7 +95,7 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         let Some(window) = weak.upgrade() else { return };
         let Some(value) = remove(
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .get_subtitle_preferred_languages_text()
                 .as_str(),
             index,
@@ -110,7 +110,7 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         let Some(window) = weak.upgrade() else { return };
         let Some(value) = add(
             window
-                .global::<AudioSettingsState>()
+                .audio_settings()
                 .get_audio_preferred_languages()
                 .as_str(),
             entry.as_str(),
@@ -125,7 +125,7 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         let Some(window) = weak.upgrade() else { return };
         let Some(value) = remove(
             window
-                .global::<AudioSettingsState>()
+                .audio_settings()
                 .get_audio_preferred_languages()
                 .as_str(),
             index,
@@ -139,13 +139,13 @@ pub(crate) fn connect(window: &PreferencesWindow) {
 
 pub(crate) fn install_subtitle(window: &PreferencesWindow, value: &str) {
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_language_tokens(model(value));
 }
 
 pub(crate) fn install_audio(window: &PreferencesWindow, value: &str) {
     window
-        .global::<AudioSettingsState>()
+        .audio_settings()
         .set_audio_language_tokens(model(value));
 }
 

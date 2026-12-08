@@ -49,7 +49,7 @@ mod tests {
     fn narrow_preview_keeps_translated_capture_actions_in_the_viewport()
     -> Result<(), Box<dyn std::error::Error>> {
         use i_slint_backend_testing::ElementHandle;
-        use riina_ui::PlayerOsdState;
+
         use slint::{ComponentHandle, LogicalSize};
         use std::{cell::Cell, rc::Rc};
 
@@ -60,7 +60,7 @@ mod tests {
         app.window().set_size(LogicalSize::new(220.0, 190.0));
         app.show()?;
 
-        let osd = app.global::<PlayerOsdState>();
+        let osd = app.osd_state();
         osd.set_screenshot_preview_path("capture.png".into());
         osd.set_screenshot_preview_width(300.0);
         osd.set_screenshot_preview_height(169.0);

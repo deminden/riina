@@ -1,12 +1,12 @@
 //! Keep plugin tab labels and identifiers aligned while projecting them to Slint.
 use crate::PlayerWindow;
 use riina_ui::PlayerSidebarState;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{Model, SharedString};
 
 type Tab = (SharedString, SharedString);
 
 pub(super) fn add(app: &PlayerWindow, identifier: &str, label: &str) {
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     let mut tabs = current_tabs(&sidebar);
     if let Some((_, current_label)) = tabs.iter_mut().find(|(key, _)| key.as_str() == identifier) {
         *current_label = label.into();
@@ -17,7 +17,7 @@ pub(super) fn add(app: &PlayerWindow, identifier: &str, label: &str) {
 }
 
 pub(super) fn remove(app: &PlayerWindow, identifier: &str) {
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     let mut tabs = current_tabs(&sidebar);
     tabs.retain(|(key, _)| key.as_str() != identifier);
     if sidebar.get_plugin_sidebar_selected_identifier().as_str() == identifier {
@@ -27,7 +27,7 @@ pub(super) fn remove(app: &PlayerWindow, identifier: &str) {
 }
 
 pub(super) fn select(app: &PlayerWindow, identifier: &str) {
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     sidebar.set_plugin_sidebar_selected_identifier(identifier.into());
     if sidebar.get_leading_sidebar() != 7 && sidebar.get_sidebar() != 7 {
         // Preserve the side of an already-open panel when selecting another tab.
@@ -46,8 +46,8 @@ fn current_tabs(sidebar: &PlayerSidebarState<'_>) -> Vec<Tab> {
 
 fn project_tabs(sidebar: &PlayerSidebarState<'_>, tabs: Vec<Tab>) {
     let (keys, labels): (Vec<_>, Vec<_>) = tabs.into_iter().unzip();
-    sidebar.set_plugin_sidebar_identifiers(ModelRc::new(VecModel::from(keys)));
-    sidebar.set_plugin_sidebar_labels(ModelRc::new(VecModel::from(labels)));
+    sidebar.set_plugin_sidebar_identifiers(riina_ui::row_model(keys));
+    sidebar.set_plugin_sidebar_labels(riina_ui::row_model(labels));
     update_selected_index(sidebar);
 }
 

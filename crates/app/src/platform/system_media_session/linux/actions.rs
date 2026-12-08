@@ -16,9 +16,7 @@ pub(super) fn apply_window(app: &PlayerWindow, action: WindowAction) {
                 window.focus_window();
             });
         }
-        WindowAction::Fullscreen(active) => app
-            .global::<PlayerMenuActions>()
-            .invoke_request_fullscreen(active),
+        WindowAction::Fullscreen(active) => app.menu_actions().invoke_request_fullscreen(active),
     }
 }
 
@@ -63,10 +61,9 @@ pub(super) fn apply(
             submit_playlist(app, sender, generation, Command::SetPlaylistShuffle(value))
         }
         Operation::Volume(value) => {
-            let boost = app.global::<PlayerPreferences>().get_volume_boost();
+            let boost = app.player_preferences().get_volume_boost();
             let volume = (value * 100.0).min(if boost { 200.0 } else { 100.0 });
-            app.global::<PlayerControlActions>()
-                .invoke_set_volume(volume as f32);
+            app.control_actions().invoke_set_volume(volume as f32);
             if volume > 0.0 && lock(latest).muted {
                 submit(app, sender, Command::SetMuted(false));
             }

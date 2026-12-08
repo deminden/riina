@@ -13,7 +13,6 @@ use crate::{
 };
 use riina_core::Command;
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerCatalogState, PlayerControlActions, PlayerMenuActions, PlaylistInteraction};
 use selection::Selection;
 use slint::{ComponentHandle, Model};
 use std::{collections::HashSet, rc::Rc};
@@ -28,8 +27,8 @@ pub(super) fn install(app: &PlayerWindow, command_sender: &CommandSender) {
 }
 
 pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str) {
-    app.global::<PlayerControlActions>().invoke_activity();
-    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    app.control_actions().invoke_activity();
+    let rows = app.catalog_state().get_playlist();
     if !rows.iter().any(|row| row.token.as_str() == token) {
         app.set_status("The playlist item is no longer available".into());
         return;
@@ -46,56 +45,50 @@ pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str
 fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
     let playlist_player = command_sender.clone();
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_playlist_action(move |action, token| {
-            let Some(window) = weak.upgrade() else {
-                return;
-            };
-            if action == 12 {
-                play_entry(&window, &playlist_player, token.as_str());
-                return;
-            }
-            if matches!(action, 6..=11 | 14..=15) {
-                handle_playlist_external_action(&window, &playlist_player, action, token.as_str());
-                return;
-            }
-            let command = match action {
-                1 => selected_playlist_ids(&window, token.as_str()).map(Command::RemovePlaylistIds),
-                2 | 3 => token
-                    .parse()
-                    .map(|id| Command::MovePlaylistId {
-                        id,
-                        direction: if action == 2 { -1 } else { 1 },
-                    })
-                    .map_err(|error: std::num::ParseIntError| error.to_string()),
-                4 => Ok(Command::ClearPlaylist),
-                5 => Ok(Command::CycleLoop),
-                13 => selected_playlist_ids(&window, token.as_str())
-                    .map(Command::QueuePlaylistIdsNext),
-                _ => Err("Unknown playlist action".into()),
-            };
-            window
-                .global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
-            let result = command.and_then(|command| {
-                if matches!(command, Command::ClearPlaylist) {
-                    playlist_edits::clear(&window, &playlist_player)
-                } else if matches!(command, Command::CycleLoop) {
-                    playlist_player.send(command).map_err(String::from)
-                } else {
-                    playlist_edits::submit_change(&window, &playlist_player, command)
-                }
-            });
-            if let Err(error) = result {
-                window.set_status(error.into());
-                return;
-            }
-            if matches!(action, 1 | 13) {
-                window
-                    .global::<riina_ui::PlaylistInteraction>()
-                    .invoke_clear_selection();
+    app.menu_actions().on_playlist_action(move |action, token| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        if action == 12 {
+            play_entry(&window, &playlist_player, token.as_str());
+            return;
+        }
+        if matches!(action, 6..=11 | 14..=15) {
+            handle_playlist_external_action(&window, &playlist_player, action, token.as_str());
+            return;
+        }
+        let command = match action {
+            1 => selected_playlist_ids(&window, token.as_str()).map(Command::RemovePlaylistIds),
+            2 | 3 => token
+                .parse()
+                .map(|id| Command::MovePlaylistId {
+                    id,
+                    direction: if action == 2 { -1 } else { 1 },
+                })
+                .map_err(|error: std::num::ParseIntError| error.to_string()),
+            4 => Ok(Command::ClearPlaylist),
+            5 => Ok(Command::CycleLoop),
+            13 => selected_playlist_ids(&window, token.as_str()).map(Command::QueuePlaylistIdsNext),
+            _ => Err("Unknown playlist action".into()),
+        };
+        window.control_actions().invoke_activity();
+        let result = command.and_then(|command| {
+            if matches!(command, Command::ClearPlaylist) {
+                playlist_edits::clear(&window, &playlist_player)
+            } else if matches!(command, Command::CycleLoop) {
+                playlist_player.send(command).map_err(String::from)
+            } else {
+                playlist_edits::submit_change(&window, &playlist_player, command)
             }
         });
+        if let Err(error) = result {
+            window.set_status(error.into());
+            return;
+        }
+        if matches!(action, 1 | 13) {
+            window.playlist_interaction().invoke_clear_selection();
+        }
+    });
 }
 
 fn handle_playlist_external_action(
@@ -104,9 +97,7 @@ fn handle_playlist_external_action(
     action: i32,
     token: &str,
 ) {
-    window
-        .global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
+    window.control_actions().invoke_activity();
     let result = match action {
         6 | 7 => {
             let paths = selected_playlist_paths(window, token);
@@ -156,9 +147,7 @@ fn handle_playlist_external_action(
                 if action == 14 {
                     file_actions::trash_playlist_files(window, files, playlist_player.clone());
                 } else {
-                    window
-                        .global::<PlaylistInteraction>()
-                        .invoke_clear_selection();
+                    window.playlist_interaction().invoke_clear_selection();
                     file_actions::reveal_playlist_files(window, files);
                 }
                 Ok(())
@@ -169,9 +158,7 @@ fn handle_playlist_external_action(
     if let Err(error) = result {
         window.set_status(error.into());
     } else if action == 7 {
-        window
-            .global::<riina_ui::PlaylistInteraction>()
-            .invoke_clear_selection();
+        window.playlist_interaction().invoke_clear_selection();
     }
 }
 
@@ -193,12 +180,11 @@ fn install_keyboard_editing(
 ) {
     let window = app.as_weak();
     let commands = commands.clone();
-    app.global::<PlaylistInteraction>()
-        .on_edit(move |edit, apply| {
-            window.upgrade().is_some_and(|window| {
-                edit_focused_playlist(&window, &commands, &selection, edit, apply)
-            })
-        });
+    app.playlist_interaction().on_edit(move |edit, apply| {
+        window.upgrade().is_some_and(|window| {
+            edit_focused_playlist(&window, &commands, &selection, edit, apply)
+        })
+    });
 }
 
 fn edit_focused_playlist(
@@ -209,14 +195,14 @@ fn edit_focused_playlist(
     apply: bool,
 ) -> bool {
     use riina_ui::PlaylistEdit::{Copy, Cut, None as NoEdit, Paste, Remove, SelectAll};
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     let focused = interaction.get_focused_playlist_token();
-    let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     if focused.is_empty() || !rows.iter().any(|row| row.token == focused) {
         return false;
     }
     let selected = interaction.get_selected_playlist_tokens();
-    let action = app.global::<PlayerMenuActions>();
+    let action = app.menu_actions();
     match edit {
         NoEdit => return false,
         Paste if !apply => return crate::platform::clipboard::playlist_paste_available(),
@@ -330,12 +316,11 @@ fn open_selected_browser_urls<'a>(
 fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
     let reorder_player = command_sender.clone();
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_reorder_playlist(move |tokens, insertion_slot| {
             let Some(app) = weak.upgrade() else { return };
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
-            let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+            app.control_actions().invoke_activity();
+            let rows = app.catalog_state().get_playlist();
             let result = (|| {
                 let slot = usize::try_from(insertion_slot).map_err(|error| error.to_string())?;
                 let before_id = if slot == rows.row_count() {
@@ -367,53 +352,43 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
         });
     let shuffle_player = command_sender.clone();
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_toggle_playlist_shuffle(move || {
-            if let Some(app) = weak.upgrade() {
-                app.global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
-                if let Err(error) = playlist_edits::submit_change(
-                    &app,
-                    &shuffle_player,
-                    Command::TogglePlaylistShuffle,
-                ) {
-                    crate::diagnostics::report(&app, error);
-                }
+    app.sidebar_actions().on_toggle_playlist_shuffle(move || {
+        if let Some(app) = weak.upgrade() {
+            app.control_actions().invoke_activity();
+            if let Err(error) =
+                playlist_edits::submit_change(&app, &shuffle_player, Command::TogglePlaylistShuffle)
+            {
+                crate::diagnostics::report(&app, error);
             }
-        });
+        }
+    });
     let sort_player = command_sender.clone();
     let weak = app.as_weak();
-    app.global::<riina_ui::PlayerSidebarActions>()
-        .on_sort_playlist(move |sort| {
-            let sort = match sort {
-                0 => Some(riina_core::playlist::PlaylistSort::FilenameAscending),
-                1 => Some(riina_core::playlist::PlaylistSort::FilenameDescending),
-                2 => Some(riina_core::playlist::PlaylistSort::PathAscending),
-                3 => Some(riina_core::playlist::PlaylistSort::PathDescending),
-                _ => None,
-            };
-            if let Some(app) = weak.upgrade() {
-                app.global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
-                let result = sort.map_or_else(
-                    || Err("Unknown playlist sort order".to_owned()),
-                    |sort| {
-                        playlist_edits::submit_change(
-                            &app,
-                            &sort_player,
-                            Command::SortPlaylist(sort),
-                        )
-                    },
-                );
-                if let Err(error) = result {
-                    app.set_status(error.into());
-                }
+    app.sidebar_actions().on_sort_playlist(move |sort| {
+        let sort = match sort {
+            0 => Some(riina_core::playlist::PlaylistSort::FilenameAscending),
+            1 => Some(riina_core::playlist::PlaylistSort::FilenameDescending),
+            2 => Some(riina_core::playlist::PlaylistSort::PathAscending),
+            3 => Some(riina_core::playlist::PlaylistSort::PathDescending),
+            _ => None,
+        };
+        if let Some(app) = weak.upgrade() {
+            app.control_actions().invoke_activity();
+            let result = sort.map_or_else(
+                || Err("Unknown playlist sort order".to_owned()),
+                |sort| {
+                    playlist_edits::submit_change(&app, &sort_player, Command::SortPlaylist(sort))
+                },
+            );
+            if let Err(error) = result {
+                app.set_status(error.into());
             }
-        });
+        }
+    });
 }
 
 fn install_navigation(app: &PlayerWindow, player: &CommandSender) {
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     for (next, command) in [
         (true, Command::PlaylistNext),
         (false, Command::PlaylistPrevious),
@@ -422,8 +397,7 @@ fn install_navigation(app: &PlayerWindow, player: &CommandSender) {
         let weak = app.as_weak();
         let navigate = move || {
             if let Some(app) = weak.upgrade() {
-                app.global::<riina_ui::PlayerControlActions>()
-                    .invoke_activity();
+                app.control_actions().invoke_activity();
                 if let Err(error) = playlist_edits::navigate(&app, &sender, command.clone()) {
                     crate::diagnostics::report(&app, error);
                 }

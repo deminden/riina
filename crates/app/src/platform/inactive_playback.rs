@@ -70,12 +70,7 @@ impl Route {
 
     fn focus_changed(&self, focused: bool, outside: bool) {
         if let Some(app) = self.app.upgrade() {
-            if !focused
-                && outside
-                && app
-                    .global::<riina_ui::PlayerDialogState>()
-                    .get_dialog_open()
-            {
+            if !focused && outside && app.dialog_state().get_dialog_open() {
                 // A host file chooser may own focus outside the Winit event loop.
                 return;
             }

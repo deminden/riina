@@ -1,7 +1,6 @@
 use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::{Preferences, thumbnail_preferences::Settings};
-use slint::ComponentHandle;
 
 impl PreferenceSection for Settings {
     fn get(all: &Preferences) -> Self {
@@ -26,7 +25,7 @@ impl PreferenceSection for Settings {
 }
 
 pub(crate) fn install_player(window: &PlayerWindow, settings: &Settings) {
-    let player_preferences = window.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = window.player_preferences();
     player_preferences.set_thumbnail_preview_enabled(settings.enabled);
     player_preferences
         .set_thumbnail_cache_size_text(settings.maximum_cache_size_mb.to_string().into());
@@ -36,7 +35,7 @@ pub(crate) fn install_player(window: &PlayerWindow, settings: &Settings) {
 }
 
 pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, String> {
-    let player_preferences = window.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = window.player_preferences();
     current(
         player_preferences.get_thumbnail_preview_enabled(),
         player_preferences.get_thumbnail_cache_size_text().as_str(),

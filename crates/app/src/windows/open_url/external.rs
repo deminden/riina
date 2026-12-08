@@ -7,7 +7,6 @@ use super::{
 use crate::PlayerWindow;
 use riina_core::MediaLink;
 use riina_mpv::CommandSender;
-use riina_ui::PlayerAppearance;
 use slint::ComponentHandle;
 use std::rc::Rc;
 
@@ -97,7 +96,7 @@ impl ApplicationOpenUrl {
             // Only the foreground request owns Stop Loading. Earlier loads on
             // other players continue when a newer external request is shown.
             self.show_progress(&window, running);
-            Self::reveal(&window, app.global::<PlayerAppearance>().get_dark_theme())
+            Self::reveal(&window, app.appearance().get_dark_theme())
         })();
         if let Err(error) = presented {
             crate::diagnostics::report(

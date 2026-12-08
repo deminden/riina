@@ -1,17 +1,16 @@
 use super::{Harness, drain_observations};
 use riina_core::{Command, Phase, Playback};
-use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, Model};
 use std::path::Path;
 
 pub(super) fn exercise_playlist_feedback(profile: &Path) -> Result<(), Box<dyn std::error::Error>> {
     use riina_core::{PlaylistChange, PlaylistFeedback};
-    use riina_ui::PlayerOsdState;
+
     use std::num::NonZeroUsize;
 
     let harness = Harness::start(profile.join("playlist-feedback/preferences.json"), false)?;
     let app = &harness.app;
-    let osd = app.global::<PlayerOsdState>();
+    let osd = app.osd_state();
     let mut state = Playback {
         generation: 1,
         phase: Phase::Paused,
@@ -23,7 +22,7 @@ pub(super) fn exercise_playlist_feedback(profile: &Path) -> Result<(), Box<dyn s
         enabled: false,
         load_icc_profile: true,
     });
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
+    let dialog = app.dialog_state();
     assert!(dialog.invoke_append_playlist_url("https://example.com/episode.avi".into()));
     harness.expect(Command::AppendFiles(vec![
         "https://example.com/episode.avi".into(),
@@ -39,8 +38,7 @@ pub(super) fn exercise_playlist_feedback(profile: &Path) -> Result<(), Box<dyn s
     harness.publish(state.clone())?;
     assert_eq!(osd.get_video_osd_text(), "Added 1 Files to Playlist");
 
-    app.global::<PlayerMenuActions>()
-        .invoke_playlist_action(4, "".into());
+    app.menu_actions().invoke_playlist_action(4, "".into());
     harness.expect(Command::ClearPlaylist);
     assert_eq!(osd.get_video_osd_text(), "Added 1 Files to Playlist");
     state.playlist_feedback = Some(PlaylistFeedback {
@@ -69,17 +67,16 @@ pub(super) fn exercise_playlist_footer_menus(
 ) -> Result<(), Box<dyn std::error::Error>> {
     use i_slint_backend_testing::ElementHandle;
     use riina_ui::{
-        PlaylistFooterMenu, PlaylistInteraction, PlaylistMenuOrigin, PlaylistPluginPopupState,
-        PlaylistPopupInput,
+        PlaylistFooterMenu, PlaylistMenuOrigin, PlaylistPluginPopupState, PlaylistPopupInput,
     };
     use slint::platform::{Key, PointerEventButton, WindowEvent};
     let harness = Harness::start(profile.join("playlist-footer/preferences.json"), false)?;
     let app = &harness.app;
-    let playlist = app.global::<PlaylistInteraction>();
-    let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+    let playlist = app.playlist_interaction();
+    let sidebar = app.sidebar_state();
     let popup = app.global::<PlaylistPluginPopupState>();
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
-    let menu = app.global::<PlayerMenuActions>();
+    let dialog = app.dialog_state();
+    let menu = app.menu_actions();
     let picked = std::rc::Rc::new(std::cell::Cell::new(None));
     let report = picked.clone();
     menu.on_browse_files(move |category| report.set(Some(category)));
@@ -158,7 +155,7 @@ pub(super) fn exercise_playlist_footer_menus(
     }
 
     sidebar.set_sidebar(0);
-    let music = app.global::<riina_ui::PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_show_playlist(true);
     flush()?;
@@ -185,11 +182,11 @@ pub(super) fn exercise_playlist_footer_selection(
     profile: &Path,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use i_slint_backend_testing::ElementHandle;
-    use riina_ui::{PlayerCatalogState, PlayerSidebarState, PlaylistInteraction};
+
     let harness = Harness::start(profile.join("playlist-selection/preferences.json"), false)?;
     let app = &harness.app;
-    let playlist = app.global::<PlaylistInteraction>();
-    app.global::<PlayerSidebarState>().set_sidebar(4);
+    let playlist = app.playlist_interaction();
+    app.sidebar_state().set_sidebar(4);
     app.window().set_size(slint::PhysicalSize::new(760, 510));
     app.show()?;
     harness.publish(Playback {
@@ -242,8 +239,7 @@ pub(super) fn exercise_playlist_footer_selection(
     let shuffle = control("Shuffle playlist");
     assert_eq!(shuffle.accessible_checkable(), Some(true));
     assert_eq!(shuffle.accessible_checked(), Some(false));
-    app.global::<PlayerCatalogState>()
-        .set_playlist_shuffled(true);
+    app.catalog_state().set_playlist_shuffled(true);
     assert_eq!(shuffle.accessible_checked(), Some(true));
     app.hide()?;
     Ok(())

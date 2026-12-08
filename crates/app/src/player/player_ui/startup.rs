@@ -76,7 +76,7 @@ pub(super) fn options_for_session(
     let watch_later_directory = prefs_path.with_file_name("watch-later");
     std::fs::create_dir_all(&watch_later_directory)?;
     let ytdl_plugin_active = crate::plugin_host::is_enabled_plugin(prefs_path, "io.iina.ytdl");
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_network_ytdl_plugin_active(ytdl_plugin_active);
     let advanced_options = crate::advanced_preferences::engine_options(&prefs.advanced, prefs_path)
         .map(|mut options| {
@@ -545,7 +545,7 @@ pub(super) fn prepare(
     } = prepare_settings(app, &prefs_path, loaded, use_system_services);
     let filters = startup.application.filters.profile(&prefs_path, &prefs);
     if let Some(ticket) = startup.managed {
-        app.global::<riina_ui::PlayerControlsState>()
+        app.controls_state()
             .set_plugin_ui_disabled(ticket.options.disable_ui);
     }
     let activity =

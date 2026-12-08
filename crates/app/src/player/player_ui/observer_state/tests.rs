@@ -160,7 +160,7 @@ fn idle_eof_is_finalized_once_and_cannot_retire_a_new_media_request() {
 
     ended.generation = 2;
     *riina_core::sync::lock(&latest) = Arc::new(ended.clone());
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
+    let dialog = app.dialog_state();
     dialog.set_dialog_open(true);
     id.finalize_idle_media(&app, &ended);
     assert!(engine.commands.try_recv().is_err());

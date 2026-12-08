@@ -7,7 +7,7 @@ use crate::{
 };
 use riina_core::{online_subtitles::ResultSelection, sync::lock};
 use riina_mpv::CommandSender;
-use slint::{ComponentHandle, ModelRc, VecModel, Weak};
+use slint::{ComponentHandle, ModelRc, Weak};
 use std::{
     cell::RefCell,
     io::Read,
@@ -405,7 +405,7 @@ fn project(window: &OnlineSubtitlesWindow, results: &Results) {
             ..Default::default()
         })
         .collect::<Vec<_>>();
-    window.set_results(ModelRc::new(VecModel::from(rows)));
+    window.set_results(riina_ui::row_model(rows));
     window.set_selected_count(i32::try_from(results.selection.len()).unwrap_or_default());
 }
 

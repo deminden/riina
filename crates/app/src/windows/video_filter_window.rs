@@ -13,7 +13,6 @@ use riina_core::{
     sync::lock,
     video_filters,
 };
-use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::{cell::RefCell, path::Path, rc::Rc};
 
@@ -106,8 +105,8 @@ fn bind_shortcuts(app: &PlayerWindow, target: &Rc<Target>, profile: &Profile) {
     let shortcut_video_settings = profile.settings(Kind::Video);
     let shortcut_audio_settings = profile.settings(Kind::Audio);
     let target = Rc::downgrade(target);
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_activate_saved_filter_shortcut(move |key, control, alt, shift, meta| {
+    app.control_actions().on_activate_saved_filter_shortcut(
+        move |key, control, alt, shift, meta| {
             let modifiers = (if control {
                 video_filters::SHORTCUT_CONTROL
             } else {
@@ -141,7 +140,8 @@ fn bind_shortcuts(app: &PlayerWindow, target: &Rc<Target>, profile: &Profile) {
                 }
                 _ => false,
             }
-        });
+        },
+    );
 }
 
 fn bind_menu(
@@ -172,7 +172,7 @@ fn bind_menu(
             crate::diagnostics::report(&app, error);
         }
     };
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     match kind {
         Kind::Video => {
             menu.on_toggle_saved_video_filter(toggle);

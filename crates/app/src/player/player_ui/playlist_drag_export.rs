@@ -2,7 +2,6 @@
 use super::catalog::selected_playlist_rows;
 use crate::{PlayerWindow, file_actions::local_media_path};
 use riina_core::media_reference::validate_network_url;
-use riina_ui::{PlayerSidebarActions, PlayerSidebarState, PlaylistInteraction};
 #[cfg(target_os = "linux")]
 use slint::Model;
 use slint::{
@@ -74,7 +73,7 @@ struct Selection {
 }
 
 fn capture_selection(app: &PlayerWindow) -> Option<Selection> {
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     if !interaction.get_playlist_drag_active() {
         return None;
     }
@@ -100,8 +99,7 @@ fn begin(app: &PlayerWindow, selection: Selection) {
     let Some(drag) = PlaylistDrag::prepare(app.window()) else {
         return;
     };
-    app.global::<PlaylistInteraction>()
-        .invoke_cancel_playlist_drag();
+    app.playlist_interaction().invoke_cancel_playlist_drag();
     let owner = app.as_weak();
     let Selection {
         generation,
@@ -154,7 +152,7 @@ fn begin(
     let capture = move |position| -> Option<crate::platform::desktop_drop::OpenDrop> {
         let app = owner.upgrade()?;
         let slot = usize::try_from(return_slot(&app, generation, position)?).ok()?;
-        let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+        let rows = app.catalog_state().get_playlist();
         // The transfer can finish after the queue changes. Keep the row
         // that marked the insertion position when the user dropped.
         let anchor = if slot == rows.row_count() {
@@ -173,9 +171,7 @@ fn begin(
     };
     if let Some(id) = crate::platform::desktop_drop::x11_window_id(app.window()) {
         match crate::platform::desktop_drop::start_playlist_drag(id, &paths, capture) {
-            Ok(true) => app
-                .global::<PlaylistInteraction>()
-                .invoke_cancel_playlist_drag(),
+            Ok(true) => app.playlist_interaction().invoke_cancel_playlist_drag(),
             Ok(false) => {}
             Err(error) => {
                 crate::diagnostics::report(app, format!("Could not drag playlist entries: {error}"))
@@ -186,7 +182,7 @@ fn begin(
             app,
             &paths,
             move |app| {
-                let interaction = app.global::<PlaylistInteraction>();
+                let interaction = app.playlist_interaction();
                 if app.get_media_request_generation() != generation
                     || !interaction.get_playlist_drag_active()
                     || interaction.get_playlist_drag_token() != token
@@ -203,7 +199,7 @@ fn begin(
 
 #[cfg(target_os = "linux")]
 fn resolve_anchor(app: &PlayerWindow, anchor: Option<&SharedString>) -> Option<i32> {
-    let rows = app.global::<riina_ui::PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     let index = match anchor {
         Some(token) => rows.iter().position(|row| row.token == *token)?,
         None => rows.row_count(),
@@ -216,13 +212,13 @@ fn return_slot(app: &PlayerWindow, generation: i32, position: LogicalPosition) -
         return None;
     }
     let slot = app
-        .global::<PlayerSidebarState>()
+        .sidebar_state()
         .invoke_playlist_drop_slot(position.x, position.y);
     (slot >= 0).then_some(slot)
 }
 
 fn reorder(app: &PlayerWindow, tokens: Vec<SharedString>, slot: i32) {
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .invoke_reorder_playlist(ModelRc::new(VecModel::from(tokens)), slot);
 }
 

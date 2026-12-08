@@ -3,7 +3,7 @@ use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::online_subtitles::{Preferences, Provider};
 use riina_core::plugin::SubtitleProvider;
 use riina_ui::MenuCatalogRow;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{Model, SharedString};
 
 impl PreferenceSection for Preferences {
     fn get(all: &riina_core::Preferences) -> Self {
@@ -37,7 +37,7 @@ pub(crate) fn provider_index(provider: Provider) -> i32 {
 }
 
 pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let preferences = Preferences {
         provider: provider(player_preferences.get_open_subtitles_provider_index()),
         plugin_provider: optional_key(player_preferences.get_open_subtitles_plugin_provider()),
@@ -52,7 +52,7 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, S
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Preferences, String> {
-    let settings = window.global::<crate::SubtitleSettingsState>();
+    let settings = window.subtitle_settings();
     let index = settings.get_open_subtitles_provider_index();
     let preferences = Preferences {
         provider: provider(index),
@@ -79,7 +79,7 @@ fn validated(preferences: Preferences) -> Result<Preferences, String> {
 }
 
 pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &Preferences) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_open_subtitles_provider_index(provider_index(preferences.provider));
     player_preferences.set_open_subtitles_plugin_provider(
         preferences
@@ -103,7 +103,7 @@ pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &Pr
         preferences.provider,
         preferences.plugin_provider.as_deref(),
     );
-    let settings = window.global::<crate::SubtitleSettingsState>();
+    let settings = window.subtitle_settings();
     settings.set_open_subtitles_api_key(preferences.api_key.clone().into());
     settings.set_assrt_token(preferences.assrt_token.clone().into());
     settings.set_open_subtitles_auto_search(preferences.auto_search);
@@ -113,7 +113,7 @@ pub(crate) fn install_window(window: &crate::PreferencesWindow, preferences: &Pr
 }
 
 fn install_provider_options(window: &PreferencesWindow, provider: Provider, key: Option<&str>) {
-    let settings = window.global::<crate::SubtitleSettingsState>();
+    let settings = window.subtitle_settings();
     let mut rows = settings
         .get_open_subtitles_plugin_options()
         .iter()
@@ -140,13 +140,13 @@ fn install_provider_options(window: &PreferencesWindow, provider: Provider, key:
         .map(SharedString::from)
         .to_vec();
     labels.extend(rows.iter().map(|row| row.label.clone()));
-    settings.set_open_subtitles_plugin_options(ModelRc::new(VecModel::from(rows)));
-    settings.set_open_subtitles_provider_options(ModelRc::new(VecModel::from(labels)));
+    settings.set_open_subtitles_plugin_options(riina_ui::row_model(rows));
+    settings.set_open_subtitles_provider_options(riina_ui::row_model(labels));
     settings.set_open_subtitles_provider_index(index);
 }
 
 pub(crate) fn refresh_catalog(window: &PreferencesWindow, app: &PlayerWindow) {
-    let settings = window.global::<crate::SubtitleSettingsState>();
+    let settings = window.subtitle_settings();
     let index = settings.get_open_subtitles_provider_index();
     let key = selected_plugin(&settings, index);
     install_window_catalog(window, app);
@@ -155,10 +155,9 @@ pub(crate) fn refresh_catalog(window: &PreferencesWindow, app: &PlayerWindow) {
 
 pub(crate) fn install_window_catalog(window: &PreferencesWindow, app: &PlayerWindow) {
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_open_subtitles_plugin_options(
-            app.global::<riina_ui::PlayerPreferences>()
-                .get_plugin_subtitle_providers(),
+            app.player_preferences().get_plugin_subtitle_providers(),
         );
 }
 
@@ -167,7 +166,7 @@ pub(crate) fn replace_plugin_providers(
     identifier: &str,
     providers: Vec<SubtitleProvider>,
 ) {
-    let prefs = app.global::<riina_ui::PlayerPreferences>();
+    let prefs = app.player_preferences();
     let prefix = format!("plugin:{identifier}:");
     let mut rows = prefs
         .get_plugin_subtitle_providers()
@@ -179,13 +178,13 @@ pub(crate) fn replace_plugin_providers(
         label: provider.name.into(),
         selected: false,
     }));
-    prefs.set_plugin_subtitle_providers(ModelRc::new(VecModel::from(rows)));
+    prefs.set_plugin_subtitle_providers(riina_ui::row_model(rows));
     refresh_player_label(app);
     app.invoke_plugin_subtitle_catalog_changed();
 }
 
 pub(crate) fn plugin_label(app: &PlayerWindow, key: &str) -> Option<SharedString> {
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .get_plugin_subtitle_providers()
         .iter()
         .find(|row| row.token.as_str() == key)
@@ -193,7 +192,7 @@ pub(crate) fn plugin_label(app: &PlayerWindow, key: &str) -> Option<SharedString
 }
 
 fn refresh_player_label(app: &PlayerWindow) {
-    let prefs = app.global::<riina_ui::PlayerPreferences>();
+    let prefs = app.player_preferences();
     prefs.set_open_subtitles_plugin_provider_label(
         plugin_label(app, prefs.get_open_subtitles_plugin_provider().as_str()).unwrap_or_default(),
     );

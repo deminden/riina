@@ -8,12 +8,8 @@ const DESKTOP_REFRESH_INTERVAL: std::time::Duration = std::time::Duration::from_
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows", test))]
 fn pause_for_suspend(app: &PlayerWindow, playback: &PlaybackStore) {
     use riina_core::{Phase, sync::lock};
-    use slint::ComponentHandle;
 
-    if !app
-        .global::<riina_ui::PlayerPreferences>()
-        .get_pause_when_goes_to_sleep()
-    {
+    if !app.player_preferences().get_pause_when_goes_to_sleep() {
         return;
     }
     let should_pause = {
@@ -24,8 +20,7 @@ fn pause_for_suspend(app: &PlayerWindow, playback: &PlaybackStore) {
             && (state.phase == Phase::Loading || state.phase.has_loaded_file())
     };
     if should_pause {
-        app.global::<riina_ui::PlayerControlActions>()
-            .invoke_set_paused(true);
+        app.control_actions().invoke_set_paused(true);
     }
 }
 
@@ -52,7 +47,7 @@ impl SystemMediaSession {
 mod suspend_tests {
     use super::*;
     use riina_core::{Phase, Playback, sync::lock};
-    use slint::ComponentHandle;
+
     use std::{cell::Cell, rc::Rc, sync::Arc};
 
     #[test]
@@ -63,12 +58,11 @@ mod suspend_tests {
         let latest = PlaybackStore::default();
         let requests = Rc::new(Cell::new(0));
         let watched = requests.clone();
-        app.global::<riina_ui::PlayerControlActions>()
-            .on_set_paused(move |paused| {
-                assert!(paused);
-                watched.set(watched.get() + 1);
-            });
-        let prefs = app.global::<riina_ui::PlayerPreferences>();
+        app.control_actions().on_set_paused(move |paused| {
+            assert!(paused);
+            watched.set(watched.get() + 1);
+        });
+        let prefs = app.player_preferences();
         for phase in [
             Phase::Playing,
             Phase::Buffering,

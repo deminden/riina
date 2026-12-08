@@ -1,12 +1,11 @@
 use super::{PlayerWindow, new_player};
 use i_slint_backend_testing::ElementHandle;
 use riina_ui::{
-    ApplicationMenuText, CatalogRow, PlayerCatalogState, PlayerPreferences, PlayerSidebarActions,
-    PlayerSidebarState, PlaylistEdit, PlaylistInteraction, PlaylistPluginPopupState,
-    PlaylistPopupInput, QuickSettingsEdit,
+    ApplicationMenuText, CatalogRow, PlaylistEdit, PlaylistPluginPopupState, PlaylistPopupInput,
+    QuickSettingsEdit,
 };
 use slint::{
-    ComponentHandle, LogicalPosition, LogicalSize, Model, ModelRc, VecModel,
+    ComponentHandle, LogicalPosition, LogicalSize, Model,
     platform::{Key, PointerEventButton, WindowEvent},
 };
 use std::{
@@ -57,21 +56,19 @@ fn edit_menu_keeps_quick_settings_drafts_until_the_user_submits() {
     slint::select_bundled_translation("en").unwrap();
     app.window().set_size(LogicalSize::new(1000.0, 800.0));
     app.set_loaded(true);
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(true);
-    let sidebar = app.global::<PlayerSidebarState>();
+    app.player_preferences().set_disable_animations(true);
+    let sidebar = app.sidebar_state();
     sidebar.set_sidebar(6);
     crate::platform::text_edit::install_player_menu(&app);
     let submitted = Rc::new(RefCell::new(Vec::new()));
     let observed = submitted.clone();
-    app.global::<PlayerSidebarActions>()
-        .on_set_speed_text(move |draft| {
-            observed.borrow_mut().push(draft.clone());
-            QuickSettingsEdit {
-                accepted: true,
-                display_text: draft,
-            }
-        });
+    app.sidebar_actions().on_set_speed_text(move |draft| {
+        observed.borrow_mut().push(draft.clone());
+        QuickSettingsEdit {
+            accepted: true,
+            display_text: draft,
+        }
+    });
 
     app.show().unwrap();
     slint::platform::update_timers_and_animations();
@@ -129,31 +126,28 @@ fn edit_menu_restores_the_playlist_target_before_dispatch() {
     slint::select_bundled_translation("en").unwrap();
     app.window().set_size(LogicalSize::new(1000.0, 600.0));
     app.set_loaded(true);
-    app.global::<PlayerSidebarState>().set_sidebar(4);
-    app.global::<PlayerCatalogState>()
-        .set_playlist(ModelRc::new(VecModel::from(vec![CatalogRow {
+    app.sidebar_state().set_sidebar(4);
+    app.catalog_state()
+        .set_playlist(riina_ui::row_model(vec![CatalogRow {
             token: "clip-id".into(),
             label: "Fixture clip for editing".into(),
             ..Default::default()
-        }])));
+        }]));
     crate::platform::text_edit::install_player_menu(&app);
     let copied = Rc::new(Cell::new(false));
     let seen = copied.clone();
     let weak = app.as_weak();
-    app.global::<PlaylistInteraction>()
-        .on_edit(move |operation, apply| {
-            let current = weak.upgrade().unwrap();
-            let focus = current
-                .global::<PlaylistInteraction>()
-                .get_focused_playlist_token();
-            if operation != PlaylistEdit::Copy || focus != "clip-id" {
-                return false;
-            }
-            if apply {
-                seen.set(true);
-            }
-            true
-        });
+    app.playlist_interaction().on_edit(move |operation, apply| {
+        let current = weak.upgrade().unwrap();
+        let focus = current.playlist_interaction().get_focused_playlist_token();
+        if operation != PlaylistEdit::Copy || focus != "clip-id" {
+            return false;
+        }
+        if apply {
+            seen.set(true);
+        }
+        true
+    });
 
     app.show().unwrap();
     slint::platform::update_timers_and_animations();
@@ -166,8 +160,7 @@ fn edit_menu_restores_the_playlist_target_before_dispatch() {
         LogicalPosition::new(position.x + 10.0, position.y + 8.0),
     );
     assert_eq!(
-        app.global::<PlaylistInteraction>()
-            .get_focused_playlist_token(),
+        app.playlist_interaction().get_focused_playlist_token(),
         "clip-id"
     );
 
@@ -181,8 +174,7 @@ fn edit_menu_restores_the_playlist_target_before_dispatch() {
     choose_edit(&app, "Copy");
     assert!(copied.get());
     assert_eq!(
-        app.global::<PlaylistInteraction>()
-            .get_focused_playlist_token(),
+        app.playlist_interaction().get_focused_playlist_token(),
         "clip-id"
     );
 }

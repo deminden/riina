@@ -3,7 +3,6 @@ use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::liquid_glass::SurfaceSettings;
-use slint::ComponentHandle;
 
 impl PreferenceSection for SurfaceSettings {
     fn get(all: &Preferences) -> Self {
@@ -28,7 +27,7 @@ impl PreferenceSection for SurfaceSettings {
 }
 
 pub(crate) fn current_player(window: &PlayerWindow) -> SurfaceSettings {
-    let appearance = window.global::<riina_ui::PlayerAppearance>();
+    let appearance = window.appearance();
     SurfaceSettings {
         osd: appearance.get_liquid_glass_osd(),
         osc: appearance.get_liquid_glass_osc(),
@@ -45,7 +44,7 @@ pub(crate) fn current_preferences(window: &PreferencesWindow) -> SurfaceSettings
 }
 
 pub(crate) fn install_player(window: &PlayerWindow, settings: SurfaceSettings) {
-    let appearance = window.global::<riina_ui::PlayerAppearance>();
+    let appearance = window.appearance();
     appearance.set_liquid_glass_osd(settings.osd);
     appearance.set_liquid_glass_osc(settings.osc);
     appearance.set_liquid_glass_sidebar(settings.sidebar);

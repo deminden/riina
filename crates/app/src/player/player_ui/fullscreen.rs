@@ -6,10 +6,6 @@ use crate::platform::fullscreen_window::{self, Completion, FullscreenWindow};
 use crate::{NativeVideoHost, PlayerWindow};
 use riina_core::Playback;
 use riina_mpv::CommandSender;
-use riina_ui::{
-    PlayerControlActions, PlayerCropState, PlayerMenuActions, PlayerMusicModeState,
-    PlayerPreferences,
-};
 use slint::ComponentHandle;
 use std::{
     cell::Cell,
@@ -28,7 +24,7 @@ impl Mode {
     fn current(app: &PlayerWindow) -> Self {
         if app.get_fullscreen() {
             Self::Fullscreen
-        } else if app.global::<PlayerMusicModeState>().get_music_mode() {
+        } else if app.music_mode_state().get_music_mode() {
             Self::Music
         } else {
             Self::Windowed
@@ -90,7 +86,7 @@ pub(super) fn install(
         retired: Cell::new(false),
     });
     let target = controller.clone();
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     menu.on_toggle_fullscreen(move || {
         if let Some(app) = target.app.upgrade() {
             let fullscreen = target.next_mode(&app) != Mode::Fullscreen;
@@ -189,7 +185,7 @@ impl Controller {
         if self.retired.get() {
             return;
         }
-        app.global::<PlayerControlActions>().invoke_activity();
+        app.control_actions().invoke_activity();
         self.desired.set(Some(request));
         self.drive(app);
     }
@@ -343,7 +339,7 @@ impl Controller {
 }
 
 fn publish(app: &PlayerWindow, fullscreen: bool) {
-    let crop = app.global::<PlayerCropState>();
+    let crop = app.crop_state();
     let was_editing = crop.get_crop_editing();
     if was_editing {
         crop.invoke_finish_custom_crop(false);
@@ -354,7 +350,7 @@ fn publish(app: &PlayerWindow, fullscreen: bool) {
     }
     app.window().request_redraw();
     app.invoke_window_mode_confirmed(riina_ui::PlayerWindowMode::Fullscreen, fullscreen);
-    let preferences = app.global::<PlayerPreferences>();
+    let preferences = app.player_preferences();
     let playback_policy = if fullscreen {
         preferences.get_play_when_entering_fullscreen()
     } else {
@@ -366,17 +362,15 @@ fn publish(app: &PlayerWindow, fullscreen: bool) {
         && (app.get_paused() == fullscreen || (was_editing && !crop.get_crop_editing()))
         && playback_policy
     {
-        app.global::<PlayerControlActions>()
-            .invoke_set_paused(!fullscreen);
+        app.control_actions().invoke_set_paused(!fullscreen);
     }
     if fullscreen && app.get_picture_in_picture_active() {
-        app.global::<PlayerMenuActions>()
-            .invoke_toggle_picture_in_picture();
+        app.menu_actions().invoke_toggle_picture_in_picture();
     }
 }
 
 fn reapply_windowed_media_size(app: &PlayerWindow) {
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     app.invoke_request_media_window_resize(!music.get_music_mode_is_audio());
 }
 

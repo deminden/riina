@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn color_popup_focuses_the_first_channel_and_retains_live_edits_on_escape() {
     let app = player(2);
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_subtitle_text_color_known(true);
     subtitles.set_subtitle_text_color(slint::Color::from_argb_u8(120, 18, 52, 86));
     let colors = Rc::new(RefCell::new(Vec::new()));
     let observed = colors.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_subtitle_color(move |target, color| observed.borrow_mut().push((target, color)));
     flush();
 
@@ -52,8 +52,8 @@ fn color_popup_focuses_the_first_channel_and_retains_live_edits_on_escape() {
 #[test]
 fn macos_subtitle_wells_request_the_shared_panel_with_the_observed_target_and_color() {
     let app = player(2);
-    app.global::<PlayerAppearance>().set_platform_macos(true);
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    app.appearance().set_platform_macos(true);
+    let subtitles = app.playback_subtitles();
     let text = slint::Color::from_argb_u8(255, 20, 40, 60);
     let outline = slint::Color::from_argb_u8(90, 21, 41, 61);
     let shadow = slint::Color::from_argb_u8(40, 22, 42, 62);
@@ -65,7 +65,7 @@ fn macos_subtitle_wells_request_the_shared_panel_with_the_observed_target_and_co
     subtitles.set_subtitle_shadow_color_known(true);
     let requests = Rc::new(RefCell::new(Vec::new()));
     let observed = requests.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_request_native_subtitle_color(move |target, color| {
             observed.borrow_mut().push((target, color))
         });

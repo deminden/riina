@@ -2,7 +2,7 @@
 use slint::{ComponentHandle, SharedString};
 
 use super::model::{PreferenceSection, SectionError};
-use crate::{NetworkCacheField, NetworkSettingsState, PlayerWindow, PreferencesWindow};
+use crate::{NetworkCacheField, PlayerWindow, PreferencesWindow};
 use riina_core::{
     Command, Preferences,
     network_preferences::{
@@ -57,7 +57,7 @@ pub(super) fn connect_steps(window: &PreferencesWindow) {
     let weak = window.as_weak();
     window.on_step_network_cache(move |field, delta| {
         let Some(window) = weak.upgrade() else { return };
-        let form = window.global::<NetworkSettingsState>();
+        let form = window.network_settings();
         if !form.get_network_cache_enabled() {
             return;
         }
@@ -107,7 +107,7 @@ fn validate(cache: Cache) -> Result<Cache, String> {
 }
 
 pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     validate(Cache {
         enabled: player_preferences.get_network_cache_enabled(),
         pause_initial: player_preferences.get_network_cache_pause_initial(),
@@ -134,7 +134,7 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, String>
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Cache, String> {
-    let form = window.global::<NetworkSettingsState>();
+    let form = window.network_settings();
     validate(Cache {
         enabled: form.get_network_cache_enabled(),
         pause_initial: form.get_network_cache_pause_initial(),
@@ -153,7 +153,7 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Cache,
 }
 
 pub(crate) fn install_player(app: &crate::PlayerWindow, cache: &Cache) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_network_cache_enabled(cache.enabled);
     player_preferences.set_network_cache_pause_initial(cache.pause_initial);
     player_preferences.set_network_cache_pause_wait_text(cache.pause_wait_secs.to_string().into());
@@ -164,7 +164,7 @@ pub(crate) fn install_player(app: &crate::PlayerWindow, cache: &Cache) {
 }
 
 pub(crate) fn install_window(window: &crate::PreferencesWindow, cache: &Cache) {
-    let form = window.global::<NetworkSettingsState>();
+    let form = window.network_settings();
     form.set_network_cache_enabled(cache.enabled);
     form.set_network_cache_pause_initial(cache.pause_initial);
     form.set_network_cache_pause_wait_text(cache.pause_wait_secs.to_string().into());

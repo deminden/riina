@@ -3,10 +3,6 @@ use super::{discover_catalog, refresh_font};
 use crate::{FontPicker, PlayerWindow, PreferencesWindow, platform};
 use riina_core::{Command, subtitle_controls::font_from_text};
 use riina_mpv::CommandSender;
-use riina_ui::{
-    PlaybackSubtitleState, PlayerAppearance, PlayerControlActions, PlayerDialogState,
-    PlayerMenuActions,
-};
 use slint::{
     ComponentHandle, SharedString, Weak,
     winit_030::{WinitWindowAccessor, winit::window::Theme},
@@ -43,20 +39,18 @@ impl ApplicationFontPicker {
         window.on_dismiss_font_picker(move || service.dismiss(&closing));
         let target = Target::Player(window.as_weak(), engine.clone());
         let service = self.clone();
-        window
-            .global::<PlayerMenuActions>()
-            .on_choose_subtitle_font(move || {
-                let Target::Player(window, _) = &target else {
-                    return;
-                };
-                let Some(window) = window.upgrade() else {
-                    return;
-                };
-                if window.get_loaded() && !window.global::<PlayerDialogState>().get_dialog_open() {
-                    let font = window.global::<PlaybackSubtitleState>().get_subtitle_font();
-                    service.present(&owner, &target, font);
-                }
-            });
+        window.menu_actions().on_choose_subtitle_font(move || {
+            let Target::Player(window, _) = &target else {
+                return;
+            };
+            let Some(window) = window.upgrade() else {
+                return;
+            };
+            if window.get_loaded() && !window.dialog_state().get_dialog_open() {
+                let font = window.playback_subtitles().get_subtitle_font();
+                service.present(&owner, &target, font);
+            }
+        });
     }
 
     pub(crate) fn connect_settings(self: &Rc<Self>, window: &PreferencesWindow) {
@@ -78,9 +72,7 @@ impl ApplicationFontPicker {
                 return;
             };
             if let Some(window) = window.upgrade() {
-                let font = window
-                    .global::<crate::SubtitleSettingsState>()
-                    .get_subtitle_font();
+                let font = window.subtitle_settings().get_subtitle_font();
                 service.present(&owner, &target, font);
             }
         });
@@ -289,7 +281,7 @@ impl Target {
         match self {
             Self::Player(window, _) => window
                 .upgrade()
-                .map(|window| window.global::<PlayerAppearance>().get_dark_theme()),
+                .map(|window| window.appearance().get_dark_theme()),
             Self::Settings(window) => window.upgrade().map(|_| false),
         }
     }
@@ -313,7 +305,7 @@ impl Target {
         match self {
             Self::Player(window, _) => {
                 if let Some(window) = window.upgrade() {
-                    window.global::<PlayerControlActions>().invoke_activity();
+                    window.control_actions().invoke_activity();
                 }
             }
             Self::Settings(window) => {
@@ -339,9 +331,7 @@ impl Target {
             }
             Self::Settings(window) => {
                 if let Some(window) = window.upgrade() {
-                    window
-                        .global::<crate::SubtitleSettingsState>()
-                        .set_subtitle_font(font.into());
+                    window.subtitle_settings().set_subtitle_font(font.into());
                     window.invoke_settings_changed();
                 }
             }
@@ -401,9 +391,7 @@ mod tests {
         service.connect_player(&first, &first_sender);
         service.connect_player(&second, &second_sender);
         let choose = |player: &PlayerWindow| {
-            player
-                .global::<PlayerMenuActions>()
-                .invoke_choose_subtitle_font();
+            player.menu_actions().invoke_choose_subtitle_font();
         };
 
         choose(&first);
@@ -430,7 +418,7 @@ mod tests {
         assert!(!picker.get_picker_active());
 
         let settings = PreferencesWindow::new().unwrap();
-        let selected = settings.global::<crate::SubtitleSettingsState>();
+        let selected = settings.subtitle_settings();
         selected.set_subtitle_font("Saved family".into());
         let saved = Rc::new(Cell::new(0));
         let edits = saved.clone();

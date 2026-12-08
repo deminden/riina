@@ -289,16 +289,14 @@ pub(super) fn activate_without_menu_key(window: &Window) {
 }
 
 fn refresh_popup(app: &PlayerWindow, hwnd: HWND, wparam: WPARAM) {
-    use riina_ui::{
-        PlaybackAudioState, PlaybackMenuText, PlaybackSubtitleState, PlaybackTimelineState,
-    };
+    use riina_ui::PlaybackMenuText;
     let app_menu = app.global::<riina_ui::ApplicationMenuText>();
     if wparam.0 != 0 && wparam.0 as isize == submenu_handle(hwnd, &app_menu.get_edit_title()) {
         edit_popup::refresh(app, HMENU(wparam.0 as *mut _));
         return;
     }
     let text = app.global::<PlaybackMenuText>();
-    let audio = app.global::<PlaybackAudioState>();
+    let audio = app.playback_audio();
     let marker: slint::SharedString = MENU_VALUE_MARKER.into();
     let information = [
         (
@@ -310,7 +308,7 @@ fn refresh_popup(app: &PlayerWindow, hwnd: HWND, wparam: WPARAM) {
         ),
         (
             &[text.invoke_speed(marker.clone())][..],
-            text.invoke_speed(app.global::<PlaybackTimelineState>().get_speed_edit_value()),
+            text.invoke_speed(app.timeline_state().get_speed_edit_value()),
         ),
         (
             &[text.invoke_audio_delay(marker.clone())][..],
@@ -318,10 +316,7 @@ fn refresh_popup(app: &PlayerWindow, hwnd: HWND, wparam: WPARAM) {
         ),
         (
             &[text.invoke_subtitle_delay(marker)][..],
-            text.invoke_subtitle_delay(
-                app.global::<PlaybackSubtitleState>()
-                    .get_subtitle_delay_menu_value(),
-            ),
+            text.invoke_subtitle_delay(app.playback_subtitles().get_subtitle_delay_menu_value()),
         ),
     ];
     for (templates, label) in information {
@@ -412,11 +407,7 @@ unsafe extern "system" fn menu_proc(
         let Some(app) = context.app.upgrade() else {
             return LRESULT(0);
         };
-        if app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
-        {
+        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
             return LRESULT(0);
         }
         context.active.set(true);
@@ -453,18 +444,11 @@ unsafe extern "system" fn menu_proc(
             context.active.set(false);
             return LRESULT(0);
         };
-        if app.global::<riina_ui::PlayerCropState>().get_crop_editing()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
-        {
+        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
             context.active.set(false);
             // Editing may begin between activation and its queued system
             // command. Return input to the editor without disturbing a dialog.
-            if !app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
-            {
+            if !app.dialog_state().get_dialog_open() {
                 focus_chrome(app.window());
             }
             return LRESULT(0);
@@ -534,21 +518,24 @@ fn restore_player_focus(hwnd: HWND, context: &MenuContext, generation: usize) {
         super::menu_modifiers::reconcile_alt(app.window(), alt_held);
         // An action may have opened an editor/dialog. Repair its
         // modifier state too, while retaining its native focus.
-        if !app
-            .global::<riina_ui::PlayerDialogState>()
-            .get_dialog_open()
-        {
+        if !app.dialog_state().get_dialog_open() {
             focus_chrome(app.window());
         }
     }
 }
 
 fn dispatch_system_media_shortcut(app: &PlayerWindow, lparam: LPARAM) -> bool {
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .get_key_binding_use_system_media_controls()
         && system_media_key(((lparam.0 as u32) >> 16) & 0x7ff).is_some_and(|key| {
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_dispatch_key_binding(key.into(), false, false, false, false, false)
+            app.control_actions().invoke_dispatch_key_binding(
+                key.into(),
+                false,
+                false,
+                false,
+                false,
+                false,
+            )
         })
 }
 

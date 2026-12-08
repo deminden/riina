@@ -10,10 +10,7 @@ use riina_core::{
     sync::lock,
     video_filters::{self, SavedFilter},
 };
-use slint::{
-    CloseRequestResponse, ComponentHandle, Model, ModelRc, Timer, VecModel,
-    winit_030::WinitWindowAccessor,
-};
+use slint::{CloseRequestResponse, ComponentHandle, Model, Timer, winit_030::WinitWindowAccessor};
 use std::{
     cell::RefCell,
     rc::{Rc, Weak},
@@ -53,11 +50,11 @@ impl Slot {
                     Kind::Video => &video_filters::PRESET_LABELS[..],
                     Kind::Audio => &video_filters::AUDIO_PRESET_LABELS[..],
                 };
-                window.set_presets(ModelRc::new(VecModel::from(
+                window.set_presets(riina_ui::row_model(
                     std::iter::once(window.get_preset_prompt())
                         .chain(presets.iter().copied().map(slint::SharedString::from))
                         .collect::<Vec<_>>(),
-                )));
+                ));
                 if let Some(anchor) = anchor {
                     crate::platform::center_auxiliary_window(&window, anchor);
                 }
@@ -202,7 +199,7 @@ impl Editor {
             .and_then(|target| target.app.upgrade())
             .map_or_else(
                 || crate::appearance_preferences::window_is_dark(window.window(), profile.theme()),
-                |app| app.global::<riina_ui::PlayerAppearance>().get_dark_theme(),
+                |app| app.appearance().get_dark_theme(),
             );
         window.set_dark_theme(dark);
         let view = target.as_ref().and_then(|target| self.sample(target));
@@ -212,7 +209,7 @@ impl Editor {
         let saved = profile.saved(self.kind);
         let rows = saved_filter_rows(&saved, active);
         if self.saved.borrow().rows != rows {
-            window.set_saved_filters(ModelRc::new(VecModel::from(rows.clone())));
+            window.set_saved_filters(riina_ui::row_model(rows.clone()));
         }
         self.saved.replace(SavedRows {
             filters: saved,
@@ -228,7 +225,7 @@ impl Editor {
         };
         if changed {
             reset_current_edit(window);
-            window.set_current_filters(ModelRc::new(VecModel::from(
+            window.set_current_filters(riina_ui::row_model(
                 active
                     .iter()
                     .enumerate()
@@ -243,7 +240,7 @@ impl Editor {
                         }
                     })
                     .collect::<Vec<_>>(),
-            )));
+            ));
         }
         *current = view;
     }

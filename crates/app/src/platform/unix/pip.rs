@@ -53,12 +53,11 @@ impl PictureInPictureSession {
             commands: commands.clone(),
         }));
         let state = Rc::downgrade(&self.0);
-        app.global::<riina_ui::PlayerMenuActions>()
-            .on_toggle_picture_in_picture(move || {
-                if let Some(state) = state.upgrade() {
-                    state.toggle();
-                }
-            });
+        app.menu_actions().on_toggle_picture_in_picture(move || {
+            if let Some(state) = state.upgrade() {
+                state.toggle();
+            }
+        });
         let state = Rc::downgrade(&self.0);
         app.on_pip_owner_minimization_observation_changed(move |observe| {
             if let Some(state) = state.upgrade() {
@@ -137,10 +136,8 @@ impl LinuxPictureInPicture {
             return Ok(());
         };
         if self.preview.borrow().is_some()
-            || app
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
-            || app.global::<riina_ui::PlayerCropState>().get_crop_editing()
+            || app.dialog_state().get_dialog_open()
+            || app.crop_state().get_crop_editing()
         {
             return Ok(());
         }

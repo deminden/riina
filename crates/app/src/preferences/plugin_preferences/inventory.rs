@@ -20,7 +20,7 @@ pub(super) fn refresh(
     enabled: &BTreeSet<String>,
     runtime_available: bool,
 ) {
-    let form = window.global::<crate::NetworkSettingsState>();
+    let form = window.network_settings();
     let locale = crate::platform::language::current_locale_identifier();
     let catalog = crate::plugin_packages::discover(directory, locale.as_deref());
     let invalid = catalog.invalid;

@@ -3,7 +3,7 @@ use crate::{
     PlayerWindow,
     player::surface::{PlayerDisplay, SwitchableWindow},
 };
-use riina_ui::{MenuCatalogRow, PlayerCatalogState, PlayerMenuActions};
+use riina_ui::MenuCatalogRow;
 use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use std::{
     cell::{Cell, RefCell},
@@ -55,20 +55,19 @@ impl ApplicationWindowMenu {
 
         let owner = Rc::downgrade(self);
         let source = app.as_weak();
-        app.global::<PlayerMenuActions>()
-            .on_select_player_window(move |token| {
-                let (Some(owner), Some(app)) = (owner.upgrade(), source.upgrade()) else {
-                    return;
-                };
-                if let Ok(destination) = token.parse()
-                    && let Some(target) = owner.destination(destination)
-                {
-                    focus_from_menu(&target, &app);
-                }
-                // Native checkable items toggle on activation. The check
-                // identifies the owning player and stays in its original row.
-                publish(&app, id, &owner.projected.borrow());
-            });
+        app.menu_actions().on_select_player_window(move |token| {
+            let (Some(owner), Some(app)) = (owner.upgrade(), source.upgrade()) else {
+                return;
+            };
+            if let Ok(destination) = token.parse()
+                && let Some(target) = owner.destination(destination)
+            {
+                focus_from_menu(&target, &app);
+            }
+            // Native checkable items toggle on activation. The check
+            // identifies the owning player and stays in its original row.
+            publish(&app, id, &owner.projected.borrow());
+        });
         // Window managers can hide or restore a surface independently of the
         // playback model. The low-frequency projection leaves unchanged menus alone.
         if first {
@@ -152,7 +151,7 @@ fn publish(app: &PlayerWindow, id: u64, windows: &[WindowEntry]) {
             selected: window.id == id,
         })
         .collect::<Vec<_>>();
-    app.global::<PlayerCatalogState>()
+    app.catalog_state()
         .set_window_menu_rows(ModelRc::new(VecModel::from(rows)));
 }
 
@@ -211,8 +210,8 @@ mod tests {
                 host: None,
             },
         );
-        let first_menu = first.global::<PlayerCatalogState>();
-        let second_menu = second.global::<PlayerCatalogState>();
+        let first_menu = first.catalog_state();
+        let second_menu = second.catalog_state();
         assert_eq!(second_menu.get_window_menu_rows().row_count(), 1);
         welcome.show()?;
         owner.refresh();
@@ -255,7 +254,7 @@ mod tests {
             loaded.row_data(1).unwrap().token
         );
         first
-            .global::<PlayerMenuActions>()
+            .menu_actions()
             .invoke_select_player_window(changed.row_data(1).unwrap().token);
         let selected = first_menu.get_window_menu_rows();
         assert_ne!(selected, changed);

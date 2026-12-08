@@ -3,7 +3,6 @@ use super::media_scope::MediaScope;
 use crate::{PlaybackStore, PlayerWindow};
 use riina_core::{Command, Phase, Playback, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerControlActions, PlayerPreferences};
 use slint::ComponentHandle;
 
 #[derive(Clone, Copy)]
@@ -33,7 +32,7 @@ impl AutomaticPause {
         commands: &CommandSender,
         suspended: bool,
     ) {
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         let enabled = match self.when {
             PauseWhen::Inactive => preferences.get_pause_when_inactive(),
             PauseWhen::Minimized => preferences.get_pause_when_minimized(),
@@ -55,7 +54,7 @@ impl AutomaticPause {
                 self.cancel();
                 crate::diagnostics::report(app, error);
             } else {
-                app.global::<PlayerControlActions>().invoke_activity();
+                app.control_actions().invoke_activity();
             }
         }
     }

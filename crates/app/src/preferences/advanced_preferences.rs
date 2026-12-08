@@ -33,22 +33,22 @@ impl PreferenceSection for Settings {
 
 pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
     window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_enabled(settings.enabled);
     window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_log_level_index(log_level_index(settings.log_level));
     window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_logging_enabled(settings.logging_enabled);
     window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_use_mpv_osd(settings.use_mpv_osd);
     window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_use_config_directory(settings.use_config_directory);
     window
-        .global::<crate::AdvancedSettingsState>()
+        .advanced_settings()
         .set_advanced_config_directory_text(settings.config_directory.clone().into());
     let options = Rc::new(VecModel::from(
         settings
@@ -60,7 +60,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
             })
             .collect::<Vec<_>>(),
     ));
-    let state = window.global::<crate::AdvancedSettingsState>();
+    let state = window.advanced_settings();
     state.set_advanced_mpv_options(options.clone().into());
 
     let weak = window.as_weak();
@@ -75,7 +75,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
             value: "value".into(),
         });
         window
-            .global::<crate::AdvancedSettingsState>()
+            .advanced_settings()
             .set_advanced_mpv_option_selection(shared.row_count() as i32 - 1);
         window.invoke_settings_changed();
     });
@@ -92,7 +92,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         shared.remove(index);
         let selection = (index as i32).min(shared.row_count() as i32 - 1);
         window
-            .global::<crate::AdvancedSettingsState>()
+            .advanced_settings()
             .set_advanced_mpv_option_selection(selection);
         window.invoke_settings_changed();
     });
@@ -121,7 +121,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         let handled = split_pasted_option(&text)
             .is_some_and(|row| replace_option(&window, &shared, index, row));
         if handled {
-            let state = window.global::<crate::AdvancedSettingsState>();
+            let state = window.advanced_settings();
             state.set_key_paste_revision(state.get_key_paste_revision().wrapping_add(1));
         }
         handled
@@ -135,7 +135,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         ) else {
             return;
         };
-        let state = window.global::<crate::AdvancedSettingsState>();
+        let state = window.advanced_settings();
         if !state.get_advanced_enabled() {
             return;
         }
@@ -197,15 +197,9 @@ pub(crate) fn connect_actions(
 }
 
 pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
-    let log_level = log_level_from_index(
-        window
-            .global::<crate::AdvancedSettingsState>()
-            .get_advanced_log_level_index(),
-    )
-    .ok_or("Choose a valid log level")?;
-    let model = window
-        .global::<crate::AdvancedSettingsState>()
-        .get_advanced_mpv_options();
+    let log_level = log_level_from_index(window.advanced_settings().get_advanced_log_level_index())
+        .ok_or("Choose a valid log level")?;
+    let model = window.advanced_settings().get_advanced_mpv_options();
     let user_options = (0..model.row_count())
         .filter_map(|index| model.row_data(index))
         .map(|row| MpvOption {
@@ -214,21 +208,15 @@ pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, Str
         })
         .collect();
     let settings = Settings {
-        enabled: window
-            .global::<crate::AdvancedSettingsState>()
-            .get_advanced_enabled(),
-        logging_enabled: window
-            .global::<crate::AdvancedSettingsState>()
-            .get_advanced_logging_enabled(),
+        enabled: window.advanced_settings().get_advanced_enabled(),
+        logging_enabled: window.advanced_settings().get_advanced_logging_enabled(),
         log_level,
-        use_mpv_osd: window
-            .global::<crate::AdvancedSettingsState>()
-            .get_advanced_use_mpv_osd(),
+        use_mpv_osd: window.advanced_settings().get_advanced_use_mpv_osd(),
         use_config_directory: window
-            .global::<crate::AdvancedSettingsState>()
+            .advanced_settings()
             .get_advanced_use_config_directory(),
         config_directory: window
-            .global::<crate::AdvancedSettingsState>()
+            .advanced_settings()
             .get_advanced_config_directory_text()
             .to_string(),
         user_options,

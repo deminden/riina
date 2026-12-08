@@ -1,10 +1,7 @@
 //! Project the active key profile into desktop media actions.
-#[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
 use crate::PlayerWindow;
 #[cfg(any(target_os = "macos", test))]
 use riina_core::key_bindings::{ActionKind, Mapping};
-#[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-use slint::ComponentHandle;
 
 #[cfg(any(target_os = "macos", target_os = "windows", test))]
 pub(super) const DEFAULT_SKIP_SECONDS: f64 = 15.0;
@@ -22,8 +19,6 @@ pub(crate) enum Transport {
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 impl Transport {
     pub(in crate::platform) fn apply(self, app: &PlayerWindow) {
-        use riina_ui::{PlayerControlActions, PlayerMenuActions};
-
         let key = match self {
             Self::Play => "PLAYONLY",
             Self::Pause => "PAUSEONLY",
@@ -36,18 +31,18 @@ impl Transport {
         }
         match self {
             Self::Play | Self::Pause => app
-                .global::<PlayerControlActions>()
+                .control_actions()
                 .invoke_set_paused(matches!(self, Self::Pause)),
             #[cfg(any(target_os = "linux", target_os = "macos", test))]
-            Self::Toggle => app.global::<PlayerMenuActions>().invoke_toggle_pause(),
-            Self::Stop => app.global::<PlayerMenuActions>().invoke_stop(),
+            Self::Toggle => app.menu_actions().invoke_toggle_pause(),
+            Self::Stop => app.menu_actions().invoke_stop(),
         }
     }
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(in crate::platform) fn dispatch_system_media_key(app: &PlayerWindow, key: &str) -> bool {
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .invoke_dispatch_key_binding(key.into(), false, false, false, false, false)
 }
 
@@ -60,7 +55,7 @@ pub(super) fn step_remote_playlist(
 ) {
     use riina_core::{Command, playlist::Direction};
 
-    let controls = app.global::<riina_ui::PlayerControlActions>();
+    let controls = app.control_actions();
     let key = match direction {
         Direction::Next => "NEXT",
         Direction::Previous => "PREV",
@@ -122,8 +117,7 @@ pub(super) fn send_remote_command(
     generation: u64,
     command: riina_core::Command,
 ) {
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
+    app.control_actions().invoke_activity();
     if let Err(error) = sender.send_for_media(generation, command) {
         crate::diagnostics::report(app, error);
     }
@@ -164,7 +158,7 @@ mod tests {
     use super::*;
     use riina_core::{Command, playlist::Direction};
     use riina_mpv::CommandSender;
-    use riina_ui::{PlayerControlActions, PlayerMenuActions};
+
     use std::{cell::RefCell, rc::Rc, sync::mpsc::TryRecvError};
 
     #[test]
@@ -173,7 +167,7 @@ mod tests {
         let player = PlayerWindow::new().unwrap();
         let shortcuts = Rc::new(RefCell::new(Vec::new()));
         let input = shortcuts.clone();
-        let actions = player.global::<PlayerControlActions>();
+        let actions = player.control_actions();
         actions.on_dispatch_key_binding(move |key, _, _, _, _, _| {
             input.borrow_mut().push(key.to_string());
             key == "PAUSEONLY"
@@ -185,7 +179,7 @@ mod tests {
                 .borrow_mut()
                 .push(if paused { "pause" } else { "play" });
         });
-        let menu = player.global::<PlayerMenuActions>();
+        let menu = player.menu_actions();
         let transport = defaults.clone();
         menu.on_toggle_pause(move || transport.borrow_mut().push("toggle"));
         let transport = defaults.clone();
@@ -218,7 +212,7 @@ mod tests {
         );
 
         player
-            .global::<PlayerControlActions>()
+            .control_actions()
             .on_dispatch_remapped_media_step(|key| key == "PREV");
         step_remote_playlist(&player, &sender, 7, Direction::Previous);
         assert_eq!(engine.commands.try_recv(), Err(TryRecvError::Empty));

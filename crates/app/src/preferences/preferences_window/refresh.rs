@@ -1,15 +1,14 @@
 //! Refresh controls from the owning player.
 use super::general_policy::Policy;
 use crate::{PlayerWindow, preferences::model::PreferenceSection};
-use slint::ComponentHandle;
 
 pub(super) fn refresh(window: &crate::PreferencesWindow, app: &PlayerWindow) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
-    let layout = app.global::<riina_ui::PlayerLayoutState>();
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
-    let music_mode = app.global::<riina_ui::PlayerMusicModeState>();
-    let general = window.global::<riina_ui::GeneralSettingsState>();
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let player_preferences = app.player_preferences();
+    let layout = app.layout_state();
+    let appearance = app.appearance();
+    let music_mode = app.music_mode_state();
+    let general = window.general_settings();
+    let subtitles = window.subtitle_settings();
     window.set_surface_material_title(crate::platform::surface_material_title().into());
     if let Ok(settings) = crate::online_subtitles_preferences::current_player(app) {
         crate::online_subtitles_preferences::install_window_catalog(window, app);

@@ -1,7 +1,6 @@
 //! Connect the timeline to its isolated thumbnail decoder and sampler.
 use crate::{PlayerWindow, platform, plugin_host::PluginHostHandle};
 use riina_core::sync::lock;
-use riina_ui::PlayerPreferences;
 use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
@@ -23,15 +22,14 @@ pub(super) fn install(
     let thumbnail_hover = thumbnail_controller.clone();
     let thumbnail_weak = app.as_weak();
     let hover_playback = latest_playback.clone();
-    app.global::<riina_ui::PlayerControlActions>()
-        .on_timeline_hovered(move |seconds| {
-            if let Some(app) = thumbnail_weak.upgrade() {
-                let state = lock(&hover_playback).clone();
-                thumbnail_hover
-                    .borrow_mut()
-                    .hover(&app, &state, f64::from(seconds));
-            }
-        });
+    app.control_actions().on_timeline_hovered(move |seconds| {
+        if let Some(app) = thumbnail_weak.upgrade() {
+            let state = lock(&hover_playback).clone();
+            thumbnail_hover
+                .borrow_mut()
+                .hover(&app, &state, f64::from(seconds));
+        }
+    });
     let thumbnail_weak = app.as_weak();
     let thumbnail_playback = latest_playback.clone();
     let thumbnail_tick = thumbnail_controller.clone();
@@ -39,7 +37,7 @@ pub(super) fn install(
     let thumbnail_plugin_host = plugin_host;
     let weak_timer = Rc::downgrade(&thumbnail_preview_timer);
     let settings_timer = weak_timer.clone();
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .on_thumbnail_settings_changed(move || {
             if let Some(timer) = settings_timer.upgrade() {
                 super::features::wake_timer(&timer);
@@ -88,7 +86,6 @@ pub(super) fn install(
 mod tests {
     use super::*;
     use riina_core::thumbnail_preferences::Settings;
-    use riina_ui::PlaybackTimelineState;
 
     #[test]
     fn idle_thumbnails_only_wake_for_a_settings_update() -> Result<(), slint::PlatformError> {
@@ -107,7 +104,7 @@ mod tests {
             },
         );
         assert!(timer.running());
-        let timeline = app.global::<PlaybackTimelineState>();
+        let timeline = app.timeline_state();
         assert_eq!(timeline.get_thumbnail_preview_width(), 120.0);
         i_slint_backend_testing::mock_elapsed_time(interval);
         assert_eq!(timeline.get_thumbnail_preview_width(), 240.0);

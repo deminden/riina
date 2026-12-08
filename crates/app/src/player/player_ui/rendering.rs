@@ -161,8 +161,7 @@ impl RenderSession {
             )
             .build()
         };
-        app.global::<riina_ui::PlayerRenderedVideo>()
-            .set_video_frame(image);
+        app.rendered_video().set_video_frame(image);
         // SAFETY: all presentation work uses this window's current GL context.
         if let Err(error) = unsafe { self.extras.render_pip(video) } {
             crate::diagnostics::report(&app, format!("PiP frame rendering failed: {error}"));
@@ -196,7 +195,7 @@ impl RenderSession {
                 && let Some(app) = weak.upgrade()
                 && !app.get_native_video()
             {
-                app.global::<riina_ui::PlayerRenderedVideo>()
+                app.rendered_video()
                     .set_video_frame(slint::Image::default());
                 set_video_material_sample(&app, slint::Image::default(), false);
                 app.set_engine_ready(false);
@@ -222,32 +221,22 @@ fn project_blur(
     width: u32,
     height: u32,
 ) {
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
+    let appearance = app.appearance();
     let sidebar_blur = appearance.get_liquid_glass_sidebar()
-        && (app.global::<riina_ui::PlayerSidebarState>().get_sidebar() != 0
-            || app
-                .global::<riina_ui::PlayerSidebarState>()
-                .get_leading_sidebar()
-                != 0);
+        && (app.sidebar_state().get_sidebar() != 0
+            || app.sidebar_state().get_leading_sidebar() != 0);
     let controller_blur = appearance.get_liquid_glass_osc()
         && app.get_loaded()
-        && (app
-            .global::<riina_ui::PlayerControlsState>()
-            .get_controls_visible()
-            || app
-                .global::<riina_ui::PlayerMusicModeState>()
-                .get_music_mode());
-    let osd = app.global::<riina_ui::PlayerOsdState>();
+        && (app.controls_state().get_controls_visible() || app.music_mode_state().get_music_mode());
+    let osd = app.osd_state();
     let osd_blur = appearance.get_liquid_glass_osd()
         && app.get_loaded()
         && (osd.get_video_osd_visible()
             || osd.get_seek_osd_visible()
             || (app.get_fullscreen()
+                && app.controls_state().get_controls_visible()
                 && app
-                    .global::<riina_ui::PlayerControlsState>()
-                    .get_controls_visible()
-                && app
-                    .global::<riina_ui::PlayerPreferences>()
+                    .player_preferences()
                     .get_display_time_and_battery_in_fullscreen()));
     let blur_enabled = app.get_player_menu_uses_video_material()
         || appearance.get_system_materials_enabled()
@@ -271,10 +260,7 @@ fn project_blur(
             Err(error) => crate::diagnostics::warn!("Could not render video blur: {error}"),
         }
     }
-    if app
-        .global::<riina_ui::PlayerRenderedVideo>()
-        .get_video_material_sample_ready()
-    {
+    if app.rendered_video().get_video_material_sample_ready() {
         set_video_material_sample(app, slint::Image::default(), false);
     }
 }

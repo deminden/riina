@@ -5,7 +5,6 @@ use crate::{
     platform::windows::menu_focus::MenuFocus,
     window_aspect::defer_window_update,
 };
-use riina_ui::PlayerMusicModeState;
 use slint::ComponentHandle;
 use std::{cell::Cell, rc::Rc};
 
@@ -47,7 +46,7 @@ fn apply(
     compact_base_height: &Cell<Option<f64>>,
 ) {
     let window = host.window();
-    let active = app.global::<PlayerMusicModeState>().get_music_mode();
+    let active = app.music_mode_state().get_music_mode();
     // Capture the main client before detaching the menu changes its height.
     let entering = (active && saved_frame.get().is_none()).then(|| MainWindowFrame::leave(window));
     let leaving = !active && saved_frame.get().is_some();

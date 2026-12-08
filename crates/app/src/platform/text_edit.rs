@@ -2,7 +2,7 @@
 use crate::PlayerWindow;
 #[cfg(any(target_os = "linux", target_os = "windows", test))]
 use riina_ui::PlayerEditMenuState;
-use riina_ui::{PlayerMenuActions, PlaylistEdit, PlaylistInteraction};
+use riina_ui::PlaylistEdit;
 use slint::private_unstable_api::re_exports::{
     ItemRc, ItemRef, TextChangeNotify, TextInput, WindowAdapter, WindowInner,
 };
@@ -37,7 +37,7 @@ pub(crate) fn clipboard_text(window: &slint::Window) -> Option<String> {
 pub(crate) fn install_player_menu(app: &PlayerWindow) {
     let editor = Editor::new(app.window());
     let owner = app.as_weak();
-    app.global::<PlayerMenuActions>().on_edit(move |edit| {
+    app.menu_actions().on_edit(move |edit| {
         if let Some(app) = owner.upgrade() {
             editor.player_edit(&app, edit, true);
         }
@@ -97,7 +97,7 @@ impl Editor {
             Edit::SelectAll => PlaylistEdit::SelectAll,
             Edit::Undo | Edit::Redo => return false,
         };
-        app.global::<PlaylistInteraction>().invoke_edit(edit, apply)
+        app.playlist_interaction().invoke_edit(edit, apply)
     }
 
     pub(super) fn perform(&self, edit: Edit, apply: bool) -> bool {

@@ -220,11 +220,7 @@ fn search_reveals_a_live_control_and_restarts_its_outline() -> Result<(), Box<dy
 
     window.set_selected_pane(3);
     activate("Show album artwork in Music Mode", 0)?;
-    assert!(
-        window
-            .global::<GeneralSettingsState>()
-            .get_when_media_opened_expanded()
-    );
+    assert!(window.general_settings().get_when_media_opened_expanded());
     mock_elapsed_time(4);
     let toggle =
         ElementHandle::find_by_accessible_label(&window, "Show album artwork in Music Mode")

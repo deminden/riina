@@ -7,7 +7,6 @@ use super::{
 };
 use crate::preference_load;
 use riina_core::ActionAfterLaunch;
-use slint::ComponentHandle;
 use std::rc::Rc;
 
 impl PlayerManager {
@@ -74,7 +73,7 @@ impl PlayerManager {
             return;
         }
         if let Some((app, _display)) = self.services().history.browser_destination() {
-            let menu = app.global::<riina_ui::PlayerMenuActions>();
+            let menu = app.menu_actions();
             if alternative {
                 menu.invoke_open_url_alternative();
             } else {
@@ -183,8 +182,7 @@ impl PlayerManager {
             if let Some(pane) = pane {
                 app.set_preferences_target_pane(pane);
             }
-            app.global::<riina_ui::PlayerMenuActions>()
-                .invoke_open_preferences();
+            app.menu_actions().invoke_open_preferences();
             app.set_preferences_target_pane(previous_pane);
             return;
         }

@@ -1,7 +1,6 @@
 //! Explicit Music Mode choices belong to the profile. Resize gestures are local.
 use super::PreferenceModel;
 use crate::{PlayerWindow, PreferencesWindow, music_mode_layout};
-use riina_ui::{GeneralSettingsState, PlayerMusicModeState};
 use slint::ComponentHandle;
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
@@ -20,7 +19,7 @@ pub(super) fn connect(
     let weak = app.as_weak();
     let save = Rc::new(move |choice, visible| {
         let Some(app) = weak.upgrade() else { return };
-        let mode = app.global::<PlayerMusicModeState>();
+        let mode = app.music_mode_state();
         let edit = |prefs: &mut riina_core::Preferences| match choice {
             Choice::Catalog => prefs.music_mode_show_playlist = visible,
             Choice::Artwork => prefs.music_mode_show_album_art = visible,
@@ -34,9 +33,7 @@ pub(super) fn connect(
         }
         model.adopt_committed(edit);
         let window = window.borrow();
-        let general = window
-            .as_ref()
-            .map(|window| window.global::<GeneralSettingsState>());
+        let general = window.as_ref().map(|window| window.general_settings());
         mode.set_music_mode_live_catalog_height(-1.0);
         match choice {
             Choice::Catalog => {
@@ -53,14 +50,14 @@ pub(super) fn connect(
             }
         }
     });
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     let catalog = save.clone();
     mode.on_set_catalog_visible(move |visible| catalog(Choice::Catalog, visible));
     mode.on_set_artwork_visible(move |visible| save(Choice::Artwork, visible));
 }
 
 pub(super) fn set_catalog_preference(app: &PlayerWindow, visible: bool) {
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     mode.set_music_mode_playlist_preference(visible);
     if visible != mode.get_music_mode_show_playlist() {
         mode.set_music_mode_catalog_height(music_mode_layout::DEFAULT_CATALOG_HEIGHT);
@@ -77,7 +74,7 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
         let settings = PreferencesWindow::new().unwrap();
-        let general = settings.global::<GeneralSettingsState>();
+        let general = settings.general_settings();
         let profile = riina_test_support::TempDir::new("music-mode-choices").unwrap();
         let path = profile.path().join("preferences.json");
         let model = PreferenceModel::new(path.clone(), riina_core::Preferences::default());
@@ -87,7 +84,7 @@ mod tests {
             path.clone(),
             model.clone(),
         );
-        let mode = app.global::<PlayerMusicModeState>();
+        let mode = app.music_mode_state();
         mode.invoke_set_catalog_visible(true);
         mode.invoke_set_artwork_visible(false);
         assert!(mode.get_music_mode_show_playlist());

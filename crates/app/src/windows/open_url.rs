@@ -10,7 +10,7 @@ use credentials::{Account, Origin};
 use request::{RunningStream, StreamMode};
 use riina_core::stream_address::stream_address;
 use riina_mpv::StreamStatus;
-use riina_ui::{OpenUrlWindow, PlayerAppearance, PlayerMenuActions};
+use riina_ui::OpenUrlWindow;
 use slint::{
     CloseRequestResponse, ComponentHandle, Timer, TimerMode, winit_030::WinitWindowAccessor,
 };
@@ -85,7 +85,7 @@ impl ApplicationOpenUrl {
                         .window_for(Some(&app), welcome_handle.as_ref())
                         .and_then(|window| {
                             owner.begin_editing(&window, destination);
-                            let dark = app.global::<PlayerAppearance>().get_dark_theme();
+                            let dark = app.appearance().get_dark_theme();
                             Self::reveal(&window, dark)
                         });
                     if let Err(error) = result {
@@ -98,7 +98,7 @@ impl ApplicationOpenUrl {
             }
         };
         let normal = invoke.clone();
-        let menu = app.global::<PlayerMenuActions>();
+        let menu = app.menu_actions();
         menu.on_open_url_dialog(move || normal(false));
         let alternate = invoke.clone();
         menu.on_open_url_alternative(move || alternate(true));
@@ -435,9 +435,7 @@ mod tests {
         assert!(!window.get_valid_address());
         assert_eq!(selected.get(), 0);
 
-        second
-            .global::<PlayerMenuActions>()
-            .invoke_open_url_dialog();
+        second.menu_actions().invoke_open_url_dialog();
         assert!(window.window().is_visible());
         assert!(window.get_address().is_empty());
         window.set_address("media.example:8000/movie.avi".into());

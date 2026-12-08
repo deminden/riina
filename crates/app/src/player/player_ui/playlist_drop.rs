@@ -5,7 +5,6 @@ use crate::{
 };
 use riina_core::sync::lock;
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerCatalogState, PlayerSidebarState};
 use slint::{ComponentHandle, Model};
 use std::ffi::OsString;
 
@@ -62,12 +61,12 @@ fn target_at(
     position: slint::LogicalPosition,
     playback: &PlaybackStore,
 ) -> Result<Target, String> {
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     let Ok(index) = usize::try_from(sidebar.invoke_playlist_drop_slot(position.x, position.y))
     else {
         return Ok(player_target(playback));
     };
-    let rows = app.global::<PlayerCatalogState>().get_playlist();
+    let rows = app.catalog_state().get_playlist();
     let before_id = if index == rows.row_count() {
         None
     } else {

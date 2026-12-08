@@ -197,11 +197,11 @@ fn start_shared_player(
         platform::show_window(&app)?;
         application_menu.normalize();
         if action_after_launch.open_file_panel(supplied_media_argument) {
-            app.global::<PlayerMenuActions>().invoke_open_file();
+            app.menu_actions().invoke_open_file();
         }
         platform::center_player_window(
             &app,
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .get_initial_window_position_enabled(),
         );
     }

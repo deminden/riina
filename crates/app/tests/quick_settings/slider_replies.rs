@@ -6,12 +6,12 @@ use std::cell::Cell;
 #[test]
 fn speed_steps_survive_rounded_replies_and_a_reset_pending_at_the_engine() {
     let app = player(6);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_speed_value(0.36);
     timeline.set_speed_slider_position(2.0);
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_speed_slider(move |value| recorded.borrow_mut().push(value));
     let slider = field(&app, "Playback speed");
     focus(&app, &slider);
@@ -33,7 +33,7 @@ fn speed_steps_survive_rounded_replies_and_a_reset_pending_at_the_engine() {
     timeline.set_speed_slider_position(16.0);
     let resets = Rc::new(Cell::new(0));
     let recorded = resets.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_reset_speed(move || recorded.set(recorded.get() + 1));
     flush();
     button(&app, "Reset playback speed").invoke_accessible_default_action();
@@ -46,13 +46,13 @@ fn speed_steps_survive_rounded_replies_and_a_reset_pending_at_the_engine() {
 #[test]
 fn subtitle_scale_steps_continue_from_reset_before_the_reply_and_rebase_on_external_changes() {
     let app = player(2);
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_subtitle_text_style_available(true);
     subtitles.set_subtitle_scale_known(true);
     subtitles.set_subtitle_scale_slider(1.5);
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_set_subtitle_scale_slider(move |value| recorded.borrow_mut().push(value));
     flush();
     button(&app, "Reset subtitle text scale").invoke_accessible_default_action();
@@ -74,14 +74,14 @@ fn subtitle_scale_steps_continue_from_reset_before_the_reply_and_rebase_on_exter
 #[test]
 fn subtitle_position_steps_follow_the_active_lane_through_delayed_observations() {
     let app = player(2);
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_subtitle_position_known(true);
     subtitles.set_secondary_subtitle_position_known(true);
     subtitles.set_subtitle_position(60.0);
     subtitles.set_secondary_subtitle_position(112.0);
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_subtitle_position(move |secondary, value| {
             recorded.borrow_mut().push((secondary, value))
         });
@@ -124,12 +124,12 @@ fn subtitle_position_steps_follow_the_active_lane_through_delayed_observations()
 #[test]
 fn audio_equalizer_steps_keep_their_band_and_outlast_older_gain_observations() {
     let app = player(1);
-    let audio = app.global::<PlaybackAudioState>();
+    let audio = app.playback_audio();
     let values = Rc::new(VecModel::from(vec![0.0; 10]));
     audio.set_audio_equalizer_values(ModelRc::from(values.clone()));
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_audio_equalizer(move |band, value| recorded.borrow_mut().push((band, value)));
     flush();
     let bass = field(&app, "32 Hz equalizer gain");
@@ -177,13 +177,13 @@ fn audio_equalizer_steps_keep_their_band_and_outlast_older_gain_observations() {
 #[test]
 fn all_video_equalizer_resets_keep_steps_with_the_correct_band() {
     let app = player(6);
-    let video = app.global::<PlaybackVideoState>();
+    let video = app.playback_video();
     let values = Rc::new(VecModel::from(vec![20, -5, 15, 25, -9]));
     video.set_video_equalizer_values(ModelRc::from(values.clone()));
     video.set_video_equalizer_known(ModelRc::new(VecModel::from(vec![true; 5])));
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_video_equalizer(move |band, value| recorded.borrow_mut().push((band, value)));
     flush();
 

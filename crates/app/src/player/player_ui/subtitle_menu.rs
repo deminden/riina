@@ -8,10 +8,7 @@ use riina_core::{
     Command, Phase, Playback, TrackKind, media_reference::same_native_path, sync::lock,
 };
 use riina_mpv::CommandSender;
-use riina_ui::{
-    PlayerControlActions, PlayerControlsState, PlayerCropState, PlayerDialogState,
-    PlayerMenuActions, PlayerMusicModeState, PlayerSidebarState, SubtitleMenuSource,
-};
+use riina_ui::SubtitleMenuSource;
 use slint::{ComponentHandle, LogicalPosition};
 use std::{
     path::Path,
@@ -39,7 +36,7 @@ pub(super) fn install(app: &PlayerWindow, sender: &CommandSender, playback: &Pla
     let playback = playback.clone();
     let sender = sender.clone();
     let busy = Arc::new(AtomicBool::new(false));
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_show_subtitle_menu(move |source, x, y| {
             let Some(app) = weak.upgrade().filter(|app| visible(app, source)) else {
                 return;
@@ -56,7 +53,7 @@ pub(super) fn install(app: &PlayerWindow, sender: &CommandSender, playback: &Pla
                 position: LogicalPosition::new(x, y),
             };
             super::playlist_menu::dismiss(&app);
-            app.global::<PlayerControlActions>().invoke_activity();
+            app.control_actions().invoke_activity();
             let path = state
                 .playlist
                 .iter()
@@ -109,20 +106,20 @@ impl Drop for ScanLease {
 
 fn visible(app: &PlayerWindow, source: SubtitleMenuSource) -> bool {
     if !app.get_loaded()
-        || app.global::<PlayerMusicModeState>().get_music_mode()
-        || app.global::<PlayerDialogState>().get_dialog_open()
-        || app.global::<PlayerCropState>().get_crop_editing()
+        || app.music_mode_state().get_music_mode()
+        || app.dialog_state().get_dialog_open()
+        || app.crop_state().get_crop_editing()
     {
         return false;
     }
     match source {
         SubtitleMenuSource::Sidebar => {
-            let sidebars = app.global::<PlayerSidebarState>();
+            let sidebars = app.sidebar_state();
             sidebars.get_sidebar() == 2 || sidebars.get_leading_sidebar() == 2
         }
         SubtitleMenuSource::Controller => {
             use slint::Model;
-            app.global::<PlayerControlsState>()
+            app.controls_state()
                 .get_toolbar_visible_order()
                 .iter()
                 .any(|kind| kind == 5)

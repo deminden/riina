@@ -1,9 +1,6 @@
 //! Show and fade the controller at the owning player's pointer boundary.
 use crate::{NativeVideoHost, PlayerWindow, platform};
-use riina_ui::{
-    PlayerControlActions, PlayerControlsState, PlayerCropState, PlayerDialogState,
-    PlayerMusicModeState, PlayerPreferences, PlaylistPluginPopupState,
-};
+use riina_ui::PlaylistPluginPopupState;
 use slint::{ComponentHandle, Weak, Window, winit_030::winit::event::WindowEvent};
 
 enum Boundary {
@@ -44,14 +41,14 @@ fn cursor_left_player(window: &Window, native_host: Option<&Weak<NativeVideoHost
 }
 
 fn change_visibility(app: &PlayerWindow, boundary: Boundary) {
-    let dialog = app.global::<PlayerDialogState>();
-    let controls = app.global::<PlayerControlsState>();
+    let dialog = app.dialog_state();
+    let controls = app.controls_state();
     // Leaving fades the chrome without hiding the desktop pointer.
     controls.set_pointer_outside_player(matches!(boundary, Boundary::Departed));
     if !app.get_loaded()
         || app.get_picture_in_picture_active()
-        || app.global::<PlayerMusicModeState>().get_music_mode()
-        || app.global::<PlayerCropState>().get_crop_editing()
+        || app.music_mode_state().get_music_mode()
+        || app.crop_state().get_crop_editing()
         || controls.get_plugin_ui_disabled()
         || dialog.get_dialog_open()
         || dialog.get_plugin_interaction_visible()
@@ -60,11 +57,9 @@ fn change_visibility(app: &PlayerWindow, boundary: Boundary) {
         return;
     }
     match boundary {
-        Boundary::Entered => app.global::<PlayerControlActions>().invoke_activity(),
+        Boundary::Entered => app.control_actions().invoke_activity(),
         Boundary::Departed => {
-            if app
-                .global::<PlayerPreferences>()
-                .get_control_auto_hide_enabled()
+            if app.player_preferences().get_control_auto_hide_enabled()
                 && !controls.get_control_bar_interaction_held()
             {
                 controls.set_controls_visible(false);
@@ -86,12 +81,12 @@ mod tests {
         let app = PlayerWindow::new()?;
         app.set_loaded(true);
         app.set_paused(true);
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         preferences.set_control_auto_hide_enabled(true);
         preferences.set_control_auto_hide_timeout_secs(2.0);
         install_controls_deadline(&app);
-        let controls = app.global::<PlayerControlsState>();
-        let dialog = app.global::<PlayerDialogState>();
+        let controls = app.controls_state();
+        let dialog = app.dialog_state();
         let enter = || change_visibility(&app, Boundary::Entered);
         let leave = || change_visibility(&app, Boundary::Departed);
         let advance = |milliseconds| {

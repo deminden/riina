@@ -29,7 +29,7 @@ impl PlayerDisplay {
 
     pub(super) fn hide_playback(&self, app: &PlayerWindow) -> Result<(), slint::PlatformError> {
         // Slint may unmap the GL surface. Clear the borrowed texture first.
-        app.global::<riina_ui::PlayerRenderedVideo>()
+        app.rendered_video()
             .set_video_frame(slint::Image::default());
         crate::platform::set_native_video_host_visible(self.host.as_ref(), false);
         if let Err(error) = app.hide() {
@@ -52,7 +52,7 @@ pub(super) fn show_initial_playback(
     if host.is_none() {
         crate::platform::center_player_window(
             app,
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .get_initial_window_position_enabled(),
         );
     }

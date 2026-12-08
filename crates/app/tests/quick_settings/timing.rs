@@ -30,12 +30,12 @@ fn drag_release(app: &PlayerWindow, position: LogicalPosition) {
 #[test]
 fn delay_steps_accumulate_across_pending_and_intermediate_observations() {
     let app = player(1);
-    let audio = app.global::<PlaybackAudioState>();
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let audio = app.playback_audio();
+    let subtitles = app.playback_subtitles();
     subtitles.set_secondary_subtitle_delay_known(true);
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_delay(move |lane, value| recorded.borrow_mut().push((lane, value)));
 
     for (pane, lane, name, step) in [
@@ -48,7 +48,7 @@ fn delay_steps_accumulate_across_pending_and_intermediate_observations() {
             0.1,
         ),
     ] {
-        app.global::<PlayerSidebarState>().set_sidebar(pane);
+        app.sidebar_state().set_sidebar(pane);
         subtitles.set_edit_secondary_subtitle(lane == DelayLane::SecondarySubtitle);
         let observe = |value| {
             match lane {
@@ -110,9 +110,9 @@ fn delay_steps_accumulate_across_pending_and_intermediate_observations() {
 #[test]
 fn audio_and_subtitle_delay_drags_preview_then_commit_once_with_lane_steps() {
     let app = player(1);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     actions.on_format_delay_preview(|value| format!("{value:.2}").into());
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_secondary_subtitle_delay_known(true);
     for (pane, lane, name, preview) in [
         (1, DelayLane::Audio, "Audio delay", "1.20"),
@@ -124,7 +124,7 @@ fn audio_and_subtitle_delay_drags_preview_then_commit_once_with_lane_steps() {
             "1.00",
         ),
     ] {
-        app.global::<PlayerSidebarState>().set_sidebar(pane);
+        app.sidebar_state().set_sidebar(pane);
         subtitles.set_edit_secondary_subtitle(lane == DelayLane::SecondarySubtitle);
         let changes = Rc::new(RefCell::new(Vec::new()));
         let recorded = changes.clone();
@@ -150,7 +150,7 @@ fn audio_and_subtitle_delay_drags_preview_then_commit_once_with_lane_steps() {
 #[test]
 fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
     let app = player(2);
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_secondary_subtitle_delay_known(true);
     subtitles.set_secondary_subtitle_delay_text("-1".into());
     let submissions = delay_submissions(&app);
@@ -176,7 +176,7 @@ fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
 
     let slider_commits = Rc::new(Cell::new(0));
     let observed = slider_commits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_delay(move |_, _| observed.set(observed.get() + 1));
     let position = slider_point(&app, "Secondary subtitle delay", 0.25);
     drag_press(&app, position);
@@ -194,7 +194,7 @@ fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
     subtitles.set_secondary_subtitle_position_known(true);
     let position_edits = Rc::new(RefCell::new(Vec::new()));
     let observed = position_edits.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_subtitle_position(move |secondary, value| {
             observed.borrow_mut().push((secondary, value))
         });
@@ -214,7 +214,7 @@ fn changing_subtitle_lane_retires_keyboard_and_pointer_drafts() {
 #[test]
 fn timing_fields_handle_accessibility_and_keep_playback_keys_out_of_text_edits() {
     let app = player(6);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let speed = Rc::new(RefCell::new(Vec::new()));
     let recorded = speed.clone();
     actions.on_set_speed_text(move |value| {
@@ -230,8 +230,7 @@ fn timing_fields_handle_accessibility_and_keep_playback_keys_out_of_text_edits()
     let input = field(&app, "Custom playback speed");
     input.set_accessible_value("2.25");
     assert_eq!(&*speed.borrow(), &["2.25"]);
-    app.global::<PlaybackTimelineState>()
-        .set_speed_edit_value("2.25".into());
+    app.timeline_state().set_speed_edit_value("2.25".into());
     flush();
     input.set_accessible_value("2.2500000");
     assert_eq!(input.accessible_value().as_deref(), Some("2.25"));
@@ -243,7 +242,7 @@ fn timing_fields_handle_accessibility_and_keep_playback_keys_out_of_text_edits()
 
     let shortcuts = Rc::new(Cell::new(0));
     let recorded = shortcuts.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, _, alt, _, _, _| {
             if text == "v" && alt {
                 recorded.set(recorded.get() + 1);
@@ -279,7 +278,7 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
     app.set_menu_shortcuts(slint::ModelRc::new(slint::VecModel::from(bindings)));
     let mirrors = Rc::new(Cell::new(0));
     let observed = mirrors.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_video_reflection(move |_| observed.set(observed.get() + 1));
     flush();
     key(&app, "2");
@@ -287,7 +286,7 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
 
     let screenshots = Rc::new(Cell::new(0));
     let observed = screenshots.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
             if text == "s" && control && !alt && !shift && !meta {
                 observed.set(observed.get() + 1);
@@ -297,14 +296,13 @@ fn numeric_editing_keeps_its_draft_while_a_modified_player_shortcut_runs()
         });
     let edits = Rc::new(Cell::new(0));
     let observed = edits.clone();
-    app.global::<PlayerSidebarActions>()
-        .on_set_speed_text(move |value| {
-            observed.set(observed.get() + 1);
-            QuickSettingsEdit {
-                accepted: true,
-                display_text: value,
-            }
-        });
+    app.sidebar_actions().on_set_speed_text(move |value| {
+        observed.set(observed.get() + 1);
+        QuickSettingsEdit {
+            accepted: true,
+            display_text: value,
+        }
+    });
     let input = field(&app, "Custom playback speed");
     focus(&app, &input);
     input.set_accessible_value("2.25");
@@ -335,7 +333,7 @@ fn numeric_editors_pass_the_menu_key_and_unused_control_alt_chords() {
     let app = player(6);
     app.set_native_video(true);
     let actions = Rc::new(RefCell::new(Vec::new()));
-    let controls = app.global::<PlayerControlActions>();
+    let controls = app.control_actions();
     let observed = actions.clone();
     controls.on_open_application_menu(move || observed.borrow_mut().push("menu"));
     let observed = actions.clone();
@@ -398,17 +396,17 @@ fn numeric_editors_pass_the_menu_key_and_unused_control_alt_chords() {
 #[test]
 fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
     let app = player(6);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_speed_value(2.0);
     timeline.set_speed_slider_position(8.0);
     let edits = Rc::new(RefCell::new(Vec::new()));
     let recorded = edits.clone();
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     actions.on_set_speed_slider(move |value| recorded.borrow_mut().push(value));
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>().on_reset_speed(move || {
+    app.menu_actions().on_reset_speed(move || {
         let window = weak.upgrade().unwrap();
-        let timeline = window.global::<PlaybackTimelineState>();
+        let timeline = window.timeline_state();
         timeline.set_speed_value(1.0);
         timeline.set_speed_slider_position(8.0);
     });
@@ -426,7 +424,7 @@ fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
     app.window().set_size(LogicalSize::new(1000.0, 900.0));
     flush();
 
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_secondary_subtitle_delay_known(true);
     for (pane, secondary, reset, lane, expected) in [
         (1, false, "Reset audio delay", DelayLane::Audio, 0.05),
@@ -445,27 +443,25 @@ fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
             0.1,
         ),
     ] {
-        app.global::<PlayerSidebarState>().set_sidebar(pane);
+        app.sidebar_state().set_sidebar(pane);
         subtitles.set_edit_secondary_subtitle(secondary);
-        app.global::<PlaybackAudioState>().set_audio_delay(1.0);
+        app.playback_audio().set_audio_delay(1.0);
         subtitles.set_subtitle_delay(1.0);
         subtitles.set_secondary_subtitle_delay(1.0);
         let weak = app.as_weak();
-        app.global::<PlayerMenuActions>()
-            .on_reset_audio_delay(move || {
-                weak.upgrade()
-                    .unwrap()
-                    .global::<PlaybackAudioState>()
-                    .set_audio_delay(0.0);
-            });
+        app.menu_actions().on_reset_audio_delay(move || {
+            weak.upgrade()
+                .unwrap()
+                .playback_audio()
+                .set_audio_delay(0.0);
+        });
         let weak = app.as_weak();
-        app.global::<PlayerMenuActions>()
-            .on_reset_subtitle_delay(move || {
-                weak.upgrade()
-                    .unwrap()
-                    .global::<PlaybackSubtitleState>()
-                    .set_subtitle_delay(0.0);
-            });
+        app.menu_actions().on_reset_subtitle_delay(move || {
+            weak.upgrade()
+                .unwrap()
+                .playback_subtitles()
+                .set_subtitle_delay(0.0);
+        });
         let values = Rc::new(RefCell::new(Vec::new()));
         let recorded = values.clone();
         let weak = app.as_weak();
@@ -474,7 +470,7 @@ fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
             if lane == DelayLane::SecondarySubtitle && value == 0.0 {
                 weak.upgrade()
                     .unwrap()
-                    .global::<PlaybackSubtitleState>()
+                    .playback_subtitles()
                     .set_secondary_subtitle_delay(0.0);
             }
         });
@@ -490,7 +486,7 @@ fn disappearing_speed_and_delay_resets_hand_focus_back_to_their_slider() {
 #[test]
 fn accessible_actions_reveal_their_pane_and_leave_modified_keys_to_the_player() {
     let app = player(1);
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     let opened = Rc::new(Cell::new(0));
     let recorded = opened.clone();
     menu.on_find_online_subtitles(move || recorded.set(recorded.get() + 1));
@@ -499,7 +495,7 @@ fn accessible_actions_reveal_their_pane_and_leave_modified_keys_to_the_player() 
     menu.on_browse_files(move |_| recorded.set(recorded.get() + 1));
     let shortcuts = Rc::new(Cell::new(0));
     let recorded = shortcuts.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, _, alt, _, _, _| {
             if alt
                 && (text == slint::SharedString::from(Key::Return)
@@ -531,7 +527,7 @@ fn accessible_actions_reveal_their_pane_and_leave_modified_keys_to_the_player() 
     assert_eq!(shortcuts.get(), 2);
 
     app.window().set_size(LogicalSize::new(400.0, 280.0));
-    app.global::<PlayerSidebarState>().set_sidebar(2);
+    app.sidebar_state().set_sidebar(2);
     flush();
     let search = button(&app, "Search online subtitles");
     search.invoke_accessible_default_action();

@@ -69,7 +69,7 @@ fn plugin_result_chooser_passes_row_selection_to_download() -> Result<(), slint:
         .window()
         .set_size(slint::LogicalSize::new(620.0, 430.0));
     window.set_provider_index(3);
-    window.set_results(ModelRc::new(VecModel::from(vec![
+    window.set_results(riina_ui::row_model(vec![
         crate::OnlineSubtitleRow {
             file_name: "First subtitle".into(),
             ..Default::default()
@@ -78,7 +78,7 @@ fn plugin_result_chooser_passes_row_selection_to_download() -> Result<(), slint:
             file_name: "Second subtitle".into(),
             ..Default::default()
         },
-    ])));
+    ]));
     window.show()?;
     let selected = Rc::new(Cell::new(None));
     let downloads = Rc::new(Cell::new(None));
@@ -301,7 +301,7 @@ fn automatic_search_timer_tracks_the_live_setting() -> Result<(), slint::Platfor
     let timer = install_automatic_search(&app, playback, readiness, requested.clone());
     assert!(!timer.running());
 
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_open_subtitles_auto_search(true);
     i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
     assert!(!timer.running());
@@ -311,12 +311,12 @@ fn automatic_search_timer_tracks_the_live_setting() -> Result<(), slint::Platfor
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
     assert!(requested.automatic.get().is_none());
 
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_open_subtitles_auto_search(false);
     i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
     assert!(!timer.running());
 
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_open_subtitles_auto_search(true);
     i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
     assert!(timer.running());
@@ -324,7 +324,7 @@ fn automatic_search_timer_tracks_the_live_setting() -> Result<(), slint::Platfor
     i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
     assert!(!timer.running());
     drop(timer);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_open_subtitles_auto_search(false);
     i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
     Ok(())

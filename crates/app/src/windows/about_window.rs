@@ -1,7 +1,7 @@
 use super::close_observer::CloseObserver;
 use crate::{AboutWindow, PlayerWindow, platform::about_versions};
 use riina_core::{Phase, Playback};
-use riina_ui::{EngineVersionStatus, PlayerMenuActions};
+use riina_ui::EngineVersionStatus;
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
@@ -17,7 +17,7 @@ impl ApplicationAbout {
     pub(crate) fn connect(self: &Rc<Self>, app: &PlayerWindow, playback: crate::PlaybackStore) {
         let owner = self.clone();
         let weak = app.as_weak();
-        app.global::<PlayerMenuActions>().on_show_about(move || {
+        app.menu_actions().on_show_about(move || {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = owner.show(&app, &playback)
             {
@@ -33,7 +33,7 @@ impl ApplicationAbout {
     ) -> Result<(), slint::PlatformError> {
         self.probe.use_player();
         let window = self.window_for(Some(app))?;
-        window.set_dark_theme(app.global::<riina_ui::PlayerAppearance>().get_dark_theme());
+        window.set_dark_theme(app.appearance().get_dark_theme());
         let mut versions_ready =
             refresh_engine_versions(&window, &riina_core::sync::lock(playback));
         reveal(&window)?;
@@ -45,7 +45,7 @@ impl ApplicationAbout {
             Duration::from_millis(250),
             move |window| {
                 if let Some(app) = source.upgrade() {
-                    let dark_theme = app.global::<riina_ui::PlayerAppearance>().get_dark_theme();
+                    let dark_theme = app.appearance().get_dark_theme();
                     if window.get_dark_theme() != dark_theme {
                         window.set_dark_theme(dark_theme);
                     }
@@ -197,7 +197,7 @@ mod tests {
             ..Playback::default()
         })));
         about.connect(&player, playback);
-        player.global::<PlayerMenuActions>().invoke_show_about();
+        player.menu_actions().invoke_show_about();
         assert_eq!(opened_without_player.get_engine_label(), "libmpv test-mpv");
         assert_eq!(
             opened_without_player.get_ffmpeg_label(),
@@ -261,7 +261,7 @@ mod ownership_tests {
         });
         owner.connect(&second, state);
 
-        first.global::<PlayerMenuActions>().invoke_show_about();
+        first.menu_actions().invoke_show_about();
         let window = owner
             .window
             .borrow()
@@ -269,7 +269,7 @@ mod ownership_tests {
             .ok_or("About did not open")?
             .clone_strong();
         window.set_selected_tab(2);
-        second.global::<PlayerMenuActions>().invoke_show_about();
+        second.menu_actions().invoke_show_about();
         drop(first);
         assert!(window.window().is_visible());
         assert_eq!(window.get_selected_tab(), 2);

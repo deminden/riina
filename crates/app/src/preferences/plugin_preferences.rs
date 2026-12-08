@@ -41,7 +41,7 @@ struct Playback {
 impl Playback {
     fn ytdl_changed(&self, enabled: bool) {
         if let Some(app) = self.window.upgrade() {
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .set_network_ytdl_plugin_active(enabled);
             if let Err(error) = crate::network_ytdl_preferences::apply_plugin_override(
                 &self.commands,

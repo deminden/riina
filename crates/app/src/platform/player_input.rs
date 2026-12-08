@@ -66,8 +66,7 @@ fn controller_alignment_feedback() {
 pub(crate) fn bind_controller_alignment_feedback(app: &PlayerWindow) {
     #[cfg(target_os = "macos")]
     {
-        use slint::ComponentHandle;
-        app.global::<riina_ui::PlayerControlActions>()
+        app.control_actions()
             .on_controller_snap_aligned(controller_alignment_feedback);
     }
     #[cfg(not(target_os = "macos"))]
@@ -80,9 +79,7 @@ pub(crate) fn bind_controller_arrow_pressure(
 ) {
     #[cfg(target_os = "macos")]
     {
-        use slint::ComponentHandle;
-        app.global::<riina_ui::PlayerControlActions>()
-            .on_controller_arrow_pressure(pressure);
+        app.control_actions().on_controller_arrow_pressure(pressure);
     }
     #[cfg(not(target_os = "macos"))]
     let _ = (app, pressure);

@@ -1,5 +1,4 @@
 use super::*;
-use riina_ui::{PlayerLayoutState, PlayerPreferences, PlayerSidebarState};
 use slint::{
     LogicalPosition, LogicalSize,
     platform::{PointerEventButton, WindowEvent as PointerEvent},
@@ -20,7 +19,7 @@ fn video_drag_moves_the_window_once_and_preserves_the_next_click()
     let drags = Rc::new(Cell::new(0));
     let singles = Rc::new(Cell::new(0));
     let doubles = Rc::new(Cell::new(0));
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     let drag_count = drags.clone();
     actions.on_drag_player_window(move || drag_count.set(drag_count.get() + 1));
     let single_count = singles.clone();
@@ -84,14 +83,13 @@ fn video_click_dismisses_only_edge_to_edge_sidebars() -> Result<(), slint::Platf
     let app = PlayerWindow::new()?;
     app.set_loaded(true);
     app.window().set_size(LogicalSize::new(900.0, 700.0));
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(true);
+    app.player_preferences().set_disable_animations(true);
     app.show()?;
-    let panels = app.global::<PlayerSidebarState>();
-    let layout = app.global::<PlayerLayoutState>();
+    let panels = app.sidebar_state();
+    let layout = app.layout_state();
     let singles = Rc::new(Cell::new(0));
     let single_count = singles.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_single_click_action(move |_| single_count.set(single_count.get() + 1));
     let click_between_sidebars = || {
         panels.set_leading_sidebar(4);
@@ -140,9 +138,9 @@ fn unrelated_single_clicks_keep_their_own_deadlines() -> Result<(), slint::Platf
     app.set_paused(true);
     let (sender, received) = CommandSender::recording(4);
     install(&app, &sender, PlaybackStore::default());
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_control_double_click_index(MouseAction::Fullscreen.index());
-    let clicks = app.global::<PlayerControlActions>();
+    let clicks = app.control_actions();
     let delay = riina_ui::double_click_interval(app.window());
     let advance = |duration| {
         i_slint_backend_testing::mock_elapsed_time(duration);
@@ -182,10 +180,10 @@ fn reentering_the_player_cancels_only_a_pending_hide() {
     app.set_paused(true);
     let (sender, received) = CommandSender::recording(4);
     let state = install(&app, &sender, PlaybackStore::default());
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_control_double_click_index(MouseAction::Fullscreen.index());
-    let controls = app.global::<PlayerControlsState>();
-    let clicks = app.global::<PlayerControlActions>();
+    let controls = app.controls_state();
+    let clicks = app.control_actions();
     let left = WindowEvent::CursorLeft {
         device_id: DeviceId::dummy(),
     };
@@ -223,7 +221,7 @@ fn reentering_the_player_cancels_only_a_pending_hide() {
 
     let fullscreen = Rc::new(Cell::new(0));
     let entered_fullscreen = fullscreen.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_fullscreen(move || entered_fullscreen.set(entered_fullscreen.get() + 1));
     controls.set_controls_visible(true);
     clicks.invoke_single_click_action(MouseAction::HideOsc.index());
@@ -242,9 +240,9 @@ fn replacing_media_discards_the_old_deferred_action() -> Result<(), slint::Platf
     let playback = PlaybackStore::default();
     let (sender, received) = CommandSender::recording(4);
     install(&app, &sender, playback.clone());
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_control_double_click_index(MouseAction::Fullscreen.index());
-    let clicks = app.global::<PlayerControlActions>();
+    let clicks = app.control_actions();
     let advance = || {
         i_slint_backend_testing::mock_elapsed_time(
             riina_ui::double_click_interval(app.window()) + Duration::from_millis(1),

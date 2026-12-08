@@ -11,7 +11,6 @@ use super::{
 };
 use crate::platform::system_media_session::key_actions::preferred_system_skip_interval;
 use riina_core::key_bindings::{ActionKind, Mapping};
-use riina_ui::PlayerMenuActions;
 
 fn shortcut(mac: &str, windows: &str) -> String {
     if cfg!(target_os = "macos") {
@@ -550,15 +549,14 @@ fn installed_profiles_dispatch_encoded_events_without_ui_fallbacks() {
     let app = crate::PlayerWindow::new().unwrap();
     let position = std::rc::Rc::new(std::cell::Cell::new(0.0_f32));
     let observed = position.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_seek_relative(move |amount| observed.set(amount));
     let weak = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_toggle_fullscreen(move || {
-            if let Some(app) = weak.upgrade() {
-                app.set_fullscreen(!app.get_fullscreen());
-            }
-        });
+    app.menu_actions().on_toggle_fullscreen(move || {
+        if let Some(app) = weak.upgrade() {
+            app.set_fullscreen(!app.get_fullscreen());
+        }
+    });
     install_player(
         &app,
         &riina_core::key_bindings::Settings::default(),
@@ -568,35 +566,33 @@ fn installed_profiles_dispatch_encoded_events_without_ui_fallbacks() {
         (slint::platform::Key::LeftArrow, -5.0),
         (slint::platform::Key::RightArrow, 5.0),
     ] {
-        assert!(
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_dispatch_key_binding(key.into(), false, false, false, false, false)
-        );
+        assert!(app.control_actions().invoke_dispatch_key_binding(
+            key.into(),
+            false,
+            false,
+            false,
+            false,
+            false
+        ));
         assert_eq!(position.get(), expected);
     }
-    assert!(
-        app.global::<riina_ui::PlayerControlActions>()
-            .invoke_dispatch_key_binding(
-                slint::platform::Key::Return.into(),
-                false,
-                false,
-                false,
-                false,
-                false,
-            )
-    );
+    assert!(app.control_actions().invoke_dispatch_key_binding(
+        slint::platform::Key::Return.into(),
+        false,
+        false,
+        false,
+        false,
+        false,
+    ));
     assert!(app.get_fullscreen());
-    assert!(
-        app.global::<riina_ui::PlayerControlActions>()
-            .invoke_dispatch_key_binding(
-                slint::platform::Key::Escape.into(),
-                false,
-                false,
-                false,
-                false,
-                false,
-            )
-    );
+    assert!(app.control_actions().invoke_dispatch_key_binding(
+        slint::platform::Key::Escape.into(),
+        false,
+        false,
+        false,
+        false,
+        false,
+    ));
     assert!(!app.get_fullscreen());
 }
 
@@ -659,7 +655,6 @@ fn builtin_presets_keep_explicit_rows_media_actions_and_duplicate_precedence() {
 
 #[test]
 fn alternate_preset_events_resize_float_and_quit_through_player_owners() {
-    use slint::ComponentHandle;
     use std::{cell::RefCell, rc::Rc};
 
     i_slint_backend_testing::init_no_event_loop();
@@ -668,10 +663,10 @@ fn alternate_preset_events_resize_float_and_quit_through_player_owners() {
     let resize = events.clone();
     app.on_profile_window_scale_requested(move |action| resize.borrow_mut().push(action));
     let execute = events.clone();
-    let controls = app.global::<riina_ui::PlayerControlActions>();
+    let controls = app.control_actions();
     controls.on_execute_mpv_input_action(move |action| execute.borrow_mut().push(action));
     let quit = events.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_quit_riina(move || quit.borrow_mut().push("quit".into()));
 
     let install_preset = |name: &str| {
@@ -688,10 +683,7 @@ fn alternate_preset_events_resize_float_and_quit_through_player_owners() {
     assert!(controls.invoke_dispatch_key_binding("+".into(), true, false, true, false, false));
     install_preset("mpv Default");
     assert!(controls.invoke_dispatch_key_binding("T".into(), false, false, true, false, false));
-    assert!(
-        app.global::<riina_ui::PlayerLayoutState>()
-            .get_window_on_top()
-    );
+    assert!(app.layout_state().get_window_on_top());
     assert!(controls.invoke_dispatch_key_binding("Q".into(), false, false, true, false, false));
     assert_eq!(
         *events.borrow(),
@@ -707,7 +699,6 @@ fn alternate_preset_events_resize_float_and_quit_through_player_owners() {
 
 #[test]
 fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_raw_drafts() {
-    use riina_ui::KeyBindingSettingsState;
     use slint::{
         ComponentHandle, LogicalSize, SharedString,
         platform::{Key, WindowEvent},
@@ -718,7 +709,7 @@ fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_ra
     let window = PreferencesWindow::new().unwrap();
     window.set_selected_pane(7);
     window.window().set_size(LogicalSize::new(750.0, 670.0));
-    let form = window.global::<KeyBindingSettingsState>();
+    let form = window.key_binding_settings();
     form.on_build_binding_action(|command, selection, modifier, value| {
         riina_core::key_bindings::build_action(&command, &selection, &modifier, &value)
             .unwrap_or_default()
@@ -729,7 +720,7 @@ fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_ra
         let window = weak.upgrade().unwrap();
         if let Some(key) = slint_recorded_key(&key, control, alt, shift, meta) {
             window
-                .global::<KeyBindingSettingsState>()
+                .key_binding_settings()
                 .set_key_binding_editor_key(key.into());
         }
     });
@@ -748,7 +739,7 @@ fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_ra
     window.on_key_binding_editor_cancelled(move || {
         weak.upgrade()
             .unwrap()
-            .global::<KeyBindingSettingsState>()
+            .key_binding_settings()
             .set_key_binding_editor_open(false);
     });
     window.show().unwrap();
@@ -803,12 +794,11 @@ fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_ra
 
 #[test]
 fn custom_application_bindings_dispatch_through_player_actions_and_ignore_held_deletion_keys() {
-    use slint::ComponentHandle;
     use std::{cell::RefCell, rc::Rc};
 
     i_slint_backend_testing::init_no_event_loop();
     let app = crate::PlayerWindow::new().unwrap();
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     let actions = Rc::new(RefCell::new(Vec::new()));
     macro_rules! record_actions {
         ($($callback:ident => $event:literal),+ $(,)?) => {
@@ -857,7 +847,7 @@ fn custom_application_bindings_dispatch_through_player_actions_and_ignore_held_d
         assert_eq!(shortcuts[index].shortcut, shortcut_keys(key).unwrap());
     }
     install_dispatch(&app, Rc::new(bindings), crate::PlaybackStore::default());
-    let controls = app.global::<riina_ui::PlayerControlActions>();
+    let controls = app.control_actions();
     for key in ["a", "b", "c", "d", "e", "f", "g", "h", "i"] {
         assert!(controls.invoke_dispatch_key_binding(
             key.into(),
@@ -896,7 +886,7 @@ fn desktop_playlist_steps_intercept_only_custom_profile_actions() -> Result<(), 
     let app = PlayerWindow::new()?;
     let calls = Rc::new(RefCell::new(Vec::new()));
     let recorded = calls.clone();
-    let controls = app.global::<riina_ui::PlayerControlActions>();
+    let controls = app.control_actions();
     controls.on_execute_mpv_input_action(move |action| recorded.borrow_mut().push(action));
     let mappings =
         riina_core::key_bindings::parse("NEXT playlist-next\nPREV seek 1 exact\n").unwrap();

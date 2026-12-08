@@ -24,9 +24,9 @@ pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) 
     let weak = app.as_weak();
     app.on_layout_settings_changed(move || {
         let Some(app) = weak.upgrade() else { return };
-        let appearance = app.global::<riina_ui::PlayerAppearance>();
-        let layout = app.global::<riina_ui::PlayerLayoutState>();
-        let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+        let appearance = app.appearance();
+        let layout = app.layout_state();
+        let sidebar = app.sidebar_state();
         let selected = (
             appearance.get_compact_ui(),
             layout.get_osc_position().clamp(0, 2),

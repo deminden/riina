@@ -1,6 +1,6 @@
 use super::{Entry, Target, client};
 use crate::PlayerWindow;
-use riina_ui::{PlayerMenuActions, PlayerMenuCatalog, PlayerMenuItem};
+use riina_ui::{PlayerMenuCatalog, PlayerMenuItem};
 use slint::{ComponentHandle, LogicalPosition, PlatformError, SharedString};
 use std::rc::Rc;
 
@@ -16,15 +16,14 @@ pub(crate) fn new_player() -> Result<PlayerWindow, PlatformError> {
             return;
         };
         client::dismiss(&app);
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .set_edit_menu_state(crate::platform::text_edit::menu_state(&app));
         app.set_snapshot_menu_shortcuts(true);
         let items = usize::try_from(family)
             .map_or_else(|_| source.items(), |family| source.items_in_family(family));
         app.set_snapshot_menu_shortcuts(false);
         if items.is_empty() {
-            app.global::<PlayerMenuActions>()
-                .set_edit_menu_state(Default::default());
+            app.menu_actions().set_edit_menu_state(Default::default());
             return;
         }
         let entries = items.into_iter().map(project).collect();
@@ -64,9 +63,7 @@ fn project(item: PlayerMenuItem) -> Entry<SharedString> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::{
-        PlayerMenuActions, PlaylistPluginPopupState, PlaylistPopupInput, PlaylistPopupPanel,
-    };
+    use riina_ui::{PlaylistPluginPopupState, PlaylistPopupInput, PlaylistPopupPanel};
     use slint::{
         LogicalSize, Model,
         platform::{Key, PointerEventButton, WindowEvent},
@@ -84,7 +81,7 @@ mod tests {
 
         let requested = Rc::new(Cell::new(None));
         let actions = requested.clone();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_toggle_video_reflection(move |horizontal| actions.set(Some(horizontal)));
         let reflections = || -> Result<Vec<PlayerMenuItem>, Box<dyn std::error::Error>> {
             let video = menu.items().into_iter().find(|item| item.title == "Video");
@@ -129,7 +126,7 @@ mod tests {
         let app = new_player()?;
         slint::select_bundled_translation("en")?;
         app.set_loaded(true);
-        let music = app.global::<riina_ui::PlayerMusicModeState>();
+        let music = app.music_mode_state();
         music.set_music_mode(true);
         music.set_music_mode_show_album_art(false);
         app.window().set_size(LogicalSize::new(300.0, 72.0));
@@ -175,10 +172,10 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = new_player()?;
         app.set_loaded(true);
-        app.set_player_menu_labels(slint::ModelRc::new(slint::VecModel::from(vec![
+        app.set_player_menu_labels(riina_ui::row_model(vec![
             "Playback controls and options".into(),
             "Video controls and options".into(),
-        ])));
+        ]));
         app.window().set_size(LogicalSize::new(280.0, 200.0));
         app.show()?;
         slint::platform::update_timers_and_animations();
@@ -226,7 +223,7 @@ mod tests {
         app.set_loaded(true);
         let opened = Rc::new(Cell::new(0));
         let calls = opened.clone();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_open_video_filters(move || calls.set(calls.get() + 1));
         app.show()?;
         slint::platform::update_timers_and_animations();
@@ -327,16 +324,14 @@ mod tests {
         slint::select_bundled_translation("en")?;
         app.window().set_size(LogicalSize::new(1070.0, 180.0));
         app.set_loaded(true);
-        app.set_saved_video_filter_rows(slint::ModelRc::new(slint::VecModel::from(vec![
-            riina_ui::SavedFilterMenuRow {
-                label: "Fixture flip".into(),
-                selected: true,
-                ..Default::default()
-            },
-        ])));
+        app.set_saved_video_filter_rows(riina_ui::row_model(vec![riina_ui::SavedFilterMenuRow {
+            label: "Fixture flip".into(),
+            selected: true,
+            ..Default::default()
+        }]));
         let opened = Rc::new(Cell::new(false));
         let observed = opened.clone();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_open_video_filters(move || observed.set(true));
         app.show()?;
         slint::platform::update_timers_and_animations();

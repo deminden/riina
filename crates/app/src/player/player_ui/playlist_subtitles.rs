@@ -4,10 +4,7 @@ mod picker;
 use super::catalog::selected_playlist_rows;
 use crate::{NativeVideoHost, PlaybackStore, PlayerWindow, subtitle_discovery::Matches};
 use riina_core::{Playback, PlaylistEntry, subtitle_controls::AutoLoadPreferences, sync::lock};
-use riina_ui::{
-    PlayerControlActions, PlayerMusicModeState, PlaylistInteraction, PlaylistSubtitleAction,
-    PlaylistSubtitleTargets,
-};
+use riina_ui::{PlaylistSubtitleAction, PlaylistSubtitleTargets};
 use slint::ComponentHandle;
 use std::{
     collections::{HashMap, HashSet},
@@ -232,7 +229,7 @@ pub(super) fn install(
     let weak = app.as_weak();
     let counts = assignments.clone();
     let count_playback = playback.clone();
-    let interaction = app.global::<PlaylistInteraction>();
+    let interaction = app.playlist_interaction();
     interaction.on_subtitle_targets(move |token| {
         weak.upgrade()
             .map_or_else(PlaylistSubtitleTargets::default, |app| {
@@ -254,10 +251,10 @@ pub(super) fn install(
     let playback = playback.clone();
     interaction.on_subtitle_action(move |action, token| {
         let Some(app) = weak.upgrade() else { return };
-        if app.global::<PlayerMusicModeState>().get_music_mode() {
+        if app.music_mode_state().get_music_mode() {
             return;
         }
-        app.global::<PlayerControlActions>().invoke_activity();
+        app.control_actions().invoke_activity();
         let rows = selected_playlist_rows(&app, &token);
         match action {
             PlaylistSubtitleAction::Add => {
@@ -284,8 +281,6 @@ pub(super) fn install(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::PlayerCatalogState;
-    use slint::{ModelRc, VecModel};
 
     #[test]
     fn playlist_selection_clears_both_matches_and_drops_stale_scan_results()
@@ -317,19 +312,18 @@ mod tests {
         let playback = PlaybackStore::default();
         *lock(&playback) = Arc::new(state.clone());
         install(&app, &assignments, &playback, None);
-        app.global::<PlayerCatalogState>()
-            .set_playlist(ModelRc::new(VecModel::from(vec![
-                crate::CatalogRow {
-                    token: "1".into(),
-                    path: "one.mkv".into(),
-                    ..Default::default()
-                },
-                crate::CatalogRow {
-                    token: "2".into(),
-                    path: "two.mkv".into(),
-                    ..Default::default()
-                },
-            ])));
+        app.catalog_state().set_playlist(riina_ui::row_model(vec![
+            crate::CatalogRow {
+                token: "1".into(),
+                path: "one.mkv".into(),
+                ..Default::default()
+            },
+            crate::CatalogRow {
+                token: "2".into(),
+                path: "two.mkv".into(),
+                ..Default::default()
+            },
+        ]));
         let first_scan = assignments.scan_epoch("one.mkv", false).unwrap();
         let second_scan = assignments.scan_epoch("two.mkv", false).unwrap();
         assignments.add(
@@ -357,13 +351,10 @@ mod tests {
             assignments.record_automatic(first_scan, &state, &state.playlist[0], batch()),
             ["one.srt"]
         );
-        let menu = app.global::<PlaylistInteraction>();
+        let menu = app.playlist_interaction();
         assert_eq!(menu.invoke_subtitle_targets("2".into()).matched, 2);
         assert!(menu.invoke_subtitle_targets("2".into()).single);
-        menu.set_selected_playlist_tokens(ModelRc::new(VecModel::from(vec![
-            "1".into(),
-            "2".into(),
-        ])));
+        menu.set_selected_playlist_tokens(riina_ui::row_model(vec!["1".into(), "2".into()]));
         let targets = menu.invoke_subtitle_targets("2".into());
         assert_eq!(targets.matched, 3);
         assert!(!targets.single);

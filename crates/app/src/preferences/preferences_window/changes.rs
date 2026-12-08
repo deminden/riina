@@ -138,10 +138,7 @@ fn connect_with_credentials(
             saved.audio.write_window(&window);
             return;
         };
-        let previous_assrt_token = app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_assrt_token()
-            .to_string();
+        let previous_assrt_token = app.player_preferences().get_assrt_token().to_string();
         let Some(playback) =
             playback_settings::Draft::read(&app, &window, &model, &saved, &baseline)
         else {
@@ -169,7 +166,7 @@ fn connect_with_credentials(
         ) else {
             saved.audio.write_window(&window);
             window
-                .global::<crate::SubtitleSettingsState>()
+                .subtitle_settings()
                 .set_subtitle_font(saved.subtitle_font.clone().into());
             return;
         };
@@ -243,7 +240,7 @@ fn connect_with_credentials(
                 );
                 refresh(&window, &app);
                 window
-                    .global::<crate::SubtitleSettingsState>()
+                    .subtitle_settings()
                     .set_subtitle_font(saved.subtitle_font.into());
                 app.set_status(error.into());
             }
@@ -268,10 +265,8 @@ fn apply_decoder_edit(
         .ok_or_else(|| "Invalid hardware decoder selection".to_owned())?;
     let previous = DecoderState {
         boost: previous_boost,
-        volume: app.global::<riina_ui::PlaybackAudioState>().get_volume(),
-        decoder_index: app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_hardware_decoder_index(),
+        volume: app.playback_audio().get_volume(),
+        decoder_index: app.player_preferences().get_hardware_decoder_index(),
     };
     let applied = AppliedDecoderSettings::apply(
         app,
@@ -295,66 +290,38 @@ fn capture_preferences(
 ) -> riina_core::Preferences {
     riina_core::Preferences {
         screenshot,
-        volume_boost: app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_volume_boost(),
+        volume_boost: app.player_preferences().get_volume_boost(),
         show_chapter_pos: window.get_show_chapter_pos(),
-        allow_multiple_windows: window
-            .global::<riina_ui::GeneralSettingsState>()
-            .get_allow_multiple_windows(),
+        allow_multiple_windows: window.general_settings().get_allow_multiple_windows(),
         group_simultaneous_opens_in_playlist: window
-            .global::<riina_ui::GeneralSettingsState>()
+            .general_settings()
             .get_group_simultaneous_opens_in_playlist(),
-        allow_duplicate_players: window
-            .global::<riina_ui::GeneralSettingsState>()
-            .get_allow_duplicate_players(),
+        allow_duplicate_players: window.general_settings().get_allow_duplicate_players(),
         live_text_enabled: window.get_live_text_enabled(),
         load_icc_profile: window.get_load_icc_profile(),
         hdr_enabled: window.get_default_hdr_mode_enabled(),
         disable_animations: window.get_disable_animations(),
         always_float_on_top: window.get_always_float_on_top(),
         always_show_on_top_icon: window.get_always_show_on_top_icon(),
-        record_recent_files: window
-            .global::<riina_ui::GeneralSettingsState>()
-            .get_record_recent_files(),
+        record_recent_files: window.general_settings().get_record_recent_files(),
         track_all_files_in_recent_open_menu: window
-            .global::<riina_ui::GeneralSettingsState>()
+            .general_settings()
             .get_track_all_files_in_recent_open_menu(),
-        leading_sidebar_width: app
-            .global::<riina_ui::PlayerSidebarState>()
-            .get_leading_sidebar_width() as u32,
-        trailing_sidebar_width: app
-            .global::<riina_ui::PlayerSidebarState>()
-            .get_trailing_sidebar_width() as u32,
-        settings_at_leading: app
-            .global::<riina_ui::PlayerSidebarState>()
-            .get_settings_at_leading(),
-        playlist_at_leading: app
-            .global::<riina_ui::PlayerSidebarState>()
-            .get_playlist_at_leading(),
-        plugins_at_leading: app
-            .global::<riina_ui::PlayerSidebarState>()
-            .get_plugins_at_leading(),
-        edge_to_edge_video: app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_edge_to_edge_video(),
-        docked_controls: app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_docked_controls(),
-        unlock_window_aspect_ratio: app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_unlock_window_aspect_ratio(),
-        compact_ui: app.global::<riina_ui::PlayerAppearance>().get_compact_ui(),
-        osc_position: app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_osc_position() as u8,
+        leading_sidebar_width: app.sidebar_state().get_leading_sidebar_width() as u32,
+        trailing_sidebar_width: app.sidebar_state().get_trailing_sidebar_width() as u32,
+        settings_at_leading: app.sidebar_state().get_settings_at_leading(),
+        playlist_at_leading: app.sidebar_state().get_playlist_at_leading(),
+        plugins_at_leading: app.sidebar_state().get_plugins_at_leading(),
+        edge_to_edge_video: app.layout_state().get_edge_to_edge_video(),
+        docked_controls: app.layout_state().get_docked_controls(),
+        unlock_window_aspect_ratio: app.layout_state().get_unlock_window_aspect_ratio(),
+        compact_ui: app.appearance().get_compact_ui(),
+        osc_position: app.layout_state().get_osc_position() as u8,
         control_bar_position_horizontal: f64::from(
-            app.global::<riina_ui::PlayerLayoutState>()
-                .get_control_bar_position_horizontal(),
+            app.layout_state().get_control_bar_position_horizontal(),
         ),
         control_bar_position_vertical: f64::from(
-            app.global::<riina_ui::PlayerLayoutState>()
-                .get_control_bar_position_vertical(),
+            app.layout_state().get_control_bar_position_vertical(),
         ),
         hardware_decoder: decoder,
         subtitle_ass_override: applied_subtitles.primary,
@@ -373,31 +340,23 @@ fn save_preferences(
     model: &PreferenceModel,
     mut preferences: riina_core::Preferences,
 ) -> Result<(), String> {
-    preferences.auto_switch_to_music_mode = window
-        .global::<riina_ui::GeneralSettingsState>()
-        .get_auto_switch_to_music_mode();
-    preferences.music_mode_show_playlist = window
-        .global::<riina_ui::GeneralSettingsState>()
-        .get_music_mode_show_playlist();
-    preferences.music_mode_show_album_art = window
-        .global::<riina_ui::GeneralSettingsState>()
-        .get_music_mode_show_album_art();
+    preferences.auto_switch_to_music_mode =
+        window.general_settings().get_auto_switch_to_music_mode();
+    preferences.music_mode_show_playlist = window.general_settings().get_music_mode_show_playlist();
+    preferences.music_mode_show_album_art =
+        window.general_settings().get_music_mode_show_album_art();
     // These setters trigger automatic-mode and window-geometry callbacks. Apply
     // them only after saving, so a rejected edit cannot alter playback policy.
     let auto_switch = preferences.auto_switch_to_music_mode;
     let show_playlist = preferences.music_mode_show_playlist;
     let show_album_art = preferences.music_mode_show_album_art;
     model.save(preferences)?;
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_auto_switch_to_music_mode(auto_switch);
-    if show_playlist
-        != app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode_playlist_preference()
-    {
+    if show_playlist != app.music_mode_state().get_music_mode_playlist_preference() {
         super::music_mode::set_catalog_preference(app, show_playlist);
     }
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_show_album_art(show_album_art);
     Ok(())
 }

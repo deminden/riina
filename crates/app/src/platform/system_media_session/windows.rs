@@ -13,7 +13,6 @@ use crate::platform::{active_poll::ActivePoll, inactive_playback, player_thumbna
 use ::windows::Win32::Foundation::HWND;
 use registration::Registration;
 use riina_core::sync::lock;
-use riina_ui::PlayerPreferences;
 use slint::{
     ComponentHandle, Weak,
     winit_030::{
@@ -117,7 +116,7 @@ impl Monitor {
         if !self.ensure_suspend_observer(&window) {
             return true;
         }
-        let preferences = window.global::<PlayerPreferences>();
+        let preferences = window.player_preferences();
         let mut registration = self.registration.borrow_mut();
         if !window.get_loaded() || !preferences.get_key_binding_use_system_media_controls() {
             registration.take();
@@ -201,7 +200,7 @@ mod tests {
     fn media_polling_sleeps_when_idle_and_wakes_for_controls() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         preferences.set_key_binding_use_system_media_controls(true);
         let session = SystemMediaSession::new(&app, PlaybackStore::default(), None);
         // This backend has no HWND for the independent power observer.

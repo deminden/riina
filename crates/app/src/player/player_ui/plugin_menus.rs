@@ -151,7 +151,7 @@ fn publish_rows(app: &PlayerWindow, mut rows: Vec<PluginMenuRow>) {
         };
     }
     app.set_plugin_menu_conflicts(conflicts);
-    app.set_plugin_menu_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+    app.set_plugin_menu_rows(riina_ui::row_model(rows));
 }
 
 fn menu_order(app: &PlayerWindow) -> Vec<String> {

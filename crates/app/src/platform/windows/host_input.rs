@@ -1,7 +1,5 @@
 //! Keyboard intent arriving on the framed owner instead of the controls popup.
 use crate::{PlayerWindow, player::player_ui::embedded_input::route_window_key};
-use riina_ui::{PlayerControlActions, PlayerMenuActions};
-use slint::ComponentHandle;
 use slint::winit_030::{
     EventResult,
     winit::{
@@ -24,13 +22,12 @@ impl HostInput {
             WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key != Key::Named(NamedKey::F10)
                     && accepts_commands(
-                        app.global::<riina_ui::PlayerCropState>().get_crop_editing(),
-                        app.global::<riina_ui::PlayerDialogState>()
-                            .get_dialog_open(),
+                        app.crop_state().get_crop_editing(),
+                        app.dialog_state().get_dialog_open(),
                     ) =>
             {
                 let modifiers = self.modifiers.get();
-                let controls = app.global::<PlayerControlActions>();
+                let controls = app.control_actions();
                 let released = event.state == ElementState::Released;
                 if route_window_key(app, event, modifiers) {
                     return EventResult::PreventDefault;
@@ -69,8 +66,8 @@ fn framed_key_down(
     modifiers: ModifiersState,
     repeat: bool,
 ) -> bool {
-    let controls = app.global::<PlayerControlActions>();
-    let menu = app.global::<PlayerMenuActions>();
+    let controls = app.control_actions();
+    let menu = app.menu_actions();
     if controls.invoke_dispatch_key_binding(
         text,
         modifiers.control_key(),

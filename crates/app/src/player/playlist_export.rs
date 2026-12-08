@@ -19,12 +19,11 @@ pub(crate) fn install(
     let weak = app.as_weak();
     let playback = playback.clone();
     let pending = Arc::new(AtomicBool::new(false));
-    app.global::<riina_ui::PlayerMenuActions>()
-        .on_save_current_playlist(move || {
-            if let Some(app) = weak.upgrade() {
-                save_current_playlist(&app, host.clone(), &playback, &pending);
-            }
-        });
+    app.menu_actions().on_save_current_playlist(move || {
+        if let Some(app) = weak.upgrade() {
+            save_current_playlist(&app, host.clone(), &playback, &pending);
+        }
+    });
 }
 
 fn save_current_playlist(

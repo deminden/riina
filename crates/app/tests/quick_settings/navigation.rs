@@ -7,18 +7,18 @@ fn category_arrows_home_end_keep_focus_and_do_not_reach_playback() {
     connect_settings_tabs(&app);
     let playback_keys = Rc::new(std::cell::Cell::new(0));
     let received = playback_keys.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |_, _, _, _, _, _| {
             received.set(received.get() + 1);
             false
         });
     tab(&app, "Video").invoke_accessible_default_action();
     flush();
-    assert_eq!(app.global::<PlayerSidebarState>().get_sidebar(), 6);
+    assert_eq!(app.sidebar_state().get_sidebar(), 6);
     assert_eq!(tab(&app, "Video").accessible_item_selected(), Some(true));
     assert_eq!(tab(&app, "Audio").accessible_item_selected(), Some(false));
     key(&app, Key::RightArrow);
-    assert_eq!(app.global::<PlayerSidebarState>().get_sidebar(), 1);
+    assert_eq!(app.sidebar_state().get_sidebar(), 1);
     for (pressed, pane, label) in [
         (Key::LeftArrow, 6, "Video"),
         (Key::LeftArrow, 5, "Layout"),
@@ -30,17 +30,11 @@ fn category_arrows_home_end_keep_focus_and_do_not_reach_playback() {
         (Key::RightArrow, 1, "Audio"),
     ] {
         key(&app, pressed);
-        assert_eq!(
-            app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
-            pane
-        );
+        assert_eq!(app.sidebar_state().get_sidebar(), pane);
         assert_eq!(tab(&app, label).accessible_item_selected(), Some(true));
     }
     key(&app, " ");
-    assert_eq!(
-        app.global::<riina_ui::PlayerSidebarState>().get_sidebar(),
-        1
-    );
+    assert_eq!(app.sidebar_state().get_sidebar(), 1);
     assert_eq!(playback_keys.get(), 0);
 }
 
@@ -50,11 +44,10 @@ fn tab_leaves_the_category_group_for_the_page_in_one_step() {
     connect_settings_tabs(&app);
     let browsed = Rc::new(std::cell::Cell::new(0));
     let count = browsed.clone();
-    app.global::<PlayerMenuActions>()
-        .on_browse_files(move |pane| {
-            assert_eq!(pane, 1);
-            count.set(count.get() + 1);
-        });
+    app.menu_actions().on_browse_files(move |pane| {
+        assert_eq!(pane, 1);
+        count.set(count.get() + 1);
+    });
     focus(&app, &tab(&app, "Audio"));
     key(&app, Key::Tab);
     key(&app, Key::Return);
@@ -68,7 +61,7 @@ fn tab_leaves_the_category_group_for_the_page_in_one_step() {
 #[test]
 fn layout_theme_uses_one_keyboard_stop_and_owns_unmodified_navigation() {
     let app = player(5);
-    let appearance = app.global::<riina_ui::PlayerAppearance>();
+    let appearance = app.appearance();
     appearance.set_appearance_mode(2);
     let mut shortcuts = vec![MenuShortcutRow::default(); 4];
     shortcuts[0].shortcut = slint::Keys::from_parts(["Space"]).unwrap();
@@ -77,15 +70,15 @@ fn layout_theme_uses_one_keyboard_stop_and_owns_unmodified_navigation() {
     app.set_menu_shortcuts(slint::ModelRc::new(slint::VecModel::from(shortcuts)));
     let menu_calls = Rc::new(RefCell::new(Vec::new()));
     let received = menu_calls.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_seek_relative(move |seconds| received.borrow_mut().push(seconds));
     let received = menu_calls.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_pause(move || received.borrow_mut().push(0.0));
     let playback_keys = Rc::new(std::cell::Cell::new(0));
     let received = playback_keys.clone();
     let profile = menu_calls.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, _, _, _, _| {
             let right: slint::SharedString = Key::RightArrow.into();
             if control && text == right {
@@ -144,7 +137,7 @@ fn layout_theme_uses_one_keyboard_stop_and_owns_unmodified_navigation() {
 fn layout_tab_reveals_lower_switches_in_both_narrow_sidebar_positions() {
     let app = player(5);
     app.window().set_size(LogicalSize::new(285.0, 310.0));
-    let sidebar = app.global::<riina_ui::PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     for leading in [false, true] {
         sidebar.set_settings_at_leading(leading);
         sidebar.set_sidebar(if leading { 0 } else { 5 });
@@ -192,7 +185,7 @@ fn layout_side_choice_retains_keyboard_focus_after_moving() {
     let weak = app.as_weak();
     app.on_layout_settings_changed(move || {
         let Some(app) = weak.upgrade() else { return };
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         received.set(received.get() + 1);
         if sidebar.get_settings_at_leading() {
             sidebar.set_sidebar(0);
@@ -202,7 +195,7 @@ fn layout_side_choice_retains_keyboard_focus_after_moving() {
             sidebar.set_sidebar(5);
         }
     });
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     flush();
     field(&app, "Settings on leading side").invoke_accessible_default_action();
     app.window().set_size(LogicalSize::new(285.0, 310.0));
@@ -254,15 +247,12 @@ fn narrow_category_buttons_remain_inside_both_sidebar_headers() {
     let app = player(1);
     connect_settings_tabs(&app);
     for leading in [false, true] {
-        app.global::<riina_ui::PlayerSidebarState>()
-            .set_settings_at_leading(leading);
-        app.global::<riina_ui::PlayerSidebarState>()
-            .set_sidebar(if leading { 0 } else { 1 });
-        app.global::<riina_ui::PlayerSidebarState>()
+        app.sidebar_state().set_settings_at_leading(leading);
+        app.sidebar_state().set_sidebar(if leading { 0 } else { 1 });
+        app.sidebar_state()
             .set_leading_sidebar(if leading { 1 } else { 0 });
         for compact in [false, true] {
-            app.global::<riina_ui::PlayerAppearance>()
-                .set_compact_ui(compact);
+            app.appearance().set_compact_ui(compact);
             for width in [285.0, 320.0, 440.0, 960.0] {
                 app.window().set_size(LogicalSize::new(width, 600.0));
                 flush();
@@ -287,10 +277,9 @@ fn narrow_category_buttons_remain_inside_both_sidebar_headers() {
                 key(&app, Key::End);
                 assert_eq!(
                     if leading {
-                        app.global::<riina_ui::PlayerSidebarState>()
-                            .get_leading_sidebar()
+                        app.sidebar_state().get_leading_sidebar()
                     } else {
-                        app.global::<riina_ui::PlayerSidebarState>().get_sidebar()
+                        app.sidebar_state().get_sidebar()
                     },
                     2
                 );
@@ -306,8 +295,7 @@ fn narrow_category_buttons_remain_inside_both_sidebar_headers() {
 fn theme_segments_fit_their_rail_and_keep_selection_after_palette_changes() {
     let app = player(5);
     for compact in [false, true] {
-        app.global::<riina_ui::PlayerAppearance>()
-            .set_compact_ui(compact);
+        app.appearance().set_compact_ui(compact);
         for width in [320.0, 960.0] {
             app.window().set_size(LogicalSize::new(width, 900.0));
             for (mode, label) in [(0, "Dark"), (1, "Light"), (2, "Auto"), (0, "Dark")] {
@@ -320,13 +308,8 @@ fn theme_segments_fit_their_rail_and_keep_selection_after_palette_changes() {
                 } else {
                     focus(&app, &segment);
                 }
-                assert_eq!(
-                    app.global::<riina_ui::PlayerAppearance>()
-                        .get_appearance_mode(),
-                    mode
-                );
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_dark_theme(mode != 1);
+                assert_eq!(app.appearance().get_appearance_mode(), mode);
+                app.appearance().set_dark_theme(mode != 1);
                 flush();
                 let top = button(&app, "Dark").absolute_position().y;
                 for (index, name) in ["Dark", "Light", "Auto"].iter().enumerate() {
@@ -351,15 +334,12 @@ fn theme_segments_fit_their_rail_and_keep_selection_after_palette_changes() {
 fn controller_layout_tiles_keep_centered_reference_frames_and_even_gaps() {
     let app = player(5);
     for compact in [false, true] {
-        app.global::<riina_ui::PlayerAppearance>()
-            .set_compact_ui(compact);
+        app.appearance().set_compact_ui(compact);
         for width in [285.0_f32, 320.0, 960.0] {
             app.window().set_size(LogicalSize::new(width, 900.0));
             for mode in [0, 1, 2] {
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_appearance_mode(mode);
-                app.global::<riina_ui::PlayerAppearance>()
-                    .set_dark_theme(mode != 1);
+                app.appearance().set_appearance_mode(mode);
+                app.appearance().set_dark_theme(mode != 1);
                 flush();
                 let mut previous_right: Option<f32> = None;
                 let first = button(&app, "Floating").absolute_position();
@@ -404,8 +384,7 @@ fn layout_rows_align_symbols_switches_and_section_rules_with_their_captions() {
         element.absolute_position().y + element.size().height / 2.0
     }
     for compact in [false, true] {
-        app.global::<riina_ui::PlayerAppearance>()
-            .set_compact_ui(compact);
+        app.appearance().set_compact_ui(compact);
         flush();
         for component in [
             "SidebarPositionToggle",

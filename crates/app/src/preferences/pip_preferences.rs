@@ -4,7 +4,6 @@ use riina_core::{
     Preferences,
     pip_preferences::{Settings, WindowBehavior},
 };
-use slint::ComponentHandle;
 
 impl PreferenceSection for Settings {
     fn get(all: &Preferences) -> Self {
@@ -29,7 +28,7 @@ impl PreferenceSection for Settings {
 }
 
 pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, String> {
-    let player_preferences = window.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = window.player_preferences();
     current(
         player_preferences.get_pip_window_behavior_index(),
         player_preferences.get_pip_pause_when_entering(),
@@ -48,7 +47,7 @@ pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings
 }
 
 pub(crate) fn install_player(window: &PlayerWindow, settings: Settings) {
-    let player_preferences = window.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = window.player_preferences();
     player_preferences.set_pip_window_behavior_index(settings.window_behavior.index());
     player_preferences.set_pip_pause_when_entering(settings.pause_when_entering);
     player_preferences.set_pip_toggle_by_minimizing(settings.toggle_by_minimizing);

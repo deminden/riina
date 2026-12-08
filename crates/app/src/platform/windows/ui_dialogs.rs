@@ -29,10 +29,8 @@ impl ModalWindows {
             if app.get_player_manager_ready() {
                 super::menu_focus::activate_without_menu_key(&self.focus);
             }
-            app.global::<riina_ui::PlayerDialogState>()
-                .set_dialog_open(false);
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
+            app.dialog_state().set_dialog_open(false);
+            app.control_actions().invoke_activity();
         }
     }
 }
@@ -113,8 +111,7 @@ fn start<T: Send + 'static>(
         let (owner, mut modality) = match prepare(&app, host, welcome.as_ref()).await {
             Ok(prepared) => prepared,
             Err(error) => {
-                app.global::<riina_ui::PlayerDialogState>()
-                    .set_dialog_open(false);
+                app.dialog_state().set_dialog_open(false);
                 complete(&app, Err(error));
                 return;
             }

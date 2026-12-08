@@ -9,9 +9,7 @@ use riina_core::{
     key_bindings::{MpvInputOwner, SCRIPT_KEY_LIMIT, normalize_mpv_key},
     sync::lock,
 };
-use riina_ui::{
-    PlayerControlActions, PlayerCropState, PlayerDialogState, PlaylistPluginPopupState,
-};
+use riina_ui::PlaylistPluginPopupState;
 use slint::{
     ComponentHandle, SharedString,
     winit_030::winit::{
@@ -53,8 +51,8 @@ pub(crate) fn route_window_key(
     modifiers: ModifiersState,
 ) -> bool {
     if event.logical_key == Key::Named(NamedKey::F10)
-        || app.global::<PlayerCropState>().get_crop_editing()
-        || app.global::<PlayerDialogState>().get_dialog_open()
+        || app.crop_state().get_crop_editing()
+        || app.dialog_state().get_dialog_open()
         || app.global::<PlaylistPluginPopupState>().get_shown()
     {
         return false;
@@ -81,15 +79,14 @@ pub(crate) fn route_window_key(
         _ => SharedString::default(),
     };
     let (control, meta) = slint_control_and_meta(modifiers.control_key(), modifiers.super_key());
-    app.global::<PlayerControlActions>()
-        .invoke_forward_mpv_script_key(
-            text,
-            control,
-            modifiers.alt_key(),
-            modifiers.shift_key(),
-            meta,
-            event.state == ElementState::Released,
-        )
+    app.control_actions().invoke_forward_mpv_script_key(
+        text,
+        control,
+        modifiers.alt_key(),
+        modifiers.shift_key(),
+        meta,
+        event.state == ElementState::Released,
+    )
 }
 
 #[derive(Default)]
@@ -121,7 +118,7 @@ impl Routing {
 
 pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
     let state = Rc::new(RefCell::new(Routing::default()));
-    let controls = app.global::<PlayerControlActions>();
+    let controls = app.control_actions();
     let opening = state.clone();
     let open_context = context.clone();
     controls.on_open_mpv_console(move || {
@@ -203,7 +200,7 @@ pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
 }
 
 pub(super) fn observe(app: &PlayerWindow, playback: &Playback) {
-    let controls = app.global::<PlayerControlActions>();
+    let controls = app.control_actions();
     let ready = playback.mpv_console_open && playback.mpv_console_keys_active;
     if controls.get_mpv_console_ready() != ready {
         controls.set_mpv_console_ready(ready);

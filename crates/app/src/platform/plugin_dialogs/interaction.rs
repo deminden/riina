@@ -1,6 +1,6 @@
 use super::{NativeVideoHost, PlayerWindow, set_active};
 use crate::plugin_runtime::utilities::{InteractionKind, InteractionRequest};
-use riina_ui::{PlayerAppearance, PlayerDialogState, PluginInteractionWindow};
+use riina_ui::PluginInteractionWindow;
 use slint::{CloseRequestResponse, ComponentHandle, Timer, TimerMode};
 use std::{cell::Cell, rc::Rc, time::Duration};
 use tokio::sync::oneshot;
@@ -18,7 +18,7 @@ pub(super) fn present(
             request.finish(Err("The player has closed".into()));
             return;
         };
-        let dark = app.global::<PlayerAppearance>().get_dark_theme();
+        let dark = app.appearance().get_dark_theme();
         let response = interact(Some(&app), native_host, dark, &request).await;
         set_interaction_active(&app, false);
         request.finish(response);
@@ -31,8 +31,7 @@ pub(super) fn present(
 }
 
 fn set_interaction_active(app: &PlayerWindow, active: bool) {
-    app.global::<PlayerDialogState>()
-        .set_plugin_interaction_visible(active);
+    app.dialog_state().set_plugin_interaction_visible(active);
     set_active(app, active);
 }
 

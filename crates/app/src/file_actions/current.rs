@@ -3,7 +3,6 @@ use super::{PlaylistFile, local_media_path, reveal_playlist_files};
 use crate::{PlaybackStore, PlayerWindow, diagnostics};
 use riina_core::{Phase, Playback, PlaylistEntry, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerDialogState, PlayerMenuActions};
 use slint::ComponentHandle;
 use std::path::PathBuf;
 
@@ -31,7 +30,7 @@ pub(crate) fn current_media(playback: &Playback) -> CurrentMedia<'_> {
 }
 
 pub(crate) fn install(app: &PlayerWindow, commands: &CommandSender, playback: &PlaybackStore) {
-    let menu = app.global::<PlayerMenuActions>();
+    let menu = app.menu_actions();
     let weak = app.as_weak();
     let reveal_playback = playback.clone();
     menu.on_reveal_current_media(move || {
@@ -72,7 +71,7 @@ fn remove_current(
     commands: CommandSender,
     removal: FileRemoval,
 ) {
-    if app.global::<PlayerDialogState>().get_dialog_open() {
+    if app.dialog_state().get_dialog_open() {
         return;
     }
     let file = match removal_target(playback) {

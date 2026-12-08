@@ -6,7 +6,7 @@ use crate::{
 };
 use riina_core::{CapturedFrame, Command, Phase, Playback, sync::lock};
 use riina_mpv::CommandSender;
-use slint::{ComponentHandle, ModelRc, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Timer, TimerMode};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -215,6 +215,6 @@ fn launch(
 }
 
 fn set_regions(app: &PlayerWindow, regions: Vec<LiveTextRegion>) {
-    app.global::<riina_ui::PlayerRenderedVideo>()
-        .set_live_text_regions(ModelRc::new(VecModel::from(regions)));
+    app.rendered_video()
+        .set_live_text_regions(riina_ui::row_model(regions));
 }

@@ -1,8 +1,8 @@
 //! Platform Picture-in-Picture setup and delivery lifetime for the shared player.
-#[cfg(not(target_os = "linux"))]
 use crate::{PlaybackStore, PlayerWindow};
 #[cfg(not(target_os = "linux"))]
 use riina_mpv::CommandSender;
+#[cfg(not(target_os = "linux"))]
 #[cfg(not(target_os = "linux"))]
 use std::sync::{Arc, atomic::AtomicBool};
 
@@ -108,12 +108,11 @@ mod macos {
                 }
             };
             let toggle = Rc::downgrade(&self.poll);
-            app.global::<riina_ui::PlayerMenuActions>()
-                .on_toggle_picture_in_picture(move || {
-                    if let Some(poll) = toggle.upgrade() {
-                        poll.toggle();
-                    }
-                });
+            app.menu_actions().on_toggle_picture_in_picture(move || {
+                if let Some(poll) = toggle.upgrade() {
+                    poll.toggle();
+                }
+            });
 
             if self.poll.manager.borrow().is_none() {
                 return;

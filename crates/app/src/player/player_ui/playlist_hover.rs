@@ -1,9 +1,6 @@
 //! Track a native file drag only for the lifetime of its owning player window.
 use crate::{PlayerWindow, background, platform};
-use riina_ui::{
-    PlayerCropState, PlayerMenuActions, PlayerMusicModeState, PlayerSidebarState,
-    PlaylistDropHover, PlaylistInteraction,
-};
+use riina_ui::PlaylistDropHover;
 use slint::{
     ComponentHandle, LogicalPosition, Timer, TimerMode, Weak, winit_030::winit::event::WindowEvent,
 };
@@ -118,7 +115,7 @@ impl PlaylistHover {
 }
 
 fn sample(app: &PlayerWindow, active: &mut Option<Drag>) -> bool {
-    if !app.window().is_visible() || app.global::<PlayerCropState>().get_crop_editing() {
+    if !app.window().is_visible() || app.crop_state().get_crop_editing() {
         if let Some(drag) = active.take() {
             drag.finish(app);
         }
@@ -178,10 +175,9 @@ struct Eligibility {
 
 impl Drag {
     fn project(&mut self, app: &PlayerWindow, position: Option<LogicalPosition>, now: Instant) {
-        let sidebar = app.global::<PlayerSidebarState>();
+        let sidebar = app.sidebar_state();
         let list_open = sidebar.get_sidebar() == 4 || sidebar.get_leading_sidebar() == 4;
-        let can_reveal =
-            !self.revealed && !list_open && !app.global::<PlayerMusicModeState>().get_music_mode();
+        let can_reveal = !self.revealed && !list_open && !app.music_mode_state().get_music_mode();
         let reveal_position = if can_reveal {
             let window = app.window();
             let size = window.size().to_logical(window.scale_factor());
@@ -196,8 +192,7 @@ impl Drag {
         };
         if self.dwell.settled(reveal_position, now) {
             self.revealed = true;
-            app.global::<PlayerMenuActions>()
-                .invoke_toggle_playlist_pane(4);
+            app.menu_actions().invoke_toggle_playlist_pane(4);
         }
         let hover = position
             .filter(|point| sidebar.invoke_playlist_drop_slot(point.x, point.y) >= 0)
@@ -206,7 +201,7 @@ impl Drag {
                 x: point.x,
                 y: point.y,
             });
-        let interaction = app.global::<PlaylistInteraction>();
+        let interaction = app.playlist_interaction();
         if interaction.get_external_drop_hover() != hover {
             interaction.set_external_drop_hover(hover);
         }
@@ -237,10 +232,10 @@ impl Drag {
     }
 
     fn finish(self, app: &PlayerWindow) {
-        app.global::<PlaylistInteraction>()
+        app.playlist_interaction()
             .set_external_drop_hover(PlaylistDropHover::default());
         if self.revealed {
-            let sidebar = app.global::<PlayerSidebarState>();
+            let sidebar = app.sidebar_state();
             sidebar.set_leading_sidebar(0);
             sidebar.set_sidebar(0);
         }

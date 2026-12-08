@@ -2,10 +2,7 @@ use super::*;
 use crate::{media_open, player_ui::glue_tests::Harness, ui_dialogs};
 use riina_core::{FrameSlot, Playback, playlist::PlaylistSort};
 use riina_test_support::TempDir;
-use riina_ui::{
-    CatalogSelection, PlayerCatalogState, PlayerCropState, PlayerDialogState, PlayerMenuActions,
-    PlayerSidebarActions,
-};
+use riina_ui::CatalogSelection;
 use std::time::{Duration, Instant};
 
 #[test]
@@ -63,9 +60,9 @@ pub(in crate::player) fn exercise_playlist_edit_order(
     let app = &player.app;
     let commands = &player.sender;
     let edits = queue(app).unwrap();
-    let dialog = app.global::<PlayerDialogState>();
-    let sidebar = app.global::<PlayerSidebarActions>();
-    let menu = app.global::<PlayerMenuActions>();
+    let dialog = app.dialog_state();
+    let sidebar = app.sidebar_actions();
+    let menu = app.menu_actions();
     let url = "https://example.test/clip.mkv";
     let sort = Command::SortPlaylist(PlaylistSort::FilenameAscending);
 
@@ -87,15 +84,15 @@ pub(in crate::player) fn exercise_playlist_edit_order(
         Ok(Edit::Add(inserted.clone().into())),
     );
     menu.invoke_playlist_next();
-    let catalog = app.global::<PlayerCatalogState>();
-    catalog.set_playlist(slint::ModelRc::new(slint::VecModel::from(
+    let catalog = app.catalog_state();
+    catalog.set_playlist(riina_ui::row_model(
         ["42", "43"]
             .map(|token| crate::CatalogRow {
                 token: token.into(),
                 ..Default::default()
             })
             .to_vec(),
-    )));
+    ));
     menu.invoke_select_item(CatalogSelection::Playlist, "44".into());
     assert_eq!(app.get_status(), "The playlist item is no longer available");
     menu.invoke_playlist_action(12, "42".into());
@@ -183,17 +180,15 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     let app = &player.app;
     let commands = &player.sender;
     let edits = queue(app).unwrap();
-    let menu = app.global::<PlayerMenuActions>();
-    let sidebar = app.global::<PlayerSidebarActions>();
+    let menu = app.menu_actions();
+    let sidebar = app.sidebar_actions();
     let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
     let pending = edits.borrow_mut().reserve(None)?;
-    app.global::<PlayerCatalogState>()
-        .set_playlist(slint::ModelRc::new(slint::VecModel::from(vec![
-            crate::CatalogRow {
-                token: "42".into(),
-                ..Default::default()
-            },
-        ])));
+    app.catalog_state()
+        .set_playlist(riina_ui::row_model(vec![crate::CatalogRow {
+            token: "42".into(),
+            ..Default::default()
+        }]));
     menu.invoke_select_item(CatalogSelection::Playlist, "42".into());
     menu.invoke_playlist_previous();
     sidebar.invoke_sort_playlist(0);
@@ -234,7 +229,7 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     menu.invoke_playlist_next();
     player.expect(Command::CaptureTransitionFrame);
     assert!(
-        app.global::<PlayerDialogState>()
+        app.dialog_state()
             .invoke_append_playlist_url("https://example.test/retired.mkv".into())
     );
     menu.invoke_playlist_action(4, "".into());
@@ -264,7 +259,7 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     player.engine.commands.try_iter().for_each(drop);
     menu.invoke_playlist_next();
     player.expect(Command::CaptureTransitionFrame);
-    let crop = app.global::<PlayerCropState>();
+    let crop = app.crop_state();
     app.invoke_begin_custom_crop();
     assert!(crop.get_crop_editing());
     assert!(matches!(

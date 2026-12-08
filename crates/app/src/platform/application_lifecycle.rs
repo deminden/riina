@@ -99,8 +99,6 @@ pub(crate) fn apply_stop_disposition(
     app: &crate::PlayerWindow,
     disposition: StopDisposition,
 ) -> bool {
-    use slint::ComponentHandle;
-
     match disposition {
         StopDisposition::Finished => return true,
         StopDisposition::OpenCancelled { stream_attempt } => {
@@ -113,10 +111,9 @@ pub(crate) fn apply_stop_disposition(
             detail,
         } => {
             if !stream_attempt.is_some_and(|id| services.open_url.recover_retired_player(app, id)) {
-                services.open_errors.report(
-                    detail,
-                    app.global::<riina_ui::PlayerAppearance>().get_dark_theme(),
-                );
+                services
+                    .open_errors
+                    .report(detail, app.appearance().get_dark_theme());
             }
         }
     }

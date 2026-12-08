@@ -1,8 +1,8 @@
 use super::{key, player};
 use i_slint_backend_testing::ElementHandle;
 use riina_ui::{
-    DeveloperConsoleMember, DeveloperConsoleRow, MenuShortcutRow, PlayerMenuActions,
-    PlayerPluginSidebarState, PluginDeveloperTool, PluginMenuRow,
+    DeveloperConsoleMember, DeveloperConsoleRow, MenuShortcutRow, PlayerPluginSidebarState,
+    PluginDeveloperTool, PluginMenuRow,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, VecModel,
@@ -27,10 +27,10 @@ fn plugin_sidebar_owns_keys_and_pointer_input_until_they_return_to_playback()
     }])));
     let pause = Rc::new(Cell::new(0));
     let recorded = pause.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_pause(move || recorded.set(recorded.get() + 1));
     let recorded = pause.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
             let space: slint::SharedString = Key::Space.into();
             if text == space && !control && !alt && !shift && !meta {
@@ -110,7 +110,7 @@ fn nested_plugin_shortcuts_follow_replaced_menu_rows() -> Result<(), Box<dyn std
     app.set_native_video(false);
     let calls = Rc::new(RefCell::new(Vec::new()));
     let observed = calls.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_activate_plugin_menu_item(move |token| observed.borrow_mut().push(token.to_string()));
 
     let rows = |token: &'static str| -> Result<_, slint::KeysParseError> {

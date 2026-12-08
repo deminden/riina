@@ -1,7 +1,6 @@
 //! Screenshot intent shared by capture and session persistence.
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::screenshot::{Format, Settings};
-use slint::ComponentHandle;
 
 // IINA's current Settings pane sorts the format identifiers alphabetically.
 const WINDOW_FORMATS: [Format; 6] = [
@@ -14,7 +13,7 @@ const WINDOW_FORMATS: [Format; 6] = [
 ];
 
 pub(crate) fn install(app: &PlayerWindow, settings: &Settings) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_screenshot_save_to_file(settings.destinations.save_to_file);
     player_preferences.set_screenshot_copy_to_clipboard(settings.destinations.copy_to_clipboard);
     player_preferences.set_screenshot_format(settings.encoding.format.native_value().into());
@@ -27,7 +26,7 @@ pub(crate) fn install(app: &PlayerWindow, settings: &Settings) {
 }
 
 pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
-    let general = window.global::<riina_ui::GeneralSettingsState>();
+    let general = window.general_settings();
     let index = WINDOW_FORMATS
         .iter()
         .position(|format| *format == settings.encoding.format)
@@ -48,7 +47,7 @@ pub(crate) fn read_window(
     window: &PreferencesWindow,
     previous: &Settings,
 ) -> Result<Settings, String> {
-    let general = window.global::<riina_ui::GeneralSettingsState>();
+    let general = window.general_settings();
     let mut settings = previous.clone();
     if let Ok(index) = usize::try_from(general.get_format_index())
         && let Some(format) = WINDOW_FORMATS.get(index)
@@ -67,7 +66,7 @@ pub(crate) fn read_window(
 }
 
 pub(crate) fn current(app: &PlayerWindow) -> Result<Settings, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let format = match player_preferences.get_screenshot_format().as_str() {
         "png" => Format::Png,
         "jpg" => Format::Jpg,

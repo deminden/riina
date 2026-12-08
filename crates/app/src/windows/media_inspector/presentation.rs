@@ -166,7 +166,7 @@ fn update_watch_rows(window: &MediaInspectorWindow, rows: Vec<InspectorField>) {
             }
         }
     } else {
-        window.set_watches(slint::ModelRc::new(slint::VecModel::from(rows)));
+        window.set_watches(riina_ui::row_model(rows));
     }
 }
 

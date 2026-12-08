@@ -2,7 +2,6 @@
 use super::owner::Owner;
 use crate::PreferencesWindow;
 use crate::key_binding_preferences::MappingDraft;
-use riina_ui::KeyBindingSettingsState;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc};
 
@@ -31,7 +30,7 @@ fn install_selection(window: &PreferencesWindow, owner: &Owner) {
             return;
         };
         let profile = window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .get_key_binding_current_profile()
             .to_string();
         if let Err(error) = crate::key_binding_preferences::select_profile(&window, &profile) {
@@ -58,7 +57,7 @@ fn install_profile_editor(window: &PreferencesWindow, owner: &Owner) {
             return;
         };
         let name = name.to_string();
-        let state = window.global::<KeyBindingSettingsState>();
+        let state = window.key_binding_settings();
         let source = state.get_key_binding_profile_target();
         if mode == 2 && source != state.get_key_binding_current_profile() {
             return profile_action_owner
@@ -84,7 +83,7 @@ fn install_profile_editor(window: &PreferencesWindow, owner: &Owner) {
         })();
         match result {
             Ok(()) => window
-                .global::<riina_ui::KeyBindingSettingsState>()
+                .key_binding_settings()
                 .set_key_binding_profile_editor_open(false),
             Err(error) => {
                 profile_action_owner.report(error);
@@ -95,7 +94,7 @@ fn install_profile_editor(window: &PreferencesWindow, owner: &Owner) {
     window.on_key_binding_profile_editor_cancelled(move || {
         if let Some(window) = cancel_profile_window.upgrade() {
             window
-                .global::<riina_ui::KeyBindingSettingsState>()
+                .key_binding_settings()
                 .set_key_binding_profile_editor_open(false);
         }
     });
@@ -137,7 +136,7 @@ fn install_profile_files(window: &PreferencesWindow, owner: &Owner) {
         let Some(window) = delete_window.upgrade() else {
             return;
         };
-        let state = window.global::<KeyBindingSettingsState>();
+        let state = window.key_binding_settings();
         let profile = state.get_key_binding_profile_target();
         if profile != state.get_key_binding_current_profile() {
             return delete_owner
@@ -172,7 +171,7 @@ fn install_profile_files(window: &PreferencesWindow, owner: &Owner) {
             return;
         };
         let name = window
-            .global::<riina_ui::KeyBindingSettingsState>()
+            .key_binding_settings()
             .get_key_binding_current_profile()
             .to_string();
         let receiver = window.as_weak();
@@ -224,7 +223,7 @@ async fn import_profile(window: &PreferencesWindow) -> Result<Option<String>, St
 
 fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
+        .key_binding_settings()
         .on_build_binding_action(|command, selection, modifier, value| {
             riina_core::key_bindings::build_action(&command, &selection, &modifier, &value)
                 .unwrap_or_default()
@@ -243,7 +242,7 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
                 Ok(draft) => draft,
                 Err(error) => return owner.report(error),
             };
-            let state = window.global::<KeyBindingSettingsState>();
+            let state = window.key_binding_settings();
             let original = draft.original();
             state.set_key_binding_editor_error("".into());
             state.set_key_binding_editor_row(row.unwrap_or(-1));
@@ -278,7 +277,7 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
             )
         {
             window
-                .global::<riina_ui::KeyBindingSettingsState>()
+                .key_binding_settings()
                 .set_key_binding_editor_key(key.into());
         }
     });
@@ -313,11 +312,11 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
             Ok(()) => {
                 submit_draft.take();
                 window
-                    .global::<KeyBindingSettingsState>()
+                    .key_binding_settings()
                     .set_key_binding_editor_open(false);
             }
             Err(error) => window
-                .global::<KeyBindingSettingsState>()
+                .key_binding_settings()
                 .set_key_binding_editor_error(error.into()),
         }
     });
@@ -326,7 +325,7 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
         active.take();
         if let Some(window) = cancel_window.upgrade() {
             window
-                .global::<riina_ui::KeyBindingSettingsState>()
+                .key_binding_settings()
                 .set_key_binding_editor_open(false);
         }
     });

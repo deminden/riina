@@ -6,8 +6,6 @@ use super::{
 };
 use crate::{PlaybackStore, PlayerWindow};
 use riina_core::{Phase, Preferences};
-use riina_ui::{PlayerAppearance, PlayerLayoutState, PlayerPreferences, PlayerSidebarState};
-use slint::ComponentHandle;
 use std::{io, path::PathBuf, rc::Rc, sync::atomic::Ordering};
 
 pub(super) fn connect(
@@ -113,10 +111,10 @@ impl SessionState {
 }
 
 fn capture_window_state(app: &PlayerWindow, preferences: Preferences) -> io::Result<Preferences> {
-    let player_preferences = app.global::<PlayerPreferences>();
-    let layout = app.global::<PlayerLayoutState>();
-    let appearance = app.global::<PlayerAppearance>();
-    let sidebar = app.global::<PlayerSidebarState>();
+    let player_preferences = app.player_preferences();
+    let layout = app.layout_state();
+    let appearance = app.appearance();
+    let sidebar = app.sidebar_state();
     let volume_boost = player_preferences.get_volume_boost();
     // These values can change through the player, its native menus, or engine
     // observations. Settings-only controls are already in the model.

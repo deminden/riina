@@ -97,8 +97,7 @@ fn show_client<A: 'static>(
                 #[cfg(any(target_os = "linux", test))]
                 if player_menu_family.is_some() {
                     // Outside the menu, text and playlist shortcuts belong to focus.
-                    app.global::<riina_ui::PlayerMenuActions>()
-                        .set_edit_menu_state(Default::default());
+                    app.menu_actions().set_edit_menu_state(Default::default());
                 }
             }
         }

@@ -85,7 +85,7 @@ impl PlayerPreferences {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{NetworkSettingsState, player_ui::profile_playback::tests::attach};
+    use crate::player_ui::profile_playback::tests::attach;
     use riina_ui::PlayerPreferences as PlayerForm;
     use slint::ComponentHandle;
 
@@ -101,7 +101,7 @@ mod tests {
         let (_other, other_engine, other_model, _other_binding, _other_window) =
             attach(&profiles, &directory.path().join("other.json"))?;
 
-        let form = peer_window.global::<NetworkSettingsState>();
+        let form = peer_window.network_settings();
         form.set_network_cache_pause_wait_text("2.75".into());
         for _ in 0..8 {
             peer.player.context.commands().send(Command::ToggleMute)?;

@@ -16,7 +16,7 @@ use crate::{PlaybackHistoryRow, PlaybackHistoryWindow};
 use outline::{Projection, build_rows, path_from_reference};
 use riina_core::playback_history::Entry;
 use riina_ui::PlaybackHistoryAction;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Model, SharedString};
 use std::{
     collections::HashSet,
     path::PathBuf,
@@ -395,7 +395,7 @@ fn publish_rows(window: &PlaybackHistoryWindow, rows: Vec<PlaybackHistoryRow>) {
             old.is_group == new.is_group && old.group_key == new.group_key && old.path == new.path
         });
     if !same_outline {
-        window.set_rows(ModelRc::new(VecModel::from(rows)));
+        window.set_rows(riina_ui::row_model(rows));
         return;
     }
     // Keep the existing item elements when only file status or progress changes.

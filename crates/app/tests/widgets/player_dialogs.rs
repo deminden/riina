@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn player_entry_dialogs_focus_the_field_and_keep_keyboard_actions() {
     let app = player(0);
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
+    let dialog = app.dialog_state();
     let submitted_time = Rc::new(RefCell::new(None));
     let time = submitted_time.clone();
     dialog.on_jump_to_time(move |value| *time.borrow_mut() = Some(value.to_string()));
@@ -11,8 +11,7 @@ fn player_entry_dialogs_focus_the_field_and_keep_keyboard_actions() {
     dialog.set_jump_time_dialog_visible(true);
     flush();
     assert!(dialog.get_dialog_open());
-    app.global::<PlayerControlsState>()
-        .set_controls_visible(false);
+    app.controls_state().set_controls_visible(false);
     flush();
     app.set_loaded(false);
     flush();
@@ -43,30 +42,18 @@ fn player_entry_dialogs_focus_the_field_and_keep_keyboard_actions() {
 
     let submitted_url = Rc::new(RefCell::new(None));
     let url = submitted_url.clone();
-    app.global::<riina_ui::PlayerDialogState>()
-        .on_append_playlist_url(move |value| {
-            *url.borrow_mut() = Some(value.to_string());
-            true
-        });
-    app.global::<riina_ui::PlayerDialogState>()
-        .set_url_dialog_visible(true);
+    app.dialog_state().on_append_playlist_url(move |value| {
+        *url.borrow_mut() = Some(value.to_string());
+        true
+    });
+    app.dialog_state().set_url_dialog_visible(true);
     flush();
-    assert!(
-        app.global::<riina_ui::PlayerDialogState>()
-            .get_dialog_open()
-    );
+    assert!(app.dialog_state().get_dialog_open());
     key(&app, "x");
-    assert_eq!(
-        app.global::<riina_ui::PlayerDialogState>()
-            .get_url_dialog_draft(),
-        "x"
-    );
+    assert_eq!(app.dialog_state().get_url_dialog_draft(), "x");
     key(&app, Key::Return);
     assert_eq!(submitted_url.borrow().as_deref(), Some("x"));
-    assert!(
-        !app.global::<riina_ui::PlayerDialogState>()
-            .get_dialog_open()
-    );
+    assert!(!app.dialog_state().get_dialog_open());
 }
 
 #[test]
@@ -92,7 +79,7 @@ fn player_entry_prompt_blocks_both_widths_of_the_player_menu_strip() {
     let opened = Rc::new(std::cell::Cell::new(0));
     let recorded = opened.clone();
     app.on_open_player_menu(move |_, _, _| recorded.set(recorded.get() + 1));
-    let dialog = app.global::<PlayerDialogState>();
+    let dialog = app.dialog_state();
     for (index, (width, label)) in [(1_200.0, "Playback"), (300.0, "Menu")]
         .into_iter()
         .enumerate()
@@ -120,22 +107,21 @@ fn player_entry_prompt_blocks_both_widths_of_the_player_menu_strip() {
 fn player_entry_dialogs_block_accessible_actions_on_covered_controls() {
     let app = player(1);
     connect_settings_tabs(&app);
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     timeline.set_duration(100.0);
     timeline.set_seekable(true);
-    app.global::<PlaybackAudioState>()
-        .set_has_active_audio_track(true);
+    app.playback_audio().set_has_active_audio_track(true);
     let transport_calls = Rc::new(std::cell::Cell::new(0));
     let recorded = transport_calls.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_pause(move || recorded.set(recorded.get() + 1));
     let volume_changes = Rc::new(RefCell::new(Vec::new()));
     let recorded = volume_changes.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_set_volume(move |value| recorded.borrow_mut().push(value));
     let seek_requests = Rc::new(RefCell::new(Vec::new()));
     let recorded = seek_requests.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_seek_timeline(move |value| recorded.borrow_mut().push(value));
     flush();
 
@@ -143,8 +129,8 @@ fn player_entry_dialogs_block_accessible_actions_on_covered_controls() {
     let volume = element_with_role(&app, "Volume", AccessibleRole::Slider);
     let position = element_with_role(&app, "Playback position", AccessibleRole::Slider);
     let video = tab(&app, "Video");
-    let sidebar = app.global::<PlayerSidebarState>();
-    let dialog = app.global::<PlayerDialogState>();
+    let sidebar = app.sidebar_state();
+    let dialog = app.dialog_state();
 
     for open in [
         PlayerDialogState::set_jump_time_dialog_visible,
@@ -188,10 +174,10 @@ fn player_entry_dialogs_block_accessible_actions_on_covered_controls() {
 #[test]
 fn external_track_alert_waits_for_the_picker_and_keeps_player_shortcuts_out() {
     let app = player(0);
-    let dialog = app.global::<PlayerDialogState>();
+    let dialog = app.dialog_state();
     let invoked = Rc::new(RefCell::new(false));
     let transport = invoked.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, alt, shift, meta, _| {
             if text == "p" && !control && !alt && !shift && !meta {
                 *transport.borrow_mut() = true;

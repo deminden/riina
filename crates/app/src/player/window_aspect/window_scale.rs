@@ -9,7 +9,7 @@ use riina_core::{
     Command, Playback, window_aspect::PixelSize, window_resize::engine_window_scale_target,
 };
 use riina_mpv::CommandSender;
-use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
+use slint::winit_030::WinitWindowAccessor;
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -97,10 +97,7 @@ impl Bridge {
         let Some((_, width)) = self.video.get() else {
             return;
         };
-        if app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
-        {
+        if app.music_mode_state().get_music_mode() {
             self.requested.set(None);
             return;
         }

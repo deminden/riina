@@ -118,12 +118,7 @@ pub(super) fn exercise_idle_managed_player(
     )?;
     harness.publish(Playback::default())?;
     assert!(!harness.app.window().is_visible());
-    assert!(
-        harness
-            .app
-            .global::<riina_ui::PlayerControlsState>()
-            .get_plugin_ui_disabled()
-    );
+    assert!(harness.app.controls_state().get_plugin_ui_disabled());
     harness.publish(Playback {
         generation: 1,
         phase: Phase::Loading,
@@ -228,7 +223,7 @@ pub(super) fn exercise_startup(profile: &Path) -> Result<(), Box<dyn std::error:
         ..Default::default()
     };
     harness.publish(observed.clone())?;
-    let live = harness.app.global::<riina_ui::PlaybackSubtitleState>();
+    let live = harness.app.playback_subtitles();
     assert_eq!(live.get_subtitle_font_size(), 66.0);
     harness.session.save(&harness.app)?;
     let saved_size = || -> Result<f64, Box<dyn std::error::Error>> {
@@ -240,7 +235,7 @@ pub(super) fn exercise_startup(profile: &Path) -> Result<(), Box<dyn std::error:
 
     harness
         .app
-        .global::<riina_ui::PlayerSidebarActions>()
+        .sidebar_actions()
         .invoke_set_subtitle_font_size(60.0);
     harness.expect(Command::SubtitleFontSize(60.0));
     harness.publish(observed)?;

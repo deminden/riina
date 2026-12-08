@@ -9,18 +9,15 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
     window.set_platform_macos(true);
     window.set_live_text_available(true);
     window.set_force_dedicated_gpu_available(true);
+    window.general_settings().set_inactive_pause_available(true);
+    window.general_settings().set_suspend_pause_available(true);
     window
-        .global::<GeneralSettingsState>()
-        .set_inactive_pause_available(true);
-    window
-        .global::<GeneralSettingsState>()
-        .set_suspend_pause_available(true);
-    window
-        .global::<riina_ui::KeyBindingSettingsState>()
-        .set_key_binding_rows(ModelRc::new(VecModel::from(
-            vec![riina_ui::KeyBindingRow::default(); 20],
-        )));
-    let subtitles = window.global::<SubtitleSettingsState>();
+        .key_binding_settings()
+        .set_key_binding_rows(riina_ui::row_model(vec![
+            riina_ui::KeyBindingRow::default();
+            20
+        ]));
+    let subtitles = window.subtitle_settings();
     window.show()?;
     connect(&window);
 
@@ -74,7 +71,7 @@ fn audio_search_reveals_codecs_without_changing_their_settings()
     window.set_selected_pane(3);
     connect(&window);
     window.show()?;
-    let audio = window.global::<crate::AudioSettingsState>();
+    let audio = window.audio_settings();
     let changed = Rc::new(Cell::new(0));
     let observed = changed.clone();
     window.on_settings_changed(move || observed.set(observed.get() + 1));
@@ -215,7 +212,7 @@ fn narrow_audio_settings_keep_startup_volume_and_gapless_choices_operable()
     window.window().set_size(LogicalSize::new(600.0, 480.0));
     window.set_selected_pane(3);
     window.show()?;
-    let audio = window.global::<crate::AudioSettingsState>();
+    let audio = window.audio_settings();
     audio.set_audio_gapless_options(
         window
             .global::<riina_ui::MediaSettingsText>()
@@ -291,7 +288,7 @@ fn subtitle_settings_keep_related_fields_together_and_step_position()
         ElementHandle::find_by_accessible_label(&window, "Subtitle shadow color").count(),
         1
     );
-    let subtitles = window.global::<SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     field("Bold")?.invoke_accessible_default_action();
     assert!(subtitles.get_subtitle_bold());
     assert!(!subtitles.get_subtitle_italic());
@@ -361,15 +358,13 @@ fn search_finds_localized_and_live_choice_labels_without_changing_values()
     let video = window.global::<VideoSettingsState>();
     let query = "fixture highlight knee";
     assert!(titles(&window, query).is_empty());
-    video.set_tone_mapping_algorithm_options(ModelRc::new(VecModel::from(vec![query.into()])));
+    video.set_tone_mapping_algorithm_options(riina_ui::row_model(vec![query.into()]));
     assert_eq!(titles(&window, query), ["Tone mapping algorithm"]);
     video.set_tone_mapping_algorithm_options(ModelRc::default());
     assert!(titles(&window, query).is_empty());
 
-    let audio = window.global::<riina_ui::AudioSettingsState>();
-    audio.set_audio_device_options(ModelRc::new(VecModel::from(vec![
-        "fixture desk speakers".into(),
-    ])));
+    let audio = window.audio_settings();
+    audio.set_audio_device_options(riina_ui::row_model(vec!["fixture desk speakers".into()]));
     assert_eq!(
         titles(&window, "fixture desk speakers"),
         ["Preferred audio device"]
@@ -469,10 +464,10 @@ fn catalogue_titles_and_pages_exist_in_the_settings_markup()
     window.set_platform_macos(true);
     window.set_live_text_available(true);
     window.set_force_dedicated_gpu_available(true);
-    let general = window.global::<GeneralSettingsState>();
+    let general = window.general_settings();
     general.set_inactive_pause_available(true);
     general.set_suspend_pause_available(true);
-    let subtitles = window.global::<SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     window.show()?;
     connect(&window);
 

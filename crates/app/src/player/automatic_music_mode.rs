@@ -117,7 +117,7 @@ impl Controller {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use riina_ui::PlayerMusicModeState;
+
     use std::time::Duration;
 
     #[test]
@@ -143,7 +143,7 @@ mod tests {
         audio.generation = 2;
         mode.observe(&audio);
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(120));
-        let music = app.global::<PlayerMusicModeState>();
+        let music = app.music_mode_state();
         assert!(!music.get_music_mode());
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(181));
         assert!(music.get_music_mode());

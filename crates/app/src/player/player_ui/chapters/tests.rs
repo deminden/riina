@@ -1,6 +1,7 @@
 use super::*;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
-use riina_ui::{CatalogSelection, PlayerMenuActions, PlayerMusicModeState, PlayerPreferences};
+use riina_ui::CatalogSelection;
+use slint::ComponentHandle;
 use slint::{
     PhysicalSize,
     platform::{Key, WindowEvent, update_timers_and_animations},
@@ -20,13 +21,12 @@ fn exercise_chapter_rows(music_mode: bool) -> Result<(), slint::PlatformError> {
     const LAST: i32 = 2047;
     let app = PlayerWindow::new()?;
     app.set_loaded(true);
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(true);
-    let sidebar = app.global::<PlayerSidebarState>();
+    app.player_preferences().set_disable_animations(true);
+    let sidebar = app.sidebar_state();
     sidebar.set_playlist_at_leading(false);
     sidebar.set_sidebar(3);
     sidebar.set_remembered_playlist_pane(3);
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(music_mode);
     music.set_music_mode_show_playlist(music_mode);
     music.set_music_mode_show_album_art(false);
@@ -45,7 +45,7 @@ fn exercise_chapter_rows(music_mode: bool) -> Result<(), slint::PlatformError> {
     };
     let actions = Rc::new(RefCell::new(Vec::new()));
     let recorded = actions.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_select_item(move |kind, token| recorded.borrow_mut().push((kind, token)));
     let flush = || {
         update_timers_and_animations();
@@ -115,7 +115,7 @@ fn exercise_chapter_rows(music_mode: bool) -> Result<(), slint::PlatformError> {
     });
     release(enter);
     let last_token = app
-        .global::<PlayerCatalogState>()
+        .catalog_state()
         .get_chapters()
         .row_data(LAST as usize)
         .unwrap()

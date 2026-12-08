@@ -1,13 +1,11 @@
 //! Read an edit to the saved profile when there is no playback engine.
 use crate::preferences_window::{general_policy, profile_window};
-use crate::{PreferencesWindow, SubtitleSettingsState, preferences::model::PreferenceSection};
+use crate::{PreferencesWindow, preferences::model::PreferenceSection};
 use riina_core::{
     Preferences, ThemeMaterial, advanced_preferences, audio_preferences, control_preferences,
     hdr_preferences, key_bindings, liquid_glass, network_preferences, online_subtitles,
     osc_preferences, pip_preferences, subtitle_controls, thumbnail_preferences, window_resize,
 };
-use riina_ui::GeneralSettingsState;
-use slint::ComponentHandle;
 
 pub(super) fn read(
     window: &PreferencesWindow,
@@ -23,7 +21,7 @@ pub(super) fn read(
 
 fn read_general(window: &PreferencesWindow, prefs: &mut Preferences) -> Result<(), String> {
     general_policy::read_profile(window, prefs)?;
-    let general = window.global::<GeneralSettingsState>();
+    let general = window.general_settings();
     prefs.allow_multiple_windows = general.get_allow_multiple_windows();
     prefs.group_simultaneous_opens_in_playlist = general.get_group_simultaneous_opens_in_playlist();
     prefs.allow_duplicate_players = general.get_allow_duplicate_players();
@@ -58,7 +56,7 @@ fn read_display(window: &PreferencesWindow, prefs: &mut Preferences) -> Result<(
 }
 
 fn read_subtitles(window: &PreferencesWindow, prefs: &mut Preferences) -> Result<(), String> {
-    let subtitles = window.global::<SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     let font = subtitles.get_subtitle_font();
     if !subtitle_controls::valid_font_name(font.trim()) {
         return Err("Invalid subtitle font".into());

@@ -27,8 +27,7 @@ fn native_owner_minimize_owns_pause_and_rejects_restore_after_a_new_open()
     let owner = crate::NativeVideoHost::new()?;
     let (commands, engine) = CommandSender::recording(4);
     install_pause_on_minimize(&app, Some(owner.as_weak()), playback(playing()), commands);
-    app.global::<PlayerPreferences>()
-        .set_pause_when_minimized(true);
+    app.player_preferences().set_pause_when_minimized(true);
     let flush_changes = || i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
 
     app.window().set_minimized(true);
@@ -62,7 +61,7 @@ fn shared_owner_respects_minimize_preference_changes_and_an_existing_pause()
     let state = playback(playing());
     let (commands, engine) = CommandSender::recording(4);
     install_pause_on_minimize(&app, None, state.clone(), commands);
-    let prefs = app.global::<PlayerPreferences>();
+    let prefs = app.player_preferences();
     let minimize = |minimized| {
         app.window().set_minimized(minimized);
         i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
@@ -97,7 +96,7 @@ fn inactive_preference_releases_only_the_current_playing_media() -> Result<(), s
     let app = PlayerWindow::new()?;
     let state = playback(playing());
     let (commands, engine) = CommandSender::recording(4);
-    let prefs = app.global::<PlayerPreferences>();
+    let prefs = app.player_preferences();
     let mut pause = AutomaticPause::new(PauseWhen::Inactive);
 
     pause.window_changed(&app, &state, &commands, true);
@@ -155,8 +154,7 @@ fn rejected_automatic_pause_cannot_later_resume_the_player() -> Result<(), slint
     let app = PlayerWindow::new()?;
     let state = playback(playing());
     let (commands, engine) = CommandSender::recording(1);
-    app.global::<PlayerPreferences>()
-        .set_pause_when_minimized(true);
+    app.player_preferences().set_pause_when_minimized(true);
     let mut pause = AutomaticPause::new(PauseWhen::Minimized);
 
     assert!(commands.send(Command::Volume(40.0)).is_ok());

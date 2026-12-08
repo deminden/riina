@@ -1,5 +1,4 @@
 //! Keep the Subtitle > Other controls and native subtitle policy in sync.
-use slint::ComponentHandle;
 
 use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
@@ -34,7 +33,7 @@ impl PreferenceSection for OtherPreferences {
 
 pub(crate) fn encoding_options(window: &PreferencesWindow) -> ModelRc<SharedString> {
     let captions = window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .get_encoding_captions()
         .iter()
         .map(|caption| (caption.source.to_string(), caption.localized))
@@ -70,11 +69,11 @@ fn encoding_code(index: i32) -> Option<&'static str> {
 pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OtherPreferences, String> {
     let preferences = OtherPreferences {
         preferred_languages: app
-            .global::<riina_ui::PlayerPreferences>()
+            .player_preferences()
             .get_subtitle_preferred_languages()
             .to_string(),
         default_encoding: app
-            .global::<riina_ui::PlayerPreferences>()
+            .player_preferences()
             .get_subtitle_default_encoding()
             .to_string(),
     };
@@ -85,15 +84,11 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OtherPreferenc
 pub(crate) fn current_window(
     window: &crate::PreferencesWindow,
 ) -> Result<OtherPreferences, String> {
-    let encoding = encoding_code(
-        window
-            .global::<crate::SubtitleSettingsState>()
-            .get_subtitle_encoding_index(),
-    )
-    .ok_or_else(|| "Invalid subtitle encoding selection".to_owned())?;
+    let encoding = encoding_code(window.subtitle_settings().get_subtitle_encoding_index())
+        .ok_or_else(|| "Invalid subtitle encoding selection".to_owned())?;
     let preferences = OtherPreferences {
         preferred_languages: window
-            .global::<crate::SubtitleSettingsState>()
+            .subtitle_settings()
             .get_subtitle_preferred_languages_text()
             .to_string(),
         default_encoding: encoding.into(),
@@ -104,7 +99,7 @@ pub(crate) fn current_window(
 
 pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &OtherPreferences) {
     project_player(app, preferences, &preferences.default_encoding);
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_subtitle_encoding_options(encoding_menu_options());
 }
 
@@ -123,10 +118,10 @@ pub(crate) fn encoding_menu_options() -> ModelRc<crate::CatalogRow> {
 }
 
 pub(crate) fn project_player(app: &PlayerWindow, preferences: &OtherPreferences, encoding: &str) {
-    let profile = app.global::<riina_ui::PlayerPreferences>();
+    let profile = app.player_preferences();
     profile.set_subtitle_preferred_languages(preferences.preferred_languages.clone().into());
     profile.set_subtitle_default_encoding(preferences.default_encoding.clone().into());
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_subtitle_encoding(encoding.into());
 }
 
@@ -135,14 +130,14 @@ pub(crate) fn install_window(
     preferences: &OtherPreferences,
 ) -> Result<(), String> {
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_preferred_languages_text(preferences.preferred_languages.clone().into());
     crate::language_token_preferences::install_subtitle(window, &preferences.preferred_languages);
     let index = preferences
         .encoding_index()
         .ok_or_else(|| "Invalid subtitle encoding selection".to_owned())?;
     window
-        .global::<crate::SubtitleSettingsState>()
+        .subtitle_settings()
         .set_subtitle_encoding_index(index);
     Ok(())
 }

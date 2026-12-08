@@ -2,7 +2,7 @@ use super::*;
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
 fn install_preview(app: &PlayerWindow) {
-    let state = app.global::<PlaybackTimelineState>();
+    let state = app.timeline_state();
     state.set_seekable(true);
     state.set_duration(100.0);
     state.set_thumbnail_preview_width(240.0);
@@ -10,8 +10,7 @@ fn install_preview(app: &PlayerWindow) {
     state.set_timeline_preview_chapter("Chapter title".into());
     let pixels = SharedPixelBuffer::<Rgba8Pixel>::new(160, 90);
     state.set_timeline_thumbnail_image(Image::from_rgba8(pixels));
-    app.global::<PlayerPreferences>()
-        .set_thumbnail_preview_enabled(true);
+    app.player_preferences().set_thumbnail_preview_enabled(true);
     app.set_video_display_aspect_ratio(16.0 / 9.0);
     flush();
 }
@@ -73,7 +72,7 @@ fn floating_thumbnail_can_flip_independently_of_time_and_chapter() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(800.0, 480.0));
     install_preview(&app);
-    let layout = app.global::<PlayerLayoutState>();
+    let layout = app.layout_state();
     layout.set_control_bar_position_vertical(0.1);
     let slider = hover(&app, 0.5);
     assert_side(&caption(&app), &slider, true);
@@ -97,7 +96,7 @@ fn floating_thumbnail_can_flip_independently_of_time_and_chapter() {
     assert_in_client(&app, &thumbnail);
     assert_eq!(thumbnail.absolute_position().x, 0.0);
 
-    app.global::<PlayerPreferences>()
+    app.player_preferences()
         .set_thumbnail_preview_enabled(false);
     flush();
     assert_side(&caption(&app), &slider, false);
@@ -106,8 +105,7 @@ fn floating_thumbnail_can_flip_independently_of_time_and_chapter() {
             .next()
             .is_none()
     );
-    app.global::<PlayerControlsState>()
-        .set_controls_visible(false);
+    app.controls_state().set_controls_visible(false);
     flush();
     assert!(
         ElementHandle::find_by_accessible_label(&app, "0:25")
@@ -120,10 +118,9 @@ fn floating_thumbnail_can_flip_independently_of_time_and_chapter() {
 fn feedback_covering_the_timeline_blocks_hover_only_at_the_pointer() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(640.0, 180.0));
-    app.global::<PlayerLayoutState>()
-        .set_control_bar_position_vertical(0.5);
+    app.layout_state().set_control_bar_position_vertical(0.5);
     install_preview(&app);
-    let osd = app.global::<PlayerOsdState>();
+    let osd = app.osd_state();
     osd.set_video_osd_text("Added 2 Files to Playlist".into());
 
     hover(&app, 0.12);
@@ -147,7 +144,7 @@ fn feedback_covering_the_timeline_blocks_hover_only_at_the_pointer() {
 #[test]
 fn feedback_cards_leave_the_accessibility_tree_when_the_fade_finishes() {
     let app = player(0);
-    let state = app.global::<PlayerOsdState>();
+    let state = app.osd_state();
     state.set_video_osd_text("Playback message".into());
     state.set_screenshot_preview_path("capture.png".into());
     let cards = [
@@ -164,8 +161,7 @@ fn feedback_cards_leave_the_accessibility_tree_when_the_fade_finishes() {
     flush();
     assert_eq!(visible(), [true; 3]);
 
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(false);
+    app.player_preferences().set_disable_animations(false);
     state.set_video_osd_visible(false);
     state.set_seek_osd_visible(false);
     state.set_screenshot_preview_visible(false);
@@ -176,8 +172,7 @@ fn feedback_cards_leave_the_accessibility_tree_when_the_fade_finishes() {
     assert_eq!(visible(), [false; 3]);
 
     app.set_loaded(false);
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(true);
+    app.player_preferences().set_disable_animations(true);
     state.set_video_osd_visible(true);
     flush();
     assert_eq!(visible(), [false; 3]);
@@ -191,14 +186,12 @@ fn a_fading_sidebar_still_blocks_the_timeline_preview_under_it() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(880.0, 500.0));
     install_preview(&app);
-    app.global::<PlayerLayoutState>()
-        .set_control_bar_position_vertical(0.35);
-    let appearance = app.global::<PlayerAppearance>();
+    app.layout_state().set_control_bar_position_vertical(0.35);
+    let appearance = app.appearance();
     appearance.set_platform_macos(true);
     appearance.set_system_reduce_motion(true);
-    app.global::<PlayerPreferences>()
-        .set_disable_animations(false);
-    let sidebars = app.global::<PlayerSidebarState>();
+    app.player_preferences().set_disable_animations(false);
+    let sidebars = app.sidebar_state();
     sidebars.set_sidebar(6);
     flush();
     let advance = |ms| {
@@ -235,7 +228,7 @@ fn a_fading_sidebar_still_blocks_the_timeline_preview_under_it() {
 #[test]
 fn music_mode_preview_uses_the_whole_client_and_scales_in_a_short_strip() {
     let app = player(0);
-    let music = app.global::<PlayerMusicModeState>();
+    let music = app.music_mode_state();
     music.set_music_mode(true);
     music.set_music_mode_show_playlist(false);
     app.window().set_size(LogicalSize::new(300.0, 390.0));

@@ -13,7 +13,6 @@ use crate::{
 pub(crate) use application::ApplicationPlugins;
 use effects::PluginEffects;
 pub(super) use input::PointerInput;
-use riina_ui::PlayerMenuActions;
 use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
@@ -108,7 +107,7 @@ pub(super) fn install(
     {
         let weak = app.as_weak();
         let presenter = presenters.sidebar.clone();
-        app.global::<riina_ui::PlayerSidebarActions>()
+        app.sidebar_actions()
             .on_select_plugin_sidebar_tab(move |identifier| {
                 let Some(app) = weak.upgrade() else { return };
                 let identifier = identifier.to_string();
@@ -298,7 +297,7 @@ fn bind_lifecycle(
 ) {
     let menu_action_host = plugin_host_handle.cloned();
     let menu_action_app = app.as_weak();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_activate_plugin_menu_item(move |token| {
             let Some((identifier, scope_and_id)) = token.as_str().split_once('\u{1f}') else {
                 return;
@@ -342,20 +341,19 @@ fn bind_lifecycle(
     });
     let reload_plugins_host = plugin_host_handle.cloned();
     let reload_plugins_app = app.as_weak();
-    app.global::<PlayerMenuActions>()
-        .on_reload_plugins(move || {
-            let Some(host) = &reload_plugins_host else {
-                if let Some(app) = reload_plugins_app.upgrade() {
-                    app.set_status("The plugin runtime is unavailable.".into());
-                }
-                return;
-            };
-            if let Err(error) = host.reload_all()
-                && let Some(app) = reload_plugins_app.upgrade()
-            {
-                crate::diagnostics::report(&app, format!("Could not reload plugins: {error}"));
+    app.menu_actions().on_reload_plugins(move || {
+        let Some(host) = &reload_plugins_host else {
+            if let Some(app) = reload_plugins_app.upgrade() {
+                app.set_status("The plugin runtime is unavailable.".into());
             }
-        });
+            return;
+        };
+        if let Err(error) = host.reload_all()
+            && let Some(app) = reload_plugins_app.upgrade()
+        {
+            crate::diagnostics::report(&app, format!("Could not reload plugins: {error}"));
+        }
+    });
     let close_event_sent = Rc::new(Cell::new(false));
     let close_event_sent_once = close_event_sent.clone();
     let close_event_host = plugin_host_handle.cloned();

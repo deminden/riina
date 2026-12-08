@@ -81,7 +81,6 @@ mod tests {
     use super::*;
     use crate::player_ui::profile_playback::tests::attach;
     use riina_core::network_preferences::{Connection, RtspTransport};
-    use slint::ComponentHandle;
 
     #[test]
     fn saved_connection_edits_reach_same_profile_engines_and_keep_independent_drafts()
@@ -93,7 +92,7 @@ mod tests {
         let (_peer, peer_engine, peer_model, peer, peer_form) = attach(&profiles, path)?;
         let (_other, other_engine, other_model, _other_binding, _other_form) =
             attach(&profiles, Path::new("other/preferences.json"))?;
-        let peer_options = peer_form.global::<crate::NetworkSettingsState>();
+        let peer_options = peer_form.network_settings();
         peer_options.set_network_http_proxy("http://draft.example".into());
         for _ in 0..8 {
             peer.player.context.commands().send(Command::ToggleMute)?;

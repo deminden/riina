@@ -2,8 +2,7 @@
 use super::{CommandSender, PlaybackStore, PlayerWindow};
 use ::windows::Media::SystemMediaTransportControlsButton as Button;
 use riina_core::{Command, LoopMode, playlist::Direction, sync::lock};
-use riina_ui::PlayerPreferences;
-use slint::{ComponentHandle, Weak};
+use slint::Weak;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicU64, Ordering},
@@ -46,7 +45,7 @@ impl Destination {
                 && let Some(app) = pending.app.upgrade()
                 && app.get_loaded()
                 && app
-                    .global::<PlayerPreferences>()
+                    .player_preferences()
                     .get_key_binding_use_system_media_controls()
                 && lock(&pending.latest).generation == generation
             {
@@ -144,7 +143,7 @@ mod tests {
     #[test]
     fn shell_skip_dispatches_the_installed_binding_or_uses_the_default_interval() {
         use riina_core::{Playback, control_preferences::SeekType};
-        use riina_ui::PlayerControlActions;
+
         use std::{cell::RefCell, rc::Rc};
 
         i_slint_backend_testing::init_no_event_loop();
@@ -158,7 +157,7 @@ mod tests {
         let dispatched = Rc::new(RefCell::new(Vec::new()));
         let keys = dispatched.clone();
         player
-            .global::<PlayerControlActions>()
+            .control_actions()
             .on_dispatch_key_binding(move |key, _, _, _, _, _| {
                 keys.borrow_mut().push(key.to_string());
                 key == "FORWARD"

@@ -71,21 +71,19 @@ pub(crate) fn open(
 /// Reserve the player's single file-dialog slot and note the user's activity.
 /// Returns false when a picker is already open, so queued shortcuts do nothing.
 pub(crate) fn reserve_dialog(app: &PlayerWindow) -> bool {
-    let dialog = app.global::<riina_ui::PlayerDialogState>();
+    let dialog = app.dialog_state();
     if dialog.get_dialog_open() {
         return false;
     }
     dialog.set_dialog_open(true);
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
+    app.control_actions().invoke_activity();
     true
 }
 
 /// Release a reservation whose picker task could not be scheduled.
 pub(crate) fn abandon_dialog(app: &slint::Weak<PlayerWindow>, error: &impl std::fmt::Display) {
     if let Some(app) = app.upgrade() {
-        app.global::<riina_ui::PlayerDialogState>()
-            .set_dialog_open(false);
+        app.dialog_state().set_dialog_open(false);
         app.set_status(error.to_string().into());
     }
 }

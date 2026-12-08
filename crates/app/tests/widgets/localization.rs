@@ -262,16 +262,13 @@ fn exercise_welcome_documents() -> Result<(), Box<dyn std::error::Error>> {
 #[test]
 fn quick_settings_translate_controls_and_keep_playback_values()
 -> Result<(), Box<dyn std::error::Error>> {
-    use riina_ui::{
-        CatalogRow, CatalogSelection, PlaybackSubtitleState, PlaybackVideoState, PlayerMenuActions,
-        PlayerSidebarActions,
-    };
+    use riina_ui::{CatalogRow, CatalogSelection};
     use std::cell::RefCell;
 
     let app = super::player(5);
     app.window().set_size(LogicalSize::new(335., 880.));
     super::connect_settings_tabs(&app);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let aspect = Rc::new(RefCell::new(None));
     let recorded = aspect.clone();
     actions.on_set_video_aspect(move |value| {
@@ -279,18 +276,17 @@ fn quick_settings_translate_controls_and_keep_playback_values()
     });
     let track = Rc::new(RefCell::new(None));
     let recorded = track.clone();
-    app.global::<PlayerMenuActions>()
-        .on_select_item(move |kind, token| {
-            recorded.replace(Some((kind, token)));
-        });
-    let video = app.global::<PlaybackVideoState>();
+    app.menu_actions().on_select_item(move |kind, token| {
+        recorded.replace(Some((kind, token)));
+    });
+    let video = app.playback_video();
     video.set_video_aspect_known(true);
     video.set_video_aspect_presets(ModelRc::new(VecModel::from(
         riina_core::video_controls::ASPECT_PRESETS
             .map(slint::SharedString::from)
             .to_vec(),
     )));
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_secondary_subtitle_tracks(ModelRc::new(VecModel::from(vec![
         CatalogRow {
             token: "no".into(),
@@ -351,23 +347,17 @@ fn quick_settings_translate_controls_and_keep_playback_values()
 #[test]
 fn player_controls_translate_current_actions_in_both_modes()
 -> Result<(), Box<dyn std::error::Error>> {
-    use riina_ui::{
-        PlaybackAudioState, PlaybackTimelineState, PlayerControlsState, PlayerMenuActions,
-        PlayerMusicModeState,
-    };
-
     let app = super::player(0);
-    let audio = app.global::<PlaybackAudioState>();
-    let timeline = app.global::<PlaybackTimelineState>();
+    let audio = app.playback_audio();
+    let timeline = app.timeline_state();
     audio.set_has_active_audio_track(true);
     timeline.set_duration(100.0);
     timeline.set_seekable(true);
     app.set_paused(true);
-    app.global::<PlayerControlsState>()
-        .set_controls_visible(true);
+    app.controls_state().set_controls_visible(true);
     let mute_calls = Rc::new(Cell::new(0));
     let observed = mute_calls.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_mute(move || observed.set(observed.get() + 1));
 
     select_bundled_translation("ru")?;
@@ -384,7 +374,7 @@ fn player_controls_translate_current_actions_in_both_modes()
     super::field(&app, "إلغاء كتم الصوت").invoke_accessible_default_action();
     assert_eq!(mute_calls.get(), 2);
 
-    app.global::<PlayerMusicModeState>().set_music_mode(true);
+    app.music_mode_state().set_music_mode(true);
     super::flush();
     assert!(super::field(&app, "الوسائط السابقة").size().width > 0.0);
     assert!(super::field(&app, "الوسائط التالية").size().width > 0.0);

@@ -59,24 +59,24 @@ pub(super) fn install_session(
 }
 
 fn install_platform(app: &PlayerWindow, prefs: &Preferences) {
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_volume_boost(prefs.volume_boost);
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_auto_switch_to_music_mode(prefs.auto_switch_to_music_mode);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_disable_animations(prefs.disable_animations);
     crate::platform::configure_player_appearance(app);
     crate::appearance_preferences::install_system_typography(app);
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_show_playlist(prefs.music_mode_show_playlist);
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_playlist_preference(prefs.music_mode_show_playlist);
-    app.global::<riina_ui::PlayerMusicModeState>()
+    app.music_mode_state()
         .set_music_mode_show_album_art(prefs.music_mode_show_album_art);
 }
 
 fn install_media(app: &PlayerWindow, prefs: &Preferences) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences
         .set_hardware_decoder_index(crate::codec_preferences::index(prefs.hardware_decoder));
     player_preferences.set_subtitle_ass_override_index(crate::subtitle_preferences::index(
@@ -85,11 +85,11 @@ fn install_media(app: &PlayerWindow, prefs: &Preferences) {
     player_preferences.set_secondary_subtitle_ass_override_index(
         crate::subtitle_preferences::index(prefs.secondary_subtitle_ass_override),
     );
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_subtitle_font(prefs.subtitle_font.clone().into());
     player_preferences.set_subtitle_font_size_preference(prefs.subtitle_font_size as f32);
     crate::subtitle_preferences::install_style(app, prefs.subtitle_text_style);
-    app.global::<riina_ui::PlaybackVideoState>()
+    app.playback_video()
         .set_video_aspect_presets(slint::ModelRc::new(slint::VecModel::from(
             riina_core::video_controls::ASPECT_PRESETS
                 .map(slint::SharedString::from)
@@ -126,49 +126,49 @@ fn install_media(app: &PlayerWindow, prefs: &Preferences) {
 }
 
 fn install_layout(app: &PlayerWindow, prefs: &Preferences, prefs_path: &Path) -> Rc<slint::Timer> {
-    app.global::<riina_ui::PlayerSidebarState>()
+    app.sidebar_state()
         .set_leading_sidebar_width(prefs.leading_sidebar_width as f32);
-    app.global::<riina_ui::PlayerSidebarState>()
+    app.sidebar_state()
         .set_trailing_sidebar_width(prefs.trailing_sidebar_width as f32);
-    app.global::<riina_ui::PlayerSidebarState>()
+    app.sidebar_state()
         .set_settings_at_leading(prefs.settings_at_leading);
-    app.global::<riina_ui::PlayerSidebarState>()
+    app.sidebar_state()
         .set_playlist_at_leading(prefs.playlist_at_leading);
-    app.global::<riina_ui::PlayerSidebarState>()
+    app.sidebar_state()
         .set_plugins_at_leading(prefs.plugins_at_leading);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_edge_to_edge_video(prefs.edge_to_edge_video);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_docked_controls(prefs.docked_controls);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_unlock_window_aspect_ratio(prefs.unlock_window_aspect_ratio);
-    app.global::<riina_ui::PlayerAppearance>()
-        .set_compact_ui(prefs.compact_ui);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.appearance().set_compact_ui(prefs.compact_ui);
+    app.player_preferences()
         .set_always_float_on_top(prefs.always_float_on_top);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_always_show_on_top_icon(prefs.always_show_on_top_icon);
     let appearance = prefs.theme_material;
-    app.global::<riina_ui::PlayerAppearance>()
-        .set_appearance_mode(appearance.index());
-    app.global::<riina_ui::PlayerAppearance>()
+    app.appearance().set_appearance_mode(appearance.index());
+    app.appearance()
         .set_surface_material_title(crate::platform::surface_material_title().into());
-    app.global::<riina_ui::PlayerAppearance>().set_dark_theme(
-        crate::appearance_preferences::window_is_dark(app.window(), appearance),
-    );
+    app.appearance()
+        .set_dark_theme(crate::appearance_preferences::window_is_dark(
+            app.window(),
+            appearance,
+        ));
     let appearance_timer = crate::appearance_preferences::connect(app);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_osc_position(i32::from(prefs.osc_position));
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_control_bar_position_horizontal(prefs.control_bar_position_horizontal as f32);
-    app.global::<riina_ui::PlayerLayoutState>()
+    app.layout_state()
         .set_control_bar_position_vertical(prefs.control_bar_position_vertical as f32);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_show_chapter_pos(prefs.show_chapter_pos);
     crate::sidebar_preferences::connect(app, prefs_path.to_path_buf(), prefs.clone());
     crate::layout_preferences::connect(app, prefs_path.to_path_buf(), prefs.clone());
     refresh_video_menu(app);
-    app.global::<riina_ui::PlaybackVideoState>()
+    app.playback_video()
         .set_video_crop_presets(slint::ModelRc::new(slint::VecModel::from(
             riina_core::crop::LABELS
                 .map(slint::SharedString::from)

@@ -111,7 +111,7 @@ pub(crate) fn install_profile_controls(
 fn install_general(window: &PreferencesWindow, saved: &Preferences) {
     Policy::from_profile(saved).install_window(window);
     super::general_policy::install_open_policy(window, saved);
-    let general = window.global::<riina_ui::GeneralSettingsState>();
+    let general = window.general_settings();
     general.set_record_recent_files(saved.record_recent_files);
     general.set_track_all_files_in_recent_open_menu(saved.track_all_files_in_recent_open_menu);
     general.set_auto_switch_to_music_mode(saved.auto_switch_to_music_mode);
@@ -143,7 +143,7 @@ fn install_display(window: &PreferencesWindow, saved: &Preferences) {
 }
 
 fn install_subtitles(window: &PreferencesWindow, saved: &Preferences) {
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     subtitles
         .set_subtitle_encoding_options(crate::subtitle_other_preferences::encoding_options(window));
     subtitles.set_subtitle_font(saved.subtitle_font.clone().into());
@@ -168,7 +168,7 @@ mod tests {
         ActionAfterLaunch, ThemeMaterial, network_preferences::Cache, screenshot::Format,
         subtitle_controls::AssOverrideLevel,
     };
-    use riina_ui::{GeneralSettingsState, UtilityAction};
+    use riina_ui::UtilityAction;
     use std::{cell::Cell, rc::Rc};
 
     #[test]
@@ -206,7 +206,7 @@ mod tests {
             ThemeMaterial::Light.index()
         );
         assert!(settings.get_always_float_on_top());
-        let general = settings.global::<GeneralSettingsState>();
+        let general = settings.general_settings();
         assert!(!general.get_allow_multiple_windows());
         assert!(!general.get_playlist_auto_add());
         assert!(general.get_pause_when_open());
@@ -222,7 +222,7 @@ mod tests {
             Cache::read_window(&settings).map_err(|error| error.into_message())?,
             saved.network_cache,
         );
-        let subtitles = settings.global::<crate::SubtitleSettingsState>();
+        let subtitles = settings.subtitle_settings();
         assert_eq!(subtitles.get_subtitle_font(), "Custom Font");
         assert_eq!(
             subtitles.get_subtitle_ass_override_primary_index(),

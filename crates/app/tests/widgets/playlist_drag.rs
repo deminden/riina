@@ -2,9 +2,7 @@ use super::{element_with_role, flush, player};
 use i_slint_backend_testing::testing_backend::mock_elapsed_time;
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use riina_ui::{
-    CatalogRow, CatalogSelection, PlayerCatalogState, PlayerMenuActions, PlayerMusicModeState,
-    PlayerSidebarActions, PlayerSidebarState, PlayerWindow, PlaylistDropHover,
-    PlaylistDropViewport, PlaylistInteraction,
+    CatalogRow, CatalogSelection, PlayerWindow, PlaylistDropHover, PlaylistDropViewport,
 };
 use slint::{
     ComponentHandle, LogicalPosition, Model, ModelRc, SharedString, VecModel,
@@ -43,13 +41,12 @@ fn music_mode_playlist_accessibility_can_select_without_playing_and_invoke_play(
 
 fn exercise_accessible_playlist(music_mode: bool) {
     let (app, rows) = playlist_player(music_mode);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let playback = Rc::new(RefCell::new(Vec::new()));
     let recorded = playback.clone();
-    app.global::<PlayerMenuActions>()
-        .on_select_item(move |kind, token| {
-            recorded.borrow_mut().push((kind, token));
-        });
+    app.menu_actions().on_select_item(move |kind, token| {
+        recorded.borrow_mut().push((kind, token));
+    });
     let updated = rows.clone();
     actions.on_select_playlist_row(move |index, extend, range| {
         assert_eq!(index, 1);
@@ -82,11 +79,7 @@ fn exercise_accessible_playlist(music_mode: bool) {
         .invoke_accessible_default_action();
     flush();
     assert_eq!(playback.take(), [(CatalogSelection::Playlist, "1".into())]);
-    assert_eq!(
-        app.global::<PlaylistInteraction>()
-            .get_focused_playlist_token(),
-        "1"
-    );
+    assert_eq!(app.playlist_interaction().get_focused_playlist_token(), "1");
 }
 
 #[test]
@@ -97,7 +90,7 @@ fn playlist_title_tooltip_wraps_without_capturing_row_input() {
     rows.set_row_data(0, row);
     let selections = Rc::new(Cell::new(0));
     let observed = selections.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_select_playlist_row(move |index, _, _| {
             assert_eq!(index, 0);
             observed.set(observed.get() + 1);
@@ -140,7 +133,7 @@ fn playlist_title_tooltip_wraps_without_capturing_row_input() {
 fn playlist_player(music_mode: bool) -> (PlayerWindow, Rc<VecModel<CatalogRow>>) {
     let app = player(if music_mode { 0 } else { 4 });
     if music_mode {
-        let music = app.global::<PlayerMusicModeState>();
+        let music = app.music_mode_state();
         music.set_music_mode(true);
         music.set_music_mode_show_playlist(true);
     }
@@ -153,7 +146,7 @@ fn playlist_player(music_mode: bool) -> (PlayerWindow, Rc<VecModel<CatalogRow>>)
             })
             .collect::<Vec<_>>(),
     ));
-    app.global::<PlayerCatalogState>()
+    app.catalog_state()
         .set_playlist(ModelRc::from(rows.clone()));
     flush();
     // Construct the conditional Music Mode view before reading its published viewport.
@@ -168,7 +161,7 @@ fn playlist_player(music_mode: bool) -> (PlayerWindow, Rc<VecModel<CatalogRow>>)
 }
 
 fn viewport(app: &PlayerWindow, music_mode: bool) -> PlaylistDropViewport {
-    let sidebar = app.global::<PlayerSidebarState>();
+    let sidebar = app.sidebar_state();
     if music_mode {
         sidebar.get_music_list_drop_viewport()
     } else {
@@ -178,7 +171,7 @@ fn viewport(app: &PlayerWindow, music_mode: bool) -> PlaylistDropViewport {
 
 fn exercise_drag(music_mode: bool) {
     let (app, rows) = playlist_player(music_mode);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let selections = Rc::new(Cell::new(0));
     let updates = selections.clone();
     actions.on_select_playlist_row(move |index, _, _| {
@@ -199,8 +192,8 @@ fn exercise_drag(music_mode: bool) {
             .borrow_mut()
             .push((tokens.iter().collect::<Vec<_>>(), slot));
     });
-    let sidebar = app.global::<PlayerSidebarState>();
-    let interaction = app.global::<PlaylistInteraction>();
+    let sidebar = app.sidebar_state();
+    let interaction = app.playlist_interaction();
     let viewport = || viewport(&app, music_mode);
     let list = viewport();
     assert!(list.width > 60.0 && list.height > 100.0, "{list:?}");
@@ -264,8 +257,8 @@ fn external_drop_hover_scrolls_music_mode_and_clears_the_insertion_gap_on_exit()
 
 fn exercise_external_hover(music_mode: bool) {
     let (app, rows) = playlist_player(music_mode);
-    let state = app.global::<PlayerSidebarState>();
-    let interaction = app.global::<PlaylistInteraction>();
+    let state = app.sidebar_state();
+    let interaction = app.playlist_interaction();
     let view = || viewport(&app, music_mode);
     let start = view();
     let hover = |y| {

@@ -4,10 +4,8 @@ mod notes;
 
 use super::close_observer::CloseObserver;
 use crate::{PlayerWindow, WelcomeWindow, platform};
-use riina_ui::{PlayerAppearance, PlayerMenuActions, ReleaseHighlightsWindow};
-use slint::{
-    CloseRequestResponse, ComponentHandle, ModelRc, VecModel, winit_030::WinitWindowAccessor,
-};
+use riina_ui::ReleaseHighlightsWindow;
+use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -23,18 +21,16 @@ impl ReleaseHighlights {
     pub(crate) fn connect(self: &Rc<Self>, player: &PlayerWindow) {
         let owner = self.clone();
         let weak = player.as_weak();
-        player
-            .global::<PlayerMenuActions>()
-            .on_show_release_highlights(move || {
-                if let Some(player) = weak.upgrade()
-                    && let Err(error) = owner.show_for_player(&player, None)
-                {
-                    crate::diagnostics::report(
-                        &player,
-                        format!("Could not open Release Highlights: {error}"),
-                    );
-                }
-            });
+        player.menu_actions().on_show_release_highlights(move || {
+            if let Some(player) = weak.upgrade()
+                && let Err(error) = owner.show_for_player(&player, None)
+            {
+                crate::diagnostics::report(
+                    &player,
+                    format!("Could not open Release Highlights: {error}"),
+                );
+            }
+        });
     }
 
     pub(crate) fn show_first_launch(
@@ -65,7 +61,7 @@ impl ReleaseHighlights {
         player: &PlayerWindow,
         welcome: Option<&WelcomeWindow>,
     ) -> Result<(), slint::PlatformError> {
-        let dark = player.global::<PlayerAppearance>().get_dark_theme();
+        let dark = player.appearance().get_dark_theme();
         self.show(Some(player), welcome, dark).map(|_| ())
     }
 
@@ -99,7 +95,7 @@ impl ReleaseHighlights {
             let window = ReleaseHighlightsWindow::new()?;
             crate::appearance_preferences::install_system_typography(&window);
             window.set_release_name(format!("Riina {VERSION}").into());
-            window.set_notes(ModelRc::new(VecModel::from(notes::rows(NOTES))));
+            window.set_notes(riina_ui::row_model(notes::rows(NOTES)));
             let weak = window.as_weak();
             window.on_browse_release(move || {
                 if let Some(window) = weak.upgrade()
@@ -168,15 +164,11 @@ mod tests {
         assert!(window.window().is_visible());
         assert!(window.get_dark_theme());
 
-        first
-            .global::<PlayerMenuActions>()
-            .invoke_show_release_highlights();
+        first.menu_actions().invoke_show_release_highlights();
         assert_eq!(window.get_release_name(), format!("Riina {VERSION}"));
         window.invoke_dismiss();
         assert!(!window.window().is_visible());
-        second
-            .global::<PlayerMenuActions>()
-            .invoke_show_release_highlights();
+        second.menu_actions().invoke_show_release_highlights();
         assert!(window.window().is_visible());
         window.hide()?;
         Ok(())

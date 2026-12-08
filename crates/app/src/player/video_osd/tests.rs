@@ -1,5 +1,6 @@
 use super::*;
 use crate::localized_number::format_up_to_six_decimals;
+use slint::ComponentHandle;
 
 thread_local! {
     static ENGLISH_FEEDBACK: crate::PlayerWindow = english_feedback_window();
@@ -44,11 +45,7 @@ fn pending_feedback_uses_the_receiving_windows_language() -> Result<(), Box<dyn 
         format!("تأخير الترجمة: {amount} ث مبكرًا")
     );
     chapter.present(&app);
-    assert_eq!(
-        app.global::<riina_ui::PlayerOsdState>()
-            .get_video_osd_text(),
-        "الفصل: Opening {1}"
-    );
+    assert_eq!(app.osd_state().get_video_osd_text(), "الفصل: Opening {1}");
     slint::select_bundled_translation("en")?;
     Ok(())
 }
@@ -65,8 +62,7 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
     slint::select_bundled_translation("ru")?;
     app.set_loaded(true);
     app.set_show_player_title_row(false);
-    app.global::<riina_ui::PlayerPreferences>()
-        .set_osd_text_size(30.0);
+    app.player_preferences().set_osd_text_size(30.0);
     app.window().set_size(LogicalSize::new(285.0, 240.0));
     app.show()?;
 
@@ -76,7 +72,7 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
     changed(Some(&previous), &state)
         .ok_or("Missing audio delay feedback")?
         .present(&app);
-    let osd = app.global::<riina_ui::PlayerOsdState>();
+    let osd = app.osd_state();
     assert!(osd.get_video_osd_wrap_text());
     osd.set_video_osd_visible(true);
 
@@ -94,7 +90,7 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
     app.window().set_size(LogicalSize::new(800.0, 360.0));
     assert!(narrow_height > caption.size().height);
 
-    let layout = app.global::<riina_ui::PlayerLayoutState>();
+    let layout = app.layout_state();
     for (position, height) in [(0, 180.0), (1, 220.0), (2, 180.0)] {
         app.window().set_size(LogicalSize::new(285.0, height));
         layout.set_osc_position(position);

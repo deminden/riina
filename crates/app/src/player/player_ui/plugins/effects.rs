@@ -9,7 +9,7 @@ use crate::{
 };
 use riina_core::{Command, Phase, Playback, plugin_sidebar::PluginSidebarEffect, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::{PlaybackFeedbackText, PlayerCropState, PlayerOsdState};
+use riina_ui::PlaybackFeedbackText;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     cell::RefCell,
@@ -81,9 +81,9 @@ impl PluginEffects {
                     "Could not observe mpv plugin property",
                 );
             }
-            PluginHostMessage::SetUiVisibility(disabled) => app
-                .global::<riina_ui::PlayerControlsState>()
-                .set_plugin_ui_disabled(disabled),
+            PluginHostMessage::SetUiVisibility(disabled) => {
+                app.controls_state().set_plugin_ui_disabled(disabled)
+            }
             PluginHostMessage::WindowAction(action) => {
                 let host = self.window_host.clone();
                 // Native frame and minimize requests can dispatch window events.
@@ -171,16 +171,11 @@ impl PluginEffects {
             match effect {
                 PluginSidebarEffect::Show => sidebar_tabs::select(app, &route.identifier),
                 PluginSidebarEffect::Hide => {
-                    if app.global::<riina_ui::PlayerSidebarState>().get_sidebar() == 7 {
-                        app.global::<riina_ui::PlayerSidebarState>().set_sidebar(0);
+                    if app.sidebar_state().get_sidebar() == 7 {
+                        app.sidebar_state().set_sidebar(0);
                     }
-                    if app
-                        .global::<riina_ui::PlayerSidebarState>()
-                        .get_leading_sidebar()
-                        == 7
-                    {
-                        app.global::<riina_ui::PlayerSidebarState>()
-                            .set_leading_sidebar(0);
+                    if app.sidebar_state().get_leading_sidebar() == 7 {
+                        app.sidebar_state().set_leading_sidebar(0);
                     }
                 }
                 _ => {}
@@ -200,15 +195,10 @@ impl PluginEffects {
     }
 
     pub(super) fn update_presenters(&self, app: &PlayerWindow) {
-        let selected = if app.global::<riina_ui::PlayerSidebarState>().get_sidebar() == 7
-            || app
-                .global::<riina_ui::PlayerSidebarState>()
-                .get_leading_sidebar()
-                == 7
+        let selected = if app.sidebar_state().get_sidebar() == 7
+            || app.sidebar_state().get_leading_sidebar() == 7
         {
-            let identifier = app
-                .global::<riina_ui::PlayerSidebarState>()
-                .get_plugin_sidebar_selected_identifier();
+            let identifier = app.sidebar_state().get_plugin_sidebar_selected_identifier();
             (!identifier.is_empty()).then(|| identifier.to_string())
         } else {
             None
@@ -227,14 +217,14 @@ fn show_osd(
     message: String,
     plugin_name: String,
 ) {
-    let osd = app.global::<PlayerOsdState>();
+    let osd = app.osd_state();
     if !(state.phase == Phase::Loading || state.phase.has_loaded_file())
         || state.engine_shutdown
         || state.error().is_some()
         || media_generation.is_some_and(|generation| generation != state.generation)
         || crate::player::surface::is_parked(app)
         || !playback_osd_allowed(app)
-        || app.global::<PlayerCropState>().get_crop_editing()
+        || app.crop_state().get_crop_editing()
         || osd.get_screenshot_preview_visible()
         || (osd.get_video_osd_visible() && osd.get_video_osd_required())
     {
@@ -265,11 +255,11 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
         slint::select_bundled_translation("en")?;
-        let osd = app.global::<PlayerOsdState>();
-        let preferences = app.global::<riina_ui::PlayerPreferences>();
+        let osd = app.osd_state();
+        let preferences = app.player_preferences();
         let presentations = Rc::new(Cell::new(0));
         let observed = presentations.clone();
-        app.global::<riina_ui::PlayerControlActions>()
+        app.control_actions()
             .on_show_video_osd(move || observed.set(observed.get() + 1));
 
         let feedback = RefCell::new(video_osd::VideoOsd::default());

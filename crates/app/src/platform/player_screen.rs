@@ -3,7 +3,7 @@ use crate::PlayerWindow;
 #[cfg(not(windows))]
 use riina_core::{window_aspect::PixelSize, window_resize::ScreenRect};
 use serde::{Deserialize, Serialize};
-use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
+use slint::winit_030::WinitWindowAccessor;
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -30,9 +30,7 @@ pub(crate) fn remember(app: &PlayerWindow, window: &slint::Window) {
     if !window.is_visible()
         || app.get_fullscreen()
         || app.get_picture_in_picture_active()
-        || app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
+        || app.music_mode_state().get_music_mode()
     {
         return;
     }
@@ -68,7 +66,7 @@ fn save(origin: Origin) -> std::io::Result<()> {
 }
 
 #[cfg(not(windows))]
-pub(super) fn prefer_saved_display(window: &(impl ComponentHandle + 'static)) {
+pub(super) fn prefer_saved_display(window: &(impl slint::ComponentHandle + 'static)) {
     let Some(origin) = saved_origin() else { return };
     let window = window.as_weak();
     let _ = slint::spawn_local(async move {

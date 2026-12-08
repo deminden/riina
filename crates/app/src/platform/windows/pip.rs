@@ -2,7 +2,6 @@
 use crate::{NativeVideoHost, PictureInPictureWindow, PlayerWindow};
 use riina_core::{Command, pip_lifecycle, pip_preferences::WindowBehavior};
 use riina_mpv::CommandSender;
-use riina_ui::PlayerMenuActions;
 use slint::winit_030::winit::{
     dpi::{PhysicalPosition, PhysicalSize},
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -164,17 +163,13 @@ impl Controller {
         }));
 
         let toggle_controller = controller.clone();
-        player
-            .global::<PlayerMenuActions>()
-            .on_toggle_picture_in_picture(move || {
-                toggle(toggle_controller.clone());
-            });
+        player.menu_actions().on_toggle_picture_in_picture(move || {
+            toggle(toggle_controller.clone());
+        });
         let weak_player = player_weak.clone();
         host.on_toggle_picture_in_picture(move || {
             if let Some(player) = weak_player.upgrade() {
-                player
-                    .global::<PlayerMenuActions>()
-                    .invoke_toggle_picture_in_picture();
+                player.menu_actions().invoke_toggle_picture_in_picture();
             }
         });
 
@@ -422,10 +417,7 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
             if !player.get_loaded() || player.get_video_width() <= 0.0 {
                 return Err("Picture in Picture requires a loaded video".to_owned());
             }
-            if player
-                .global::<riina_ui::PlayerDialogState>()
-                .get_dialog_open()
-            {
+            if player.dialog_state().get_dialog_open() {
                 return Ok(None);
             }
             let settings = crate::pip_preferences::current_player(&player)?;
@@ -460,9 +452,7 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                 .map_err(|error| error.to_string())?;
             if cancelled()
                 || !player.get_loaded()
-                || player
-                    .global::<riina_ui::PlayerDialogState>()
-                    .get_dialog_open()
+                || player.dialog_state().get_dialog_open()
                 || (origin == PendingEntry::Minimize && !owner_is_minimized(&host))
             {
                 return Ok(None);
@@ -698,7 +688,6 @@ mod tests {
     #[test]
     fn picture_in_picture_watch_runs_only_for_an_active_preview()
     -> Result<(), Box<dyn std::error::Error>> {
-        use slint::ComponentHandle;
         use std::time::Duration;
 
         i_slint_backend_testing::init_no_event_loop();
@@ -708,7 +697,7 @@ mod tests {
         let controller = Controller::install(&player, &host, 0, commands)?;
         assert!(!controller.borrow().playback_timer.running());
 
-        let preferences = player.global::<riina_ui::PlayerPreferences>();
+        let preferences = player.player_preferences();
         preferences.set_pip_toggle_by_minimizing(true);
         i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         assert!(!controller.borrow().playback_timer.running());

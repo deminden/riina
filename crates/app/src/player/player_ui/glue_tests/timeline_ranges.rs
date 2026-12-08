@@ -1,7 +1,7 @@
 use super::Harness;
 use i_slint_backend_testing::ElementHandle;
 use riina_core::{Command, Phase, Playback};
-use riina_ui::{PlaybackTimelineState, PlayerControlActions, PlayerControlsState, TimelineGesture};
+use riina_ui::TimelineGesture;
 use slint::{ComponentHandle, Model};
 use std::path::Path;
 
@@ -9,7 +9,7 @@ pub(super) fn exercise_live_timeline(profile: &Path) -> Result<(), Box<dyn std::
     let harness = Harness::start(profile.join("live-timeline/preferences.json"), false)?;
     let app = &harness.app;
     app.show()?;
-    let controls = app.global::<PlayerControlsState>();
+    let controls = app.controls_state();
     controls.set_controls_visible(true);
     controls.set_controls_rendered(true);
     let state = Playback {
@@ -32,7 +32,7 @@ pub(super) fn exercise_live_timeline(profile: &Path) -> Result<(), Box<dyn std::
             .next()
             .unwrap()
     };
-    let timeline = app.global::<PlaybackTimelineState>();
+    let timeline = app.timeline_state();
     assert_eq!(timeline.get_position_label(), "00:02");
     assert_eq!(timeline.get_duration_label(), "--:--");
     assert_eq!(slider().accessible_enabled(), Some(false));
@@ -43,7 +43,7 @@ pub(super) fn exercise_live_timeline(profile: &Path) -> Result<(), Box<dyn std::
             .is_none()
     );
     slider().invoke_accessible_increment_action();
-    let actions = app.global::<PlayerControlActions>();
+    let actions = app.control_actions();
     actions.invoke_timeline_gesture(TimelineGesture::Playhead);
     actions.invoke_seek_timeline(0.75);
     actions.invoke_set_ab_loop_point(0, 0.75);
@@ -114,7 +114,7 @@ pub(super) fn exercise_timeline_generation(
         enabled: false,
         load_icc_profile: true,
     };
-    let actions = harness.app.global::<riina_ui::PlayerControlActions>();
+    let actions = harness.app.control_actions();
     harness.publish(snapshots(1, false))?;
     harness.expect(hdr.clone());
     actions.invoke_timeline_gesture(TimelineGesture::Playhead);
@@ -163,17 +163,13 @@ pub(super) fn exercise_chapter_metadata_and_hover(
     harness: &Harness,
 ) -> Result<(), Box<dyn std::error::Error>> {
     use riina_core::Chapter;
-    use riina_ui::{
-        PlaybackTimelineState, PlayerCatalogState, PlayerControlActions, PlayerMenuActions,
-        PlayerMusicModeState, PlayerSidebarState,
-    };
 
     let app = &harness.app;
-    let music = app.global::<PlayerMusicModeState>();
-    let timeline = app.global::<PlaybackTimelineState>();
-    let catalog = app.global::<PlayerCatalogState>();
-    let actions = app.global::<PlayerControlActions>();
-    app.global::<riina_ui::PlayerPreferences>()
+    let music = app.music_mode_state();
+    let timeline = app.timeline_state();
+    let catalog = app.catalog_state();
+    let actions = app.control_actions();
+    app.player_preferences()
         .set_thumbnail_preview_enabled(false);
     let mut playback = Playback {
         generation: 1,
@@ -205,8 +201,8 @@ pub(super) fn exercise_chapter_metadata_and_hover(
     assert_eq!(music.get_music_title(), "Opening");
     assert_eq!(music.get_music_artist(), "Guest artist");
     assert_eq!(music.get_music_album(), "Session album");
-    let menu_actions = app.global::<PlayerMenuActions>();
-    let sidebar = app.global::<PlayerSidebarState>();
+    let menu_actions = app.menu_actions();
+    let sidebar = app.sidebar_state();
     let menu = catalog.get_chapter_menu_rows();
     let first = menu.row_data(0).unwrap();
     assert_eq!(first.label, "00:01 – Opening");

@@ -1,13 +1,11 @@
 //! Publish presentation changes at the point where the player commits them.
 use crate::PlayerWindow;
-use riina_ui::{PlayerControlActions, PlayerMusicModeState, PlayerPreferences, PlayerWindowMode};
-use slint::ComponentHandle;
+use riina_ui::PlayerWindowMode;
 
 pub(crate) fn set_music_mode(app: &PlayerWindow, active: bool) {
-    let state = app.global::<PlayerMusicModeState>();
+    let state = app.music_mode_state();
     if state.get_music_mode() != active {
-        app.global::<PlayerControlActions>()
-            .invoke_cancel_scroll_gesture();
+        app.control_actions().invoke_cancel_scroll_gesture();
         state.set_music_mode(active);
         if active {
             // Retire the main player's queued feedback before Music Mode can
@@ -19,8 +17,7 @@ pub(crate) fn set_music_mode(app: &PlayerWindow, active: bool) {
 }
 
 pub(super) fn playback_osd_allowed(app: &PlayerWindow) -> bool {
-    !app.global::<PlayerMusicModeState>().get_music_mode()
-        && app.global::<PlayerPreferences>().get_osd_enabled()
+    !app.music_mode_state().get_music_mode() && app.player_preferences().get_osd_enabled()
 }
 
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
@@ -41,7 +38,7 @@ mod tests {
     -> Result<(), slint::PlatformError> {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new()?;
-        let preferences = app.global::<PlayerPreferences>();
+        let preferences = app.player_preferences();
         preferences.set_osd_enabled(true);
         let retired = Rc::new(Cell::new(false));
         let observed = retired.clone();

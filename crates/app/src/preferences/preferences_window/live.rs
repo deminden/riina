@@ -1,7 +1,6 @@
 //! Apply live decoder preferences and undo accepted changes on failure.
 use crate::PlayerWindow;
 use riina_core::Command;
-use slint::ComponentHandle;
 
 pub(super) fn apply_text_style(
     app: &PlayerWindow,
@@ -79,9 +78,9 @@ pub(super) fn apply_subtitle_text_preferences(
         }
         return Err(error.to_string());
     }
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_subtitle_font(font.clone().into());
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_subtitle_font_size_preference(selected_size as f32);
     Ok((font, selected_size))
 }
@@ -104,9 +103,9 @@ pub(super) fn restore_subtitle_text_preferences(
             Command::SubtitleFont(previous_font.to_owned()),
         );
     }
-    app.global::<riina_ui::PlaybackSubtitleState>()
+    app.playback_subtitles()
         .set_subtitle_font(previous_font.into());
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_subtitle_font_size_preference(previous_size as f32);
 }
 
@@ -155,9 +154,9 @@ pub(super) fn apply_ass_override(
         }
         return Err(error.to_string());
     }
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_subtitle_ass_override_index(selected.0);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_secondary_subtitle_ass_override_index(selected.1);
     Ok((primary, secondary))
 }
@@ -192,9 +191,9 @@ pub(super) fn restore_ass_override(
             },
         );
     }
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_subtitle_ass_override_index(previous.0);
-    app.global::<riina_ui::PlayerPreferences>()
+    app.player_preferences()
         .set_secondary_subtitle_ass_override_index(previous.1);
 }
 
@@ -238,11 +237,9 @@ impl AppliedDecoderSettings {
                     );
                     return Err(error.into());
                 }
-                app.global::<riina_ui::PlaybackAudioState>()
-                    .set_volume(capped_volume);
+                app.playback_audio().set_volume(capped_volume);
             }
-            app.global::<riina_ui::PlayerPreferences>()
-                .set_volume_boost(boost);
+            app.player_preferences().set_volume_boost(boost);
             applied.boost_changed = true;
         }
         if decoder_index != applied.previous.decoder_index {
@@ -250,7 +247,7 @@ impl AppliedDecoderSettings {
                 applied.restore(app, sender);
                 return Err(error.into());
             }
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .set_hardware_decoder_index(decoder_index);
             applied.decoder_changed = true;
         }
@@ -263,16 +260,15 @@ impl AppliedDecoderSettings {
                 sender,
                 Command::SetVolumeBoost(self.previous.boost),
             );
-            if self.previous.volume != app.global::<riina_ui::PlaybackAudioState>().get_volume() {
+            if self.previous.volume != app.playback_audio().get_volume() {
                 crate::preferences::restore_playback(
                     sender,
                     Command::RestoreVolume(f64::from(self.previous.volume)),
                 );
             }
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .set_volume_boost(self.previous.boost);
-            app.global::<riina_ui::PlaybackAudioState>()
-                .set_volume(self.previous.volume);
+            app.playback_audio().set_volume(self.previous.volume);
         }
         if self.decoder_changed {
             if let Some(previous_mode) =
@@ -283,7 +279,7 @@ impl AppliedDecoderSettings {
                     Command::HardwareDecoding(previous_mode),
                 );
             }
-            app.global::<riina_ui::PlayerPreferences>()
+            app.player_preferences()
                 .set_hardware_decoder_index(self.previous.decoder_index);
         }
     }

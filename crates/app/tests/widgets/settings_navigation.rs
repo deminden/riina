@@ -1,9 +1,8 @@
 //! Exercise Settings and Welcome routes with headless window input.
 use i_slint_backend_testing::{AccessibleRole, ElementHandle};
 use riina_ui::{
-    GeneralSettingsState, PluginPreferencesRow, PreferencesHelp, PreferencesHelpTopic,
-    PreferencesWindow, SubtitleSettingsState, UtilityAction, UtilitySettingsState,
-    VideoSettingsState, WelcomeWindow,
+    PluginPreferencesRow, PreferencesHelp, PreferencesHelpTopic, PreferencesWindow, UtilityAction,
+    UtilitySettingsState, VideoSettingsState, WelcomeWindow,
 };
 use slint::{
     ComponentHandle, LogicalPosition, LogicalSize, ModelRc, VecModel,
@@ -242,7 +241,7 @@ fn settings_help_dispatches_the_visible_topic_without_changing_preferences()
 
     settings.set_selected_pane(4);
     settings
-        .global::<SubtitleSettingsState>()
+        .subtitle_settings()
         .set_open_subtitles_provider_index(1);
     super::flush();
     select(&settings, "Get an Assrt API token")?;
@@ -422,7 +421,7 @@ fn settings_switch_and_disclosure_activate_on_first_click() -> Result<(), Box<dy
     let settings = PreferencesWindow::new()?;
     settings.set_disable_animations(true);
     settings.window().set_size(LogicalSize::new(750.0, 670.0));
-    let general = settings.global::<GeneralSettingsState>();
+    let general = settings.general_settings();
     general.set_allow_multiple_windows(true);
     settings.show()?;
     super::flush();

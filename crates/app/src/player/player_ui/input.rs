@@ -10,7 +10,6 @@ pub(super) use timeline::install as install_timeline;
 use super::{embedded_input, playlist_drop, playlist_hover::PlaylistHover};
 use crate::{PlayerWindow, platform};
 use riina_core::Command;
-use riina_ui::PlayerMenuActions;
 use slint::{
     ComponentHandle,
     winit_030::{EventResult, WinitWindowAccessor, winit},
@@ -213,16 +212,15 @@ pub(super) fn install_mpv_input_action(app: &PlayerWindow, context: &super::Play
     use super::bind;
     bind!(
         context,
-        app.global::<riina_ui::PlayerControlActions>(),
+        app.control_actions(),
         on_execute_mpv_input_action,
         |ctx, action| {
             let Some(app) = ctx.app() else { return };
             if action.trim() == "stop" {
-                app.global::<PlayerMenuActions>().invoke_stop();
+                app.menu_actions().invoke_stop();
                 return;
             }
-            app.global::<riina_ui::PlayerControlActions>()
-                .invoke_activity();
+            app.control_actions().invoke_activity();
             ctx.send(Command::MpvInputAction(action.to_string()));
         }
     );

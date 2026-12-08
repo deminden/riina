@@ -8,8 +8,11 @@ pub(crate) use slint_runtime::*;
 pub use slint_runtime::{ComponentHandle, Global, ModelExt};
 
 mod caption_text;
+mod globals;
 mod menu_tree;
+mod models;
 pub use caption_text::bind_caption_text;
+pub use models::{row_model, rows, string_model, strings};
 mod player_menu;
 pub use player_menu::{PlayerMenuCatalog, PlayerMenuItem};
 mod playback_menu;

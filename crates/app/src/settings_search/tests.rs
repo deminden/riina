@@ -195,7 +195,7 @@ fn localized_general_results_reveal_their_controls() -> Result<(), Box<dyn std::
         .window()
         .set_size(slint::LogicalSize::new(600.0, 480.0));
     window.show()?;
-    let general = window.global::<GeneralSettingsState>();
+    let general = window.general_settings();
     for (locale, query, page, section, title, artwork) in [
         (
             "ru",
@@ -372,7 +372,7 @@ fn localized_subtitle_network_and_control_results_reveal_settings()
         .window()
         .set_size(slint::LogicalSize::new(600.0, 480.0));
     window.show()?;
-    let subtitles = window.global::<crate::SubtitleSettingsState>();
+    let subtitles = window.subtitle_settings();
     for (locale, paths, seeking, mouse) in [
         (
             "ru",
@@ -436,15 +436,13 @@ fn localized_key_binding_advanced_plugin_and_utility_search_reveals_controls()
     window
         .window()
         .set_size(slint::LogicalSize::new(600.0, height));
-    let advanced_end = height
-        - window
-            .global::<riina_ui::AdvancedSettingsState>()
-            .get_content_height();
+    let advanced_end = height - window.advanced_settings().get_content_height();
     window
-        .global::<riina_ui::KeyBindingSettingsState>()
-        .set_key_binding_rows(ModelRc::new(VecModel::from(
-            vec![riina_ui::KeyBindingRow::default(); 20],
-        )));
+        .key_binding_settings()
+        .set_key_binding_rows(riina_ui::row_model(vec![
+            riina_ui::KeyBindingRow::default();
+            20
+        ]));
     window.show()?;
     for (locale, raw_values, options, install, thumbnails) in [
         (

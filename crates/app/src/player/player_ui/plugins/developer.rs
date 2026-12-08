@@ -4,10 +4,7 @@ use crate::{
     plugin_runtime::developer::{Command, Console, Directory, Kind, Line, Realm},
     windows::close_observer::CloseObserver,
 };
-use riina_ui::{
-    DeveloperConsoleMember, DeveloperConsoleRow, MenuCatalogRow, PlayerMenuActions,
-    PluginDeveloperTool,
-};
+use riina_ui::{DeveloperConsoleMember, DeveloperConsoleRow, MenuCatalogRow, PluginDeveloperTool};
 use slint::{ComponentHandle, Model, ModelRc, VecModel, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, collections::BTreeMap, rc::Rc};
 
@@ -160,7 +157,7 @@ impl Presenter {
         }));
         let weak_presenter = Rc::downgrade(&presenter);
         let weak_app = app.as_weak();
-        app.global::<PlayerMenuActions>()
+        app.menu_actions()
             .on_open_plugin_developer_tool(move |token| {
                 let Some((scope, id)) = token.split_once(':') else {
                     return;

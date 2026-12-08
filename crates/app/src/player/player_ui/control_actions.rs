@@ -7,8 +7,6 @@ use super::{
 };
 use crate::{PlayerWindow, platform, screenshot_output::Scratch, video_osd::VideoOsd};
 use riina_core::Command;
-use riina_ui::PlayerMenuActions;
-use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 pub(super) struct Inputs<'a> {
@@ -41,7 +39,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     embedded_input::install(app, context);
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_toggle_mute,
         Command::ToggleMute
     );
@@ -54,7 +52,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     video_controls::install(app, command_sender);
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_reset_subtitle_delay,
         Command::SubtitleDelay(0.0)
     );
@@ -62,14 +60,14 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     subtitle_controls::install(app, command_sender);
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_reset_audio_delay,
         Command::AudioDelay(0.0)
     );
     transport::install_loops(app, context);
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_toggle_secondary_subtitle_visibility,
         Command::ToggleSecondarySubtitleVisibility
     );
@@ -77,7 +75,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     audio_controls::install_audio_device(app, command_sender, context.playback());
     bind!(
         context,
-        app.global::<PlayerMenuActions>(),
+        app.menu_actions(),
         on_toggle_subtitle_visibility,
         Command::ToggleSubtitleVisibility
     );

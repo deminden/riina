@@ -17,7 +17,6 @@ use riina_core::{
         centered_window_position, manual_size_target,
     },
 };
-use riina_ui::PlayerMenuActions;
 use slint::{
     ComponentHandle, PhysicalPosition, PhysicalSize,
     winit_030::{EventResult, WinitWindowAccessor, winit},
@@ -62,7 +61,7 @@ impl MediaGeometry {
             .or(self.0.engine_geometry.get())
             .map_or_else(
                 || {
-                    app.global::<riina_ui::PlayerPreferences>()
+                    app.player_preferences()
                         .get_initial_window_position_enabled()
                 },
                 |geometry| geometry.position.is_some(),
@@ -213,7 +212,7 @@ fn register_media_resize(
                 {
                     return;
                 }
-                let music = app.global::<riina_ui::PlayerMusicModeState>();
+                let music = app.music_mode_state();
                 if music.get_music_mode() {
                     if music.get_music_mode_is_audio() {
                         source.cancel_resize();
@@ -365,7 +364,7 @@ fn register_layout_resize(app: &PlayerWindow, geometry: MediaGeometry) {
         {
             return;
         }
-        let music = app.global::<riina_ui::PlayerMusicModeState>();
+        let music = app.music_mode_state();
         let real_video = !music.get_music_mode_is_audio();
         if music.get_music_mode() && !real_video {
             return;
@@ -417,7 +416,7 @@ fn register_resize_command(
     menu_size_target: WindowTarget,
     menu_size_state: Rc<Cell<PixelSize>>,
 ) {
-    app.global::<PlayerMenuActions>().on_resize_window_command({
+    app.menu_actions().on_resize_window_command({
         let weak = app.as_weak();
         move |index| {
             let Some(app) = weak.upgrade() else { return };
@@ -477,10 +476,7 @@ fn register_profile_window_scale(
             crate::diagnostics::report(&app, format!("Invalid window scale command: {action}"));
             return;
         };
-        if app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
-        {
+        if app.music_mode_state().get_music_mode() {
             return;
         }
         with_target_window(&target, &app, |window| {
@@ -511,9 +507,7 @@ fn manual_size_context(
         video_height: f64::from(app.get_video_window_height()),
         rotation: Some(i64::from(app.get_video_window_rotation())),
         display_scale: scale,
-        use_physical_resolution: app
-            .global::<riina_ui::PlayerPreferences>()
-            .get_use_physical_resolution(),
+        use_physical_resolution: app.player_preferences().get_use_physical_resolution(),
         maximum,
         minimum: minimum_content_size(window),
     }
@@ -607,19 +601,14 @@ fn resize_filter(
         let pending_for_restored_frame = source.resize_pending() && restored;
         if pending_for_restored_frame {
             // Apply after the native event has restored the normal client.
-            let music = app.global::<riina_ui::PlayerMusicModeState>();
+            let music = app.music_mode_state();
             app.invoke_request_media_window_resize(!music.get_music_mode_is_audio());
         }
         let Some(requested) = requested else {
             return EventResult::Propagate;
         };
         let plugin_frame = crate::platform::plugin_window::accepts_frame_resize(window, requested);
-        if !restored
-            || plugin_frame
-            || app
-                .global::<riina_ui::PlayerMusicModeState>()
-                .get_music_mode()
-        {
+        if !restored || plugin_frame || app.music_mode_state().get_music_mode() {
             resize_requests.clear();
         } else if resize_requests.restore_latest(window, requested) {
             return EventResult::PreventDefault;
@@ -667,20 +656,15 @@ fn minimum_content_size(window: &slint::Window) -> PixelSize {
 
 fn aspect_lock_enabled(app: &PlayerWindow) -> bool {
     app.get_loaded()
-        && !app
-            .global::<riina_ui::PlayerMusicModeState>()
-            .get_music_mode()
-        && app
-            .global::<riina_ui::PlayerLayoutState>()
-            .get_edge_to_edge_video()
+        && !app.music_mode_state().get_music_mode()
+        && app.layout_state().get_edge_to_edge_video()
         && !aspect_unlocked(app)
         && f64::from(app.get_video_display_aspect_ratio()).is_finite()
         && app.get_video_display_aspect_ratio() > 0.0
 }
 
 fn aspect_unlocked(app: &PlayerWindow) -> bool {
-    app.global::<riina_ui::PlayerLayoutState>()
-        .get_unlock_window_aspect_ratio()
+    app.layout_state().get_unlock_window_aspect_ratio()
 }
 
 fn window_limits(app: &PlayerWindow, window: &slint::Window) -> Option<Option<PixelSize>> {

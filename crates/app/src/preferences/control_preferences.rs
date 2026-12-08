@@ -108,7 +108,7 @@ fn choice(index: i32, choices: &[MouseAction], label: &str) -> Result<MouseActio
 }
 
 pub(crate) fn install_player(app: &PlayerWindow, settings: &Settings) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_control_pinch_index(settings.pinch_action.index());
     player_preferences.set_control_force_touch_index(settings.force_touch_action.index());
     player_preferences.set_control_single_click_index(settings.single_click_action.index());
@@ -130,7 +130,7 @@ pub(crate) fn install_player(app: &PlayerWindow, settings: &Settings) {
 }
 
 pub(crate) fn current_player(app: &PlayerWindow) -> Result<Settings, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     let settings = Settings {
         pinch_action: PinchAction::from_index(player_preferences.get_control_pinch_index())
             .ok_or_else(|| "Invalid pinch action".to_owned())?,

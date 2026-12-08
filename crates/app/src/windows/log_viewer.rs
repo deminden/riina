@@ -8,7 +8,6 @@ mod view;
 use super::close_observer::CloseObserver;
 use crate::{LogViewerWindow, PlayerWindow};
 use riina_core::advanced_preferences::LogLevel;
-use riina_ui::PlayerMenuActions;
 use slint::{CloseRequestResponse, ComponentHandle, Timer, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, path::Path, rc::Rc, time::Duration};
 use view::View;
@@ -39,14 +38,13 @@ impl ApplicationLogViewer {
         let owner = self.clone();
         let source = app.as_weak();
         let preferences = preferences.to_path_buf();
-        app.global::<PlayerMenuActions>()
-            .on_show_log_viewer(move || {
-                if let Some(app) = source.upgrade()
-                    && let Err(error) = owner.show(Some(&app), &preferences, level)
-                {
-                    crate::diagnostics::report(&app, format!("Could not show Log Viewer: {error}"));
-                }
-            });
+        app.menu_actions().on_show_log_viewer(move || {
+            if let Some(app) = source.upgrade()
+                && let Err(error) = owner.show(Some(&app), &preferences, level)
+            {
+                crate::diagnostics::report(&app, format!("Could not show Log Viewer: {error}"));
+            }
+        });
     }
 
     pub(crate) fn show(

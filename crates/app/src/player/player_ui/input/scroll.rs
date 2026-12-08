@@ -9,7 +9,7 @@ use riina_core::{
     control_preferences::{ScrollAction, ScrollEffect, scroll_effect_for_input},
 };
 use riina_mpv::CommandSender;
-use riina_ui::{MusicModeVolumePanel, PlayerControlActions, PlayerCropState, PlayerMusicModeState};
+use riina_ui::MusicModeVolumePanel;
 use slint::{
     ComponentHandle,
     winit_030::winit::event::{TouchPhase, WindowEvent},
@@ -41,7 +41,7 @@ struct ScrollInputState {
 
 impl ScrollInputState {
     fn show_music_volume(self, app: &PlayerWindow) {
-        let mode = app.global::<PlayerMusicModeState>();
+        let mode = app.music_mode_state();
         let current = mode.get_music_mode_volume_panel();
         if !app.get_loaded()
             || !mode.get_music_mode()
@@ -63,7 +63,7 @@ impl ScrollInputState {
 }
 
 fn finish_music_volume_scroll(app: &PlayerWindow) {
-    let mode = app.global::<PlayerMusicModeState>();
+    let mode = app.music_mode_state();
     if mode.get_music_mode_volume_panel() == MusicModeVolumePanel::Trackpad {
         mode.set_music_mode_volume_panel(MusicModeVolumePanel::Closed);
     }
@@ -180,23 +180,22 @@ pub(super) fn install(
         }
     });
     let callback = input.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_scroll_action_request(move |x, y| callback.route(x, y, None));
     let callback = input.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_seek_scroll_action_request(move |x, y| callback.route(x, y, Some(ScrollAction::Seek)));
     let callback = input.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_volume_scroll_action_request(move |x, y| {
             callback.route(x, y, Some(ScrollAction::Volume))
         });
     let callback = Rc::downgrade(&input);
-    app.global::<PlayerControlActions>()
-        .on_cancel_scroll_gesture(move || {
-            if let Some(input) = callback.upgrade() {
-                input.retire_scroll_surface();
-            }
-        });
+    app.control_actions().on_cancel_scroll_gesture(move || {
+        if let Some(input) = callback.upgrade() {
+            input.retire_scroll_surface();
+        }
+    });
     (input, monitor)
 }
 
@@ -257,7 +256,7 @@ impl Input {
             _ => {}
         }
         let suppressed = if let Some(wheel) = platform::winit_wheel_input(window, event) {
-            if app.global::<PlayerCropState>().get_crop_editing() {
+            if app.crop_state().get_crop_editing() {
                 self.appkit.borrow_mut().clear();
                 self.native.set(ScrollInputState {
                     mouse_in_window: input.mouse_in_window,
@@ -309,7 +308,7 @@ impl Input {
             return false;
         };
         if app.get_scroll_input_suppressed()
-            || app.global::<PlayerCropState>().get_crop_editing()
+            || app.crop_state().get_crop_editing()
             || self.seek.pointer_active()
         {
             return true;
@@ -377,9 +376,7 @@ impl Input {
             ScrollEffect::None => return false,
             ScrollEffect::AdjustVolume(delta) => Command::AdjustVolume {
                 delta,
-                boost: app
-                    .global::<riina_ui::PlayerPreferences>()
-                    .get_volume_boost(),
+                boost: app.player_preferences().get_volume_boost(),
             },
             ScrollEffect::Seek(seconds) => Command::SeekWithType {
                 seconds,
@@ -387,7 +384,7 @@ impl Input {
             },
             ScrollEffect::AdjustSpeed(fraction) => Command::ScrollSpeed(fraction),
         };
-        app.global::<PlayerControlActions>().invoke_activity();
+        app.control_actions().invoke_activity();
         if matches!(command, Command::SeekWithType { .. }) {
             let source = if input.momentum || input.finger() && input.phase_ended {
                 seek::Input::Momentum

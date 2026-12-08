@@ -1,7 +1,7 @@
 use super::*;
 
 fn install_video_presets(app: &PlayerWindow) -> PlaybackVideoState<'_> {
-    let video = app.global::<PlaybackVideoState>();
+    let video = app.playback_video();
     video.set_video_aspect_known(true);
     video.set_video_crop_known(true);
     video.set_video_rotation_known(true);
@@ -44,7 +44,7 @@ fn video_preset_and_decode_actions_respect_the_player_prompt() {
     video.set_hdr_source_detected(true);
 
     let changes = Rc::new(RefCell::new(Vec::new()));
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let seen = changes.clone();
     actions.on_set_video_aspect(move |ratio| seen.borrow_mut().push(ratio.to_string()));
     let seen = changes.clone();
@@ -58,7 +58,7 @@ fn video_preset_and_decode_actions_respect_the_player_prompt() {
     let aspect = button(&app, "Aspect ratio 16:9");
     let hardware = element_with_role(&app, "Hardware Decoding", AccessibleRole::Switch);
     let hdr = element_with_role(&app, "HDR", AccessibleRole::Switch);
-    let dialog = app.global::<PlayerDialogState>();
+    let dialog = app.dialog_state();
     dialog.set_jump_time_dialog_visible(true);
     flush();
     for control in [&aspect, &hardware, &hdr] {
@@ -83,7 +83,7 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     let app = player(6);
     app.window().set_size(LogicalSize::new(720.0, 440.0));
     let video = install_video_presets(&app);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     let aspects = Rc::new(RefCell::new(Vec::new()));
     let recorded = aspects.clone();
     actions.on_set_video_aspect(move |value| recorded.borrow_mut().push(value));
@@ -95,7 +95,7 @@ fn video_rails_reveal_focus_and_keep_one_tab_stop_per_group() {
     actions.on_set_video_rotation(move |value| recorded.borrow_mut().push(value));
     let playback_keys = Rc::new(std::cell::Cell::new(0));
     let received = playback_keys.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |_, _, _, _, _, _| {
             received.set(received.get() + 1);
             false
@@ -177,7 +177,7 @@ fn video_rail_chevrons_return_to_the_first_preset_without_selecting() {
     let app = player(6);
     app.window().set_size(LogicalSize::new(335.0, 700.0));
     install_video_presets(&app);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     actions.on_set_video_aspect(|value| panic!("Scrolling selected aspect {value}"));
     actions.on_set_video_crop(|value| panic!("Scrolling selected crop {value}"));
     flush();
@@ -213,7 +213,7 @@ fn wheel_scrolls_the_aspect_rail_over_the_custom_field_and_the_presets() {
     let app = player(6);
     app.window().set_size(LogicalSize::new(335.0, 700.0));
     install_video_presets(&app);
-    let actions = app.global::<PlayerSidebarActions>();
+    let actions = app.sidebar_actions();
     actions.on_set_video_aspect(|value| panic!("Wheel unexpectedly selected {value}"));
     flush();
 
@@ -250,25 +250,25 @@ fn wheel_scrolls_the_aspect_rail_over_the_custom_field_and_the_presets() {
 #[test]
 fn subtitle_size_menu_commits_once_and_keeps_engine_owned_values() {
     let app = player(2);
-    let subtitles = app.global::<PlaybackSubtitleState>();
+    let subtitles = app.playback_subtitles();
     subtitles.set_subtitle_text_style_available(true);
     subtitles.set_subtitle_font_size(68.5);
     subtitles.set_subtitle_font_size_known(true);
     subtitles.set_subtitle_outline_size(0.75);
     let changes = Rc::new(RefCell::new(Vec::new()));
     let recorded = changes.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_subtitle_font_size(move |value| recorded.borrow_mut().push((false, value)));
     let recorded = changes.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_subtitle_outline_size(move |value| recorded.borrow_mut().push((true, value)));
     let menu_keys = Rc::new(std::cell::Cell::new(0));
     let received = menu_keys.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_fullscreen(move || received.set(received.get() + 1));
     let shortcuts = Rc::new(std::cell::Cell::new(0));
     let received = shortcuts.clone();
-    app.global::<PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, _, _, _, _| {
             let down: slint::SharedString = Key::DownArrow.into();
             let handled = control && text == down;

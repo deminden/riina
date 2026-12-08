@@ -1,7 +1,7 @@
 //! English ISO language names are independent of the system's track-label locale.
 
 use crate::PreferredLanguageSuggestion;
-use slint::{Model, ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString};
 use std::sync::OnceLock;
 
 struct Language {
@@ -64,7 +64,7 @@ pub(super) fn suggestions(
             }
         }
     }
-    ModelRc::new(VecModel::from(matches))
+    riina_ui::row_model(matches)
 }
 
 #[cfg(test)]
@@ -93,7 +93,7 @@ mod tests {
 
     #[test]
     fn aliases_match_by_prefix_and_only_saved_codes_are_excluded() {
-        let saved = ModelRc::new(VecModel::from(vec!["CA".into()]));
+        let saved = riina_ui::row_model(vec!["CA".into()]);
         let matches = suggestions("  vaLeN ".into(), saved);
         let labels: Vec<_> = matches.iter().map(|entry| entry.label).collect();
         assert_eq!(labels, ["Catalan (cat)"]);

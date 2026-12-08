@@ -2,7 +2,7 @@
 mod devices;
 
 use super::model::{PreferenceSection, SectionError};
-use crate::{AudioSettingsState, PreferencesWindow};
+use crate::PreferencesWindow;
 #[cfg(any(target_os = "macos", test))]
 pub(crate) use devices::refresh_devices;
 pub(crate) use devices::{install_devices, observe_devices};
@@ -56,7 +56,7 @@ fn selected<T: Copy>(items: &[T], index: i32, label: &str) -> Result<T, String> 
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settings, String> {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     let drivers = Driver::choices_for_current_platform();
     let device = selected_device(window).ok_or("Invalid audio device selection")?;
     let driver = selected(drivers, audio.get_audio_driver_index(), "audio driver")?;
@@ -117,7 +117,7 @@ pub(crate) fn install_window(
 }
 
 fn install_driver(window: &PreferencesWindow, preferences: &Settings) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     let drivers = Driver::choices_for_current_platform();
     let default_caption = window
         .global::<riina_ui::MediaSettingsText>()
@@ -139,13 +139,11 @@ fn select_driver(window: &PreferencesWindow, driver: Driver) {
         .iter()
         .position(|candidate| *candidate == driver)
         .unwrap_or(0);
-    window
-        .global::<AudioSettingsState>()
-        .set_audio_driver_index(index as i32);
+    window.audio_settings().set_audio_driver_index(index as i32);
 }
 
 fn install_output_options(window: &PreferencesWindow, preferences: &Settings) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     let text = window.global::<riina_ui::MediaSettingsText>();
     audio.set_audio_initial_volume_enabled(preferences.initial_volume_enabled);
     audio.set_audio_initial_volume_text(preferences.initial_volume.to_string().into());
@@ -157,7 +155,7 @@ fn install_output_options(window: &PreferencesWindow, preferences: &Settings) {
 }
 
 pub(crate) fn install_live_option(window: &PreferencesWindow, option: &LiveOption) {
-    let audio = window.global::<AudioSettingsState>();
+    let audio = window.audio_settings();
     match option {
         LiveOption::DecoderThreads(threads) => {
             audio.set_audio_threads_text(threads.to_string().into());
@@ -221,7 +219,7 @@ mod tests {
     fn device_choices_follow_the_driver_and_keep_a_saved_incompatible_endpoint_visible() {
         i_slint_backend_testing::init_no_event_loop();
         let window = PreferencesWindow::new().unwrap();
-        let form = window.global::<AudioSettingsState>();
+        let form = window.audio_settings();
         let driver = Driver::choices_for_current_platform()[1];
         let own = OutputDevice {
             name: format!("{}/output", driver.native_value()),
@@ -267,7 +265,7 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         i_slint_backend_testing::init_no_event_loop();
         let window = PreferencesWindow::new()?;
-        let audio = window.global::<AudioSettingsState>();
+        let audio = window.audio_settings();
         let preferences = Settings {
             driver: Driver::Default,
             device: "fixture/missing-device".into(),

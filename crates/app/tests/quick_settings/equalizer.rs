@@ -2,20 +2,20 @@ use super::*;
 use slint::ComponentHandle;
 
 fn profiles(app: &PlayerWindow) {
-    app.global::<riina_ui::PlaybackAudioState>()
+    app.playback_audio()
         .set_audio_equalizer_profile_names(slint::ModelRc::new(slint::VecModel::from(vec![
             "Manual".into(),
             "Flat".into(),
             "Rock".into(),
             "映画 🎧".into(),
         ])));
-    app.global::<riina_ui::PlaybackAudioState>()
+    app.playback_audio()
         .set_audio_equalizer_user_profile_start_index(3);
-    app.global::<riina_ui::PlaybackAudioState>()
+    app.playback_audio()
         .set_audio_equalizer_can_save_profile(true);
-    app.global::<riina_ui::PlaybackAudioState>()
+    app.playback_audio()
         .set_audio_equalizer_values(slint::ModelRc::new(slint::VecModel::from(vec![0.0; 10])));
-    app.global::<riina_ui::PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_validate_audio_equalizer_profile_name(|name, _| {
             if name.is_empty() {
                 "Enter a profile name".into()
@@ -35,8 +35,7 @@ fn picker_chevron_is_centered_inside_its_hit_frame_in_both_themes() {
     for width in [1000.0, 285.0] {
         app.window().set_size(LogicalSize::new(width, 900.0));
         for dark in [false, true] {
-            app.global::<riina_ui::PlayerAppearance>()
-                .set_dark_theme(dark);
+            app.appearance().set_dark_theme(dark);
             flush();
             let picker = field(&app, "Equalizer profile: Manual");
             let arrow = descendant(&picker, "AudioEqualizerProfilePicker::chevron");
@@ -64,11 +63,11 @@ fn equalizer_fader_passes_modified_shortcuts_and_tab_reaches_the_profile_picker(
     profiles(&app);
     let gains = Rc::new(RefCell::new(Vec::new()));
     let recorded = gains.clone();
-    app.global::<riina_ui::PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_audio_equalizer(move |index, value| recorded.borrow_mut().push((index, value)));
     let shortcuts = Rc::new(RefCell::new(Vec::new()));
     let recorded = shortcuts.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |text, control, _, _, _, _| {
             let right: slint::SharedString = Key::RightArrow.into();
             let handled = control && text == right;
@@ -123,7 +122,7 @@ fn focused_equalizer_band_stays_visible_when_both_viewports_shrink() {
     profiles(&app);
     let bands = Rc::new(RefCell::new(Vec::new()));
     let recorded = bands.clone();
-    app.global::<PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_set_audio_equalizer(move |index, _| recorded.borrow_mut().push(index));
     i_slint_backend_testing::testing_backend::mock_elapsed_time(4);
     flush();
@@ -162,7 +161,7 @@ fn profile_prompt_focus_validates_submits_once_and_restores_picker_focus() {
     profiles(&app);
     let saved = Rc::new(RefCell::new(Vec::new()));
     let recorded = saved.clone();
-    app.global::<riina_ui::PlayerSidebarActions>()
+    app.sidebar_actions()
         .on_save_audio_equalizer_profile(move |name| {
             recorded.borrow_mut().push(name.to_string());
             true
@@ -200,10 +199,10 @@ fn escape_cancels_a_profile_prompt_without_reaching_fullscreen_or_playback() {
     app.set_fullscreen(true);
     let commands = Rc::new(std::cell::Cell::new(0));
     let recorded = commands.clone();
-    app.global::<PlayerMenuActions>()
+    app.menu_actions()
         .on_toggle_fullscreen(move || recorded.set(recorded.get() + 1));
     let recorded = commands.clone();
-    app.global::<riina_ui::PlayerControlActions>()
+    app.control_actions()
         .on_dispatch_key_binding(move |_, _, _, _, _, _| {
             recorded.set(recorded.get() + 1);
             true

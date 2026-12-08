@@ -8,7 +8,6 @@ use crate::{
     player_ui::InitialMedia,
 };
 use riina_core::{Phase, Playback, playback_history::Entry, sync::lock};
-use riina_ui::PlayerMenuActions;
 use slint::{
     CloseRequestResponse, ComponentHandle, Timer,
     winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
@@ -158,19 +157,18 @@ impl ApplicationHistory {
         });
         let weak = Rc::downgrade(self);
         let app_handle = app.as_weak();
-        app.global::<PlayerMenuActions>()
-            .on_show_playback_history(move || {
-                let (Some(owner), Some(app)) = (weak.upgrade(), app_handle.upgrade()) else {
-                    return;
-                };
-                owner.activate(id);
-                if let Err(error) = owner.show(Some(&app), &archive) {
-                    crate::diagnostics::report(
-                        &app,
-                        format!("Could not open Playback History: {error}"),
-                    );
-                }
-            });
+        app.menu_actions().on_show_playback_history(move || {
+            let (Some(owner), Some(app)) = (weak.upgrade(), app_handle.upgrade()) else {
+                return;
+            };
+            owner.activate(id);
+            if let Err(error) = owner.show(Some(&app), &archive) {
+                crate::diagnostics::report(
+                    &app,
+                    format!("Could not open Playback History: {error}"),
+                );
+            }
+        });
         Registration {
             owner: Rc::downgrade(self),
             id,
@@ -562,12 +560,8 @@ mod tests {
         let (second, second_route, second_playback) = register("Second player")?;
         first.show()?;
         first.set_loaded(true);
-        first
-            .global::<PlayerMenuActions>()
-            .invoke_show_playback_history();
-        second
-            .global::<PlayerMenuActions>()
-            .invoke_show_playback_history();
+        first.menu_actions().invoke_show_playback_history();
+        second.menu_actions().invoke_show_playback_history();
         assert_eq!(
             owner.window.borrow().as_ref().unwrap().get_search_text(),
             "saved search"

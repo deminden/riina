@@ -5,7 +5,7 @@ use icu_properties::{
     CodePointMapData, CodePointSetData,
     props::{Diacritic, GeneralCategory, GeneralCategoryGroup},
 };
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, SharedString};
 use std::{
     cell::RefCell,
     path::{Path, PathBuf},
@@ -135,7 +135,7 @@ impl Recents {
             .iter()
             .map(|query| SharedString::from(query.as_str()))
             .collect::<Vec<_>>();
-        window.set_recent_searches(ModelRc::new(VecModel::from(queries)));
+        window.set_recent_searches(riina_ui::row_model(queries));
     }
 }
 

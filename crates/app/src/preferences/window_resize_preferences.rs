@@ -6,7 +6,6 @@ use riina_core::window_resize::{
     GeometryUnit, HorizontalAnchor, InitialGeometry, InitialPosition, InitialSize, ResizeOption,
     ResizeTiming, Settings, SizeAxis, VerticalAnchor,
 };
-use slint::ComponentHandle;
 
 impl PreferenceSection for Settings {
     fn get(all: &Preferences) -> Self {
@@ -31,7 +30,7 @@ impl PreferenceSection for Settings {
 }
 
 pub(crate) fn from_player(app: &PlayerWindow) -> Result<Settings, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     Ok(Settings {
         option: ResizeOption::from_index(player_preferences.get_window_resize_option_index())
             .ok_or("Choose a valid window resize option")?,
@@ -54,7 +53,7 @@ pub(crate) fn from_preferences(window: &PreferencesWindow) -> Result<Settings, S
 }
 
 pub(crate) fn install_player(app: &PlayerWindow, settings: Settings) {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     player_preferences.set_window_resize_option_index(settings.option.index());
     player_preferences.set_window_resize_timing_index(settings.timing.index());
     player_preferences.set_use_physical_resolution(settings.use_physical_resolution);
@@ -118,7 +117,7 @@ pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings
 }
 
 fn geometry_from_player(app: &PlayerWindow) -> Result<InitialGeometry, String> {
-    let player_preferences = app.global::<riina_ui::PlayerPreferences>();
+    let player_preferences = app.player_preferences();
     geometry(
         player_preferences.get_initial_window_size_enabled(),
         player_preferences.get_initial_window_size_axis_index(),
