@@ -8,7 +8,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod entries;
-use entries::{Availability, Entry};
+use entries::{Availability, Entry, Section};
 
 fn page_icon(page_index: i32) -> Image {
     let data: &[u8] = match page_index {
@@ -117,7 +117,7 @@ fn build_index(labels: &SearchLabels, help: &[SettingsHelpEntry]) -> Vec<Indexed
                     target: target as i32,
                     page_index: source.page_index,
                     page_name: translated(labels, source.page).into(),
-                    section_name: translated(labels, source.section).into(),
+                    section_name: translated(labels, source.section.label()).into(),
                     parent_name: parent.map_or("", |title| translated(labels, title)).into(),
                     title: title.into(),
                     ..Default::default()
@@ -331,8 +331,8 @@ fn reveal_target(window: &PreferencesWindow, target: i32) -> bool {
             .iter()
             .find(|row| row.target == target)
             .map_or_else(|| entry.title.into(), |row| row.title),
-        (1, "On-Screen Controller", "Auto hide after") => "Controller auto hide".into(),
-        (1, "On-Screen Display", "Auto hide after") => "OSD auto hide".into(),
+        (1, Section::OnScreenController, "Auto hide after") => "Controller auto hide".into(),
+        (1, Section::OnScreenDisplay, "Auto hide after") => "OSD auto hide".into(),
         _ => entry.title.into(),
     };
     if entry.parent_title(entry.title) == Some("S/PDIF output") {
@@ -360,9 +360,9 @@ fn next_selectable_index(
     .or(current)
 }
 
-fn general_target(window: &PreferencesWindow, section: &str, title: &str) -> f32 {
+fn general_target(window: &PreferencesWindow, section: Section, title: &str) -> f32 {
     match section {
-        "Behavior" => match title {
+        Section::Behavior => match title {
             "Pause"
             | "Enter fullscreen"
             | "Automatically switch to Music Mode"
@@ -399,17 +399,17 @@ fn general_target(window: &PreferencesWindow, section: &str, title: &str) -> f32
             | "Receive beta updates" => window.get_general_updates_target(),
             _ => 0.0,
         },
-        "History" => window.get_general_history_target(),
-        "Playlist" => window.get_general_playlist_target(),
-        "Screenshots" => window.get_general_screenshots_target(),
+        Section::History => window.get_general_history_target(),
+        Section::Playlist => window.get_general_playlist_target(),
+        Section::Screenshots => window.get_general_screenshots_target(),
         _ => 0.0,
     }
 }
 
-fn reveal_network_result(window: &PreferencesWindow, section: &str, title: &str) {
+fn reveal_network_result(window: &PreferencesWindow, section: Section, title: &str) {
     let section = match section {
-        "Network" => 1,
-        "Online Videos (yt-dlp)" => 2,
+        Section::Network => 1,
+        Section::OnlineVideos => 2,
         _ => 0,
     };
     let inset = match title {
@@ -421,27 +421,32 @@ fn reveal_network_result(window: &PreferencesWindow, section: &str, title: &str)
     window.invoke_reveal_network_setting(section, inset);
 }
 
-fn reveal_additional_settings(window: &PreferencesWindow, page: i32, section: &str, title: &str) {
+fn reveal_additional_settings(
+    window: &PreferencesWindow,
+    page: i32,
+    section: Section,
+    title: &str,
+) {
     match page {
         7 => window.invoke_reveal_key_binding_settings(title == "Display raw values"),
         8 => window.invoke_reveal_advanced_setting(match (section, title) {
-            ("Logging", _) => 1,
-            ("mpv Settings", "Additional mpv options") => 3,
-            ("mpv Settings", _) => 2,
+            (Section::Logging, _) => 1,
+            (Section::MpvSettings, "Additional mpv options") => 3,
+            (Section::MpvSettings, _) => 2,
             _ => 0,
         }),
         9 => window.set_plugin_scroll_position(0.0),
         10 => window.invoke_reveal_utility_setting(match section {
-            "Restore Alerts" => 1,
-            "Clear Cache" => 2,
-            "Browser Extensions" => 3,
+            Section::RestoreAlerts => 1,
+            Section::ClearCache => 2,
+            Section::BrowserExtensions => 3,
             _ => 0,
         }),
         _ => {}
     }
 }
 
-fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, title: &str) {
+fn reveal_result_section(window: &PreferencesWindow, page: i32, section: Section, title: &str) {
     if page == 0 {
         let target = general_target(window, section, title);
         window.set_general_scroll_position(target);
@@ -456,34 +461,34 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
             _ => {}
         }
         window.set_selected_interface_section(match section {
-            "Window" => 1,
-            "On-Screen Controller" => 2,
-            "On-Screen Display" => 3,
-            "Thumbnail Preview" => 4,
-            "Picture-in-Picture" => 5,
-            "Accessibility" => 6,
+            Section::Window => 1,
+            Section::OnScreenController => 2,
+            Section::OnScreenDisplay => 3,
+            Section::ThumbnailPreview => 4,
+            Section::PictureInPicture => 5,
+            Section::Accessibility => 6,
             _ => 0,
         });
         let target = match section {
-            "Window" => window.get_interface_window_target(),
-            "On-Screen Controller" => window.get_interface_osc_target(),
-            "On-Screen Display" => window.get_interface_osd_target(),
-            "Thumbnail Preview" => window.get_interface_thumbnail_target(),
-            "Picture-in-Picture" => window.get_interface_pip_target(),
-            "Accessibility" => window.get_interface_accessibility_target(),
+            Section::Window => window.get_interface_window_target(),
+            Section::OnScreenController => window.get_interface_osc_target(),
+            Section::OnScreenDisplay => window.get_interface_osd_target(),
+            Section::ThumbnailPreview => window.get_interface_thumbnail_target(),
+            Section::PictureInPicture => window.get_interface_pip_target(),
+            Section::Accessibility => window.get_interface_accessibility_target(),
             _ => 0.0,
         };
         window.set_interface_scroll_position(target);
     }
     if page == 2 {
         window.invoke_reveal_video_section(match section {
-            "Live Text" => 1,
-            "Color and HDR" => 2,
+            Section::LiveText => 1,
+            Section::ColorAndHdr => 2,
             _ => 0,
         });
     }
     if page == 4 {
-        if section == "Auto Load" && matches!(title, "Priority keywords" | "Search paths") {
+        if section == Section::AutoLoad && matches!(title, "Priority keywords" | "Search paths") {
             window
                 .subtitle_settings()
                 .set_subtitle_auto_load_advanced_expanded(true);
@@ -494,11 +499,11 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
                 .set_subtitle_text_advanced_expanded(true);
         }
         window.invoke_reveal_subtitle_section(match section {
-            "ASS Subtitles" => 1,
-            "Text Subtitles" => 2,
-            "Position" => 3,
-            "Online Subtitles" => 4,
-            "Other" => 5,
+            Section::AssSubtitles => 1,
+            Section::TextSubtitles => 2,
+            Section::Position => 3,
+            Section::OnlineSubtitles => 4,
+            Section::Other => 5,
             _ => 0,
         });
     }
@@ -507,16 +512,16 @@ fn reveal_result_section(window: &PreferencesWindow, page: i32, section: &str, t
     }
     if page == 6 {
         window.invoke_reveal_control_section(match section {
-            "Mouse" => 1,
-            "Scroll" => 2,
-            "Scrolling sensitivity" => 3,
+            Section::Mouse => 1,
+            Section::Scroll => 2,
+            Section::ScrollingSensitivity => 3,
             _ => 0,
         });
     }
     if page == 3 {
         window.invoke_reveal_audio_section(match section {
-            "Volume" => 1,
-            "Other" => 2,
+            Section::Volume => 1,
+            Section::Other => 2,
             _ => 0,
         });
     }

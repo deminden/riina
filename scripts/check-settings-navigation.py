@@ -83,7 +83,7 @@ def main():
         f"General sections must appear in order on the shared page: {headings!r}"
     )
     assert all(
-        f'"{section}" => window.get_general_{target}_target()' in SEARCH_SOURCE
+        f'Section::{section} => window.get_general_{target}_target()' in SEARCH_SOURCE
         for section, target in (
             ("History", "history"),
             ("Playlist", "playlist"),

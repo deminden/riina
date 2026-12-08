@@ -43,7 +43,14 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
         mock_elapsed_time(8);
         update_timers_and_animations();
         let mut visible = outlines();
-        let message = || format!("{} / {} / {}", entry.page, entry.section, entry.title);
+        let message = || {
+            format!(
+                "{} / {} / {}",
+                entry.page,
+                entry.section.label(),
+                entry.title
+            )
+        };
         let outline = visible.next().ok_or_else(message)?;
         assert!(
             visible.next().is_none(),
@@ -487,11 +494,14 @@ fn catalogue_titles_and_pages_exist_in_the_settings_markup()
         let found = ElementHandle::find_by_accessible_label(&window, entry.title)
             .next()
             .is_some();
-        let described = DESCRIBED_TITLES.contains(&(entry.page, entry.section, entry.title));
+        let described =
+            DESCRIBED_TITLES.contains(&(entry.page, entry.section.label(), entry.title));
         if found == described {
             missing.push(format!(
                 "{} / {} / {}",
-                entry.page, entry.section, entry.title
+                entry.page,
+                entry.section.label(),
+                entry.title
             ));
         }
     }
