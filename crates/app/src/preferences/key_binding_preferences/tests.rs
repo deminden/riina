@@ -43,7 +43,14 @@ fn encoded_slint_keys_record_portable_profile_names() {
         (Key::F24, "F24"),
     ] {
         let text = slint::SharedString::from(key);
-        let recorded = slint_recorded_key(text.as_str(), true, false, false, false).unwrap();
+        let recorded = slint_recorded_key(
+            text.as_str(),
+            Modifiers {
+                control: true,
+                ..Modifiers::NONE
+            },
+        )
+        .unwrap();
         let primary = shortcut("Meta", "Ctrl");
         assert_eq!(recorded, format!("{primary}+{name}"));
         assert_eq!(normalize_profile_key(&recorded), recorded);
@@ -78,10 +85,10 @@ fn encoded_modifier_keys_are_not_recorded_as_shortcuts() {
         assert_eq!(
             recorded_key(
                 slint::SharedString::from(key).as_str(),
-                true,
-                false,
-                false,
-                false
+                Modifiers {
+                    control: true,
+                    ..Modifiers::NONE
+                }
             ),
             None
         );
@@ -340,19 +347,41 @@ fn filtered_rows_keep_their_source_mapping_identity() {
 
 #[test]
 fn recorded_shortcuts_use_mpv_names_and_preserve_modifier_order() {
+    assert_eq!(recorded_key(" ", Modifiers::NONE).as_deref(), Some("SPACE"));
     assert_eq!(
-        recorded_key(" ", false, false, false, false).as_deref(),
-        Some("SPACE")
-    );
-    assert_eq!(
-        recorded_key("ArrowLeft", true, false, true, false).as_deref(),
+        recorded_key(
+            "ArrowLeft",
+            Modifiers {
+                control: true,
+                shift: true,
+                ..Modifiers::NONE
+            }
+        )
+        .as_deref(),
         Some("Ctrl+Shift+LEFT")
     );
     assert_eq!(
-        recorded_key("V", false, false, true, true).as_deref(),
+        recorded_key(
+            "V",
+            Modifiers {
+                shift: true,
+                meta: true,
+                ..Modifiers::NONE
+            }
+        )
+        .as_deref(),
         Some("Shift+Meta+v")
     );
-    assert_eq!(recorded_key("Control", true, false, false, false), None);
+    assert_eq!(
+        recorded_key(
+            "Control",
+            Modifiers {
+                control: true,
+                ..Modifiers::NONE
+            }
+        ),
+        None
+    );
 }
 
 #[test]
@@ -462,7 +491,15 @@ fn shifted_punctuation_and_literal_plus_survive_profile_and_menu_conversion() {
         assert!(shortcut_keys(key).is_some(), "{key}");
     }
     assert_eq!(
-        recorded_key("+", true, false, true, false).as_deref(),
+        recorded_key(
+            "+",
+            Modifiers {
+                control: true,
+                shift: true,
+                ..Modifiers::NONE
+            }
+        )
+        .as_deref(),
         Some("Ctrl+Shift++")
     );
     assert!(shortcut_keys("Ctrl+").is_none());
@@ -718,7 +755,15 @@ fn mapping_editor_records_a_key_and_builds_a_media_shortcut_without_replacing_ra
     let weak = window.as_weak();
     window.on_key_binding_key_recorded(move |key, control, alt, shift, meta| {
         let window = weak.upgrade().unwrap();
-        if let Some(key) = slint_recorded_key(&key, control, alt, shift, meta) {
+        if let Some(key) = slint_recorded_key(
+            &key,
+            Modifiers {
+                control,
+                alt,
+                shift,
+                meta,
+            },
+        ) {
             window
                 .key_binding_settings()
                 .set_key_binding_editor_key(key.into());

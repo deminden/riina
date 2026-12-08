@@ -18,7 +18,7 @@ pub(crate) use editor::{
     remove_mapping, search, select_profile,
 };
 pub(crate) use keys::{
-    plugin_event_key, plugin_key_binding, recorded_key, shortcut_keys, slint_control_and_meta,
+    Modifiers, plugin_event_key, plugin_key_binding, recorded_key, shortcut_keys,
     slint_punctuation_name, slint_recorded_key,
 };
 #[cfg(any(target_os = "macos", test))]

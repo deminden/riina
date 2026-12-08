@@ -2,7 +2,7 @@
 use super::PlayerContext;
 use crate::{
     PlayerWindow,
-    key_binding_preferences::{recorded_key, slint_control_and_meta},
+    key_binding_preferences::{Modifiers, recorded_key},
 };
 use riina_core::{
     Command, Playback,
@@ -78,7 +78,12 @@ pub(crate) fn route_window_key(
         ) => format!("{name:?}").into(),
         _ => SharedString::default(),
     };
-    let (control, meta) = slint_control_and_meta(modifiers.control_key(), modifiers.super_key());
+    let Modifiers { control, meta, .. } = Modifiers {
+        control: modifiers.control_key(),
+        meta: modifiers.super_key(),
+        ..Modifiers::NONE
+    }
+    .slint();
     app.control_actions().invoke_forward_mpv_script_key(
         text,
         control,
@@ -156,7 +161,12 @@ pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
 
     let context = context.clone();
     controls.on_forward_mpv_script_key(move |text, control, alt, shift, meta, released| {
-        let (control, meta) = slint_control_and_meta(control, meta);
+        let Modifiers { control, meta, .. } = Modifiers {
+            control,
+            meta,
+            ..Modifiers::NONE
+        }
+        .slint();
         let mut state = state.borrow_mut();
         if text.as_str() == "F10"
             || text
@@ -171,9 +181,17 @@ pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
             let key = if playback.mpv_statistics_keys.is_empty() {
                 None
             } else {
-                recorded_key(text.as_str(), control, alt, shift, meta)
-                    .map(|key| normalize_mpv_key(&key))
-                    .filter(|key| playback.mpv_statistics_keys.contains(key))
+                recorded_key(
+                    text.as_str(),
+                    Modifiers {
+                        control,
+                        alt,
+                        shift,
+                        meta,
+                    },
+                )
+                .map(|key| normalize_mpv_key(&key))
+                .filter(|key| playback.mpv_statistics_keys.contains(key))
             };
             drop(playback);
             let Some(key) = key else {
@@ -217,14 +235,22 @@ fn send_keys(context: &PlayerContext, owner: MpvInputOwner, keys: Vec<String>) {
 }
 
 fn native_keys(text: &str, control: bool, alt: bool, shift: bool, meta: bool) -> Vec<String> {
-    let Some(key) = recorded_key(text, control, alt, shift, meta) else {
+    let Some(key) = recorded_key(
+        text,
+        Modifiers {
+            control,
+            alt,
+            shift,
+            meta,
+        },
+    ) else {
         return Vec::new();
     };
     if !control
         && !alt
         && !meta
         && !text.chars().any(char::is_control)
-        && (recorded_key(text, false, false, false, false).as_deref() == Some(&text.to_lowercase())
+        && (recorded_key(text, Modifiers::NONE).as_deref() == Some(&text.to_lowercase())
             || matches!(text, " " | "#"))
     {
         // For text, preserve the produced characters, including Shift and Caps Lock.

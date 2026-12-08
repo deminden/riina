@@ -1,7 +1,7 @@
 //! Profile and mapping actions for the Key Bindings pane.
 use super::owner::Owner;
 use crate::PreferencesWindow;
-use crate::key_binding_preferences::MappingDraft;
+use crate::key_binding_preferences::{MappingDraft, Modifiers};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc};
 
@@ -270,10 +270,12 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
         if let Some(window) = key_window.upgrade()
             && let Some(key) = crate::key_binding_preferences::slint_recorded_key(
                 text.as_str(),
-                control,
-                alt,
-                shift,
-                meta,
+                Modifiers {
+                    control,
+                    alt,
+                    shift,
+                    meta,
+                },
             )
         {
             window

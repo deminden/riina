@@ -4,7 +4,10 @@ mod pointer;
 mod tests;
 
 use crate::plugin_runtime::input::{Arguments, Kind, Router};
-use crate::{PlayerWindow, key_binding_preferences::plugin_event_key};
+use crate::{
+    PlayerWindow,
+    key_binding_preferences::{Modifiers, plugin_event_key},
+};
 use slint::ComponentHandle;
 use std::{
     cell::{Cell, RefCell},
@@ -35,7 +38,13 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
     actions.on_begin_plugin_key(
         move |text, control, alt, shift, meta, is_repeat, released| {
             begin_pending.take();
-            let Some(code) = plugin_event_key(text.as_str(), control, alt, shift, meta) else {
+            let modifiers = Modifiers {
+                control,
+                alt,
+                shift,
+                meta,
+            };
+            let Some(code) = plugin_event_key(text.as_str(), modifiers) else {
                 return false;
             };
             let kind = if released { Kind::KeyUp } else { Kind::KeyDown };

@@ -1,7 +1,7 @@
 //! Install and execute typed profile actions without retaining playback owners.
 use super::{
     Bindings,
-    keys::{normalize_profile_key, slint_recorded_key},
+    keys::{Modifiers, normalize_profile_key, slint_recorded_key},
     mappings_for, menus,
 };
 use crate::{PlayerWindow, preferences::model::PreferenceSection};
@@ -105,7 +105,13 @@ pub(super) fn install_dispatch(
     let player = app.as_weak();
     app.control_actions().on_dispatch_key_binding(
         move |text, control, alt, shift, meta, repeat| {
-            let Some(key) = slint_recorded_key(text.as_str(), control, alt, shift, meta) else {
+            let modifiers = Modifiers {
+                control,
+                alt,
+                shift,
+                meta,
+            };
+            let Some(key) = slint_recorded_key(text.as_str(), modifiers) else {
                 return false;
             };
             let mapping = mappings.get(&key).or_else(|| {
@@ -115,7 +121,15 @@ pub(super) fn install_dispatch(
                 if !shift || text.len() != 1 || !"!@#$%^&*()_+{}|:\"<>?~".contains(text) {
                     return None;
                 }
-                mappings.get(&slint_recorded_key(text, control, alt, false, meta)?)
+                mappings.get(&slint_recorded_key(
+                    text,
+                    Modifiers {
+                        control,
+                        alt,
+                        meta,
+                        ..Modifiers::NONE
+                    },
+                )?)
             });
             let Some(mapping) = mapping else {
                 return false;

@@ -98,38 +98,48 @@ fn event_key(text: &str) -> Option<String> {
     Some(key)
 }
 
-pub(crate) fn recorded_key(
-    text: &str,
-    control: bool,
-    alt: bool,
-    shift: bool,
-    meta: bool,
-) -> Option<String> {
-    let key = event_key(text)?;
-    let shift =
-        shift || text.chars().eq(std::iter::once(char::from(Key::Backtab))) || text == "Backtab";
-    Some(format_modifiers(key, control, alt, shift, meta))
+/// The modifier keys held with a key.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Modifiers {
+    pub(crate) control: bool,
+    pub(crate) alt: bool,
+    pub(crate) shift: bool,
+    pub(crate) meta: bool,
 }
 
-// Slint uses its Control modifier for Command on macOS and Meta for Control.
-// The same conversion works in both directions at the Slint boundary.
-pub(crate) const fn slint_control_and_meta(control: bool, meta: bool) -> (bool, bool) {
-    if cfg!(target_os = "macos") {
-        (meta, control)
-    } else {
-        (control, meta)
+impl Modifiers {
+    pub(crate) const NONE: Self = Self {
+        control: false,
+        alt: false,
+        shift: false,
+        meta: false,
+    };
+
+    // Slint uses its Control modifier for Command on macOS and Meta for Control.
+    // The same conversion works in both directions at the Slint boundary.
+    pub(crate) const fn slint(self) -> Self {
+        if cfg!(target_os = "macos") {
+            Self {
+                control: self.meta,
+                meta: self.control,
+                ..self
+            }
+        } else {
+            self
+        }
     }
 }
 
-pub(crate) fn slint_recorded_key(
-    text: &str,
-    control: bool,
-    alt: bool,
-    shift: bool,
-    meta: bool,
-) -> Option<String> {
-    let (control, meta) = slint_control_and_meta(control, meta);
-    recorded_key(text, control, alt, shift, meta)
+pub(crate) fn recorded_key(text: &str, modifiers: Modifiers) -> Option<String> {
+    let key = event_key(text)?;
+    let shift = modifiers.shift
+        || text.chars().eq(std::iter::once(char::from(Key::Backtab)))
+        || text == "Backtab";
+    Some(format_modifiers(key, Modifiers { shift, ..modifiers }))
+}
+
+pub(crate) fn slint_recorded_key(text: &str, modifiers: Modifiers) -> Option<String> {
+    recorded_key(text, modifiers.slint())
 }
 
 pub(crate) fn plugin_key_binding(key: &str) -> Option<String> {
@@ -137,29 +147,23 @@ pub(crate) fn plugin_key_binding(key: &str) -> Option<String> {
     (!key.is_empty()).then(|| riina_core::key_bindings::normalize_mpv_key(&key))
 }
 
-pub(crate) fn plugin_event_key(
-    text: &str,
-    control: bool,
-    alt: bool,
-    shift: bool,
-    meta: bool,
-) -> Option<String> {
-    let mut key = slint_recorded_key(text, control, alt, shift, meta)?;
+pub(crate) fn plugin_event_key(text: &str, modifiers: Modifiers) -> Option<String> {
+    let mut key = slint_recorded_key(text, modifiers)?;
     // Caps Lock affects the emitted character even when Shift is absent.
-    if !shift && text.chars().count() == 1 && text.starts_with(char::is_uppercase) {
+    if !modifiers.shift && text.chars().count() == 1 && text.starts_with(char::is_uppercase) {
         key.pop();
         key.push_str(text);
     }
     Some(riina_core::key_bindings::normalize_mpv_key(&key))
 }
 
-fn format_modifiers(key: String, control: bool, alt: bool, shift: bool, meta: bool) -> String {
+fn format_modifiers(key: String, modifiers: Modifiers) -> String {
     let mut output = String::new();
     for (active, modifier) in [
-        (control, "Ctrl+"),
-        (alt, "Alt+"),
-        (shift, "Shift+"),
-        (meta, "Meta+"),
+        (modifiers.control, "Ctrl+"),
+        (modifiers.alt, "Alt+"),
+        (modifiers.shift, "Shift+"),
+        (modifiers.meta, "Meta+"),
     ] {
         if active {
             output.push_str(modifier);
@@ -227,7 +231,16 @@ pub(super) fn normalize_profile_key(value: &str) -> String {
         }
         None => key.to_owned(),
     };
-    recorded_key(&key, control, alt, shift, meta).unwrap_or_default()
+    recorded_key(
+        &key,
+        Modifiers {
+            control,
+            alt,
+            shift,
+            meta,
+        },
+    )
+    .unwrap_or_default()
 }
 
 pub(crate) fn shortcut_keys(key: &str) -> Option<slint::Keys> {
