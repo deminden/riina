@@ -4,6 +4,7 @@ The project's boundary measure counts `cfg(target_os ...)` and
 `cfg(any(target_os ...))` attributes in `crates/app/src` outside `platform/`.
 Every remaining site must be listed, with a reason, in the allow-list. The list
 may only shrink: with `--baseline`, entries absent at that revision fail.
+Files renamed since that revision keep their entries under the new path.
 """
 
 import argparse
@@ -73,12 +74,34 @@ def compare(entries: Counter[str], previous: Counter[str], sites: list[tuple[str
     return int(failed)
 
 
+def renamed(entries: Counter[str], renames: dict[str, str]) -> Counter[str]:
+    """Carry entries for renamed files over to their new paths."""
+    moved = Counter()
+    for key, count in entries.items():
+        path, digest = key.split("\t", 1)
+        moved[f"{renames.get(path, path)}\t{digest}"] += count
+    return moved
+
+
+def parse_renames(name_status: str) -> dict[str, str]:
+    """Read `git diff --name-status -M` output into old-path to new-path pairs."""
+    renames = {}
+    for line in name_status.splitlines():
+        fields = line.split("\t")
+        if len(fields) == 3 and fields[0].startswith("R"):
+            renames[fields[1]] = fields[2]
+    return renames
+
+
 def previous_entries(root: Path, revision: str) -> Counter[str] | None:
     exists = subprocess.check_output(["git", "ls-tree", revision, "--", ALLOW_LIST], cwd=root, text=True)
     if not exists:
         return None
     contents = subprocess.check_output(["git", "show", f"{revision}:{ALLOW_LIST}"], cwd=root, text=True)
-    return parse_entries(contents, f"{revision}:{ALLOW_LIST}")
+    name_status = subprocess.check_output(
+        ["git", "diff", "--name-status", "-M", revision, "--", SOURCE], cwd=root, text=True
+    )
+    return renamed(parse_entries(contents, f"{revision}:{ALLOW_LIST}"), parse_renames(name_status))
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:

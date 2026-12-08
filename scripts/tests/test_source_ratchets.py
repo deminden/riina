@@ -125,6 +125,18 @@ class BoundaryTests(unittest.TestCase):
         self.assertEqual(BOUNDARY.compare(Counter({key: 2}), Counter({key: 2}), sites, quiet), 1)
         self.assertEqual(BOUNDARY.compare(Counter({key: 1}), Counter(), sites, quiet), 1)
 
+    def test_renamed_files_keep_their_entries(self):
+        renames = BOUNDARY.parse_renames(
+            "R100\tcrates/app/src/windows/a.rs\tcrates/app/src/auxiliary_windows/a.rs\n"
+            "M\tcrates/app/src/b.rs\n"
+        )
+        self.assertEqual(renames, {"crates/app/src/windows/a.rs": "crates/app/src/auxiliary_windows/a.rs"})
+        old = Counter({"crates/app/src/windows/a.rs\tabc": 2, "crates/app/src/b.rs\tdef": 1})
+        self.assertEqual(
+            BOUNDARY.renamed(old, renames),
+            Counter({"crates/app/src/auxiliary_windows/a.rs\tabc": 2, "crates/app/src/b.rs\tdef": 1}),
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
