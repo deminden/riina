@@ -580,10 +580,14 @@ fn unicode_media_stays_one_argument() {
 
 #[test]
 fn playlist_end_policy_matches_iina_keep_open_precedence() {
-    assert_eq!(playlist_end_policy(true, true), "yes");
-    assert_eq!(playlist_end_policy(false, true), "no");
-    assert_eq!(playlist_end_policy(true, false), "always");
-    assert_eq!(playlist_end_policy(false, false), "always");
+    let end = |keep_open_on_file_end, auto_play_next| crate::PlaylistEnd {
+        keep_open_on_file_end,
+        auto_play_next,
+    };
+    assert_eq!(playlist_end_policy(end(true, true)), "yes");
+    assert_eq!(playlist_end_policy(end(false, true)), "no");
+    assert_eq!(playlist_end_policy(end(true, false)), "always");
+    assert_eq!(playlist_end_policy(end(false, false)), "always");
     assert_eq!(
         Command::SetPlaybackEndPolicy {
             keep_open_on_file_end: true,

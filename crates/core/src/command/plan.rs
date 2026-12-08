@@ -77,7 +77,7 @@ impl Command {
             } => hdr_preferences::output_commands_with_icc(
                 *enabled,
                 video::hdr_primaries(state, *enabled)?,
-                *load_icc_profile,
+                hdr_preferences::IccProfile::from_preference(*load_icc_profile),
             )?,
             Self::VideoThreads(threads) if *threads <= i32::MAX as u32 => {
                 vec![set("vd-lavc-threads", threads.to_string())]

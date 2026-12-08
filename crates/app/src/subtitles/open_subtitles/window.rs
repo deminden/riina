@@ -498,7 +498,11 @@ fn install_selection(window: &OnlineSubtitlesWindow, state: &SearchState) {
             return;
         };
         let mut selection = selection.borrow_mut();
-        selection.click(index, rows.len(), extend, range);
+        selection.click(
+            index,
+            rows.len(),
+            riina_core::SelectionKeys { add: extend, range },
+        );
         let selected_count = i32::try_from(selection.len()).unwrap_or(i32::MAX);
         let model = ui_rows(&rows, &selection);
         window.set_results(riina_ui::row_model(model));

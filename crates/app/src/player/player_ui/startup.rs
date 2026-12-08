@@ -142,8 +142,11 @@ pub(super) fn engine_options(
     )?;
     engine_options.push((
         "keep-open".into(),
-        riina_core::playlist_end_policy(prefs.keep_open_on_file_end, prefs.playlist_auto_play_next)
-            .into(),
+        riina_core::playlist_end_policy(riina_core::PlaylistEnd {
+            keep_open_on_file_end: prefs.keep_open_on_file_end,
+            auto_play_next: prefs.playlist_auto_play_next,
+        })
+        .into(),
     ));
     engine_options.extend(prefs.audio.engine_options()?);
     engine_options.push(("vd-lavc-threads".into(), prefs.video_threads.to_string()));

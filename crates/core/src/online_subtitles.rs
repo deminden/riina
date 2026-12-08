@@ -23,7 +23,8 @@ pub struct ResultSelection {
 }
 
 impl ResultSelection {
-    pub fn click(&mut self, index: usize, count: usize, extend: bool, range: bool) {
+    pub fn click(&mut self, index: usize, count: usize, keys: crate::SelectionKeys) {
+        let crate::SelectionKeys { add: extend, range } = keys;
         if index >= count {
             return;
         }
@@ -178,23 +179,41 @@ mod tests {
     #[test]
     fn result_selection_replaces_and_command_click_toggles_rows() {
         let mut selection = ResultSelection::default();
-        selection.click(1, 5, false, false);
+        const ADD: crate::SelectionKeys = crate::SelectionKeys {
+            add: true,
+            range: false,
+        };
+        selection.click(1, 5, crate::SelectionKeys::PLAIN);
         assert_eq!(selection.indices(), vec![1]);
-        selection.click(3, 5, true, false);
+        selection.click(3, 5, ADD);
         assert_eq!(selection.indices(), vec![1, 3]);
-        selection.click(1, 5, true, false);
+        selection.click(1, 5, ADD);
         assert_eq!(selection.indices(), vec![3]);
-        selection.click(4, 5, false, false);
+        selection.click(4, 5, crate::SelectionKeys::PLAIN);
         assert_eq!(selection.indices(), vec![4]);
     }
 
     #[test]
     fn shift_selection_uses_the_last_selection_anchor_and_can_extend() {
         let mut selection = ResultSelection::default();
-        selection.click(2, 6, false, false);
-        selection.click(5, 6, false, true);
+        selection.click(2, 6, crate::SelectionKeys::PLAIN);
+        selection.click(
+            5,
+            6,
+            crate::SelectionKeys {
+                add: false,
+                range: true,
+            },
+        );
         assert_eq!(selection.indices(), vec![2, 3, 4, 5]);
-        selection.click(0, 6, true, true);
+        selection.click(
+            0,
+            6,
+            crate::SelectionKeys {
+                add: true,
+                range: true,
+            },
+        );
         assert_eq!(selection.indices(), vec![0, 1, 2, 3, 4, 5]);
     }
 
@@ -203,7 +222,14 @@ mod tests {
         let mut selection = ResultSelection::default();
         selection.select_all(4);
         assert_eq!(selection.indices(), vec![0, 1, 2, 3]);
-        selection.click(8, 4, true, false);
+        selection.click(
+            8,
+            4,
+            crate::SelectionKeys {
+                add: true,
+                range: false,
+            },
+        );
         assert_eq!(selection.len(), 4);
         selection.clear();
         assert!(selection.is_empty());

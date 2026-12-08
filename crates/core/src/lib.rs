@@ -30,6 +30,8 @@ pub mod plugin_order;
 pub mod plugin_sidebar;
 pub mod plugin_window;
 pub mod screenshot;
+mod selection_keys;
+pub use selection_keys::SelectionKeys;
 pub mod speed_controls;
 pub mod stream_address;
 pub mod subtitle_color;
@@ -79,10 +81,19 @@ fn valid_path(path: &str) -> bool {
     !path.is_empty() && !path.contains('\0')
 }
 
-pub fn playlist_end_policy(
-    keep_open_on_file_end: bool,
-    playlist_auto_play_next: bool,
-) -> &'static str {
+/// What happens when the last file of a playlist ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PlaylistEnd {
+    pub keep_open_on_file_end: bool,
+    pub auto_play_next: bool,
+}
+
+/// mpv's `keep-open` value for the playlist end policy.
+pub fn playlist_end_policy(end: PlaylistEnd) -> &'static str {
+    let PlaylistEnd {
+        keep_open_on_file_end,
+        auto_play_next: playlist_auto_play_next,
+    } = end;
     if !playlist_auto_play_next {
         "always"
     } else if keep_open_on_file_end {

@@ -41,7 +41,10 @@ impl Command {
                 playlist_auto_play_next,
             } => set(
                 "keep-open",
-                playlist_end_policy(*keep_open_on_file_end, *playlist_auto_play_next),
+                playlist_end_policy(crate::PlaylistEnd {
+                    keep_open_on_file_end: *keep_open_on_file_end,
+                    auto_play_next: *playlist_auto_play_next,
+                }),
             ),
             Self::Stop(_) => cmd(["stop"]),
             // The reference's custom field has no upper bound. Submit finite

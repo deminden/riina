@@ -128,14 +128,28 @@ pub fn output_commands(
     enabled: bool,
     source_primaries: Option<&str>,
 ) -> Result<Vec<Vec<String>>, crate::CommandError> {
-    output_commands_with_icc(enabled, source_primaries, true)
+    output_commands_with_icc(enabled, source_primaries, IccProfile::Load)
+}
+
+/// Whether SDR output loads the display's ICC profile when HDR output ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IccProfile {
+    Load,
+    Skip,
+}
+
+impl IccProfile {
+    pub const fn from_preference(load: bool) -> Self {
+        if load { Self::Load } else { Self::Skip }
+    }
 }
 
 pub fn output_commands_with_icc(
     enabled: bool,
     source_primaries: Option<&str>,
-    load_icc_profile: bool,
+    icc: IccProfile,
 ) -> Result<Vec<Vec<String>>, crate::CommandError> {
+    let load_icc_profile = icc == IccProfile::Load;
     if enabled {
         let primaries = match source_primaries {
             Some("bt.2020") => "bt.2020",

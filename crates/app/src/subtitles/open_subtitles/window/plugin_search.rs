@@ -164,9 +164,11 @@ impl Owner {
                 lock(&active).as_mut(),
                 usize::try_from(index),
             ) {
-                results
-                    .selection
-                    .click(index, results.items.len(), extend, range);
+                results.selection.click(
+                    index,
+                    results.items.len(),
+                    riina_core::SelectionKeys { add: extend, range },
+                );
                 project(&window, results);
             }
         });
