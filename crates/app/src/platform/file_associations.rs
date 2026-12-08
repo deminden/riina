@@ -3,13 +3,21 @@ use crate::PreferencesWindow;
 use riina_ui::UtilitySettingsState;
 use slint::{ComponentHandle, SharedString};
 
+/// The media groups a default-app registration covers.
+#[derive(Clone, Copy)]
+pub(crate) struct MediaGroups {
+    pub(crate) video: bool,
+    pub(crate) audio: bool,
+    pub(crate) playlists: bool,
+}
+
 #[cfg(target_os = "linux")]
-pub(crate) fn set_for_media(window: &PreferencesWindow, video: bool, audio: bool, playlists: bool) {
+pub(crate) fn set_for_media(window: &PreferencesWindow, groups: MediaGroups) {
     let weak = window.as_weak();
     let settings = window.global::<UtilitySettingsState>();
     settings.set_utilities_status(settings.get_default_app_updating());
     let worker = crate::background::spawn_named("riina-file-associations", move || {
-        let result = register(video, audio, playlists);
+        let result = register(groups);
         // A detached utility window no longer has a status line to update.
         // The result has no recipient once its window or event loop closes.
         let _ = crate::background::to_ui(weak, move |window| apply_result(&window, result));
@@ -22,8 +30,8 @@ pub(crate) fn set_for_media(window: &PreferencesWindow, video: bool, audio: bool
 }
 
 #[cfg(not(target_os = "linux"))]
-pub(crate) fn set_for_media(window: &PreferencesWindow, video: bool, audio: bool, playlists: bool) {
-    apply_result(window, register(video, audio, playlists));
+pub(crate) fn set_for_media(window: &PreferencesWindow, groups: MediaGroups) {
+    apply_result(window, register(groups));
 }
 
 fn apply_result(window: &PreferencesWindow, result: std::io::Result<usize>) {
@@ -36,14 +44,14 @@ fn apply_result(window: &PreferencesWindow, result: std::io::Result<usize>) {
 }
 
 /// Registers the checked media groups with the current platform's default-app service.
-fn register(video: bool, audio: bool, playlists: bool) -> std::io::Result<usize> {
+fn register(groups: MediaGroups) -> std::io::Result<usize> {
     #[cfg(target_os = "windows")]
     {
-        super::windows::services::register_default_file_types(video, audio, playlists)
+        super::windows::services::register_default_file_types(groups)
     }
     #[cfg(not(target_os = "windows"))]
     {
-        super::unix::services::register_default_file_types(video, audio, playlists)
+        super::unix::services::register_default_file_types(groups)
     }
 }
 

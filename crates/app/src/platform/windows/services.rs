@@ -84,9 +84,7 @@ pub fn is_remote_volume(path: &Path) -> bool {
 }
 
 pub fn register_default_file_types(
-    video: bool,
-    audio: bool,
-    playlists: bool,
+    groups: crate::platform::file_associations::MediaGroups,
 ) -> std::io::Result<usize> {
     use std::os::windows::ffi::OsStrExt;
 
@@ -101,9 +99,9 @@ pub fn register_default_file_types(
     let mut extensions = file_types
         .iter()
         .filter(|file_type| match file_type.category.as_str() {
-            "video" => video,
-            "audio" => audio,
-            "playlist" => playlists,
+            "video" => groups.video,
+            "audio" => groups.audio,
+            "playlist" => groups.playlists,
             _ => false,
         })
         .flat_map(|file_type| file_type.extensions.iter().cloned())

@@ -7,10 +7,13 @@ pub use super::filename_order::natural_compare;
 
 #[cfg(target_os = "macos")]
 pub fn register_default_file_types(
-    video: bool,
-    audio: bool,
-    playlists: bool,
+    groups: crate::platform::file_associations::MediaGroups,
 ) -> std::io::Result<usize> {
+    let crate::platform::file_associations::MediaGroups {
+        video,
+        audio,
+        playlists,
+    } = groups;
     use objc2_core_foundation::{CFArray, CFRetained, CFString, CFURL};
     use std::{collections::BTreeSet, ptr::NonNull};
 
@@ -118,9 +121,7 @@ fn current_app_bundle() -> std::io::Result<std::path::PathBuf> {
 
 #[cfg(target_os = "linux")]
 pub fn register_default_file_types(
-    video: bool,
-    audio: bool,
-    playlists: bool,
+    groups: crate::platform::file_associations::MediaGroups,
 ) -> std::io::Result<usize> {
     use gio_unix::DesktopAppInfo;
     use gtk::gio::prelude::AppInfoExt;
@@ -132,9 +133,9 @@ pub fn register_default_file_types(
     let selected_mime_types = file_types
         .iter()
         .filter(|file_type| match file_type.category.as_str() {
-            "video" => video,
-            "audio" => audio,
-            "playlist" => playlists,
+            "video" => groups.video,
+            "audio" => groups.audio,
+            "playlist" => groups.playlists,
             _ => false,
         })
         .flat_map(|file_type| file_type.extensions.iter())

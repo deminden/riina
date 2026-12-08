@@ -109,7 +109,14 @@ fn install_default_app_actions(window: &PreferencesWindow) {
             settings.set_utilities_status(settings.get_default_app_select_categories());
             return;
         }
-        crate::platform::file_associations::set_for_media(&window, video, audio, playlists);
+        crate::platform::file_associations::set_for_media(
+            &window,
+            crate::platform::file_associations::MediaGroups {
+                video,
+                audio,
+                playlists,
+            },
+        );
     });
 }
 
