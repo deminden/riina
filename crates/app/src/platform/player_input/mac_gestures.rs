@@ -13,6 +13,7 @@ fn resize_for_trackpad_pinch(window: &slint::Window, delta: f64) {
     if !delta.is_finite() || delta <= -1.0 {
         return;
     }
+    // Nothing to do while the window has no native handle.
     let _ = window.with_winit_window(|native| {
         if native.fullscreen().is_some() || native.is_maximized() {
             return;
@@ -54,6 +55,7 @@ fn resize_for_trackpad_pinch(window: &slint::Window, delta: f64) {
                     .clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32,
             ));
         }
+        // The size, when returned at once, is not needed; resize events follow.
         let _ = native.request_inner_size(size);
     });
 }

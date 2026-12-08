@@ -157,6 +157,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 }
                 let terminal = Arc::new(std::mem::take(&mut state.playback));
                 drop(state);
+                // A panicking observer must not stop the engine thread.
                 let _ = catch_unwind(AssertUnwindSafe(|| notify(terminal)));
                 // The final owner releases all render contexts before acknowledging shutdown.
                 for queued in deferred.into_iter().chain(&receiver) {

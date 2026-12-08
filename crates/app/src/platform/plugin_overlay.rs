@@ -207,9 +207,11 @@ impl Entry {
             .builder(
                 Some(root.clone()),
                 move |_, name, data| {
+                    // The plugin host may already have stopped; the message then has no recipient.
                     let _ = sender.deliver_overlay_message(receive_route.clone(), name, data);
                 },
                 move || {
+                    // The plugin host may already have stopped; the message then has no recipient.
                     let _ = loaded.notify_plugin_page_loaded(route.clone());
                 },
             )

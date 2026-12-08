@@ -140,6 +140,7 @@ impl Drop for Display {
                     )
                     .await
                     {
+                        // Best-effort release; the service drops the inhibitor when the connection closes.
                         let _ = proxy.call::<_, _, ()>("UnInhibit", &(*cookie,)).await;
                     }
                 }
@@ -152,6 +153,7 @@ impl Drop for Display {
                     )
                     .await
                     {
+                        // Best-effort release; the service drops the inhibitor when the connection closes.
                         let _ = proxy.call::<_, _, ()>("Close", &()).await;
                     }
                 }

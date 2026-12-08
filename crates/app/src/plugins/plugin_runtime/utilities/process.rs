@@ -183,6 +183,7 @@ impl<P: OutputPipe> PipeReader<P> {
         }
         // Windows and POSIX can split a UTF-8 character across reads.
         let mut chunk = String::with_capacity(count * 3 + 12);
+        // Malformed bytes are replaced; the decoder status is not needed.
         let _ = self
             .decoder
             .decode_to_string(&bytes[..count], &mut chunk, self.closed);

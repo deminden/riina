@@ -125,6 +125,7 @@ impl Listener {
         loop {
             let (stream, _) = self.socket.accept().await?;
             if stream.peer_cred().is_ok_and(|peer| peer.uid() == self.uid) {
+                // A client that does not finish within the deadline is dropped.
                 let _ = tokio::time::timeout(DEADLINE, accept(stream, inbox)).await;
             }
         }

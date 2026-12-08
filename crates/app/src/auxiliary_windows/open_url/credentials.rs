@@ -98,6 +98,7 @@ pub(super) fn restore(timer: &slint::Timer, window: &riina_ui::OpenUrlWindow, or
         move || {
             let expected = origin.clone();
             let weak = weak.clone();
+            // If no thread can start, this optional lookup is skipped.
             let _ = crate::background::spawn_named("stream-credential-read", move || {
                 if let Ok(Some(account)) = expected.load() {
                     // Fails only after the event loop has closed, when the update has no recipient.
@@ -120,6 +121,7 @@ pub(super) fn restore(timer: &slint::Timer, window: &riina_ui::OpenUrlWindow, or
 pub(super) fn remember(window: &riina_ui::OpenUrlWindow, origin: Origin, account: Account) {
     use slint::ComponentHandle;
     let weak = window.as_weak();
+    // If no thread can start, the credential is not remembered this time.
     let _ = crate::background::spawn_named("stream-credential-write", move || {
         if let Err(error) = origin.store(&account) {
             // Fails only after the event loop has closed, when the update has no recipient.

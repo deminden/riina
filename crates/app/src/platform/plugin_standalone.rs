@@ -286,6 +286,7 @@ impl BrowserWindow {
         )?;
         shell.set_visible(view.visible)?;
         if view.visible {
+            // Focus is a convenience; on failure it stays where it is.
             let _ = browser.focus();
         }
         Ok(Self {
@@ -317,6 +318,7 @@ impl BrowserWindow {
         if next.visible != self.shell.is_visible() || raise {
             self.shell.set_visible(next.visible)?;
             if next.visible {
+                // Focus is a convenience; on failure it stays where it is.
                 let _ = self.browser.focus();
             }
         }

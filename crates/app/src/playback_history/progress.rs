@@ -41,10 +41,12 @@ impl Refresh {
 }
 
 pub(crate) fn refresh_on_open(archive: &Archive) {
+    // The save runs in the background; nothing here waits for it.
     let _ = request(archive, false);
 }
 
 pub(crate) fn refresh_if_changed(archive: &Archive) {
+    // The save runs in the background; nothing here waits for it.
     let _ = request(archive, true);
 }
 

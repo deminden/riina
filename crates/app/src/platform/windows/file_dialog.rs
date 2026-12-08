@@ -137,6 +137,7 @@ fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), 
         {
             // The current clip's folder takes precedence over the last picker location.
             if let Ok(folder) = SHCreateItemFromIDList::<IShellItem>(item.as_ptr()) {
+                // The dialog opens in its default folder if this one cannot be set.
                 let _ = dialog.SetFolder(&folder);
             }
         }

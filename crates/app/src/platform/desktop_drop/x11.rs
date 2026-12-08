@@ -212,6 +212,7 @@ impl Ui {
         pending.scheduled = true;
         drop(pending);
         let ui = self.clone();
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = slint::invoke_from_event_loop(move || {
             let batch = std::mem::take(&mut *lock(&ui.pending));
             if let Some(target) = TARGETS.with_borrow(|targets| targets.get(&ui.id)?.upgrade()) {

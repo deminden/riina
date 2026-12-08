@@ -57,6 +57,7 @@ impl ApplicationDebugInformation {
         let recipient = owner.cloned();
         let started = crate::background::spawn_named("debug-information", move || {
             let result = write_download(&snapshots, timers);
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = slint::invoke_from_event_loop(move || report(recipient.as_ref(), result));
         });
         if let Err(error) = started {
@@ -81,6 +82,7 @@ fn report(owner: Option<&slint::Weak<PlayerWindow>>, result: io::Result<PathBuf>
     }
     match result {
         Ok(path) => {
+            // The dialog has only an OK button, so its answer carries nothing.
             let _ = rfd::MessageDialog::new()
                 .set_title("Debug Info Saved")
                 .set_description(format!(
@@ -96,6 +98,7 @@ fn report(owner: Option<&slint::Weak<PlayerWindow>>, result: io::Result<PathBuf>
                 crate::diagnostics::report(app, message);
             } else {
                 crate::diagnostics::warn!("{message}");
+                // The dialog has only an OK button, so its answer carries nothing.
                 let _ = rfd::MessageDialog::new()
                     .set_title("Debug Info")
                     .set_description(message)

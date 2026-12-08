@@ -131,7 +131,9 @@ impl Owner {
 impl Drop for Owner {
     fn drop(&mut self) {
         let _ = self.save();
+        // Best-effort teardown; the X server frees the resource when the connection closes.
         let _ = self.server.conn.destroy_window(self.server.window);
+        // Best-effort teardown; the X server frees the resource when the connection closes.
         let _ = self.server.conn.flush();
     }
 }

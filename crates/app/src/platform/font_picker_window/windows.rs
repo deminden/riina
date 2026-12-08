@@ -22,6 +22,7 @@ impl Drop for Modal {
         // The checks also handle application shutdown closing either window first.
         unsafe {
             if IsWindow(Some(self.owner)).as_bool() {
+                // The result is the previous enabled state, not an error.
                 let _ = EnableWindow(self.owner, true);
             }
             if IsWindow(Some(self.picker)).as_bool() {
@@ -46,6 +47,7 @@ pub(crate) fn attach(owner: &Window, picker: &Window) -> Result<Modal, String> {
         if previous_owner == 0 && GetLastError() != ERROR_SUCCESS {
             return Err(std::io::Error::last_os_error().to_string());
         }
+        // The result is the previous enabled state, not an error.
         let _ = EnableWindow(owner, false);
         Ok(Modal {
             owner,

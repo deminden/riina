@@ -258,10 +258,12 @@ impl PluginSidebarPresenter {
                 Some(root.clone()),
                 move |_, name, data| {
                     if !name.is_empty() && name.len() <= MAX_IPC_NAME_BYTES {
+                        // The plugin host may already have stopped; the message then has no recipient.
                         let _ = ipc_host.deliver_sidebar_message(ipc_route.clone(), name, data);
                     }
                 },
                 move || {
+                    // The plugin host may already have stopped; the message then has no recipient.
                     let _ = loaded_host.notify_plugin_page_loaded(loaded_route.clone());
                 },
             )

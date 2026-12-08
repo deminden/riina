@@ -100,6 +100,7 @@ impl WorkerState {
             } else if event.id() == event_id::PLAYBACK_RESTART {
                 self.on_playback_restarted(handle);
             } else if event.id() == event_id::QUEUE_OVERFLOW {
+                // A queue overflow only updates state; no request is waiting on it.
                 let _ = self.on_event(&event);
                 self.continue_stream_auth(handle);
                 self.release_playlist_end_hook(handle);

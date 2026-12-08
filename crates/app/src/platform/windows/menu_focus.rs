@@ -290,7 +290,9 @@ pub(super) fn activate_without_menu_key(window: &Window) {
             && IsWindowEnabled(hwnd).as_bool()
             && !IsIconic(hwnd).as_bool()
         {
+            // Activation is a request; Windows may keep focus elsewhere.
             let _ = SetActiveWindow(hwnd);
+            // Activation is a request; Windows may keep focus elsewhere.
             let _ = SetFocus(Some(hwnd));
         }
     }

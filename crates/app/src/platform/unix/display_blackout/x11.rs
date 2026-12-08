@@ -33,6 +33,7 @@ impl Covers {
             if regions.contains(region) {
                 true
             } else {
+                // Best-effort teardown; the X server frees the resource when the connection closes.
                 let _ = server.connection.destroy_window(*window);
                 false
             }
@@ -44,6 +45,7 @@ impl Covers {
                 slot.insert(window);
             }
         }
+        // Best-effort teardown; the X server frees the resource when the connection closes.
         let _ = server.connection.flush();
     }
 
@@ -53,8 +55,10 @@ impl Covers {
         }
         if let Some(Some(server)) = self.server.get() {
             for (_, window) in std::mem::take(&mut self.windows) {
+                // Best-effort teardown; the X server frees the resource when the connection closes.
                 let _ = server.connection.destroy_window(window);
             }
+            // Best-effort teardown; the X server frees the resource when the connection closes.
             let _ = server.connection.flush();
         }
     }
@@ -126,6 +130,7 @@ impl Server {
         {
             Some(window)
         } else {
+            // Best-effort teardown; the X server frees the resource when the connection closes.
             let _ = self.connection.destroy_window(window);
             None
         }

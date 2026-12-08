@@ -66,7 +66,9 @@ impl Drop for Registration {
         // SAFETY: the session owns these exact registrations on this UI thread.
         // If Windows already destroyed the HWND, removing its subclass is a no-op.
         unsafe {
+            // Best-effort during teardown; the object is released next either way.
             let _ = RemoveWindowSubclass(self.hwnd, Some(on_power_message), self.route);
+            // Best-effort during teardown; the object is released next either way.
             let _ = UnregisterSuspendResumeNotification(self.notification);
         }
     }

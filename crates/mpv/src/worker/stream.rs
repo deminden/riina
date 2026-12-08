@@ -235,6 +235,7 @@ impl WorkerState {
     ) {
         if failed && self.stream.as_ref().is_some_and(|load| load.entry == entry) {
             self.stream = None;
+            // Stopping a failed stream is best-effort; the hook continues either way.
             let _ = self.issue(handle, &["stop".into()], ReplyKind::Plain);
         }
         handle.continue_hook(hook);

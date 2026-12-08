@@ -40,6 +40,7 @@ impl Destination {
         }
         let pending = self.clone();
         let generation = self.generation.load(Ordering::Acquire);
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = slint::invoke_from_event_loop(move || {
             if pending.enabled.load(Ordering::Acquire)
                 && let Some(app) = pending.app.upgrade()

@@ -87,6 +87,7 @@ impl PlaylistDrag {
         // SAFETY: the live source belongs to this GUI thread. Release only its mouse capture.
         unsafe {
             if GetCapture() == self.key.window() {
+                // Fails only when no window holds the mouse capture.
                 let _ = ReleaseCapture();
             }
         }

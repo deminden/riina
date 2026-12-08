@@ -43,6 +43,7 @@ impl ReadRequest {
             if !task_cancelled.load(Ordering::Relaxed)
                 && send.send(Result { serial, files }).is_ok()
             {
+                // Only wakes the event loop; a closed loop needs no wake-up.
                 let _ = slint::invoke_from_event_loop(|| {});
             }
         })?;

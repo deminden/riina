@@ -160,6 +160,7 @@ pub(super) fn install(app: &PlayerWindow, host: Option<&PluginHostHandle>) {
                         request.id(),
                         request.selection.clone(),
                         move |contributions| {
+                            // Fails only after the event loop has closed, when the update has no recipient.
                             let _ = callback.upgrade_in_event_loop(move |app| {
                                 menu.show(&app, Some(target), contributions);
                             });
@@ -186,6 +187,7 @@ fn install_footer(app: &PlayerWindow) {
             };
             playlist_menu::dismiss(&app);
             app.control_actions().invoke_activity();
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = weak.upgrade_in_event_loop(move |app| {
                 if !request.current(&app) {
                     return;

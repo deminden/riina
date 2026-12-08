@@ -87,15 +87,19 @@ impl Events {
 impl Drop for Events {
     fn drop(&mut self) {
         if let Some(token) = self.repeat.take() {
+            // Best-effort during teardown; the object is released next either way.
             let _ = self.controls.RemoveAutoRepeatModeChangeRequested(token);
         }
         if let Some(token) = self.rate.take() {
+            // Best-effort during teardown; the object is released next either way.
             let _ = self.controls.RemovePlaybackRateChangeRequested(token);
         }
         if let Some(token) = self.position.take() {
+            // Best-effort during teardown; the object is released next either way.
             let _ = self.controls.RemovePlaybackPositionChangeRequested(token);
         }
         if let Some(token) = self.button.take() {
+            // Best-effort during teardown; the object is released next either way.
             let _ = self.controls.RemoveButtonPressed(token);
         }
     }

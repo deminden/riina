@@ -248,6 +248,7 @@ fn set_frame(window: &Window, frame: Frame) {
         .ok()
         .map(|value| value.to_logical::<f64>(scale));
     if frame.width.is_some() || frame.height.is_some() {
+        // The size, when returned at once, is not needed; resize events follow.
         let _ = window.request_inner_size(LogicalSize::new(
             (width - (outer.width - inner.width)).max(1.0),
             (height - (outer.height - inner.height)).max(1.0),

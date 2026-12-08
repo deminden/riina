@@ -62,6 +62,7 @@ pub(crate) fn start(
         if let Err(error) = session.run(&cancellation) {
             crate::diagnostics::warn!("X11 playlist transfer ended: {error}");
         }
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = slint::invoke_from_event_loop(move || retire(selection, time));
     }) {
         retire(selection, time);

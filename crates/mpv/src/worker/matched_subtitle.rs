@@ -130,6 +130,7 @@ impl WorkerState {
         }
         match selection.check {
             Some(PolicyCheck::Automatic) => {
+                // The automatic selection does not wait for a reply.
                 let _ = self.issue(
                     handle,
                     &["set".into(), "sid".into(), track.id.to_string()],

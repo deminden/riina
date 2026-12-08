@@ -170,6 +170,7 @@ impl Application {
         };
         let id = self.id;
         match broker::start(id, receiver, move |request| {
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = slint::invoke_from_event_loop(move || {
                 APPLICATION.with(|current| {
                     let owner = current.borrow().upgrade().filter(|owner| owner.id == id);
@@ -196,6 +197,7 @@ impl Application {
         }
         let id = self.id;
         match suspend::start(move || {
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = slint::invoke_from_event_loop(move || {
                 let application = APPLICATION.with(|current| current.borrow().upgrade());
                 if let Some(application) = application.filter(|owner| owner.id == id) {

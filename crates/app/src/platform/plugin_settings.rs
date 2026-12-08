@@ -200,6 +200,7 @@ impl Window {
             }
             self.browser.replace(Some(browser.clone()));
             self.shell.set_visible(true)?;
+            // Focus is a convenience; on failure it stays where it is.
             let _ = browser.focus();
         }
         Ok(())

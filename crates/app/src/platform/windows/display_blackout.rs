@@ -96,6 +96,7 @@ impl Drop for Cover {
     fn drop(&mut self) {
         // SAFETY: This is the owned cover on its creating UI thread.
         unsafe {
+            // Best-effort during teardown; the object is released next either way.
             let _ = DestroyWindow(self.0);
         }
     }

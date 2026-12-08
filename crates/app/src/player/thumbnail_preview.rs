@@ -379,6 +379,7 @@ fn run_preview_task(
     // Mount inspection may touch an unavailable network drive, so keep it off
     // the UI thread alongside cache reads and media decoding.
     if !volume_is_allowed(settings, crate::platform::is_remote_volume(source)) {
+        // The preview may already have been cancelled; the event then has no recipient.
         let _ = send_preview_event(events, PreviewEvent::Finished(Ok(())), cancel);
         return;
     }
@@ -400,6 +401,7 @@ fn run_preview_task(
                 return;
             }
         }
+        // The preview may already have been cancelled; the event then has no recipient.
         let _ = send_preview_event(events, PreviewEvent::Finished(Ok(())), cancel);
         return;
     }
@@ -411,6 +413,7 @@ fn run_preview_task(
     ) {
         Ok(generator) => generator,
         Err(error) => {
+            // The preview may already have been cancelled; the event then has no recipient.
             let _ = send_preview_event(
                 events,
                 PreviewEvent::Finished(Err(ThumbnailError::Engine(error))),
@@ -485,6 +488,7 @@ fn run_preview_task(
             crate::diagnostics::warn!("Could not store thumbnail cache entry: {error}");
         }
     }
+    // The preview may already have been cancelled; the event then has no recipient.
     let _ = send_preview_event(events, PreviewEvent::Finished(outcome), cancel);
 }
 

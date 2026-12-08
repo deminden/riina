@@ -53,6 +53,7 @@ pub(in crate::platform) fn system_dark_preference() -> Option<bool> {
 
 async fn watch_settings() {
     loop {
+        // A desktop without the settings portal keeps the defaults.
         let _ = watch_portal().await;
         tokio::time::sleep(Duration::from_secs(3)).await;
     }
@@ -76,6 +77,7 @@ async fn watch_portal() -> Result<(), zbus::Error> {
     // Subscribe first so a system change cannot land between the initial read
     // and installing the live update stream.
     let mut signals = subscribe().await?;
+    // A desktop without the settings portal keeps the defaults.
     let _ = read_appearance(&proxy).await;
 
     loop {
@@ -86,6 +88,7 @@ async fn watch_portal() -> Result<(), zbus::Error> {
                     // Retire queued updates from the old service before reading
                     // its replacement. Keep the last settings while disconnected.
                     signals = subscribe().await?;
+                    // A desktop without the settings portal keeps the defaults.
                     let _ = read_appearance(&proxy).await;
                 }
                 Some(None) => {}

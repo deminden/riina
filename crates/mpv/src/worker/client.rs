@@ -43,6 +43,7 @@ impl WorkerState {
                 }
             }
             result => {
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = request
                     .pending
                     .reply

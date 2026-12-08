@@ -68,6 +68,7 @@ impl Endpoint {
                 .reject_remote_clients(true)
                 .max_instances(1)
                 .create_with_security_attributes_raw(&self.name, (&raw mut attributes).cast());
+            // Fails only for an invalid handle; there is nothing further to release.
             let _ = LocalFree(Some(HLOCAL(descriptor.0)));
             server
         };
@@ -152,6 +153,7 @@ fn process_logon_sid(process: HANDLE) -> io::Result<String> {
         }
         ConvertSidToStringSidW(groups.Groups[0].Sid, &mut sid).map_err(io::Error::from)?;
         let result = sid.to_string().map_err(io::Error::other);
+        // Fails only for an invalid handle; there is nothing further to release.
         let _ = LocalFree(Some(HLOCAL(sid.0.cast())));
         result
     }
@@ -163,6 +165,7 @@ impl Listener {
     pub(super) async fn serve(mut self, inbox: &Inbox) -> io::Result<()> {
         loop {
             self.0.connect().await?;
+            // A client that does not finish within the deadline is dropped.
             let _ = tokio::time::timeout(DEADLINE, accept(&mut self.0, inbox)).await;
             self.0.disconnect()?;
         }

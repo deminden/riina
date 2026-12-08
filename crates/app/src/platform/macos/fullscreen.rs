@@ -58,6 +58,7 @@ impl FullscreenNotifications {
                     // SAFETY: the notification is live for the duration of the block.
                     let notification = unsafe { notification.as_ref() };
                     if belongs_to(notification, &app) {
+                        // Fails only after the event loop has closed, when the update has no recipient.
                         let _ = weak.upgrade_in_event_loop(move |app| {
                             app.invoke_native_fullscreen_observed(fullscreen, finished);
                         });

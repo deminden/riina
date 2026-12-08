@@ -35,6 +35,7 @@ impl Notifications {
                 && Retained::as_ptr(&window).cast() == Retained::as_ptr(&source)
                 && music_mode_layout::can_resize(&app)
             {
+                // Fails only after the event loop has closed, when the update has no recipient.
                 let _ = weak.upgrade_in_event_loop(|app| {
                     if music_mode_layout::can_resize(&app) {
                         let window = app.window();

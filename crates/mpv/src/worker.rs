@@ -227,6 +227,7 @@ impl WorkerState {
             return;
         }
         self.watch_later_changed();
+        // A panicking observer must not stop the engine thread.
         let _ = catch_unwind(AssertUnwindSafe(|| self.publish(notify)));
     }
 

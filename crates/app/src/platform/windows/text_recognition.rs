@@ -110,6 +110,7 @@ fn recognize_frame(
     // Request cancellation on the same MTA worker that owns the WinRT operation.
     let cancellable = operation.clone();
     let Some(result) = block_on(async move { operation.await }, cancellation, || {
+        // Cancelling an operation that has already finished has no effect.
         let _ = cancellable.Cancel();
     }) else {
         return Ok(Vec::new());

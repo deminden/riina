@@ -137,7 +137,9 @@ impl Registration {
 impl Drop for Registration {
     fn drop(&mut self) {
         self.enabled.store(false, Ordering::Release);
+        // Best-effort during teardown; the object is released next either way.
         let _ = self.controls.SetIsEnabled(false);
+        // Best-effort during teardown; the object is released next either way.
         let _ = self
             .controls
             .DisplayUpdater()

@@ -72,6 +72,7 @@ unsafe extern "system" fn menu_proc(
             // SAFETY: native destruction is the final message for this owner.
             // Remove this callback before freeing its allocation.
             unsafe {
+                // Best-effort during teardown; the object is released next either way.
                 let _ = RemoveWindowSubclass(hwnd, Some(menu_proc), id);
                 drop(Box::from_raw(owner));
             }

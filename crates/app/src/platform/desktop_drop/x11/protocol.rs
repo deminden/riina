@@ -165,9 +165,12 @@ impl Server {
             .and_then(|reply| reply.value32()?.next())
             == Some(self.proxy)
         {
+            // Best-effort teardown; the X server frees the resource when the connection closes.
             let _ = self.conn.delete_property(self.target, self.atoms.XdndProxy);
         }
+        // Best-effort teardown; the X server frees the resource when the connection closes.
         let _ = self.conn.destroy_window(self.proxy);
+        // Best-effort teardown; the X server frees the resource when the connection closes.
         let _ = self.conn.flush();
     }
 
