@@ -6,13 +6,13 @@ and visual parity with IINA v1.5.0 remain active goals.
 
 ## Current Windows release
 
-**Riina 0.5.1** ships as an installer and portable ZIP. Both use the same verified
-playback engine with the Matroska field-order fix. Exact-package checks covered
-native playback, install, reinstall, profile preservation and uninstall.
+**Riina 0.6.0** ships as an installer and portable ZIP with the same verified
+playback engine as 0.5.1. Its release checks cover native playback, install,
+reinstall, profile preservation and uninstall of the exact packages.
 
-[Release downloads](https://github.com/deminden/riina/releases/tag/v0.5.1) ·
-[Release notes](release-notes/0.5.1.md) ·
-[Exact-package evidence](verification.md#051-windows-release-2026-11-27)
+[Release downloads](https://github.com/deminden/riina/releases/tag/v0.6.0) ·
+[Release notes](release-notes/0.6.0.md) ·
+[Engine and package evidence](verification.md#051-windows-release-2026-11-27)
 
 ## Platforms
 
@@ -26,7 +26,7 @@ native playback, install, reinstall, profile preservation and uninstall.
 The macOS and Linux application ports are in development.
 [Port setup and acceptance checks](port-development.md)
 
-## Development branch
+## Verified development scope
 
 The [README](../README.md#what-riina-can-do) describes the main playback and
 settings workflows. Use the [requirement inventory](parity.csv) and

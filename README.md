@@ -11,6 +11,7 @@ Riina uses libmpv for playback and Slint for its interface. It targets the
 behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in development.
 
 [**Download Riina for Windows**](https://github.com/deminden/riina/releases/latest) ·
+[What's new in 0.6.0](docs/release-notes/0.6.0.md) ·
 [Project status](docs/status.md) ·
 [Build from source](#build-from-source) ·
 [Documentation](docs/README.md)
@@ -27,8 +28,16 @@ behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in developme
 - **Tune the picture and sound.** Adjust aspect ratio, crop, rotation, video
   filters and audio equalization. Save screenshots to a file, copy them to the
   clipboard, and preview the timeline.
-- **Make it fit your workflow.** Configure shortcuts and sidebars in Settings.
-  Volume defaults to 0–100%, with an optional boost up to 200%.
+- **Find media quickly.** Type the start of a title in the playlist or Music Mode
+  to select it, reopen recent media from Welcome, the File menu or the taskbar
+  Jump List, and drag files between players.
+- **Control playback from Windows.** Media keys and the Windows media controls
+  show artwork and handle play, pause, seeking, speed and repeat.
+- **Make it fit your workflow.** Configure shortcuts, input profiles and sidebars
+  in Settings. Volume defaults to 0–100%, with an optional boost up to 200%.
+- **Open from anywhere.** Use `riina-cli` from a terminal or the **Open in Riina**
+  browser extension. See [command-line playback](docs/development.md#command-line-playback)
+  and [browser links](docs/development.md#browser-links).
 
 Plugin support, online subtitles and online-media helpers are implemented, with
 compatibility and service coverage still in progress. See the
@@ -38,7 +47,7 @@ for individual requirements and limitations.
 ## Download and run
 
 1. Choose the **Windows installer** or **portable ZIP** on the
-   [0.5.1 release page](https://github.com/deminden/riina/releases/tag/v0.5.1).
+   [0.6.0 release page](https://github.com/deminden/riina/releases/tag/v0.6.0).
 2. Run Setup and open Riina from Start, or extract the whole ZIP and run `riina.exe`.
 3. Open a media file through the player or drag it onto the window.
 
@@ -51,7 +60,11 @@ Start menu shortcut and offers an optional desktop shortcut. Uninstall through
 Windows Settings → Apps. Your preferences, history and media files are preserved.
 
 The release page includes checksums and verification reports. Read the
-[current release notes](docs/release-notes/README.md) for package details.
+[0.6.0 release notes](docs/release-notes/0.6.0.md) for what changed.
+
+Settings, playback history and plugins are kept in your profile at
+`%LOCALAPPDATA%\riina`. After the first launch, Riina asks whether it may
+check GitHub for new releases.
 
 ## Platform support
 
@@ -63,8 +76,8 @@ The release page includes checksums and verification reports. Read the
 | Other Windows versions and Windows on ARM64 | Verification pending |
 
 Full IINA feature, behavior and visual parity remain active goals. The
-[current status](docs/status.md) covers the development branch, including
-work that follows the published Windows release.
+[current status](docs/status.md) lists what is verified on each platform and
+the remaining acceptance work.
 
 ## Build from source
 
