@@ -22,7 +22,7 @@ const UI_TEST_TARGETS: &[&str] = &[
 const BROWSER_TEST: &str = "scripts/tests/browser-extension.test.mjs";
 /// Exact eight-line clone share allowed in production Rust. Lower it when a
 /// change removes clones; never raise it to admit new ones.
-const DUPLICATION_LIMIT: &str = "0.25";
+const DUPLICATION_LIMIT: &str = "0.20";
 /// Targets that must stay Clippy-clean. The host target is covered by the
 /// ordinary gate; the others are source checks only.
 const LINT_TARGETS: &[&str] = &[
