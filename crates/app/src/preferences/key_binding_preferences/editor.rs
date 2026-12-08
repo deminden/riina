@@ -1,6 +1,7 @@
 //! Preferences rows and edits use one loaded profile per operation.
 use super::builtins::{BUILTIN_PROFILES, platform_equivalent, stored_mappings_for};
 use super::keys::shortcut_keys;
+use crate::preferences::model::SectionError;
 use crate::{KeyBindingRow, PlayerWindow, PreferencesWindow, key_binding_profiles::ProfileStore};
 use riina_core::key_bindings::{ActionKind, Mapping, Settings};
 use slint::SharedString;
@@ -146,7 +147,7 @@ fn selected_mapping_index(
     window: &PreferencesWindow,
     mappings: &[Mapping],
     row: i32,
-) -> Result<usize, String> {
+) -> Result<usize, SectionError> {
     let visible = visible_source_indices(
         mappings,
         window
@@ -157,7 +158,7 @@ fn selected_mapping_index(
     usize::try_from(row)
         .ok()
         .and_then(|row| visible.get(row).copied())
-        .ok_or_else(|| "Select a key binding first".to_owned())
+        .ok_or(SectionError::Invalid("Select a key binding first"))
 }
 
 fn profile_name(window: &PreferencesWindow) -> String {
@@ -174,7 +175,7 @@ pub(crate) struct MappingDraft {
 }
 
 impl MappingDraft {
-    pub(crate) fn open(window: &PreferencesWindow, row: Option<i32>) -> Result<Self, String> {
+    pub(crate) fn open(window: &PreferencesWindow, row: Option<i32>) -> Result<Self, SectionError> {
         let profile = profile_name(window);
         if is_builtin_profile(&profile) {
             return Err("Built-in key binding sets are read-only".into());
@@ -201,7 +202,7 @@ impl MappingDraft {
         action: &str,
         comment: &str,
         kind_index: i32,
-    ) -> Result<(), String> {
+    ) -> Result<(), SectionError> {
         let key = key.trim();
         let action = action.trim();
         if key.is_empty() || action.is_empty() {
@@ -231,7 +232,7 @@ impl MappingDraft {
         &self,
         window: &PreferencesWindow,
         edit: impl FnOnce(&mut Vec<Mapping>),
-    ) -> Result<(), String> {
+    ) -> Result<(), SectionError> {
         if profile_name(window) != self.profile {
             return Err(
                 "The active key binding set changed. Reopen the editor to continue.".into(),
@@ -241,7 +242,7 @@ impl MappingDraft {
         edit(&mut updated);
         ProfileStore::for_current_user()
             .and_then(|store| store.replace_mappings(&self.profile, &self.file, &updated))
-            .map_err(|error| error.to_string())?;
+            .map_err(SectionError::rejected)?;
         project_rows(window, &self.profile, &updated);
         window
             .key_binding_settings()
@@ -250,7 +251,7 @@ impl MappingDraft {
     }
 }
 
-pub(crate) fn remove_mapping(window: &PreferencesWindow, row: i32) -> Result<(), String> {
+pub(crate) fn remove_mapping(window: &PreferencesWindow, row: i32) -> Result<(), SectionError> {
     let draft = MappingDraft::open(window, Some(row))?;
     let Some(index) = draft.index else {
         return Err("Select a key binding first".into());
@@ -272,12 +273,12 @@ fn project_rows(window: &PreferencesWindow, profile: &str, mappings: &[Mapping])
     state.set_key_binding_selected_row(-1);
 }
 
-fn profile_names(settings: &Settings) -> Result<Vec<String>, String> {
+fn profile_names(settings: &Settings) -> Result<Vec<String>, SectionError> {
     let mut names = BUILTIN_PROFILES.map(str::to_owned).to_vec();
     let profiles = crate::key_binding_profiles::ProfileStore::for_current_user()
-        .map_err(|error| error.to_string())?
+        .map_err(SectionError::rejected)?
         .list()
-        .map_err(|error| error.to_string())?;
+        .map_err(SectionError::rejected)?;
     names.extend(profiles.into_iter().map(|profile| profile.name));
     if !names.contains(&settings.current_profile) {
         names.push(settings.current_profile.clone());
@@ -285,7 +286,7 @@ fn profile_names(settings: &Settings) -> Result<Vec<String>, String> {
     Ok(names)
 }
 
-pub(crate) fn current_player(app: &PlayerWindow) -> Result<Settings, String> {
+pub(crate) fn current_player(app: &PlayerWindow) -> Result<Settings, SectionError> {
     let player_preferences = app.player_preferences();
     let settings = Settings {
         current_profile: player_preferences
@@ -294,14 +295,14 @@ pub(crate) fn current_player(app: &PlayerWindow) -> Result<Settings, String> {
         use_system_media_controls: player_preferences.get_key_binding_use_system_media_controls(),
         display_raw_values: player_preferences.get_key_binding_display_raw_values(),
     };
-    settings.validate().map_err(|error| error.to_string())?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }
 
 pub(crate) fn install_window(
     window: &PreferencesWindow,
     settings: &Settings,
-) -> Result<(), String> {
+) -> Result<(), SectionError> {
     let names = profile_names(settings)?;
     window
         .key_binding_settings()
@@ -338,7 +339,7 @@ pub(crate) fn install_window(
     Ok(())
 }
 
-pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let settings = Settings {
         current_profile: window
             .key_binding_settings()
@@ -351,16 +352,16 @@ pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, Str
             .key_binding_settings()
             .get_key_binding_display_raw_values(),
     };
-    settings.validate().map_err(|error| error.to_string())?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }
 
-pub(crate) fn select_profile(window: &PreferencesWindow, name: &str) -> Result<(), String> {
+pub(crate) fn select_profile(window: &PreferencesWindow, name: &str) -> Result<(), SectionError> {
     project_rows(window, name, &stored_mappings_for(name)?);
     Ok(())
 }
 
-pub(crate) fn search(window: &PreferencesWindow, query: &str) -> Result<(), String> {
+pub(crate) fn search(window: &PreferencesWindow, query: &str) -> Result<(), SectionError> {
     let profile = profile_name(window);
     let mappings = stored_mappings_for(&profile)?;
     let form = window.key_binding_settings();
@@ -375,11 +376,11 @@ pub(crate) fn search(window: &PreferencesWindow, query: &str) -> Result<(), Stri
     Ok(())
 }
 
-pub(crate) fn refresh(window: &PreferencesWindow, settings: &Settings) -> Result<(), String> {
+pub(crate) fn refresh(window: &PreferencesWindow, settings: &Settings) -> Result<(), SectionError> {
     install_window(window, settings)
 }
 
-pub(crate) fn activate_profile(window: &PreferencesWindow, name: &str) -> Result<(), String> {
+pub(crate) fn activate_profile(window: &PreferencesWindow, name: &str) -> Result<(), SectionError> {
     let mut settings = current_window(window)?;
     settings.current_profile = name.to_owned();
     refresh(window, &settings)?;
@@ -403,7 +404,7 @@ mod tests {
             index: None,
         };
         let result = draft.save(&window, "F8", "open-url", "", 1);
-        assert!(result.unwrap_err().contains("set changed"));
+        assert!(result.unwrap_err().to_string().contains("set changed"));
         assert_eq!(state.get_key_binding_current_profile(), "Another set");
     }
 }

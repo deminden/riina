@@ -16,7 +16,8 @@ impl Owner {
         }
     }
 
-    pub(super) fn report(&self, error: String) {
+    pub(super) fn report(&self, error: impl std::fmt::Display) {
+        let error = error.to_string();
         if let Some(player) = self.player.as_ref().and_then(Weak::upgrade) {
             crate::diagnostics::notice(&player, error);
         } else if let Some(window) = self.window.upgrade() {

@@ -415,7 +415,7 @@ fn refresh_key_binding_form(player: &PlayerPreferences, settings: &KeyBindings) 
     if let Some(form) = player.form.borrow().upgrade()
         && let Err(error) = key_binding_preferences::refresh(&form, settings)
     {
-        player.context.report(error);
+        player.context.report(error.to_string());
     }
 }
 

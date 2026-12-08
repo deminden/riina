@@ -61,7 +61,7 @@ fn install_profile_editor(window: &PreferencesWindow, owner: &Owner) {
         let source = state.get_key_binding_profile_target();
         if mode == 2 && source != state.get_key_binding_current_profile() {
             return profile_action_owner
-                .report("The active key binding set changed. Reopen Rename to continue.".into());
+                .report("The active key binding set changed. Reopen Rename to continue.");
         }
         let result = (|| {
             let store = crate::key_binding_profiles::ProfileStore::for_current_user()
@@ -79,7 +79,7 @@ fn install_profile_editor(window: &PreferencesWindow, owner: &Owner) {
                     .map_err(|error| error.to_string())?,
                 _ => return Err("Choose a valid profile operation".to_owned()),
             }
-            crate::key_binding_preferences::activate_profile(&window, &name)
+            crate::key_binding_preferences::activate_profile(&window, &name).map_err(String::from)
         })();
         match result {
             Ok(()) => window
@@ -140,7 +140,7 @@ fn install_profile_files(window: &PreferencesWindow, owner: &Owner) {
         let profile = state.get_key_binding_profile_target();
         if profile != state.get_key_binding_current_profile() {
             return delete_owner
-                .report("The active key binding set changed. Reopen Delete to continue.".into());
+                .report("The active key binding set changed. Reopen Delete to continue.");
         }
         let result = crate::key_binding_profiles::ProfileStore::for_current_user()
             .and_then(|store| store.delete(&profile))
@@ -319,7 +319,7 @@ fn install_mapping_actions(window: &PreferencesWindow, owner: &Owner) {
             }
             Err(error) => window
                 .key_binding_settings()
-                .set_key_binding_editor_error(error.into()),
+                .set_key_binding_editor_error(error.to_string().into()),
         }
     });
     let cancel_window = window.as_weak();
