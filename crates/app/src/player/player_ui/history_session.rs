@@ -152,7 +152,7 @@ impl Tracking {
             let entries = history.entries().to_vec();
             drop(history);
             let cleared = recent.clear_for_history().map_err(String::from);
-            let synced = history_window.sync_plugins(&entries);
+            let synced = history_window.sync_plugins(&entries).map_err(String::from);
             cleared.and(synced).map_err(HistoryClearError::Follow)?;
             Ok(removed)
         }
@@ -165,13 +165,13 @@ fn sync_plugin(
     recent_documents: &RecentDocuments,
     history: &[Entry],
     track_labels: &TrackLabels,
-) -> Result<(), String> {
+) -> Result<(), playback_history_window::PluginSyncError> {
     let Some(plugin) = plugin else {
         return Ok(());
     };
     let playback = latest_playback
         .lock()
-        .map_err(|_| "latest playback lock poisoned".to_owned())?
+        .map_err(|_| playback_history_window::PluginSyncError::PlaybackUnavailable)?
         .clone();
     let context = crate::plugin_snapshot::player_file_context(
         &playback,
@@ -183,5 +183,5 @@ fn sync_plugin(
     );
     plugin
         .update_player_file_context(context)
-        .map_err(String::from)
+        .map_err(playback_history_window::PluginSyncError::Host)
 }

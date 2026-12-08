@@ -13,7 +13,7 @@ pub(crate) enum RecentActivityError {
     /// The preferences file refused the change; the text is its cause.
     Store(crate::preference_store::PreferenceStoreError),
     /// Playback history could not pass the recent files to plugins.
-    History(String),
+    History(crate::playback_history_window::PluginSyncError),
 }
 
 impl RecentActivityError {
@@ -31,7 +31,7 @@ impl fmt::Display for RecentActivityError {
         match self {
             Self::Failed { operation, detail } => write!(formatter, "{operation}: {detail}"),
             Self::Store(error) => error.fmt(formatter),
-            Self::History(detail) => formatter.write_str(detail),
+            Self::History(error) => error.fmt(formatter),
         }
     }
 }

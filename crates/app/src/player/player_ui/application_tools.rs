@@ -32,7 +32,7 @@ impl ApplicationServices {
             let history = history.upgrade().ok_or("Playback History is unavailable")?;
             let removed = history.clear_from_settings(&history_path)?;
             let cleared = recent.clear_for_history().map_err(String::from);
-            let synced = history.sync_plugins(&[]);
+            let synced = history.sync_plugins(&[]).map_err(String::from);
             crate::platform::browser_activation::refresh_idle_menu();
             cleared.and(synced)?;
             Ok(removed)

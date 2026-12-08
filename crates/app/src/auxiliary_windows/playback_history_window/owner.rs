@@ -24,7 +24,34 @@ use std::{
     time::Duration,
 };
 
-pub(crate) type HistorySync = Arc<dyn Fn(&[Entry]) -> Result<(), String> + Send + Sync>;
+pub(crate) type HistorySync = Arc<dyn Fn(&[Entry]) -> Result<(), PluginSyncError> + Send + Sync>;
+
+/// Why the playback history could not be shared with plugins.
+#[derive(Debug)]
+pub(crate) enum PluginSyncError {
+    /// The latest playback state is held by a thread that panicked.
+    PlaybackUnavailable,
+    /// The plugin host refused the updated file context.
+    Host(crate::plugin_host::PluginHostError),
+}
+
+impl std::fmt::Display for PluginSyncError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::PlaybackUnavailable => formatter.write_str("latest playback lock poisoned"),
+            Self::Host(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl std::error::Error for PluginSyncError {}
+
+/// Temporary bridge for history callers that still report text.
+impl From<PluginSyncError> for String {
+    fn from(error: PluginSyncError) -> Self {
+        error.to_string()
+    }
+}
 type Launch = Box<dyn Fn(&PlaybackHistoryWindow, InitialMedia) -> Result<(), String>>;
 
 #[derive(Clone)]
@@ -213,7 +240,7 @@ impl ApplicationHistory {
         }
     }
 
-    pub(crate) fn sync_plugins(&self, entries: &[Entry]) -> Result<(), String> {
+    pub(crate) fn sync_plugins(&self, entries: &[Entry]) -> Result<(), PluginSyncError> {
         let routes = self.destinations.borrow().clone();
         let mut failure = None;
         for route in routes {

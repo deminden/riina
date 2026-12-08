@@ -9,7 +9,7 @@ mod selection;
 mod trash;
 
 pub(crate) use owner::{
-    ApplicationHistory, Archive, HistorySync, Registration, player_is_non_idle,
+    ApplicationHistory, Archive, HistorySync, PluginSyncError, Registration, player_is_non_idle,
 };
 
 use crate::{PlaybackHistoryRow, PlaybackHistoryWindow};
@@ -167,7 +167,7 @@ impl WindowConnection {
         );
     }
 
-    fn sync_plugins(&self, entries: &[Entry]) -> Result<(), String> {
+    fn sync_plugins(&self, entries: &[Entry]) -> Result<(), PluginSyncError> {
         self.owner
             .upgrade()
             .map_or(Ok(()), |owner| owner.sync_plugins(entries))
