@@ -4,7 +4,7 @@ use crate::{
     player::surface::{PlayerDisplay, SwitchableWindow},
 };
 use riina_ui::MenuCatalogRow;
-use slint::{ComponentHandle, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, SharedString, Timer, TimerMode};
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak},
@@ -152,7 +152,7 @@ fn publish(app: &PlayerWindow, id: u64, windows: &[WindowEntry]) {
         })
         .collect::<Vec<_>>();
     app.catalog_state()
-        .set_window_menu_rows(ModelRc::new(VecModel::from(rows)));
+        .set_window_menu_rows(riina_ui::row_model(rows));
 }
 
 fn menu_label(title: &SharedString) -> SharedString {

@@ -13,7 +13,7 @@ use riina_core::{
     sync::lock,
     video_filters,
 };
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::ComponentHandle;
 use std::{cell::RefCell, path::Path, rc::Rc};
 
 use crate::playback_history_window::ApplicationHistory;
@@ -191,7 +191,7 @@ fn project_saved_menu(
     saved: &[video_filters::SavedFilter],
     active: &[VideoFilter],
 ) {
-    let rows = ModelRc::new(VecModel::from(saved_filter_rows(saved, active)));
+    let rows = riina_ui::row_model(saved_filter_rows(saved, active));
     match kind {
         Kind::Video => app.set_saved_video_filter_rows(rows),
         Kind::Audio => app.set_saved_audio_filter_rows(rows),

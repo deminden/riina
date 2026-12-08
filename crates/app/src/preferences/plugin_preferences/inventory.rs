@@ -6,7 +6,7 @@ use crate::{
 };
 use riina_core::plugin::Manifest;
 use slint::ComponentHandle;
-use slint::{ModelRc, VecModel};
+use slint::ModelRc;
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
@@ -71,7 +71,7 @@ pub(super) fn plugin_rows(
     enabled: &BTreeSet<String>,
     runtime_available: bool,
 ) -> ModelRc<PluginPreferencesRow> {
-    ModelRc::new(VecModel::from(
+    riina_ui::row_model(
         plugins
             .iter()
             .map(|plugin| PluginPreferencesRow {
@@ -90,7 +90,7 @@ pub(super) fn plugin_rows(
                 has_settings: plugin.manifest.preferences_page.is_some(),
             })
             .collect::<Vec<_>>(),
-    ))
+    )
 }
 
 pub(super) fn save_plugin_order(path: &Path, order: &[String]) -> Result<(), String> {

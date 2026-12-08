@@ -3,7 +3,7 @@ use super::builtins::{BUILTIN_PROFILES, platform_equivalent, stored_mappings_for
 use super::keys::shortcut_keys;
 use crate::{KeyBindingRow, PlayerWindow, PreferencesWindow, key_binding_profiles::ProfileStore};
 use riina_core::key_bindings::{ActionKind, Mapping, Settings};
-use slint::{ModelRc, SharedString, VecModel};
+use slint::SharedString;
 
 pub(super) fn display_row(mapping: &Mapping, raw: bool) -> KeyBindingRow {
     let key = if raw {
@@ -112,7 +112,7 @@ fn set_rows(
     let query = query.trim().to_lowercase();
     window
         .key_binding_settings()
-        .set_key_binding_rows(ModelRc::new(VecModel::from(
+        .set_key_binding_rows(riina_ui::row_model(
             mappings
                 .iter()
                 .filter_map(|mapping| {
@@ -126,7 +126,7 @@ fn set_rows(
                     (query.is_empty() || row_matches_query(mapping, &row, &query)).then_some(row)
                 })
                 .collect::<Vec<_>>(),
-        )));
+        ));
 }
 
 pub(super) fn visible_source_indices(mappings: &[Mapping], raw: bool, query: &str) -> Vec<usize> {
@@ -305,13 +305,13 @@ pub(crate) fn install_window(
     let names = profile_names(settings)?;
     window
         .key_binding_settings()
-        .set_key_binding_profiles(ModelRc::new(VecModel::from(
+        .set_key_binding_profiles(riina_ui::row_model(
             names
                 .iter()
                 .cloned()
                 .map(SharedString::from)
                 .collect::<Vec<_>>(),
-        )));
+        ));
     window.key_binding_settings().set_key_binding_profile_index(
         names
             .iter()

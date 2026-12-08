@@ -42,12 +42,12 @@ pub(super) fn prepare_settings(
         .ok()
         .and_then(|text| serde_json::from_str::<Vec<String>>(&text).ok())
         .unwrap_or_default();
-    app.set_plugin_menu_order(slint::ModelRc::new(slint::VecModel::from(
+    app.set_plugin_menu_order(riina_ui::row_model(
         plugin_menu_order
             .into_iter()
             .map(slint::SharedString::from)
             .collect::<Vec<_>>(),
-    )));
+    ));
     let LoadedPreferences {
         preferences: mut prefs,
         recovery,

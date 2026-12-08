@@ -229,5 +229,5 @@ pub(crate) fn remember_selected_paths(app: &PlayerWindow, paths: &[String]) {
         .iter()
         .map(|path| slint::SharedString::from(path.as_str()))
         .collect::<Vec<_>>();
-    app.invoke_remember_recent_paths(slint::ModelRc::new(slint::VecModel::from(rows)));
+    app.invoke_remember_recent_paths(riina_ui::row_model(rows));
 }

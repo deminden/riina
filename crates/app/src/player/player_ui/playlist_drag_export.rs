@@ -4,10 +4,7 @@ use crate::{PlayerWindow, file_actions::local_media_path};
 use riina_core::media_reference::validate_network_url;
 #[cfg(target_os = "linux")]
 use slint::Model;
-use slint::{
-    ComponentHandle, LogicalPosition, ModelRc, SharedString, VecModel,
-    winit_030::winit::event::WindowEvent,
-};
+use slint::{ComponentHandle, LogicalPosition, SharedString, winit_030::winit::event::WindowEvent};
 
 pub(super) fn window_event(
     app: &slint::Weak<PlayerWindow>,
@@ -219,7 +216,7 @@ fn return_slot(app: &PlayerWindow, generation: i32, position: LogicalPosition) -
 
 fn reorder(app: &PlayerWindow, tokens: Vec<SharedString>, slot: i32) {
     app.sidebar_actions()
-        .invoke_reorder_playlist(ModelRc::new(VecModel::from(tokens)), slot);
+        .invoke_reorder_playlist(riina_ui::row_model(tokens), slot);
 }
 
 fn transferable_paths<'a>(paths: impl Iterator<Item = &'a str>) -> Option<Vec<String>> {

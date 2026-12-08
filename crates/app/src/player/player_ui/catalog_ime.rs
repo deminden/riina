@@ -163,7 +163,7 @@ mod tests {
                 ..Default::default()
             })
             .collect::<Vec<_>>();
-        input.set_tracks(slint::ModelRc::new(slint::VecModel::from(rows)));
+        input.set_tracks(riina_ui::row_model(rows));
         input.set_track_kind(CatalogSelection::SecondarySubtitle);
         input.set_track_cursor(0);
         input.set_target(riina_ui::CatalogImeTarget {

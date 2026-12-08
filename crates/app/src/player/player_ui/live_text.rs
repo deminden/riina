@@ -55,7 +55,7 @@ fn can_sample(state: &Playback) -> bool {
 pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services: bool) {
     app.set_live_text_enabled(enabled);
     app.rendered_video()
-        .set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(Vec::new())));
+        .set_live_text_regions(riina_ui::row_model(Vec::new()));
     app.set_live_text_available(false);
     if use_system_services && text_recognition::SUPPORTED {
         let weak = app.as_weak();
@@ -176,15 +176,13 @@ mod tests {
         *riina_core::sync::lock(&playback) = Arc::new(paused());
         menu::install(&app, playback.clone());
         let rendering = app.rendered_video();
-        rendering.set_live_text_regions(slint::ModelRc::new(slint::VecModel::from(vec![
-            riina_ui::LiveTextRegion {
-                text: "Riina media playback".into(),
-                x: 0.2,
-                y: 0.3,
-                width: 0.6,
-                height: 0.08,
-            },
-        ])));
+        rendering.set_live_text_regions(riina_ui::row_model(vec![riina_ui::LiveTextRegion {
+            text: "Riina media playback".into(),
+            x: 0.2,
+            y: 0.3,
+            width: 0.6,
+            height: 0.08,
+        }]));
         app.show()?;
         let update = || i_slint_backend_testing::mock_elapsed_time(Duration::ZERO);
         let controller_exists = || {

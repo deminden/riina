@@ -8,7 +8,7 @@ use crate::{PlayerWindow, preferences::model::PreferenceSection};
 use riina_core::key_bindings::{
     ActionKind, InputCommand, Mapping, Settings, normalize_mpv_key, parse_mpv_input,
 };
-use slint::{ComponentHandle, ModelRc, VecModel};
+use slint::ComponentHandle;
 use std::rc::Rc;
 
 pub(crate) fn install_player(
@@ -50,7 +50,7 @@ pub(crate) fn install_bindings(
     // Player entries can start before Slint delivers property change callbacks.
     app.invoke_plugin_input_bindings_changed(input_bindings);
     let menu = menus::compile(&mappings);
-    app.set_menu_shortcuts(ModelRc::new(VecModel::from(menu.rows)));
+    app.set_menu_shortcuts(riina_ui::row_model(menu.rows));
     let player = app.as_weak();
     let menu_playback = latest_playback.clone();
     app.menu_actions().on_profile_menu_step(move |index| {

@@ -200,8 +200,8 @@ pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, Str
     let log_level = log_level_from_index(window.advanced_settings().get_advanced_log_level_index())
         .ok_or("Choose a valid log level")?;
     let model = window.advanced_settings().get_advanced_mpv_options();
-    let user_options = (0..model.row_count())
-        .filter_map(|index| model.row_data(index))
+    let user_options = model
+        .iter()
         .map(|row| MpvOption {
             name: row.name.to_string(),
             value: row.value.to_string(),

@@ -22,7 +22,7 @@ pub(super) use selection::{SelectionFailure, prepare_application_documents, prep
 use selection::{SelectionSource, open_new_players, selection_at, startup_selection};
 #[cfg(test)]
 use selection::{prepare_explicit_player, prepare_selection};
-use slint::{Model, ModelRc, SharedString, VecModel};
+use slint::{Model, SharedString};
 use std::ffi::OsString;
 
 pub(crate) fn apply_manual_open_repeat(
@@ -110,12 +110,12 @@ fn open_player(
     }
     crate::diagnostics::notice(app, "Opening in a new player…");
     app.invoke_open_player_requested(
-        ModelRc::new(VecModel::from(
+        riina_ui::row_model(
             paths
                 .iter()
                 .map(|path| SharedString::from(path.as_str()))
                 .collect::<Vec<_>>(),
-        )),
+        ),
         duplicate_reference.unwrap_or_default().into(),
         resume_position.map_or(-1.0, |position| position as f32),
         explicit_playlist,

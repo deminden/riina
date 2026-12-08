@@ -90,11 +90,11 @@ fn install_media(app: &PlayerWindow, prefs: &Preferences) {
     player_preferences.set_subtitle_font_size_preference(prefs.subtitle_font_size as f32);
     crate::subtitle_preferences::install_style(app, prefs.subtitle_text_style);
     app.playback_video()
-        .set_video_aspect_presets(slint::ModelRc::new(slint::VecModel::from(
+        .set_video_aspect_presets(riina_ui::row_model(
             riina_core::video_controls::ASPECT_PRESETS
                 .map(slint::SharedString::from)
                 .to_vec(),
-        )));
+        ));
     crate::screenshot_preferences::install(app, &prefs.screenshot);
     player_preferences.set_pause_when_open(prefs.pause_when_open);
     player_preferences.set_play_when_entering_fullscreen(prefs.play_when_entering_fullscreen);
@@ -169,11 +169,11 @@ fn install_layout(app: &PlayerWindow, prefs: &Preferences, prefs_path: &Path) ->
     crate::layout_preferences::connect(app, prefs_path.to_path_buf(), prefs.clone());
     refresh_video_menu(app);
     app.playback_video()
-        .set_video_crop_presets(slint::ModelRc::new(slint::VecModel::from(
+        .set_video_crop_presets(riina_ui::row_model(
             riina_core::crop::LABELS
                 .map(slint::SharedString::from)
                 .to_vec(),
-        )));
+        ));
     app.set_primary_shortcut_is_meta(cfg!(target_os = "macos"));
     app.set_current_file_manager_name(
         if cfg!(target_os = "macos") {

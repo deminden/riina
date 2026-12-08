@@ -188,8 +188,8 @@ fn sync_catalog_rows(
     selected: impl Fn(&CatalogRow) -> bool,
     publish: impl FnOnce(ModelRc<MenuCatalogRow>),
 ) {
-    let rows = (0..source.row_count())
-        .filter_map(|index| source.row_data(index))
+    let rows = source
+        .iter()
         .map(|row| MenuCatalogRow {
             selected: selected(&row),
             label: caption(&row),

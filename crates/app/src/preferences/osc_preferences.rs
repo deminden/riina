@@ -167,9 +167,7 @@ pub(crate) fn connect_preferences(window: &PreferencesWindow) {
     window.on_toolbar_move(move |position, destination| {
         let Some(window) = weak.upgrade() else { return };
         let model = window.get_toolbar_order();
-        let order: Vec<i32> = (0..model.row_count())
-            .filter_map(|index| model.row_data(index))
-            .collect();
+        let order: Vec<i32> = model.iter().collect();
         if let Some(order) = reordered_toolbar_order(&order, position, destination) {
             window.set_toolbar_order(riina_ui::row_model(order));
             window.invoke_settings_changed();

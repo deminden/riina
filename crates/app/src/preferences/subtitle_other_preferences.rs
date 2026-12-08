@@ -4,7 +4,7 @@ use super::model::{PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::subtitle_controls::{OtherPreferences, SUBTITLE_ENCODING_CHOICES};
-use slint::{Model, ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString};
 use std::collections::BTreeMap;
 
 impl PreferenceSection for OtherPreferences {
@@ -38,7 +38,7 @@ pub(crate) fn encoding_options(window: &PreferencesWindow) -> ModelRc<SharedStri
         .iter()
         .map(|caption| (caption.source.to_string(), caption.localized))
         .collect::<BTreeMap<_, _>>();
-    ModelRc::new(VecModel::from(
+    riina_ui::row_model(
         SUBTITLE_ENCODING_CHOICES
             .iter()
             .map(|(label, _)| {
@@ -56,7 +56,7 @@ pub(crate) fn encoding_options(window: &PreferencesWindow) -> ModelRc<SharedStri
                 }
             })
             .collect::<Vec<_>>(),
-    ))
+    )
 }
 
 fn encoding_code(index: i32) -> Option<&'static str> {
@@ -104,7 +104,7 @@ pub(crate) fn install_player(app: &crate::PlayerWindow, preferences: &OtherPrefe
 }
 
 pub(crate) fn encoding_menu_options() -> ModelRc<crate::CatalogRow> {
-    ModelRc::new(VecModel::from(
+    riina_ui::row_model(
         SUBTITLE_ENCODING_CHOICES
             .iter()
             .filter(|(_, code)| *code != "auto")
@@ -114,7 +114,7 @@ pub(crate) fn encoding_menu_options() -> ModelRc<crate::CatalogRow> {
                 ..crate::CatalogRow::default()
             })
             .collect::<Vec<_>>(),
-    ))
+    )
 }
 
 pub(crate) fn project_player(app: &PlayerWindow, preferences: &OtherPreferences, encoding: &str) {

@@ -116,13 +116,13 @@ mod help_menu_tests {
 
 pub(crate) fn reorder_all_open_plugin_menus(order: &[String]) {
     let windows = input::open_player_windows();
-    let model = slint::ModelRc::new(slint::VecModel::from(
+    let model = riina_ui::row_model(
         order
             .iter()
             .cloned()
             .map(slint::SharedString::from)
             .collect::<Vec<_>>(),
-    ));
+    );
     for app in windows {
         app.set_plugin_menu_order(model.clone());
         reorder_plugin_menu_rows(&app, order);

@@ -180,7 +180,7 @@ impl PluginOverlayDelivery {
         if let Some(frames) = presenter.frames() {
             use slint::ComponentHandle;
             app.rendered_video()
-                .set_plugin_overlays(slint::ModelRc::new(slint::VecModel::from(frames)));
+                .set_plugin_overlays(riina_ui::row_model(frames));
         }
     }
 }

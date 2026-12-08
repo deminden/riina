@@ -391,9 +391,7 @@ impl RecentActivity {
         let rows = recent_open_menu_rows(&lock(&self.documents));
         for (app, welcome) in self.live_windows() {
             app.catalog_state()
-                .set_recent_open_menu_rows(slint::ModelRc::new(slint::VecModel::from(
-                    rows.clone(),
-                )));
+                .set_recent_open_menu_rows(riina_ui::row_model(rows.clone()));
             app.menu_actions().invoke_video_menu_changed();
             if let Some(welcome) = welcome {
                 self.refresh_welcome(&app, &welcome);

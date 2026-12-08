@@ -122,7 +122,7 @@ fn install_driver(window: &PreferencesWindow, preferences: &Settings) {
     let default_caption = window
         .global::<riina_ui::MediaSettingsText>()
         .get_system_default();
-    audio.set_audio_driver_options(slint::ModelRc::new(slint::VecModel::from(
+    audio.set_audio_driver_options(riina_ui::row_model(
         drivers
             .iter()
             .map(|driver| match driver {
@@ -130,7 +130,7 @@ fn install_driver(window: &PreferencesWindow, preferences: &Settings) {
                 driver => driver.label().into(),
             })
             .collect::<Vec<slint::SharedString>>(),
-    )));
+    ));
     select_driver(window, preferences.driver);
 }
 

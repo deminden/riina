@@ -222,8 +222,8 @@ fn write_selected_paths(window: &PlaybackHistoryWindow, paths: &HashSet<String>)
 
 fn context_selected_paths(window: &PlaybackHistoryWindow, clicked_path: &str) -> Vec<String> {
     let rows = window.get_rows();
-    let visible_paths = (0..rows.row_count())
-        .filter_map(|index| rows.row_data(index))
+    let visible_paths = rows
+        .iter()
         .filter(|row| !row.is_group)
         .map(|row| row.path.to_string())
         .collect::<Vec<_>>();

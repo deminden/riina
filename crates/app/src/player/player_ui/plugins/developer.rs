@@ -182,7 +182,7 @@ impl Presenter {
                 .rows("player")
                 .chain(self.global.rows("global"))
                 .collect::<Vec<_>>();
-            app.set_plugin_developer_rows(ModelRc::new(VecModel::from(rows)));
+            app.set_plugin_developer_rows(riina_ui::row_model(rows));
         }
     }
 
@@ -335,6 +335,6 @@ fn console_row(line: &Line) -> DeveloperConsoleRow {
         label,
         text: line.text.as_str().into(),
         error,
-        members: ModelRc::new(VecModel::from(members.collect::<Vec<_>>())),
+        members: riina_ui::row_model(members.collect::<Vec<_>>()),
     }
 }
