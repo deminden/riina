@@ -427,3 +427,31 @@ fn invalid_existing_file_is_preserved_and_failed_write_can_be_retried() {
         3
     );
 }
+
+#[test]
+fn store_errors_keep_their_text() {
+    let profile = TempDir::new("store-errors").unwrap();
+    let path = profile.path().join("preferences.json");
+    let initial = Preferences::default();
+    let change = update(&path, &initial, |_| Err("cancelled edit".into()));
+    assert_eq!(change.unwrap_err().to_string(), "cancelled edit");
+
+    let mut invalid = initial.clone();
+    invalid.video_threads = u32::MAX;
+    let expected = Preferences::parse(&serde_json::to_string_pretty(&invalid).unwrap())
+        .unwrap_err()
+        .to_string();
+    let rejected = Writer::new(path.clone(), initial.clone()).save(&invalid);
+    assert_eq!(rejected.unwrap_err().to_string(), expected);
+
+    let bytes = vec![0xff, 0xfe];
+    std::fs::write(&path, &bytes).unwrap();
+    let expected = std::str::from_utf8(&bytes).unwrap_err().to_string();
+    let unreadable = update(&path, &initial, |_| Ok(()));
+    assert_eq!(unreadable.unwrap_err().to_string(), expected);
+
+    std::fs::write(&path, "{").unwrap();
+    let expected = Preferences::parse("{").unwrap_err().to_string();
+    let damaged = update(&path, &initial, |_| Ok(()));
+    assert_eq!(damaged.unwrap_err().to_string(), expected);
+}
