@@ -36,12 +36,12 @@ pub(crate) fn install_player(window: &PlayerWindow, settings: &Settings) {
 
 pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, String> {
     let player_preferences = window.player_preferences();
-    current(
-        player_preferences.get_thumbnail_preview_enabled(),
-        player_preferences.get_thumbnail_cache_size_text().as_str(),
-        player_preferences.get_thumbnail_remote_enabled(),
-        player_preferences.get_thumbnail_width_text().as_str(),
-    )
+    current(Form {
+        enabled: player_preferences.get_thumbnail_preview_enabled(),
+        maximum_cache_size_mb: player_preferences.get_thumbnail_cache_size_text().as_str(),
+        enable_for_remote_files: player_preferences.get_thumbnail_remote_enabled(),
+        width: player_preferences.get_thumbnail_width_text().as_str(),
+    })
 }
 
 pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
@@ -52,20 +52,29 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
 }
 
 pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
-    current(
-        window.get_thumbnail_preview_enabled(),
-        window.get_thumbnail_cache_size_text().as_str(),
-        window.get_thumbnail_remote_enabled(),
-        window.get_thumbnail_width_text().as_str(),
-    )
+    current(Form {
+        enabled: window.get_thumbnail_preview_enabled(),
+        maximum_cache_size_mb: window.get_thumbnail_cache_size_text().as_str(),
+        enable_for_remote_files: window.get_thumbnail_remote_enabled(),
+        width: window.get_thumbnail_width_text().as_str(),
+    })
 }
 
-fn current(
+/// The thumbnail fields as the player or Settings window holds them.
+struct Form<'a> {
     enabled: bool,
-    maximum_cache_size_mb: &str,
+    maximum_cache_size_mb: &'a str,
     enable_for_remote_files: bool,
-    width: &str,
-) -> Result<Settings, String> {
+    width: &'a str,
+}
+
+fn current(form: Form<'_>) -> Result<Settings, String> {
+    let Form {
+        enabled,
+        maximum_cache_size_mb,
+        enable_for_remote_files,
+        width,
+    } = form;
     let settings = Settings {
         enabled,
         maximum_cache_size_mb: maximum_cache_size_mb
@@ -82,19 +91,41 @@ fn current(
 
 #[cfg(test)]
 mod tests {
-    use super::current;
+    use super::{Form, current};
     use riina_core::thumbnail_preferences::Settings;
 
     #[test]
     fn numeric_settings_parse_as_whole_numbers_and_allow_a_zero_cache_budget() {
         assert_eq!(
-            current(true, "0", false, "120").unwrap(),
+            current(Form {
+                enabled: true,
+                maximum_cache_size_mb: "0",
+                enable_for_remote_files: false,
+                width: "120"
+            })
+            .unwrap(),
             Settings {
                 maximum_cache_size_mb: 0,
                 ..Settings::default()
             }
         );
-        assert!(current(true, "1.5", false, "120").is_err());
-        assert!(current(true, "500", false, "2001").is_err());
+        assert!(
+            current(Form {
+                enabled: true,
+                maximum_cache_size_mb: "1.5",
+                enable_for_remote_files: false,
+                width: "120"
+            })
+            .is_err()
+        );
+        assert!(
+            current(Form {
+                enabled: true,
+                maximum_cache_size_mb: "500",
+                enable_for_remote_files: false,
+                width: "2001"
+            })
+            .is_err()
+        );
     }
 }
