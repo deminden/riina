@@ -118,60 +118,72 @@ pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings
 
 fn geometry_from_player(app: &PlayerWindow) -> Result<InitialGeometry, String> {
     let player_preferences = app.player_preferences();
-    geometry(
-        player_preferences.get_initial_window_size_enabled(),
-        player_preferences.get_initial_window_size_axis_index(),
-        player_preferences
+    geometry(GeometryForm {
+        size_enabled: player_preferences.get_initial_window_size_enabled(),
+        size_axis: player_preferences.get_initial_window_size_axis_index(),
+        size_value: player_preferences
             .get_initial_window_size_value_text()
             .as_str(),
-        player_preferences.get_initial_window_size_unit_index(),
-        player_preferences.get_initial_window_position_enabled(),
-        player_preferences.get_initial_window_x_anchor_index(),
-        player_preferences
+        size_unit: player_preferences.get_initial_window_size_unit_index(),
+        position_enabled: player_preferences.get_initial_window_position_enabled(),
+        x_anchor: player_preferences.get_initial_window_x_anchor_index(),
+        x_offset: player_preferences
             .get_initial_window_x_offset_text()
             .as_str(),
-        player_preferences.get_initial_window_x_unit_index(),
-        player_preferences.get_initial_window_y_anchor_index(),
-        player_preferences
+        x_unit: player_preferences.get_initial_window_x_unit_index(),
+        y_anchor: player_preferences.get_initial_window_y_anchor_index(),
+        y_offset: player_preferences
             .get_initial_window_y_offset_text()
             .as_str(),
-        player_preferences.get_initial_window_y_unit_index(),
-    )
+        y_unit: player_preferences.get_initial_window_y_unit_index(),
+    })
 }
 
 fn geometry_from_preferences(window: &PreferencesWindow) -> Result<InitialGeometry, String> {
-    geometry(
-        window.get_initial_window_size_enabled(),
-        window.get_initial_window_size_axis_index(),
-        window.get_initial_window_size_value_text().as_str(),
-        window.get_initial_window_size_unit_index(),
-        window.get_initial_window_position_enabled(),
-        window.get_initial_window_x_anchor_index(),
-        window.get_initial_window_x_offset_text().as_str(),
-        window.get_initial_window_x_unit_index(),
-        window.get_initial_window_y_anchor_index(),
-        window.get_initial_window_y_offset_text().as_str(),
-        window.get_initial_window_y_unit_index(),
-    )
+    geometry(GeometryForm {
+        size_enabled: window.get_initial_window_size_enabled(),
+        size_axis: window.get_initial_window_size_axis_index(),
+        size_value: window.get_initial_window_size_value_text().as_str(),
+        size_unit: window.get_initial_window_size_unit_index(),
+        position_enabled: window.get_initial_window_position_enabled(),
+        x_anchor: window.get_initial_window_x_anchor_index(),
+        x_offset: window.get_initial_window_x_offset_text().as_str(),
+        x_unit: window.get_initial_window_x_unit_index(),
+        y_anchor: window.get_initial_window_y_anchor_index(),
+        y_offset: window.get_initial_window_y_offset_text().as_str(),
+        y_unit: window.get_initial_window_y_unit_index(),
+    })
 }
 
-#[expect(
-    clippy::too_many_arguments,
-    reason = "Geometry validation receives independent size and position controls"
-)]
-fn geometry(
+/// The initial size and position controls as the window holds them.
+struct GeometryForm<'a> {
     size_enabled: bool,
     size_axis: i32,
-    size_value: &str,
+    size_value: &'a str,
     size_unit: i32,
     position_enabled: bool,
     x_anchor: i32,
-    x_offset: &str,
+    x_offset: &'a str,
     x_unit: i32,
     y_anchor: i32,
-    y_offset: &str,
+    y_offset: &'a str,
     y_unit: i32,
-) -> Result<InitialGeometry, String> {
+}
+
+fn geometry(form: GeometryForm<'_>) -> Result<InitialGeometry, String> {
+    let GeometryForm {
+        size_enabled,
+        size_axis,
+        size_value,
+        size_unit,
+        position_enabled,
+        x_anchor,
+        x_offset,
+        x_unit,
+        y_anchor,
+        y_offset,
+        y_unit,
+    } = form;
     let size = if size_enabled {
         Some(InitialSize {
             axis: match size_axis {
@@ -238,31 +250,76 @@ const fn unit_index(unit: GeometryUnit) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::geometry;
+    use super::{GeometryForm, geometry};
 
     #[test]
     fn disabled_geometry_does_not_validate_its_inactive_draft_fields() {
-        let value = geometry(
-            false,
-            -1,
-            "not a number",
-            -1,
-            false,
-            -1,
-            "x",
-            -1,
-            -1,
-            "y",
-            -1,
-        )
+        let value = geometry(GeometryForm {
+            size_enabled: false,
+            size_axis: -1,
+            size_value: "not a number",
+            size_unit: -1,
+            position_enabled: false,
+            x_anchor: -1,
+            x_offset: "x",
+            x_unit: -1,
+            y_anchor: -1,
+            y_offset: "y",
+            y_unit: -1,
+        })
         .unwrap();
         assert_eq!(value, riina_core::window_resize::InitialGeometry::default());
     }
 
     #[test]
     fn enabled_geometry_rejects_non_integer_and_out_of_range_percentages() {
-        assert!(geometry(true, 0, "1.5", 0, false, 0, "20", 0, 1, "20", 0).is_err());
-        assert!(geometry(true, 0, "101", 1, false, 0, "20", 0, 1, "20", 0).is_err());
-        assert!(geometry(false, 0, "1280", 0, true, 0, "20", 0, 1, "101", 1).is_err());
+        assert!(
+            geometry(GeometryForm {
+                size_enabled: true,
+                size_axis: 0,
+                size_value: "1.5",
+                size_unit: 0,
+                position_enabled: false,
+                x_anchor: 0,
+                x_offset: "20",
+                x_unit: 0,
+                y_anchor: 1,
+                y_offset: "20",
+                y_unit: 0
+            })
+            .is_err()
+        );
+        assert!(
+            geometry(GeometryForm {
+                size_enabled: true,
+                size_axis: 0,
+                size_value: "101",
+                size_unit: 1,
+                position_enabled: false,
+                x_anchor: 0,
+                x_offset: "20",
+                x_unit: 0,
+                y_anchor: 1,
+                y_offset: "20",
+                y_unit: 0
+            })
+            .is_err()
+        );
+        assert!(
+            geometry(GeometryForm {
+                size_enabled: false,
+                size_axis: 0,
+                size_value: "1280",
+                size_unit: 0,
+                position_enabled: true,
+                x_anchor: 0,
+                x_offset: "20",
+                x_unit: 0,
+                y_anchor: 1,
+                y_offset: "101",
+                y_unit: 1
+            })
+            .is_err()
+        );
     }
 }
