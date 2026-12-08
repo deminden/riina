@@ -349,3 +349,40 @@ pub(super) fn show_welcome(
         .present_release_highlights(&app, Some(&welcome));
     Ok(())
 }
+
+#[cfg(all(test, not(target_os = "macos")))]
+mod tests {
+    use super::super::lifecycle::OpenWork;
+    use super::*;
+
+    #[test]
+    fn a_close_that_arrives_while_a_player_opens_waits_without_holding_the_state() {
+        let state = Rc::new(RefCell::new(ManagerState::default()));
+        assert!(state.borrow_mut().lifecycle.begin_open(OpenWork::Documents));
+        after_player_disappeared(
+            &state,
+            Disappearance {
+                closed: ClosedWindow::Player,
+                player_was_visible: true,
+                quit_when_empty: true,
+            },
+        );
+        let mut current = state
+            .try_borrow_mut()
+            .expect("no borrow outlives the close");
+        assert!(!current.quitting);
+        assert!(current.lifecycle.finish_open(OpenWork::Documents));
+    }
+
+    #[test]
+    fn closing_a_player_the_manager_no_longer_owns_changes_nothing() {
+        let state = Rc::new(RefCell::new(ManagerState::default()));
+        assert!(state.borrow_mut().lifecycle.begin_open(OpenWork::Documents));
+        close_player(&state, 7, PlayerClose::Player { was_visible: true });
+        let mut current = state
+            .try_borrow_mut()
+            .expect("no borrow outlives the close");
+        assert!(current.players.is_empty());
+        assert!(!current.lifecycle.finish_open(OpenWork::Documents));
+    }
+}
