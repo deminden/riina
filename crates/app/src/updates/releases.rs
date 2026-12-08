@@ -232,4 +232,23 @@ mod tests {
                 if release.version == Version::parse("0.5.1-beta.1").unwrap()
         ));
     }
+
+    #[test]
+    fn invalid_or_unsupported_release_data_keeps_its_message() {
+        let installed = Version::new(0, 5, 0);
+        let message = |data: &[u8]| {
+            compare(data, &installed, Channel::Stable)
+                .err()
+                .map(|error| error.to_string())
+        };
+        assert_eq!(
+            message(b"not json").as_deref(),
+            Some("GitHub returned invalid release information.")
+        );
+        let drafts = serde_json::to_vec(&[record("v5.0.0", Mark::Draft)]).unwrap();
+        assert_eq!(
+            message(&drafts).as_deref(),
+            Some("GitHub did not return a supported release for this channel.")
+        );
+    }
 }
