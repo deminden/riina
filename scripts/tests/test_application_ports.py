@@ -62,6 +62,22 @@ class ApplicationPortsTests(unittest.TestCase):
         self.assertIn('sips -s format png "$RUNNER_TEMP/Riina.app/Contents/Resources/Riina.icns"', bundle["run"])
         self.assertIn('-verify_arch "$(uname -m)"', bundle["run"])
 
+    def test_linux_job_lints_the_other_targets_with_a_pinned_compiler(self):
+        job = workflow("application-ports.yml")["jobs"]["cross-target-lint"]
+        self.assertEqual(job["runs-on"], "ubuntu-24.04")
+        toolchain = named_step(job, "Pinned Rust toolchain with lint targets")["run"]
+        for target in ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-pc-windows-msvc"):
+            self.assertIn(target, toolchain)
+        self.assertIn("--component clippy", toolchain)
+        zig = named_step(job, "Pinned Zig C compiler for foreign build scripts")["run"]
+        self.assertIn("ziglang==0.15.2 --hash=sha256:", zig)
+        self.assertIn("--require-hashes", zig)
+        self.assertIn("RIINA_ZIG=", zig)
+        lint = named_step(job, "Cross-target strict lint")
+        self.assertEqual(lint["run"], "cargo xtask check --targets")
+        self.assertLess(job["steps"].index(named_step(job, "Pinned Rust toolchain with lint targets")),
+                        job["steps"].index(lint))
+
     def test_packager_includes_the_dock_menu_and_optional_browser_link_registration(self):
         def ibtool(command, *, check):
             self.assertTrue(check)

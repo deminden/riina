@@ -20,6 +20,17 @@ const UI_TEST_TARGETS: &[&str] = &[
     "quick_settings_input",
 ];
 const BROWSER_TEST: &str = "scripts/tests/browser-extension.test.mjs";
+/// Exact eight-line clone share allowed in production Rust. Lower it when a
+/// change removes clones; never raise it to admit new ones.
+const DUPLICATION_LIMIT: &str = "0.50";
+/// Targets that must stay Clippy-clean. The host target is covered by the
+/// ordinary gate; the others are source checks only.
+const LINT_TARGETS: &[&str] = &[
+    "aarch64-apple-darwin",
+    "x86_64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+];
 
 fn main() -> ExitCode {
     let arguments: Vec<_> = env::args_os().skip(1).collect();
@@ -31,6 +42,11 @@ fn main() -> ExitCode {
 }
 
 fn run_task(arguments: &[OsString]) -> Result<(), String> {
+    if let [command, zig, target, arguments @ ..] = arguments
+        && command == "zig-cc"
+    {
+        return zig_cc(zig, target, arguments);
+    }
     // A shared Cargo target can reuse an xtask executable built in a different
     // worktree. Resolve the workspace from the invocation directory.
     let invocation = env::current_dir().map_err(|error| error.to_string())?;
@@ -38,6 +54,7 @@ fn run_task(arguments: &[OsString]) -> Result<(), String> {
     let root = &workspace.workspace_root;
     match arguments {
         [command] if command == "check" => check(root),
+        [command, flag] if command == "check" && flag == "--targets" => check_targets(root),
         [command, flag] if command == "check" && flag == "--fast" => {
             fast_check(&workspace, OsStr::new("HEAD"))
         }
@@ -51,7 +68,7 @@ fn run_task(arguments: &[OsString]) -> Result<(), String> {
         [command, filter] if command == "native" => native(root, Some(filter)),
         [command] if command == "coverage" => coverage(root),
         _ => Err(
-            "Usage: cargo xtask {check [--fast [--base <revision>]]|ui|native [filter]|coverage}"
+            "Usage: cargo xtask {check [--fast [--base <revision>]|--targets]|ui|native [filter]|coverage}"
                 .into(),
         ),
     }
@@ -100,6 +117,7 @@ fn check_rust(root: &Path) -> Result<(), String> {
 
 fn check_repository(root: &Path) -> Result<(), String> {
     python(root, &["scripts/check-settings-navigation.py"])?;
+    source_ratchets(root, None)?;
     browser_tests(root)?;
     script_tests(root)?;
     for script in [
@@ -126,11 +144,239 @@ fn fast_check(workspace: &Workspace, base: &OsStr) -> Result<(), String> {
     )?;
     with_repository_checks(
         || check_affected_rust(workspace, &files),
-        || check_affected_repository(root, &files),
-    )
+        || check_affected_repository(root, &files, base),
+    )?;
+    if files.iter().any(|path| platform_source(root, path)) {
+        check_targets(root)?;
+    }
+    Ok(())
 }
 
-fn check_affected_repository(root: &Path, files: &BTreeSet<PathBuf>) -> Result<(), String> {
+/// Enforce the duplication and platform-boundary ratchets. With a base
+/// revision the boundary allow-list may not gain entries since that revision.
+fn source_ratchets(root: &Path, base: Option<&OsStr>) -> Result<(), String> {
+    python(
+        root,
+        &[
+            "scripts/check-duplication.py",
+            "--max-share",
+            DUPLICATION_LIMIT,
+        ],
+    )?;
+    let mut boundary = vec![OsStr::new("scripts/check-platform-boundary.py")];
+    if let Some(base) = base {
+        boundary.extend([OsStr::new("--baseline"), base]);
+    }
+    python(root, &boundary)
+}
+
+fn ratchet_input(path: &Path) -> bool {
+    path.starts_with("crates")
+        || path == Path::new("scripts/check-duplication.py")
+        || path == Path::new("scripts/duplication-exclusions.txt")
+        || path == Path::new("scripts/check-platform-boundary.py")
+        || path == Path::new("scripts/platform-boundary-allowlist.txt")
+}
+
+/// Changes that can break another operating system's build: platform modules
+/// and any file holding an operating-system conditional.
+fn platform_source(root: &Path, path: &Path) -> bool {
+    if path.extension() != Some(OsStr::new("rs")) {
+        return false;
+    }
+    path.starts_with("crates/app/src/platform")
+        || std::fs::read_to_string(root.join(path)).is_ok_and(|source| source.contains("target_os"))
+}
+
+/// Run strict Clippy for every lint target other than the host. Targets
+/// whose standard library is not installed are skipped with the command
+/// that installs them. This checks source only; nothing runs on the target.
+fn check_targets(root: &Path) -> Result<(), String> {
+    let host = host_triple(root)?;
+    let sysroot = PathBuf::from(
+        String::from_utf8(captured(
+            Command::new(rustc_program())
+                .current_dir(root)
+                .args(["--print", "sysroot"]),
+        )?)
+        .map_err(|error| format!("Invalid rustc sysroot: {error}"))?
+        .trim(),
+    );
+    let mut failures = Vec::new();
+    for target in LINT_TARGETS
+        .iter()
+        .copied()
+        .filter(|target| *target != host)
+    {
+        if !sysroot
+            .join("lib/rustlib")
+            .join(target)
+            .join("lib")
+            .is_dir()
+        {
+            writeln!(
+                io::stderr().lock(),
+                "Skipping {target}: its standard library is not installed. \
+                 Run `rustup target add {target}` to lint it."
+            )
+            .map_err(|error| error.to_string())?;
+            continue;
+        }
+        let mut command = Command::new(cargo_program());
+        command.current_dir(root).args([
+            "clippy",
+            "--workspace",
+            "--all-targets",
+            "--locked",
+            "--target",
+            target,
+            "--",
+            "-D",
+            "warnings",
+        ]);
+        configure_foreign_c_compiler(root, &host, target, &mut command)?;
+        if let Err(error) = run(&mut command) {
+            failures.push(format!("{target}: {error}"));
+        }
+    }
+    if failures.is_empty() {
+        Ok(())
+    } else {
+        Err(format!(
+            "Cross-target lint failed. A build script that needs a C compiler for \
+             the target names its crate above; set CC_<target> and AR_<target>, or \
+             RIINA_ZIG to a Zig executable.\n{}",
+            failures.join("\n")
+        ))
+    }
+}
+
+fn host_triple(root: &Path) -> Result<String, String> {
+    let version = String::from_utf8(captured(
+        Command::new(rustc_program()).current_dir(root).arg("-vV"),
+    )?)
+    .map_err(|error| format!("Invalid rustc version output: {error}"))?;
+    version
+        .lines()
+        .find_map(|line| line.strip_prefix("host: "))
+        .map(str::to_owned)
+        .ok_or_else(|| "rustc did not report its host target".to_owned())
+}
+
+/// C build scripts in the Apple and Linux dependency graphs need a compiler
+/// for the target. When none is configured, use Zig's C compiler through small
+/// wrapper scripts, as recorded for the Apple Silicon check from Windows.
+fn configure_foreign_c_compiler(
+    root: &Path,
+    host: &str,
+    target: &str,
+    command: &mut Command,
+) -> Result<(), String> {
+    let variable = target.replace('-', "_");
+    let zig_target = match target {
+        "aarch64-apple-darwin" => "aarch64-macos",
+        "x86_64-apple-darwin" => "x86_64-macos",
+        "x86_64-unknown-linux-gnu" => "x86_64-linux-gnu",
+        _ => return Ok(()),
+    };
+    if host.split('-').nth(2) == target.split('-').nth(2)
+        || env::var_os(format!("CC_{variable}")).is_some()
+    {
+        return Ok(());
+    }
+    let Some(zig) = zig_program() else {
+        return Ok(());
+    };
+    let directory = root.join("target/xtask/cross-cc");
+    std::fs::create_dir_all(&directory)
+        .map_err(|error| format!("Could not create {}: {error}", directory.display()))?;
+    // Run a copy so rebuilding xtask cannot replace the executable mid-lint.
+    let current = env::current_exe().map_err(|error| format!("Could not locate xtask: {error}"))?;
+    let filter = directory.join(format!("xtask-cc{}", env::consts::EXE_SUFFIX));
+    std::fs::copy(&current, &filter)
+        .map_err(|error| format!("Could not copy xtask to {}: {error}", filter.display()))?;
+    let zig = zig.to_string_lossy();
+    let compiler = format!("\"{}\" zig-cc \"{zig}\" {zig_target}", filter.display());
+    let archiver = format!("\"{zig}\" ar");
+    for (tool, program) in [("cc", compiler), ("ar", archiver)] {
+        let wrapper = write_wrapper(&directory, &format!("{target}-{tool}"), &program)?;
+        command.env(format!("{}_{variable}", tool.to_uppercase()), wrapper);
+    }
+    Ok(())
+}
+
+/// Compile with Zig for a foreign target. The `cc` crate adds an LLVM
+/// `--target=` that Zig reads as its own target syntax, so it is replaced
+/// by Zig's equivalent.
+fn zig_cc(zig: &OsStr, target: &OsStr, arguments: &[OsString]) -> Result<(), String> {
+    let status = Command::new(zig)
+        .args([OsStr::new("cc"), OsStr::new("-target"), target])
+        .args(
+            arguments
+                .iter()
+                .filter(|argument| !argument.to_string_lossy().starts_with("--target=")),
+        )
+        .status()
+        .map_err(|error| format!("Could not run Zig: {error}"))?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("Zig C compiler failed ({status})"))
+    }
+}
+
+fn zig_program() -> Option<OsString> {
+    let zig = env::var_os("RIINA_ZIG").unwrap_or_else(|| "zig".into());
+    Command::new(&zig)
+        .arg("version")
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|_| zig)
+}
+
+fn write_wrapper(directory: &Path, name: &str, program: &str) -> Result<PathBuf, String> {
+    let (path, contents) = if cfg!(windows) {
+        (
+            directory.join(format!("{name}.cmd")),
+            format!("@echo off\r\n{program} %*\r\n"),
+        )
+    } else {
+        (
+            directory.join(name),
+            format!("#!/bin/sh\nexec {program} \"$@\"\n"),
+        )
+    };
+    std::fs::write(&path, contents)
+        .map_err(|error| format!("Could not write {}: {error}", path.display()))?;
+    make_executable(&path)?;
+    Ok(path)
+}
+
+#[cfg(unix)]
+fn make_executable(path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))
+        .map_err(|error| format!("Could not mark {} executable: {error}", path.display()))
+}
+
+#[cfg(not(unix))]
+fn make_executable(_path: &Path) -> Result<(), String> {
+    Ok(())
+}
+
+fn rustc_program() -> OsString {
+    env::var_os("RUSTC").unwrap_or_else(|| "rustc".into())
+}
+
+fn check_affected_repository(
+    root: &Path,
+    files: &BTreeSet<PathBuf>,
+    base: &OsStr,
+) -> Result<(), String> {
+    if files.iter().any(|path| ratchet_input(path)) {
+        source_ratchets(root, Some(base))?;
+    }
     if files.iter().any(|path| {
         path.starts_with("crates/ui/ui")
             || path == Path::new("crates/app/src/settings_search.rs")
@@ -682,6 +928,42 @@ mod scope_tests {
                 "{path}: {packages:?}"
             );
         }
+    }
+
+    #[test]
+    fn platform_modules_and_os_conditionals_select_the_cross_target_lint() {
+        let root = env::temp_dir().join(format!("riina-xtask-targets-{}", std::process::id()));
+        let source = root.join("crates/core/src");
+        std::fs::create_dir_all(&source).unwrap();
+        std::fs::write(
+            source.join("a.rs"),
+            "#[cfg(target_os = \"linux\")]\nfn a() {}\n",
+        )
+        .unwrap();
+        std::fs::write(source.join("b.rs"), "fn b() {}\n").unwrap();
+        std::fs::write(source.join("c.md"), "target_os\n").unwrap();
+        assert!(platform_source(
+            &root,
+            Path::new("crates/app/src/platform/moved.rs")
+        ));
+        assert!(platform_source(&root, Path::new("crates/core/src/a.rs")));
+        assert!(!platform_source(&root, Path::new("crates/core/src/b.rs")));
+        assert!(!platform_source(&root, Path::new("crates/core/src/c.md")));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn source_and_ratchet_inputs_run_the_ratchets() {
+        for name in [
+            "crates/ui/ui/player.slint",
+            "crates/core/src/lib.rs",
+            "scripts/check-duplication.py",
+            "scripts/platform-boundary-allowlist.txt",
+        ] {
+            assert!(ratchet_input(Path::new(name)), "{name}");
+        }
+        assert!(!ratchet_input(Path::new("docs/status.md")));
+        assert!(!ratchet_input(Path::new("scripts/check-parity.py")));
     }
 
     #[test]

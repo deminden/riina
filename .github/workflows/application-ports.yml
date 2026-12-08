@@ -61,3 +61,21 @@ jobs:
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       # A linked application is necessary but insufficient: native dialogs,
       # playback, fullscreen, accessibility and rendering require runtime evidence.
+  cross-target-lint:
+    # Source check only: strict Clippy for the Apple and Windows targets from
+    # Linux, so shared refactors learn quickly when another port stops compiling.
+    runs-on: ubuntu-24.04
+    env:
+      CARGO_INCREMENTAL: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # verified v7.0.1
+      - name: Pinned Rust toolchain with lint targets
+        run: rustup toolchain install 1.99.0 --profile minimal --component clippy --target aarch64-apple-darwin,x86_64-apple-darwin,x86_64-pc-windows-msvc
+      - name: Pinned Zig C compiler for foreign build scripts
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zig"
+          printf '%s\n' 'ziglang==0.15.2 --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130' > "$RUNNER_TEMP/zig-requirements.txt"
+          "$RUNNER_TEMP/zig/bin/pip" install --require-hashes --no-deps -r "$RUNNER_TEMP/zig-requirements.txt"
+          echo "RIINA_ZIG=$("$RUNNER_TEMP/zig/bin/python" -c 'import os, ziglang; print(os.path.join(os.path.dirname(ziglang.__file__), "zig"))')" >> "$GITHUB_ENV"
+      - name: Cross-target strict lint
+        run: cargo xtask check --targets

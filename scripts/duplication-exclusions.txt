@@ -1,0 +1,2 @@
+# Files whose repeated lines are data, not logic, with the reason for each.
+# Format: path<TAB>reason. Keep this list short; prefer a shared row constructor.
