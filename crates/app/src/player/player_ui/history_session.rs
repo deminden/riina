@@ -3,7 +3,7 @@ use super::{observation_dispatch::HistoryObservation, recent_activity::RecentAct
 use crate::{
     PlaybackStore, PlayerWindow,
     platform::language::TrackLabels,
-    playback_history::{self, PlaybackHistoryState},
+    playback_history::{self, HistoryClearError, PlaybackHistoryState},
     playback_history_store, playback_history_window,
     plugin_host::PluginHostHandle,
 };
@@ -142,22 +142,18 @@ impl Tracking {
         path: PathBuf,
         recent: Rc<RecentActivity>,
         history_window: Rc<playback_history_window::ApplicationHistory>,
-    ) -> impl Fn() -> Result<usize, String> + Clone + 'static {
+    ) -> impl Fn() -> Result<usize, HistoryClearError> + Clone + 'static {
         let playback_history = self.state.clone();
         move || {
-            let mut history = playback_history.lock().map_err(|_| {
-                "Could not clear playback history: history is unavailable".to_owned()
-            })?;
-            let removed = history
-                .clear(&path)
-                .map_err(|error| format!("Could not clear playback history: {error}"))?;
+            let mut history = playback_history
+                .lock()
+                .map_err(|_| HistoryClearError::Unavailable)?;
+            let removed = history.clear(&path).map_err(HistoryClearError::Clear)?;
             let entries = history.entries().to_vec();
             drop(history);
             let cleared = recent.clear_for_history().map_err(String::from);
             let synced = history_window.sync_plugins(&entries);
-            cleared
-                .and(synced)
-                .map_err(|error| format!("Playback history cleared. {error}"))?;
+            cleared.and(synced).map_err(HistoryClearError::Follow)?;
             Ok(removed)
         }
     }

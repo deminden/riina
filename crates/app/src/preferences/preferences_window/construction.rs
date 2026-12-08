@@ -20,7 +20,7 @@ pub(super) struct Inputs<'a> {
 pub(super) fn create(
     app: &PlayerWindow,
     inputs: Inputs<'_>,
-    clear_history: impl Fn() -> Result<usize, String> + 'static,
+    clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError> + 'static,
 ) -> Option<PreferencesWindow> {
     let Inputs {
         baseline,

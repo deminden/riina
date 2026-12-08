@@ -320,7 +320,7 @@ impl ApplicationSettings {
         self: &Rc<Self>,
         path: &Path,
         saved: Preferences,
-        clear_history: impl Fn() -> Result<usize, String> + 'static,
+        clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError> + 'static,
         committed: impl Fn(ProfileChanges) + 'static,
         configure: impl FnOnce(&PreferencesWindow),
     ) -> Result<(), String> {
@@ -351,7 +351,7 @@ impl ApplicationSettings {
         path: &Path,
         saved: Preferences,
         credentials: Credentials,
-        clear_history: impl Fn() -> Result<usize, String> + 'static,
+        clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError> + 'static,
         committed: impl Fn(ProfileChanges) + 'static,
     ) -> Result<PreferencesWindow, String> {
         let window = profile_window::create(path, &saved, &[], clear_history)?;

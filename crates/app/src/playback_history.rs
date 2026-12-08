@@ -242,6 +242,46 @@ impl PlaybackHistoryState {
     }
 }
 
+/// Why clearing playback history from Settings did not fully succeed.
+#[derive(Debug)]
+pub(crate) enum HistoryClearError {
+    /// Another thread panicked while holding the history.
+    Unavailable,
+    /// The archive could not be cleared.
+    Clear(playback_history_store::HistoryStoreError),
+    /// History was cleared, but recent files or plugins were not updated.
+    Follow(String),
+    /// A step that reports text failed; shown as that text.
+    Message(String),
+}
+
+impl std::fmt::Display for HistoryClearError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unavailable => {
+                formatter.write_str("Could not clear playback history: history is unavailable")
+            }
+            Self::Clear(error) => write!(formatter, "Could not clear playback history: {error}"),
+            Self::Follow(error) => write!(formatter, "Playback history cleared. {error}"),
+            Self::Message(message) => formatter.write_str(message),
+        }
+    }
+}
+
+impl std::error::Error for HistoryClearError {}
+
+impl From<&'static str> for HistoryClearError {
+    fn from(message: &'static str) -> Self {
+        Self::Message(message.to_owned())
+    }
+}
+
+impl From<String> for HistoryClearError {
+    fn from(message: String) -> Self {
+        Self::Message(message)
+    }
+}
+
 fn history_path(filename: &str) -> String {
     use riina_core::media_reference::{absolute_playback_reference, mpv_url_scheme};
 

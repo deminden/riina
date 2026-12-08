@@ -1,7 +1,10 @@
 //! Collect and restore the General tab's playback and opening policy.
 
 use super::refresh::refresh;
-use crate::{PlayerWindow, PreferencesWindow, preferences::section_fields::FieldGlobal};
+use crate::{
+    PlayerWindow, PreferencesWindow,
+    preferences::{model::SectionError, section_fields::FieldGlobal},
+};
 use riina_core::{ActionAfterLaunch, DefaultRepeatMode, Preferences};
 
 pub(super) fn install_open_policy(window: &PreferencesWindow, saved: &Preferences) {
@@ -66,7 +69,7 @@ pub(super) struct Draft {
 pub(crate) fn read_profile(
     window: &PreferencesWindow,
     preferences: &mut Preferences,
-) -> Result<(), &'static str> {
+) -> Result<(), SectionError> {
     Draft::parse(Policy::from_profile(preferences), window)?.put(preferences);
     Ok(())
 }
@@ -75,13 +78,13 @@ impl Draft {
     pub(super) fn read(app: &PlayerWindow, window: &PreferencesWindow) -> Option<Self> {
         Self::parse(Policy::from_player(app), window)
             .inspect_err(|message| {
-                crate::diagnostics::notice(app, *message);
+                crate::diagnostics::notice(app, message.to_string());
                 refresh(window, app);
             })
             .ok()
     }
 
-    fn parse(previous: Policy, window: &PreferencesWindow) -> Result<Self, &'static str> {
+    fn parse(previous: Policy, window: &PreferencesWindow) -> Result<Self, SectionError> {
         let selected = Policy::from_window(window);
         let repeat_mode = DefaultRepeatMode::from_index(selected.default_repeat_mode)
             .ok_or("Choose a valid default repeat mode")?;

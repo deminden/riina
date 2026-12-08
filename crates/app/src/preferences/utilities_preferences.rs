@@ -11,7 +11,7 @@ use std::{
 pub(crate) fn connect(
     window: &PreferencesWindow,
     preferences_path: &Path,
-    clear_history: impl Fn() -> Result<usize, String> + 'static,
+    clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError> + 'static,
 ) {
     let watch_later = preferences_path.with_file_name("watch-later");
     let weak = window.as_weak();
@@ -131,7 +131,7 @@ fn install_default_app_actions(window: &PreferencesWindow) {
 fn install_cache_and_history_actions(
     window: &PreferencesWindow,
     preferences_path: PathBuf,
-    clear_history: impl Fn() -> Result<usize, String> + 'static,
+    clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError> + 'static,
 ) {
     let weak = window.as_weak();
     let watch_later = preferences_path.with_file_name("watch-later");
@@ -162,7 +162,7 @@ fn install_cache_and_history_actions(
             }
             UtilityAction::ClearHistory => match clear_history() {
                 Ok(removed) => settings.invoke_history_cleared(removed.to_string().into()),
-                Err(error) => error.into(),
+                Err(error) => error.to_string().into(),
             },
             UtilityAction::ClearThumbnails => {
                 let directory = match thumbnail_cache_directory() {

@@ -1,6 +1,9 @@
 //! Own the saved preference snapshot and project its sections onto the UI.
 
-use crate::{PlayerWindow, PreferencesWindow, preference_store::Writer};
+use crate::{
+    PlayerWindow, PreferencesWindow,
+    preference_store::{PreferenceStoreError, Writer},
+};
 use riina_core::{
     Command, Preferences, control_preferences, liquid_glass, network_preferences, online_subtitles,
     osc_preferences, pip_preferences, subtitle_controls, thumbnail_preferences, window_resize,
@@ -42,13 +45,13 @@ impl PreferenceModel {
         }))
     }
 
-    pub(crate) fn save(&self, candidate: Preferences) -> Result<(), String> {
+    pub(crate) fn save(&self, candidate: Preferences) -> Result<(), PreferenceStoreError> {
         self.0.writer.save(&candidate)?;
         self.0.current.replace(candidate);
         Ok(())
     }
 
-    pub(crate) fn save_session(&self, candidate: Preferences) -> Result<(), String> {
+    pub(crate) fn save_session(&self, candidate: Preferences) -> Result<(), PreferenceStoreError> {
         self.0.writer.save_session(&candidate)?;
         self.0.current.replace(candidate);
         Ok(())
@@ -82,11 +85,10 @@ impl PreferenceModel {
     pub(crate) fn read_section<S: PreferenceSection>(
         &self,
         window: &PreferencesWindow,
-    ) -> Result<S, String> {
-        S::read_window(window).map_err(|error| {
+    ) -> Result<S, SectionError> {
+        S::read_window(window).inspect_err(|_| {
             let previous = S::get(&self.0.current.borrow());
             previous.write_window(window);
-            error.to_string()
         })
     }
 

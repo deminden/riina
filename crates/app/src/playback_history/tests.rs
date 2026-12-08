@@ -323,3 +323,20 @@ fn active_decoder_associates_metadata_with_its_own_latest_visit() {
     history.release_session(1);
     assert_eq!(history.observed_sessions.len(), 1);
 }
+
+#[test]
+fn clearing_errors_keep_the_settings_messages() {
+    assert_eq!(
+        HistoryClearError::Unavailable.to_string(),
+        "Could not clear playback history: history is unavailable"
+    );
+    assert_eq!(
+        HistoryClearError::Clear(playback_history_store::HistoryStoreError::InvalidEntries)
+            .to_string(),
+        "Could not clear playback history: Playback history contains invalid entries"
+    );
+    assert_eq!(
+        HistoryClearError::Follow("Recent files were not updated.".into()).to_string(),
+        "Playback history cleared. Recent files were not updated."
+    );
+}

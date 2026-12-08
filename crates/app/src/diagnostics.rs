@@ -53,6 +53,12 @@ impl From<String> for UserMessage {
     }
 }
 
+impl From<crate::preference_store::PreferenceStoreError> for UserMessage {
+    fn from(error: crate::preference_store::PreferenceStoreError) -> Self {
+        error.to_string().into()
+    }
+}
+
 impl From<riina_mpv::EngineError> for UserMessage {
     fn from(error: riina_mpv::EngineError) -> Self {
         use riina_mpv::EngineError;

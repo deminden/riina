@@ -69,7 +69,7 @@ impl Draft {
         let tone_mapping = match model.read_section::<hdr_preferences::Settings>(window) {
             Ok(settings) => settings,
             Err(error) => {
-                crate::diagnostics::notice(app, error);
+                crate::diagnostics::notice(app, error.to_string());
                 return None;
             }
         };
@@ -79,7 +79,7 @@ impl Draft {
             Ok(threads) => threads,
             Err(message) => {
                 window.set_video_threads_text(saved.video_threads.to_string().into());
-                crate::diagnostics::notice(app, message);
+                crate::diagnostics::notice(app, message.to_string());
                 return None;
             }
         };

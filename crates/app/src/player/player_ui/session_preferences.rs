@@ -48,7 +48,10 @@ impl UiSession {
         drop(state);
         self.preference_state.volume.observe(volume);
         let volume_saved = self.preference_state.volume.flush();
-        saved.and(volume_saved).map_err(io::Error::other)?;
+        saved
+            .map_err(String::from)
+            .and(volume_saved)
+            .map_err(io::Error::other)?;
         self.preference_state
             .save_current_media()
             .map_err(io::Error::other)?;

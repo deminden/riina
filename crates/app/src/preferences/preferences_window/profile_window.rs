@@ -2,19 +2,24 @@
 
 use super::{general_policy::Policy, owner::Owner};
 use crate::ui_binding::bind;
-use crate::{PlayerWindow, PreferencesWindow, preferences::model::PreferenceSection};
+use crate::{
+    PlayerWindow, PreferencesWindow,
+    preferences::model::{PreferenceSection, SectionError},
+};
 use riina_core::{Preferences, audio_preferences::OutputDevice};
 use slint::ComponentHandle;
 use std::path::Path;
 
-pub(crate) fn video_threads(window: &PreferencesWindow) -> Result<u32, &'static str> {
+pub(crate) fn video_threads(window: &PreferencesWindow) -> Result<u32, SectionError> {
     window
         .get_video_threads_text()
         .trim()
         .parse::<u32>()
         .ok()
         .filter(|threads| *threads <= i32::MAX as u32)
-        .ok_or("Video decoder threads must be between 0 and 2,147,483,647")
+        .ok_or(SectionError::Invalid(
+            "Video decoder threads must be between 0 and 2,147,483,647",
+        ))
 }
 
 pub(crate) fn connect_video_controls(window: &PreferencesWindow) {
@@ -61,7 +66,7 @@ pub(crate) fn create(
     path: &Path,
     baseline: &Preferences,
     available_devices: &[OutputDevice],
-    clear_history: impl Fn() -> Result<usize, String> + 'static,
+    clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError> + 'static,
 ) -> Result<PreferencesWindow, String> {
     let window = PreferencesWindow::new().map_err(|error| error.to_string())?;
     crate::appearance_preferences::install_system_typography(&window);

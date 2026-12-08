@@ -44,7 +44,9 @@ pub(crate) fn connect(
         application_settings,
         profile,
     }: Session,
-    clear_history: impl Fn() -> Result<usize, String> + Clone + 'static,
+    clear_history: impl Fn() -> Result<usize, crate::playback_history::HistoryClearError>
+    + Clone
+    + 'static,
 ) {
     let baseline = model.snapshot();
     let current = Rc::new(RefCell::new(None::<crate::PreferencesWindow>));

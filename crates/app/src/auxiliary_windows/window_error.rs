@@ -83,6 +83,12 @@ impl From<crate::playback_history_store::HistoryStoreError> for WindowError {
     }
 }
 
+impl From<WindowError> for crate::playback_history::HistoryClearError {
+    fn from(error: WindowError) -> Self {
+        Self::Message(error.to_string())
+    }
+}
+
 impl From<WindowError> for String {
     fn from(error: WindowError) -> Self {
         error.to_string()
