@@ -457,3 +457,95 @@ fn search_finds_settings_by_visible_localized_help() -> Result<(), Box<dyn std::
     );
     Ok(())
 }
+
+/// The catalogue is written by hand beside the markup. Every page must be a
+/// Settings route and every revealed entry must show a control with its title.
+#[test]
+fn catalogue_titles_and_pages_exist_in_the_settings_markup()
+-> Result<(), Box<dyn std::error::Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = PreferencesWindow::new()?;
+    window.window().set_size(LogicalSize::new(600.0, 480.0));
+    window.set_platform_macos(true);
+    window.set_live_text_available(true);
+    window.set_force_dedicated_gpu_available(true);
+    let general = window.global::<GeneralSettingsState>();
+    general.set_inactive_pause_available(true);
+    general.set_suspend_pause_available(true);
+    let subtitles = window.global::<SubtitleSettingsState>();
+    window.show()?;
+    connect(&window);
+
+    let mut missing = Vec::new();
+    let mut pages = std::collections::BTreeSet::new();
+    for (index, entry) in entries::all().enumerate() {
+        if pages.insert(entry.page)
+            && !ElementHandle::find_by_accessible_label(&window, entry.page)
+                .any(|element| element.accessible_role() == Some(AccessibleRole::Button))
+        {
+            missing.push(format!("page {}", entry.page));
+        }
+        subtitles.set_open_subtitles_provider_index(i32::from(entry.title == "Assrt.net token"));
+        window.invoke_search_query_changed(entry.title.into());
+        window.invoke_search_result_activated(i32::try_from(index)?);
+        update_timers_and_animations();
+        let found = ElementHandle::find_by_accessible_label(&window, entry.title)
+            .next()
+            .is_some();
+        let described = DESCRIBED_TITLES.contains(&(entry.page, entry.section, entry.title));
+        if found == described {
+            missing.push(format!(
+                "{} / {} / {}",
+                entry.page, entry.section, entry.title
+            ));
+        }
+    }
+    window.hide()?;
+    assert!(
+        missing.is_empty(),
+        "Catalogue titles out of step with the Settings markup (listed entries must \
+         stay absent; others must be present):\n{}",
+        missing.join("\n")
+    );
+    Ok(())
+}
+
+/// Search titles that describe a control in words of their own, such as a
+/// grouped choice or a value row, instead of repeating its visible label.
+const DESCRIBED_TITLES: &[(&str, &str, &str)] = &[
+    ("Interface", "Appearance", "Platform Materials"),
+    ("Interface", "Appearance", "Compact interface"),
+    ("Interface", "Window", "Resize window to"),
+    ("Interface", "On-Screen Controller", "Floating, Top, Bottom"),
+    (
+        "Interface",
+        "On-Screen Display",
+        "Suppress file-start messages",
+    ),
+    (
+        "Interface",
+        "On-Screen Display",
+        "Suppress pause and resume messages",
+    ),
+    ("Interface", "On-Screen Display", "Suppress seek messages"),
+    ("Interface", "On-Screen Display", "Suppress speed messages"),
+    ("Interface", "On-Screen Controller", "Auto hide after"),
+    ("Interface", "On-Screen Display", "Auto hide after"),
+    ("Interface", "On-Screen Display", "Text size"),
+    (
+        "Interface",
+        "Picture-in-Picture",
+        "Toggle by minimizing the window",
+    ),
+    ("Audio", "Hardware", "DTS-HD"),
+    ("Audio", "Hardware", "E-AC-3"),
+    ("Audio", "Hardware", "TrueHD"),
+    ("Audio", "Other", "Preferred audio languages"),
+    ("Subtitles", "Auto Load", "Subtitle matching mode"),
+    ("Subtitles", "Auto Load", "Priority keywords"),
+    ("Subtitles", "Auto Load", "Search paths"),
+    ("Subtitles", "Text Subtitles", "Font and size"),
+    ("Subtitles", "Other", "Preferred language"),
+    ("Subtitles", "Online Subtitles", "Subtitle provider"),
+    ("Subtitles", "Online Subtitles", "Automatic subtitle search"),
+];
