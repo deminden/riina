@@ -178,13 +178,25 @@ mod tests {
         let directory = TempDir::new("riina-playback-history").unwrap();
         let path = directory.path().join("history.json");
         std::fs::write(&path, r#"{"schema_version":2,"entries":[]}"#).unwrap();
-        assert!(load(&path).unwrap_err().contains("Unsupported"));
+        assert!(load(&path).unwrap_err().to_string().contains("Unsupported"));
+        assert_eq!(
+            load(&path).unwrap_err().to_string(),
+            "Unsupported playback history schema version 2"
+        );
         std::fs::write(
             &path,
             r#"{"schema_version":1,"entries":[{"path":"","date_ms":0,"duration":0.0}]}"#,
         )
         .unwrap();
-        assert!(load(&path).unwrap_err().contains("invalid"));
+        assert!(load(&path).unwrap_err().to_string().contains("invalid"));
+        assert_eq!(
+            load(&path).unwrap_err().to_string(),
+            "Playback history contains invalid entries"
+        );
+        assert_eq!(
+            save(&path, &[entry("", 0)]).unwrap_err().to_string(),
+            "Playback history contains invalid entries"
+        );
     }
 
     #[test]
@@ -210,7 +222,12 @@ mod tests {
 
         document["entries"][0]["watch_later_key"] = "../history.json".into();
         std::fs::write(&path, document.to_string()).unwrap();
-        assert!(load(&path).unwrap_err().contains("invalid watch-later key"));
+        assert!(
+            load(&path)
+                .unwrap_err()
+                .to_string()
+                .contains("invalid watch-later key")
+        );
     }
 
     #[test]
