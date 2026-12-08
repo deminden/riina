@@ -1,5 +1,6 @@
 //! Map the reference slider's visible order to typed native option values.
 
+use super::model::SectionError;
 use riina_core::subtitle_controls::{AssOverrideLevel, BorderStyle};
 
 pub(crate) const fn index(level: AssOverrideLevel) -> i32 {
@@ -25,15 +26,17 @@ pub(crate) fn commands(
     ]
 }
 
-pub(crate) fn font_size(text: &str) -> Result<f64, &'static str> {
+pub(crate) fn font_size(text: &str) -> Result<f64, SectionError> {
     let size = text
         .trim()
         .parse::<f64>()
-        .map_err(|_| "Enter a numeric subtitle size")?;
+        .map_err(|_| SectionError::Invalid("Enter a numeric subtitle size"))?;
     if riina_core::subtitle_controls::valid_preference_font_size(size) {
         Ok(round_source_precision(size))
     } else {
-        Err("Subtitle size must be finite and positive")
+        Err(SectionError::Invalid(
+            "Subtitle size must be finite and positive",
+        ))
     }
 }
 
@@ -66,11 +69,10 @@ pub(crate) fn style_color_to_ui(color: riina_core::subtitle_color::SubtitleColor
 
 fn style_color_from_ui(
     color: slint::Color,
-) -> Result<riina_core::subtitle_color::SubtitleColor, String> {
+) -> Result<riina_core::subtitle_color::SubtitleColor, SectionError> {
     let channels = [color.red(), color.green(), color.blue(), color.alpha()]
         .map(|channel| f64::from(channel) / 255.0);
-    riina_core::subtitle_color::SubtitleColor::from_rgba(channels)
-        .map_err(|error| error.to_string())
+    riina_core::subtitle_color::SubtitleColor::from_rgba(channels).map_err(SectionError::rejected)
 }
 
 pub(crate) fn install_style(
@@ -93,7 +95,7 @@ pub(crate) fn install_style(
 
 pub(crate) fn current_style(
     app: &crate::PlayerWindow,
-) -> Result<riina_core::subtitle_controls::TextStylePreferences, String> {
+) -> Result<riina_core::subtitle_controls::TextStylePreferences, SectionError> {
     let player_preferences = app.player_preferences();
     let style = riina_core::subtitle_controls::TextStylePreferences {
         text_color: style_color_from_ui(player_preferences.get_subtitle_text_preference_color())?,
@@ -117,19 +119,19 @@ pub(crate) fn current_style(
             player_preferences.get_subtitle_shadow_preference_color(),
         )?,
     };
-    style.validate().map_err(|error| error.to_string())?;
+    style.validate().map_err(SectionError::rejected)?;
     Ok(style)
 }
 
 pub(crate) fn current_window_style(
     window: &crate::PreferencesWindow,
-) -> Result<riina_core::subtitle_controls::TextStylePreferences, String> {
+) -> Result<riina_core::subtitle_controls::TextStylePreferences, SectionError> {
     let subtitles = window.subtitle_settings();
     let parse = |text: slint::SharedString| {
         text.trim()
             .parse::<f64>()
             .map(round_source_precision)
-            .map_err(|_| "Enter a numeric subtitle style value".to_owned())
+            .map_err(|_| SectionError::Invalid("Enter a numeric subtitle style value"))
     };
     let style = riina_core::subtitle_controls::TextStylePreferences {
         text_color: style_color_from_ui(subtitles.get_subtitle_text_color())?,
@@ -143,7 +145,7 @@ pub(crate) fn current_window_style(
         shadow_offset: parse(subtitles.get_subtitle_shadow_offset_text())?,
         shadow_color: style_color_from_ui(subtitles.get_subtitle_shadow_color())?,
     };
-    style.validate().map_err(|error| error.to_string())?;
+    style.validate().map_err(SectionError::rejected)?;
     Ok(style)
 }
 
@@ -164,8 +166,8 @@ pub(crate) fn install_window_style(
     subtitles.set_subtitle_spacing_text(format_number(style.spacing as f32));
 }
 
-fn read_border_style(index: i32) -> Result<BorderStyle, String> {
-    BorderStyle::from_index(index).ok_or_else(|| "Invalid subtitle border style".into())
+fn read_border_style(index: i32) -> Result<BorderStyle, SectionError> {
+    BorderStyle::from_index(index).ok_or(SectionError::Invalid("Invalid subtitle border style"))
 }
 
 #[cfg(test)]
@@ -175,7 +177,7 @@ mod tests {
     #[test]
     fn subtitle_font_size_entry_preserves_valid_fractional_values() {
         for (text, expected) in [("55", 55.0), (" 25.125 ", 25.125), ("1e3", 1000.0)] {
-            assert_eq!(font_size(text), Ok(expected));
+            assert_eq!(font_size(text).map_err(String::from), Ok(expected));
         }
         for text in ["", "NaN", "inf", "-1", "2.1e9", "large"] {
             assert!(font_size(text).is_err(), "{text}");
@@ -184,7 +186,7 @@ mod tests {
 
     #[test]
     fn numeric_preferences_follow_three_fractional_digit_source_format() {
-        assert_eq!(font_size("25.1234"), Ok(25.123));
+        assert_eq!(font_size("25.1234").map_err(String::from), Ok(25.123));
         assert_eq!(format_number(42.123_f32).as_str(), "42.123");
         assert_eq!(format_number(55.0_f32).as_str(), "55");
         assert_eq!(format_number(0.125_f32).as_str(), "0.125");
