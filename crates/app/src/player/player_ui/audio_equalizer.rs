@@ -148,58 +148,58 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
                     error.to_string().into()
                 })
         });
-    let audio_eq_settings_for_save = equalizer.clone();
+    let save = equalizer.clone();
     let weak = app.as_weak();
     app.global::<PlayerSidebarActions>()
         .on_save_audio_equalizer_profile(move |name| {
-            let Some(app) = weak.upgrade() else {
-                return false;
-            };
-            let visible_names = audio_equalizer_visible_profile_names(&app);
-            if audio_equalizer_name_is_display_duplicate(name.as_str(), &visible_names) {
-                app.set_status("An audio equalizer profile already has that name".into());
-                return false;
-            }
-            let mut settings = audio_eq_settings_for_save.settings.borrow_mut();
-            if let Err(error) = settings.save_profile(name.as_str()) {
-                crate::diagnostics::report(&app, error.to_string());
-                return false;
-            }
-            project_profiles(&app, &settings);
-            true
+            with_profile_edit(&weak, &save, Some(name.as_str()), |settings| {
+                settings.save_profile(name.as_str())
+            })
         });
-    let audio_eq_settings_for_rename = equalizer.clone();
+    let rename = equalizer.clone();
     let weak = app.as_weak();
     app.global::<PlayerSidebarActions>()
         .on_rename_audio_equalizer_profile(move |replacement| {
-            let Some(app) = weak.upgrade() else {
-                return false;
-            };
-            let visible_names = audio_equalizer_visible_profile_names(&app);
-            if audio_equalizer_name_is_display_duplicate(replacement.as_str(), &visible_names) {
-                app.set_status("An audio equalizer profile already has that name".into());
-                return false;
-            }
-            let mut settings = audio_eq_settings_for_rename.settings.borrow_mut();
-            if let Err(error) = settings.rename_selected_profile(replacement.as_str()) {
-                crate::diagnostics::report(&app, error.to_string());
-                return false;
-            }
-            project_profiles(&app, &settings);
-            true
+            with_profile_edit(&weak, &rename, Some(replacement.as_str()), |settings| {
+                settings.rename_selected_profile(replacement.as_str())
+            })
         });
-    let audio_eq_settings_for_delete = equalizer.clone();
+    let delete = equalizer.clone();
     let weak = app.as_weak();
     app.global::<PlayerSidebarActions>()
         .on_delete_audio_equalizer_profile(move || {
-            let Some(app) = weak.upgrade() else { return };
-            let mut settings = audio_eq_settings_for_delete.settings.borrow_mut();
-            if let Err(error) = settings.remove_selected_profile() {
-                crate::diagnostics::report(&app, error.to_string());
-                return;
-            }
-            project_profiles(&app, &settings);
+            with_profile_edit(&weak, &delete, None, Settings::remove_selected_profile);
         });
+}
+
+/// Apply a saved-profile edit from a sidebar action. A `name` that duplicates
+/// a visible profile label is rejected first; an edit error is reported. The
+/// profile controls are refreshed after a successful edit, which is returned.
+fn with_profile_edit<E: ToString>(
+    weak: &slint::Weak<PlayerWindow>,
+    equalizer: &Equalizer,
+    name: Option<&str>,
+    edit: impl FnOnce(&mut Settings) -> Result<(), E>,
+) -> bool {
+    let Some(app) = weak.upgrade() else {
+        return false;
+    };
+    if let Some(name) = name
+        && audio_equalizer_name_is_display_duplicate(
+            name,
+            &audio_equalizer_visible_profile_names(&app),
+        )
+    {
+        app.set_status("An audio equalizer profile already has that name".into());
+        return false;
+    }
+    let mut settings = equalizer.settings.borrow_mut();
+    if let Err(error) = edit(&mut settings) {
+        crate::diagnostics::report(&app, error.to_string());
+        return false;
+    }
+    project_profiles(&app, &settings);
+    true
 }
 
 fn project_gains(app: &PlayerWindow, gains: [f64; 10]) {
