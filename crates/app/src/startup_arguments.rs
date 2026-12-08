@@ -1,5 +1,8 @@
 //! Turn the process command line into independent player launches.
+mod error;
+
 use crate::{platform::browser_activation::Request, player_ui::InitialMedia};
+pub(crate) use error::ArgumentError;
 use std::{
     ffi::{OsStr, OsString},
     path::Path,
@@ -45,7 +48,7 @@ pub(crate) struct StartupArguments {
 impl StartupArguments {
     pub(crate) fn invocation(
         args: impl Iterator<Item = OsString>,
-    ) -> Result<(Self, Option<Request>), String> {
+    ) -> Result<(Self, Option<Request>), ArgumentError> {
         let mut args = args.peekable();
         #[cfg(target_os = "linux")]
         if args.peek().is_some_and(|arg| arg == Request::DESKTOP_OPEN) {
@@ -91,7 +94,7 @@ impl StartupArguments {
     fn parse(
         args: impl Iterator<Item = OsString>,
         buffered_input: impl FnOnce() -> bool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, ArgumentError> {
         let mut parsed = Self::default();
         let mut stdin = None;
         let mut mpv_tail = false;
@@ -212,7 +215,7 @@ fn available_media(media: &OsStr) -> bool {
 }
 
 impl LaunchOptions {
-    fn set_mpv(&mut self, flag: &str) -> Result<Option<bool>, String> {
+    fn set_mpv(&mut self, flag: &str) -> Result<Option<bool>, ArgumentError> {
         let (name, value) = flag.split_once('=').unwrap_or_else(|| {
             flag.strip_prefix("no-")
                 .map_or((flag, "yes"), |name| (name, "no"))
@@ -235,7 +238,7 @@ impl LaunchOptions {
                 self.engine.push((name.to_owned(), "no".into()));
             }
             "stop-screensaver" | "wid" | "vo" => {
-                return Err(format!("Riina manages the mpv {name} option"));
+                return Err(ArgumentError::ManagedOption(name.to_owned()));
             }
             _ => self.engine.push((name.to_owned(), value.to_owned())),
         }
@@ -243,20 +246,22 @@ impl LaunchOptions {
     }
 }
 
-fn yes_no(value: &str, name: &str) -> Result<bool, String> {
+fn yes_no(value: &str, name: &'static str) -> Result<bool, ArgumentError> {
     match value {
         "yes" => Ok(true),
         "no" => Ok(false),
-        _ => Err(format!("The mpv {name} option expects yes or no")),
+        _ => Err(ArgumentError::ExpectsYesNo(name)),
     }
 }
 
-fn parse_volume(value: &str) -> Result<f64, String> {
+fn parse_volume(value: &str) -> Result<f64, ArgumentError> {
     value
         .parse::<f64>()
         .ok()
         .filter(|value| (0.0..=200.0).contains(value))
-        .ok_or_else(|| "The mpv volume option expects a number between 0 and 200".into())
+        .ok_or(ArgumentError::Invalid(
+            "The mpv volume option expects a number between 0 and 200",
+        ))
 }
 
 #[cfg(test)]
@@ -265,7 +270,7 @@ mod tests {
     use riina_test_support::TempDir;
 
     fn parse(args: &[&str]) -> Result<StartupArguments, String> {
-        StartupArguments::parse(args.iter().map(OsString::from), || false)
+        StartupArguments::parse(args.iter().map(OsString::from), || false).map_err(String::from)
     }
 
     fn media_file(directory: &TempDir, name: &str) -> OsString {
