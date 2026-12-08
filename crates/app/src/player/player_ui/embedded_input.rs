@@ -205,7 +205,15 @@ pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
         let ready = playback.mpv_console_open && playback.mpv_console_keys_active;
         drop(playback);
         if !released {
-            let keys = native_keys(text.as_str(), control, alt, shift, meta);
+            let keys = native_keys(
+                text.as_str(),
+                Modifiers {
+                    control,
+                    alt,
+                    shift,
+                    meta,
+                },
+            );
             if ready {
                 send_keys(&context, MpvInputOwner::Console, state.confirm());
                 send_keys(&context, MpvInputOwner::Console, keys);
@@ -234,16 +242,11 @@ fn send_keys(context: &PlayerContext, owner: MpvInputOwner, keys: Vec<String>) {
     }
 }
 
-fn native_keys(text: &str, control: bool, alt: bool, shift: bool, meta: bool) -> Vec<String> {
-    let Some(key) = recorded_key(
-        text,
-        Modifiers {
-            control,
-            alt,
-            shift,
-            meta,
-        },
-    ) else {
+fn native_keys(text: &str, modifiers: Modifiers) -> Vec<String> {
+    let Modifiers {
+        control, alt, meta, ..
+    } = modifiers;
+    let Some(key) = recorded_key(text, modifiers) else {
         return Vec::new();
     };
     if !control
@@ -279,16 +282,40 @@ mod tests {
             ("+", true, vec!["+"]),
             (" ", false, vec![" "]),
         ] {
-            assert_eq!(native_keys(text, false, false, shift, false), expected);
+            assert_eq!(
+                native_keys(
+                    text,
+                    Modifiers {
+                        shift,
+                        ..Modifiers::NONE
+                    }
+                ),
+                expected
+            );
         }
         let left = char::from(Key::LeftArrow).to_string();
         assert_eq!(
-            native_keys(&left, false, false, true, false),
+            native_keys(
+                &left,
+                Modifiers {
+                    shift: true,
+                    ..Modifiers::NONE
+                }
+            ),
             ["Shift+LEFT"]
         );
-        assert_eq!(native_keys("v", true, false, false, false), ["Ctrl+v"]);
-        assert_eq!(native_keys("Backspace", false, false, false, false), ["BS"]);
-        assert!(native_keys("Shift", false, false, false, false).is_empty());
+        assert_eq!(
+            native_keys(
+                "v",
+                Modifiers {
+                    control: true,
+                    ..Modifiers::NONE
+                }
+            ),
+            ["Ctrl+v"]
+        );
+        assert_eq!(native_keys("Backspace", Modifiers::NONE), ["BS"]);
+        assert!(native_keys("Shift", Modifiers::NONE).is_empty());
     }
 
     #[test]

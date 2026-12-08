@@ -405,7 +405,10 @@ fn notify_media_loaded(app: &PlayerWindow, state: &Playback) {
     if let Some(message) = crate::video_osd::file_start_message(
         &state.title,
         playback_osd_allowed(app),
-        app.player_preferences().get_disable_osd_file_start(),
+        crate::video_osd::OsdSuppression {
+            file_start: app.player_preferences().get_disable_osd_file_start(),
+            ..Default::default()
+        },
     ) {
         message.present(app);
     }

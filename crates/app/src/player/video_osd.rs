@@ -158,13 +158,27 @@ pub(crate) fn action_message(action: ActionFeedback) -> Message {
     }
 }
 
-pub(crate) fn file_start_message(title: &str, enabled: bool, disabled: bool) -> Option<Message> {
-    (enabled && !disabled && !title.is_empty()).then(|| Message {
+/// The file-start message for `title`, unless the OSD is unavailable or the
+/// user turned file-start messages off.
+pub(crate) fn file_start_message(
+    title: &str,
+    osd_allowed: bool,
+    suppressed: OsdSuppression,
+) -> Option<Message> {
+    (osd_allowed && !suppressed.file_start && !title.is_empty()).then(|| Message {
         kind: Kind::FileStart,
         caption: Caption::Verbatim(title.to_owned()),
         detail: String::new(),
         progress: None,
     })
+}
+
+/// OSD message categories the user turned off in Settings.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct OsdSuppression {
+    pub(crate) file_start: bool,
+    pub(crate) speed: bool,
+    pub(crate) pause_resume: bool,
 }
 
 #[derive(Default)]
@@ -179,11 +193,12 @@ pub(crate) struct VideoOsd {
 }
 
 impl VideoOsd {
-    pub(crate) fn new(
-        disable_speed: bool,
-        disable_pause_resume: bool,
-        track_labels: TrackLabels,
-    ) -> Self {
+    pub(crate) fn new(suppressed: OsdSuppression, track_labels: TrackLabels) -> Self {
+        let OsdSuppression {
+            speed: disable_speed,
+            pause_resume: disable_pause_resume,
+            ..
+        } = suppressed;
         Self {
             disable_speed,
             disable_pause_resume,

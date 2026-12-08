@@ -454,7 +454,7 @@ fn feedback_consumes_each_observation_independently_of_catalog_updates() {
 
 #[test]
 fn pause_resume_messages_follow_confirmed_playback_state_and_can_be_suppressed() {
-    let mut feedback = VideoOsd::new(false, false, Default::default());
+    let mut feedback = VideoOsd::new(Default::default(), Default::default());
     let mut state = loaded();
     assert_eq!(feedback.observe(&state), None);
     state.paused = true;
@@ -476,10 +476,20 @@ fn pause_resume_messages_follow_confirmed_playback_state_and_can_be_suppressed()
 
 #[test]
 fn file_start_feedback_obeys_global_and_category_suppression() {
-    assert!(file_start_message("clip.mkv", true, false).is_some());
-    assert!(file_start_message("clip.mkv", false, false).is_none());
-    assert!(file_start_message("clip.mkv", true, true).is_none());
-    assert!(file_start_message("", true, false).is_none());
+    assert!(file_start_message("clip.mkv", true, OsdSuppression::default()).is_some());
+    assert!(file_start_message("clip.mkv", false, OsdSuppression::default()).is_none());
+    assert!(
+        file_start_message(
+            "clip.mkv",
+            true,
+            OsdSuppression {
+                file_start: true,
+                ..Default::default()
+            }
+        )
+        .is_none()
+    );
+    assert!(file_start_message("", true, OsdSuppression::default()).is_none());
 }
 
 #[test]

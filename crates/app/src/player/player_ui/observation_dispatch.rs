@@ -84,8 +84,11 @@ pub(super) fn prepare_observation(app: &PlayerWindow, inputs: Inputs<'_>) -> Pre
     let crop_editor = Editor::default();
     let observed_crop_editor = crop_editor.clone();
     let mut video_osd = VideoOsd::new(
-        prefs.disable_osd_speed,
-        prefs.disable_osd_pause_resume,
+        crate::video_osd::OsdSuppression {
+            speed: prefs.disable_osd_speed,
+            pause_resume: prefs.disable_osd_pause_resume,
+            ..Default::default()
+        },
         history.track_labels.clone(),
     );
     video_osd.set_volume_limit(prefs.volume_limit());

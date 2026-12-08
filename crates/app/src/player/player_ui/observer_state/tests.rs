@@ -4,7 +4,7 @@ use riina_core::Phase;
 
 fn state(app: &crate::PlayerWindow) -> UiObserverState {
     UiObserverState::new(
-        VideoOsd::new(false, false, Default::default()),
+        VideoOsd::new(Default::default(), Default::default()),
         Default::default(),
         crate::automatic_music_mode::Controller::install(app, true),
         Rc::default(),
