@@ -5,7 +5,7 @@ mod profile;
 #[cfg(test)]
 pub(crate) mod tests;
 
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use crate::{PlaybackStore, PlayerWindow, SavedFilterMenuRow};
 use riina_core::{
     Preferences,

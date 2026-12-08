@@ -46,7 +46,7 @@ pub(crate) struct Presenter {
     #[cfg(target_os = "linux")]
     application_owner: Option<ShortcutOwner>,
     #[cfg(target_os = "macos")]
-    closed: Option<std::rc::Rc<crate::windows::close_observer::CloseObserver>>,
+    closed: Option<std::rc::Rc<crate::auxiliary_windows::close_observer::CloseObserver>>,
     #[cfg(target_os = "macos")]
     retaining_application: Cell<bool>,
 }
@@ -83,7 +83,7 @@ impl Presenter {
     #[cfg(target_os = "macos")]
     pub(crate) fn bind_application_close(
         &mut self,
-        closed: std::rc::Rc<crate::windows::close_observer::CloseObserver>,
+        closed: std::rc::Rc<crate::auxiliary_windows::close_observer::CloseObserver>,
     ) {
         self.closed = Some(closed);
     }
@@ -177,7 +177,7 @@ impl Entry {
         wake: Option<&Arc<dyn Fn() + Send + Sync>>,
         #[cfg(target_os = "linux")] application_owner: Option<&ShortcutOwner>,
         #[cfg(target_os = "macos")] closed: Option<
-            &std::rc::Rc<crate::windows::close_observer::CloseObserver>,
+            &std::rc::Rc<crate::auxiliary_windows::close_observer::CloseObserver>,
         >,
     ) -> Result<(), String> {
         if let Some(next) = endpoint.snapshot(self.revision) {

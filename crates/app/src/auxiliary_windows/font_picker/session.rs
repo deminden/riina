@@ -1,6 +1,6 @@
 //! Keep one chooser and route its selection to the window that opened it.
 use super::{discover_catalog, refresh_font};
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use crate::{FontPicker, PlayerWindow, PreferencesWindow, platform};
 use riina_core::{Command, subtitle_controls::font_from_text};
 use riina_mpv::CommandSender;

@@ -1,5 +1,5 @@
 //! Read complete records from the application and mpv logs in bounded batches.
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use std::{
     collections::VecDeque,
     fs::{self, File},

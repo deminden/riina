@@ -134,7 +134,7 @@ pub(crate) fn connect(
         updates.refresh_settings(&window);
         power.refresh_settings(&window);
         if let Err(error) =
-            crate::windows::frame_autosave::show_settings(&window, Some(&app), &path)
+            crate::auxiliary_windows::frame_autosave::show_settings(&window, Some(&app), &path)
         {
             crate::diagnostics::notice(&app, error.to_string());
             return;

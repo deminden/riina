@@ -1,6 +1,6 @@
 //! Recheck historical references without blocking the outline or its window owner.
 use super::{availability::LocalSource, outline::path_from_reference};
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use std::path::PathBuf;
 
 pub(super) enum Intent {

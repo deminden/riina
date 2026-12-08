@@ -1,5 +1,5 @@
 //! UI coordinator; queued crop edits retain their original source identity.
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use crate::{PlayerWindow, player_ui::SeekGestures};
 use riina_core::{
     Command, Playback,

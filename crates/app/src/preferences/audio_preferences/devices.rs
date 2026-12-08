@@ -148,7 +148,7 @@ pub(crate) fn observe_devices(
     mut previous: Arc<Vec<OutputDevice>>,
     read: impl Fn() -> Arc<Vec<OutputDevice>> + 'static,
 ) {
-    crate::windows::visible_refresh::run(
+    crate::auxiliary_windows::visible_refresh::run(
         window,
         timer,
         Duration::from_millis(750),

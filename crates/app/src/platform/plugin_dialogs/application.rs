@@ -1,6 +1,8 @@
 //! Application dialogs can run independently of any media window.
 use super::{interaction, pick_request};
-use crate::{plugin_runtime::utilities::DialogRequest, windows::close_observer::CloseObserver};
+use crate::{
+    auxiliary_windows::close_observer::CloseObserver, plugin_runtime::utilities::DialogRequest,
+};
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak},

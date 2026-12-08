@@ -5,7 +5,7 @@ mod request;
 pub(crate) use request::PendingStream;
 
 use super::close_observer::CloseObserver;
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use crate::{PlayerWindow, WelcomeWindow, platform};
 use credentials::{Account, Origin};
 use request::{RunningStream, StreamMode};

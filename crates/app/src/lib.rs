@@ -24,12 +24,16 @@ mod series_names;
 mod settings_search;
 mod startup_arguments;
 pub use cli::run_cli;
+mod auxiliary_windows;
 mod selection_keys;
 mod subtitles;
 mod ui_dialogs;
 mod ui_models;
 mod updates;
-mod windows;
+use auxiliary_windows::{
+    about_window, crop_editor, font_picker, log_viewer, playback_history_window,
+    video_filter_window,
+};
 #[doc(hidden)]
 pub use player::automatic_music_mode;
 use player::{
@@ -60,10 +64,6 @@ use startup_arguments::StartupArguments;
 use subtitles::{
     assrt_subtitles, online_subtitles_credentials, open_subtitles, shooter_subtitles,
     subtitle_discovery,
-};
-use windows::{
-    about_window, crop_editor, font_picker, log_viewer, playback_history_window,
-    video_filter_window,
 };
 
 type PlaybackStore = std::sync::Arc<std::sync::Mutex<std::sync::Arc<riina_core::Playback>>>;
@@ -192,7 +192,7 @@ fn start_shared_player(
         session,
     );
     if let Some(welcome) = &welcome {
-        windows::frame_autosave::show_welcome(welcome, &app)?;
+        auxiliary_windows::frame_autosave::show_welcome(welcome, &app)?;
         application_menu.normalize();
     } else {
         platform::show_window(&app)?;

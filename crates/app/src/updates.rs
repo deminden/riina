@@ -29,7 +29,7 @@ pub(crate) struct ApplicationUpdates {
     timer: Timer,
     consent_due: Cell<bool>,
     running: Cell<Option<check::Running>>,
-    pub(crate) closed: crate::windows::close_observer::CloseObserver,
+    pub(crate) closed: crate::auxiliary_windows::close_observer::CloseObserver,
     application_theme: Cell<Option<riina_core::ThemeMaterial>>,
     install: InstallFlow,
 }

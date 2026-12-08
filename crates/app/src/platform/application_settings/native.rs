@@ -7,7 +7,7 @@ use crate::preferences::{
     network_cache_edit::CacheEdit, network_connection_preferences::ConnectionEdit,
 };
 use crate::preferences_window::profile_window;
-use crate::{PreferencesWindow, windows::close_observer::CloseObserver};
+use crate::{PreferencesWindow, auxiliary_windows::close_observer::CloseObserver};
 #[cfg(target_os = "macos")]
 use riina_core::audio_preferences::OutputDevice;
 use riina_core::{Preferences, audio_preferences::LiveOption, osc_preferences::ControllerOptions};
@@ -380,7 +380,7 @@ impl ApplicationSettings {
 fn show(window: &PreferencesWindow, profile: Option<&Path>) -> Result<(), slint::PlatformError> {
     window.invoke_refresh_utility_sizes_if_selected();
     if let Some(profile) = profile {
-        crate::windows::frame_autosave::show_settings(window, None, profile)?;
+        crate::auxiliary_windows::frame_autosave::show_settings(window, None, profile)?;
     } else {
         crate::platform::show_window(window)?;
     }

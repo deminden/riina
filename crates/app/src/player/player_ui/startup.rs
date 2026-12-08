@@ -270,7 +270,7 @@ pub(super) fn install_toolbar_order(app: &PlayerWindow) {
 #[derive(Default)]
 pub(crate) struct InitialMedia {
     pub(crate) files: Vec<std::ffi::OsString>,
-    pub(crate) stream: Option<crate::windows::open_url::PendingStream>,
+    pub(crate) stream: Option<crate::auxiliary_windows::open_url::PendingStream>,
     pub(crate) resume_position: Option<f64>,
     pub(crate) explicit_playlist: bool,
     pub(crate) managed: Option<Arc<crate::plugins::plugin_players::Ticket>>,

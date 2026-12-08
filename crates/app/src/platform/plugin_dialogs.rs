@@ -110,7 +110,7 @@ impl ApplicationOwners {
     #[cfg(target_os = "macos")]
     pub(crate) fn bind_application_close(
         &self,
-        callback: std::rc::Rc<crate::windows::close_observer::CloseObserver>,
+        callback: std::rc::Rc<crate::auxiliary_windows::close_observer::CloseObserver>,
     ) {
         if let Some(application) = &self.application {
             application.bind_close(callback);

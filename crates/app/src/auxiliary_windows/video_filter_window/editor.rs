@@ -3,7 +3,7 @@ use super::profile::Edit;
 use super::{
     ApplicationHistory, Kind, PlayerWindow, Profile, Target, preset_editor, saved_filter_rows,
 };
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use crate::{SavedFilterMenuRow, VideoFilterWindowRow, VideoFiltersWindow};
 use riina_core::{
     Command, Phase,
@@ -21,11 +21,13 @@ use std::{
 pub(super) struct Slot {
     window: RefCell<Option<(VideoFiltersWindow, Rc<Editor>)>>,
     refresh: Rc<Timer>,
-    closed: Weak<crate::windows::close_observer::CloseObserver>,
+    closed: Weak<crate::auxiliary_windows::close_observer::CloseObserver>,
 }
 
 impl Slot {
-    pub(super) fn new(closed: &Rc<crate::windows::close_observer::CloseObserver>) -> Self {
+    pub(super) fn new(
+        closed: &Rc<crate::auxiliary_windows::close_observer::CloseObserver>,
+    ) -> Self {
         Self {
             window: RefCell::default(),
             refresh: Rc::new(Timer::default()),

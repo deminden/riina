@@ -1,5 +1,5 @@
+use crate::auxiliary_windows::WindowError;
 use crate::credential_store::{self, Error};
-use crate::windows::WindowError;
 use serde::{Deserialize, Serialize};
 use url::Url;
 

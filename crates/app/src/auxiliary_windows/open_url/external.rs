@@ -5,7 +5,7 @@ use super::{
     credentials,
 };
 use crate::PlayerWindow;
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use riina_core::MediaLink;
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;

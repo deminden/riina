@@ -1,6 +1,6 @@
 //! Keep shared presets and commit individual edits against the current profile.
 use super::{ApplicationHistory, PlayerWindow, Target, editor::Slot, project_saved_menu};
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use riina_core::{
     Command, Playback, Preferences,
     crop::VideoFilter,
@@ -126,7 +126,7 @@ impl Profile {
     pub(super) fn new(
         path: &Path,
         preferences: &Preferences,
-        closed: &Rc<crate::windows::close_observer::CloseObserver>,
+        closed: &Rc<crate::auxiliary_windows::close_observer::CloseObserver>,
     ) -> Self {
         Self {
             path: path.to_owned(),

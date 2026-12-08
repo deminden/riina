@@ -1,5 +1,5 @@
 //! Persist watch names independently of the current media or the selected tab.
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use riina_core::Preferences;
 use std::{collections::BTreeSet, path::Path};
 

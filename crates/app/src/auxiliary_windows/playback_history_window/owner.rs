@@ -3,7 +3,7 @@ use super::{
     CollapsedGroups, HistoryState, availability::Availability, layout::Layout, open_request,
     report, revision,
 };
-use crate::windows::WindowError;
+use crate::auxiliary_windows::WindowError;
 use crate::{
     PlaybackHistoryWindow, PlaybackStore, PlayerWindow, player::surface::PlayerDisplay,
     player_ui::InitialMedia,

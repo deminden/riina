@@ -20,7 +20,7 @@ use std::{
 };
 
 pub(super) struct Context<'a> {
-    pub open_url: &'a Rc<crate::windows::open_url::ApplicationOpenUrl>,
+    pub open_url: &'a Rc<crate::auxiliary_windows::open_url::ApplicationOpenUrl>,
     pub commands: &'a CommandSender,
     pub open_host: Option<slint::Weak<NativeVideoHost>>,
     pub welcome: Option<&'a WelcomeWindow>,
@@ -30,7 +30,7 @@ pub(super) struct Context<'a> {
 }
 
 enum PendingWelcomeOpen {
-    Stream(crate::windows::open_url::PendingStream, i32),
+    Stream(crate::auxiliary_windows::open_url::PendingStream, i32),
     Recent(riina_core::RecentMedia, bool),
     Drop(media_open::WelcomeDrop, i32),
 }
@@ -241,7 +241,7 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
         )
     };
     let (_, file_drop) = platform::batched_file_drops(|_| (), move |(), paths| open(paths));
-    let placement = crate::windows::frame_autosave::welcome_observer(context.prefs_path);
+    let placement = crate::auxiliary_windows::frame_autosave::welcome_observer(context.prefs_path);
     window.window().on_winit_window_event(move |window, event| {
         placement(window, event);
         native_drop.attach(window);

@@ -1,8 +1,9 @@
 //! One developer console window for each inspected player or global entry.
 use crate::{
-    PlayerWindow, platform,
+    PlayerWindow,
+    auxiliary_windows::close_observer::CloseObserver,
+    platform,
     plugin_runtime::developer::{Command, Console, Directory, Kind, Line, Realm},
-    windows::close_observer::CloseObserver,
 };
 use riina_ui::{DeveloperConsoleMember, DeveloperConsoleRow, MenuCatalogRow, PluginDeveloperTool};
 use slint::{ComponentHandle, Model, ModelRc, VecModel, winit_030::WinitWindowAccessor};

@@ -10,7 +10,7 @@ pub(super) fn shortcuts(name: &str) -> Result<Vec<crate::MenuShortcutRow>, Strin
 }
 
 pub(super) fn from_profile(preferences: &Preferences) -> PlaybackMenuOptions {
-    use crate::windows::video_filter_window::saved_filter_rows;
+    use crate::auxiliary_windows::video_filter_window::saved_filter_rows;
 
     PlaybackMenuOptions {
         aspects: labels(&video_controls::ASPECT_MENU_PRESETS),

@@ -5,8 +5,8 @@ mod windowless;
 use super::{plugin_dialogs::ApplicationOwners, plugin_standalone::Presenter};
 use crate::{
     PlayerWindow,
+    auxiliary_windows::close_observer::CloseObserver,
     plugin_runtime::{UiEffect, utilities::PluginDialogs},
-    windows::close_observer::CloseObserver,
 };
 use std::rc::Rc;
 

@@ -1,5 +1,5 @@
 //! Refresh desktop preferences and audio devices while Settings is visible.
-use crate::{PlaybackStore, PreferencesWindow, windows::visible_refresh};
+use crate::{PlaybackStore, PreferencesWindow, auxiliary_windows::visible_refresh};
 use riina_core::audio_preferences::OutputDevice;
 use slint::{ComponentHandle, Timer};
 use std::{rc::Rc, sync::Arc, time::Duration};

@@ -10,8 +10,8 @@ use super::{
     video_filter_compatibility::Compatibility,
     video_window_geometry::{WindowMediaGeometry, decoded_video},
 };
+use crate::auxiliary_windows::open_url::ApplicationOpenUrl;
 use crate::player::playlist_edits;
-use crate::windows::open_url::ApplicationOpenUrl;
 use crate::{seek_osd::SeekOsd, startup_arguments::Presentation, video_osd::VideoOsd};
 use riina_core::{FileFeedback, Playback};
 use slint::ComponentHandle;
