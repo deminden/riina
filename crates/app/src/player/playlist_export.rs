@@ -57,7 +57,7 @@ fn save_current_playlist(
         // The playlist may have changed while the user chose a destination.
         let entries = match playback.lock() {
             Ok(state) => state.playlist.clone(),
-            Err(_) => return report(app, Err("Could not read the current playlist".into())),
+            Err(_) => return report(app, Err("Could not read the current playlist")),
         };
         let weak = app.as_weak();
         if let Err(error) = background::spawn_named("playlist-export", move || {
@@ -67,7 +67,7 @@ fn save_current_playlist(
                 drop(reservation);
             });
         }) {
-            report(app, Err(error.to_string()));
+            report(app, Err(error));
         }
     });
 }
@@ -89,12 +89,12 @@ impl Drop for ExportReservation {
     }
 }
 
-fn export(path: &Path, entries: &[PlaylistEntry]) -> Result<(), String> {
-    let content = riina_core::playlist::format_m3u8(entries).map_err(|error| error.to_string())?;
-    platform::settings_file::save(path, &content).map_err(|error| error.to_string())
+fn export(path: &Path, entries: &[PlaylistEntry]) -> std::io::Result<()> {
+    let content = riina_core::playlist::format_m3u8(entries)?;
+    platform::settings_file::save(path, &content)
 }
 
-fn report(app: &PlayerWindow, result: Result<(), String>) {
+fn report(app: &PlayerWindow, result: Result<(), impl std::fmt::Display>) {
     match result {
         Ok(()) => crate::diagnostics::notice(app, "Playlist saved"),
         Err(error) => crate::diagnostics::report(app, format!("Could not save playlist: {error}")),
