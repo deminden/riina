@@ -31,7 +31,7 @@ impl ApplicationServices {
         let clear = move || {
             let history = history.upgrade().ok_or("Playback History is unavailable")?;
             let removed = history.clear_from_settings(&history_path)?;
-            let cleared = recent.clear_for_history();
+            let cleared = recent.clear_for_history().map_err(String::from);
             let synced = history.sync_plugins(&[]);
             crate::platform::browser_activation::refresh_idle_menu();
             cleared.and(synced)?;
@@ -171,6 +171,7 @@ impl ApplicationServices {
         self.recents
             .for_profile(profile, preferences, true)
             .clear_documents()
+            .map_err(String::from)
     }
 
     pub(crate) fn project_application_documents(
@@ -182,6 +183,7 @@ impl ApplicationServices {
         self.recents
             .for_profile(profile, preferences, true)
             .project_native_documents(documents)
+            .map_err(String::from)
     }
 
     pub(crate) fn show_application_logs(

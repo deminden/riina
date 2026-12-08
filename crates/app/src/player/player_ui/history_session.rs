@@ -153,7 +153,7 @@ impl Tracking {
                 .map_err(|error| format!("Could not clear playback history: {error}"))?;
             let entries = history.entries().to_vec();
             drop(history);
-            let cleared = recent.clear_for_history();
+            let cleared = recent.clear_for_history().map_err(String::from);
             let synced = history_window.sync_plugins(&entries);
             cleared
                 .and(synced)

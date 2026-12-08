@@ -319,7 +319,7 @@ fn install_open_recent_menu(app: &PlayerWindow, context: &Context<'_>) {
             && let Err(error) =
                 remember.record_selections(paths.iter().map(|path| path.to_string()))
         {
-            crate::diagnostics::report(&app, error);
+            crate::diagnostics::report(&app, error.to_string());
         }
     });
     let documents = recent.clone();

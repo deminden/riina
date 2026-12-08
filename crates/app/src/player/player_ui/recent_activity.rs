@@ -1,4 +1,5 @@
 //! Keep Open Recent and the Welcome window in sync across independent players.
+mod error;
 mod welcome;
 
 use super::media_actions::recent::recent_open_menu_rows;
@@ -6,6 +7,7 @@ use crate::{
     PlayerWindow, WelcomeWindow, platform, playback_history::PlaybackHistoryState,
     playback_history_window::ApplicationHistory,
 };
+pub(crate) use error::RecentActivityError;
 use riina_core::{
     Preferences, RecentMedia, media_reference::absolute_playback_reference, sync::lock,
 };
@@ -166,14 +168,14 @@ impl RecentActivity {
         if app.player_preferences().get_record_recent_files()
             && let Err(error) = self.record_documents([(path, title)])
         {
-            crate::diagnostics::report(app, error);
+            crate::diagnostics::report(app, error.to_string());
         }
     }
 
     pub(super) fn record_selections(
         &self,
         paths: impl IntoIterator<Item = String>,
-    ) -> Result<(), String> {
+    ) -> Result<(), RecentActivityError> {
         self.record_documents(paths.into_iter().map(|path| {
             let local = crate::file_actions::local_media_path(&path);
             let title = local
@@ -187,7 +189,7 @@ impl RecentActivity {
     pub(super) fn record_documents(
         &self,
         documents: impl IntoIterator<Item = (String, String)>,
-    ) -> Result<(), String> {
+    ) -> Result<(), RecentActivityError> {
         let documents = documents
             .into_iter()
             .filter(|(path, _)| !path.is_empty())
@@ -208,26 +210,30 @@ impl RecentActivity {
         if !self.save_documents(&documents)? {
             return Ok(());
         }
-        let mut failure = self
-            .sync_plugins()
-            .err()
-            .map(|error| format!("Could not update plugin recent files: {error}"));
+        let mut failure = self.sync_plugins().err().map(RecentActivityError::failed(
+            "Could not update plugin recent files",
+        ));
         if self.use_system_services
             && let Err(error) = platform::remember_recent_documents(
                 documents.iter().rev().map(|entry| entry.path.as_str()),
             )
         {
             failure.get_or_insert_with(|| {
-                format!("Could not update system recent documents: {error}")
+                RecentActivityError::failed("Could not update system recent documents")(error)
             });
         }
         failure.map_or(Ok(()), Err)
     }
 
     #[cfg(target_os = "macos")]
-    fn record_native_documents(&self, documents: &[&RecentMedia]) -> Result<(), String> {
+    fn record_native_documents(
+        &self,
+        documents: &[&RecentMedia],
+    ) -> Result<(), RecentActivityError> {
         if crate::preference_load::read_valid(&self.path)
-            .map_err(|error| format!("Could not read the recent files setting: {error}"))?
+            .map_err(RecentActivityError::failed(
+                "Could not read the recent files setting",
+            ))?
             .is_some_and(|preferences| !preferences.record_recent_files)
         {
             return Ok(());
@@ -235,22 +241,28 @@ impl RecentActivity {
         platform::remember_recent_documents(
             documents.iter().rev().map(|entry| entry.path.as_str()),
         )
-        .map_err(|error| format!("Could not update system recent documents: {error}"))?;
+        .map_err(RecentActivityError::failed(
+            "Could not update system recent documents",
+        ))?;
         self.refresh_native_documents()
     }
 
     #[cfg(target_os = "macos")]
-    pub(super) fn refresh_native_documents(&self) -> Result<(), String> {
+    pub(super) fn refresh_native_documents(&self) -> Result<(), RecentActivityError> {
         if !self.use_system_services {
             return Ok(());
         }
-        let current = platform::native_recent_documents()
-            .map_err(|error| format!("Could not read system recent documents: {error}"))?;
+        let current = platform::native_recent_documents().map_err(RecentActivityError::failed(
+            "Could not read system recent documents",
+        ))?;
         self.project_native_documents(&current)
     }
 
     #[cfg(any(target_os = "macos", test))]
-    pub(super) fn project_native_documents(&self, documents: &[RecentMedia]) -> Result<(), String> {
+    pub(super) fn project_native_documents(
+        &self,
+        documents: &[RecentMedia],
+    ) -> Result<(), RecentActivityError> {
         let replacement: Vec<_> = distinct_documents(documents).cloned().collect();
         {
             let mut current = lock(&self.documents);
@@ -260,11 +272,12 @@ impl RecentActivity {
             *current = replacement;
         }
         self.refresh();
-        self.sync_plugins()
-            .map_err(|error| format!("Could not update plugin recent files: {error}"))
+        self.sync_plugins().map_err(RecentActivityError::failed(
+            "Could not update plugin recent files",
+        ))
     }
 
-    fn save_documents(&self, documents: &[&RecentMedia]) -> Result<bool, String> {
+    fn save_documents(&self, documents: &[&RecentMedia]) -> Result<bool, RecentActivityError> {
         let mut updated = None;
         crate::preference_store::update_automatically(
             &self.path,
@@ -281,7 +294,7 @@ impl RecentActivity {
                 Ok(())
             },
         )
-        .map_err(|error| format!("Could not save Open Recent: {error}"))?;
+        .map_err(RecentActivityError::failed("Could not save Open Recent"))?;
         if let Some(updated) = updated {
             *lock(&self.documents) = updated;
             self.refresh();
@@ -290,7 +303,7 @@ impl RecentActivity {
         Ok(false)
     }
 
-    pub(super) fn clear_documents(&self) -> Result<(), String> {
+    pub(super) fn clear_documents(&self) -> Result<(), RecentActivityError> {
         crate::preference_store::update(&self.path, &Preferences::default(), |prefs| {
             prefs.recent_open_documents.clear();
             Ok(())
@@ -301,7 +314,7 @@ impl RecentActivity {
         system.and(self.sync_plugins())
     }
 
-    pub(super) fn clear_for_history(&self) -> Result<(), String> {
+    pub(super) fn clear_for_history(&self) -> Result<(), RecentActivityError> {
         let mut revision = self.revision.get();
         crate::preference_store::update(&self.path, &Preferences::default(), |prefs| {
             prefs.recent_open_documents.clear();
@@ -310,7 +323,7 @@ impl RecentActivity {
             prefs.recent_resume_revision = revision;
             Ok(())
         })
-        .map_err(|error| format!("Could not clear recent files: {error}"))?;
+        .map_err(RecentActivityError::failed("Could not clear recent files"))?;
         self.revision.set(revision);
         self.resume.borrow_mut().clear();
         lock(&self.documents).clear();
@@ -318,11 +331,11 @@ impl RecentActivity {
         self.clear_system_documents()
     }
 
-    fn clear_system_documents(&self) -> Result<(), String> {
+    fn clear_system_documents(&self) -> Result<(), RecentActivityError> {
         if self.use_system_services {
-            platform::clear_recent_documents().map_err(|error| {
-                format!("Riina’s recent files were cleared, but the system list could not be cleared: {error}")
-            })
+            platform::clear_recent_documents().map_err(RecentActivityError::failed(
+                "Riina’s recent files were cleared, but the system list could not be cleared",
+            ))
         } else {
             Ok(())
         }
@@ -340,7 +353,11 @@ impl RecentActivity {
         self.revision.get()
     }
 
-    pub(super) fn save_resume(&self, mut media: RecentMedia, revision: u64) -> Result<(), String> {
+    pub(super) fn save_resume(
+        &self,
+        mut media: RecentMedia,
+        revision: u64,
+    ) -> Result<(), RecentActivityError> {
         if self.revision.get() != revision {
             return Ok(());
         }
@@ -364,12 +381,14 @@ impl RecentActivity {
         Ok(())
     }
 
-    fn sync_plugins(&self) -> Result<(), String> {
+    fn sync_plugins(&self) -> Result<(), RecentActivityError> {
         if let Some(history) = self.history.get()
             && let Some(owner) = history.owner.upgrade()
         {
             let entries = lock(&history.state).entries().to_vec();
-            owner.sync_plugins(&entries)?;
+            owner
+                .sync_plugins(&entries)
+                .map_err(RecentActivityError::History)?;
         }
         Ok(())
     }
