@@ -64,12 +64,13 @@ impl Observation {
         &self,
         window: &slint::Window,
         fullscreen: bool,
-        allow_repair: bool,
+        repair: crate::platform::fullscreen_window::GeometryRepair,
     ) {
         if !fullscreen {
             self.geometry.reset();
         }
-        let needs_repair = allow_repair && self.geometry.needs_repair(window);
+        let needs_repair = repair == crate::platform::fullscreen_window::GeometryRepair::Allowed
+            && self.geometry.needs_repair(window);
         if !self.repair_on_redraw.replace(needs_repair) && needs_repair {
             window.request_redraw();
         }

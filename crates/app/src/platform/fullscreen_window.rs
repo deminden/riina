@@ -9,6 +9,13 @@ pub(crate) enum Completion {
     Desktop,
 }
 
+/// Whether a fullscreen geometry observation may trigger a size repair.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum GeometryRepair {
+    Allowed,
+    Withheld,
+}
+
 pub(crate) struct FullscreenWindow {
     host: Option<slint::Weak<NativeVideoHost>>,
     #[cfg(target_os = "linux")]
@@ -67,7 +74,12 @@ impl FullscreenWindow {
         }
     }
 
-    pub(crate) fn geometry_observed(&self, _window: &slint::Window, _active: bool, _repair: bool) {
+    pub(crate) fn geometry_observed(
+        &self,
+        _window: &slint::Window,
+        _active: bool,
+        _repair: GeometryRepair,
+    ) {
         #[cfg(target_os = "linux")]
         self.desktop.geometry_observed(_window, _active, _repair);
         #[cfg(target_os = "macos")]

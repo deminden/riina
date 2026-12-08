@@ -51,8 +51,21 @@ enum Action {
     Finish,
 }
 
+/// What recovery observed on one tick.
+#[derive(Clone, Copy)]
+struct Observed {
+    fullscreen: bool,
+    same_small_output: bool,
+    expired: bool,
+}
+
 impl Phase {
-    fn next(self, fullscreen: bool, same_small_output: bool, expired: bool) -> Action {
+    fn next(self, observed: Observed) -> Action {
+        let Observed {
+            fullscreen,
+            same_small_output,
+            expired,
+        } = observed;
         match self {
             Self::WaitingForResize if !fullscreen || !same_small_output => Action::Finish,
             Self::WaitingForResize if expired => Action::Leave,
@@ -148,7 +161,11 @@ impl FullscreenGeometry {
             let fullscreen = native.fullscreen().is_some();
             let same_small_output = phase == Phase::WaitingForResize
                 && small_output(native).as_ref() == self.tried.borrow().as_ref();
-            match phase.next(fullscreen, same_small_output, now >= deadline) {
+            match phase.next(Observed {
+                fullscreen,
+                same_small_output,
+                expired: now >= deadline,
+            }) {
                 Action::Wait => None,
                 Action::Leave => {
                     // Some desktops suppress a same-size reconfigure. Ask for a
@@ -224,26 +241,84 @@ mod tests {
     #[test]
     fn recovery_waits_for_native_confirmation_and_stops_on_timeout() {
         assert_eq!(
-            Phase::WaitingForResize.next(true, true, false),
+            Phase::WaitingForResize.next(Observed {
+                fullscreen: true,
+                same_small_output: true,
+                expired: false
+            }),
             Action::Wait
         );
         assert_eq!(
-            Phase::WaitingForResize.next(true, false, true),
+            Phase::WaitingForResize.next(Observed {
+                fullscreen: true,
+                same_small_output: false,
+                expired: true
+            }),
             Action::Finish
         );
         assert_eq!(
-            Phase::WaitingForResize.next(false, false, true),
+            Phase::WaitingForResize.next(Observed {
+                fullscreen: false,
+                same_small_output: false,
+                expired: true
+            }),
             Action::Finish
         );
         assert_eq!(
-            Phase::WaitingForResize.next(true, true, true),
+            Phase::WaitingForResize.next(Observed {
+                fullscreen: true,
+                same_small_output: true,
+                expired: true
+            }),
             Action::Leave
         );
-        assert_eq!(Phase::Leaving.next(true, false, false), Action::Wait);
-        assert_eq!(Phase::Leaving.next(false, false, false), Action::Reenter);
-        assert_eq!(Phase::Leaving.next(true, false, true), Action::Finish);
-        assert_eq!(Phase::Returning.next(false, false, false), Action::Wait);
-        assert_eq!(Phase::Returning.next(true, false, false), Action::Finish);
-        assert_eq!(Phase::Returning.next(false, false, true), Action::Finish);
+        assert_eq!(
+            Phase::Leaving.next(Observed {
+                fullscreen: true,
+                same_small_output: false,
+                expired: false
+            }),
+            Action::Wait
+        );
+        assert_eq!(
+            Phase::Leaving.next(Observed {
+                fullscreen: false,
+                same_small_output: false,
+                expired: false
+            }),
+            Action::Reenter
+        );
+        assert_eq!(
+            Phase::Leaving.next(Observed {
+                fullscreen: true,
+                same_small_output: false,
+                expired: true
+            }),
+            Action::Finish
+        );
+        assert_eq!(
+            Phase::Returning.next(Observed {
+                fullscreen: false,
+                same_small_output: false,
+                expired: false
+            }),
+            Action::Wait
+        );
+        assert_eq!(
+            Phase::Returning.next(Observed {
+                fullscreen: true,
+                same_small_output: false,
+                expired: false
+            }),
+            Action::Finish
+        );
+        assert_eq!(
+            Phase::Returning.next(Observed {
+                fullscreen: false,
+                same_small_output: false,
+                expired: true
+            }),
+            Action::Finish
+        );
     }
 }

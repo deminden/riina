@@ -2,7 +2,7 @@
 mod engine;
 
 use crate::automatic_music_mode;
-use crate::platform::fullscreen_window::{self, Completion, FullscreenWindow};
+use crate::platform::fullscreen_window::{self, Completion, FullscreenWindow, GeometryRepair};
 use crate::{NativeVideoHost, PlayerWindow};
 use riina_core::Playback;
 use riina_mpv::CommandSender;
@@ -119,10 +119,22 @@ pub(super) fn install(
     let target = controller.clone();
     app.on_native_fullscreen_observed(move |fullscreen, finished| {
         if let Some(app) = target.app.upgrade() {
-            target.observe(&app, fullscreen, finished);
+            let transition = if finished {
+                NativeTransition::Finished
+            } else {
+                NativeTransition::Underway
+            };
+            target.observe(&app, fullscreen, transition);
         }
     });
     controller
+}
+
+/// Whether the native window reported the start or the end of a transition.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NativeTransition {
+    Underway,
+    Finished,
 }
 
 impl Controller {
@@ -258,7 +270,7 @@ impl Controller {
             return;
         };
         if let Some(fullscreen) = self.window.confirmed(app.window()) {
-            self.observe(&app, fullscreen, true);
+            self.observe(&app, fullscreen, NativeTransition::Finished);
         }
         if self
             .pending
@@ -269,7 +281,12 @@ impl Controller {
         }
     }
 
-    fn observe(self: &Rc<Self>, app: &PlayerWindow, fullscreen: bool, finished: bool) {
+    fn observe(
+        self: &Rc<Self>,
+        app: &PlayerWindow,
+        fullscreen: bool,
+        transition: NativeTransition,
+    ) {
         if self.retired.get() {
             return;
         }
@@ -278,7 +295,7 @@ impl Controller {
             .get()
             .filter(|pending| pending.fullscreen == fullscreen);
         let source = pending.map_or(Source::Window, |pending| pending.source);
-        if !finished {
+        if transition == NativeTransition::Underway {
             self.expect(app, fullscreen, source);
             return;
         }
@@ -305,8 +322,13 @@ impl Controller {
             }
         }
         self.drive(app);
+        let repair = if self.allows_repair(app) {
+            GeometryRepair::Allowed
+        } else {
+            GeometryRepair::Withheld
+        };
         self.window
-            .geometry_observed(app.window(), fullscreen, self.allows_repair(app));
+            .geometry_observed(app.window(), fullscreen, repair);
     }
 
     fn allows_repair(&self, app: &PlayerWindow) -> bool {
