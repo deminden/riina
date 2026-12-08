@@ -2,7 +2,7 @@
 use super::InstalledPlugin;
 use crate::{
     PluginPreferencesRow, PreferencesWindow,
-    plugins::plugin_state::{load_order, read_enabled},
+    plugins::plugin_state::{PluginStateError, load_order, read_enabled},
 };
 use riina_core::plugin::Manifest;
 use slint::ComponentHandle;
@@ -93,18 +93,22 @@ pub(super) fn plugin_rows(
     )
 }
 
-pub(super) fn save_plugin_order(path: &Path, order: &[String]) -> Result<(), String> {
-    let text = serde_json::to_string_pretty(order).map_err(|error| error.to_string())?;
-    crate::platform::save_preferences(path, &text).map_err(|error| error.to_string())
+pub(super) fn save_plugin_order(path: &Path, order: &[String]) -> Result<(), PluginStateError> {
+    let text = serde_json::to_string_pretty(order).map_err(PluginStateError::Json)?;
+    crate::platform::save_preferences(path, &text).map_err(PluginStateError::Io)
 }
 
 pub(super) fn load_enabled(path: &Path) -> BTreeSet<String> {
     read_enabled(path).unwrap_or_default()
 }
 
-pub(super) fn set_enabled(path: &Path, identifier: &str, value: bool) -> Result<bool, String> {
+pub(super) fn set_enabled(
+    path: &Path,
+    identifier: &str,
+    value: bool,
+) -> Result<bool, PluginStateError> {
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        fs::create_dir_all(parent).map_err(PluginStateError::Io)?;
     }
     let lock = fs::OpenOptions::new()
         .read(true)
@@ -112,8 +116,8 @@ pub(super) fn set_enabled(path: &Path, identifier: &str, value: bool) -> Result<
         .create(true)
         .truncate(false)
         .open(path.with_extension("json.lock"))
-        .map_err(|error| error.to_string())?;
-    lock.lock().map_err(|error| error.to_string())?;
+        .map_err(PluginStateError::Io)?;
+    lock.lock().map_err(PluginStateError::Io)?;
     let mut enabled = read_enabled(path)?;
     let was_enabled = enabled.contains(identifier);
     if was_enabled != value {
@@ -122,8 +126,8 @@ pub(super) fn set_enabled(path: &Path, identifier: &str, value: bool) -> Result<
         } else {
             enabled.remove(identifier);
         }
-        let text = serde_json::to_string_pretty(&enabled).map_err(|error| error.to_string())?;
-        crate::platform::save_preferences(path, &text).map_err(|error| error.to_string())?;
+        let text = serde_json::to_string_pretty(&enabled).map_err(PluginStateError::Json)?;
+        crate::platform::save_preferences(path, &text).map_err(PluginStateError::Io)?;
     }
     Ok(was_enabled)
 }

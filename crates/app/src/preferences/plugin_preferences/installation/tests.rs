@@ -42,7 +42,9 @@ impl Fixture {
     }
 
     fn stage(&self) -> Result<StagedPackage, String> {
-        Source::Archive(self.archive.clone()).stage(&self.profile)
+        Source::Archive(self.archive.clone())
+            .stage(&self.profile)
+            .map_err(|error| error.to_string())
     }
 
     fn installed_version(&self) -> Option<String> {

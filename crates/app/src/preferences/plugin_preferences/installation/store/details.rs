@@ -1,4 +1,4 @@
-use super::{Store, run_worker};
+use super::{InstallError, Store, run_worker};
 use crate::{
     PreferencesWindow,
     platform::language::history_time::{HistoryTime, Style},
@@ -100,7 +100,7 @@ impl Requests {
             name,
         } = request;
         let result = run_worker("plugin-repository-details", move || {
-            catalog::repository(&owner, &name).map_err(String::from)
+            catalog::repository(&owner, &name).map_err(InstallError::from)
         })
         .await;
         let Some(window) = self.current_window(store, revision) else {
@@ -109,7 +109,7 @@ impl Requests {
         let repository = match result {
             Ok(repository) => repository,
             Err(error) => {
-                show_error(&window, error);
+                show_error(&window, error.to_string());
                 return;
             }
         };

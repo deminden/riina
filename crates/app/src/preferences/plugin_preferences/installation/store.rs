@@ -1,7 +1,7 @@
 //! Keep catalog and repository requests tied to their open sheet and selection.
 mod details;
 
-use super::{Installer, PluginSettings, Source, run_worker};
+use super::{InstallError, Installer, PluginSettings, Source, run_worker};
 use crate::{
     PreferencesWindow, platform,
     plugin_github::{
@@ -132,7 +132,7 @@ impl Store {
         let this = self.clone();
         if let Err(error) = slint::spawn_local(async move {
             let result = run_worker("plugin-community-catalog", || {
-                catalog::community().map_err(String::from)
+                catalog::community().map_err(InstallError::from)
             })
             .await;
             this.loading_community.set(false);
@@ -146,7 +146,7 @@ impl Store {
                     state.set_community(this.rows(&this.community.borrow()));
                     state.set_community_load(PluginStoreLoad::Loaded);
                 }
-                Err(error) => set_community_error(&state, error),
+                Err(error) => set_community_error(&state, error.to_string()),
             }
         }) {
             self.loading_community.set(false);

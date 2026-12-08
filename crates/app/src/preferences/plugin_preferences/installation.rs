@@ -1,4 +1,5 @@
 //! Review and install packages selected in Settings or handed over by the desktop.
+mod error;
 mod store;
 mod transaction;
 
@@ -8,6 +9,7 @@ use super::{
     permissions::describe_permissions,
 };
 use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::StagedPackage};
+use error::InstallError;
 use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageButtons, MessageDialogResult};
 use riina_ui::PluginStoreState;
 use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
@@ -28,23 +30,23 @@ enum Source {
 }
 
 impl Source {
-    fn stage(self, profile: &Profile) -> Result<StagedPackage, String> {
+    fn stage(self, profile: &Profile) -> Result<StagedPackage, InstallError> {
         match self {
             Self::Archive(path) => crate::plugin_packages::stage_archive(&path, profile.plugins())
-                .map_err(|error| format!("Package rejected: {error}")),
+                .map_err(InstallError::failed("Package rejected")),
             Self::Repository {
                 source,
                 expected_identifier,
             } => {
                 let staged = crate::plugin_github::stage_repository(&source, profile.plugins())
-                    .map_err(|error| format!("GitHub plugin could not be installed: {error}"))?;
+                    .map_err(InstallError::failed("GitHub plugin could not be installed"))?;
                 if let Some(expected) = expected_identifier
                     && staged.manifest.identifier != expected
                 {
-                    return Err(format!(
-                        "The downloaded package identifies itself as {}, but the listing is for {expected}.",
-                        staged.manifest.identifier
-                    ));
+                    return Err(InstallError::Mismatch {
+                        found: staged.manifest.identifier.clone(),
+                        expected,
+                    });
                 }
                 Ok(staged)
             }
@@ -157,7 +159,7 @@ impl Installer {
                         }
                     }
                     Ok(None) => set_status(&window, "Plugin installation cancelled.".into()),
-                    Err(error) => set_status(&window, error),
+                    Err(error) => set_status(&window, error.to_string()),
                 }
             }
         }) {
@@ -239,17 +241,13 @@ impl Request {
             .filter(|window| window.window().is_visible())
     }
 
-    async fn run(&self, source: Source) -> Result<Option<Installed>, String> {
+    async fn run(&self, source: Source) -> Result<Option<Installed>, InstallError> {
         let source = match source {
             Source::ChooseArchive => {
                 let Some(window) = self.window() else {
                     return Ok(None);
                 };
-                let owner = window
-                    .window()
-                    .winit_window()
-                    .await
-                    .map_err(|error| error.to_string())?;
+                let owner = window.window().winit_window().await?;
                 drop(window);
                 let file = AsyncFileDialog::new()
                     .set_title("Install local plugin package")
@@ -274,7 +272,7 @@ impl Request {
         drop(window);
         let profile = self.installer.profile.clone();
         let review = run_worker("plugin-import-stage", move || {
-            profile.review(source.stage(&profile)?)
+            Ok(profile.review(source.stage(&profile)?)?)
         })
         .await?;
         if !self.confirm(&review).await? {
@@ -287,20 +285,16 @@ impl Request {
         set_status(&window, format!("Installing {}…", review.manifest().name));
         drop(window);
         let profile = self.installer.profile.clone();
-        run_worker("plugin-import-commit", move || profile.install(review))
+        run_worker("plugin-import-commit", move || Ok(profile.install(review)?))
             .await
             .map(Some)
     }
 
-    async fn confirm(&self, review: &Review) -> Result<bool, String> {
+    async fn confirm(&self, review: &Review) -> Result<bool, InstallError> {
         let Some(window) = self.window() else {
             return Ok(false);
         };
-        let owner = window
-            .window()
-            .winit_window()
-            .await
-            .map_err(|error| error.to_string())?;
+        let owner = window.window().winit_window().await?;
         let manifest = review.manifest();
         let text = window.global::<riina_ui::PluginReviewText>();
         let title = text.invoke_install_title(manifest.name.as_str().into(), review.replaces());
@@ -339,14 +333,14 @@ fn set_status(window: &PreferencesWindow, status: String) {
 
 async fn run_worker<T: Send + 'static>(
     title: &'static str,
-    work: impl FnOnce() -> Result<T, String> + Send + 'static,
-) -> Result<T, String> {
+    work: impl FnOnce() -> Result<T, InstallError> + Send + 'static,
+) -> Result<T, InstallError> {
     let (complete, result) = tokio::sync::oneshot::channel();
     crate::background::spawn_named(title, move || {
         let _ = complete.send(work());
     })
-    .map_err(|error| error.to_string())?;
-    result.await.map_err(|error| error.to_string())?
+    .map_err(InstallError::Worker)?;
+    result.await.map_err(InstallError::Interrupted)?
 }
 
 #[cfg(test)]
