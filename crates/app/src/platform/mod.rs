@@ -738,10 +738,10 @@ pub(crate) fn windows_accent_foreground() -> Option<slint::Color> {
 }
 #[cfg(target_os = "macos")]
 pub(crate) use macos::SessionExtras;
-#[cfg(target_os = "linux")]
-pub(crate) use unix::SessionExtras;
-#[cfg(target_os = "windows")]
-pub(crate) use windows::SessionExtras;
+#[cfg(not(target_os = "macos"))]
+mod session_extras;
+#[cfg(not(target_os = "macos"))]
+pub(crate) use session_extras::SessionExtras;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::{
     NativePresentation, NativeVideoMaterialCapture, file_dialog, save_file_dialog, select_files,

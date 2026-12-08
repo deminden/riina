@@ -76,16 +76,9 @@ fn start<T: 'static, F: Future<Output = Result<Option<T>, String>> + 'static>(
     pick: impl FnOnce(Arc<Window>) -> F + 'static,
     complete: impl FnOnce(&PlayerWindow, Result<Option<T>, String>) + 'static,
 ) {
-    if app
-        .global::<riina_ui::PlayerDialogState>()
-        .get_dialog_open()
-    {
+    if !crate::ui_dialogs::reserve_dialog(app) {
         return;
     }
-    app.global::<riina_ui::PlayerDialogState>()
-        .set_dialog_open(true);
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
     let weak = app.as_weak();
     let failure = weak.clone();
     let started = slint::spawn_local(async move {
@@ -103,11 +96,7 @@ fn start<T: 'static, F: Future<Output = Result<Option<T>, String>> + 'static>(
             .invoke_activity();
         complete(&app, result);
     });
-    if let Err(error) = started
-        && let Some(app) = failure.upgrade()
-    {
-        app.global::<riina_ui::PlayerDialogState>()
-            .set_dialog_open(false);
-        app.set_status(error.to_string().into());
+    if let Err(error) = started {
+        crate::ui_dialogs::abandon_dialog(&failure, &error);
     }
 }

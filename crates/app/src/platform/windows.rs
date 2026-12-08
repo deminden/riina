@@ -1,5 +1,3 @@
-mod session;
-pub(crate) use session::SessionExtras;
 pub(crate) mod accessibility;
 pub(crate) mod bring_to_front;
 pub(super) mod display_blackout;

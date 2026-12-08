@@ -103,16 +103,9 @@ fn start<T: Send + 'static>(
 ) {
     // The gate closes before the async HWND lookup: queued shortcuts cannot open
     // a second picker while the first is still being constructed.
-    if app
-        .global::<riina_ui::PlayerDialogState>()
-        .get_dialog_open()
-    {
+    if !crate::ui_dialogs::reserve_dialog(app) {
         return;
     }
-    app.global::<riina_ui::PlayerDialogState>()
-        .set_dialog_open(true);
-    app.global::<riina_ui::PlayerControlActions>()
-        .invoke_activity();
     let weak = app.as_weak();
     let failure = weak.clone();
     let started = slint::spawn_local(async move {
@@ -141,12 +134,8 @@ fn start<T: Send + 'static>(
             crate::diagnostics::report(&app, format!("Could not start file chooser: {error}"));
         }
     });
-    if let Err(error) = started
-        && let Some(app) = failure.upgrade()
-    {
-        app.global::<riina_ui::PlayerDialogState>()
-            .set_dialog_open(false);
-        app.set_status(error.to_string().into());
+    if let Err(error) = started {
+        crate::ui_dialogs::abandon_dialog(&failure, &error);
     }
 }
 

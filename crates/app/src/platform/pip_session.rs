@@ -33,6 +33,9 @@ impl PictureInPictureSession {
     pub(crate) fn notification_flag(&self) -> Option<Arc<AtomicBool>> {
         None
     }
+
+    /// Windows Picture in Picture keeps no presentation to release before close.
+    pub(crate) fn prepare_to_close(&self) {}
 }
 
 #[cfg(target_os = "macos")]
