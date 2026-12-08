@@ -1,7 +1,5 @@
 use super::*;
 
-type TestResult = Result<(), Box<dyn std::error::Error>>;
-
 #[test]
 #[ignore = "requires provisioned libmpv; verifies zero-size crop behavior with explicit offsets"]
 fn zero_size_crop_offsets_preserve_requested_parameters() {

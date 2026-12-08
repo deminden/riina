@@ -650,10 +650,6 @@ fn subtitle_style_warning_follows_selected_ass_lanes() {
 
 #[test]
 #[ignore = "requires provisioned libmpv; verifies independent primary and secondary subtitle lanes"]
-#[expect(
-    clippy::too_many_lines,
-    reason = "decomposition tracked in docs/review"
-)]
 fn secondary_subtitles_keep_selection_and_visibility_independent() {
     let root = fixture_root();
     let fixture = |name: &str| {
@@ -738,55 +734,8 @@ fn secondary_subtitles_keep_selection_and_visibility_independent() {
     assert_eq!(shifted.subtitle_delay, both.subtitle_delay);
     assert_eq!(selected_track(&shifted, TrackKind::Sub), Some(primary_id));
     assert_eq!(shifted.error(), None);
-    for position in [25.0, 0.0, 150.0, 100.0] {
-        harness
-            .send(Command::SecondarySubtitlePosition(position))
-            .unwrap();
-        let positioned = harness.wait(|state| state.secondary_subtitle_position == Some(position));
-        assert!(positioned.paused);
-        assert_eq!(positioned.subtitle_position, both.subtitle_position);
-        assert_eq!(positioned.subtitle_delay, both.subtitle_delay);
-        assert_eq!(positioned.secondary_subtitle_delay, Some(1.0));
-        assert_eq!(
-            selected_track(&positioned, TrackKind::Sub),
-            Some(primary_id)
-        );
-        assert_eq!(positioned.error(), None);
-    }
-    // Exercise the opposite lane after secondary edits to catch target aliasing.
-    for position in [40.0, 0.0, 150.0, 100.0] {
-        harness.send(Command::SubtitlePosition(position)).unwrap();
-        let positioned = harness.wait(|state| state.subtitle_position == Some(position));
-        assert!(positioned.paused);
-        assert_eq!(positioned.secondary_subtitle_position, Some(100.0));
-        assert_eq!(positioned.subtitle_delay, both.subtitle_delay);
-        assert_eq!(positioned.secondary_subtitle_delay, Some(1.0));
-        assert_eq!(
-            selected_track(&positioned, TrackKind::Sub),
-            Some(primary_id)
-        );
-        assert!(positioned.tracks.iter().any(|track| {
-            track.id == secondary_id
-                && track.kind == TrackKind::Sub
-                && track.selected
-                && track.main_selection == Some(1)
-        }));
-        assert_eq!(positioned.error(), None);
-    }
-    // Numeric entry can exceed the visual slider's range in either lane.
-    harness.send(Command::SubtitleDelay(6.125)).unwrap();
-    harness.wait(|state| state.subtitle_delay == 6.125);
-    harness
-        .send(Command::SecondarySubtitleDelay(-7.375))
-        .unwrap();
-    let wide_delays = harness.wait(|state| state.secondary_subtitle_delay == Some(-7.375));
-    assert_eq!(wide_delays.subtitle_delay, 6.125);
-    assert!(wide_delays.paused);
-    assert_eq!(
-        selected_track(&wide_delays, TrackKind::Sub),
-        Some(primary_id)
-    );
-    assert_eq!(wide_delays.error(), None);
+    positions_stay_in_their_lane(&harness, &both, primary_id, secondary_id).unwrap();
+    delays_beyond_the_slider_stay_in_their_lane(&harness, primary_id).unwrap();
     harness
         .send(Command::SubtitleDelay(both.subtitle_delay))
         .unwrap();
@@ -811,31 +760,7 @@ fn secondary_subtitles_keep_selection_and_visibility_independent() {
                 .is_some_and(|s| s.contains("bonjour"))
             && state.position.is_some_and(|p| (p - 0.5).abs() < 0.05)
     });
-    harness
-        .send(Command::ToggleSecondarySubtitleVisibility)
-        .unwrap();
-    let hidden = harness.wait(|state| state.secondary_subtitle_visible == Some(false));
-    assert!(hidden.subtitle_visible);
-    assert_eq!(selected_track(&hidden, TrackKind::Sub), Some(primary_id));
-    assert!(
-        hidden
-            .secondary_subtitle_text
-            .as_deref()
-            .is_some_and(|s| s.contains("bonjour")),
-        "Hidden secondary text {:?}, delay {:?}, clock {:?}",
-        hidden.secondary_subtitle_text,
-        hidden.secondary_subtitle_delay,
-        hidden.position,
-    );
-    harness
-        .send(Command::ToggleSecondarySubtitleVisibility)
-        .unwrap();
-    harness.wait(|state| state.secondary_subtitle_visible == Some(true));
-    harness.send(Command::ToggleSubtitleVisibility).unwrap();
-    let primary_hidden = harness.wait(|state| !state.subtitle_visible);
-    assert_eq!(primary_hidden.secondary_subtitle_visible, Some(true));
-    harness.send(Command::ToggleSubtitleVisibility).unwrap();
-    harness.wait(|state| state.subtitle_visible);
+    visibility_toggles_stay_in_their_lane(&harness, primary_id).unwrap();
     harness
         .send(Command::SelectTrack {
             kind: TrackKind::Sub,
@@ -881,10 +806,6 @@ fn secondary_subtitles_keep_selection_and_visibility_independent() {
 
 #[test]
 #[ignore = "requires provisioned libmpv; verifies subtitle cue navigation with observed clock and text"]
-#[expect(
-    clippy::too_many_lines,
-    reason = "decomposition tracked in docs/review"
-)]
 fn subtitle_navigation_seeks_cues_without_changing_delay() {
     let root = fixture_root();
     let harness = Harness::start(&root).unwrap();
@@ -1026,6 +947,81 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
     let reset = harness.wait(|state| state.subtitle_delay.abs() < 0.001);
     assert!(reset.paused);
     assert_eq!(reset.error(), None);
+    scale_position_and_style_adjustments_accumulate(&harness).unwrap();
+}
+
+/// Position edits in one lane leave the other lane, both delays and the selection alone.
+fn positions_stay_in_their_lane(
+    harness: &Harness,
+    both: &Playback,
+    primary_id: i64,
+    secondary_id: i64,
+) -> TestResult {
+    for position in [25.0, 0.0, 150.0, 100.0] {
+        harness.send(Command::SecondarySubtitlePosition(position))?;
+        let positioned = harness.wait(|state| state.secondary_subtitle_position == Some(position));
+        assert!(positioned.paused);
+        assert_eq!(positioned.subtitle_position, both.subtitle_position);
+        assert_eq!(positioned.subtitle_delay, both.subtitle_delay);
+        assert_eq!(positioned.secondary_subtitle_delay, Some(1.0));
+        assert_eq!(
+            selected_track(&positioned, TrackKind::Sub),
+            Some(primary_id)
+        );
+        assert_eq!(positioned.error(), None);
+    }
+    // Exercise the opposite lane after secondary edits to catch target aliasing.
+    for position in [40.0, 0.0, 150.0, 100.0] {
+        harness.send(Command::SubtitlePosition(position))?;
+        let positioned = harness.wait(|state| state.subtitle_position == Some(position));
+        assert!(positioned.paused);
+        assert_eq!(positioned.secondary_subtitle_position, Some(100.0));
+        assert_eq!(positioned.subtitle_delay, both.subtitle_delay);
+        assert_eq!(positioned.secondary_subtitle_delay, Some(1.0));
+        assert_eq!(
+            selected_track(&positioned, TrackKind::Sub),
+            Some(primary_id)
+        );
+        assert!(positioned.tracks.iter().any(|track| {
+            track.id == secondary_id
+                && track.kind == TrackKind::Sub
+                && track.selected
+                && track.main_selection == Some(1)
+        }));
+        assert_eq!(positioned.error(), None);
+    }
+    Ok(())
+}
+
+/// Hiding either lane leaves the other visible and the primary selection unchanged.
+fn visibility_toggles_stay_in_their_lane(harness: &Harness, primary_id: i64) -> TestResult {
+    harness.send(Command::ToggleSecondarySubtitleVisibility)?;
+    let hidden = harness.wait(|state| state.secondary_subtitle_visible == Some(false));
+    assert!(hidden.subtitle_visible);
+    assert_eq!(selected_track(&hidden, TrackKind::Sub), Some(primary_id));
+    assert!(
+        hidden
+            .secondary_subtitle_text
+            .as_deref()
+            .is_some_and(|s| s.contains("bonjour")),
+        "Hidden secondary text {:?}, delay {:?}, clock {:?}",
+        hidden.secondary_subtitle_text,
+        hidden.secondary_subtitle_delay,
+        hidden.position,
+    );
+    harness.send(Command::ToggleSecondarySubtitleVisibility)?;
+    harness.wait(|state| state.secondary_subtitle_visible == Some(true));
+    harness.send(Command::ToggleSubtitleVisibility)?;
+    let primary_hidden = harness.wait(|state| !state.subtitle_visible);
+    assert_eq!(primary_hidden.secondary_subtitle_visible, Some(true));
+    harness.send(Command::ToggleSubtitleVisibility)?;
+    harness.wait(|state| state.subtitle_visible);
+    Ok(())
+}
+
+/// Relative scale and position bursts accumulate against native values, and
+/// font, outline and scale edits leave delay, position and selection alone.
+fn scale_position_and_style_adjustments_accumulate(harness: &Harness) -> TestResult {
     harness.wait(|state| {
         state
             .subtitle_scale
@@ -1035,23 +1031,21 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
     // Drain neither observations nor UI updates during the bursts: native
     // relative commands must accumulate against the actual option values.
     for factor in [1.1, 0.9, 1.1] {
-        harness
-            .send(Command::MultiplySubtitleScale(factor))
-            .unwrap();
+        harness.send(Command::MultiplySubtitleScale(factor))?;
     }
     harness.wait(|state| {
         state
             .subtitle_scale
             .is_some_and(|scale| (scale - 1.089).abs() < 0.001)
     });
-    harness.send(Command::SubtitleScale(1.0)).unwrap();
+    harness.send(Command::SubtitleScale(1.0))?;
     harness.wait(|state| {
         state
             .subtitle_scale
             .is_some_and(|scale| (scale - 1.0).abs() < 0.001)
     });
     for _ in 0..10 {
-        harness.send(Command::AdjustSubtitleScale(0.1)).unwrap();
+        harness.send(Command::AdjustSubtitleScale(0.1))?;
     }
     harness.wait(|state| {
         state
@@ -1059,7 +1053,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
             .is_some_and(|s| (s - 2.0).abs() < 0.001)
     });
     for _ in 0..10 {
-        harness.send(Command::AdjustSubtitleScale(-0.1)).unwrap();
+        harness.send(Command::AdjustSubtitleScale(-0.1))?;
     }
     harness.wait(|state| {
         state
@@ -1067,15 +1061,15 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
             .is_some_and(|s| (s - 1.0).abs() < 0.001)
     });
     for _ in 0..15 {
-        harness.send(Command::AdjustSubtitlePosition(-1.0)).unwrap();
+        harness.send(Command::AdjustSubtitlePosition(-1.0))?;
     }
     harness.wait(|state| state.subtitle_position == Some(85.0));
     for _ in 0..15 {
-        harness.send(Command::AdjustSubtitlePosition(1.0)).unwrap();
+        harness.send(Command::AdjustSubtitlePosition(1.0))?;
     }
     harness.wait(|state| state.subtitle_position == Some(100.0));
     for (delta, expected) in [(-100.0, 0.0), (200.0, 100.0), (-99.0, 1.0)] {
-        harness.send(Command::AdjustSubtitleScale(delta)).unwrap();
+        harness.send(Command::AdjustSubtitleScale(delta))?;
         harness.wait(|state| {
             state
                 .subtitle_scale
@@ -1083,7 +1077,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
         });
     }
     for size in [25.0, 75.0, 55.0] {
-        harness.send(Command::SubtitleFontSize(size)).unwrap();
+        harness.send(Command::SubtitleFontSize(size))?;
         let resized = harness.wait(|state| state.subtitle_font_size == Some(size));
         assert!(resized.paused);
         assert_eq!(resized.subtitle_position, Some(100.0));
@@ -1091,7 +1085,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
         assert_eq!(resized.error(), None);
     }
     for width in [0.0, 0.25, 5.0, 3.0] {
-        harness.send(Command::SubtitleOutlineSize(width)).unwrap();
+        harness.send(Command::SubtitleOutlineSize(width))?;
         let outlined = harness.wait(|state| state.subtitle_outline_size == Some(width));
         assert!(outlined.paused);
         assert_eq!(outlined.subtitle_font_size, Some(55.0));
@@ -1100,7 +1094,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
         assert_eq!(outlined.error(), None);
     }
     for scale in [1.0 / 6.0, 6.0, 1.0] {
-        harness.send(Command::SubtitleScale(scale)).unwrap();
+        harness.send(Command::SubtitleScale(scale))?;
         let scaled = harness.wait(|state| {
             state
                 .subtitle_scale
@@ -1118,9 +1112,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
         assert_eq!(scaled.error(), None);
     }
     for (delta, expected) in [(-1000.0, 0.0), (1000.0, 150.0), (-50.0, 100.0)] {
-        harness
-            .send(Command::AdjustSubtitlePosition(delta))
-            .unwrap();
+        harness.send(Command::AdjustSubtitlePosition(delta))?;
         let adjusted = harness.wait(|state| state.subtitle_position == Some(expected));
         assert!(adjusted.paused);
         assert_eq!(adjusted.error(), None);
@@ -1132,4 +1124,21 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
                 .any(|t| t.kind == TrackKind::Sub && t.external && t.selected)
         );
     }
+    Ok(())
+}
+
+fn delays_beyond_the_slider_stay_in_their_lane(harness: &Harness, primary_id: i64) -> TestResult {
+    // Numeric entry can exceed the visual slider's range in either lane.
+    harness.send(Command::SubtitleDelay(6.125))?;
+    harness.wait(|state| state.subtitle_delay == 6.125);
+    harness.send(Command::SecondarySubtitleDelay(-7.375))?;
+    let wide_delays = harness.wait(|state| state.secondary_subtitle_delay == Some(-7.375));
+    assert_eq!(wide_delays.subtitle_delay, 6.125);
+    assert!(wide_delays.paused);
+    assert_eq!(
+        selected_track(&wide_delays, TrackKind::Sub),
+        Some(primary_id)
+    );
+    assert_eq!(wide_delays.error(), None);
+    Ok(())
 }
