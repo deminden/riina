@@ -151,14 +151,7 @@ impl Runner {
                 Stage::DispatchProfileReturn
             }
             Stage::DispatchProfileReturn => {
-                if !actions.invoke_dispatch_key_binding(
-                    slint::platform::Key::Return.into(),
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                ) {
+                if !dispatch_key(app, slint::platform::Key::Return) {
                     return Err(failed("Encoded Return did not dispatch the active profile"));
                 }
                 Stage::WaitForProfileFullscreen
@@ -169,14 +162,7 @@ impl Runner {
                 }
                 self.checks
                     .push("encoded_return_dispatches_profile_fullscreen");
-                if !actions.invoke_dispatch_key_binding(
-                    slint::platform::Key::Escape.into(),
-                    false,
-                    false,
-                    false,
-                    false,
-                    false,
-                ) {
+                if !dispatch_key(app, slint::platform::Key::Escape) {
                     return Err(failed("Encoded Escape did not dispatch the active profile"));
                 }
                 Stage::WaitForProfileWindowed
@@ -317,6 +303,12 @@ pub(super) fn start(app: &PlayerWindow, host: &NativeVideoHost) -> Option<SmokeR
         },
     );
     Some(SmokeRun { _timer: timer })
+}
+
+/// Press `key` without modifiers through the active key-binding profile.
+fn dispatch_key(app: &PlayerWindow, key: slint::platform::Key) -> bool {
+    app.control_actions()
+        .invoke_dispatch_key_binding(key.into(), false, false, false, false, false)
 }
 
 fn check_preferences() -> Result<(), PlatformError> {

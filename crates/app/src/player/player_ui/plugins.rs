@@ -70,6 +70,20 @@ impl InstalledPluginUi {
     }
 }
 
+fn bind_sidebar_tab_selection(
+    app: &PlayerWindow,
+    presenter: Rc<RefCell<platform::PluginSidebarPresenter>>,
+) {
+    let weak = app.as_weak();
+    app.sidebar_actions()
+        .on_select_plugin_sidebar_tab(move |identifier| {
+            let Some(app) = weak.upgrade() else { return };
+            let identifier = identifier.to_string();
+            sidebar_tabs::select(&app, &identifier);
+            presenter.borrow_mut().select(Some(identifier));
+        });
+}
+
 pub(super) fn install(
     app: &PlayerWindow,
     native: Option<&platform::NativePresentation>,
@@ -104,17 +118,7 @@ pub(super) fn install(
     );
     playlist_menu::install(app, plugin_host_handle.as_ref());
     let pointer = bind_input(app, plugin_host_handle.as_ref(), &plugin_window_host);
-    {
-        let weak = app.as_weak();
-        let presenter = presenters.sidebar.clone();
-        app.sidebar_actions()
-            .on_select_plugin_sidebar_tab(move |identifier| {
-                let Some(app) = weak.upgrade() else { return };
-                let identifier = identifier.to_string();
-                sidebar_tabs::select(&app, &identifier);
-                presenter.borrow_mut().select(Some(identifier));
-            });
-    }
+    bind_sidebar_tab_selection(app, presenters.sidebar.clone());
     let standalone = plugin_host_handle.as_ref().map(|handle| {
         let presenter = Rc::new(RefCell::new(platform::plugin_standalone::Presenter::new(
             handle.ui.windows.clone(),

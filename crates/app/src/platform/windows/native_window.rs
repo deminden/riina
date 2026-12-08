@@ -116,9 +116,8 @@ impl NativePlayer {
             loaded,
         } = launch;
         let startup_display = owner_center.or_else(crate::platform::player_screen::saved_origin);
-        let action_after_launch = loaded.preferences.action_after_launch;
-        let supplied_media_argument = media.requests_playback();
         let managed_ticket = media.managed.clone();
+        let first = FirstWindow::new(&actions, &loaded, &media);
         let disable_animation = media
             .managed
             .as_ref()
@@ -180,11 +179,7 @@ impl NativePlayer {
                 placement.watch_initial_media(&host, &app, startup_display);
                 music_mode::install(&host, &app, &startup_menu_lifecycle);
                 restore_recreated_chrome(&host, &app)?;
-                let welcome = (managed_ticket.is_none()
-                    && (actions.opens_welcome()
-                        || action_after_launch.show_welcome(supplied_media_argument)))
-                .then(crate::WelcomeWindow::new)
-                .transpose()?;
+                let welcome = first.welcome.then(crate::WelcomeWindow::new).transpose()?;
                 if let Some(welcome) = &welcome {
                     actions.bind_welcome_close(&app, welcome);
                 }
@@ -217,12 +212,13 @@ impl NativePlayer {
                     .player()
                     .ok_or("The player engine was not initialized")?
                     .command_sender();
-                let pip = super::pip::Controller::install(&app, &host, video_hwnd, commands)
-                    .map_err(std::io::Error::other)?;
-                if let Some(monitor) = startup_visibility_monitor.borrow().as_ref() {
-                    monitor.on_minimized(super::pip::Controller::owner_minimize_handler(&pip));
-                }
-                *startup_pip.borrow_mut() = Some(pip);
+                *startup_pip.borrow_mut() = Some(install_pip(
+                    &host,
+                    &app,
+                    video_hwnd,
+                    commands,
+                    &startup_visibility_monitor,
+                )?);
                 menu_actions::install_playback(&host, &app);
                 *startup_session.borrow_mut() = Some(configured);
                 actions.bind(&app);
@@ -233,25 +229,14 @@ impl NativePlayer {
                 // playback loads. That leaves idle launches and cancelled open
                 // dialogs stranded at the OS-selected (often top-left) position.
                 placement.schedule(host.as_weak(), app.as_weak(), startup_display);
-                if welcome.is_none()
-                    && managed_ticket.is_none()
-                    && action_after_launch.open_file_panel(supplied_media_argument)
-                {
+                if welcome.is_none() && first.file_panel {
                     app.menu_actions().invoke_open_file();
                 }
                 surfaces::align_realized_overlay(&host, &app).await?;
                 if let Some(welcome) = &welcome {
                     show_welcome(&host, &app, welcome)?;
                 }
-                if managed_ticket
-                    .as_ref()
-                    .is_some_and(|ticket| ticket.is_waiting_for_media())
-                {
-                    app.hide()?;
-                    // mpv retains the realized HWND while the managed player is idle.
-                    host.window()
-                        .with_winit_window(|window| window.set_visible(false));
-                }
+                hide_while_waiting(&host, &app, managed_ticket.as_deref())?;
                 if actions.is_initial_window() {
                     application_services.present_release_highlights(&app, welcome.as_ref());
                     *startup_smoke.borrow_mut() = super::package_smoke::start(&app, &host);
@@ -322,6 +307,54 @@ impl NativePlayer {
         }
         let _ = self.host.hide();
     }
+}
+
+/// What a freshly launched player opens first, decided by its origin and the launch action.
+struct FirstWindow {
+    welcome: bool,
+    file_panel: bool,
+}
+
+impl FirstWindow {
+    fn new(actions: &WindowActions, loaded: &LoadedPreferences, media: &InitialMedia) -> Self {
+        let launch = loaded.preferences.action_after_launch;
+        let supplied = media.requests_playback();
+        let unmanaged = media.managed.is_none();
+        Self {
+            welcome: unmanaged && (actions.opens_welcome() || launch.show_welcome(supplied)),
+            file_panel: unmanaged && launch.open_file_panel(supplied),
+        }
+    }
+}
+
+fn install_pip(
+    host: &NativeVideoHost,
+    app: &PlayerWindow,
+    video_hwnd: isize,
+    commands: riina_mpv::CommandSender,
+    visibility_monitor: &Slot<visibility::VisibilityMonitor>,
+) -> std::io::Result<Rc<RefCell<super::pip::Controller>>> {
+    let pip = super::pip::Controller::install(app, host, video_hwnd, commands)
+        .map_err(std::io::Error::other)?;
+    if let Some(monitor) = visibility_monitor.borrow().as_ref() {
+        monitor.on_minimized(super::pip::Controller::owner_minimize_handler(&pip));
+    }
+    Ok(pip)
+}
+
+/// Keep a managed player hidden until its plugin gives it media.
+fn hide_while_waiting(
+    host: &NativeVideoHost,
+    app: &PlayerWindow,
+    ticket: Option<&crate::plugins::plugin_players::Ticket>,
+) -> Result<(), slint::PlatformError> {
+    if ticket.is_some_and(crate::plugins::plugin_players::Ticket::is_waiting_for_media) {
+        app.hide()?;
+        // mpv retains the realized HWND while the managed player is idle.
+        host.window()
+            .with_winit_window(|window| window.set_visible(false));
+    }
+    Ok(())
 }
 
 fn initialize_host_frame(

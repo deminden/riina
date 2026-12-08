@@ -152,30 +152,11 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         folder_series.clone(),
     );
     *lock(&plugin_ui.plugin_command_sender) = Some(commands.clone());
-    let subtitle_discovery_ready = Arc::new(crate::subtitle_discovery::Readiness::default());
-    super::subtitle_menu::install(app, commands, playback);
-    let subtitle_assignments = Assignments::default();
-    playlist_subtitles::install(
-        app,
-        &subtitle_assignments,
-        playback,
-        native.map(platform::NativePresentation::host),
-    );
-    let online_subtitles_window = crate::open_subtitles::connect_player(
-        app,
-        commands.clone(),
-        playback.clone(),
-        subtitle_discovery_ready.clone(),
-        plugin_host.cloned(),
-    );
-    let subtitle_priority_timer = discovery::install(
-        app,
-        commands,
-        playback.clone(),
-        subtitle_discovery_ready,
-        subtitle_assignments.clone(),
-        folder_series,
-    );
+    let SubtitleFeatures {
+        online_subtitles_window,
+        subtitle_priority_timer,
+        subtitle_assignments,
+    } = install_subtitles(app, native, commands, playback, plugin_host, folder_series);
     picture_in_picture.bind(app, commands, playback);
     let display_blackout =
         platform::display_blackout::install(app, native.map(platform::NativePresentation::host));
@@ -241,6 +222,51 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
         seek_gestures,
         subtitle_assignments,
         timeline_samples: thumbnail_preview.timeline_samples,
+    }
+}
+
+struct SubtitleFeatures {
+    online_subtitles_window: crate::open_subtitles::SearchWindowGuard,
+    subtitle_priority_timer: Rc<slint::Timer>,
+    subtitle_assignments: Assignments,
+}
+
+fn install_subtitles(
+    app: &PlayerWindow,
+    native: Option<&platform::NativePresentation>,
+    commands: &CommandSender,
+    playback: &PlaybackStore,
+    plugin_host: Option<&PluginHostHandle>,
+    folder_series: crate::playlist_metadata::series::Cache,
+) -> SubtitleFeatures {
+    let subtitle_discovery_ready = Arc::new(crate::subtitle_discovery::Readiness::default());
+    super::subtitle_menu::install(app, commands, playback);
+    let subtitle_assignments = Assignments::default();
+    playlist_subtitles::install(
+        app,
+        &subtitle_assignments,
+        playback,
+        native.map(platform::NativePresentation::host),
+    );
+    let online_subtitles_window = crate::open_subtitles::connect_player(
+        app,
+        commands.clone(),
+        playback.clone(),
+        subtitle_discovery_ready.clone(),
+        plugin_host.cloned(),
+    );
+    let subtitle_priority_timer = discovery::install(
+        app,
+        commands,
+        playback.clone(),
+        subtitle_discovery_ready,
+        subtitle_assignments.clone(),
+        folder_series,
+    );
+    SubtitleFeatures {
+        online_subtitles_window,
+        subtitle_priority_timer,
+        subtitle_assignments,
     }
 }
 

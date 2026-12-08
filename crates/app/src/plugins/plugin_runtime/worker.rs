@@ -388,12 +388,7 @@ fn run_callbacks(
                 )
             }
             Some(RuntimeCommand::DeliverPluginMessage(name, data, sender)) => (
-                format!(
-                    "iina.global.__deliverMessage({}, {}, {})",
-                    serde_json::Value::String(name),
-                    serde_json::Value::String(data.to_string()),
-                    sender.map_or(serde_json::Value::Null, serde_json::Value::String)
-                ),
+                plugin_message_script(name, &data, sender),
                 "message callback",
             ),
             Some(RuntimeCommand::DeliverNetworkResult(id, result)) => (
@@ -401,13 +396,7 @@ fn run_callbacks(
                 "HTTP response callback",
             ),
             Some(RuntimeCommand::DeliverNetworkDownload(id, result)) => {
-                let error = result.err().map_or(serde_json::Value::Null, |error| {
-                    serde_json::Value::String(error.to_string())
-                });
-                (
-                    format!("__riinaDeliverDownload({id}, {error})"),
-                    "HTTP download callback",
-                )
+                (download_script(id, result.err()), "HTTP download callback")
             }
             Some(RuntimeCommand::DeliverXmlRpcResult(id, result)) => (
                 xmlrpc_result_script(id, &result),
@@ -545,6 +534,26 @@ fn finish_turn(
         record(events, UiEffect::Log(message));
     }
     execution.interrupted()
+}
+
+fn plugin_message_script(
+    name: String,
+    data: &impl std::fmt::Display,
+    sender: Option<String>,
+) -> String {
+    format!(
+        "iina.global.__deliverMessage({}, {}, {})",
+        serde_json::Value::String(name),
+        serde_json::Value::String(data.to_string()),
+        sender.map_or(serde_json::Value::Null, serde_json::Value::String)
+    )
+}
+
+fn download_script(id: impl std::fmt::Display, error: Option<impl std::fmt::Display>) -> String {
+    let error = error.map_or(serde_json::Value::Null, |error| {
+        serde_json::Value::String(error.to_string())
+    });
+    format!("__riinaDeliverDownload({id}, {error})")
 }
 
 fn message_script(function: &str, name: &str, data: &serde_json::Value) -> String {

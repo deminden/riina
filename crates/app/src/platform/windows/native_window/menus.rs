@@ -43,7 +43,6 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     let catalog = app.catalog_state();
     let audio = app.playback_audio();
     let player_preferences = app.player_preferences();
-    let subtitles = app.playback_subtitles();
     let settings_pane = if sidebar.get_settings_at_leading() {
         sidebar.get_leading_sidebar()
     } else {
@@ -117,6 +116,24 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
     host.set_menu_alternates_visible(app.get_menu_alternates_visible());
     host.set_playback_muted(audio.get_muted());
     host.set_loop_label(catalog.get_loop_label());
+    sync_track_menus(host, app);
+    host.set_music_mode_available(app.get_loaded() && !crop.get_crop_editing());
+    host.set_music_mode(app.music_mode_state().get_music_mode());
+    host.set_video_resize_available(
+        app.get_video_window_width() > 0.0
+            && app.get_video_window_height() > 0.0
+            && !crop.get_crop_editing(),
+    );
+    host.set_picture_in_picture_available(
+        app.get_loaded() && app.get_video_width() > 0.0 && !crop.get_crop_editing(),
+    );
+}
+
+fn sync_track_menus(host: &NativeVideoHost, app: &PlayerWindow) {
+    let catalog = app.catalog_state();
+    let audio = app.playback_audio();
+    let video = app.playback_video();
+    let subtitles = app.playback_subtitles();
     let track_title = |row: &CatalogRow| row.menu_label.clone();
     sync_catalog_rows(
         catalog.get_playlist(),
@@ -168,16 +185,6 @@ fn sync(host: &NativeVideoHost, app: &PlayerWindow) {
         |row| row.label.clone(),
         |_| false,
         |rows| host.set_subtitle_encoding_menu_rows(rows),
-    );
-    host.set_music_mode_available(app.get_loaded() && !crop.get_crop_editing());
-    host.set_music_mode(app.music_mode_state().get_music_mode());
-    host.set_video_resize_available(
-        app.get_video_window_width() > 0.0
-            && app.get_video_window_height() > 0.0
-            && !crop.get_crop_editing(),
-    );
-    host.set_picture_in_picture_available(
-        app.get_loaded() && app.get_video_width() > 0.0 && !crop.get_crop_editing(),
     );
 }
 

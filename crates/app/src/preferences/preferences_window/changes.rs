@@ -114,12 +114,8 @@ fn connect_with_credentials(
             return;
         }
         let saved = model.snapshot();
-        let previous = match crate::screenshot_preferences::current(&app) {
-            Ok(settings) => settings,
-            Err(error) => {
-                crate::diagnostics::notice(&app, error);
-                return;
-            }
+        let Some(previous) = noticed(crate::screenshot_preferences::current(&app), &app) else {
+            return;
         };
         let Some(general) = general::Draft::read(&app, &window) else {
             return;
@@ -359,6 +355,13 @@ fn save_preferences(
     app.music_mode_state()
         .set_music_mode_show_album_art(show_album_art);
     Ok(())
+}
+
+/// Report a failed read to the player and give up on the edit.
+fn noticed<T>(value: Result<T, impl std::fmt::Display>, app: &PlayerWindow) -> Option<T> {
+    value
+        .inspect_err(|error| crate::diagnostics::notice(app, error.to_string()))
+        .ok()
 }
 
 fn read_or_refresh<T>(

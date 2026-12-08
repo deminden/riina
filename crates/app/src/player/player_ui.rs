@@ -401,6 +401,60 @@ pub(crate) fn configure_player(
     )
 }
 
+fn player_display(
+    welcome: Option<&WelcomeWindow>,
+    native: Option<&platform::NativePresentation>,
+) -> crate::player::surface::PlayerDisplay {
+    crate::player::surface::PlayerDisplay {
+        welcome: welcome.map(slint::ComponentHandle::as_weak),
+        host: native.map(platform::NativePresentation::host),
+    }
+}
+
+/// The session's preference model and the context its player callbacks share.
+fn player_context(
+    app: &PlayerWindow,
+    command_sender: &riina_mpv::CommandSender,
+    session: &startup::PreparedSession,
+) -> (PreferenceModel, PlayerContext) {
+    let preference_model = PreferenceModel::new(session.prefs_path.clone(), session.prefs.clone());
+    let context = PlayerContext::new(
+        app,
+        command_sender.clone(),
+        session.projection.latest_playback.clone(),
+        preference_model.clone(),
+        session.plugin_host_handle.clone(),
+        session.prefs_path.clone(),
+    );
+    (preference_model, context)
+}
+
+/// Start the engine, restore the saved player state and hand the engine to plugins.
+fn start_engine(
+    app: &PlayerWindow,
+    engine_start: EngineStart,
+    native: Option<&platform::NativePresentation>,
+    engine_options: riina_mpv::StartupOptions,
+    notify: impl Fn(std::sync::Arc<riina_core::Playback>) + Send + 'static,
+    restore: startup::PlayerRestore<'_>,
+    plugin_host: &mut Option<crate::plugin_host::PluginHost>,
+) -> Result<(Option<Player>, riina_mpv::CommandSender), Box<dyn std::error::Error>> {
+    let (player, command_sender) = engine_start
+        .start(native, engine_options, notify)
+        .inspect_err(|error| crate::diagnostics::notice(app, error.clone()))
+        .map_err(std::io::Error::other)?;
+    startup::apply_player_preferences(
+        &command_sender,
+        restore.prefs,
+        restore.audio_equalizer,
+        restore.launch_pause,
+    )?;
+    if let Some(host) = plugin_host {
+        host.attach_player(command_sender.clone());
+    }
+    Ok((player, command_sender))
+}
+
 fn configure_with_engine(
     app: &PlayerWindow,
     native: Option<platform::NativePresentation>,
@@ -435,36 +489,25 @@ fn configure_with_engine(
     let observer_state = observation.observer_state;
     let notify = move |state| observation.notification.publish(state);
     let capture_transition_first = engine_start.captures_before_navigation(native.is_some());
-    let (player, command_sender) = engine_start
-        .start(native.as_ref(), engine_options, notify)
-        .inspect_err(|error| crate::diagnostics::notice(app, error.clone()))
-        .map_err(std::io::Error::other)?;
-    startup::apply_player_preferences(
-        &command_sender,
-        prefs,
-        &session.audio_equalizer,
-        media.launch.pause,
+    let (player, command_sender) = start_engine(
+        app,
+        engine_start,
+        native.as_ref(),
+        engine_options,
+        notify,
+        startup::PlayerRestore {
+            prefs,
+            audio_equalizer: &session.audio_equalizer,
+            launch_pause: media.launch.pause,
+        },
+        &mut session.plugin_host,
     )?;
-    if let Some(host) = &mut session.plugin_host {
-        host.attach_player(command_sender.clone());
-    }
     let resize_filter = native
         .is_none()
         .then(|| crate::window_aspect::connect_with_target(app, None, &media_geometry));
-    let display = crate::player::surface::PlayerDisplay {
-        welcome: welcome.map(slint::ComponentHandle::as_weak),
-        host: native.as_ref().map(platform::NativePresentation::host),
-    };
+    let display = player_display(welcome, native.as_ref());
     let window_menu = application.window_menu.register(app, &display);
-    let features::Installed {
-        guards,
-        timers,
-        live_text_timer,
-        scroll_monitor,
-        seek_gestures,
-        subtitle_assignments,
-        timeline_samples,
-    } = features::install(
+    let installed = features::install(
         app,
         features::Inputs {
             native: native.as_ref(),
@@ -486,30 +529,28 @@ fn configure_with_engine(
             resize_filter,
         },
     );
-    application.bind_playback(app, &observer_state, timers, player.is_some(), &volume);
-    let preference_model = PreferenceModel::new(prefs_path.clone(), prefs.clone());
-    let context = PlayerContext::new(
+    application.bind_playback(
         app,
-        command_sender.clone(),
-        latest_playback.clone(),
-        preference_model.clone(),
-        session.plugin_host_handle.clone(),
-        prefs_path.clone(),
+        &observer_state,
+        installed.timers,
+        player.is_some(),
+        &volume,
     );
+    let (preference_model, context) = player_context(app, &command_sender, &session);
     if player.is_some() {
-        observer_state.bind_window_properties(app, &command_sender, &guards.fullscreen);
+        observer_state.bind_window_properties(app, &command_sender, &installed.guards.fullscreen);
     }
     observer_state.bind_video_filter_compatibility(&context, &application.profile_playback);
     control_actions::install(
         app,
         control_actions::Inputs {
             context: &context,
-            seek_gestures,
+            seek_gestures: installed.seek_gestures,
             native: native.as_ref(),
             screenshot_scratch: observation.screenshot_scratch,
             feedback_video_osd: observation.feedback_video_osd,
             audio_equalizer: &session.audio_equalizer,
-            subtitle_assignments,
+            subtitle_assignments: installed.subtitle_assignments,
         },
     );
     application.connect_media_actions(app, native.as_ref(), welcome, &session, &command_sender);
@@ -529,17 +570,17 @@ fn configure_with_engine(
         &session.picture_in_picture,
     )?;
     application.connect_preferences(app, &context, &session, native.as_ref());
-    observer_state.bind_touch_bar(
-        application
-            .touch_bars
-            .install(app, &context, &timeline_samples),
-    );
+    observer_state.bind_touch_bar(application.touch_bars.install(
+        app,
+        &context,
+        &installed.timeline_samples,
+    ));
     let debug_information = application.debug_information.connect(app, latest_playback);
     let (platform_extras, plugin_runtime) = session.plugin_ui.finish(
         session.plugin_host,
         session.projection.system_media,
         session.picture_in_picture,
-        scroll_monitor,
+        installed.scroll_monitor,
     );
     Ok(UiSession {
         player: player.map(SessionResource::Live),
@@ -549,11 +590,11 @@ fn configure_with_engine(
         debug_information,
         window_menu,
         _presentation: native.map(SessionResource::Live),
-        _live_text_timer: live_text_timer,
+        _live_text_timer: installed.live_text_timer,
         _preference_recovery_notice: session.recovery.and_then(|recovery| recovery.announce(app)),
         observer_state,
         _appearance_timer: session.projection.appearance_timer,
-        features: guards,
+        features: installed.guards,
         preference_model,
         preference_state: session_preferences::SessionState {
             volume,

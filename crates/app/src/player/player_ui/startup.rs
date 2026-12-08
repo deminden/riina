@@ -231,6 +231,13 @@ fn player_property_defaults(prefs: &Preferences) -> Result<EngineOptions, String
     Ok(options)
 }
 
+/// The saved player state restored as soon as the engine starts.
+pub(super) struct PlayerRestore<'a> {
+    pub(super) prefs: &'a Preferences,
+    pub(super) audio_equalizer: &'a Equalizer,
+    pub(super) launch_pause: Option<bool>,
+}
+
 pub(super) fn apply_player_preferences(
     command_sender: &CommandSender,
     prefs: &Preferences,
