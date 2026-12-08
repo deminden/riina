@@ -36,7 +36,10 @@ pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str
     let result = token
         .parse::<i64>()
         .map_err(|error| format!("Invalid playlist item: {error}"))
-        .and_then(|id| playlist_edits::navigate(app, sender, Command::SelectPlaylistId(id)));
+        .and_then(|id| {
+            playlist_edits::navigate(app, sender, Command::SelectPlaylistId(id))
+                .map_err(String::from)
+        });
     if let Err(error) = result {
         crate::diagnostics::report(app, error);
     }
@@ -74,11 +77,12 @@ fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
         window.control_actions().invoke_activity();
         let result = command.and_then(|command| {
             if matches!(command, Command::ClearPlaylist) {
-                playlist_edits::clear(&window, &playlist_player)
+                playlist_edits::clear(&window, &playlist_player).map_err(String::from)
             } else if matches!(command, Command::CycleLoop) {
                 playlist_player.send(command).map_err(String::from)
             } else {
                 playlist_edits::submit_change(&window, &playlist_player, command)
+                    .map_err(String::from)
             }
         });
         if let Err(error) = result {
@@ -113,6 +117,7 @@ fn handle_playlist_external_action(
                                     playlist_player,
                                     Command::RemovePlaylistIds(ids),
                                 )
+                                .map_err(String::from)
                             })
                         } else {
                             Ok(())
@@ -345,6 +350,7 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
                     &reorder_player,
                     Command::MovePlaylistIdsBefore { ids, before_id },
                 )
+                .map_err(String::from)
             })();
             if let Err(error) = result {
                 crate::diagnostics::report(&app, error);
@@ -357,6 +363,7 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
             app.control_actions().invoke_activity();
             if let Err(error) =
                 playlist_edits::submit_change(&app, &shuffle_player, Command::TogglePlaylistShuffle)
+                    .map_err(String::from)
             {
                 crate::diagnostics::report(&app, error);
             }
@@ -378,6 +385,7 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
                 || Err("Unknown playlist sort order".to_owned()),
                 |sort| {
                     playlist_edits::submit_change(&app, &sort_player, Command::SortPlaylist(sort))
+                        .map_err(String::from)
                 },
             );
             if let Err(error) = result {
@@ -398,7 +406,9 @@ fn install_navigation(app: &PlayerWindow, player: &CommandSender) {
         let navigate = move || {
             if let Some(app) = weak.upgrade() {
                 app.control_actions().invoke_activity();
-                if let Err(error) = playlist_edits::navigate(&app, &sender, command.clone()) {
+                if let Err(error) =
+                    playlist_edits::navigate(&app, &sender, command.clone()).map_err(String::from)
+                {
                     crate::diagnostics::report(&app, error);
                 }
             }

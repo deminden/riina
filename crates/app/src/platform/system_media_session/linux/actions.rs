@@ -103,7 +103,7 @@ fn seek(
 
 fn submit_playlist(app: &PlayerWindow, sender: &CommandSender, generation: u64, command: Command) {
     if let Err(error) = playlist_edits::submit_for_media(app, sender, generation, command) {
-        crate::diagnostics::report(app, error);
+        crate::diagnostics::report(app, error.to_string());
     }
 }
 

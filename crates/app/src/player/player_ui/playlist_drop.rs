@@ -118,7 +118,8 @@ pub(super) fn handle(
             .map(OsString::into_string)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|_| "A media path contains invalid Unicode".to_owned())
-    });
+    })
+    .map_err(String::from);
     if let Err(error) = result {
         crate::diagnostics::notice(app, error);
     }
@@ -133,6 +134,7 @@ pub(super) fn paste(
     playlist_edits::prepare(app, sender, Insertion::Before(before_id), move || {
         Ok(paths.into_paths())
     })
+    .map_err(String::from)
 }
 
 #[cfg(test)]

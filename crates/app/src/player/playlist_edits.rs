@@ -1,6 +1,9 @@
 //! Keep playlist changes and navigation ordered across folder scans and frame captures.
+mod error;
+
 use super::player_ui::{NavigationCapture, ObserverId};
 use crate::{PlayerWindow, background, diagnostics, file_selection};
+pub(crate) use error::PlaylistEditError;
 use riina_core::Command;
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
@@ -29,7 +32,7 @@ enum Edit {
 }
 
 impl Edit {
-    fn send(self, sender: &CommandSender) -> Result<(), String> {
+    fn send(self, sender: &CommandSender) -> Result<(), PlaylistEditError> {
         match self {
             Self::Add(intent) => intent.send(sender, CommandSender::send_playlist_edit),
             Self::Change(intent) | Self::Navigate(intent) => {
@@ -37,7 +40,7 @@ impl Edit {
             }
             Self::Clear => sender.send_playlist_edit(Command::ClearPlaylist),
         }
-        .map_err(String::from)
+        .map_err(PlaylistEditError::Engine)
     }
 }
 
@@ -69,7 +72,7 @@ impl Intent {
     }
 }
 
-type Prepared = Result<Edit, String>;
+type Prepared = Result<Edit, PlaylistEditError>;
 
 struct Slot {
     id: u64,
@@ -91,7 +94,7 @@ impl Queue {
         self.replacing_media || self.capturing || !self.slots.is_empty()
     }
 
-    fn reserve(&mut self, edit: Option<Prepared>) -> Result<u64, String> {
+    fn reserve(&mut self, edit: Option<Prepared>) -> Result<u64, PlaylistEditError> {
         if self.slots.len() >= 32 {
             return Err("Too many playlist edits are pending".into());
         }
@@ -163,7 +166,7 @@ pub(super) fn release_after_open(app: &PlayerWindow, sender: &CommandSender) {
     }
 }
 
-pub(super) fn clear(app: &PlayerWindow, sender: &CommandSender) -> Result<(), String> {
+pub(super) fn clear(app: &PlayerWindow, sender: &CommandSender) -> Result<(), PlaylistEditError> {
     if let Some(queue) = queue(app) {
         // Clear cancels additions that have not yet reached mpv. Earlier edits
         // can still affect the current item that native Clear would retain.
@@ -183,7 +186,7 @@ pub(super) fn submit_addition(
     app: &PlayerWindow,
     sender: &CommandSender,
     command: Command,
-) -> Result<(), String> {
+) -> Result<(), PlaylistEditError> {
     submit(app, sender, Edit::Add(command.into()))?;
     if let Some(observer) = ObserverId::for_window(app) {
         observer.supersede_media();
@@ -195,7 +198,7 @@ pub(super) fn submit_change(
     app: &PlayerWindow,
     sender: &CommandSender,
     command: Command,
-) -> Result<(), String> {
+) -> Result<(), PlaylistEditError> {
     submit(app, sender, Edit::Change(command.into()))
 }
 
@@ -203,7 +206,7 @@ pub(super) fn navigate(
     app: &PlayerWindow,
     sender: &CommandSender,
     command: Command,
-) -> Result<(), String> {
+) -> Result<(), PlaylistEditError> {
     submit(app, sender, Edit::Navigate(command.into()))
 }
 
@@ -214,7 +217,7 @@ pub(crate) fn submit_for_media(
     sender: &CommandSender,
     generation: u64,
     command: Command,
-) -> Result<(), String> {
+) -> Result<(), PlaylistEditError> {
     if queue(app).is_some_and(|queue| queue.borrow().replacing_media) {
         return Ok(());
     }
@@ -240,7 +243,7 @@ fn navigation_blocked(app: &PlayerWindow, command: &Command) -> bool {
     ) && app.crop_state().get_crop_editing()
 }
 
-fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), String> {
+fn submit(app: &PlayerWindow, sender: &CommandSender, edit: Edit) -> Result<(), PlaylistEditError> {
     if matches!(&edit, Edit::Navigate(intent) if navigation_blocked(app, &intent.command)) {
         return Ok(());
     }
@@ -262,7 +265,7 @@ pub(crate) fn add_files(
     app: &PlayerWindow,
     sender: &CommandSender,
     paths: Vec<String>,
-) -> Result<(), String> {
+) -> Result<(), PlaylistEditError> {
     if paths.is_empty() {
         return Ok(());
     }
@@ -274,7 +277,7 @@ pub(super) fn prepare(
     sender: &CommandSender,
     insertion: Insertion,
     references: impl FnOnce() -> Result<Vec<String>, String> + Send + 'static,
-) -> Result<(), String> {
+) -> Result<(), PlaylistEditError> {
     let observer = ObserverId::for_window(app).ok_or("The player is closed")?;
     let queue = observer.playlist_edits().ok_or("The player is closed")?;
     let (id, retired) = {
@@ -295,16 +298,24 @@ pub(super) fn prepare(
         }
     }) {
         queue.borrow_mut().slots.pop_back();
-        return Err(error.to_string());
+        return Err(PlaylistEditError::EventLoop(error));
     }
     if let Err(error) = background::spawn_named("riina-playlist-insertion", move || {
         let cancelled = || retired.load(Ordering::Relaxed);
         if !cancelled() {
-            let value = references().and_then(|paths| prepare_command(paths, insertion, cancelled));
+            let value = references()
+                .map_err(PlaylistEditError::References)
+                .and_then(|paths| prepare_command(paths, insertion, cancelled));
             let _ = ready.send(value);
         }
     }) {
-        complete(app, sender, &queue, id, Err(error.to_string()));
+        complete(
+            app,
+            sender,
+            &queue,
+            id,
+            Err(PlaylistEditError::Worker(error)),
+        );
     }
     Ok(())
 }
@@ -394,7 +405,7 @@ fn finish_navigation(
 
 fn publish(app: &PlayerWindow, sender: &CommandSender, result: Prepared) {
     if let Err(error) = result.and_then(|edit| edit.send(sender)) {
-        diagnostics::report(app, error);
+        diagnostics::report(app, error.to_string());
     }
 }
 

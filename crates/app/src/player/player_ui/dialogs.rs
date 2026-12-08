@@ -160,6 +160,7 @@ pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandS
                     &commands,
                     Command::AppendFiles(vec![url.to_owned()]),
                 )
+                .map_err(String::from)
                 .map_err(Into::into)
             });
         if let Err(error) = result {

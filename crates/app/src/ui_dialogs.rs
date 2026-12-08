@@ -218,7 +218,7 @@ pub(crate) fn dispatch_selection(
             Ok(())
         }
         Purpose::Playlist | Purpose::PlaylistFolders => {
-            crate::player::playlist_edits::add_files(app, &sender, paths)
+            crate::player::playlist_edits::add_files(app, &sender, paths).map_err(String::from)
         }
         Purpose::ExternalTrack(track) => track.attach(app, paths, &sender),
     }

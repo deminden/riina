@@ -16,11 +16,11 @@ fn playlist_sources_keep_folder_order_and_share_insertion_rules() {
         .map(|name| directory.path().join(name).to_str().unwrap().to_owned())
         .to_vec();
     assert_eq!(
-        prepare_command(paths.clone(), Insertion::Append, || false),
+        prepare_command(paths.clone(), Insertion::Append, || false).map_err(String::from),
         Ok(Edit::Add(Command::AppendFiles(expected.clone()).into()))
     );
     assert_eq!(
-        prepare_command(paths.clone(), Insertion::Before(Some(42)), || false),
+        prepare_command(paths.clone(), Insertion::Before(Some(42)), || false).map_err(String::from),
         Ok(Edit::Add(
             Command::InsertPlaylistFilesBefore {
                 paths: expected,
@@ -42,7 +42,8 @@ fn playlist_sources_keep_folder_order_and_share_insertion_rules() {
             vec![shortcut.into_os_string().into_string().unwrap()],
             Insertion::Before(Some(42)),
             || false
-        ),
+        )
+        .map_err(String::from),
         Ok(Edit::Add(
             Command::InsertPlaylistFilesBefore {
                 paths: vec!["https://example.test/%E7%89%87%20one.mkv?token=%2f+Z".into()],

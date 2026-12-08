@@ -69,7 +69,9 @@ pub(super) fn step_remote_playlist(
         sender,
         generation,
         Command::StepPlaylistPreservingPause(direction),
-    ) {
+    )
+    .map_err(String::from)
+    {
         crate::diagnostics::report(app, error);
     }
 }
