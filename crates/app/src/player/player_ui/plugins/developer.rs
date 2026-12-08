@@ -1,4 +1,5 @@
 //! One developer console window for each inspected player or global entry.
+use crate::auxiliary_windows::WindowError;
 use crate::{
     PlayerWindow,
     auxiliary_windows::close_observer::CloseObserver,
@@ -40,7 +41,7 @@ impl Scope {
         self.closed = closed;
     }
 
-    fn open(&self, app: Option<&PlayerWindow>, id: u64) -> Result<(), String> {
+    fn open(&self, app: Option<&PlayerWindow>, id: u64) -> Result<(), WindowError> {
         let realm = self
             .directory
             .get(id)
@@ -69,7 +70,7 @@ impl Scope {
 
 #[cfg(target_os = "macos")]
 impl Scope {
-    pub(super) fn open_windowless(&self, id: u64) -> Result<(), String> {
+    pub(super) fn open_windowless(&self, id: u64) -> Result<(), WindowError> {
         self.open(None, id)
     }
 
@@ -168,7 +169,7 @@ impl Presenter {
                     && let Ok(presenter) = presenter.try_borrow_mut()
                     && let Err(error) = presenter.open(&app, scope, id)
                 {
-                    crate::diagnostics::report(&app, error);
+                    crate::diagnostics::report(&app, error.to_string());
                 }
             });
         presenter
@@ -191,7 +192,7 @@ impl Presenter {
         self.player.scope.close_all();
     }
 
-    fn open(&self, app: &PlayerWindow, scope: &str, id: u64) -> Result<(), String> {
+    fn open(&self, app: &PlayerWindow, scope: &str, id: u64) -> Result<(), WindowError> {
         match scope {
             "player" => self.player.scope.open(Some(app), id),
             "global" => self.global.scope.open(Some(app), id),
@@ -208,9 +209,9 @@ struct ToolWindow {
 }
 
 impl ToolWindow {
-    fn new(app: Option<&PlayerWindow>, realm: Realm) -> Result<Self, String> {
+    fn new(app: Option<&PlayerWindow>, realm: Realm) -> Result<Self, WindowError> {
         let title = realm.title.clone();
-        let window = PluginDeveloperTool::new().map_err(|error| error.to_string())?;
+        let window = PluginDeveloperTool::new()?;
         let console = Rc::new(realm.attach().ok_or("The plugin console is unavailable")?);
         let rows = Rc::new(VecModel::default());
         window.set_lines(ModelRc::from(Rc::clone(&rows)));
@@ -263,9 +264,9 @@ impl ToolWindow {
         })
     }
 
-    fn show(&mut self) -> Result<(), String> {
+    fn show(&mut self) -> Result<(), WindowError> {
         self.refresh();
-        platform::show_window(&self.window).map_err(|error| error.to_string())?;
+        platform::show_window(&self.window)?;
         self.window
             .window()
             .with_winit_window(|window| window.focus_window());

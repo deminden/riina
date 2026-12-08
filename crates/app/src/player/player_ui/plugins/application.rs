@@ -118,7 +118,10 @@ impl ApplicationPlugins {
             .map(|services| services.host.handle())
     }
 
-    pub(crate) fn open_developer_tool(&self, realm: u64) -> Result<(), String> {
+    pub(crate) fn open_developer_tool(
+        &self,
+        realm: u64,
+    ) -> Result<(), crate::auxiliary_windows::WindowError> {
         let developer = self
             .services
             .borrow()
