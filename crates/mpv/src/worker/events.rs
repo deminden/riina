@@ -67,26 +67,11 @@ impl WorkerState {
                 self.finish_scroll_speed(handle, fraction, result, client);
                 continue;
             }
-            if event.id() == event_id::GET_PROPERTY_REPLY
-                && self
-                    .subtitle_reload
-                    .as_ref()
-                    .is_some_and(|batch| batch.reads_catalog(event.userdata()))
-            {
-                let result = event.client_reply();
+            if let Some(result) = self.subtitle_catalog_reply(&event) {
                 self.finish_subtitle_reload(handle, result);
                 continue;
             }
-            if event.id() == event_id::GET_PROPERTY_REPLY
-                && let Some((id, revision)) = self.adjusted_volume_read
-                && id == event.userdata()
-            {
-                self.adjusted_volume_read = None;
-                if let Ok(value) = event.client_reply()
-                    && let Some(level) = value.as_f64().filter(|value| value.is_finite())
-                {
-                    self.remember_volume(revision, level.clamp(0.0, self.volume_limit()));
-                }
+            if self.finish_adjusted_volume_read(&event) {
                 continue;
             }
             if self.deliver_native_reply(&event) {
@@ -161,6 +146,34 @@ impl WorkerState {
         self.read_settled_audio_equalizer(handle);
         self.read_settled_window_properties(handle);
         true
+    }
+
+    fn subtitle_catalog_reply(
+        &self,
+        event: &EventRef<'_>,
+    ) -> Option<Result<serde_json::Value, crate::EngineError>> {
+        (event.id() == event_id::GET_PROPERTY_REPLY
+            && self
+                .subtitle_reload
+                .as_ref()
+                .is_some_and(|batch| batch.reads_catalog(event.userdata())))
+        .then(|| event.client_reply())
+    }
+
+    fn finish_adjusted_volume_read(&mut self, event: &EventRef<'_>) -> bool {
+        if event.id() == event_id::GET_PROPERTY_REPLY
+            && let Some((id, revision)) = self.adjusted_volume_read
+            && id == event.userdata()
+        {
+            self.adjusted_volume_read = None;
+            if let Ok(value) = event.client_reply()
+                && let Some(level) = value.as_f64().filter(|value| value.is_finite())
+            {
+                self.remember_volume(revision, level.clamp(0.0, self.volume_limit()));
+            }
+            return true;
+        }
+        false
     }
 
     // Commands still need their normal playback feedback after the client reply.

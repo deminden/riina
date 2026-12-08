@@ -192,6 +192,20 @@ impl WorkerState {
         }
     }
 
+    /// Track a step that replaces the current file: its stream, sibling scan and playlist kind.
+    fn submitted_replacement(&mut self, command: &Command, stream: Option<stream::StreamLoad>) {
+        if let Some(stream) = stream {
+            self.stream = Some(stream.for_reply(self.next_id));
+        }
+        self.folder_discovery.submitted(self.next_id, command);
+        self.playback.folder_discovery_allowed = false;
+        let explicit = matches!(command, Command::OpenPlaylist(_));
+        if self.playback.explicit_playlist != explicit {
+            self.playback.explicit_playlist = explicit;
+            self.mark_changed();
+        }
+    }
+
     fn issue_step(
         &mut self,
         handle: &Handle,
@@ -315,16 +329,7 @@ impl WorkerState {
             self.playlist_end.disarm_pause();
         }
         if command.replaces_media() && replaces_file {
-            if let Some(stream) = plan.stream.take() {
-                self.stream = Some(stream.for_reply(self.next_id));
-            }
-            self.folder_discovery.submitted(self.next_id, command);
-            self.playback.folder_discovery_allowed = false;
-            let explicit = matches!(command, Command::OpenPlaylist(_));
-            if self.playback.explicit_playlist != explicit {
-                self.playback.explicit_playlist = explicit;
-                self.mark_changed();
-            }
+            self.submitted_replacement(command, plan.stream.take());
         }
         if matches!(
             action.first().map(String::as_str),
