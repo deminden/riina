@@ -1,5 +1,8 @@
 //! Permission review and per-plugin grant persistence.
-use crate::{PreferencesWindow, plugins::plugin_state::read_grants};
+use crate::{
+    PreferencesWindow,
+    plugins::plugin_state::{PluginStateError, read_grants},
+};
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
 use riina_core::plugin::{Manifest, Permission};
 use riina_ui::PluginReviewText;
@@ -85,7 +88,7 @@ fn review_translates_permissions_and_preserves_plugin_identifiers()
 pub(super) fn save_granted_permissions(
     preferences_path: &Path,
     manifest: &Manifest,
-) -> Result<(), String> {
+) -> Result<(), PluginStateError> {
     write_plugin_grants(
         preferences_path,
         &manifest.identifier,
@@ -102,7 +105,7 @@ pub(super) fn save_granted_permissions(
 pub(super) fn read_plugin_grants(
     preferences_path: &Path,
     identifier: &str,
-) -> Result<Option<Vec<String>>, String> {
+) -> Result<Option<Vec<String>>, PluginStateError> {
     let path = preferences_path.with_file_name("plugin-permissions.json");
     Ok(read_grants(&path)?.remove(identifier))
 }
@@ -112,7 +115,7 @@ pub(super) fn save_updated_permissions(
     updated: &Manifest,
     previous: &Manifest,
     previously_granted: &[String],
-) -> Result<(), String> {
+) -> Result<(), PluginStateError> {
     let previous_declared = previous
         .known_permissions()
         .map(permission_name)
@@ -145,7 +148,7 @@ pub(super) fn restore_plugin_grants(
     preferences_path: &Path,
     identifier: &str,
     previous: Option<&[String]>,
-) -> Result<(), String> {
+) -> Result<(), PluginStateError> {
     write_plugin_grants(
         preferences_path,
         identifier,
@@ -157,10 +160,10 @@ pub(super) fn write_plugin_grants(
     preferences_path: &Path,
     identifier: &str,
     updated: Option<Vec<String>>,
-) -> Result<(), String> {
+) -> Result<(), PluginStateError> {
     let path = preferences_path.with_file_name("plugin-permissions.json");
     if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        fs::create_dir_all(parent)?;
     }
     // Atomic replacement protects readers from partial JSON, but does not merge
     // concurrent writers. A stable sidecar coordinates all player processes.
@@ -169,17 +172,16 @@ pub(super) fn write_plugin_grants(
         .write(true)
         .create(true)
         .truncate(false)
-        .open(path.with_extension("json.lock"))
-        .map_err(|error| error.to_string())?;
-    lock.lock().map_err(|error| error.to_string())?;
+        .open(path.with_extension("json.lock"))?;
+    lock.lock()?;
     let mut grants = read_grants(&path)?;
     if let Some(updated) = updated {
         grants.insert(identifier.to_owned(), updated);
     } else {
         grants.remove(identifier);
     }
-    let text = serde_json::to_string_pretty(&grants).map_err(|error| error.to_string())?;
-    crate::platform::save_preferences(&path, &text).map_err(|error| error.to_string())
+    let text = serde_json::to_string_pretty(&grants)?;
+    Ok(crate::platform::save_preferences(&path, &text)?)
 }
 
 #[cfg(test)]

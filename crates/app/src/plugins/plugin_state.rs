@@ -29,6 +29,18 @@ impl std::fmt::Display for PluginStateError {
 
 impl std::error::Error for PluginStateError {}
 
+impl From<io::Error> for PluginStateError {
+    fn from(error: io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+impl From<serde_json::Error> for PluginStateError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json(error)
+    }
+}
+
 /// Temporary bridge for the untyped Settings plugin code.
 impl From<PluginStateError> for String {
     fn from(error: PluginStateError) -> Self {
