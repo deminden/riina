@@ -1,4 +1,7 @@
+mod error;
+
 use crate::PlayerWindow;
+pub(crate) use error::ThumbnailError;
 use riina_core::{Phase, Playback, music_mode::AudioStatus, thumbnail_preferences::Settings};
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::{
@@ -21,7 +24,7 @@ enum PreviewEvent {
         timestamp: f64,
         jpeg: Vec<u8>,
     },
-    Finished(Result<(), String>),
+    Finished(Result<(), ThumbnailError>),
 }
 
 /// Owns a cache lookup/extraction worker; UI callbacks only drain bounded JPEG events.
@@ -37,7 +40,7 @@ impl PreviewTask {
         source: PathBuf,
         settings: Settings,
         cache_root: Option<PathBuf>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, ThumbnailError> {
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
         let (sender, events) = mpsc::sync_channel(EVENT_CAPACITY);
@@ -51,7 +54,7 @@ impl PreviewTask {
                 &worker_cancel,
             )
         })
-        .map_err(|error| format!("Could not start thumbnail preview: {error}"))?;
+        .map_err(ThumbnailError::Start)?;
         Ok(Self {
             cancel,
             events: Some(events),
@@ -193,7 +196,7 @@ impl Controller {
                     self.complete = result.is_ok() && complete_frame_set(&self.frames);
                     thumbnails_ready = self.complete;
                     if let Err(error) = result
-                        && error != "Thumbnail extraction was cancelled"
+                        && !matches!(error, ThumbnailError::Cancelled)
                     {
                         crate::diagnostics::report(
                             app,
@@ -408,7 +411,11 @@ fn run_preview_task(
     ) {
         Ok(generator) => generator,
         Err(error) => {
-            let _ = send_preview_event(events, PreviewEvent::Finished(Err(error.into())), cancel);
+            let _ = send_preview_event(
+                events,
+                PreviewEvent::Finished(Err(ThumbnailError::Engine(error))),
+                cancel,
+            );
             return;
         }
     };
@@ -416,7 +423,7 @@ fn run_preview_task(
     let outcome = loop {
         if cancel.load(Ordering::Acquire) {
             generator.cancel();
-            break Err("Thumbnail extraction was cancelled".to_owned());
+            break Err(ThumbnailError::Cancelled);
         }
         match generator.try_recv() {
             Ok(riina_mpv::thumbnail_generator::Event::Sample(sample)) => {
@@ -436,7 +443,7 @@ fn run_preview_task(
                             cancel,
                         ) {
                             generator.cancel();
-                            break Err("Thumbnail extraction was cancelled".to_owned());
+                            break Err(ThumbnailError::Cancelled);
                         }
                     }
                     Err(error) => {
@@ -446,11 +453,11 @@ fn run_preview_task(
                 }
             }
             Ok(riina_mpv::thumbnail_generator::Event::Finished(result)) => {
-                break result.map_err(String::from);
+                break result.map_err(ThumbnailError::Engine);
             }
             Err(mpsc::TryRecvError::Empty) => thread::sleep(Duration::from_millis(10)),
             Err(mpsc::TryRecvError::Disconnected) => {
-                break Err("Thumbnail extraction stopped unexpectedly".to_owned());
+                break Err(ThumbnailError::Stopped);
             }
         }
     };
@@ -501,11 +508,11 @@ fn send_preview_event(
     }
 }
 
-fn encode_jpeg(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> {
+fn encode_jpeg(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, ThumbnailError> {
     let mut rgb = Vec::with_capacity(width as usize * height as usize * 3);
     let (pixels, trailing) = rgba.as_chunks::<4>();
     if !trailing.is_empty() {
-        return Err("The thumbnail frame has incomplete RGBA pixels".into());
+        return Err(ThumbnailError::IncompletePixels);
     }
     for pixel in pixels {
         rgb.extend_from_slice(&pixel[..3]);
@@ -513,13 +520,13 @@ fn encode_jpeg(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, String> 
     let mut encoded = Vec::new();
     image::codecs::jpeg::JpegEncoder::new_with_quality(&mut encoded, 75)
         .encode(&rgb, width, height, image::ExtendedColorType::Rgb8)
-        .map_err(|error| error.to_string())?;
+        .map_err(ThumbnailError::Image)?;
     Ok(encoded)
 }
 
-fn decode_image(data: &[u8]) -> Result<Image, String> {
+fn decode_image(data: &[u8]) -> Result<Image, ThumbnailError> {
     let pixels = image::load_from_memory(data)
-        .map_err(|error| error.to_string())?
+        .map_err(ThumbnailError::Image)?
         .to_rgba8();
     let (width, height) = pixels.dimensions();
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(pixels.as_raw(), width, height);
