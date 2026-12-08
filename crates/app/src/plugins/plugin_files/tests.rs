@@ -743,3 +743,65 @@ fn storage_names_do_not_alias_case_replacements_or_special_path_components() {
     }
     assert_eq!(safe_identifier("org.example.plugin"), "org.example.plugin");
 }
+
+/// The text a plugin sees for a representative failure of each file API.
+#[test]
+fn plugin_visible_file_errors_keep_their_text() {
+    let (files, _directory) = temporary_files();
+    let message = |result: Result<String, String>| result.unwrap_err();
+    let failures = [
+        message(files.read_text("@data/missing.txt", "{}", false)),
+        message(files.read_text("@data/missing.txt", "{", false)),
+        message(
+            files
+                .open_handle("@data/a.txt", "append", false)
+                .map(|_| String::new()),
+        ),
+        message(
+            files
+                .open_handle("@data/missing.txt", "read", false)
+                .map(|_| String::new()),
+        ),
+        message(files.exists("relative", false).map(|_| String::new())),
+        message(files.exists("/absolute/path", false).map(|_| String::new())),
+        message(files.exists("@current/a", false).map(|_| String::new())),
+        message(files.exists("@video/1", false).map(|_| String::new())),
+        message(
+            files
+                .write_text("@data/big.txt", &"x".repeat(4 * 1024 * 1024 + 1), false)
+                .map(|()| String::new()),
+        ),
+        message(
+            files
+                .move_path("@data/missing.txt", "@data/b.txt", false)
+                .map(|()| String::new()),
+        ),
+        message(files.delete("@data/missing.txt").map(|()| String::new())),
+        message(
+            files
+                .trash("@data/missing.txt", false)
+                .map(|()| String::new()),
+        ),
+        message(files.list("@data/missing", "{}", false)),
+        message(files.delete("@data/").map(|()| String::new())),
+    ];
+    assert_eq!(
+        failures,
+        [
+            "File does not exist",
+            "Invalid file options: EOF while parsing an object at line 1 column 1",
+            "File handle mode must be \"read\" or \"write\"",
+            "File does not exist",
+            "The file-system permission is required for absolute paths",
+            "The file-system permission is required for absolute paths",
+            "The file-system permission is required for @current paths",
+            "No external track exists for @video/1",
+            "File content exceeds the 4 MiB write limit",
+            "Move source does not exist",
+            "File does not exist",
+            "File does not exist",
+            "Directory does not exist",
+            "Cannot delete a plugin storage root",
+        ]
+    );
+}
