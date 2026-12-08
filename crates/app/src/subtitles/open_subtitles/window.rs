@@ -8,6 +8,7 @@ mod source;
 use super::{
     ChoiceProvider, ResultRow, provider_from_index, provider_index, provider_name, search_provider,
 };
+use crate::ui_binding::bind;
 use crate::{
     OnlineSubtitlesWindow, PlaybackStore, PlayerWindow, online_subtitles_credentials::Credential,
     subtitle_discovery::Readiness,
@@ -208,6 +209,26 @@ impl Drop for SearchWindowGuard {
     }
 }
 
+/// The handles every Find Online Subtitles entry point shares.
+#[derive(Clone)]
+struct SearchHandles {
+    window: Rc<RefCell<Option<OnlineSubtitlesWindow>>>,
+    search: SearchState,
+    shooter: shooter::Search,
+    requests: Rc<SearchRequests>,
+    playback: PlaybackStore,
+}
+
+impl SearchHandles {
+    /// Stop the built-in search and hide its window before another provider takes over.
+    fn retire_builtin(&self) {
+        if let Some(window) = self.window.borrow().as_ref() {
+            self.search.retire(window);
+            _ = window.hide();
+        }
+    }
+}
+
 pub(crate) fn connect_player(
     app: &PlayerWindow,
     sender: CommandSender,
@@ -215,69 +236,96 @@ pub(crate) fn connect_player(
     subtitle_discovery_ready: Arc<Readiness>,
     plugins: Option<crate::plugin_host::PluginHostHandle>,
 ) -> SearchWindowGuard {
-    let window_slot = Rc::new(RefCell::new(None::<crate::OnlineSubtitlesWindow>));
-    let search = SearchState::default();
-    let shooter = shooter::Search::default();
-    let requests = Rc::new(SearchRequests::default());
+    let handles = SearchHandles {
+        window: Rc::new(RefCell::new(None)),
+        search: SearchState::default(),
+        shooter: shooter::Search::default(),
+        requests: Rc::new(SearchRequests::default()),
+        playback,
+    };
     let requested_provider = Rc::new(Cell::new(None::<Provider>));
-    let plugin_search =
-        plugins.map(|host| plugin_search::Search::new(app, host, sender.clone(), playback.clone()));
+    let plugin_search = plugins.map(|host| {
+        plugin_search::Search::new(app, host, sender.clone(), handles.playback.clone())
+    });
     if let Some(plugin) = plugin_search.clone() {
-        let built_in = window_slot.clone();
-        let search = search.clone();
-        let shooter = shooter.clone();
-        let requests = requests.clone();
-        let playback = playback.clone();
+        let handles = handles.clone();
         app.menu_actions()
             .on_find_online_subtitles_with_plugin(move |key| {
-                requests
+                handles
+                    .requests
                     .manual
-                    .set(Some(riina_core::sync::lock(&playback).generation));
-                shooter.cancel();
-                if let Some(window) = built_in.borrow().as_ref() {
-                    search.retire(window);
-                    _ = window.hide();
-                }
+                    .set(Some(riina_core::sync::lock(&handles.playback).generation));
+                handles.shooter.cancel();
+                handles.retire_builtin();
                 plugin.open(key.as_str());
             });
     }
+    install_find_online_subtitles(
+        app,
+        &handles,
+        &requested_provider,
+        plugin_search.clone(),
+        sender,
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_find_online_subtitles_with_provider,
+        [requested_provider],
+        |app, index| {
+            requested_provider.set(Some(provider_from_index(index)));
+            app.menu_actions().invoke_find_online_subtitles();
+        }
+    );
+
+    SearchWindowGuard {
+        window: handles.window,
+        builtin: handles.search,
+        plugin: plugin_search,
+        shooter: handles.shooter,
+        _automatic_search: install_automatic_search(
+            app,
+            handles.playback,
+            subtitle_discovery_ready,
+            handles.requests,
+        ),
+    }
+}
+
+fn install_find_online_subtitles(
+    app: &PlayerWindow,
+    handles: &SearchHandles,
+    requested_provider: &Rc<Cell<Option<Provider>>>,
+    plugin: Option<plugin_search::Search>,
+    sender: CommandSender,
+) {
     let app_weak = app.as_weak();
-    let app_weak_for_provider = app.as_weak();
-    let window_slot_callback = window_slot.clone();
-    let playback_callback = playback.clone();
-    let requests_for_open = requests.clone();
+    let handles = handles.clone();
     let requested_provider_for_open = requested_provider.clone();
-    let callback_search = search.clone();
-    let callback_plugin = plugin_search.clone();
-    let callback_shooter = shooter.clone();
     app.menu_actions().on_find_online_subtitles(move || {
-        let automatic_generation = requests_for_open.automatic.take();
+        let automatic_generation = handles.requests.automatic.take();
         let requested_provider = requested_provider_for_open.replace(None);
         let Some(app) = app_weak.upgrade() else {
             return;
         };
-        let playback = riina_core::sync::lock(&playback_callback).clone();
+        let playback = riina_core::sync::lock(&handles.playback).clone();
         if automatic_generation.is_none() {
-            requests_for_open.manual.set(Some(playback.generation));
+            handles.requests.manual.set(Some(playback.generation));
         }
         if automatic_generation.is_some_and(|generation| {
             generation != playback.generation || !source::has_local_media(&playback)
         }) {
             return;
         }
-        let search = &callback_search;
-        if let Some(plugin) = &callback_plugin {
+        if let Some(plugin) = &plugin {
             let key = app
                 .player_preferences()
                 .get_open_subtitles_plugin_provider();
             if requested_provider.is_none()
                 && crate::online_subtitles_preferences::plugin_label(&app, key.as_str()).is_some()
             {
-                callback_shooter.cancel();
-                if let Some(window) = window_slot_callback.borrow().as_ref() {
-                    search.retire(window);
-                    _ = window.hide();
-                }
+                handles.shooter.cancel();
+                handles.retire_builtin();
                 plugin.open(key.as_str());
                 return;
             }
@@ -302,52 +350,29 @@ pub(crate) fn connect_player(
                 provider,
             } => (media, path, query, provider),
             Source::Shooter { media, path } => {
-                if let Some(window) = window_slot_callback.borrow().as_ref() {
-                    search.retire(window);
-                    let _ = window.hide();
-                }
-                callback_shooter.start(&app, media, path, &playback_callback, &sender);
+                handles.retire_builtin();
+                handles
+                    .shooter
+                    .start(&app, media, path, &handles.playback, &sender);
                 return;
             }
         };
-        callback_shooter.cancel();
+        handles.shooter.cancel();
         let context = SearchContext {
             media,
             media_path,
             languages: preferences.get_subtitle_preferred_languages().to_string(),
             provider: choice,
         };
-        search.start(
+        handles.search.start(
             &app,
-            &window_slot_callback,
+            &handles.window,
             &sender,
-            &playback_callback,
+            &handles.playback,
             context,
             query,
         );
     });
-    let requested_provider_for_menu = requested_provider.clone();
-    app.menu_actions()
-        .on_find_online_subtitles_with_provider(move |index| {
-            let Some(app) = app_weak_for_provider.upgrade() else {
-                return;
-            };
-            requested_provider_for_menu.set(Some(provider_from_index(index)));
-            app.menu_actions().invoke_find_online_subtitles();
-        });
-
-    SearchWindowGuard {
-        window: window_slot,
-        builtin: search,
-        plugin: plugin_search,
-        shooter,
-        _automatic_search: install_automatic_search(
-            app,
-            playback,
-            subtitle_discovery_ready,
-            requests,
-        ),
-    }
 }
 
 fn install_window_callbacks(
