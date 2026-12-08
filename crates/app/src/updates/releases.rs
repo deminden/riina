@@ -133,11 +133,19 @@ mod tests {
         downloaded.lock_verified().unwrap();
     }
 
-    fn record(tag: &str, draft: bool, prerelease: bool) -> serde_json::Value {
+    /// How a test release is marked on the release page.
+    #[derive(Clone, Copy)]
+    enum Mark {
+        Published,
+        Draft,
+        Prerelease,
+    }
+
+    fn record(tag: &str, mark: Mark) -> serde_json::Value {
         serde_json::json!({
             "tag_name": tag,
-            "draft": draft,
-            "prerelease": prerelease,
+            "draft": matches!(mark, Mark::Draft),
+            "prerelease": matches!(mark, Mark::Prerelease),
             "html_url": "https://example.invalid/elsewhere"
         })
     }
@@ -146,7 +154,7 @@ mod tests {
     fn compares_version_precedence_and_only_links_to_the_project() {
         let installed = Version::parse("4.2.9").unwrap();
         let Outcome::Available(release) = compare(
-            &serde_json::to_vec(&[record("v4.2.10", false, false)]).unwrap(),
+            &serde_json::to_vec(&[record("v4.2.10", Mark::Published)]).unwrap(),
             &installed,
             Channel::Stable,
         )
@@ -158,7 +166,7 @@ mod tests {
         for tag in ["v4.2.8", "4.2.9+build.2"] {
             assert!(matches!(
                 compare(
-                    &serde_json::to_vec(&[record(tag, false, false)]).unwrap(),
+                    &serde_json::to_vec(&[record(tag, Mark::Published)]).unwrap(),
                     &installed,
                     Channel::Stable
                 ),
@@ -170,13 +178,13 @@ mod tests {
     #[test]
     fn rejects_drafts_prereleases_and_malformed_tags() {
         let installed = Version::new(4, 2, 1);
-        for (tag, draft, beta) in [
-            ("v5.0.0", true, false),
-            ("v5.0.0", false, true),
-            ("v5.0.0-beta.1", false, false),
-            ("v5.0.0/other", false, false),
+        for (tag, mark) in [
+            ("v5.0.0", Mark::Draft),
+            ("v5.0.0", Mark::Prerelease),
+            ("v5.0.0-beta.1", Mark::Published),
+            ("v5.0.0/other", Mark::Published),
         ] {
-            let data = serde_json::to_vec(&[record(tag, draft, beta)]).unwrap();
+            let data = serde_json::to_vec(&[record(tag, mark)]).unwrap();
             assert!(compare(&data, &installed, Channel::Stable).is_err());
         }
     }
@@ -184,11 +192,11 @@ mod tests {
     #[test]
     fn selects_the_highest_published_version_across_stable_and_prereleases() {
         let recent = [
-            record("v6.0.0", true, false),
-            record("not-semver", false, true),
-            record("v5.0.0-beta.2", false, true),
-            record("v4.2.3", false, false),
-            record("v5.0.0-beta.10", false, true),
+            record("v6.0.0", Mark::Draft),
+            record("not-semver", Mark::Prerelease),
+            record("v5.0.0-beta.2", Mark::Prerelease),
+            record("v4.2.3", Mark::Published),
+            record("v5.0.0-beta.10", Mark::Prerelease),
         ];
         let data = serde_json::to_vec(&recent).unwrap();
         let Outcome::Available(release) =
@@ -207,11 +215,11 @@ mod tests {
     #[test]
     fn reset_version_series_excludes_the_previous_windows_releases() {
         let data = serde_json::to_vec(&[
-            record("v4.2.1", false, false),
-            record("v4.2.0", false, false),
-            record("v4.1.0", false, false),
-            record("v0.5.0", false, false),
-            record("v0.5.1-beta.1", false, true),
+            record("v4.2.1", Mark::Published),
+            record("v4.2.0", Mark::Published),
+            record("v4.1.0", Mark::Published),
+            record("v0.5.0", Mark::Published),
+            record("v0.5.1-beta.1", Mark::Prerelease),
         ])
         .unwrap();
         assert!(matches!(
