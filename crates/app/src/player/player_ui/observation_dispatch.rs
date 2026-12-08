@@ -9,7 +9,7 @@ use crate::{
     NativeVideoHost, PlaybackStore, PlayerWindow,
     background::CoalescedUiCallback,
     crop_editor::Editor,
-    opening_fullscreen::OpeningFullscreen,
+    opening_fullscreen::{OpeningFullscreen, OpeningWindow},
     playback_history::PlaybackHistoryState,
     plugin_files::PluginPlayerFileContext,
     plugin_host::PluginHostHandle,
@@ -288,10 +288,12 @@ impl WindowDelivery {
             self.crop_editor.observe(&app, &state);
             let enter_fullscreen = lock(&self.opening_fullscreen).observe(
                 &state,
-                startup_presentation == StartupPresentation::None
-                    && app.player_preferences().get_fullscreen_when_open(),
-                app.get_fullscreen() || app.get_entering_fullscreen(),
-                app.music_mode_state().get_music_mode(),
+                OpeningWindow {
+                    enabled: startup_presentation == StartupPresentation::None
+                        && app.player_preferences().get_fullscreen_when_open(),
+                    fullscreen: app.get_fullscreen() || app.get_entering_fullscreen(),
+                    mini_player: app.music_mode_state().get_music_mode(),
+                },
             );
             let previous = observer.borrow().displayed.clone();
             let resize_for_media = update_ui(
