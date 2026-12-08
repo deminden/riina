@@ -6,7 +6,7 @@ use crate::{PlayerWindow, music_mode_layout};
 use frame::{border_at_client_width, frame_size, place_at_drag_edge, size};
 use riina_core::{
     window_aspect::{self as policy, PixelSize},
-    window_resize::{ScreenRect, clamp_position_with_margin},
+    window_resize::{ScreenPoint, ScreenRect, clamp_position_with_margin},
 };
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -182,9 +182,11 @@ unsafe extern "system" fn sizing_proc(
     };
     let frame = frame_size(adjusted, final_border);
     place_at_drag_edge(proposed, frame, wparam.0);
-    let (x, y) = clamp_position_with_margin(
-        proposed.left,
-        proposed.top,
+    let ScreenPoint { x, y } = clamp_position_with_margin(
+        ScreenPoint {
+            x: proposed.left,
+            y: proposed.top,
+        },
         frame,
         ScreenRect {
             x: monitor.rcWork.left,

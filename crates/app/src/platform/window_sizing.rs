@@ -147,15 +147,18 @@ fn compact_content_position(
     target: PixelSize,
     offset_y: i32,
 ) -> Option<slint::PhysicalPosition> {
-    use riina_core::window_resize::clamp_position;
+    use riina_core::window_resize::{ScreenPoint, clamp_position};
 
     let origin = window
         .with_winit_window(|native| native.outer_position().ok())
         .flatten()?;
-    let y = origin.y.saturating_add(offset_y);
-    let (x, y) = work_area(window).map_or((origin.x, y), |bounds| {
+    let shifted = ScreenPoint {
+        x: origin.x,
+        y: origin.y.saturating_add(offset_y),
+    };
+    let ScreenPoint { x, y } = work_area(window).map_or(shifted, |bounds| {
         let frame = initial_frame_size(window, target).unwrap_or(target);
-        clamp_position(origin.x, y, frame, bounds)
+        clamp_position(shifted, frame, bounds)
     });
     ((x, y) != (origin.x, origin.y)).then_some(slint::PhysicalPosition::new(x, y))
 }

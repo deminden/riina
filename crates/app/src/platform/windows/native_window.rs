@@ -40,7 +40,7 @@ pub(crate) fn run(
 
 struct NativeLaunch {
     media: InitialMedia,
-    owner_center: Option<(i32, i32)>,
+    owner_center: Option<riina_core::window_resize::ScreenPoint>,
     loaded: LoadedPreferences,
 }
 
@@ -270,7 +270,7 @@ impl NativePlayer {
         Ok(())
     }
 
-    fn install_event_filter(&self, owner_center: Option<(i32, i32)>) {
+    fn install_event_filter(&self, owner_center: Option<riina_core::window_resize::ScreenPoint>) {
         events::install_filter(
             &self.host,
             events::FilterInputs {
@@ -327,7 +327,7 @@ impl NativePlayer {
 fn initialize_host_frame(
     host: &NativeVideoHost,
     window: &winit::window::Window,
-    startup_display: Option<(i32, i32)>,
+    startup_display: Option<riina_core::window_resize::ScreenPoint>,
     disable_animation: bool,
     focus_on_realization: &Cell<bool>,
 ) {

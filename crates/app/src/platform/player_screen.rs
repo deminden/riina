@@ -22,8 +22,11 @@ fn read(path: &std::path::Path) -> Option<Origin> {
         .and_then(|json| serde_json::from_str(&json).ok())
 }
 
-pub(super) fn saved_origin() -> Option<(i32, i32)> {
-    read(&path().ok()?).map(|origin| (origin.x, origin.y))
+pub(super) fn saved_origin() -> Option<riina_core::window_resize::ScreenPoint> {
+    read(&path().ok()?).map(|origin| riina_core::window_resize::ScreenPoint {
+        x: origin.x,
+        y: origin.y,
+    })
 }
 
 pub(crate) fn remember(app: &PlayerWindow, window: &slint::Window) {
@@ -112,7 +115,11 @@ pub(super) fn prefer_saved_display(window: &(impl slint::ComponentHandle + 'stat
 }
 
 #[cfg(any(not(windows), test))]
-fn contains(screen: riina_core::window_resize::ScreenRect, (x, y): (i32, i32)) -> bool {
+fn contains(
+    screen: riina_core::window_resize::ScreenRect,
+    point: riina_core::window_resize::ScreenPoint,
+) -> bool {
+    let riina_core::window_resize::ScreenPoint { x, y } = point;
     let left = i64::from(screen.x);
     let top = i64::from(screen.y);
     (left..left + i64::from(screen.size.width)).contains(&i64::from(x))
@@ -142,14 +149,25 @@ mod tests {
                 height: 1080,
             },
         };
-        assert!(contains(external, (-1000, -40)));
-        assert!(!contains(primary, (-1000, -40)));
-        assert!(!contains(external, (0, 40)));
-        assert!(contains(primary, (0, 40)));
-        assert!(
-            ![external, primary]
-                .into_iter()
-                .any(|screen| contains(screen, (9000, 7000)))
-        );
+        assert!(contains(
+            external,
+            riina_core::window_resize::ScreenPoint { x: -1000, y: -40 }
+        ));
+        assert!(!contains(
+            primary,
+            riina_core::window_resize::ScreenPoint { x: -1000, y: -40 }
+        ));
+        assert!(!contains(
+            external,
+            riina_core::window_resize::ScreenPoint { x: 0, y: 40 }
+        ));
+        assert!(contains(
+            primary,
+            riina_core::window_resize::ScreenPoint { x: 0, y: 40 }
+        ));
+        assert!(![external, primary].into_iter().any(|screen| contains(
+            screen,
+            riina_core::window_resize::ScreenPoint { x: 9000, y: 7000 }
+        )));
     }
 }

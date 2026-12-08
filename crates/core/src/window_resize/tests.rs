@@ -287,7 +287,10 @@ fn initial_geometry_reserves_chrome_without_reducing_the_percentage_basis() {
         height: largest.height + 80,
         ..largest
     };
-    assert_eq!(centered_window_position(screen, frame, screen), (-2662, 30));
+    assert_eq!(
+        centered_window_position(screen, frame, screen),
+        ScreenPoint { x: -2662, y: 30 }
+    );
 }
 
 #[test]
@@ -452,8 +455,14 @@ fn resized_window_position_is_clamped_to_monitor_bounds() {
         height: 450,
     };
 
-    assert_eq!(clamp_position(-4000, -1000, size, screen), (-1920, 40));
-    assert_eq!(clamp_position(1000, 2000, size, screen), (-800, 670));
+    assert_eq!(
+        clamp_position(ScreenPoint { x: -4000, y: -1000 }, size, screen),
+        ScreenPoint { x: -1920, y: 40 }
+    );
+    assert_eq!(
+        clamp_position(ScreenPoint { x: 1000, y: 2000 }, size, screen),
+        ScreenPoint { x: -800, y: 670 }
+    );
 }
 
 #[test]
@@ -472,12 +481,12 @@ fn resized_window_keeps_a_dpi_scaled_safe_inset_from_work_area_edges() {
     };
 
     assert_eq!(
-        clamp_position_with_margin(-4000, -1000, size, screen, 24),
-        (-1896, 64)
+        clamp_position_with_margin(ScreenPoint { x: -4000, y: -1000 }, size, screen, 24),
+        ScreenPoint { x: -1896, y: 64 }
     );
     assert_eq!(
-        clamp_position_with_margin(1000, 2000, size, screen, 24),
-        (-824, 566)
+        clamp_position_with_margin(ScreenPoint { x: 1000, y: 2000 }, size, screen, 24),
+        ScreenPoint { x: -824, y: 566 }
     );
 }
 
@@ -675,7 +684,7 @@ fn auxiliary_windows_center_over_owner_and_stay_in_work_area() {
     };
     assert_eq!(
         centered_window_position(owner, auxiliary, work_area),
-        (-1600, 350)
+        ScreenPoint { x: -1600, y: 350 }
     );
 
     let offscreen_owner = ScreenRect {
@@ -688,7 +697,7 @@ fn auxiliary_windows_center_over_owner_and_stay_in_work_area() {
     };
     assert_eq!(
         centered_window_position(offscreen_owner, auxiliary, work_area),
-        (-1920, 40)
+        ScreenPoint { x: -1920, y: 40 }
     );
 }
 

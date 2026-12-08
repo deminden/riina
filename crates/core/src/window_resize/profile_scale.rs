@@ -27,7 +27,7 @@ impl ProfileWindowScale {
     }
 
     pub fn target(&self, context: &ManualSizeContext) -> Option<PixelSize> {
-        let (width, height) = context.video_size()?;
+        let super::VideoExtent { width, height } = context.video_size()?;
         if !context.current.valid()
             || !context.display_scale.is_finite()
             || context.display_scale <= 0.0

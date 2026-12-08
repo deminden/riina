@@ -326,7 +326,7 @@ fn place_child(child: &winit::window::Window, owner: Option<HWND>, sizing: Frame
     };
     let fallback = if matches!(sizing, FrameSizing::Video) {
         crate::platform::player_screen::saved_origin()
-            .and_then(|(x, y)| work_area_containing_point(x, y))
+            .and_then(|point| work_area_containing_point(point.x, point.y))
     } else {
         None
     };
@@ -359,10 +359,13 @@ fn place_child(child: &winit::window::Window, owner: Option<HWND>, sizing: Frame
     let Some(placement) = placement else {
         return false;
     };
-    let (x, y) = if owner_is_visible {
+    let riina_core::window_resize::ScreenPoint { x, y } = if owner_is_visible {
         riina_core::window_resize::centered_window_position(owner_bounds, placement.size, bounds)
     } else {
-        (placement.x, placement.y)
+        riina_core::window_resize::ScreenPoint {
+            x: placement.x,
+            y: placement.y,
+        }
     };
     let mut flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER;
     if placement.size == old_size {

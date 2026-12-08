@@ -16,7 +16,7 @@ use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 pub(super) fn center_host_in_work_area(
     window: &winit::window::Window,
-    startup_display: Option<(i32, i32)>,
+    startup_display: Option<riina_core::window_resize::ScreenPoint>,
 ) {
     // Startup media may enter fullscreen before the delayed placement runs.
     // Work-area clamping must never shrink a fullscreen or maximized surface.
@@ -38,7 +38,9 @@ pub(super) fn center_host_in_work_area(
     // Fit oversized initial frames inside the taskbar-free area before
     // centering. A position-only center clamps an overheight window to (0, 0).
     let work_area = startup_display
-        .and_then(|(x, y)| super::super::window_position::work_area_containing_point(x, y))
+        .and_then(|point| {
+            super::super::window_position::work_area_containing_point(point.x, point.y)
+        })
         .or_else(|| super::super::window_position::primary_work_area(window))
         .or_else(|| super::super::window_position::work_area(window));
     let Some(work_area) = work_area else {
@@ -114,7 +116,7 @@ impl StartupCenter {
         &self,
         host: &NativeVideoHost,
         app: &PlayerWindow,
-        owner_center: Option<(i32, i32)>,
+        owner_center: Option<riina_core::window_resize::ScreenPoint>,
     ) {
         self.refresh_position_policy(app);
         let placement = self.clone();
@@ -132,7 +134,7 @@ impl StartupCenter {
         &self,
         host: slint::Weak<NativeVideoHost>,
         app: slint::Weak<PlayerWindow>,
-        owner_center: Option<(i32, i32)>,
+        owner_center: Option<riina_core::window_resize::ScreenPoint>,
     ) {
         if !self.0.pending.get() {
             return;

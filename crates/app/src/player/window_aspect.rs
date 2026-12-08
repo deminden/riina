@@ -701,7 +701,8 @@ fn fitted_screen_position(
         bounds.size = usable_size.unwrap_or(bounds.size);
         (bounds, content_size)
     };
-    let (x, y) = centered_window_position(bounds, frame_size, bounds);
+    let riina_core::window_resize::ScreenPoint { x, y } =
+        centered_window_position(bounds, frame_size, bounds);
     Some(PhysicalPosition::new(x, y))
 }
 
@@ -769,13 +770,16 @@ pub(crate) fn resize_centered(
     );
     let position = bounds
         .map(|bounds| {
-            let (x, y) = riina_core::window_resize::clamp_position_with_margin(
-                centered.x,
-                centered.y,
-                target_frame,
-                bounds,
-                margin,
-            );
+            let riina_core::window_resize::ScreenPoint { x, y } =
+                riina_core::window_resize::clamp_position_with_margin(
+                    riina_core::window_resize::ScreenPoint {
+                        x: centered.x,
+                        y: centered.y,
+                    },
+                    target_frame,
+                    bounds,
+                    margin,
+                );
             PhysicalPosition::new(x, y)
         })
         .unwrap_or(centered);

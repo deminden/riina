@@ -186,6 +186,13 @@ pub struct ScreenRect {
     pub size: PixelSize,
 }
 
+/// A window origin in physical desktop pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScreenPoint {
+    pub x: i32,
+    pub y: i32,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Placement {
     pub x: i32,
@@ -225,13 +232,13 @@ pub fn initial_placement(
         client_limit,
         geometry.size,
     )?;
-    let (x, y) = if let Some(position) = geometry.position {
+    let ScreenPoint { x, y } = if let Some(position) = geometry.position {
         initial_screen_position(size, display_scale, screen, position)?
     } else {
-        (
-            coordinate(screen.x, screen.size.width.saturating_sub(size.width) / 2),
-            coordinate(screen.y, screen.size.height.saturating_sub(size.height) / 2),
-        )
+        ScreenPoint {
+            x: coordinate(screen.x, screen.size.width.saturating_sub(size.width) / 2),
+            y: coordinate(screen.y, screen.size.height.saturating_sub(size.height) / 2),
+        }
     };
     Some(Placement { x, y, size })
 }
@@ -242,7 +249,7 @@ pub fn initial_screen_position(
     display_scale: f64,
     screen: ScreenRect,
     position: InitialPosition,
-) -> Option<(i32, i32)> {
+) -> Option<ScreenPoint> {
     // IINA's vertical offsets use a bottom-left origin. Translate that edge
     // into the upper-left coordinate system used at the platform boundary.
     let x = edge_offset(
@@ -261,7 +268,10 @@ pub fn initial_screen_position(
         frame.height,
         display_scale,
     )?;
-    Some((coordinate(screen.x, x), coordinate(screen.y, y)))
+    Some(ScreenPoint {
+        x: coordinate(screen.x, x),
+        y: coordinate(screen.y, y),
+    })
 }
 
 fn coordinate(origin: i32, offset: u32) -> i32 {
@@ -362,28 +372,27 @@ pub fn initial_content_size(
 }
 
 /// Keep a resized window inside its monitor while preserving its intended position.
-pub fn clamp_position(x: i32, y: i32, size: PixelSize, screen: ScreenRect) -> (i32, i32) {
+pub fn clamp_position(origin: ScreenPoint, size: PixelSize, screen: ScreenRect) -> ScreenPoint {
     fn clamp_axis(position: i32, origin: i32, extent: u32, window_extent: u32) -> i32 {
         let low = i64::from(origin);
         let high = low + i64::from(extent.saturating_sub(window_extent));
         i32::try_from(i64::from(position).clamp(low, high)).unwrap_or(origin)
     }
 
-    (
-        clamp_axis(x, screen.x, screen.size.width, size.width),
-        clamp_axis(y, screen.y, screen.size.height, size.height),
-    )
+    ScreenPoint {
+        x: clamp_axis(origin.x, screen.x, screen.size.width, size.width),
+        y: clamp_axis(origin.y, screen.y, screen.size.height, size.height),
+    }
 }
 
 /// Clamp a window frame inside a monitor's work area with an inset margin.
 /// Coordinates and dimensions are physical pixels.
 pub fn clamp_position_with_margin(
-    x: i32,
-    y: i32,
+    origin: ScreenPoint,
     size: PixelSize,
     screen: ScreenRect,
     margin: u32,
-) -> (i32, i32) {
+) -> ScreenPoint {
     let inset_x = margin.min(screen.size.width.saturating_sub(1) / 2);
     let inset_y = margin.min(screen.size.height.saturating_sub(1) / 2);
     let bounds = ScreenRect {
@@ -398,7 +407,7 @@ pub fn clamp_position_with_margin(
             height: screen.size.height.saturating_sub(inset_y.saturating_mul(2)),
         },
     };
-    clamp_position(x, y, size, bounds)
+    clamp_position(origin, size, bounds)
 }
 
 /// Center an auxiliary window over its owner, then keep it inside the monitor's
@@ -407,14 +416,16 @@ pub fn centered_window_position(
     owner: ScreenRect,
     window_size: PixelSize,
     usable_bounds: ScreenRect,
-) -> (i32, i32) {
+) -> ScreenPoint {
     let centered = |origin: i32, owner_extent: u32, window_extent: u32| {
         let position = i64::from(origin) + (i64::from(owner_extent) - i64::from(window_extent)) / 2;
         i32::try_from(position).unwrap_or(if position < 0 { i32::MIN } else { i32::MAX })
     };
     clamp_position(
-        centered(owner.x, owner.size.width, window_size.width),
-        centered(owner.y, owner.size.height, window_size.height),
+        ScreenPoint {
+            x: centered(owner.x, owner.size.width, window_size.width),
+            y: centered(owner.y, owner.size.height, window_size.height),
+        },
         window_size,
         usable_bounds,
     )
@@ -453,7 +464,7 @@ pub fn centered_window_placement(
             height: max_height,
         }
     };
-    let (x, y) = centered_window_position(usable_bounds, size, usable_bounds);
+    let ScreenPoint { x, y } = centered_window_position(usable_bounds, size, usable_bounds);
     Some(Placement { x, y, size })
 }
 
@@ -472,7 +483,7 @@ pub fn centered_auxiliary_placement(
         width: frame_size.width.min(maximum.width),
         height: frame_size.height.min(maximum.height),
     };
-    let (x, y) = centered_window_position(usable_bounds, size, usable_bounds);
+    let ScreenPoint { x, y } = centered_window_position(usable_bounds, size, usable_bounds);
     Some(Placement { x, y, size })
 }
 
@@ -568,8 +579,15 @@ pub struct ManualSizeContext {
     pub minimum: PixelSize,
 }
 
+/// The displayed video extent after rotation, in source pixels.
+#[derive(Clone, Copy)]
+struct VideoExtent {
+    width: f64,
+    height: f64,
+}
+
 impl ManualSizeContext {
-    fn video_size(&self) -> Option<(f64, f64)> {
+    fn video_size(&self) -> Option<VideoExtent> {
         if !self.video_width.is_finite()
             || !self.video_height.is_finite()
             || self.video_width <= 0.0
@@ -581,9 +599,15 @@ impl ManualSizeContext {
             .rotation
             .is_some_and(|value| value.rem_euclid(180) == 90)
         {
-            Some((self.video_height, self.video_width))
+            Some(VideoExtent {
+                width: self.video_height,
+                height: self.video_width,
+            })
         } else {
-            Some((self.video_width, self.video_height))
+            Some(VideoExtent {
+                width: self.video_width,
+                height: self.video_height,
+            })
         }
     }
 }
@@ -611,7 +635,7 @@ pub fn manual_size_target(
     if command == ManualSizeCommand::FitScreen {
         return fit_screen(current, maximum);
     }
-    let (width, height) = video?;
+    let VideoExtent { width, height } = video?;
     let scale = if use_physical_resolution {
         1.0
     } else {
@@ -650,7 +674,7 @@ pub fn manual_size_target(
 
 /// Apply a live engine scale using the same display and work area as the Video menu.
 pub fn engine_window_scale_target(context: &ManualSizeContext, factor: f64) -> Option<PixelSize> {
-    let (width, height) = context.video_size()?;
+    let VideoExtent { width, height } = context.video_size()?;
     if !context.current.valid()
         || !context.display_scale.is_finite()
         || context.display_scale <= 0.0

@@ -8,7 +8,7 @@ use crate::{
 use riina_core::{
     window_aspect::PixelSize,
     window_resize::{
-        InitialGeometry, InitialPosition, ScreenRect, centered_window_placement,
+        InitialGeometry, InitialPosition, ScreenPoint, ScreenRect, centered_window_placement,
         initial_content_size, initial_placement, initial_screen_position,
     },
 };
@@ -124,7 +124,8 @@ pub(super) fn confirm_position(
         with_target_window(&target, &app, |window| {
             if can_resize_window(&app, window)
                 && let Some(frame) = window_sizing::initial_frame_size(window, size)
-                && let Some((x, y)) = position.resolve(frame, f64::from(window.scale_factor()))
+                && let Some(ScreenPoint { x, y }) =
+                    position.resolve(frame, f64::from(window.scale_factor()))
             {
                 window.set_position(PhysicalPosition::new(x, y));
             }
@@ -133,13 +134,15 @@ pub(super) fn confirm_position(
 }
 
 impl PendingPosition {
-    fn resolve(self, frame: PixelSize, scale: f64) -> Option<(i32, i32)> {
+    fn resolve(self, frame: PixelSize, scale: f64) -> Option<ScreenPoint> {
         if let Some(anchor) = self.anchor {
             initial_screen_position(frame, scale, self.screen, anchor)
         } else {
             let margin = (24.0 * scale).round() as u32;
-            centered_window_placement(frame, self.screen, margin)
-                .map(|placement| (placement.x, placement.y))
+            centered_window_placement(frame, self.screen, margin).map(|placement| ScreenPoint {
+                x: placement.x,
+                y: placement.y,
+            })
         }
     }
 }

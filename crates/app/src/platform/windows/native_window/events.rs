@@ -19,7 +19,7 @@ pub(super) struct FilterInputs {
     pub(super) event_overlay_hidden: Rc<Cell<bool>>,
     pub(super) event_placement: StartupCenter,
     pub(super) event_center_host: slint::Weak<NativeVideoHost>,
-    pub(super) owner_center: Option<(i32, i32)>,
+    pub(super) owner_center: Option<riina_core::window_resize::ScreenPoint>,
     pub(super) resize_filter: Rc<RefCell<Option<crate::window_aspect::WindowEventFilter>>>,
 }
 

@@ -246,19 +246,21 @@ pub(crate) fn center_player_window_for_owner(
 
 /// Return the owning window's screen-space center for a new native player.
 #[cfg(target_os = "windows")]
-pub(crate) fn player_window_center(window: &slint::Window) -> Option<(i32, i32)> {
+pub(crate) fn player_window_center(
+    window: &slint::Window,
+) -> Option<riina_core::window_resize::ScreenPoint> {
     window
         .with_winit_window(|native| {
             let origin = native.outer_position().ok()?;
             let size = native.outer_size();
-            Some((
-                origin
+            Some(riina_core::window_resize::ScreenPoint {
+                x: origin
                     .x
                     .saturating_add(i32::try_from(size.width / 2).unwrap_or(i32::MAX)),
-                origin
+                y: origin
                     .y
                     .saturating_add(i32::try_from(size.height / 2).unwrap_or(i32::MAX)),
-            ))
+            })
         })
         .flatten()
 }
