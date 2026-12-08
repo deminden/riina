@@ -182,7 +182,7 @@ fn announce(app: &PlayerWindow, message: impl Into<slint::SharedString>) {
 
 fn report(app: &PlayerWindow, message: String) {
     announce(app, message.as_str());
-    app.set_status(message.into());
+    crate::diagnostics::notice(app, message);
 }
 
 #[cfg(test)]

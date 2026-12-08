@@ -233,7 +233,7 @@ fn register_media_resize(
                     let settings = match crate::window_resize_preferences::from_player(&app) {
                         Ok(settings) => settings,
                         Err(error) => {
-                            app.set_status(error.into());
+                            crate::diagnostics::notice(&app, error);
                             return;
                         }
                     };
@@ -443,7 +443,7 @@ fn register_resize_command(
                         resize_overlay(&menu_size_target, &app),
                     ) {
                         if let Err(error) = result {
-                            app.set_status(error.into());
+                            crate::diagnostics::notice(&app, error);
                             return;
                         }
                     } else {

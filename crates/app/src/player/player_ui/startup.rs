@@ -570,7 +570,7 @@ pub(super) fn prepare(
         }) {
         Ok(host) => Some(host),
         Err(error) => {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
             None
         }
     };

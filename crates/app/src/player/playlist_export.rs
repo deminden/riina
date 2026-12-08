@@ -37,8 +37,8 @@ fn save_current_playlist(
     };
     match playback.lock() {
         Ok(state) if !state.playlist.is_empty() => {}
-        Ok(_) => return app.set_status("There is no playlist to save".into()),
-        Err(_) => return app.set_status("Could not read the current playlist".into()),
+        Ok(_) => return crate::diagnostics::notice(app, "There is no playlist to save"),
+        Err(_) => return crate::diagnostics::notice(app, "Could not read the current playlist"),
     }
     let playback = playback.clone();
     let file = SaveFile {
@@ -96,7 +96,7 @@ fn export(path: &Path, entries: &[PlaylistEntry]) -> Result<(), String> {
 
 fn report(app: &PlayerWindow, result: Result<(), String>) {
     match result {
-        Ok(()) => app.set_status("Playlist saved".into()),
+        Ok(()) => crate::diagnostics::notice(app, "Playlist saved"),
         Err(error) => crate::diagnostics::report(app, format!("Could not save playlist: {error}")),
     }
 }

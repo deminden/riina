@@ -38,7 +38,7 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
         return;
     }
     app.control_actions().invoke_activity();
-    app.set_status("Preparing media for a new player…".into());
+    crate::diagnostics::notice(app, "Preparing media for a new player…");
     let weak = app.as_weak();
     let cancellation = ObserverId::for_window(app)
         .map(ObserverId::begin_separate_preparation)
@@ -104,11 +104,11 @@ fn report_selection_error(app: &PlayerWindow, error: SelectionFailure, file_dial
         SelectionFailure::Empty if file_dialog => {
             app.invoke_file_selection_failed(riina_ui::FileSelectionError::Empty, "".into());
         }
-        SelectionFailure::Empty => app.set_status("No playable files were found".into()),
+        SelectionFailure::Empty => crate::diagnostics::notice(app, "No playable files were found"),
         SelectionFailure::Other(detail) if file_dialog => {
             app.invoke_file_selection_failed(riina_ui::FileSelectionError::Failed, detail.into());
         }
-        SelectionFailure::Other(detail) => app.set_status(detail.into()),
+        SelectionFailure::Other(detail) => crate::diagnostics::notice(app, detail),
     }
 }
 
@@ -185,7 +185,7 @@ pub(super) fn startup_selection(
             grouped_stream,
             None,
         ),
-        Err(_) => app.set_status("A media path contains invalid Unicode".into()),
+        Err(_) => crate::diagnostics::notice(app, "A media path contains invalid Unicode"),
     }
 }
 
@@ -297,7 +297,7 @@ pub(super) fn selection_at(
     let commands = sender.clone();
     let (ready, result) = tokio::sync::oneshot::channel();
     let file_dialog = matches!(source, SelectionSource::FileDialog);
-    app.set_status("Opening…".into());
+    crate::diagnostics::notice(app, "Opening…");
     if let Err(error) = slint::spawn_local(async move {
         let prepared = result.await;
         let Some(app) = weak.upgrade() else { return };
@@ -388,7 +388,7 @@ pub(in crate::player) fn prepared_documents(
     sender: &CommandSender,
 ) -> Result<(), String> {
     let generation = invalidate(app);
-    app.set_status("Opening…".into());
+    crate::diagnostics::notice(app, "Opening…");
     open_prepared_command(
         app,
         sender,

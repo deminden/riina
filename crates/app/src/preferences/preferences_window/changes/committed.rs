@@ -81,7 +81,7 @@ pub(super) fn project(
     model.write_player::<riina_core::control_preferences::Settings>(app);
     model.write_player::<riina_core::liquid_glass::SurfaceSettings>(app);
     if let Some(message) = restart_notice {
-        app.set_status(message.into());
+        crate::diagnostics::notice(app, message);
     }
     if player_preferences.get_pause_when_open() != previous.pause_when_open {
         app.invoke_pause_when_open_changed(player_preferences.get_pause_when_open());
@@ -117,7 +117,7 @@ fn project_subtitle_providers(
                 window
                     .subtitle_settings()
                     .set_open_subtitles_api_key(retained.api_key.into());
-                app.set_status(error.into());
+                crate::diagnostics::notice(app, error);
             }
         }
     }
@@ -131,6 +131,6 @@ fn project_subtitle_providers(
         window
             .subtitle_settings()
             .set_assrt_token(retained.assrt_token.into());
-        app.set_status(error.into());
+        crate::diagnostics::notice(app, error);
     }
 }

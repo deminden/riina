@@ -334,7 +334,7 @@ impl Controller {
         if !app.get_fullscreen() {
             reapply_windowed_media_size(app);
         }
-        app.set_status("The desktop did not complete the fullscreen change".into());
+        crate::diagnostics::notice(app, "The desktop did not complete the fullscreen change");
     }
 }
 

@@ -62,7 +62,7 @@ pub(crate) fn open(
                     error.into(),
                 );
             } else {
-                app.set_status(error.into());
+                crate::diagnostics::notice(app, error);
             }
         }
     });
@@ -84,7 +84,7 @@ pub(crate) fn reserve_dialog(app: &PlayerWindow) -> bool {
 pub(crate) fn abandon_dialog(app: &slint::Weak<PlayerWindow>, error: &impl std::fmt::Display) {
     if let Some(app) = app.upgrade() {
         app.dialog_state().set_dialog_open(false);
-        app.set_status(error.to_string().into());
+        crate::diagnostics::notice(&app, error.to_string());
     }
 }
 

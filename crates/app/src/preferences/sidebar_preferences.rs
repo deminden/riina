@@ -133,7 +133,7 @@ fn connect_width_persistence(app: &PlayerWindow, path: PathBuf, baseline: Prefer
                 .set_leading_sidebar_width(previous.0 as f32);
             app.sidebar_state()
                 .set_trailing_sidebar_width(previous.1 as f32);
-            app.set_status(error.into());
+            crate::diagnostics::notice(&app, error);
         } else {
             saved.set(widths);
         }

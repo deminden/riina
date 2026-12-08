@@ -370,7 +370,7 @@ fn restore_recreated_chrome(
                     if let (Some(app), Some(host)) = (weak_app.upgrade(), weak_host.upgrade()) {
                         app.window().with_winit_window(|window| {
                             if let Err(error) = enable_video_transparency(window) {
-                                app.set_status(error.into());
+                                crate::diagnostics::notice(&app, error);
                             }
                         });
                         align(host.window(), &app);
@@ -407,7 +407,7 @@ fn install_menu_lifecycle(
             && let Err(error) =
                 menu.set_visible(!fullscreen && !app.music_mode_state().get_music_mode())
         {
-            app.set_status(error.into());
+            crate::diagnostics::notice(&app, error);
             return false;
         }
         host.set_fullscreen_mode(fullscreen);
@@ -421,7 +421,7 @@ fn install_menu_lifecycle(
             && let Err(error) = super::menu_focus::request(menu_handle)
             && let Some(app) = keyboard_app.upgrade()
         {
-            app.set_status(error.to_string().into());
+            crate::diagnostics::notice(&app, error.to_string());
         }
     });
     menus::install(host, app);

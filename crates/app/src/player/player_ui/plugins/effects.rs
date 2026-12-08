@@ -31,7 +31,7 @@ impl PluginEffects {
     pub(super) fn apply(&self, app: &PlayerWindow, message: PluginHostMessage) {
         match message {
             PluginHostMessage::Log(text) | PluginHostMessage::Status(text) => {
-                app.set_status(text.into());
+                crate::diagnostics::notice(app, text);
             }
             PluginHostMessage::PlayerCommand(
                 command @ (Command::PlaylistNext
@@ -145,7 +145,7 @@ impl PluginEffects {
             }
             message @ PluginHostMessage::Overlay { .. } => {
                 if let Err(error) = self.overlay.apply(message) {
-                    app.set_status(error.into());
+                    crate::diagnostics::notice(app, error);
                 }
             }
             PluginHostMessage::RemoveOverlay(identifier) => self.overlay.remove(&identifier),
@@ -190,7 +190,7 @@ impl PluginEffects {
             )
         });
         if let Some(Err(error)) = result {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
         }
     }
 

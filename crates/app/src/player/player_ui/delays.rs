@@ -47,7 +47,7 @@ pub(super) fn install_text(app: &PlayerWindow, player: &CommandSender) {
                 display_text: crate::localized_number::format_delay(delay).into(),
             },
             Err(error) => {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
                 QuickSettingsEdit::default()
             }
         }

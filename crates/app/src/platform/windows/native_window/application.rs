@@ -301,7 +301,7 @@ impl Application {
         );
         if let Some(player) = duplicate.and_then(|index| existing.get(index)) {
             player.focus_for_duplicate_open();
-            owner.set_status("The selected media is already open.".into());
+            crate::diagnostics::notice(owner, "The selected media is already open.");
             return Ok(());
         }
         self.launch(

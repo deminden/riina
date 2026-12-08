@@ -71,7 +71,14 @@ impl From<riina_mpv::EngineError> for UserMessage {
 pub(crate) fn report(app: &crate::PlayerWindow, message: impl Into<UserMessage>) {
     let message = message.into();
     log(message.level, "player", &message.text);
-    app.set_status(message.text.into());
+    notice(app, message.text);
+}
+
+/// Show a player status line without logging it: progress, confirmations and
+/// messages whose cause the caller has already logged. Every status line goes
+/// through here or through `report`.
+pub(crate) fn notice(app: &crate::PlayerWindow, text: impl Into<slint::SharedString>) {
+    app.set_status(text.into());
 }
 
 pub(crate) fn init(profile: &Path) -> io::Result<()> {

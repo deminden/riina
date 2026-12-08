@@ -42,10 +42,16 @@ pub(crate) fn install(app: &PlayerWindow, commands: &CommandSender, playback: &P
                     PlaylistFile::new(entry.id, entry.filename.clone(), path)
                 }
                 CurrentMedia::NonLocal => {
-                    return app.set_status("Only local media files can be revealed".into());
+                    return crate::diagnostics::notice(
+                        &app,
+                        "Only local media files can be revealed",
+                    );
                 }
                 CurrentMedia::None => {
-                    return app.set_status("There is no current media file to reveal".into());
+                    return crate::diagnostics::notice(
+                        &app,
+                        "There is no current media file to reveal",
+                    );
                 }
             }
         };

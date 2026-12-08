@@ -30,7 +30,7 @@ pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), S
         let Some(app) = weak.upgrade() else { return };
         let video = app.playback_video();
         if !video.get_hdr_source_detected() || (enabled && !video.get_hdr_display_active()) {
-            app.set_status("HDR needs an HDR source and an HDR-enabled display".into());
+            crate::diagnostics::notice(&app, "HDR needs an HDR source and an HDR-enabled display");
             return;
         }
         if apply(&app, enabled, send.as_ref()) {

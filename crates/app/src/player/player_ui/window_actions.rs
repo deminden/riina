@@ -35,7 +35,7 @@ pub(super) fn install_lifecycle(app: &PlayerWindow, welcome: Option<&WelcomeWind
         if let Some(app) = hide_app.upgrade()
             && let Err(error) = platform::hide_application()
         {
-            app.set_status(error.into());
+            crate::diagnostics::notice(&app, error);
         }
     });
     app.menu_actions().on_minimize_window(move || {

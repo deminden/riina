@@ -107,7 +107,7 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
         .on_select_audio_equalizer_profile(move |index| {
             let Some(app) = weak.upgrade() else { return };
             let Some(index) = usize::try_from(index).ok() else {
-                app.set_status("Unknown audio equalizer profile".into());
+                crate::diagnostics::notice(&app, "Unknown audio equalizer profile");
                 return;
             };
             let mut new_settings = profile_selector.settings();
@@ -189,7 +189,7 @@ fn with_profile_edit<E: ToString>(
             &audio_equalizer_visible_profile_names(&app),
         )
     {
-        app.set_status("An audio equalizer profile already has that name".into());
+        crate::diagnostics::notice(&app, "An audio equalizer profile already has that name");
         return false;
     }
     let mut settings = equalizer.settings.borrow_mut();

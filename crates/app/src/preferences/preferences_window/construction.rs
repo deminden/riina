@@ -38,7 +38,7 @@ pub(super) fn create(
     let window = match profile_window::create(path, baseline, &available_devices, clear_history) {
         Ok(window) => window,
         Err(error) => {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
             return None;
         }
     };

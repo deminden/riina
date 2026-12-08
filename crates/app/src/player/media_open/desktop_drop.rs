@@ -69,7 +69,7 @@ impl Drop {
         match self {
             Self::Play(paths) => {
                 let generation = super::invalidate(app);
-                app.set_status("Opening…".into());
+                crate::diagnostics::notice(app, "Opening…");
                 open_prepared_command(app, sender, Command::OpenFiles(paths), observer, generation)
             }
             Self::Subtitles(paths) => {

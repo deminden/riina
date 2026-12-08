@@ -86,11 +86,14 @@ impl Search {
             return;
         };
         let Some(label) = crate::online_subtitles_preferences::plugin_label(&app, key) else {
-            app.set_status("The selected subtitle provider is no longer available".into());
+            crate::diagnostics::notice(
+                &app,
+                "The selected subtitle provider is no longer available",
+            );
             return;
         };
         let Some(media) = Media::capture(&app, &lock(&self.owner.playback)) else {
-            app.set_status("Open media before searching for subtitles".into());
+            crate::diagnostics::notice(&app, "Open media before searching for subtitles");
             return;
         };
         let existing = self
@@ -140,7 +143,10 @@ impl Search {
         window.set_query(label);
         window.set_results(ModelRc::default());
         window.set_selected_count(0);
-        app.set_status(window.invoke_searching_message(request.label.clone().into()));
+        crate::diagnostics::notice(
+            &app,
+            window.invoke_searching_message(request.label.clone().into()),
+        );
         self.owner.search(&window, request);
     }
 }
@@ -254,12 +260,15 @@ impl Owner {
         };
         let items = match found {
             Err(error) => {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
                 return;
             }
             Ok(None) => return,
             Ok(Some(items)) if items.is_empty() => {
-                app.set_status(window.invoke_results_message(request.label.clone().into(), 0));
+                crate::diagnostics::notice(
+                    &app,
+                    window.invoke_results_message(request.label.clone().into(), 0),
+                );
                 return;
             }
             Ok(Some(items)) => items,
@@ -299,7 +308,7 @@ impl Owner {
         window.set_downloading(true);
         let message = window.invoke_downloading_message(count);
         window.set_status_text(message.clone());
-        app.set_status(message);
+        crate::diagnostics::notice(&app, message);
         let weak = window.as_weak();
         let owner = self.clone();
         self.plugin
@@ -355,14 +364,15 @@ impl Owner {
         });
         match result {
             Ok(count) => {
-                app.set_status(
+                crate::diagnostics::notice(
+                    &app,
                     window.invoke_queued_message(i32::try_from(count).unwrap_or(i32::MAX)),
                 );
                 _ = window.hide();
             }
             Err(error) => {
                 window.set_status_text(error.clone().into());
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
             }
         }
     }

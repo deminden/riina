@@ -105,7 +105,7 @@ pub(super) fn handle(
             generation,
         }) => (before_id, generation),
         Err(error) => {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
             return;
         }
     };
@@ -120,7 +120,7 @@ pub(super) fn handle(
             .map_err(|_| "A media path contains invalid Unicode".to_owned())
     });
     if let Err(error) = result {
-        app.set_status(error.into());
+        crate::diagnostics::notice(app, error);
     }
 }
 

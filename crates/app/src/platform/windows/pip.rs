@@ -258,7 +258,7 @@ impl Controller {
                 if let Some(error) = refresh_error
                     && let Some(player) = player_weak.upgrade()
                 {
-                    player.set_status(error.into());
+                    crate::diagnostics::notice(&player, error);
                 }
             }
         });

@@ -352,7 +352,7 @@ fn install_url_open(app: &PlayerWindow, context: &Context<'_>, pending: &Welcome
             if !app.window().is_visible()
                 && let Err(error) = show_initial_playback(app, open_host.as_ref())
             {
-                app.set_status(error.to_string().into());
+                crate::diagnostics::notice(app, error.to_string());
                 return;
             }
             let generation = app.get_media_request_generation();
@@ -406,7 +406,7 @@ fn install_welcome_recent(
             if welcome.window().is_visible() {
                 media_open::invalidate(&app);
                 if let Err(error) = show_initial_playback(&app, recent_host.as_ref()) {
-                    app.set_status(error.to_string().into());
+                    crate::diagnostics::notice(&app, error.to_string());
                     return;
                 }
                 // Continue releasing session resources if the window is closing.

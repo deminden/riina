@@ -108,7 +108,7 @@ fn open_player(
     if !app.get_player_manager_ready() {
         return Err("The player window is unavailable".into());
     }
-    app.set_status("Opening in a new player…".into());
+    crate::diagnostics::notice(app, "Opening in a new player…");
     app.invoke_open_player_requested(
         ModelRc::new(VecModel::from(
             paths
@@ -216,7 +216,7 @@ impl WelcomeDrop {
     }
 
     pub(crate) fn open(self, app: &PlayerWindow, sender: &CommandSender) {
-        app.set_status("Opening…".into());
+        crate::diagnostics::notice(app, "Opening…");
         let result = (|| {
             open_prepared_command(
                 app,
@@ -229,7 +229,7 @@ impl WelcomeDrop {
             Ok::<(), String>(())
         })();
         if let Err(error) = result {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
         }
     }
 }
@@ -261,7 +261,7 @@ pub(super) fn startup_at(
 
 pub(crate) fn startup_stdin(app: &PlayerWindow, sender: &CommandSender) {
     invalidate(app);
-    app.set_status("Opening…".into());
+    crate::diagnostics::notice(app, "Opening…");
     if let Err(error) = sender.send(Command::Load("-".into())) {
         crate::diagnostics::report(app, error);
     }
@@ -272,19 +272,19 @@ pub fn resume(app: &PlayerWindow, media: riina_core::RecentMedia, sender: Comman
         Ok(true) => return,
         Ok(false) => {}
         Err(error) => {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
             return;
         }
     }
     invalidate(app);
-    app.set_status("Resuming…".into());
+    crate::diagnostics::notice(app, "Resuming…");
     if let Err(error) = sender.send(Command::LoadAtPosition {
         path: media.path,
         position: media.position,
     }) {
         crate::diagnostics::report(app, error);
     } else if let Err(error) = apply_manual_open_repeat(app, &sender) {
-        app.set_status(error.into());
+        crate::diagnostics::notice(app, error);
     }
 }
 
@@ -620,7 +620,7 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let app = crate::PlayerWindow::new().unwrap();
         app.set_player_manager_ready(false);
-        app.set_status("Closing".into());
+        crate::diagnostics::notice(&app, "Closing");
         app.player_preferences().set_open_in_new_player(true);
         let (sender, engine) = riina_mpv::CommandSender::recording(2);
 

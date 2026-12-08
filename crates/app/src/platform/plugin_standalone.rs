@@ -138,7 +138,7 @@ impl Presenter {
                 entry.window = None;
                 crate::diagnostics::warn!("{} standalone window: {error}", endpoint.name);
                 if let Some(app) = app {
-                    app.set_status(format!("{} window: {error}", endpoint.name).into());
+                    crate::diagnostics::notice(app, format!("{} window: {error}", endpoint.name));
                 }
             }
         }

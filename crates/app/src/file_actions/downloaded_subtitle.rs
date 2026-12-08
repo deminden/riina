@@ -34,7 +34,10 @@ pub(crate) fn save_downloaded_subtitle(
 ) {
     let playback = lock(latest_playback);
     let Some(path) = downloaded_subtitle_path(&playback) else {
-        app.set_status("Select a subtitle downloaded by Riina before saving it".into());
+        crate::diagnostics::notice(
+            app,
+            "Select a subtitle downloaded by Riina before saving it",
+        );
         return;
     };
     let generation = playback.generation;
@@ -96,7 +99,7 @@ fn export(
         _ = background::to_ui(weak, move |app| match result {
             Ok(()) => {
                 if lock(&playback).generation == generation {
-                    app.set_status("Subtitle saved".into());
+                    crate::diagnostics::notice(&app, "Subtitle saved");
                     crate::player_ui::show_subtitle_saved(&app);
                 }
             }

@@ -30,7 +30,7 @@ pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str
     app.control_actions().invoke_activity();
     let rows = app.catalog_state().get_playlist();
     if !rows.iter().any(|row| row.token.as_str() == token) {
-        app.set_status("The playlist item is no longer available".into());
+        crate::diagnostics::notice(app, "The playlist item is no longer available");
         return;
     }
     let result = token
@@ -82,7 +82,7 @@ fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
             }
         });
         if let Err(error) = result {
-            window.set_status(error.into());
+            crate::diagnostics::notice(&window, error);
             return;
         }
         if matches!(action, 1 | 13) {
@@ -156,7 +156,7 @@ fn handle_playlist_external_action(
         _ => unreachable!(),
     };
     if let Err(error) = result {
-        window.set_status(error.into());
+        crate::diagnostics::notice(window, error);
     } else if action == 7 {
         window.playlist_interaction().invoke_clear_selection();
     }
@@ -381,7 +381,7 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
                 },
             );
             if let Err(error) = result {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
             }
         }
     });

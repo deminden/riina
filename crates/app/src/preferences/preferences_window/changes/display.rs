@@ -70,7 +70,7 @@ impl Draft {
             window,
         )?;
         let Some(theme) = ThemeMaterial::from_index(window.get_appearance_index()) else {
-            app.set_status("Choose a valid appearance".into());
+            crate::diagnostics::notice(app, "Choose a valid appearance");
             refresh(window, app);
             return None;
         };

@@ -136,7 +136,7 @@ pub(crate) fn connect(
         if let Err(error) =
             crate::windows::frame_autosave::show_settings(&window, Some(&app), &path)
         {
-            app.set_status(error.to_string().into());
+            crate::diagnostics::notice(&app, error.to_string());
             return;
         }
         timers.start(&window, latest_playback.clone(), available_devices);

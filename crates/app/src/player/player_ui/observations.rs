@@ -111,7 +111,7 @@ pub(super) fn update_ui(
     super::profile_playback::update_labels(app, state);
     // Playback state belongs to controls and transient OSD, not permanent text
     // over the video. Keep failures visible while ordinary clock ticks stay quiet.
-    app.set_status(state.error().unwrap_or_default().into());
+    crate::diagnostics::notice(app, state.error().unwrap_or_default());
     resize_for_media
 }
 

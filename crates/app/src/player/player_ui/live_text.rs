@@ -82,7 +82,7 @@ pub(super) fn install_actions(app: &PlayerWindow, prefs_path: &Path) {
             return;
         };
         if !app.get_live_text_available() {
-            app.set_status("Live Text is unavailable on this system".into());
+            crate::diagnostics::notice(&app, "Live Text is unavailable on this system");
             return;
         }
         let enabled = !app.get_live_text_enabled();

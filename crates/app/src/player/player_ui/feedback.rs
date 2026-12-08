@@ -226,7 +226,7 @@ fn install_screenshot_actions(
             screenshot_player.send(command).map_err(String::from)
         });
         if let Err(error) = result {
-            app.set_status(error.into());
+            crate::diagnostics::notice(&app, error);
         }
     };
     let menu_capture = capture.clone();
@@ -247,7 +247,7 @@ fn install_screenshot_actions(
             platform::open_screenshot_directory(settings.directory.as_deref())
                 .map_err(|error| error.to_string())
         }) {
-            app.set_status(error.to_string().into());
+            crate::diagnostics::notice(&app, error.to_string());
         }
     });
 }

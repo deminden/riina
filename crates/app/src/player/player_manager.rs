@@ -210,7 +210,7 @@ impl PlayerManager {
             }
             let media = InitialMedia::for_window_selection(&paths, position, explicit_playlist);
             if let Err(error) = open_player(&state, &owner, media, reference.as_str()) {
-                owner.set_status(error.into());
+                crate::diagnostics::notice(&owner, error);
             }
         });
 
@@ -341,7 +341,7 @@ fn open_player(
         crate::preference_load::load(&preferences_path).map_err(|error| error.to_string())?;
     if let Some(player) = existing_player(state, reference, &loaded.preferences) {
         show_and_focus(&player, owner);
-        owner.set_status("The selected media is already open.".into());
+        crate::diagnostics::notice(owner, "The selected media is already open.");
         return Ok(());
     }
     open_new_player(state, Some(owner), media, loaded)?;

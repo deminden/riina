@@ -50,7 +50,7 @@ impl Owner {
                     true
                 }
                 Err(error) => {
-                    app.set_status(error.to_string().into());
+                    crate::diagnostics::notice(app, error.to_string());
                     true
                 }
             }

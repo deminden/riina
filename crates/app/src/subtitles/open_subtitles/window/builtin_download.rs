@@ -150,7 +150,10 @@ impl Downloads {
             );
             return;
         }
-        app.set_status(window.invoke_queued_message(i32::try_from(count).unwrap_or(i32::MAX)));
+        crate::diagnostics::notice(
+            &app,
+            window.invoke_queued_message(i32::try_from(count).unwrap_or(i32::MAX)),
+        );
         let _ = window.hide();
     }
 }

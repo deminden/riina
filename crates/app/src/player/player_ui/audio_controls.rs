@@ -74,7 +74,7 @@ pub(super) fn install_audio_device(
             .iter()
             .any(|available| available.name == device);
         if !available {
-            app.set_status("That audio device is no longer available".into());
+            crate::diagnostics::notice(&app, "That audio device is no longer available");
             return;
         }
         app.control_actions().invoke_activity();

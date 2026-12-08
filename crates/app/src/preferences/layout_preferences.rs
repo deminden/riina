@@ -84,7 +84,7 @@ pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) 
             appearance.set_liquid_glass_sidebar(previous.10);
             layout.set_control_bar_position_horizontal(previous.11);
             layout.set_control_bar_position_vertical(previous.12);
-            app.set_status(error.into());
+            crate::diagnostics::notice(&app, error);
         } else {
             // IINA relocates a changed pane and dismisses other open sidebars.
             // Store one pane per physical side, so a same-side collision replaces it.

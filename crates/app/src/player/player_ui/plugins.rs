@@ -312,7 +312,7 @@ fn bind_lifecycle(
             };
             let Some(host) = &menu_action_host else {
                 if let Some(app) = menu_action_app.upgrade() {
-                    app.set_status("The plugin runtime is unavailable.".into());
+                    crate::diagnostics::notice(&app, "The plugin runtime is unavailable.");
                 }
                 return;
             };
@@ -344,7 +344,7 @@ fn bind_lifecycle(
     app.menu_actions().on_reload_plugins(move || {
         let Some(host) = &reload_plugins_host else {
             if let Some(app) = reload_plugins_app.upgrade() {
-                app.set_status("The plugin runtime is unavailable.".into());
+                crate::diagnostics::notice(&app, "The plugin runtime is unavailable.");
             }
             return;
         };

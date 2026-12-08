@@ -135,11 +135,11 @@ impl PendingStream {
         if self.running.status() == StreamStatus::Cancelled {
             return Ok(false);
         }
-        app.set_status("Opening…".into());
+        crate::diagnostics::notice(app, "Opening…");
         if !matches!(self.mode, StreamMode::Browser(_))
             && let Err(error) = crate::media_open::apply_manual_open_repeat(app, sender)
         {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
         }
         Ok(true)
     }

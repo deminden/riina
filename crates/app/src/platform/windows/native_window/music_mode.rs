@@ -57,7 +57,7 @@ fn apply(
         if let Some(frame) = entering {
             frame.restore_placement(window);
         }
-        app.set_status(error.into());
+        crate::diagnostics::notice(app, error);
         return;
     }
     if active {

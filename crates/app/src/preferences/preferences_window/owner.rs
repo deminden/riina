@@ -18,7 +18,7 @@ impl Owner {
 
     pub(super) fn report(&self, error: String) {
         if let Some(player) = self.player.as_ref().and_then(Weak::upgrade) {
-            player.set_status(error.into());
+            crate::diagnostics::notice(&player, error);
         } else if let Some(window) = self.window.upgrade() {
             crate::diagnostics::warn!("{error}");
             window.set_profile_status(error.into());

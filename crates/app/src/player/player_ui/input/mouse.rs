@@ -145,7 +145,7 @@ pub(super) fn dispatch(app: &PlayerWindow, player: &CommandSender, index: i32) {
 fn action_from_index(app: &PlayerWindow, index: i32) -> Option<MouseAction> {
     let action = MouseAction::from_index(index);
     if action.is_none() {
-        app.set_status("Invalid mouse action preference".into());
+        crate::diagnostics::notice(app, "Invalid mouse action preference");
     }
     action
 }

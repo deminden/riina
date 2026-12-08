@@ -309,7 +309,7 @@ impl Editor {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = editor.begin(&app, &begin_sender, &begin_seek_gestures, false)
             {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
             }
         });
         let editor = self.clone();
@@ -319,7 +319,7 @@ impl Editor {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = editor.begin(&app, &delogo_sender, &seek_gestures, true)
             {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
             }
         });
         let editor = self.clone();
@@ -328,7 +328,7 @@ impl Editor {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = editor.request_finish(&app, &sender, confirm)
             {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
             }
         });
     }

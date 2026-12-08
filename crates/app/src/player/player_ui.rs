@@ -250,7 +250,7 @@ impl UiSession {
         } else {
             media_open::invalidate(app);
             player.send(Command::OpenMediaLink(playback))?;
-            app.set_status("Opening…".into());
+            crate::diagnostics::notice(app, "Opening…");
         }
         if append {
             if let Some(presentation) = presentation {
@@ -436,7 +436,7 @@ fn configure_with_engine(
     let capture_transition_first = engine_start.captures_before_navigation(native.is_some());
     let (player, command_sender) = engine_start
         .start(native.as_ref(), engine_options, notify)
-        .inspect_err(|error| app.set_status(error.clone().into()))
+        .inspect_err(|error| crate::diagnostics::notice(app, error.clone()))
         .map_err(std::io::Error::other)?;
     startup::apply_player_preferences(
         &command_sender,
@@ -580,7 +580,7 @@ impl ApplicationServices {
                 .upgrade()
                 .filter(PlayerWindow::get_player_manager_ready)
             {
-                app.set_status("".into());
+                crate::diagnostics::notice(&app, "");
                 let dark = app.appearance().get_dark_theme();
                 match kind {
                     riina_ui::FileSelectionError::Empty => open_errors.nothing_to_open(dark),

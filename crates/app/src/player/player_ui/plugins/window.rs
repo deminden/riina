@@ -121,7 +121,7 @@ fn set_sidebar(app: &PlayerWindow, name: Option<&str>) {
             if identifiers.iter().any(|entry| entry.as_str() == identifier) {
                 sidebar_tabs::select(app, identifier);
             } else {
-                app.set_status("Plugin requested an unsupported sidebar name".into());
+                crate::diagnostics::notice(app, "Plugin requested an unsupported sidebar name");
             }
         }
     }

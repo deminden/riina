@@ -117,7 +117,7 @@ fn connect_with_credentials(
         let previous = match crate::screenshot_preferences::current(&app) {
             Ok(settings) => settings,
             Err(error) => {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
                 return;
             }
         };
@@ -242,7 +242,7 @@ fn connect_with_credentials(
                 window
                     .subtitle_settings()
                     .set_subtitle_font(saved.subtitle_font.into());
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
             }
         }
     });
@@ -369,7 +369,7 @@ fn read_or_refresh<T>(
     match value {
         Ok(value) => Some(value),
         Err(error) => {
-            app.set_status(error.into());
+            crate::diagnostics::notice(app, error);
             refresh(window, app);
             None
         }

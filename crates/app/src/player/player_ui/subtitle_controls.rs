@@ -185,7 +185,7 @@ pub(super) fn install_encoding(app: &PlayerWindow, player: &CommandSender) {
                 .iter()
                 .any(|(_, code)| *code == encoding.as_str())
             {
-                app.set_status("Unsupported subtitle encoding".into());
+                crate::diagnostics::notice(&app, "Unsupported subtitle encoding");
                 return;
             }
             app.control_actions().invoke_activity();

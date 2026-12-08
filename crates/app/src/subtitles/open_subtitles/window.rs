@@ -152,7 +152,7 @@ fn update_search_status(
     message: slint::SharedString,
 ) {
     window.set_status_text(message.clone());
-    app.set_status(message);
+    crate::diagnostics::notice(app, message);
 }
 
 struct Request {
@@ -290,7 +290,7 @@ pub(crate) fn connect_player(
         let source = match Source::for_media(&app, &playback, provider) {
             Ok(source) => source,
             Err(error) => {
-                app.set_status(error.into());
+                crate::diagnostics::notice(&app, error);
                 return;
             }
         };
@@ -456,7 +456,7 @@ fn present_results(
     let count = found.len();
     show_results(window, rows, provider, found);
     if count != 1 {
-        app.set_status(window.get_status_text());
+        crate::diagnostics::notice(app, window.get_status_text());
     }
     if count > 1 {
         show_search_window(app, window);
