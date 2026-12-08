@@ -118,6 +118,7 @@ impl Slot {
     pub(super) fn hide(&self) {
         self.refresh.stop();
         if let Some((window, _)) = self.window.borrow().as_ref() {
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     }

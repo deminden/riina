@@ -83,12 +83,14 @@ pub(super) async fn interact(
     });
     let decision = response.await.ok().flatten();
     timer.stop();
+    // A window that is already closing has nothing left to hide.
     let _ = window.hide();
     Ok(decision)
 }
 
 fn complete(answer: &Cell<Option<oneshot::Sender<Option<String>>>>, value: Option<String>) {
     if let Some(answer) = answer.take() {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = answer.send(value);
     }
 }

@@ -190,6 +190,7 @@ impl Server {
                     if event.selection == self.atoms.CLIPBOARD_MANAGER
                         && event.target == self.atoms.SAVE_TARGETS =>
                 {
+                    // The requester may have stopped waiting; the reply then has no recipient.
                     let _ = saved.send(());
                 }
                 Event::DestroyNotify(event) if event.window == self.window => break,

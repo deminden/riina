@@ -182,6 +182,7 @@ fn launch(
     let (width, height) = (width as f32, height as f32);
     if let Err(error) =
         text_recognition::recognize(input, job.cancellation.clone(), move |result| {
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(weak, move |app| {
                 completed.finished.store(true, Ordering::Release);
                 if !completed.cancellation.is_cancelled()

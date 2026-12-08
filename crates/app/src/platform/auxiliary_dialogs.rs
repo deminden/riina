@@ -53,6 +53,7 @@ pub(crate) async fn save_file(
             owner,
             move |token| super::file_dialog::save_destination(token, &file),
             move |result| {
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = complete.send(result);
             },
         )?;

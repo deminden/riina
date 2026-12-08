@@ -227,6 +227,7 @@ impl ApplicationOpenUrl {
         self.stop(window);
         self.reset_draft(window);
         self.destination.take();
+        // A window that is already closing has nothing left to hide.
         let _ = window.hide();
         self.closed.notify();
     }

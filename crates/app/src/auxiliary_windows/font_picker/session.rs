@@ -358,6 +358,7 @@ impl Target {
 
 fn hide(picker: &FontPicker) {
     picker.set_picker_active(false);
+    // A window that is already closing has nothing left to hide.
     let _ = picker.hide();
 }
 

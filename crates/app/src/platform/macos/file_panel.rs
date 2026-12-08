@@ -21,6 +21,7 @@ pub(crate) async fn choose_media(
     let finished = RefCell::new(Some(finished));
     let completion = RcBlock::new(move |response| {
         if let Some(finished) = finished.take() {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = finished.send(response);
         }
     });

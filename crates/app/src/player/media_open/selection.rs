@@ -49,6 +49,7 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
             NewPlayerSource::FileDialog => preferences_for_open()
                 .and_then(|prefs| prepare_new_players(paths, &prefs, cancelled)),
         };
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = crate::background::to_ui(weak, move |app| {
             if cancellation.load(Ordering::Relaxed) || !app.get_player_manager_ready() {
                 return;
@@ -348,6 +349,7 @@ pub(super) fn selection_at(
     if let Err(error) = crate::background::spawn_named("media-discovery", move || {
         let cancelled = || discovery.load(Ordering::Relaxed);
         let result = prepare_selection(paths, resume_position, source, cancelled);
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = ready.send(result);
     }) {
         // Dropping the sender wakes the UI task and releases queued additions.

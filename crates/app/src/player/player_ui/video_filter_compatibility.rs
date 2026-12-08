@@ -147,6 +147,7 @@ impl Compatibility {
             return;
         };
         let Some(app) = self.context.app() else {
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
             return;
         };
@@ -172,6 +173,7 @@ impl Compatibility {
                 crate::diagnostics::report(&app, error);
             }
         }
+        // A window that is already closing has nothing left to hide.
         let _ = window.hide();
         app.dialog_state().set_dialog_open(false);
     }
@@ -207,6 +209,7 @@ impl Compatibility {
 impl Drop for Compatibility {
     fn drop(&mut self) {
         if let Some(warning) = self.pending.get_mut().take() {
+            // A window that is already closing has nothing left to hide.
             let _ = warning.window.hide();
         }
     }

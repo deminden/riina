@@ -153,6 +153,7 @@ fn plugin_settings_page_persists_native_form_changes_on_close()
                 state.set(Step::Leaving);
                 let owner = weak.clone();
                 let state = state.clone();
+                // Fails only after the event loop has closed, when no window is left to update.
                 let _ = slint::spawn_local(async move {
                     if let Some(window) = owner.upgrade()
                         && click(&window, "General").await
@@ -173,11 +174,14 @@ fn plugin_settings_page_persists_native_form_changes_on_close()
         }
         quitting.set(true);
         let close = weak.clone();
+        // Fails only after the event loop has closed, when no window is left to update.
         let _ = slint::spawn_local(async move {
             if let Some(owner) = close.upgrade() {
                 owner.invoke_close_plugin_settings();
+                // A window that is already closing has nothing left to hide.
                 let _ = owner.hide();
             }
+            // Fails only when the event loop is not running, so there is nothing to quit.
             let _ = slint::quit_event_loop();
         });
     });

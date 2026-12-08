@@ -141,6 +141,7 @@ impl Installation {
 
         let (send, response) = oneshot::channel();
         if let Err(error) = crate::background::spawn_named("update-download", move || {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = send.send(package.download(&flag));
         }) {
             self.finish_download(window, &cancelled, Err(failed(error)));
@@ -200,8 +201,10 @@ impl Installation {
         let (exited, exit) = oneshot::channel();
         if let Err(error) = crate::background::spawn_named("update-setup", move || {
             let setup = launch_installer(&installer, destination);
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = opened.send(setup.is_ok());
             let result = setup.and_then(|setup| setup.wait().map_err(failed));
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = exited.send((installer, result));
         }) {
             self.report_setup_error(window, offer, error.to_string());

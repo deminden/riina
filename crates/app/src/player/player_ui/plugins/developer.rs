@@ -296,6 +296,7 @@ impl ToolWindow {
 
 impl Drop for ToolWindow {
     fn drop(&mut self) {
+        // A window that is already closing has nothing left to hide.
         let _ = self.window.hide();
     }
 }

@@ -156,6 +156,7 @@ impl GlobalHost {
 impl Drop for GlobalHost {
     fn drop(&mut self) {
         self.handle.ui.dialogs.stop();
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = self.handle.commands.send(Request::Shutdown);
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
@@ -441,6 +442,7 @@ impl Coordinator {
                 } else {
                     Err(PluginHostError::Rejected("Plugin startup was cancelled"))
                 };
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = response.try_send(result);
             }
             Request::Change(change, response) => self.change(change, response),
@@ -551,6 +553,7 @@ impl Coordinator {
             self.report(error.to_string());
         }
         if let Some(response) = response {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = response.try_send(schedule);
         }
         self.refresh_menus();

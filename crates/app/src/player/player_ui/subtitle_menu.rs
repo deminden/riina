@@ -77,6 +77,7 @@ pub(super) fn install(app: &PlayerWindow, sender: &CommandSender, playback: &Pla
                         })
                     },
                 );
+                // Fails only after the event loop has closed, when the update has no recipient.
                 let _ = crate::background::to_ui(weak, move |app| {
                     drop(lease);
                     let state = lock(&playback).clone();

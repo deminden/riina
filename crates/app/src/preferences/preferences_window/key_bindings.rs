@@ -182,6 +182,7 @@ fn install_profile_files(window: &PreferencesWindow, owner: &Owner) {
         let report = reveal_owner.clone();
         let result = crate::background::spawn_named("riina-key-bindings-reveal", move || {
             if let Err(error) = reveal_profile(&name) {
+                // Fails only after the event loop has closed, when the update has no recipient.
                 let _ = crate::background::to_ui(receiver, move |_| report.report(error));
             }
         });

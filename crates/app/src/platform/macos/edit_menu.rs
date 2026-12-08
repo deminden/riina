@@ -87,6 +87,7 @@ pub(in crate::platform) fn track<T: ComponentHandle + 'static>(component: &T) {
         return;
     }
     let weak = component.as_weak();
+    // Fails only after the event loop has closed, when no window is left to update.
     let _ = slint::spawn_local(async move {
         if let Some(component) = weak.upgrade()
             && let Ok(native) = component.window().winit_window().await

@@ -258,6 +258,7 @@ impl PlayerManager {
         let new_player = origin.opens_new_player(&preferences);
         let (ready, selection) = tokio::sync::oneshot::channel();
         crate::background::spawn_named("application-media-selection", move || {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(media_open::prepare_application_documents(
                 paths,
                 &preferences,

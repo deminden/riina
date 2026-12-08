@@ -308,6 +308,7 @@ fn quit_empty_application(state: &Rc<RefCell<ManagerState>>) {
         state.services.clone()
     };
     application_lifecycle::hide_auxiliary_tools(&services);
+    // Fails only when the event loop is not running, so there is nothing to quit.
     let _ = slint::quit_event_loop();
 }
 

@@ -337,6 +337,7 @@ fn install_screenshot_preview(app: &PlayerWindow, screenshot_timer: Rc<slint::Ti
                 let weak = app.as_weak();
                 crate::background::spawn_named("riina-screenshot-reveal", move || {
                     if let Err(error) = platform::reveal_file(&path) {
+                        // Fails only after the event loop has closed, when the update has no recipient.
                         let _ = crate::background::to_ui(weak, move |app| {
                             crate::diagnostics::report(&app, error.to_string());
                         });

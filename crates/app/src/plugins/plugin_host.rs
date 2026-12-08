@@ -400,6 +400,7 @@ impl PluginHost {
 
     fn start_player(&mut self, commands: Option<riina_mpv::CommandSender>) {
         if let Some(ready) = self.player_start.take() {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(commands);
         }
     }

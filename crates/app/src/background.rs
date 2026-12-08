@@ -40,6 +40,7 @@ impl CancellableTask {
 impl Drop for CancellableTask {
     fn drop(&mut self) {
         if let Some((stop, thread)) = self.0.take() {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = stop.send(());
             let _ = thread.join();
         }

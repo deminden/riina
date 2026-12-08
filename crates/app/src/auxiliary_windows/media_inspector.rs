@@ -158,6 +158,7 @@ impl ApplicationInspector {
     pub(crate) fn hide(&self) {
         if let Some(window) = self.visible_window() {
             self.prepare_to_hide(&window);
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     }
@@ -288,6 +289,7 @@ impl ApplicationInspector {
         let worker = request.clone();
         let (ready, response) = tokio::sync::oneshot::channel();
         if let Err(error) = crate::background::spawn_named("riina-inspector", move || {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(properties::read(&commands, properties, &worker));
         }) {
             self.sampler.borrow_mut().complete(&request);

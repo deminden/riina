@@ -96,6 +96,7 @@ pub(super) fn restore(timer: &slint::Timer, window: &riina_ui::OpenUrlWindow, or
             let weak = weak.clone();
             let _ = crate::background::spawn_named("stream-credential-read", move || {
                 if let Ok(Some(account)) = expected.load() {
+                    // Fails only after the event loop has closed, when the update has no recipient.
                     let _ = crate::background::to_ui(weak, move |window| {
                         if !window.get_loading()
                             && matches_origin(&window, &expected)
@@ -117,6 +118,7 @@ pub(super) fn remember(window: &riina_ui::OpenUrlWindow, origin: Origin, account
     let weak = window.as_weak();
     let _ = crate::background::spawn_named("stream-credential-write", move || {
         if let Err(error) = origin.store(&account) {
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(weak, move |window| {
                 if window.window().is_visible() && matches_origin(&window, &origin) {
                     window.set_message(error.to_string().into());

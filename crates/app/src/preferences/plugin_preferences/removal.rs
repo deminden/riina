@@ -72,6 +72,7 @@ pub(super) fn register(
                 identifier: plugin.manifest.identifier,
                 result,
             });
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(owner, |window| {
                 window.invoke_plugin_uninstall_completed();
             });

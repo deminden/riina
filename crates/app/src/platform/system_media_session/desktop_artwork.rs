@@ -159,6 +159,7 @@ impl<T: Send + 'static> Task<T> {
         let (sender, result) = mpsc::channel();
         crate::background::spawn_named("riina-desktop-artwork", move || {
             let prepared = work(&worker_cancel).filter(|_| !worker_cancel.load(Ordering::Acquire));
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = sender.send(prepared);
         })
         .ok()?;

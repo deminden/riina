@@ -64,6 +64,7 @@ pub(in crate::platform) fn restore(
     let (send, response) = tokio::sync::oneshot::channel();
     if let Err(error) = crate::background::spawn_named("macos-recent-bookmarks", move || {
         let update = autoreleasepool(|_| work.resolve());
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = send.send(update);
     }) {
         crate::diagnostics::warn!("Could not start recent-document recovery: {error}");

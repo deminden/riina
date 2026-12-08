@@ -17,6 +17,7 @@ use windows::Win32::{
 
 pub(super) fn track_shared_player(app: &PlayerWindow) {
     let owner = app.as_weak();
+    // Fails only after the event loop has closed, when no window is left to update.
     let _ = slint::spawn_local(async move {
         let Some(app) = owner.upgrade() else { return };
         let Ok(window) = app.window().winit_window().await else {

@@ -74,6 +74,7 @@ impl ReleaseHighlights {
 
     pub(crate) fn hide(&self) {
         if let Some(window) = self.window.borrow().as_ref() {
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     }
@@ -110,6 +111,7 @@ impl ReleaseHighlights {
             let owner = Rc::downgrade(self);
             window.on_dismiss(move || {
                 if let Some(window) = weak.upgrade() {
+                    // A window that is already closing has nothing left to hide.
                     let _ = window.hide();
                     if let Some(owner) = owner.upgrade() {
                         owner.closed.notify();

@@ -237,6 +237,7 @@ impl InteractionRequest {
         let Self { answer, slot, .. } = self;
         drop(slot);
         if !cancelled {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = answer.try_send(result);
         }
     }

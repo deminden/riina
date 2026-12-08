@@ -52,6 +52,7 @@ impl ApplicationUpdates {
         self.running.set(Some(running));
         let (send, response) = oneshot::channel();
         if let Err(error) = crate::background::spawn_named("app-release-check", move || {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = send.send(releases::check(running.channel));
         }) {
             self.finish(Err(UpdateCheckError::Worker(error)));

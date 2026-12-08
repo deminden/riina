@@ -9,6 +9,7 @@ pub(super) fn connect(window: &PreferencesWindow) {
         let target = weak.clone();
         if let Err(error) = background::spawn_named("riina-preferences-help", move || {
             if let Err(error) = platform::open_http_url_in_browser(documentation(topic)) {
+                // Fails only after the event loop has closed, when the update has no recipient.
                 let _ = background::to_ui(target, move |window| report(&window, error));
             }
         }) && let Some(window) = weak.upgrade()

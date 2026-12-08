@@ -232,6 +232,7 @@ impl Welcome {
             });
         }
         let state = self.state.clone();
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = background::to_ui(self.view.clone(), move |welcome| {
             projection(&state).show(&welcome);
         });

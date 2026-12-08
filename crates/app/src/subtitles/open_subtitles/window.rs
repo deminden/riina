@@ -201,6 +201,7 @@ impl Drop for SearchWindowGuard {
         self.shooter.cancel();
         if let Some(window) = self.window.borrow_mut().take() {
             self.builtin.retire(&window);
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
         if let Some(plugin) = &self.plugin {
@@ -565,6 +566,7 @@ fn install_auxiliary_actions(
     window.on_cancel(move || {
         if let Some(window) = weak_window.upgrade() {
             cancel.retire(&window);
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     });

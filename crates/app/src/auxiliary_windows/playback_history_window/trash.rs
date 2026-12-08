@@ -24,6 +24,7 @@ pub(super) fn start(
         } else {
             availability.recheck();
         }
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = crate::background::to_ui(weak, move |window| {
             if moved > 0 && window.window().is_visible() {
                 availability.clear();

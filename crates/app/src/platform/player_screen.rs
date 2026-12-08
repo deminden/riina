@@ -72,6 +72,7 @@ fn save(origin: Origin) -> std::io::Result<()> {
 pub(super) fn prefer_saved_display(window: &(impl slint::ComponentHandle + 'static)) {
     let Some(origin) = saved_origin() else { return };
     let window = window.as_weak();
+    // Fails only after the event loop has closed, when no window is left to update.
     let _ = slint::spawn_local(async move {
         let Some(window) = window.upgrade() else {
             return;

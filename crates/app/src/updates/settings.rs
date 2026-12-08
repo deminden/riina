@@ -46,6 +46,7 @@ impl ApplicationUpdates {
                     && window.get_asking_permission()
                 {
                     window.set_asking_permission(false);
+                    // A window that is already closing has nothing left to hide.
                     let _ = window.hide();
                 }
                 Ok(())

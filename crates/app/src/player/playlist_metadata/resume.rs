@@ -126,6 +126,7 @@ impl Reader {
         let weak = app.as_weak();
         if let Err(error) = background::spawn_named("riina-playlist-resume", move || {
             if read_latest(&shared, &directory, &revision) {
+                // Fails only after the event loop has closed, when the update has no recipient.
                 let _ = background::to_ui(weak, |app| app.invoke_refresh_playlist_metadata());
             }
         }) {

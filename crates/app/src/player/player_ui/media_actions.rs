@@ -201,6 +201,7 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
                     })
                     .map_err(String::from)
                 });
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(player, move |app| {
                 let Some(welcome) = welcome.upgrade() else {
                     return;
@@ -217,6 +218,7 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
                             welcome.set_drop_error(error.to_string().into());
                             return;
                         }
+                        // A window that is already closing has nothing left to hide.
                         let _ = welcome.hide();
                         submit_welcome_open(
                             &app,

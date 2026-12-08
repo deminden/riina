@@ -89,6 +89,7 @@ pub(super) fn install(
                 completed,
                 failure,
             };
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(weak_window, move |window| {
                 batch.finish(&window, &request, &owner, &sender);
             });
@@ -154,6 +155,7 @@ impl Downloads {
             &app,
             window.invoke_queued_message(i32::try_from(count).unwrap_or(i32::MAX)),
         );
+        // A window that is already closing has nothing left to hide.
         let _ = window.hide();
     }
 }

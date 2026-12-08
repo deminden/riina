@@ -107,6 +107,7 @@ impl Shell {
                     super::appkit::center(window);
                     let _ = window;
                 });
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = reply.send(result);
             if let Some(wake) = wake {
                 wake();

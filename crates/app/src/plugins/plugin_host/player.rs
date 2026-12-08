@@ -241,6 +241,7 @@ fn handle_command(
                 record(messages, PluginHostMessage::Status(error.to_string()));
             }
             if let Some(response) = response {
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = response.try_send(result);
             }
         }

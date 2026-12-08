@@ -270,6 +270,7 @@ pub(super) fn register_information_update(
                     Ok((staged, plugin))
                 });
             riina_core::sync::lock(&staged).insert(id, result);
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(weak, move |window| {
                 window.invoke_plugin_update_staged(id as i32);
             });
@@ -292,6 +293,7 @@ fn check_selected_update(
     let owner = window.as_weak();
     if let Err(error) = crate::background::spawn_named("plugin-update-check-run", move || {
         let version = crate::plugin_github::check_new_version(&repository, installed_version);
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = crate::background::to_ui(owner, move |window| {
             window.set_plugin_information_checking(false);
             let mut information = window.get_plugin_information();

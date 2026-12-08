@@ -103,6 +103,7 @@ async fn show_alert(error: &OpenError, dark: bool) -> Result<(), slint::Platform
     let dismiss = Rc::new(Cell::new(Some(dismiss)));
     let close = move || {
         if let Some(dismiss) = dismiss.take() {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = dismiss.send(());
         }
     };

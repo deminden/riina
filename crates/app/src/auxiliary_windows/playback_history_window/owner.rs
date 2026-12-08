@@ -269,6 +269,7 @@ impl ApplicationHistory {
         if let Err(error) = crate::background::spawn_named("riina-history-open", move || {
             let prepared =
                 open_request::prepare(paths, || current.load(Ordering::Relaxed) != generation);
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(prepared);
         }) {
             report(
@@ -498,6 +499,7 @@ impl ApplicationHistory {
             window.set_status_text(Default::default());
             window.invoke_dismiss_search_menu();
             window.invoke_answer_confirmation(false);
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     }

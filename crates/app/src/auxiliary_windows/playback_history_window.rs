@@ -326,6 +326,7 @@ fn reveal_history_files(
                 .map_err(|error| format!("Could not show selected media: {error}"))
         };
         if let Err(error) = result {
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(weak, move |window| report(&window, error));
         }
     }) {

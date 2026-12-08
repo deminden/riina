@@ -62,6 +62,7 @@ fn save_current_playlist(
         let weak = app.as_weak();
         if let Err(error) = background::spawn_named("playlist-export", move || {
             let result = export(&path, &entries);
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = background::to_ui(weak, move |app| {
                 report(&app, result);
                 drop(reservation);

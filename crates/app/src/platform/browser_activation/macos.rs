@@ -172,6 +172,7 @@ define_class!(
         #[unsafe(method(menuDidClose:))]
         fn menu_did_close(&self, _menu: &NSMenu) {
             self.ivars().plugins.set_tracking(false);
+            // Fails only after the event loop has closed, when no window is left to update.
             let _ = slint::spawn_local(async { refresh_idle_plugins() });
         }
     }

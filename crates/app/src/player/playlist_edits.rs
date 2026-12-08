@@ -306,6 +306,7 @@ pub(super) fn prepare(
             let value = references()
                 .map_err(PlaylistEditError::References)
                 .and_then(|paths| prepare_command(paths, insertion, cancelled));
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(value);
         }
     }) {

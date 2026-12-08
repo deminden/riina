@@ -73,6 +73,7 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
                                     .map(|()| format!("{saved} · {}", path.display()))
                                     .map_err(|error| error.to_string())
                             };
+                            // Fails only after the event loop has closed, when the update has no recipient.
                             let _ = crate::background::to_ui(weak, move |window| {
                                 window.set_save_in_progress(false);
                                 match result {

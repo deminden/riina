@@ -247,6 +247,7 @@ pub(crate) fn configure_application_actions(
     profile_window::connect_actions(window, None, path, open_log_viewer);
     let weak = window.as_weak();
     let probe = crate::platform::text_recognition::check_availability(move |available| {
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = crate::background::to_ui(weak, move |window| {
             window.set_live_text_available(available);
         });
@@ -384,6 +385,7 @@ fn show(window: &PreferencesWindow, profile: Option<&Path>) -> Result<(), slint:
         crate::platform::show_window(window)?;
     }
     let weak = window.as_weak();
+    // Fails only after the event loop has closed, when no window is left to update.
     let _ = slint::spawn_local(async move {
         if let Some(window) = weak.upgrade()
             && let Ok(native) = window.window().winit_window().await
@@ -400,6 +402,7 @@ fn close(window: &PreferencesWindow) {
     window.invoke_close_plugin_settings();
     window.invoke_dismiss_settings_overlays();
     window.invoke_dismiss_native_subtitle_color();
+    // A window that is already closing has nothing left to hide.
     let _ = window.hide();
 }
 

@@ -46,6 +46,7 @@ pub(crate) fn reveal_playlist_files(app: &PlayerWindow, files: Vec<PlaylistFile>
                 .map_err(|error| format!("Could not show selected files: {error}"))
         };
         if let Err(error) = result {
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = background::to_ui(weak, move |app| diagnostics::report(&app, error));
         }
     }) {
@@ -129,6 +130,7 @@ pub(super) fn remove_playlist_files(
     diagnostics::report(app, diagnostics::UserMessage::info(pending));
     if let Err(error) = background::spawn_named("riina-file-removal", move || {
         let outcome = remove_files(files, |path| removal.remove(path));
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = background::to_ui(weak, move |app| outcome.finish(&app, &player, removal));
     }) {
         diagnostics::report(

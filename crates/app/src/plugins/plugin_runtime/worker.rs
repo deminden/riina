@@ -43,6 +43,7 @@ pub(super) fn run_entry_worker(
     let runtime = match Runtime::new() {
         Ok(runtime) => runtime,
         Err(error) => {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(Err(super::error::PluginRuntimeError::failed(
                 "Could not create JavaScript runtime",
             )(error)));
@@ -55,6 +56,7 @@ pub(super) fn run_entry_worker(
     // idle indefinitely without their interrupt handler expiring in the future.
     runtime.set_interrupt_handler(Some(Box::new(move || interrupt_control.interrupted())));
     if let Err(error) = runtime.set_info(format!("riina plugin {plugin_identifier}")) {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = ready.send(Err(super::error::PluginRuntimeError::failed(
             "Could not label JavaScript runtime",
         )(error)));
@@ -64,6 +66,7 @@ pub(super) fn run_entry_worker(
     let context = match Context::full(&runtime) {
         Ok(context) => context,
         Err(error) => {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = ready.send(Err(super::error::PluginRuntimeError::failed(
                 "Could not create plugin context",
             )(error)));
@@ -88,6 +91,7 @@ pub(super) fn run_entry_worker(
     let initialized =
         context.with(|ctx| initialize_realm(ctx, source, permissions, host, &network, &services));
     if let Err(error) = initialized {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = ready.send(Err(super::error::PluginRuntimeError::Initialization {
             plugin: plugin_identifier.clone(),
             detail: error.to_string(),
@@ -95,6 +99,7 @@ pub(super) fn run_entry_worker(
         return;
     }
     if let Err(error) = execution.drain_jobs(&runtime) {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = ready.send(Err(super::error::PluginRuntimeError::Initialization {
             plugin: plugin_identifier.clone(),
             detail: error.to_string(),

@@ -148,6 +148,7 @@ impl SubtitleDiscovery {
                 !explicit,
                 || ready.is_current(request) && lock(&playback).generation == generation,
             );
+            // Fails only after the event loop has closed, when the update has no recipient.
             let _ = crate::background::to_ui(weak, move |app| {
                 let state = lock(&playback).clone();
                 if state.generation == generation
@@ -229,6 +230,7 @@ fn discover_playlist_files(
         let Some(prepared) = crate::auto_playlist::prepare(&request, &snapshot) else {
             return;
         };
+        // Fails only after the event loop has closed, when the update has no recipient.
         let _ = crate::background::to_ui(weak_app, move |app| {
             let state = lock(&playback).clone();
             if folder_options(&app).for_playback(&state) != request.options

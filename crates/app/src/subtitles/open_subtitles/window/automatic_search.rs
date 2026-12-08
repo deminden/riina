@@ -60,6 +60,7 @@ impl AutomaticSearch {
                 let ready = credential
                     .resolve(String::new())
                     .is_ok_and(|secret| !secret.trim().is_empty());
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = sender.send(ready);
             });
             if started.is_ok() {

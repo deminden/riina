@@ -126,6 +126,7 @@ impl ApplicationLogViewer {
     pub(crate) fn hide(&self) {
         self.prepare_to_hide();
         if let Some(session) = self.session.borrow().as_ref() {
+            // A window that is already closing has nothing left to hide.
             let _ = session.window.hide();
         }
     }

@@ -37,6 +37,7 @@ pub(super) fn place_then<W: ComponentHandle + 'static>(
 ) {
     let window = window.as_weak();
     let owner = owner.map(ComponentHandle::as_weak);
+    // Fails only after the event loop has closed, when no window is left to update.
     let _ = slint::spawn_local(async move {
         let Some(window) = window.upgrade() else {
             return;

@@ -70,6 +70,7 @@ impl Shell {
 
 impl Drop for Shell {
     fn drop(&mut self) {
+        // A window that is already closing has nothing left to hide.
         let _ = self.window.hide();
     }
 }

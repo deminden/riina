@@ -91,6 +91,7 @@ impl Presenter {
         let shell = Shell::new(Some(owner), &title, move || {
             let controller = controller.clone();
             let owner = owner_weak.clone();
+            // Fails only after the event loop has closed, when no window is left to update.
             let _ = slint::spawn_local(async move {
                 if let Some(controller) = controller.upgrade() {
                     let presenter = Presenter(controller);

@@ -54,6 +54,7 @@ pub(super) fn exercise_recent_folder(profile: &Path) -> Result<(), Box<dyn std::
             }
             Err(TryRecvError::Empty) if std::time::Instant::now() < deadline => {
                 slint::invoke_from_event_loop(|| {
+                    // Fails only when the event loop is not running, so there is nothing to quit.
                     let _ = slint::quit_event_loop();
                 })?;
                 slint::run_event_loop_until_quit()?;

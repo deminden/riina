@@ -99,6 +99,7 @@ impl ApplicationAbout {
     pub(crate) fn hide(&self) {
         self.stop_refresh();
         if let Some(window) = self.window.borrow().as_ref() {
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     }

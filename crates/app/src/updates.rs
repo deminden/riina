@@ -135,6 +135,7 @@ impl ApplicationUpdates {
             if let (Some(window), Some(updates)) = (weak.upgrade(), updates.upgrade())
                 && updates.can_dismiss(&window)
             {
+                // A window that is already closing has nothing left to hide.
                 let _ = window.hide();
                 updates.closed.notify();
             }
@@ -145,6 +146,7 @@ impl ApplicationUpdates {
             if let (Some(window), Some(updates)) = (weak.upgrade(), updates.upgrade())
                 && updates.answer_consent(&window, enabled)
             {
+                // A window that is already closing has nothing left to hide.
                 let _ = window.hide();
                 updates.closed.notify();
             }
@@ -175,6 +177,7 @@ impl ApplicationUpdates {
         self.timer.stop();
         self.running.take();
         if let Some(window) = self.window.borrow().as_ref() {
+            // A window that is already closing has nothing left to hide.
             let _ = window.hide();
         }
     }

@@ -301,11 +301,14 @@ impl NativePlayer {
         }
         close(&self.session, &self.pip_controller, app.as_ref());
         if let Some(welcome) = self.welcome_window.borrow_mut().take() {
+            // A window that is already closing has nothing left to hide.
             let _ = welcome.hide();
         }
         if let Some(app) = app {
+            // A window that is already closing has nothing left to hide.
             let _ = app.hide();
         }
+        // A window that is already closing has nothing left to hide.
         let _ = self.host.hide();
     }
 }

@@ -81,6 +81,7 @@ impl State {
 async fn read_versions() -> Result<EngineVersions, String> {
     let (ready, result) = tokio::sync::oneshot::channel();
     background::spawn_named("about-engine-versions", move || {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = ready.send(riina_mpv::read_engine_versions(
             &crate::platform::playback_library(),
         ));

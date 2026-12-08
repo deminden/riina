@@ -337,6 +337,7 @@ async fn run_worker<T: Send + 'static>(
 ) -> Result<T, InstallError> {
     let (complete, result) = tokio::sync::oneshot::channel();
     crate::background::spawn_named(title, move || {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = complete.send(work());
     })
     .map_err(InstallError::Worker)?;
