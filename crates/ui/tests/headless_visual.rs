@@ -180,8 +180,8 @@ fn player(
     bind_caption_text(&window);
     riina_ui::bind_playlist_viewports(&window);
     window
-        .global::<riina_ui::PlayerAppearance>()
-        .set_platform_windows(true);
+        .global::<riina_ui::Platform>()
+        .set_kind(riina_ui::PlatformKind::Windows);
     window.set_native_video(false);
     window
         .global::<riina_ui::PlayerPreferences>()
@@ -390,9 +390,10 @@ fn check_caption_fitting(captions: &CaptionText<'_>, caption: &str) -> Result<()
 fn macos_display_policy_makes_playback_surfaces_opaque() -> Result<(), Box<dyn Error>> {
     slint::platform::set_platform(Box::new(OffscreenPlatform::default()))?;
     let player = player(PlaybackState::Paused, true, (0, 0), Layout::Standard)?;
+    player
+        .global::<riina_ui::Platform>()
+        .set_kind(riina_ui::PlatformKind::Macos);
     let appearance = player.global::<riina_ui::PlayerAppearance>();
-    appearance.set_platform_windows(false);
-    appearance.set_platform_macos(true);
 
     let osd = player.global::<riina_ui::PlayerOsdState>();
     osd.set_screenshot_preview_visible(true);

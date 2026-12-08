@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { AudioHardwareSettings, AudioHardwareLayout } from "audio-hardware-settings.slint";
 import { AudioOtherSettings } from "audio-other-settings.slint";
 import { AudioSettingsSpacing } from "audio-settings-controls.slint";
@@ -10,7 +11,7 @@ export component AudioPreferencesPage inherits SettingsSearchScrollView {
     in property <length> audio-content-height;
     in-out property <length> audio-scroll-position;
     in-out property <int> selected-audio-section;
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     in property <bool> mica-backdrop-enabled;
     callback settings-changed();
     in property <length> audio-volume-title-y;
@@ -36,7 +37,6 @@ export component AudioPreferencesPage inherits SettingsSearchScrollView {
         AudioHardwareSettings {
             x: 20px; y: AudioHardwareLayout.top; width: parent.width - 40px;
             mica-backdrop-enabled: root.mica-backdrop-enabled;
-            platform-macos: root.platform-macos;
             settings-changed => { root.settings-changed(); }
         }
         Text { x: 28px; y: root.audio-volume-title-y; text: @tr("Volume"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }

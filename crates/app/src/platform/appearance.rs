@@ -1,5 +1,6 @@
 //! System appearance, accessibility and accent colours read for the player.
 use crate::PlayerWindow;
+use slint::ComponentHandle;
 
 #[cfg_attr(target_os = "windows", path = "appearance/windows.rs")]
 #[cfg_attr(target_os = "macos", path = "appearance/macos.rs")]
@@ -27,7 +28,7 @@ pub(crate) fn update_hdr_display(app: &PlayerWindow, active: bool) {
 pub(crate) fn configure_player_appearance(app: &PlayerWindow) {
     let appearance = app.appearance();
     appearance.set_system_reduce_motion(system_reduce_motion_enabled());
-    appearance.set_platform_macos(cfg!(target_os = "macos"));
-    appearance.set_platform_windows(cfg!(target_os = "windows"));
+    app.global::<riina_ui::Platform>()
+        .set_kind(super::capabilities().platform);
     native::configure_player_appearance(app);
 }

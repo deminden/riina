@@ -2,7 +2,7 @@
 use super::Capabilities;
 
 pub(super) const CAPABILITIES: Capabilities = Capabilities {
-    macos_interface: false,
+    platform: riina_ui::PlatformKind::Linux,
     primary_shortcut_is_meta: false,
     shortcut_glyphs: false,
     file_manager_name: "File Manager",

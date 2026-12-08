@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { KeyBindingDialogs } from "preferences-key-binding-dialogs.slint";
@@ -72,7 +73,7 @@ export component PreferencesWindow inherits Window {
     in-out property <int> selected-subtitle-section: 0;
     in-out property <bool> disable-animations: false;
     in property <bool> system-reduce-motion: false;
-    in property <bool> platform-macos: false;
+    out property <bool> platform-macos: Platform.macos;
     in-out property <length> general-scroll-position: 0px;
     private property <length> general-content-height: max(
         root.general-screenshots-y + 228px,
@@ -538,7 +539,6 @@ export component PreferencesWindow inherits Window {
         reveal-control-section(section) => { root.reveal-control-section(section); }
     }
     if root.selected-pane == 0 : GeneralPreferencesPage {
-        platform-macos: root.platform-macos;
         x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
         general-content-height: root.general-content-height;
         general-scroll-position <=> root.general-scroll-position;
@@ -667,7 +667,6 @@ export component PreferencesWindow inherits Window {
 
     if root.selected-pane == 2 : VideoPreferencesPage {
         x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
-        platform-macos: root.platform-macos;
         live-text-available: root.live-text-available;
         force-dedicated-gpu-available: root.force-dedicated-gpu-available;
         decoding-height: root.video-decoding-height;
@@ -696,7 +695,6 @@ export component PreferencesWindow inherits Window {
         settings-changed => { root.settings-changed(); }
         choose-subtitle-override(value) => { root.choose-subtitle-override(value); }
         choose-subtitle-font => { root.choose-subtitle-font(); }
-        platform-macos: root.platform-macos;
         native-subtitle-color-requested(value1, value2) => { root.native-subtitle-color-requested(value1, value2); }
         subtitle-online-height: root.subtitle-online-height;
         add-subtitle-language-token(value1) => { root.add-subtitle-language-token(value1); }
@@ -708,7 +706,6 @@ export component PreferencesWindow inherits Window {
         audio-content-height: root.audio-content-height;
         audio-scroll-position <=> root.audio-scroll-position;
         selected-audio-section <=> root.selected-audio-section;
-        platform-macos: root.platform-macos;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         settings-changed => { root.settings-changed(); }
         audio-volume-title-y: root.audio-volume-title-y;

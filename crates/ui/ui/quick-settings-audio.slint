@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { CatalogSelection } from "catalog-row.slint";
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -25,7 +26,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     in property <color> interactive-accent-color;
     callback load-external-audio();
     in property <bool> loaded;
-    in property <bool> platform-windows;
+    property <bool> platform-windows: Platform.windows;
     callback format-delay-preview(float) -> string;
     callback rename-audio-equalizer-profile(string) -> bool;
     callback reset-audio-delay();

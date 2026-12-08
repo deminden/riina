@@ -1,10 +1,11 @@
+import { Platform } from "platform.slint";
 import { PlayerCropState } from "player-crop-state.slint";
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { PlayerMusicModeState } from "player-music-mode-state.slint";
 export component PlayerGeometry inherits Rectangle {
     in property <bool> compact-ui;
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     in property <bool> macos-sidebar-reduce-motion-fade;
     in property <bool> show-player-title-row;
     in property <bool> native-video;

@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { FolderChooser, GeneralDisclosureRow, GeneralSettingToggle } from "preferences-controls.slint";
 import { CheckBox, ComboBox } from "std-widgets.slint";
@@ -85,7 +86,7 @@ export global GeneralSettingsState {
 
 export component GeneralPreferencesPage inherits SettingsSearchScrollView {
     search-page: 0;
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     in property <length> general-content-height;
     in-out property <length> general-scroll-position;
     in property <length> general-history-target;

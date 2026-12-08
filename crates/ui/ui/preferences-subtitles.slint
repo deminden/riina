@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceNumericInput, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
@@ -24,7 +25,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
     callback settings-changed();
     callback choose-subtitle-override(int);
     callback choose-subtitle-font();
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     callback native-subtitle-color-requested(SubtitleColorTarget, color);
     in property <length> subtitle-online-height;
     callback add-subtitle-language-token(string);
@@ -116,7 +117,6 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
         Text { x: 28px; y: root.subtitle-text-y; text: @tr("Text Subtitles"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         SubtitleTextSettings { x: 20px; y: root.subtitle-text-y + 26px; width: parent.width - 40px;
             mica-backdrop-enabled: root.mica-backdrop-enabled;
-            platform-macos: root.platform-macos;
             choose-font => { root.choose-subtitle-font(); }
             native-color-requested(target, value) => { root.native-subtitle-color-requested(target, value); }
             settings-changed => { root.settings-changed(); }

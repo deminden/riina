@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { CatalogPlayAction } from "catalog-play-action.slint";
@@ -17,7 +18,7 @@ import { PlaylistViewportRows } from "playlist-viewport-rows.slint";
 
 export component MusicModePlaylist inherits Rectangle {
     in property <bool> dark-theme;
-    in property <bool> platform-windows;
+    property <bool> platform-windows: Platform.windows;
     in property <color> windows-accent-color;
     callback play-row(string);
     private property <length> footer-height: 28px;

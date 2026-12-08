@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { PlayerPreferences } from "player-preferences.slint";
 import { PlaybackVideoState } from "playback-video-state.slint";
 import { PlayerControlsState } from "player-controls-state.slint";
@@ -56,8 +57,8 @@ export global PlayerAppearance {
     out property <color> quick-settings-tab-selected-foreground:
         Theme.sidebar-category-text(dark-theme);
     in-out property <bool> system-reduce-motion: false;
-    in-out property <bool> platform-macos: false;
-    in-out property <bool> platform-windows: false;
+    out property <bool> platform-macos: Platform.macos;
+    out property <bool> platform-windows: Platform.windows;
     in-out property <color> windows-accent-color: Theme.windows-default-accent;
     in-out property <color> windows-accent-foreground: Theme.windows-default-accent-text;
     out property <color> interactive-accent-color:

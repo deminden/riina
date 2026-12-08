@@ -39,7 +39,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         interactive-accent-color: PlayerAppearance.interactive-accent-color;
         load-external-audio => { PlayerMenuActions.browse-files(1); }
         loaded: root.loaded;
-        platform-windows: PlayerAppearance.platform-windows;
         format-delay-preview(value) => { return PlayerSidebarActions.format-delay-preview(value); }
         rename-audio-equalizer-profile(value-1) => { return PlayerSidebarActions.rename-audio-equalizer-profile(value-1); }
         reset-audio-delay => { PlayerMenuActions.reset-audio-delay(); }
@@ -105,7 +104,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         focus-entered(top, height) => { root.focus-entered(top, height); }
         interactive-accent-color: PlayerAppearance.interactive-accent-color;
         loaded: root.loaded;
-        platform-windows: PlayerAppearance.platform-windows;
         reset-speed => { PlayerMenuActions.reset-speed(); }
         restore-player-focus => { root.restore-player-focus(); }
         set-hardware-decoding(value) => { PlayerSidebarActions.set-hardware-decoding(value); }
@@ -136,8 +134,6 @@ export component PlayerSidebarPage inherits VerticalLayout {
         interactive-accent-color: PlayerAppearance.interactive-accent-color;
         load-subtitle => { PlayerMenuActions.browse-files(2); }
         loaded: root.loaded;
-        platform-macos: PlayerAppearance.platform-macos;
-        platform-windows: PlayerAppearance.platform-windows;
         reset-subtitle-delay => { PlayerMenuActions.reset-subtitle-delay(); }
         restore-player-focus => { root.restore-player-focus(); }
         set-delay(lane, seconds) => { PlayerSidebarActions.set-delay(lane, seconds); }

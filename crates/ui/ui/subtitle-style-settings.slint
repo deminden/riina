@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { PreferenceActionButton, PreferenceNumericInput, PreferenceStepButtons, PreferenceSwitch, GeneralDisclosureRow } from "preferences-controls.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
@@ -73,7 +74,7 @@ component SubtitleRowColorWell inherits SubtitleColorWell {
 }
 
 export component SubtitleTextSettings inherits SubtitleSettingsCard {
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     callback choose-font();
     callback native-color-requested(SubtitleColorTarget, color);
     callback settings-changed();

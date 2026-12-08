@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { AudioSettingsCard, AudioSettingsDivider, AudioSettingsLabel, AudioSettingsNote, AudioSettingsSpacing } from "audio-settings-controls.slint";
 import { AudioSettingsState } from "audio-settings-state.slint";
 import { GeneralDisclosureRow, PreferenceNumericInput, PreferenceSwitch } from "preferences-controls.slint";
@@ -20,7 +21,7 @@ export global AudioHardwareLayout {
 
 export component AudioHardwareSettings inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     callback settings-changed();
     height: AudioHardwareLayout.height;
 

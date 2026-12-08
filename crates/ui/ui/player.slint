@@ -1,3 +1,4 @@
+export { Platform, PlatformKind } from "platform.slint";
 export { SettingsHelpText, SettingsHelpEntry } from "settings-help-text.slint";
 export { TouchBarText } from "touch-bar-text.slint";
 export { MediaSettingsText } from "media-settings-text.slint";
@@ -470,7 +471,6 @@ export component PlayerWindow inherits PlayerMenuWindow {
         width: root.width;
         height: root.menu-content-height;
         compact-ui: PlayerAppearance.compact-ui;
-        platform-macos: PlayerAppearance.platform-macos;
         macos-sidebar-reduce-motion-fade: PlayerAppearance.macos-sidebar-reduce-motion-fade;
         show-player-title-row: root.show-player-title-row;
         native-video: root.native-video;

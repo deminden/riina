@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { Theme } from "theme.slint";
 import { SidebarFocusRegion } from "player-sidebar-controls.slint";
 
@@ -6,7 +7,7 @@ export component LayoutChoice inherits SidebarFocusRegion {
     in property <int> position;
     in property <bool> selected;
     in property <bool> dark-theme: true;
-    in property <bool> platform-windows: false;
+    property <bool> platform-windows: Platform.windows;
     in property <color> accent-color: Theme.playback-progress-accent;
     in property <length> card-width;
     callback activated();

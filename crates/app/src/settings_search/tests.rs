@@ -279,7 +279,13 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
         ("ar", false, "رسائل التنقل", "ذروة السطوع", "اللغات المفضّلة"),
     ] {
         slint::select_bundled_translation(locale)?;
-        window.set_platform_macos(platform_controls);
+        window
+            .global::<riina_ui::Platform>()
+            .set_kind(if platform_controls {
+                riina_ui::PlatformKind::Macos
+            } else {
+                riina_ui::PlatformKind::Linux
+            });
         window.set_live_text_available(false);
         connect(&window);
         window.invoke_search_query_changed("selectable frame text".into());

@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { CatalogSelection } from "catalog-row.slint";
 import { PlaybackSubtitleState } from "playback-subtitle-state.slint";
 import { Theme } from "theme.slint";
@@ -24,8 +25,8 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
     in property <color> interactive-accent-color;
     callback load-subtitle();
     in property <bool> loaded;
-    in property <bool> platform-windows;
-    in property <bool> platform-macos;
+    property <bool> platform-windows: Platform.windows;
+    property <bool> platform-macos: Platform.macos;
     callback reset-subtitle-delay();
     callback restore-player-focus();
     callback format-delay-preview(float) -> string;

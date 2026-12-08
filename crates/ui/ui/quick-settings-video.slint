@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { CatalogSelection } from "catalog-row.slint";
 import { PlaybackVideoState } from "playback-video-state.slint";
 import { Theme } from "theme.slint";
@@ -17,7 +18,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
     in property <bool> dark-theme;
     in property <color> interactive-accent-color;
     in property <bool> loaded;
-    in property <bool> platform-windows;
+    property <bool> platform-windows: Platform.windows;
     callback reset-speed();
     callback restore-player-focus();
     callback set-hardware-decoding(bool);

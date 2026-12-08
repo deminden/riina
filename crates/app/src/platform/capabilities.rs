@@ -7,8 +7,8 @@ mod native;
 /// What the current platform provides, expects or calls things.
 #[derive(Debug)]
 pub(crate) struct Capabilities {
-    /// Settings follow macOS conventions: control order, labels and options.
-    pub(crate) macos_interface: bool,
+    /// The platform the Slint markup branches on, set once per window.
+    pub(crate) platform: riina_ui::PlatformKind,
     /// Command (Slint's Meta) is the primary shortcut modifier.
     pub(crate) primary_shortcut_is_meta: bool,
     /// Shortcuts are shown with the system's modifier glyphs.
@@ -51,7 +51,10 @@ mod tests {
     #[test]
     fn capabilities_describe_the_build_target() {
         let capabilities = capabilities();
-        assert_eq!(capabilities.macos_interface, cfg!(target_os = "macos"));
+        assert_eq!(
+            capabilities.platform == riina_ui::PlatformKind::Macos,
+            cfg!(target_os = "macos")
+        );
         assert_eq!(
             capabilities.primary_shortcut_is_meta,
             cfg!(target_os = "macos")

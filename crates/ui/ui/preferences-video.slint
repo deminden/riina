@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { SettingsTheme } from "settings-theme.slint";
@@ -25,7 +26,7 @@ component VideoSettingsHeading inherits Text {
 
 export component VideoPreferencesPage inherits SettingsSearchScrollView {
     search-page: 2;
-    in property <bool> platform-macos;
+    property <bool> platform-macos: Platform.macos;
     in property <bool> live-text-available;
     in property <bool> force-dedicated-gpu-available;
     in property <length> decoding-height;

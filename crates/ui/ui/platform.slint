@@ -1,0 +1,9 @@
+// The platform a window runs on, set once per window from the application's
+// platform capabilities. Components read it instead of receiving flags.
+export enum PlatformKind { linux, windows, macos }
+
+export global Platform {
+    in-out property <PlatformKind> kind: PlatformKind.linux;
+    out property <bool> macos: kind == PlatformKind.macos;
+    out property <bool> windows: kind == PlatformKind.windows;
+}

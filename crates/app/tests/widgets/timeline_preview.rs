@@ -188,7 +188,8 @@ fn a_fading_sidebar_still_blocks_the_timeline_preview_under_it() {
     install_preview(&app);
     app.layout_state().set_control_bar_position_vertical(0.35);
     let appearance = app.appearance();
-    appearance.set_platform_macos(true);
+    app.global::<riina_ui::Platform>()
+        .set_kind(riina_ui::PlatformKind::Macos);
     appearance.set_system_reduce_motion(true);
     app.player_preferences().set_disable_animations(false);
     let sidebars = app.sidebar_state();

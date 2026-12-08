@@ -2,7 +2,7 @@
 use super::Capabilities;
 
 pub(super) const CAPABILITIES: Capabilities = Capabilities {
-    macos_interface: true,
+    platform: riina_ui::PlatformKind::Macos,
     primary_shortcut_is_meta: true,
     shortcut_glyphs: true,
     file_manager_name: "Finder",

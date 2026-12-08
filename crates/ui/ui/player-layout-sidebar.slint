@@ -1,3 +1,4 @@
+import { Platform } from "platform.slint";
 import { PlayerLayoutState } from "player-layout-state.slint";
 import { PlayerSidebarState } from "player-sidebar-state.slint";
 import { ScrollView } from "std-widgets.slint";
@@ -21,7 +22,7 @@ export component LayoutSidebarPage inherits ScrollView {
     in-out property <bool> liquid-glass-osd;
     in-out property <bool> liquid-glass-sidebar;
     in property <bool> loaded;
-    in property <bool> platform-windows;
+    property <bool> platform-windows: Platform.windows;
     in-out property <bool> playlist-at-leading;
     in-out property <bool> plugins-at-leading;
     in-out property <bool> settings-at-leading;
@@ -258,15 +259,15 @@ export component LayoutSidebarPage inherits ScrollView {
             // 66-point equal tiles plus two gaps give this 214-point row.
             width: min(214px, layout-content.width);
             spacing: 8px;
-            LayoutChoice { label: @tr("Floating"); position: 0; dark-theme: root.dark-theme; platform-windows: root.platform-windows; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 0;
+            LayoutChoice { label: @tr("Floating"); position: 0; dark-theme: root.dark-theme; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 0;
                 focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 activated => { PlayerLayoutState.osc-position = 0; root.layout-settings-changed(); } }
-            LayoutChoice { label: @tr("Top"); position: 1; dark-theme: root.dark-theme; platform-windows: root.platform-windows; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 1;
+            LayoutChoice { label: @tr("Top"); position: 1; dark-theme: root.dark-theme; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 1;
                 focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 activated => { PlayerLayoutState.osc-position = 1; root.layout-settings-changed(); } }
-            LayoutChoice { label: @tr("Bottom"); position: 2; dark-theme: root.dark-theme; platform-windows: root.platform-windows; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 2;
+            LayoutChoice { label: @tr("Bottom"); position: 2; dark-theme: root.dark-theme; accent-color: root.platform-windows ? root.windows-accent-color : Theme.sidebar-layout-choice-accent; card-width: (parent.width - 16px) / 3; selected: PlayerLayoutState.osc-position == 2;
                 focus-viewport: root.focus-viewport;
                 focus-entered(x, y, w, h) => { root.reveal-control(x, y, w, h); }
                 activated => { PlayerLayoutState.osc-position = 2; root.layout-settings-changed(); } }

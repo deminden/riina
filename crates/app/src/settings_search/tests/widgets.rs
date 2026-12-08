@@ -6,7 +6,9 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
     i_slint_backend_testing::init_no_event_loop();
     let window = PreferencesWindow::new()?;
     window.window().set_size(LogicalSize::new(600.0, 480.0));
-    window.set_platform_macos(true);
+    window
+        .global::<riina_ui::Platform>()
+        .set_kind(riina_ui::PlatformKind::Macos);
     window.set_live_text_available(true);
     window.set_force_dedicated_gpu_available(true);
     window.general_settings().set_inactive_pause_available(true);
@@ -468,7 +470,9 @@ fn catalogue_titles_and_pages_exist_in_the_settings_markup()
     i_slint_backend_testing::init_no_event_loop();
     let window = PreferencesWindow::new()?;
     window.window().set_size(LogicalSize::new(600.0, 480.0));
-    window.set_platform_macos(true);
+    window
+        .global::<riina_ui::Platform>()
+        .set_kind(riina_ui::PlatformKind::Macos);
     window.set_live_text_available(true);
     window.set_force_dedicated_gpu_available(true);
     let general = window.general_settings();

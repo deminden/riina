@@ -76,7 +76,8 @@ fn flush() {
 fn activation_click_query_uses_the_visible_video_area() {
     let app = player(0);
     app.window().set_size(LogicalSize::new(1120.0, 720.0));
-    app.appearance().set_platform_macos(true);
+    app.global::<riina_ui::Platform>()
+        .set_kind(riina_ui::PlatformKind::Macos);
     app.set_show_player_title_row(true);
     app.layout_state().set_osc_position(2);
     let controls = app.controls_state();

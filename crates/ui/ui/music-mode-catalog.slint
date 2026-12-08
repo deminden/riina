@@ -21,7 +21,6 @@ export component MusicModeCatalog inherits Rectangle {
         if PlayerSidebarState.remembered-playlist-pane == 4 : MusicModePlaylist {
             vertical-stretch: 1;
             dark-theme: PlayerAppearance.dark-theme;
-            platform-windows: PlayerAppearance.platform-windows;
             windows-accent-color: PlayerAppearance.windows-accent-color;
             play-row(token) => { root.play-row(token); }
         }
