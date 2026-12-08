@@ -1,4 +1,5 @@
 //! Messages between a plugin's global and player realms.
+use super::js_errors::JsContext;
 use super::{
     AvailablePermissions, GlobalApiMode, HostEvent, MAX_PLUGIN_MESSAGE_BYTES, PluginWorkerHost,
     UiEffect,
@@ -57,8 +58,8 @@ pub(super) fn install<'js>(
                 "__postMessage",
                 Func::from(
                     move |target: String, name: String, data: String| -> rquickjs::Result<()> {
-                        let target =
-                            decode_plugin_json(&target).map_err(plugin_message_js_error)?;
+                        let target = decode_plugin_json(&target)
+                            .map_err(|error| JsContext::PluginMessage.error(error))?;
                         let Some(target) = message_target(target) else {
                             return Ok(());
                         };
@@ -85,10 +86,10 @@ pub(super) fn install<'js>(
                         .checked_add(1)
                         .filter(|id| *id <= u64::from(u32::MAX))
                         .ok_or_else(|| {
-                            plugin_message_js_error("Player instance IDs exhausted".into())
+                            JsContext::PluginMessage.error("Player instance IDs exhausted")
                         })?;
                     record_global_event(&host.events, HostEvent::CreatePluginPlayer(id, options))
-                        .map_err(plugin_message_js_error)?;
+                        .map_err(|error| JsContext::PluginMessage.error(error))?;
                     next_id.set(id);
                     Ok(Some(id))
                 }),
@@ -197,10 +198,10 @@ fn post(
     name: String,
     data: &str,
 ) -> rquickjs::Result<()> {
-    let data = decode_plugin_json(data).map_err(plugin_message_js_error)?;
-    validate_plugin_message(&name, &data).map_err(plugin_message_js_error)?;
+    let data = decode_plugin_json(data).map_err(|error| JsContext::PluginMessage.error(error))?;
+    validate_plugin_message(&name, &data).map_err(|error| JsContext::PluginMessage.error(error))?;
     let event = HostEvent::PluginMessage(Message { target, name, data });
-    record_global_event(events, event).map_err(plugin_message_js_error)
+    record_global_event(events, event).map_err(|error| JsContext::PluginMessage.error(error))
 }
 
 pub(super) fn validate_plugin_message(name: &str, data: &serde_json::Value) -> Result<(), String> {
@@ -217,8 +218,4 @@ pub(super) fn validate_plugin_message(name: &str, data: &serde_json::Value) -> R
 
 fn decode_plugin_json(text: &str) -> Result<serde_json::Value, String> {
     serde_json::from_str(text).map_err(|error| format!("Plugin message is not valid JSON: {error}"))
-}
-
-fn plugin_message_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("plugin message", "valid bounded message", message)
 }

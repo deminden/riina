@@ -1,4 +1,5 @@
 //! Synchronous JavaScript operations on this player's engine.
+use super::js_errors::JsContext;
 use super::{
     AvailablePermissions, HostEvent, UiEffect,
     execution::ExecutionControl,
@@ -115,10 +116,12 @@ pub(super) fn install<'js>(
 
 impl Writes {
     fn set(&self, name: &str, json: serde_json::Value) -> rquickjs::Result<()> {
-        let scope = scope(name, self.permissions).map_err(js_error)?;
+        let scope = scope(name, self.permissions).map_err(|error| JsContext::Mpv.error(error))?;
         let json = match scope {
             Scope::Playback => json,
-            Scope::FileList => self.resolve_files(json).map_err(js_error)?,
+            Scope::FileList => self
+                .resolve_files(json)
+                .map_err(|error| JsContext::Mpv.error(error))?,
         };
         let (player, deadline) = self.engine()?;
         report_native_reply(
@@ -136,7 +139,7 @@ impl Writes {
             self.permissions,
             &self.allowed_domains,
         )
-        .map_err(js_error)?
+        .map_err(|error| JsContext::Mpv.error(error))?
         {
             Action::Playback(command) => {
                 let (player, deadline) = self.engine()?;
@@ -153,9 +156,7 @@ impl Writes {
                 if try_record_ui_effect(&self.events, UiEffect::WindowAction(WindowAction::Quit)) {
                     Ok(())
                 } else {
-                    Err(js_error(
-                        "mpv.command: the player event queue is full".into(),
-                    ))
+                    Err(JsContext::Mpv.error("mpv.command: the player event queue is full"))
                 }
             }
         }
@@ -166,7 +167,7 @@ impl Writes {
             .player
             .as_ref()
             .zip(self.engine.execution.deadline())
-            .ok_or_else(|| js_error("The player engine is unavailable".into()))
+            .ok_or_else(|| JsContext::Mpv.error("The player engine is unavailable"))
     }
 
     fn resolve_files(&self, input: serde_json::Value) -> Result<serde_json::Value, String> {
@@ -193,7 +194,7 @@ fn read_arguments(args: Option<Array<'_>>) -> rquickjs::Result<Vec<String>> {
     };
     let count = args.len();
     if count > MAX_PLUGIN_MPV_ARGUMENTS {
-        return Err(js_error("mpv.command: too many arguments".into()));
+        return Err(JsContext::Mpv.error("mpv.command: too many arguments"));
     }
     let mut arguments = Vec::with_capacity(count);
     let mut bytes = 0;
@@ -201,7 +202,7 @@ fn read_arguments(args: Option<Array<'_>>) -> rquickjs::Result<Vec<String>> {
         let argument = args.get::<String>(index)?;
         bytes += argument.len();
         if bytes > MAX_PLUGIN_MPV_ARGUMENT_BYTES {
-            return Err(js_error("mpv.command: arguments exceed 16 KiB".into()));
+            return Err(JsContext::Mpv.error("mpv.command: arguments exceed 16 KiB"));
         }
         arguments.push(argument);
     }
@@ -223,7 +224,7 @@ fn report_native_reply(
             );
             Ok(())
         }
-        Err(error) => Err(js_error(format!("{api}: {name}: {error}"))),
+        Err(error) => Err(JsContext::Mpv.error(format!("{api}: {name}: {error}"))),
     }
 }
 
@@ -231,21 +232,19 @@ fn json_value<'js>(ctx: &Ctx<'js>, value: Value<'js>) -> rquickjs::Result<serde_
     let structured = value.is_object();
     let json = ctx
         .json_stringify(value)?
-        .ok_or_else(|| js_error("mpv.set: expected a number, string, boolean or object".into()))?
+        .ok_or_else(|| {
+            JsContext::Mpv.error("mpv.set: expected a number, string, boolean or object")
+        })?
         .to_string()?;
     if json.len() > 1024 * 1024 {
-        return Err(js_error("mpv.set: the value exceeds 1 MiB".into()));
+        return Err(JsContext::Mpv.error("mpv.set: the value exceeds 1 MiB"));
     }
     let parsed: serde_json::Value =
-        serde_json::from_str(&json).map_err(|error| js_error(error.to_string()))?;
+        serde_json::from_str(&json).map_err(|error| JsContext::Mpv.error(error.to_string()))?;
     if parsed.is_null() || structured != (parsed.is_array() || parsed.is_object()) {
-        return Err(js_error(
-            "mpv.set: expected a finite number, string, boolean or object".into(),
-        ));
+        return Err(
+            JsContext::Mpv.error("mpv.set: expected a finite number, string, boolean or object")
+        );
     }
     Ok(parsed)
-}
-
-fn js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("iina.mpv", "valid player operation", message)
 }

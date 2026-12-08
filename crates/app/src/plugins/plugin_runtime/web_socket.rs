@@ -1,4 +1,5 @@
 //! iina.ws methods and callback values stay on the plugin's QuickJS worker.
+use super::js_errors::JsContext;
 #[cfg(test)]
 mod tests;
 mod transport;
@@ -35,7 +36,9 @@ impl RealmWebSocket {
             "create",
             Func::from(move |port: Option<u16>| {
                 if !permitted {
-                    return Err(js_error("The network-listener permission is required"));
+                    return Err(
+                        JsContext::WebSocket.error("The network-listener permission is required")
+                    );
                 }
                 let listener = listener.upgrade().ok_or_else(closed)?;
                 Ok(listener.borrow_mut().configure(port))
@@ -47,15 +50,15 @@ impl RealmWebSocket {
             Func::from(move || {
                 let listener = listener.upgrade().ok_or_else(closed)?;
                 let mut listener = listener.borrow_mut();
-                let port = listener
-                    .port
-                    .ok_or_else(|| js_error("WebSocket server has not been created"))?;
+                let port = listener.port.ok_or_else(|| {
+                    JsContext::WebSocket.error("WebSocket server has not been created")
+                })?;
                 if listener.running.is_some() {
-                    return Err(js_error("WebSocket server has already started"));
+                    return Err(JsContext::WebSocket.error("WebSocket server has already started"));
                 }
                 let bound = listener.bound.take();
                 let server = Server::start(port, bound, listener.generation, commands.clone())
-                    .map_err(|error| js_error(error.to_string()))?;
+                    .map_err(|error| JsContext::WebSocket.error(error.to_string()))?;
                 listener.running = Some(server);
                 Ok(())
             }),
@@ -118,13 +121,13 @@ impl Listener {
 
     fn send(&self, request: u32, id: &str, text: String) -> rquickjs::Result<Option<&'static str>> {
         if self.port.is_none() {
-            return Err(js_error("server does not exist"));
+            return Err(JsContext::WebSocket.error("server does not exist"));
         }
         let (Some(server), Ok(connection)) = (&self.running, Uuid::parse_str(id)) else {
             return Ok(Some(SendStatus::NoConnection.as_str()));
         };
         if text.len() > MAX_MESSAGE_BYTES {
-            return Err(js_error("WebSocket message exceeds the 1 MiB limit"));
+            return Err(JsContext::WebSocket.error("WebSocket message exceeds the 1 MiB limit"));
         }
         server
             .send(SendText {
@@ -133,7 +136,7 @@ impl Listener {
                 text,
             })
             .map(|status| status.map(SendStatus::as_str))
-            .map_err(js_error)
+            .map_err(|error| JsContext::WebSocket.error(error))
     }
 }
 
@@ -188,9 +191,5 @@ fn error_info<'js>(ctx: &Ctx<'js>, error: &str) -> rquickjs::Result<Object<'js>>
 }
 
 fn closed() -> rquickjs::Error {
-    js_error("The plugin has closed")
-}
-
-fn js_error(message: impl Into<String>) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("iina.ws", "WebSocket operation", message.into())
+    JsContext::WebSocket.error("The plugin has closed")
 }

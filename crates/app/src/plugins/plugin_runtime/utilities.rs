@@ -1,4 +1,5 @@
 //! Utility capabilities shared by player and global plugin entries.
+use super::js_errors::JsContext;
 mod dialogs;
 mod paths;
 mod process;
@@ -65,11 +66,12 @@ pub(super) fn install<'js>(
         Func::from(
             move |id: u32, name: String, args: Vec<String>, cwd: Option<String>, hooks: u8| {
                 if !permissions.file_system || !permissions.process_execution {
-                    return Err(js_error(
-                        "Launching helpers requires file-system and process-execution",
-                    ));
+                    return Err(JsContext::Utils
+                        .error("Launching helpers requires file-system and process-execution"));
                 }
-                worker.start(id, name, args, cwd, hooks).map_err(js_error)
+                worker
+                    .start(id, name, args, cwd, hooks)
+                    .map_err(|error| JsContext::Utils.error(error))
             },
         ),
     )?;
@@ -94,7 +96,9 @@ fn install_dialogs(
         native.set(
             method,
             Func::from(move |title: String| {
-                dialogs.interact(title, kind, &execution).map_err(js_error)
+                dialogs
+                    .interact(title, kind, &execution)
+                    .map_err(|error| JsContext::Utils.error(error))
             }),
         )?;
     }
@@ -103,7 +107,7 @@ fn install_dialogs(
         Func::from(move |id: u32, title: String, options: String| {
             dialogs
                 .open(id, title, &options, execution.clone(), commands.clone())
-                .map_err(js_error)
+                .map_err(|error| JsContext::Utils.error(error))
         }),
     )
 }
@@ -377,7 +381,7 @@ impl Delivery {
                     }
                     Self::Finished(id, Ok(result)) => {
                         let json = serde_json::to_string(&result)
-                            .map_err(|error| js_error(error.to_string()))?;
+                            .map_err(|error| JsContext::Utils.error(error.to_string()))?;
                         let result: Value<'_> = ctx.json_parse(json)?;
                         deliver.call::<_, ()>((id, "done", result))
                     }
@@ -417,8 +421,4 @@ fn send(
         }
     }
     false
-}
-
-fn js_error(message: impl Into<String>) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("iina.utils", "utility", message.into())
 }

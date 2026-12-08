@@ -1,5 +1,6 @@
 //! Player event subscriptions and their bounded native observation requests.
 use super::GlobalApiMode;
+use super::js_errors::JsContext;
 use rquickjs::{Ctx, Object, Value, function::Func};
 use std::{
     collections::BTreeSet,
@@ -70,46 +71,28 @@ pub(super) fn install<'js>(
         api.set(
             "__subscribePlayerEvent",
             Func::from(move |name: String| -> rquickjs::Result<()> {
-                validate_player_event_name(&name).map_err(|message| {
-                    rquickjs::Error::new_from_js_message(
-                        "event name",
-                        "iina.* or mpv.* event",
-                        message,
-                    )
-                })?;
+                validate_player_event_name(&name)
+                    .map_err(|message| JsContext::EventName.error(message))?;
                 let mut subscriptions = subscriptions.lock().map_err(|_| {
-                    rquickjs::Error::new_from_js_message(
-                        "event listener",
-                        "available subscription registry",
-                        "Plugin event subscriptions were poisoned",
-                    )
+                    JsContext::EventListener.error("Plugin event subscriptions were poisoned")
                 })?;
                 if let Some(property) = mpv_property_for_changed_event(&name) {
                     let mut observed = observed_properties.lock().map_err(|_| {
-                        rquickjs::Error::new_from_js_message(
-                            "mpv property",
-                            "available observation registry",
-                            "Plugin property observations were poisoned",
-                        )
+                        JsContext::ObservationRegistry
+                            .error("Plugin property observations were poisoned")
                     })?;
                     if !observed.contains(property)
                         && observed.len() >= riina_core::MAX_PLUGIN_OBSERVED_MPV_PROPERTIES
                     {
-                        return Err(rquickjs::Error::new_from_js_message(
-                            "mpv property",
-                            "at most 128 observed properties per plugin",
-                            "Plugin has reached the 128 observed mpv property limit",
-                        ));
+                        return Err(JsContext::ObservationLimit
+                            .error("Plugin has reached the 128 observed mpv property limit"));
                     }
                     if observed.insert(property.to_owned()) {
                         observation_requests
                             .lock()
                             .map_err(|_| {
-                                rquickjs::Error::new_from_js_message(
-                                    "mpv property",
-                                    "available observation request queue",
-                                    "Plugin observation request queue was poisoned",
-                                )
+                                JsContext::ObservationQueue
+                                    .error("Plugin observation request queue was poisoned")
                             })?
                             .insert(property.to_owned());
                     }

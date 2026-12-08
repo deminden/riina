@@ -1,4 +1,5 @@
 //! File API bindings; PluginFiles owns path and permission validation.
+use super::js_errors::JsContext;
 use crate::plugin_files::{PluginFileHandle, PluginFiles};
 use rquickjs::{Ctx, Object, function::Func};
 use std::{
@@ -39,13 +40,13 @@ fn install_handles(
         Func::from(move |path: String, mode: String| -> rquickjs::Result<u32> {
             let handle = files
                 .open_handle(&path, &mode, file_system_granted)
-                .map_err(plugin_file_js_error)?;
+                .map_err(|error| JsContext::PluginFile.error(error))?;
             let id = next_handle_for_open.fetch_add(1, Ordering::Relaxed);
             let mut handles = handles_for_open
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?;
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?;
             if handles.len() >= MAX_OPEN_FILE_HANDLES {
-                return Err(plugin_file_js_error("Plugin file handle limit reached"));
+                return Err(JsContext::PluginFile.error("Plugin file handle limit reached"));
             }
             handles.insert(id, handle);
             Ok(id)
@@ -57,11 +58,11 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<u64> {
             handles_for_offset
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                 .offset()
-                .map_err(plugin_file_js_error)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let handles_for_seek = handles.clone();
@@ -70,11 +71,11 @@ fn install_handles(
         Func::from(move |id: u32, offset: u64| -> rquickjs::Result<()> {
             handles_for_seek
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                 .seek_to(offset)
-                .map_err(plugin_file_js_error)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let handles_for_seek_end = handles.clone();
@@ -83,11 +84,11 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<()> {
             handles_for_seek_end
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                 .seek_to_end()
-                .map_err(plugin_file_js_error)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let handles_for_read = handles.clone();
@@ -95,15 +96,16 @@ fn install_handles(
         "__readHandle",
         Func::from(move |id: u32, length: i64| -> rquickjs::Result<String> {
             let length = usize::try_from(length)
-                .map_err(|_| plugin_file_js_error("Read length must be non-negative"))?;
+                .map_err(|_| JsContext::PluginFile.error("Read length must be non-negative"))?;
             let bytes = handles_for_read
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                 .read(length)
-                .map_err(plugin_file_js_error)?;
-            serde_json::to_string(&bytes).map_err(|error| plugin_file_js_error(error.to_string()))
+                .map_err(|error| JsContext::PluginFile.error(error))?;
+            serde_json::to_string(&bytes)
+                .map_err(|error| JsContext::PluginFile.error(error.to_string()))
         }),
     )?;
     let handles_for_read_end = handles.clone();
@@ -112,12 +114,13 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<String> {
             let bytes = handles_for_read_end
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                 .read_to_end()
-                .map_err(plugin_file_js_error)?;
-            serde_json::to_string(&bytes).map_err(|error| plugin_file_js_error(error.to_string()))
+                .map_err(|error| JsContext::PluginFile.error(error))?;
+            serde_json::to_string(&bytes)
+                .map_err(|error| JsContext::PluginFile.error(error.to_string()))
         }),
     )?;
     let handles_for_write = handles.clone();
@@ -126,14 +129,14 @@ fn install_handles(
         Func::from(
             move |id: u32, encoded_bytes: String| -> rquickjs::Result<()> {
                 let bytes: Vec<u8> = serde_json::from_str(&encoded_bytes)
-                    .map_err(|error| plugin_file_js_error(error.to_string()))?;
+                    .map_err(|error| JsContext::PluginFile.error(error.to_string()))?;
                 handles_for_write
                     .lock()
-                    .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                    .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                     .get_mut(&id)
-                    .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                    .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                     .write(&bytes)
-                    .map_err(plugin_file_js_error)
+                    .map_err(|error| JsContext::PluginFile.error(error))
             },
         ),
     )?;
@@ -143,11 +146,11 @@ fn install_handles(
         Func::from(move |id: u32, content: String| -> rquickjs::Result<()> {
             handles_for_write_text
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?
                 .write(content.as_bytes())
-                .map_err(plugin_file_js_error)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let handles_for_close = handles.clone();
@@ -156,9 +159,9 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<()> {
             handles_for_close
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
+                .map_err(|_| JsContext::PluginFile.error("File handle table is unavailable"))?
                 .remove(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?;
+                .ok_or_else(|| JsContext::PluginFile.error("File handle is closed"))?;
             Ok(())
         }),
     )?;
@@ -176,7 +179,7 @@ fn install_path_operations(
         Func::from(move |path: String| -> rquickjs::Result<bool> {
             files
                 .exists(&path, file_system_granted)
-                .map_err(plugin_file_js_error)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let files = file_system.clone();
@@ -185,9 +188,10 @@ fn install_path_operations(
         Func::from(move |path: String| -> rquickjs::Result<()> {
             let path = files
                 .existing_path(&path, file_system_granted)
-                .map_err(plugin_file_js_error)?;
-            crate::platform::reveal_files(&[path])
-                .map_err(|error| plugin_file_js_error(format!("Could not reveal file: {error}")))
+                .map_err(|error| JsContext::PluginFile.error(error))?;
+            crate::platform::reveal_files(&[path]).map_err(|error| {
+                JsContext::PluginFile.error(format!("Could not reveal file: {error}"))
+            })
         }),
     )?;
     let files = file_system.clone();
@@ -197,7 +201,7 @@ fn install_path_operations(
             move |path: String, options: String| -> rquickjs::Result<String> {
                 files
                     .read_text(&path, &options, file_system_granted)
-                    .map_err(plugin_file_js_error)
+                    .map_err(|error| JsContext::PluginFile.error(error))
             },
         ),
     )?;
@@ -208,7 +212,7 @@ fn install_path_operations(
             move |path: String, content: String| -> rquickjs::Result<()> {
                 files
                     .write_text(&path, &content, file_system_granted)
-                    .map_err(plugin_file_js_error)
+                    .map_err(|error| JsContext::PluginFile.error(error))
             },
         ),
     )?;
@@ -216,7 +220,9 @@ fn install_path_operations(
     native.set(
         "__delete",
         Func::from(move |path: String| -> rquickjs::Result<()> {
-            files.delete(&path).map_err(plugin_file_js_error)
+            files
+                .delete(&path)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let files = file_system.clone();
@@ -225,7 +231,7 @@ fn install_path_operations(
         Func::from(move |path: String| -> rquickjs::Result<()> {
             files
                 .trash(&path, file_system_granted)
-                .map_err(plugin_file_js_error)
+                .map_err(|error| JsContext::PluginFile.error(error))
         }),
     )?;
     let files = file_system.clone();
@@ -235,7 +241,7 @@ fn install_path_operations(
             move |source: String, destination: String| -> rquickjs::Result<()> {
                 files
                     .move_path(&source, &destination, file_system_granted)
-                    .map_err(plugin_file_js_error)
+                    .map_err(|error| JsContext::PluginFile.error(error))
             },
         ),
     )?;
@@ -245,14 +251,9 @@ fn install_path_operations(
             move |path: String, options: String| -> rquickjs::Result<String> {
                 file_system
                     .list(&path, &options, file_system_granted)
-                    .map_err(plugin_file_js_error)
+                    .map_err(|error| JsContext::PluginFile.error(error))
             },
         ),
     )?;
     Ok(())
-}
-
-/// The one conversion from a file API failure to the error JavaScript sees.
-fn plugin_file_js_error(error: impl std::fmt::Display) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("plugin file", "an allowed plugin path", error.to_string())
 }

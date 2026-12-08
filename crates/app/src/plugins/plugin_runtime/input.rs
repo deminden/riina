@@ -1,4 +1,5 @@
 //! Player input registrations and bounded delivery to each owning realm.
+use super::js_errors::JsContext;
 #[cfg(test)]
 mod tests;
 
@@ -85,20 +86,21 @@ impl Endpoint {
         priority: i32,
         enabled: bool,
     ) -> rquickjs::Result<String> {
-        let kind = Kind::from_index(kind).ok_or_else(|| input_error("Unknown input event"))?;
+        let kind =
+            Kind::from_index(kind).ok_or_else(|| JsContext::Input.error("Unknown input event"))?;
         let code = kind
             .key(code)
-            .ok_or_else(|| input_error("Invalid plugin input binding"))?;
+            .ok_or_else(|| JsContext::Input.error("Invalid plugin input binding"))?;
         let key = (kind, code.clone());
         let mut listeners = self
             .listeners
             .write()
-            .map_err(|_| input_error("Input listener state is unavailable"))?;
+            .map_err(|_| JsContext::Input.error("Input listener state is unavailable"))?;
         if enabled {
             if listeners.len() >= MAX_LISTENERS && !listeners.contains_key(&key) {
-                return Err(input_error(
-                    "The plugin has reached its input listener limit",
-                ));
+                return Err(
+                    JsContext::Input.error("The plugin has reached its input listener limit")
+                );
             }
             listeners.insert(key, priority);
         } else {
@@ -234,7 +236,7 @@ impl Request {
             let deliver: Function<'_> = ctx.globals().get("__riinaPluginInput")?;
             let (kind, key) = &self.input.key;
             let json = serde_json::to_string(&self.input.arguments)
-                .map_err(|error| input_error(error.to_string()))?;
+                .map_err(|error| JsContext::Input.error(error.to_string()))?;
             let args: Value<'_> = ctx.json_parse(json)?;
             deliver
                 .call::<_, bool>((*kind as usize, key.as_str(), args))
@@ -274,15 +276,11 @@ pub(super) fn install<'js>(api: &Object<'js>, endpoint: Arc<Endpoint>) -> rquick
                 .bindings
                 .0
                 .read()
-                .map_err(|_| input_error("Key bindings are unavailable"))?;
+                .map_err(|_| JsContext::Input.error("Key bindings are unavailable"))?;
             ctx.json_parse(bindings.as_deref().unwrap_or("{}"))
         }),
     )?;
     let setup: Function<'_> = ctx.eval(include_str!("input.js"))?;
     let deliver: Function<'_> = setup.call((api.clone(), native, HIGH))?;
     ctx.globals().set("__riinaPluginInput", deliver)
-}
-
-fn input_error(message: impl Into<String>) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("iina.input", "input binding", message.into())
 }

@@ -1,4 +1,5 @@
 //! Keep hook callbacks in the realm and their native registrations in its worker.
+use super::js_errors::JsContext;
 use super::{RuntimeCommand, execution::ExecutionControl};
 use riina_mpv::{CommandSender, MpvHookContinuation, MpvHookRegistration};
 use rquickjs::{Context, Function, Object, function::Func};
@@ -26,22 +27,24 @@ impl RealmHooks {
             let (player, deadline) = player
                 .as_ref()
                 .zip(execution.deadline())
-                .ok_or_else(|| js_error("The player engine is unavailable"))?;
+                .ok_or_else(|| JsContext::MpvHook.error("The player engine is unavailable"))?;
             let registrations = registrations
                 .upgrade()
-                .ok_or_else(|| js_error("The plugin has closed"))?;
+                .ok_or_else(|| JsContext::MpvHook.error("The plugin has closed"))?;
             let mut registrations = registrations.borrow_mut();
             let index = u32::try_from(registrations.len())
                 .ok()
                 .filter(|&index| index < MAX_REALM_HOOKS)
-                .ok_or_else(|| js_error("The plugin has reached its mpv hook limit"))?;
+                .ok_or_else(|| {
+                    JsContext::MpvHook.error("The plugin has reached its mpv hook limit")
+                })?;
             let commands = commands.clone();
             let registration = player
                 .register_mpv_hook(&name, priority, deadline, move |next| {
                     // A rejected delivery drops its continuation and releases mpv.
                     let _ = commands.try_send(RuntimeCommand::DeliverMpvHook(index, next));
                 })
-                .map_err(js_error)?;
+                .map_err(|error| JsContext::MpvHook.error(error))?;
             registrations.push(registration);
             Ok::<u32, rquickjs::Error>(index)
         });
@@ -75,8 +78,4 @@ pub(super) fn dispatch(
             error.to_string()
         })
     })
-}
-
-fn js_error(error: impl std::fmt::Display) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("iina.mpv.addHook", "mpv hook", error.to_string())
 }

@@ -1,4 +1,5 @@
 //! Playlist indices are translated to observed native IDs before leaving the plugin realm.
+use super::js_errors::JsContext;
 #[cfg(test)]
 mod tests;
 
@@ -98,13 +99,9 @@ pub(super) fn install<'js>(
 
 impl PlaylistApi {
     fn snapshot(&self) -> rquickjs::Result<PluginPlaylist> {
-        self.files.playlist().map_err(|error| {
-            rquickjs::Error::new_from_js_message(
-                "iina.playlist",
-                "an available player snapshot",
-                error.to_string(),
-            )
-        })
+        self.files
+            .playlist()
+            .map_err(|error| JsContext::Playlist.error(error.to_string()))
     }
 
     fn list<'js>(&self, ctx: Ctx<'js>) -> rquickjs::Result<Array<'js>> {

@@ -1,4 +1,5 @@
 //! IINA preferences API for package code in either QuickJS realm.
+use super::js_errors::JsContext;
 use super::preferences_store::{MAX_PREFERENCE_BYTES, Store};
 use riina_core::plugin::Manifest;
 use rquickjs::{Ctx, Object, Value, function::Func};
@@ -54,9 +55,11 @@ pub(super) fn install<'js>(
         "get",
         Func::from(
             move |ctx: Ctx<'js>, key: String| -> rquickjs::Result<Value<'js>> {
-                let value = read.get(&key).map_err(js_error)?;
-                let json =
-                    serde_json::to_string(&value).map_err(|error| js_error(error.to_string()))?;
+                let value = read
+                    .get(&key)
+                    .map_err(|error| JsContext::Preferences.error(error))?;
+                let json = serde_json::to_string(&value)
+                    .map_err(|error| JsContext::Preferences.error(error.to_string()))?;
                 ctx.json_parse(json)
             },
         ),
@@ -68,30 +71,30 @@ pub(super) fn install<'js>(
             move |ctx: Ctx<'js>, key: String, value: Value<'js>| -> rquickjs::Result<()> {
                 let json = ctx
                     .json_stringify(value)?
-                    .ok_or_else(|| js_error("Plugin preferences require JSON values".into()))?
+                    .ok_or_else(|| {
+                        JsContext::Preferences.error("Plugin preferences require JSON values")
+                    })?
                     .to_string()?;
                 if json.len().saturating_add(key.len()) > MAX_PREFERENCE_BYTES {
-                    return Err(js_error("Plugin preferences exceed 1 MiB".into()));
+                    return Err(JsContext::Preferences.error("Plugin preferences exceed 1 MiB"));
                 }
-                let value =
-                    serde_json::from_str(&json).map_err(|error| js_error(error.to_string()))?;
-                write.set(key, value).map_err(js_error)
+                let value = serde_json::from_str(&json)
+                    .map_err(|error| JsContext::Preferences.error(error.to_string()))?;
+                write
+                    .set(key, value)
+                    .map_err(|error| JsContext::Preferences.error(error))
             },
         ),
     )?;
     api.set(
         "sync",
-        Func::from(move || preferences.sync().map_err(js_error)),
+        Func::from(move || {
+            preferences
+                .sync()
+                .map_err(|error| JsContext::Preferences.error(error))
+        }),
     )?;
     iina.set("preferences", api)
-}
-
-fn js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message(
-        "iina.preferences",
-        "an available plugin preference",
-        message,
-    )
 }
 
 #[cfg(test)]

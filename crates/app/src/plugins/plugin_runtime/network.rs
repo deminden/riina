@@ -1,4 +1,5 @@
 //! Bounded network workers report results back to the owning runtime.
+use super::js_errors::JsContext;
 use super::{AvailablePermissions, RuntimeCommand};
 use crate::{
     plugin_files::PluginFiles,
@@ -56,21 +57,19 @@ fn register_http_requests(
         Func::from(
             move |id: u32, method: String, url: String, options: String| -> rquickjs::Result<()> {
                 let options: serde_json::Value = serde_json::from_str(&options)
-                    .map_err(|error| http_js_error(error.to_string()))?;
+                    .map_err(|error| JsContext::Http.error(error.to_string()))?;
                 if !network_url_allowed(&url, &domains) {
-                    return Err(http_js_error(
-                        "Plugin is not allowed to access this URL".into(),
-                    ));
+                    return Err(JsContext::Http.error("Plugin is not allowed to access this URL"));
                 }
                 if options.to_string().len() > MAX_NETWORK_REQUEST_BYTES {
-                    return Err(http_js_error(
-                        "HTTP request options exceed the 1 MiB limit".into(),
-                    ));
+                    return Err(
+                        JsContext::Http.error("HTTP request options exceed the 1 MiB limit")
+                    );
                 }
                 let Some(slot) = NetworkRequestSlot::acquire(active_requests.clone()) else {
-                    return Err(http_js_error(
-                        "Plugin has reached the 8 active HTTP request limit".into(),
-                    ));
+                    return Err(
+                        JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
+                    );
                 };
                 let sender = network_sender.clone();
                 let domains = domains.clone();
@@ -79,9 +78,9 @@ fn register_http_requests(
                     slot.deliver(&sender, RuntimeCommand::DeliverNetworkResult(id, result));
                 });
                 if let Err(error) = worker {
-                    return Err(http_js_error(format!(
-                        "Could not start HTTP request: {error}"
-                    )));
+                    return Err(
+                        JsContext::Http.error(format!("Could not start HTTP request: {error}"))
+                    );
                 }
                 Ok(())
             },
@@ -108,24 +107,22 @@ fn register_http_downloads(
                   options: String|
                   -> rquickjs::Result<()> {
                 let options: serde_json::Value = serde_json::from_str(&options)
-                    .map_err(|error| http_js_error(error.to_string()))?;
+                    .map_err(|error| JsContext::Http.error(error.to_string()))?;
                 if !network_url_allowed(&url, &download_domains) {
-                    return Err(http_js_error(
-                        "Plugin is not allowed to access this URL".into(),
-                    ));
+                    return Err(JsContext::Http.error("Plugin is not allowed to access this URL"));
                 }
                 if options.to_string().len() > MAX_NETWORK_REQUEST_BYTES {
-                    return Err(http_js_error(
-                        "HTTP request options exceed the 1 MiB limit".into(),
-                    ));
+                    return Err(
+                        JsContext::Http.error("HTTP request options exceed the 1 MiB limit")
+                    );
                 }
                 if destination.len() > 16 * 1024 || destination.contains('\0') {
-                    return Err(http_js_error("Download destination is invalid".into()));
+                    return Err(JsContext::Http.error("Download destination is invalid"));
                 }
                 let Some(slot) = NetworkRequestSlot::acquire(download_active.clone()) else {
-                    return Err(http_js_error(
-                        "Plugin has reached the 8 active HTTP request limit".into(),
-                    ));
+                    return Err(
+                        JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
+                    );
                 };
                 let sender = download_sender.clone();
                 let domains = download_domains.clone();
@@ -141,9 +138,9 @@ fn register_http_downloads(
                     slot.deliver(&sender, RuntimeCommand::DeliverNetworkDownload(id, result));
                 });
                 if let Err(error) = worker {
-                    return Err(http_js_error(format!(
-                        "Could not start HTTP download: {error}"
-                    )));
+                    return Err(
+                        JsContext::Http.error(format!("Could not start HTTP download: {error}"))
+                    );
                 }
                 Ok(())
             },
@@ -168,25 +165,22 @@ fn register_xmlrpc_calls(
                   args: String|
                   -> rquickjs::Result<()> {
                 if !network_url_allowed(&location, &xmlrpc_domains) {
-                    return Err(http_js_error(
-                        "Plugin is not allowed to access this URL".into(),
-                    ));
+                    return Err(JsContext::Http.error("Plugin is not allowed to access this URL"));
                 }
                 if method.is_empty() || method.len() > 1024 || method.chars().any(char::is_control)
                 {
-                    return Err(http_js_error("XML-RPC method name is invalid".into()));
+                    return Err(JsContext::Http.error("XML-RPC method name is invalid"));
                 }
                 if args.len() > MAX_NETWORK_REQUEST_BYTES {
-                    return Err(http_js_error(
-                        "XML-RPC arguments must be an array no larger than 1 MiB".into(),
-                    ));
+                    return Err(JsContext::Http
+                        .error("XML-RPC arguments must be an array no larger than 1 MiB"));
                 }
                 let args: Vec<serde_json::Value> = serde_json::from_str(&args)
-                    .map_err(|error| http_js_error(error.to_string()))?;
+                    .map_err(|error| JsContext::Http.error(error.to_string()))?;
                 let Some(slot) = NetworkRequestSlot::acquire(xmlrpc_active.clone()) else {
-                    return Err(http_js_error(
-                        "Plugin has reached the 8 active HTTP request limit".into(),
-                    ));
+                    return Err(
+                        JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
+                    );
                 };
                 let sender = xmlrpc_sender.clone();
                 let domains = xmlrpc_domains.clone();
@@ -195,19 +189,15 @@ fn register_xmlrpc_calls(
                     slot.deliver(&sender, RuntimeCommand::DeliverXmlRpcResult(id, result));
                 });
                 if let Err(error) = worker {
-                    return Err(http_js_error(format!(
-                        "Could not start XML-RPC call: {error}"
-                    )));
+                    return Err(
+                        JsContext::Http.error(format!("Could not start XML-RPC call: {error}"))
+                    );
                 }
                 Ok(())
             },
         ),
     )?;
     Ok(())
-}
-
-fn http_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("HTTP request", "valid allowed request", message)
 }
 
 /// A completed request still owns its slot while waiting for the runtime queue.

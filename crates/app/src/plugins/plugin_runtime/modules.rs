@@ -1,5 +1,6 @@
 //! Package-confined CommonJS loading with per-session limits.
 use super::MAX_ENTRY_BYTES;
+use super::js_errors::JsContext;
 use rquickjs::{Ctx, Function, Object, Value, function::Func};
 use std::{
     fs,
@@ -185,15 +186,8 @@ pub(super) fn install<'js>(
             Func::from(
                 move |ctx: Ctx, path: String| -> rquickjs::Result<Option<String>> {
                     let Some((canonical_path, exports)) =
-                        load_plugin_module(ctx.clone(), &module_context, &path).map_err(
-                            |error| {
-                                rquickjs::Error::new_from_js_message(
-                                    "require",
-                                    "package-local module",
-                                    error,
-                                )
-                            },
-                        )?
+                        load_plugin_module(ctx.clone(), &module_context, &path)
+                            .map_err(|error| JsContext::PackageModule.error(error))?
                     else {
                         return Ok(None);
                     };

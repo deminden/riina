@@ -1,4 +1,5 @@
 //! Bridge between a plugin realm and its standalone window on the UI thread.
+use super::js_errors::JsContext;
 #[cfg(test)]
 mod tests;
 
@@ -181,7 +182,8 @@ impl Endpoint {
         context
             .with(|ctx| {
                 let callback: Function<'_> = ctx.globals().get("__riinaStandaloneMessage")?;
-                let json = serde_json::to_string(&data).map_err(js_error)?;
+                let json = serde_json::to_string(&data)
+                    .map_err(|error| JsContext::StandaloneWindow.error(error))?;
                 let argument: Value<'_> = ctx.json_parse(json)?;
                 callback
                     .call::<_, ()>((name, argument))
@@ -235,7 +237,11 @@ pub(super) fn install<'js>(api: &Object<'js>, endpoint: &Arc<Endpoint>) -> rquic
         let endpoint = endpoint.clone();
         native.set(
             method,
-            Func::from(move || endpoint.apply(intent.clone()).map_err(js_error)),
+            Func::from(move || {
+                endpoint
+                    .apply(intent.clone())
+                    .map_err(|error| JsContext::StandaloneWindow.error(error))
+            }),
         )?;
     }
     for (method, convert) in [
@@ -246,7 +252,11 @@ pub(super) fn install<'js>(api: &Object<'js>, endpoint: &Arc<Endpoint>) -> rquic
         let endpoint = endpoint.clone();
         native.set(
             method,
-            Func::from(move |value: String| endpoint.apply(convert(value)).map_err(js_error)),
+            Func::from(move |value: String| {
+                endpoint
+                    .apply(convert(value))
+                    .map_err(|error| JsContext::StandaloneWindow.error(error))
+            }),
         )?;
     }
     let visibility = endpoint.clone();
@@ -262,28 +272,33 @@ pub(super) fn install<'js>(api: &Object<'js>, endpoint: &Arc<Endpoint>) -> rquic
     native.set(
         "setProperty",
         Func::from(move |json: String| {
-            let value: Properties = serde_json::from_str(&json).map_err(js_error)?;
+            let value: Properties = serde_json::from_str(&json)
+                .map_err(|error| JsContext::StandaloneWindow.error(error))?;
             properties
                 .apply(Intent::SetProperties(value))
-                .map_err(js_error)
+                .map_err(|error| JsContext::StandaloneWindow.error(error))
         }),
     )?;
     let frame = endpoint.clone();
     native.set(
         "setFrame",
         Func::from(move |json: String| {
-            let value: Frame = serde_json::from_str(&json).map_err(js_error)?;
-            frame.apply(Intent::SetFrame(value)).map_err(js_error)
+            let value: Frame = serde_json::from_str(&json)
+                .map_err(|error| JsContext::StandaloneWindow.error(error))?;
+            frame
+                .apply(Intent::SetFrame(value))
+                .map_err(|error| JsContext::StandaloneWindow.error(error))
         }),
     )?;
     let endpoint = endpoint.clone();
     native.set(
         "postMessage",
         Func::from(move |name: String, json: String| {
-            let data = serde_json::from_str(&json).map_err(js_error)?;
+            let data = serde_json::from_str(&json)
+                .map_err(|error| JsContext::StandaloneWindow.error(error))?;
             endpoint
                 .apply(Intent::PostMessage(name, data))
-                .map_err(js_error)
+                .map_err(|error| JsContext::StandaloneWindow.error(error))
         }),
     )?;
     let setup: Function<'_> = ctx.eval(include_str!("standalone.js"))?;
@@ -293,8 +308,4 @@ pub(super) fn install<'js>(api: &Object<'js>, endpoint: &Arc<Endpoint>) -> rquic
 
 fn load_file(value: String) -> Intent {
     Intent::LoadFile(value.into())
-}
-
-fn js_error(message: impl std::fmt::Display) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("iina.standaloneWindow", "window", message.to_string())
 }

@@ -1,4 +1,5 @@
 //! A QuickJS realm and every callback stay on one worker until cancellation.
+use super::js_errors::JsContext;
 use super::{
     AvailablePermissions, GlobalApiMode, MAX_RUNTIME_MEMORY, MAX_STACK_BYTES, PluginWorkerHost,
     RuntimeCommand, UiEffect, console,
@@ -9,7 +10,7 @@ use super::{
     menu::PLUGIN_MENU_API,
     messaging, modules, mpv_api, mpv_hooks, network,
     network::NetworkWorkerContext,
-    output::{menu_js_error, record, record_plugin_menu},
+    output::{record, record_plugin_menu},
     playlist_api, preferences_api, standalone, subtitles, timers,
     timers::PluginTimers,
     utilities, web_socket, webviews,
@@ -200,10 +201,10 @@ fn initialize_realm(
         "__menuUpdate",
         Func::from(move |json: String| -> rquickjs::Result<()> {
             let items = serde_json::from_str::<Vec<PluginMenuItem>>(&json)
-                .map_err(|error| menu_js_error(error.to_string()))?;
+                .map_err(|error| JsContext::Menu.error(error.to_string()))?;
             PluginMenuItem::validate_all(&items)
-                .map_err(|error| menu_js_error(error.to_string()))?;
-            record_plugin_menu(&menu_events, items).map_err(menu_js_error)
+                .map_err(|error| JsContext::Menu.error(error.to_string()))?;
+            record_plugin_menu(&menu_events, items).map_err(|error| JsContext::Menu.error(error))
         }),
     )?;
     install_plugin_file_api(
@@ -263,13 +264,7 @@ fn initialize_realm(
         module_context
             .current_files
             .lock()
-            .map_err(|_| {
-                rquickjs::Error::new_from_js_message(
-                    "require",
-                    "entry path",
-                    "module path stack was poisoned",
-                )
-            })?
+            .map_err(|_| JsContext::EntryPath.error("module path stack was poisoned"))?
             .push(module_context.entry.clone());
     }
     let evaluated = ctx.eval::<Value, _>(source.as_str()).map(|_| ());

@@ -155,14 +155,6 @@ pub(super) fn record_plugin_menu(
     Ok(())
 }
 
-pub(super) fn menu_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("menu request", "valid plugin menu", message)
-}
-
-pub(super) fn sidebar_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("sidebar request", "valid sidebar effect", message)
-}
-
 fn host_event_size(event: &HostEvent) -> usize {
     match event {
         HostEvent::Ui(effect) => match effect {
@@ -197,10 +189,6 @@ fn host_event_size(event: &HostEvent) -> usize {
                 + options.label.as_ref().map_or(0, String::len)
         }
     }
-}
-
-pub(super) fn overlay_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("overlay request", "valid overlay effect", message)
 }
 
 pub(super) fn record(events: &Mutex<Vec<HostEvent>>, mut effect: UiEffect) {

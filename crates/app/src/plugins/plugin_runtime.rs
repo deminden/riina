@@ -9,6 +9,7 @@ mod execution;
 mod execution_tests;
 mod file_api;
 pub(crate) mod input;
+mod js_errors;
 mod menu;
 mod messaging;
 mod modules;

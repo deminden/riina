@@ -1,4 +1,5 @@
 //! Typed playback and window API bindings.
+use super::js_errors::JsContext;
 use super::{AvailablePermissions, HostEvent, UiEffect, output::record, permissions::MediaAccess};
 use crate::plugin_files::{PluginFileError, PluginFiles, WindowModes};
 use riina_core::{Command, control_preferences::SeekType, plugin::WindowAction};
@@ -33,7 +34,7 @@ pub(super) fn install_plugin_core_api<'js>(
         "osd",
         Func::from(move |message: String| -> rquickjs::Result<()> {
             if !osd_permitted {
-                return Err(core_js_error("core.osd requires the show-osd permission"));
+                return Err(JsContext::Core.error("core.osd requires the show-osd permission"));
             }
             record_osd(&osd_events, osd_files.as_ref(), message);
             Ok(())
@@ -90,7 +91,7 @@ fn install_transport(
         "open",
         Func::from(move |value: String| -> rquickjs::Result<()> {
             let path = plugin_media_reference(&value, &open_files, permissions, &open_domains)
-                .map_err(core_js_error)?;
+                .map_err(|error| JsContext::Core.error(error))?;
             record(&open_events, UiEffect::CoreCommand(Command::Load(path)));
             Ok(())
         }),
@@ -111,7 +112,7 @@ fn install_transport(
         "seek",
         Func::from(move |seconds: f64, exact: bool| -> rquickjs::Result<()> {
             if !seconds.is_finite() {
-                return Err(core_js_error("Seek must be a finite number"));
+                return Err(JsContext::Core.error("Seek must be a finite number"));
             }
             let seek_type = if exact {
                 SeekType::Exact
@@ -130,9 +131,9 @@ fn install_transport(
         "seekTo",
         Func::from(move |seconds: f64| -> rquickjs::Result<()> {
             if !seconds.is_finite() || seconds < 0.0 {
-                return Err(core_js_error(
-                    "Absolute seek must be a finite non-negative number",
-                ));
+                return Err(
+                    JsContext::Core.error("Absolute seek must be a finite non-negative number")
+                );
             }
             record(
                 &seek_events,
@@ -149,7 +150,7 @@ fn install_transport(
         "setSpeed",
         Func::from(move |speed: f64| -> rquickjs::Result<()> {
             if !speed.is_finite() || speed < 0.01 {
-                return Err(core_js_error("Speed must be finite and at least 0.01"));
+                return Err(JsContext::Core.error("Speed must be finite and at least 0.01"));
             }
             record(&speed_events, UiEffect::CoreCommand(Command::Speed(speed)));
             Ok(())
@@ -167,7 +168,7 @@ fn install_transport(
         "playChapter",
         Func::from(move |index: i32| -> rquickjs::Result<()> {
             let index = usize::try_from(index)
-                .map_err(|_| core_js_error("Chapter index must be non-negative"))?;
+                .map_err(|_| JsContext::Core.error("Chapter index must be non-negative"))?;
             record(
                 &chapter_events,
                 UiEffect::CoreCommand(Command::SelectChapter(index)),
@@ -187,7 +188,7 @@ fn install_status_readers(core_api: &Object<'_>, files: &PluginFiles) -> rquickj
                 files
                     .core_status_property(&name)
                     .map(|value| value.map(|value| value.to_string()))
-                    .map_err(core_js_error)
+                    .map_err(|error| JsContext::Core.error(error))
             }),
         )?;
     }
@@ -205,7 +206,7 @@ fn install_track_actions(
         Func::from(
             move |name: String, serialized: String| -> rquickjs::Result<()> {
                 let value: serde_json::Value = serde_json::from_str(&serialized)
-                    .map_err(|_| core_js_error("Track property value is not valid JSON"))?;
+                    .map_err(|_| JsContext::Core.error("Track property value is not valid JSON"))?;
                 let command = match (name.as_str(), value) {
                     ("audio.id", serde_json::Value::Null) => None,
                     ("audio.id", value) => Some(Command::SelectTrack {
@@ -219,7 +220,7 @@ fn install_track_actions(
                     ("audio.volume", value) => {
                         let volume = json_finite_number(value, "Volume")?;
                         if !(0.0..=200.0).contains(&volume) {
-                            return Err(core_js_error("Volume must be between 0 and 200"));
+                            return Err(JsContext::Core.error("Volume must be between 0 and 200"));
                         }
                         Some(Command::Volume(volume))
                     }
@@ -227,7 +228,7 @@ fn install_track_actions(
                         Some(Command::SetMuted(muted))
                     }
                     ("audio.muted", _) => {
-                        return Err(core_js_error("Muted must be a boolean"));
+                        return Err(JsContext::Core.error("Muted must be a boolean"));
                     }
                     ("subtitle.id", serde_json::Value::Null) => None,
                     ("subtitle.id", value) => Some(Command::SelectTrack {
@@ -264,16 +265,16 @@ fn install_track_actions(
         "__loadTrack",
         Func::from(move |kind: String, value: String| -> rquickjs::Result<()> {
             if value.len() > 16 * 1024 || value.contains('\0') {
-                return Err(core_js_error("Track media reference is invalid"));
+                return Err(JsContext::Core.error("Track media reference is invalid"));
             }
             let path =
                 plugin_media_reference(&value, &track_load_files, permissions, &track_load_domains)
-                    .map_err(core_js_error)?;
+                    .map_err(|error| JsContext::Core.error(error))?;
             let command = match kind.as_str() {
                 "audio" => Command::AddAudio(path),
                 "subtitle" => Command::AddSubtitle(path),
                 "video" => Command::AddVideo(path),
-                _ => return Err(core_js_error("Unknown track type")),
+                _ => return Err(JsContext::Core.error("Unknown track type")),
             };
             record(&track_load_events, UiEffect::CoreCommand(command));
             Ok(())
@@ -320,7 +321,7 @@ fn install_catalog_reader<T: serde::Serialize + 'static>(
                     serde_json::to_string(&value)
                         .map_err(|error| PluginFileError::Encoding(error.to_string()))
                 })
-                .map_err(core_js_error)
+                .map_err(|error| JsContext::Core.error(error))
         }),
     )
 }
@@ -350,7 +351,7 @@ fn install_window_actions(
                         })
                         .transpose()
                 })
-                .map_err(core_js_error)
+                .map_err(|error| JsContext::Core.error(error))
         }),
     )?;
     let window_events = events.clone();
@@ -359,11 +360,15 @@ fn install_window_actions(
         "__writeWindowProperty",
         Func::from(
             move |name: String, serialized: String| -> rquickjs::Result<bool> {
-                if !window_files.player_window_loaded().map_err(core_js_error)? {
+                if !window_files
+                    .player_window_loaded()
+                    .map_err(|error| JsContext::Core.error(error))?
+                {
                     return Ok(true);
                 }
-                let value: serde_json::Value = serde_json::from_str(&serialized)
-                    .map_err(|_| core_js_error("Window property value is not valid JSON"))?;
+                let value: serde_json::Value = serde_json::from_str(&serialized).map_err(|_| {
+                    JsContext::Core.error("Window property value is not valid JSON")
+                })?;
                 let Some(action) = plugin_window_action(&name, value)? else {
                     return Ok(false);
                 };
@@ -381,21 +386,22 @@ fn json_track_id(value: serde_json::Value) -> rquickjs::Result<Option<i64>> {
         .filter(|id| *id >= 0)
         // The plugin API uses zero for no track. Typed playback commands use None.
         .map(|id| (id > 0).then_some(id))
-        .ok_or_else(|| core_js_error("Track id must be a non-negative integer"))
+        .ok_or_else(|| JsContext::Core.error("Track id must be a non-negative integer"))
 }
 
 fn json_finite_number(value: serde_json::Value, label: &str) -> rquickjs::Result<f64> {
     value
         .as_f64()
         .filter(|number| number.is_finite())
-        .ok_or_else(|| core_js_error(format!("{label} must be a finite number")))
+        .ok_or_else(|| JsContext::Core.error(format!("{label} must be a finite number")))
 }
 
 fn plugin_window_action(
     name: &str,
     value: serde_json::Value,
 ) -> rquickjs::Result<Option<WindowAction>> {
-    let invalid = |label: &str| core_js_error(format!("Window {label} has an invalid value"));
+    let invalid =
+        |label: &str| JsContext::Core.error(format!("Window {label} has an invalid value"));
     let action = match name {
         "frame" => {
             let object = value.as_object().ok_or_else(|| invalid("frame"))?;
@@ -529,12 +535,4 @@ fn plugin_media_url_allowed(value: &str, allowed_domains: &[String]) -> bool {
             host == pattern.to_ascii_lowercase()
         }
     })
-}
-
-fn core_js_error(error: impl std::fmt::Display) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message(
-        "iina.core",
-        "a valid permitted player command",
-        error.to_string(),
-    )
 }

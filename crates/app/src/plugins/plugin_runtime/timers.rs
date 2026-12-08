@@ -1,4 +1,5 @@
 //! Worker-owned timer deadlines and JavaScript callback handles.
+use super::js_errors::JsContext;
 use rquickjs::{Ctx, function::Func};
 use std::{
     collections::BTreeMap,
@@ -64,7 +65,9 @@ pub(super) fn install(ctx: Ctx<'_>, timers: Arc<PluginTimers>) -> rquickjs::Resu
     globals.set(
         "__riinaScheduleTimer",
         Func::from(move |delay_ms: f64| -> rquickjs::Result<u32> {
-            timer_queue.schedule(delay_ms).map_err(timer_js_error)
+            timer_queue
+                .schedule(delay_ms)
+                .map_err(|error| JsContext::Timer.error(error))
         }),
     )?;
     let timer_queue = timers.clone();
@@ -122,8 +125,4 @@ pub(super) fn install(ctx: Ctx<'_>, timers: Arc<PluginTimers>) -> rquickjs::Resu
     })();"#,
 )?;
     Ok(())
-}
-
-fn timer_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("timer delay", "finite delay up to one day", message)
 }

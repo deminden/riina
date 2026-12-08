@@ -1,7 +1,8 @@
 //! Overlay and sidebar API registration; effects cross to the UI as typed data.
+use super::js_errors::JsContext;
 use super::{
     AvailablePermissions, HostEvent,
-    output::{overlay_js_error, record_overlay, record_plugin_sidebar, sidebar_js_error},
+    output::{record_overlay, record_plugin_sidebar},
 };
 use riina_core::{
     plugin::{OverlayIntent, OverlayState},
@@ -40,18 +41,16 @@ fn install_overlay(
         "loadFile",
         Func::from(move |path: String| -> rquickjs::Result<()> {
             if !can_use_overlay {
-                return Err(rquickjs::Error::new_from_js_message(
-                    "plugin permission",
-                    "video overlay",
-                    "overlay API called without permission",
-                ));
+                return Err(
+                    JsContext::OverlayPermission.error("overlay API called without permission")
+                );
             }
             record_overlay(
                 &overlay_events,
                 &overlay_state_for_call,
                 OverlayIntent::LoadFile(path.into()),
             )
-            .map_err(overlay_js_error)?;
+            .map_err(|error| JsContext::Overlay.error(error))?;
             Ok(())
         }),
     )?;
@@ -61,18 +60,16 @@ fn install_overlay(
         "simpleMode",
         Func::from(move || -> rquickjs::Result<()> {
             if !can_use_overlay {
-                return Err(rquickjs::Error::new_from_js_message(
-                    "plugin permission",
-                    "video overlay",
-                    "overlay API called without permission",
-                ));
+                return Err(
+                    JsContext::OverlayPermission.error("overlay API called without permission")
+                );
             }
             record_overlay(
                 &overlay_events,
                 &overlay_state_for_call,
                 OverlayIntent::SimpleMode,
             )
-            .map_err(overlay_js_error)?;
+            .map_err(|error| JsContext::Overlay.error(error))?;
             Ok(())
         }),
     )?;
@@ -89,7 +86,7 @@ fn install_overlay(
                         OverlayIntent::Hide
                     };
                     record_overlay(&overlay_events, &overlay_state_for_call, intent)
-                        .map_err(overlay_js_error)?;
+                        .map_err(|error| JsContext::Overlay.error(error))?;
                 }
                 Ok(())
             }),
@@ -106,7 +103,7 @@ fn install_overlay(
                     &overlay_state_for_call,
                     OverlayIntent::SetOpacity(opacity),
                 )
-                .map_err(overlay_js_error)?;
+                .map_err(|error| JsContext::Overlay.error(error))?;
             }
             Ok(())
         }),
@@ -124,7 +121,7 @@ fn install_overlay(
                         OverlayIntent::SetContent(value)
                     };
                     record_overlay(&overlay_events, &overlay_state_for_call, intent)
-                        .map_err(overlay_js_error)?;
+                        .map_err(|error| JsContext::Overlay.error(error))?;
                 }
                 Ok(())
             }),
@@ -141,7 +138,7 @@ fn install_overlay(
                     &overlay_state_for_call,
                     OverlayIntent::SetClickable(clickable),
                 )
-                .map_err(overlay_js_error)?;
+                .map_err(|error| JsContext::Overlay.error(error))?;
             }
             Ok(())
         }),
@@ -167,15 +164,14 @@ fn install_overlay_messages(
             if !can_use_overlay {
                 return Ok(());
             }
-            let data = serde_json::from_str(&data).map_err(|error| {
-                rquickjs::Error::new_from_js_message("string", "JSON", error.to_string())
-            })?;
+            let data = serde_json::from_str(&data)
+                .map_err(|error| JsContext::Json.error(error.to_string()))?;
             record_overlay(
                 &overlay_events,
                 &overlay_state_for_call,
                 OverlayIntent::PostMessage { name, data },
             )
-            .map_err(overlay_js_error)?;
+            .map_err(|error| JsContext::Overlay.error(error))?;
             Ok(())
         }),
     )?;
@@ -191,7 +187,7 @@ fn install_overlay_messages(
                         &overlay_state_for_call,
                         OverlayIntent::OnMessage(name),
                     )
-                    .map_err(overlay_js_error)?;
+                    .map_err(|error| JsContext::Overlay.error(error))?;
                 }
                 Ok(())
             },
@@ -219,7 +215,7 @@ fn install_sidebar(
                     PluginSidebarIntent::Hide
                 };
                 record_plugin_sidebar(&sidebar_events, &sidebar_state, intent)
-                    .map_err(sidebar_js_error)?;
+                    .map_err(|error| JsContext::Sidebar.error(error))?;
                 Ok(())
             }),
         )?;
@@ -234,7 +230,7 @@ fn install_sidebar(
                 &sidebar_state_for_call,
                 PluginSidebarIntent::LoadFile(path.into()),
             )
-            .map_err(sidebar_js_error)?;
+            .map_err(|error| JsContext::Sidebar.error(error))?;
             Ok(())
         }),
     )?;
@@ -243,15 +239,14 @@ fn install_sidebar(
     sidebar.set(
         "postMessage",
         Func::from(move |name: String, data: String| -> rquickjs::Result<()> {
-            let data = serde_json::from_str(&data).map_err(|error| {
-                rquickjs::Error::new_from_js_message("string", "JSON", error.to_string())
-            })?;
+            let data = serde_json::from_str(&data)
+                .map_err(|error| JsContext::Json.error(error.to_string()))?;
             record_plugin_sidebar(
                 &sidebar_events,
                 &sidebar_state_for_call,
                 PluginSidebarIntent::PostMessage { name, data },
             )
-            .map_err(sidebar_js_error)?;
+            .map_err(|error| JsContext::Sidebar.error(error))?;
             Ok(())
         }),
     )?;
@@ -266,7 +261,7 @@ fn install_sidebar(
                     &sidebar_state_for_call,
                     PluginSidebarIntent::OnMessage(name),
                 )
-                .map_err(sidebar_js_error)?;
+                .map_err(|error| JsContext::Sidebar.error(error))?;
                 Ok(())
             },
         ),
