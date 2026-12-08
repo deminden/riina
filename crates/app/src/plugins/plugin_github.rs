@@ -34,7 +34,10 @@ pub(crate) fn stage_repository(
     source: &str,
     plugins_directory: &std::path::Path,
 ) -> Result<crate::plugin_packages::StagedPackage, PluginPackageError> {
-    let (owner, repository) = standardize_repository(source)?;
+    let GitHubRepository {
+        owner,
+        name: repository,
+    } = standardize_repository(source)?;
     let agent = agent(Duration::from_secs(45));
     let release_url = format!("https://api.github.com/repos/{owner}/{repository}/releases/latest");
 
@@ -90,7 +93,10 @@ pub(crate) fn check_new_version(
     repository: &str,
     installed_github_version: u64,
 ) -> Result<Option<String>, PluginPackageError> {
-    let (owner, repository) = standardize_repository(repository)?;
+    let GitHubRepository {
+        owner,
+        name: repository,
+    } = standardize_repository(repository)?;
     let url = format!("https://raw.githubusercontent.com/{owner}/{repository}/main/Info.json");
     let mut response = agent(Duration::from_secs(15))
         .get(&url)
@@ -120,7 +126,14 @@ fn download(agent: &Agent, url: &str) -> Result<Vec<u8>, PluginPackageError> {
         .map_err(PluginPackageError::failed("read GitHub plugin archive"))
 }
 
-pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), PluginPackageError> {
+/// A validated GitHub repository: its owner and repository name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct GitHubRepository {
+    pub(crate) owner: String,
+    pub(crate) name: String,
+}
+
+pub(crate) fn standardize_repository(source: &str) -> Result<GitHubRepository, PluginPackageError> {
     let source = source.trim();
     let path = if source.starts_with("https://") {
         let url = Url::parse(source).map_err(|_| PluginPackageError::InvalidRepository)?;
@@ -150,7 +163,10 @@ pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), P
     {
         return Err(PluginPackageError::InvalidRepository);
     }
-    Ok((owner.to_owned(), repository.to_owned()))
+    Ok(GitHubRepository {
+        owner: owner.to_owned(),
+        name: repository.to_owned(),
+    })
 }
 
 fn valid_owner(value: &str) -> bool {

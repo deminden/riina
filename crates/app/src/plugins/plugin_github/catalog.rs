@@ -40,7 +40,7 @@ pub(crate) fn official() -> Vec<Entry> {
 }
 
 impl Entry {
-    pub(crate) fn repository(&self) -> Option<(String, String)> {
+    pub(crate) fn repository(&self) -> Option<crate::plugin_github::GitHubRepository> {
         standardize_repository(&self.website).ok()
     }
 }
@@ -167,7 +167,10 @@ mod tests {
         assert_eq!(entries[0].identifier, "org.test.one");
         assert_eq!(
             entries[0].repository(),
-            Some(("owner".into(), "example.plugin".into()))
+            Some(crate::plugin_github::GitHubRepository {
+                owner: "owner".into(),
+                name: "example.plugin".into(),
+            })
         );
         assert_eq!(entries[1].identifier, "org.test.two");
         assert_eq!(entries[1].repository(), None);
@@ -182,7 +185,10 @@ mod tests {
         ] {
             assert_eq!(
                 standardize_repository(input).unwrap(),
-                ("owner".into(), "plugin.name".into())
+                crate::plugin_github::GitHubRepository {
+                    owner: "owner".into(),
+                    name: "plugin.name".into(),
+                }
             );
         }
         for input in [

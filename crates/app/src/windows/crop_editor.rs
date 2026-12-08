@@ -446,7 +446,8 @@ impl Editor {
                             x: f64::from(x),
                             y: f64::from(y),
                         };
-                        if let Ok((start, end)) = drag.points(point)
+                        if let Ok(riina_core::crop_drag::DragPoints { start, end }) =
+                            drag.points(point)
                             && let Ok(rectangle) = projection.select_continuous(start, end)
                         {
                             data.rectangle = Some(rectangle);

@@ -46,7 +46,7 @@ impl Drag {
         })
     }
 
-    pub fn points(self, pointer: Point) -> Result<(Point, Point), CropError> {
+    pub fn points(self, pointer: Point) -> Result<DragPoints, CropError> {
         if ![pointer.x, pointer.y].into_iter().all(f64::is_finite) {
             return Err(CropError::InvalidPointer);
         }
@@ -58,7 +58,7 @@ impl Drag {
         let bottom = top + self.rectangle.height;
         // Delta from the original grab preserves the pointer's offset inside
         // the hit strip; using absolute pointer position makes the edge jump.
-        Ok(match self.edge {
+        let (start, end) = match self.edge {
             Some(Edge::Left) => (
                 Point {
                     x: (left + dx).min(right),
@@ -94,15 +94,25 @@ impl Drag {
                 },
             ),
             None => (self.pointer, pointer),
-        })
+        };
+        Ok(DragPoints { start, end })
     }
+}
+
+/// The two corners a drag defines, in display coordinates.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DragPoints {
+    pub start: Point,
+    pub end: Point,
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn grabbing_inside_hit_strip_does_not_jump_and_keeps_opposite_edge() {
+        let pair = |points: DragPoints| (points.start, points.end);
         let rectangle = DisplayRect {
             x: 30.0,
             y: 60.0,
@@ -137,15 +147,16 @@ mod tests {
         ] {
             let drag = Drag::begin(Some(edge), grab, rectangle).unwrap();
             assert_eq!(
-                drag.points(grab).unwrap(),
+                pair(drag.points(grab).unwrap()),
                 (Point { x: 30.0, y: 60.0 }, Point { x: 330.0, y: 220.0 })
             );
-            assert_eq!(drag.points(move_to).unwrap(), expected);
+            assert_eq!(pair(drag.points(move_to).unwrap()), expected);
         }
     }
 
     #[test]
     fn free_drag_retains_origin_and_rejects_invalid_pointer() {
+        let pair = |points: DragPoints| (points.start, points.end);
         let origin = Point { x: 10.0, y: 20.0 };
         let drag = Drag::begin(
             None,
@@ -159,7 +170,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            drag.points(Point { x: 5.0, y: 4.0 }).unwrap(),
+            pair(drag.points(Point { x: 5.0, y: 4.0 }).unwrap()),
             (origin, Point { x: 5.0, y: 4.0 })
         );
         assert!(

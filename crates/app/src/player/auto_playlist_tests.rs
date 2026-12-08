@@ -207,7 +207,10 @@ fn series_are_available_without_automatically_adding_every_file() {
     assert!(prepared.insert.is_none());
     assert_eq!(
         prepared.series.unwrap().split_title(&next, display),
-        Some(("Café Stories - Episode 0", "2.avi"))
+        Some(crate::playlist_metadata::series::SeriesTitle {
+            prefix: "Café Stories - Episode 0",
+            episode: "2.avi",
+        })
     );
     assert!(discovery.observe(&state, options).is_none());
     let changed = discovery.observe(&state, APPEND).unwrap();

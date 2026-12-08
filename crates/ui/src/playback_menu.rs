@@ -35,10 +35,18 @@ impl IdlePlaybackAction {
 }
 
 /// Catalog keys are added only to the captured copy of the generated menu.
-fn catalog_title(raw: &str) -> (&str, &str) {
-    raw.strip_prefix(CATALOG_KEY_SEPARATOR)
+fn catalog_title(raw: &str) -> CatalogTitle<'_> {
+    let (key, title) = raw
+        .strip_prefix(CATALOG_KEY_SEPARATOR)
         .and_then(|entry| entry.split_once(CATALOG_KEY_SEPARATOR))
-        .unwrap_or(("", raw))
+        .unwrap_or(("", raw));
+    CatalogTitle { key, title }
+}
+
+/// A captured menu title split into its catalogue key and visible text.
+struct CatalogTitle<'a> {
+    key: &'a str,
+    title: &'a str,
 }
 
 pub struct PlaybackMenuCatalog {
@@ -89,7 +97,7 @@ impl PlaybackMenuCatalog {
             .filter_map(|name| {
                 let root = roots
                     .iter()
-                    .find(|entry| catalog_title(&entry.title).0 == *name)?;
+                    .find(|entry| catalog_title(&entry.title).key == *name)?;
                 Some(self.snapshot_row(root, 0))
             })
             .collect()
@@ -114,10 +122,13 @@ impl PlaybackMenuCatalog {
             self.menu.sub_menu(Some(entry), &mut children);
         }
         // Dynamic names are descendants of the first-level saved-filter and track menus.
-        let (key, title) = if depth <= 1 {
+        let CatalogTitle { key, title } = if depth <= 1 {
             catalog_title(&entry.title)
         } else {
-            ("", entry.title.as_str())
+            CatalogTitle {
+                key: "",
+                title: entry.title.as_str(),
+            }
         };
         let alternate = menu_alternate_title(title).filter(|_| depth == 1);
         PlaybackMenuRow {

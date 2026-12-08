@@ -5,7 +5,7 @@ use slint::ComponentHandle;
 use std::{cell::Cell, path::PathBuf, rc::Rc};
 
 pub(crate) fn show_plugins_panel(app: &PlayerWindow) {
-    let (leading, trailing) = plugin_panel_destination(
+    let Sidebars { leading, trailing } = plugin_panel_destination(
         app.sidebar_state().get_plugins_at_leading(),
         app.sidebar_state().get_leading_sidebar(),
         app.sidebar_state().get_sidebar(),
@@ -14,15 +14,28 @@ pub(crate) fn show_plugins_panel(app: &PlayerWindow) {
     app.sidebar_state().set_sidebar(trailing);
 }
 
+/// The panel index shown in the leading and trailing sidebars.
+#[derive(Debug, PartialEq, Eq)]
+struct Sidebars {
+    leading: i32,
+    trailing: i32,
+}
+
 fn plugin_panel_destination(
     plugins_at_leading: bool,
     leading_sidebar: i32,
     trailing_sidebar: i32,
-) -> (i32, i32) {
+) -> Sidebars {
     if plugins_at_leading {
-        (7, trailing_sidebar)
+        Sidebars {
+            leading: 7,
+            trailing: trailing_sidebar,
+        }
     } else {
-        (leading_sidebar, 7)
+        Sidebars {
+            leading: leading_sidebar,
+            trailing: 7,
+        }
     }
 }
 
@@ -146,8 +159,20 @@ mod tests {
 
     #[test]
     fn plugin_panel_opens_on_the_saved_side() {
-        assert_eq!(plugin_panel_destination(true, 0, 2), (7, 2));
-        assert_eq!(plugin_panel_destination(false, 3, 0), (3, 7));
+        assert_eq!(
+            plugin_panel_destination(true, 0, 2),
+            Sidebars {
+                leading: 7,
+                trailing: 2
+            }
+        );
+        assert_eq!(
+            plugin_panel_destination(false, 3, 0),
+            Sidebars {
+                leading: 3,
+                trailing: 7
+            }
+        );
     }
 
     #[test]

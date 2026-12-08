@@ -1,5 +1,5 @@
 //! Project discovered font families and faces into the picker's live search.
-use super::{items, preferred_face_index, preview_face, selection_for_name};
+use super::{FontSelection, items, preferred_face_index, preview_face, selection_for_name};
 use crate::{FontPicker, font_catalog};
 use slint::ComponentHandle;
 use std::{
@@ -41,7 +41,7 @@ pub(super) fn install(picker: &FontPicker, families: Vec<font_catalog::FontFamil
         picker.set_families(rows);
         // Restore a visible exact face without firing user intent
         // or changing the filter/custom entry to force a match.
-        if let Some((row, family, face)) =
+        if let Some(FontSelection { row, family, face }) =
             selection_for_name(&data, &map.borrow(), &picker.get_custom_name())
         {
             selection.set(Some(family));

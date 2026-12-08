@@ -66,13 +66,20 @@ impl PointerInput {
         position: (f32, f32),
         recognized_clicks: i32,
         window: &slint::Window,
-    ) -> Option<(Kind, &'static str, Arguments)> {
+    ) -> Option<PointerEvent> {
         let mut state = self.0.borrow_mut();
         if phase == PlayerPluginPointerPhase::Down {
             state.click_interval = Some(riina_ui::double_click_interval(window));
         }
         state.event(phase, code, position, recognized_clicks)
     }
+}
+
+/// A plugin pointer event ready for dispatch.
+pub(super) struct PointerEvent {
+    pub(super) kind: Kind,
+    pub(super) code: &'static str,
+    pub(super) arguments: Arguments,
 }
 
 #[derive(Default)]
@@ -126,7 +133,7 @@ impl InputState {
         code: &str,
         position: (f32, f32),
         recognized_clicks: i32,
-    ) -> Option<(Kind, &'static str, Arguments)> {
+    ) -> Option<PointerEvent> {
         let moved = self.position.replace(position) != Some(position);
         match phase {
             PlayerPluginPointerPhase::Cancel => {
@@ -146,7 +153,7 @@ impl InputState {
         code: &str,
         position: (f32, f32),
         recognized_clicks: i32,
-    ) -> Option<(Kind, &'static str, Arguments)> {
+    ) -> Option<PointerEvent> {
         let native = self.native_button.take();
         self.native_motion = None;
         let index = CODES.iter().position(|key| *key == code)?;
@@ -176,14 +183,14 @@ impl InputState {
             };
             (Kind::MouseUp, native_clicks.unwrap_or(fallback))
         };
-        Some((kind, CODES[index], arguments(position, clicks, native)))
+        Some(PointerEvent {
+            kind,
+            code: CODES[index],
+            arguments: arguments(position, clicks, native),
+        })
     }
 
-    fn motion(
-        &mut self,
-        position: (f32, f32),
-        moved: bool,
-    ) -> Option<(Kind, &'static str, Arguments)> {
+    fn motion(&mut self, position: (f32, f32), moved: bool) -> Option<PointerEvent> {
         let native = self.native_motion.take();
         let index = if let Some(sample) = native {
             button_index(sample.button?)
@@ -199,12 +206,10 @@ impl InputState {
                 .0
         };
         let button = &self.buttons[index];
-        button.pressed.then(|| {
-            (
-                Kind::MouseDrag,
-                CODES[index],
-                arguments(position, button.clicks, native),
-            )
+        button.pressed.then(|| PointerEvent {
+            kind: Kind::MouseDrag,
+            code: CODES[index],
+            arguments: arguments(position, button.clicks, native),
         })
     }
 }
@@ -271,12 +276,12 @@ mod tests {
         }
     }
 
-    fn payload(
-        event: Option<(Kind, &'static str, Arguments)>,
-        kind: Kind,
-        code: &str,
-    ) -> serde_json::Value {
-        let (actual, button, arguments) = event.unwrap();
+    fn payload(event: Option<PointerEvent>, kind: Kind, code: &str) -> serde_json::Value {
+        let PointerEvent {
+            kind: actual,
+            code: button,
+            arguments,
+        } = event.unwrap();
         assert_eq!((actual, button), (kind, code));
         serde_json::to_value(arguments).unwrap()
     }
@@ -404,7 +409,7 @@ mod tests {
         assert_eq!(
             input
                 .event(Move, "", (16.0, 10.0), 0)
-                .map(|(kind, button, _)| (kind, button)),
+                .map(|event| (event.kind, event.code)),
             Some((Kind::MouseDrag, CODES[1]))
         );
         input.note_button(ElementState::Released, MouseButton::Right, None);

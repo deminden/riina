@@ -37,6 +37,12 @@ struct WindowlessUi {
     menus: Mutex<Vec<GlobalMenu>>,
 }
 
+/// Revisions of the plugin windows and developer tools last shown to a windowless host.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct UiRevisions {
+    windows: u64,
+    developer: u64,
+}
 impl WindowlessUi {
     fn new() -> Self {
         Self {
@@ -390,8 +396,11 @@ impl Coordinator {
         }
     }
 
-    fn ui_revisions(&self) -> (u64, u64) {
-        (self.ui.windows.revision(), self.ui.developer.revision())
+    fn ui_revisions(&self) -> UiRevisions {
+        UiRevisions {
+            windows: self.ui.windows.revision(),
+            developer: self.ui.developer.revision(),
+        }
     }
 
     fn handle(&mut self, request: Request) {

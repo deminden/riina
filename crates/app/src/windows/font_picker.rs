@@ -21,18 +21,26 @@ fn items(values: impl Iterator<Item = String>) -> ModelRc<StandardListViewItem> 
     .into()
 }
 
+/// A face found by name: its visible row, catalogue family and face index.
+#[derive(Debug, PartialEq, Eq)]
+struct FontSelection {
+    row: usize,
+    family: usize,
+    face: usize,
+}
+
 fn selection_for_name(
     families: &[font_catalog::FontFamily],
     visible: &[usize],
     name: &str,
-) -> Option<(usize, usize, usize)> {
+) -> Option<FontSelection> {
     visible.iter().enumerate().find_map(|(row, &family)| {
         let face = families
             .get(family)?
             .faces
             .iter()
             .position(|face| face.postscript_name == name)?;
-        Some((row, family, face))
+        Some(FontSelection { row, family, face })
     })
 }
 
@@ -143,12 +151,20 @@ mod tests {
         ];
         assert_eq!(
             selection_for_name(&data, &[1, 0], "Alpha-Bold"),
-            Some((1, 0, 1))
+            Some(FontSelection {
+                row: 1,
+                family: 0,
+                face: 1
+            })
         );
         assert_eq!(selection_for_name(&data, &[1], "Alpha-Bold"), None);
         assert_eq!(
             selection_for_name(&data, &[1], "字体-常规"),
-            Some((0, 1, 0))
+            Some(FontSelection {
+                row: 0,
+                family: 1,
+                face: 0
+            })
         );
         assert_eq!(selection_for_name(&data, &[0], "alpha-bold"), None);
         assert_eq!(selection_for_name(&data, &[0], "Alpha"), None);
@@ -156,7 +172,11 @@ mod tests {
         assert_eq!(selection_for_name(&data, &[0, 1], "sans-serif"), None);
         assert_eq!(
             selection_for_name(&data, &[99, 0], "Alpha-Regular"),
-            Some((1, 0, 0))
+            Some(FontSelection {
+                row: 1,
+                family: 0,
+                face: 0
+            })
         );
     }
 

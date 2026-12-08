@@ -38,10 +38,10 @@ impl Requests {
         &self,
         store: &Rc<Store>,
         state: &PluginStoreState,
-        repository: Option<(String, String)>,
+        repository: Option<crate::plugin_github::GitHubRepository>,
     ) {
         self.reset();
-        let Some((owner, name)) = repository else {
+        let Some(crate::plugin_github::GitHubRepository { owner, name }) = repository else {
             state.set_details_load(PluginStoreLoad::Idle);
             return;
         };

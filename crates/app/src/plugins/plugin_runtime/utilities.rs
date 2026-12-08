@@ -180,11 +180,18 @@ fn credential(
     service: &str,
     name: &str,
 ) -> Option<crate::credential_store::Entry> {
-    let (service, account) = credential_target(identity?, service, name)?;
+    let CredentialTarget { service, account } = credential_target(identity?, service, name)?;
     crate::credential_store::entry(&service, &account).ok()
 }
 
-fn credential_target(identity: &str, service: &str, name: &str) -> Option<(String, String)> {
+/// The credential-store service and account that hold one plugin secret.
+#[derive(Debug, PartialEq, Eq)]
+struct CredentialTarget {
+    service: String,
+    account: String,
+}
+
+fn credential_target(identity: &str, service: &str, name: &str) -> Option<CredentialTarget> {
     use sha2::{Digest, Sha256};
     if service.is_empty()
         || [identity, service, name]
@@ -197,13 +204,13 @@ fn credential_target(identity: &str, service: &str, name: &str) -> Option<(Strin
         .chain_update(identity)
         .chain_update([0])
         .chain_update(service);
-    Some((
-        format!(
+    Some(CredentialTarget {
+        service: format!(
             "com.riina.plugin.{}",
             crate::hashing::hex(&service_hash.finalize())
         ),
-        crate::hashing::hex(&Sha256::digest(name)),
-    ))
+        account: crate::hashing::hex(&Sha256::digest(name)),
+    })
 }
 
 struct Helpers {

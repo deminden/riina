@@ -153,13 +153,17 @@ pub(crate) fn format_delay(value: f64) -> String {
     with_locale(|locale| locale.format(value))
 }
 
-pub(crate) fn format_delay_readouts(value: f64) -> (String, String) {
+/// A delay formatted for the Quick Settings editor and for menus.
+pub(crate) struct DelayReadouts {
+    pub(crate) editor: String,
+    pub(crate) menu: String,
+}
+
+pub(crate) fn format_delay_readouts(value: f64) -> DelayReadouts {
     // Quick Settings uses three significant digits. Menus show decoder precision.
-    with_locale(|locale| {
-        (
-            locale.format(value),
-            locale.format_up_to_six_decimals(value),
-        )
+    with_locale(|locale| DelayReadouts {
+        editor: locale.format(value),
+        menu: locale.format_up_to_six_decimals(value),
     })
 }
 

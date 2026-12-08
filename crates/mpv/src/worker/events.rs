@@ -35,7 +35,12 @@ impl WorkerState {
                 }
                 continue;
             }
-            if let Some((hook, entry, failed)) = self.stream_auth.take_reply(&event) {
+            if let Some(super::stream::AuthenticationReply {
+                hook,
+                entry,
+                failed,
+            }) = self.stream_auth.take_reply(&event)
+            {
                 self.finish_stream_auth(handle, hook, entry, failed);
                 continue;
             }

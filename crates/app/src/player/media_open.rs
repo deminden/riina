@@ -348,7 +348,11 @@ fn open_prepared_command(
     grouped_stream: Option<ObserverId>,
     generation: i32,
 ) -> Result<(), String> {
-    if let Some((address, following, explicit)) = grouped_stream_paths(&command)
+    if let Some(GroupedStream {
+        address,
+        following,
+        explicit,
+    }) = grouped_stream_paths(&command)
         && let Some(opening) = grouped_stream.and_then(ObserverId::open_url)
     {
         opening.open_initial_playlist(app, sender, address, following, explicit, generation)
@@ -375,18 +379,26 @@ fn open_prepared_command(
     }
 }
 
-fn grouped_stream_paths(command: &Command) -> Option<(&str, &[String], bool)> {
+/// A stream address opened with the files that follow it in one selection.
+struct GroupedStream<'a> {
+    address: &'a str,
+    following: &'a [String],
+    /// Whether the selection was opened as an explicit playlist.
+    explicit: bool,
+}
+
+fn grouped_stream_paths(command: &Command) -> Option<GroupedStream<'_>> {
     let paths = match command {
         Command::OpenFiles(paths) | Command::OpenPlaylist(paths) => paths,
         _ => return None,
     };
     let (address, following) = paths.split_first()?;
     let stream = validate_url(address).ok()?;
-    Some((
-        stream,
+    Some(GroupedStream {
+        address: stream,
         following,
-        matches!(command, Command::OpenPlaylist(_)),
-    ))
+        explicit: matches!(command, Command::OpenPlaylist(_)),
+    })
 }
 
 #[cfg(test)]
@@ -502,7 +514,11 @@ mod tests {
             || false,
         )
         .unwrap();
-        let (first, following, explicit) = grouped_stream_paths(&prepared).unwrap();
+        let super::GroupedStream {
+            address: first,
+            following,
+            explicit,
+        } = grouped_stream_paths(&prepared).unwrap();
         assert_eq!(first, address);
         assert_eq!(following, ["part2.avi", "part10.avi", second]);
         assert!(explicit);

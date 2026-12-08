@@ -15,6 +15,12 @@ pub(crate) struct OpenGuard {
     work: OpenWork,
 }
 
+/// The player that receives documents opened while it browses history.
+struct DocumentTarget {
+    app: PlayerWindow,
+    display: crate::player::surface::PlayerDisplay,
+    sender: riina_mpv::CommandSender,
+}
 impl Drop for OpenGuard {
     fn drop(&mut self) {
         let Some(owner) = self.state.upgrade() else {
@@ -151,13 +157,7 @@ impl PlayerManager {
         }
     }
 
-    fn document_target(
-        &self,
-    ) -> Option<(
-        PlayerWindow,
-        crate::player::surface::PlayerDisplay,
-        riina_mpv::CommandSender,
-    )> {
+    fn document_target(&self) -> Option<DocumentTarget> {
         let (app, display) = self.services().history.browser_destination()?;
         let sender = self
             .state
@@ -167,11 +167,20 @@ impl PlayerManager {
             .find(|player| std::ptr::eq(player.app.window(), app.window()))
             .and_then(|player| player.session.player())
             .map(riina_mpv::Player::command_sender)?;
-        Some((app, display, sender))
+        Some(DocumentTarget {
+            app,
+            display,
+            sender,
+        })
     }
 
     fn open_with_existing_player(&self, paths: &[String], origin: &mut ApplicationOpen) -> bool {
-        let Some((app, display, sender)) = self.document_target() else {
+        let Some(DocumentTarget {
+            app,
+            display,
+            sender,
+        }) = self.document_target()
+        else {
             return false;
         };
         if origin.records_selection() {
@@ -262,7 +271,11 @@ impl PlayerManager {
         }
         if !new_player
             && let [selection] = players.as_slice()
-            && let Some((app, display, sender)) = self.document_target()
+            && let Some(DocumentTarget {
+                app,
+                display,
+                sender,
+            }) = self.document_target()
         {
             display.reveal(&app).map_err(|error| error.to_string())?;
             display.focus(&app);

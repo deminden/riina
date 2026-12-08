@@ -36,16 +36,26 @@ impl Target {
 #[derive(Default)]
 struct Handoff(Target);
 
+/// The players that lose and gain focus in one handoff.
+#[derive(Debug, Default, PartialEq, Eq)]
+struct FocusMove {
+    losing: Option<u64>,
+    gaining: Option<u64>,
+}
+
 impl Handoff {
-    fn update(&mut self, next: Target) -> (Option<u64>, Option<u64>) {
+    fn update(&mut self, next: Target) -> FocusMove {
         let previous = std::mem::replace(&mut self.0, next);
         if previous == next {
-            return (None, None);
+            return FocusMove::default();
         }
-        let lose = (next != Target::Auxiliary)
+        let losing = (next != Target::Auxiliary)
             .then_some(previous.player())
             .flatten();
-        (lose, next.player())
+        FocusMove {
+            losing,
+            gaining: next.player(),
+        }
     }
 }
 
@@ -197,7 +207,7 @@ enum FocusChange {
 fn settle_focus() {
     let (losing, gaining, outside) = FOCUS.with_borrow_mut(|focus| {
         let target = focus.target();
-        let (losing, gaining) = focus.handoff.update(target);
+        let FocusMove { losing, gaining } = focus.handoff.update(target);
         let get = |id: Option<u64>| id.and_then(|id| focus.routes.get(&id).cloned());
         (get(losing), get(gaining), target == Target::Outside)
     });
@@ -216,12 +226,54 @@ mod tests {
     #[test]
     fn focus_handoffs_pause_only_the_player_that_lost_focus_to_playback_or_the_desktop() {
         let mut focus = Handoff::default();
-        assert_eq!(focus.update(Target::Player(1)), (None, Some(1)));
-        assert_eq!(focus.update(Target::Player(1)), (None, None));
-        assert_eq!(focus.update(Target::Auxiliary), (None, None));
-        assert_eq!(focus.update(Target::Outside), (None, None));
-        assert_eq!(focus.update(Target::Player(1)), (None, Some(1)));
-        assert_eq!(focus.update(Target::Player(2)), (Some(1), Some(2)));
-        assert_eq!(focus.update(Target::Outside), (Some(2), None));
+        assert_eq!(
+            focus.update(Target::Player(1)),
+            FocusMove {
+                losing: None,
+                gaining: Some(1)
+            }
+        );
+        assert_eq!(
+            focus.update(Target::Player(1)),
+            FocusMove {
+                losing: None,
+                gaining: None
+            }
+        );
+        assert_eq!(
+            focus.update(Target::Auxiliary),
+            FocusMove {
+                losing: None,
+                gaining: None
+            }
+        );
+        assert_eq!(
+            focus.update(Target::Outside),
+            FocusMove {
+                losing: None,
+                gaining: None
+            }
+        );
+        assert_eq!(
+            focus.update(Target::Player(1)),
+            FocusMove {
+                losing: None,
+                gaining: Some(1)
+            }
+        );
+        assert_eq!(
+            focus.update(Target::Player(2)),
+            FocusMove {
+                losing: Some(1),
+                gaining: Some(2)
+            }
+        );
+        assert_eq!(
+            focus.update(Target::Outside),
+            FocusMove {
+                losing: Some(2),
+                gaining: None
+            }
+        );
     }
 }

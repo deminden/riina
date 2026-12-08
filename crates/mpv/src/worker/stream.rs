@@ -70,18 +70,29 @@ pub(super) struct AuthenticationHook {
     pub(super) public_address: Option<String>,
 }
 
+/// mpv's reply to the property write made for a pending authentication hook.
+pub(super) struct AuthenticationReply {
+    pub(super) hook: u64,
+    pub(super) entry: Option<i64>,
+    pub(super) failed: bool,
+}
+
 impl AuthenticationHook {
     pub(super) fn protects(&self, name: &str) -> bool {
         self.public_address.is_some() && TRANSPORT_PROPERTIES.contains(&name)
     }
 
-    pub(super) fn take_reply(&mut self, event: &EventRef<'_>) -> Option<(u64, Option<i64>, bool)> {
+    pub(super) fn take_reply(&mut self, event: &EventRef<'_>) -> Option<AuthenticationReply> {
         let (reply, hook, entry) = self.pending_reply?;
         if event.id() != event_id::SET_PROPERTY_REPLY || event.userdata() != reply {
             return None;
         }
         self.pending_reply = None;
-        Some((hook, entry, event.failed()))
+        Some(AuthenticationReply {
+            hook,
+            entry,
+            failed: event.failed(),
+        })
     }
 }
 

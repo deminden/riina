@@ -666,7 +666,12 @@ fn valid_name(name: &str) -> bool {
 /// Mirrors mpv's filter identity rules for menu checkmarks: a label is the
 /// identity when present; otherwise the complete name and ordered arguments.
 pub fn is_active(filter: &str, active: &[VideoFilter]) -> bool {
-    let Some((label, name, arguments)) = parse_filter_identity(filter) else {
+    let Some(FilterIdentity {
+        label,
+        name,
+        arguments,
+    }) = parse_filter_identity(filter)
+    else {
         return false;
     };
     active.iter().any(|candidate| {
@@ -726,7 +731,14 @@ fn decoded_lavfi_graph(argument: &str) -> &str {
         .unwrap_or(argument)
 }
 
-fn parse_filter_identity(filter: &str) -> Option<(Option<String>, String, Option<String>)> {
+/// A filter string's optional label, filter name and optional argument list.
+struct FilterIdentity {
+    label: Option<String>,
+    name: String,
+    arguments: Option<String>,
+}
+
+fn parse_filter_identity(filter: &str) -> Option<FilterIdentity> {
     if !valid_filter_string(filter) {
         return None;
     }
@@ -749,5 +761,9 @@ fn parse_filter_identity(filter: &str) -> Option<(Option<String>, String, Option
     {
         return None;
     }
-    Some((label, name.to_owned(), arguments.map(str::to_owned)))
+    Some(FilterIdentity {
+        label,
+        name: name.to_owned(),
+        arguments: arguments.map(str::to_owned),
+    })
 }

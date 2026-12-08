@@ -171,7 +171,7 @@ impl PluginMenu {
     ) -> SharedVector<MenuEntry> {
         let mut entries = SharedVector::<MenuEntry>::default();
         while let Some(mut entry) = rows.next_if(|entry| row_depth(entry) == depth) {
-            if let Some((_, kind, label)) = decode_title(&entry.title) {
+            if let Some(RowTitle { kind, label, .. }) = decode_title(&entry.title) {
                 let label = SharedString::from(label);
                 entry.is_separator = kind == "s";
                 entry.checkable = entry.checked && kind == "a";
@@ -201,13 +201,24 @@ impl PluginMenu {
 }
 
 fn row_depth(entry: &MenuEntry) -> u8 {
-    decode_title(&entry.title).map_or(0, |(depth, _, _)| depth)
+    decode_title(&entry.title).map_or(0, |title| title.depth)
 }
 
-fn decode_title(title: &str) -> Option<(u8, &str, &str)> {
+/// An encoded menu row title: nesting depth, row kind and visible label.
+struct RowTitle<'a> {
+    depth: u8,
+    kind: &'a str,
+    label: &'a str,
+}
+
+fn decode_title(title: &str) -> Option<RowTitle<'_>> {
     let (depth, payload) = title.strip_prefix(ROW_PREFIX)?.split_once(':')?;
     let (kind, label) = payload.split_once(':')?;
-    Some((depth.parse().ok()?, kind, label))
+    Some(RowTitle {
+        depth: depth.parse().ok()?,
+        kind,
+        label,
+    })
 }
 
 fn with_overflow(rows: SharedVector<MenuEntry>, overflow_label: &str) -> Vec<MenuEntry> {
@@ -215,8 +226,17 @@ fn with_overflow(rows: SharedVector<MenuEntry>, overflow_label: &str) -> Vec<Men
     let mut count = 0;
     for mut row in rows {
         match decode_title(&row.title) {
-            Some((0, "h", _)) | None => count = 0,
-            Some((depth, kind, title)) => {
+            Some(RowTitle {
+                depth: 0,
+                kind: "h",
+                ..
+            })
+            | None => count = 0,
+            Some(RowTitle {
+                depth,
+                kind,
+                label: title,
+            }) => {
                 if depth == 0 {
                     count += 1;
                     if count == TOP_LEVEL_LIMIT + 1 {

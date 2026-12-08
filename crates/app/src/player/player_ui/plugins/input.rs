@@ -83,8 +83,11 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
             state.reset();
             return false;
         }
-        let Some((kind, code, arguments)) =
-            state.event(phase, code.as_str(), (x, y), clicks, app.window())
+        let Some(pointer::PointerEvent {
+            kind,
+            code,
+            arguments,
+        }) = state.event(phase, code.as_str(), (x, y), clicks, app.window())
         else {
             return false;
         };

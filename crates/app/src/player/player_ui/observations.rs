@@ -549,16 +549,14 @@ fn update_video_and_artwork(
 fn update_delays_and_subtitle_style(app: &PlayerWindow, state: &Playback) {
     let subtitles = app.playback_subtitles();
     let audio = app.playback_audio();
-    let (audio_editor, audio_menu) =
-        crate::localized_number::format_delay_readouts(state.audio_delay);
+    let audio_delay = crate::localized_number::format_delay_readouts(state.audio_delay);
     audio.set_audio_delay(state.audio_delay as f32);
-    audio.set_audio_delay_text(audio_editor.into());
-    audio.set_audio_delay_menu_value(audio_menu.into());
-    let (subtitle_editor, subtitle_menu) =
-        crate::localized_number::format_delay_readouts(state.subtitle_delay);
+    audio.set_audio_delay_text(audio_delay.editor.into());
+    audio.set_audio_delay_menu_value(audio_delay.menu.into());
+    let subtitle_delay = crate::localized_number::format_delay_readouts(state.subtitle_delay);
     subtitles.set_subtitle_delay(state.subtitle_delay as f32);
-    subtitles.set_subtitle_delay_text(subtitle_editor.into());
-    subtitles.set_subtitle_delay_menu_value(subtitle_menu.into());
+    subtitles.set_subtitle_delay_text(subtitle_delay.editor.into());
+    subtitles.set_subtitle_delay_menu_value(subtitle_delay.menu.into());
     subtitles.set_subtitle_scale_known(state.subtitle_scale.is_some());
     subtitles.set_subtitle_font_size_known(state.subtitle_font_size.is_some());
     subtitles.set_subtitle_font_known(state.subtitle_font.is_some());

@@ -21,7 +21,12 @@ pub(super) fn adjust(ctx: &PlayerContext, direction: i32) {
 }
 
 pub(super) fn activate(ctx: &PlayerContext, token: &str, notify: bool) {
-    let Some((generation, index, start)) = parse_token(token) else {
+    let Some(ChapterToken {
+        generation,
+        index,
+        start,
+    }) = parse_token(token)
+    else {
         ctx.report("Invalid chapter selection".to_owned());
         return;
     };
@@ -40,14 +45,21 @@ pub(super) fn activate(ctx: &PlayerContext, token: &str, notify: bool) {
     }
 }
 
-fn parse_token(token: &str) -> Option<(u64, usize, f64)> {
+/// A chapter row's media generation, chapter index and exact start time.
+struct ChapterToken {
+    generation: u64,
+    index: usize,
+    start: f64,
+}
+
+fn parse_token(token: &str) -> Option<ChapterToken> {
     let (generation, chapter) = token.split_once(':')?;
     let (index, bits) = chapter.split_once(':')?;
-    Some((
-        generation.parse().ok()?,
-        index.parse().ok()?,
-        f64::from_bits(u64::from_str_radix(bits, 16).ok()?),
-    ))
+    Some(ChapterToken {
+        generation: generation.parse().ok()?,
+        index: index.parse().ok()?,
+        start: f64::from_bits(u64::from_str_radix(bits, 16).ok()?),
+    })
 }
 
 pub(super) fn update(app: &PlayerWindow, previous: Option<&Playback>, state: &Playback) {

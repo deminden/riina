@@ -100,8 +100,11 @@ fn pair_groups(
         .map(|subtitle_index| {
             nearest_group(media_series.iter().enumerate().filter_map(
                 |(media_index, (_, group))| {
-                    distances[media_index][subtitle_index]
-                        .map(|distance| (distance, group.prefix.as_str(), media_index))
+                    distances[media_index][subtitle_index].map(|distance| SeriesMatch {
+                        distance,
+                        prefix: group.prefix.as_str(),
+                        index: media_index,
+                    })
                 },
             ))
         })
@@ -110,30 +113,42 @@ fn pair_groups(
         .iter()
         .enumerate()
         .filter_map(|(media_index, (media_group, media))| {
-            let (distance, prefix, subtitle_index) =
-                nearest_group(subtitle_series.iter().enumerate().filter_map(
-                    |(index, (_, group))| {
-                        distances[media_index][index]
-                            .map(|distance| (distance, group.prefix.as_str(), index))
-                    },
-                ))?;
+            let SeriesMatch {
+                distance,
+                prefix,
+                index: subtitle_index,
+            } = nearest_group(subtitle_series.iter().enumerate().filter_map(
+                |(index, (_, group))| {
+                    distances[media_index][index].map(|distance| SeriesMatch {
+                        distance,
+                        prefix: group.prefix.as_str(),
+                        index,
+                    })
+                },
+            ))?;
             let threshold =
                 (media.prefix.graphemes(true).count() + prefix.graphemes(true).count()) * 3 / 5;
-            let (_, _, nearest_media) = nearest_media_for_subtitle[subtitle_index]?;
+            let nearest_media = nearest_media_for_subtitle[subtitle_index]?.index;
             (distance < threshold && nearest_media == media_index)
                 .then_some((*media_group, subtitle_series[subtitle_index].0))
         })
         .collect()
 }
 
-fn nearest_group<'a>(
-    groups: impl Iterator<Item = (usize, &'a str, usize)>,
-) -> Option<(usize, &'a str, usize)> {
+/// A candidate series group: its prefix distance, prefix and index on the other side.
+#[derive(Clone, Copy)]
+struct SeriesMatch<'a> {
+    distance: usize,
+    prefix: &'a str,
+    index: usize,
+}
+
+fn nearest_group<'a>(groups: impl Iterator<Item = SeriesMatch<'a>>) -> Option<SeriesMatch<'a>> {
     groups.min_by(|left, right| {
-        left.0
-            .cmp(&right.0)
-            .then_with(|| left.1.cmp(right.1))
-            .then_with(|| left.2.cmp(&right.2))
+        left.distance
+            .cmp(&right.distance)
+            .then_with(|| left.prefix.cmp(right.prefix))
+            .then_with(|| left.index.cmp(&right.index))
     })
 }
 

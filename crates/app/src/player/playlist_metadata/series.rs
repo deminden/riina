@@ -14,6 +14,12 @@ pub(crate) struct Series {
     prefixes: HashMap<PathBuf, String>,
 }
 
+/// A playlist label split into its shared series prefix and the episode remainder.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct SeriesTitle<'a> {
+    pub(crate) prefix: &'a str,
+    pub(crate) episode: &'a str,
+}
 impl Series {
     pub(crate) fn from_files(files: &[String]) -> Self {
         let candidates: Vec<_> = files
@@ -44,7 +50,7 @@ impl Series {
         &'a self,
         filename: &str,
         label: &'a str,
-    ) -> Option<(&'a str, &'a str)> {
+    ) -> Option<SeriesTitle<'a>> {
         let path = crate::file_actions::local_media_path(filename)?;
         let prefix = self
             .prefixes
@@ -52,6 +58,9 @@ impl Series {
             .as_str();
         let title = label.strip_prefix(prefix)?;
         let stem = Path::new(label).file_stem()?.to_str()?;
-        (label.graphemes(true).count() > 12 && stem.len() > prefix.len()).then_some((prefix, title))
+        (label.graphemes(true).count() > 12 && stem.len() > prefix.len()).then_some(SeriesTitle {
+            prefix,
+            episode: title,
+        })
     }
 }

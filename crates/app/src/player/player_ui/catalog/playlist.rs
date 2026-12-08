@@ -63,7 +63,7 @@ pub(in super::super) fn update(app: &PlayerWindow, state: &Playback, metadata: &
                 .positions
                 .as_ref()
                 .and_then(|positions| positions.get(&entry.filename).copied());
-            let (prefix, episode) = metadata
+            let series::SeriesTitle { prefix, episode } = metadata
                 .series
                 .as_ref()
                 .filter(|_| tags.is_none())
