@@ -112,7 +112,7 @@ struct DirectoryEntry {
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum PathAccess {
+pub(super) enum PathAccess {
     Read,
     Write,
     RemoveEntry,
@@ -239,7 +239,7 @@ impl PluginFiles {
         path: &str,
         file_system_granted: bool,
     ) -> Result<bool, PluginFileError> {
-        let Some(path) = self.resolve(path, file_system_granted, false)? else {
+        let Some(path) = self.resolve_with(path, file_system_granted, PathAccess::Read)? else {
             return Ok(false);
         };
         Ok(path.exists())
@@ -261,7 +261,15 @@ impl PluginFiles {
             }
         };
         let path = self
-            .resolve(path, file_system_granted, writable)?
+            .resolve_with(
+                path,
+                file_system_granted,
+                if writable {
+                    PathAccess::Write
+                } else {
+                    PathAccess::Read
+                },
+            )?
             .ok_or(PluginFileError::NotFound("File does not exist"))?;
         if !path.is_file() {
             return Err(PluginFileError::Rejected("Path is not a regular file"));
@@ -279,7 +287,7 @@ impl PluginFiles {
         path: &str,
         file_system_granted: bool,
     ) -> Result<PathBuf, PluginFileError> {
-        self.resolve(path, file_system_granted, false)?
+        self.resolve_with(path, file_system_granted, PathAccess::Read)?
             .ok_or(PluginFileError::NotFound("File does not exist"))
     }
 
@@ -296,7 +304,7 @@ impl PluginFiles {
             .and_then(serde_json::Value::as_str)
             .unwrap_or("utf8");
         let path = self
-            .resolve(path, file_system_granted, false)?
+            .resolve_with(path, file_system_granted, PathAccess::Read)?
             .ok_or(PluginFileError::NotFound("File does not exist"))?;
         let file = File::open(path).map_err(|error| PluginFileError::failed("read file", error))?;
         let metadata = file
@@ -335,7 +343,7 @@ impl PluginFiles {
             ));
         }
         let path = self
-            .resolve(path, file_system_granted, true)?
+            .resolve_with(path, file_system_granted, PathAccess::Write)?
             .ok_or(PluginFileError::Rejected("File destination is invalid"))?;
         self.save_destination(&path, content.as_bytes())
     }
@@ -352,7 +360,7 @@ impl PluginFiles {
             ));
         }
         let path = self
-            .resolve(path, file_system_granted, true)?
+            .resolve_with(path, file_system_granted, PathAccess::Write)?
             .ok_or(PluginFileError::Rejected("Download destination is invalid"))?;
         self.save_destination(&path, content)
     }
@@ -479,7 +487,7 @@ impl PluginFiles {
             .and_then(serde_json::Value::as_bool)
             .unwrap_or(false);
         let root = self
-            .resolve(path, file_system_granted, false)?
+            .resolve_with(path, file_system_granted, PathAccess::Read)?
             .ok_or(PluginFileError::NotFound("Directory does not exist"))?;
         if !root.is_dir() {
             return Err(PluginFileError::Rejected("Path is not a directory"));
@@ -531,21 +539,7 @@ impl PluginFiles {
             .map_err(|error| PluginFileError::Encoding(error.to_string()))
     }
 
-    pub(super) fn resolve(
-        &self,
-        value: &str,
-        file_system_granted: bool,
-        for_write: bool,
-    ) -> Result<Option<PathBuf>, PluginFileError> {
-        let access = if for_write {
-            PathAccess::Write
-        } else {
-            PathAccess::Read
-        };
-        self.resolve_with(value, file_system_granted, access)
-    }
-
-    fn resolve_with(
+    pub(super) fn resolve_with(
         &self,
         value: &str,
         file_system_granted: bool,

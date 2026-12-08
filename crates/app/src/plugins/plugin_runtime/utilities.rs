@@ -7,6 +7,7 @@ mod process_platform;
 mod tests;
 
 use super::{AvailablePermissions, ExecutionControl, RuntimeCommand};
+use crate::plugins::plugin_files::PathAccess;
 use crate::{platform, plugin_files::PluginFiles};
 pub(crate) use dialogs::{
     DialogRequest, FileRequest, InteractionKind, InteractionRequest, PluginDialogs,
@@ -126,7 +127,7 @@ fn install_file_queries(
             if !permissions.file_system {
                 return None;
             }
-            paths::resolve(&resolve, &name, true, true)?
+            paths::resolve(&resolve, &name, true, PathAccess::Write)?
                 .to_str()
                 .map(str::to_owned)
         }),
@@ -141,7 +142,7 @@ fn install_file_queries(
             if platform::is_http_url(&target) {
                 return platform::open_http_url_in_browser(&target).is_ok();
             }
-            paths::resolve(&open, &target, permissions.file_system, false)
+            paths::resolve(&open, &target, permissions.file_system, PathAccess::Read)
                 // A file association can start native code, even for plugin-owned files.
                 .filter(|path| path.is_dir() || permissions.process_execution)
                 .is_some_and(|path| platform::open_associated_path(&path).is_ok())
@@ -313,7 +314,7 @@ fn build_invocation(
             "Could not find the plugin helper".to_owned(),
         )
     })?;
-    let directory = paths::resolve(files, cwd.unwrap_or("@data/"), true, false)
+    let directory = paths::resolve(files, cwd.unwrap_or("@data/"), true, PathAccess::Read)
         .filter(|path| path.is_dir())
         .ok_or_else(|| {
             (

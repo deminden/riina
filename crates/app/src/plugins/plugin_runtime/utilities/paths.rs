@@ -1,4 +1,5 @@
 use crate::plugin_files::PluginFiles;
+use crate::plugins::plugin_files::PathAccess;
 use std::path::{Component, Path, PathBuf};
 
 const MAX_PATH_BYTES: usize = 16 * 1024;
@@ -7,7 +8,7 @@ pub(super) fn resolve(
     files: &PluginFiles,
     path: &str,
     file_system: bool,
-    allow_new: bool,
+    access: PathAccess,
 ) -> Option<PathBuf> {
     if !valid(path) {
         return None;
@@ -17,7 +18,7 @@ pub(super) fn resolve(
         "@tmp" => "@tmp/",
         path => path,
     };
-    let resolved = files.resolve(path, file_system, allow_new).ok()??;
+    let resolved = files.resolve_with(path, file_system, access).ok()??;
     (file_system || files.is_private_path(&resolved).ok()?).then_some(resolved)
 }
 
@@ -30,7 +31,7 @@ pub(super) fn find_helper(files: &PluginFiles, name: &str) -> Option<PathBuf> {
         && path.components().count() == 1
         && !name.starts_with('@');
     if !only_name {
-        return resolve(files, name, true, false).filter(|path| path.is_file());
+        return resolve(files, name, true, PathAccess::Read).filter(|path| path.is_file());
     }
 
     let app = std::env::current_exe().ok();
@@ -55,7 +56,7 @@ pub(super) fn find_helper(files: &PluginFiles, name: &str) -> Option<PathBuf> {
 }
 
 pub(super) fn binary_found(files: &PluginFiles, name: &str) -> bool {
-    find_helper(files, name).is_some() || resolve(files, name, true, false).is_some()
+    find_helper(files, name).is_some() || resolve(files, name, true, PathAccess::Read).is_some()
 }
 
 pub(super) fn valid(path: &str) -> bool {
