@@ -92,7 +92,7 @@ pub(super) fn selected_playlist_paths(app: &PlayerWindow, clicked_token: &str) -
         .collect()
 }
 
-pub(super) fn selected_playlist_rows(app: &PlayerWindow, clicked_token: &str) -> Vec<CatalogRow> {
+pub(crate) fn selected_playlist_rows(app: &PlayerWindow, clicked_token: &str) -> Vec<CatalogRow> {
     let rows = app.catalog_state().get_playlist();
     playlist_row_targets(app, &rows, clicked_token).map_or_else(Vec::new, |(_, indices)| {
         indices

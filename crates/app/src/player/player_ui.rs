@@ -3,6 +3,7 @@ mod application_tools;
 mod audio_controls;
 mod audio_equalizer;
 mod catalog;
+pub(crate) use catalog::selected_playlist_rows;
 mod catalog_ime;
 mod chapters;
 mod context;
@@ -33,7 +34,6 @@ mod music_mode;
 mod playback_mailbox;
 mod playlist_actions;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
-mod playlist_drag_export;
 mod playlist_drop;
 mod playlist_error;
 mod playlist_hover;

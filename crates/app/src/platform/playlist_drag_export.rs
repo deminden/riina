@@ -1,12 +1,11 @@
 //! Keep the playlist selection on the source while the native desktop owns the drag.
-use super::catalog::selected_playlist_rows;
-use crate::{PlayerWindow, file_actions::local_media_path};
+use crate::{PlayerWindow, file_actions::local_media_path, player_ui::selected_playlist_rows};
 use riina_core::media_reference::validate_network_url;
 #[cfg(target_os = "linux")]
 use slint::Model;
 use slint::{ComponentHandle, LogicalPosition, SharedString, winit_030::winit::event::WindowEvent};
 
-pub(super) fn window_event(
+pub(crate) fn window_event(
     app: &slint::Weak<PlayerWindow>,
     window: &slint::Window,
     event: &WindowEvent,

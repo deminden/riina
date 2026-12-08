@@ -39,6 +39,7 @@ pub(crate) mod playback_power;
 mod player_input;
 pub(crate) mod player_thumbnails;
 pub(crate) mod player_touch_bar;
+pub(crate) mod playlist_drag_export;
 pub(crate) mod playlist_menu;
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod plugin_overlay;
