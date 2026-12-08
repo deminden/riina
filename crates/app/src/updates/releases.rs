@@ -1,5 +1,5 @@
 //! Compare the installed build to the selected Riina release channel.
-use super::schedule::Channel;
+use super::{error::UpdateCheckError, schedule::Channel};
 use crate::{
     http::{RequestPolicy, agent_config},
     platform::update_installer::{Assets, Package},
@@ -38,12 +38,12 @@ pub(super) enum Outcome {
     Current(Version),
 }
 
-pub(super) fn check(channel: Channel) -> Result<Outcome, String> {
-    let installed = Version::parse(env!("CARGO_PKG_VERSION")).map_err(|error| error.to_string())?;
+pub(super) fn check(channel: Channel) -> Result<Outcome, UpdateCheckError> {
+    let installed = Version::parse(env!("CARGO_PKG_VERSION")).map_err(UpdateCheckError::Version)?;
     compare(&fetch_release_data(RECENT)?, &installed, channel)
 }
 
-fn fetch_release_data(url: &str) -> Result<Vec<u8>, String> {
+fn fetch_release_data(url: &str) -> Result<Vec<u8>, UpdateCheckError> {
     let mut response = agent_config(
         Duration::from_secs(12),
         RequestPolicy::HttpsWithoutRedirects,
@@ -53,7 +53,7 @@ fn fetch_release_data(url: &str) -> Result<Vec<u8>, String> {
     .header("Accept", "application/vnd.github+json")
     .call()
     .map_err(|error| {
-        crate::http::format_api_error(
+        UpdateCheckError::Request(crate::http::format_api_error(
             "GitHub",
             "release check",
             error,
@@ -61,14 +61,14 @@ fn fetch_release_data(url: &str) -> Result<Vec<u8>, String> {
                 (403, "GitHub denied the request. Try again later."),
                 (429, "GitHub rate limit reached. Try again later."),
             ],
-        )
+        ))
     })?;
     response
         .body_mut()
         .with_config()
         .limit(METADATA_LIMIT)
         .read_to_vec()
-        .map_err(|error| format!("Could not read release information: {error}"))
+        .map_err(UpdateCheckError::Read)
 }
 
 impl Record {
@@ -89,9 +89,13 @@ impl Record {
     }
 }
 
-fn compare(data: &[u8], installed: &Version, channel: Channel) -> Result<Outcome, String> {
+fn compare(
+    data: &[u8],
+    installed: &Version,
+    channel: Channel,
+) -> Result<Outcome, UpdateCheckError> {
     let release = serde_json::from_slice::<Vec<Record>>(data)
-        .map_err(|_| "GitHub returned invalid release information.".to_owned())?
+        .map_err(|_| UpdateCheckError::InvalidData)?
         .into_iter()
         .filter_map(|record| record.release(channel))
         // 0.5.0 resumes the original version series after the 4.x releases.
@@ -100,7 +104,7 @@ fn compare(data: &[u8], installed: &Version, channel: Channel) -> Result<Outcome
                 && !RETIRED_VERSIONS.contains(&release.version)
         })
         .max_by(|left, right| left.version.cmp_precedence(&right.version))
-        .ok_or("GitHub did not return a supported release for this channel.")?;
+        .ok_or(UpdateCheckError::NoSupportedRelease)?;
     Ok(
         if release.version.cmp_precedence(installed) == Ordering::Greater {
             Outcome::Available(release)

@@ -1,5 +1,6 @@
 //! Own one release checker and window for the application lifetime.
 mod check;
+mod error;
 mod releases;
 mod schedule;
 mod settings;
@@ -325,7 +326,7 @@ impl ApplicationUpdates {
 fn present(
     updates: &ApplicationUpdates,
     window: &UpdateWindow,
-    result: Result<releases::Outcome, String>,
+    result: Result<releases::Outcome, error::UpdateCheckError>,
 ) {
     updates.install.dismiss(window);
     window.set_asking_permission(false);
@@ -359,7 +360,7 @@ fn present(
         }
         Err(error) => {
             window.set_headline("Could not check for updates".into());
-            window.set_detail(error.into());
+            window.set_detail(error.to_string().into());
         }
     }
 }

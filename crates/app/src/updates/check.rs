@@ -1,6 +1,8 @@
 //! Coalesce menu and scheduled checks and deliver their results on the UI thread.
 use super::{
-    ApplicationUpdates, present, releases,
+    ApplicationUpdates,
+    error::UpdateCheckError,
+    present, releases,
     schedule::{self, Channel, Permission},
 };
 use crate::UpdateWindow;
@@ -52,23 +54,23 @@ impl ApplicationUpdates {
         if let Err(error) = crate::background::spawn_named("app-release-check", move || {
             let _ = send.send(releases::check(running.channel));
         }) {
-            self.finish(Err(error.to_string()));
+            self.finish(Err(UpdateCheckError::Worker(error)));
             return;
         }
         let updates = Rc::downgrade(self);
         if let Err(error) = slint::spawn_local(async move {
             let result = response
                 .await
-                .unwrap_or_else(|_| Err("The update check ended early.".into()));
+                .unwrap_or_else(|_| Err(UpdateCheckError::EndedEarly));
             if let Some(updates) = updates.upgrade() {
                 updates.finish(result);
             }
         }) {
-            self.finish(Err(error.to_string()));
+            self.finish(Err(UpdateCheckError::EventLoop(error)));
         }
     }
 
-    fn finish(self: &Rc<Self>, result: Result<releases::Outcome, String>) {
+    fn finish(self: &Rc<Self>, result: Result<releases::Outcome, UpdateCheckError>) {
         let Some(running) = self.running.take() else {
             return;
         };
@@ -90,7 +92,11 @@ impl ApplicationUpdates {
         self.refresh_schedule();
     }
 
-    fn show_result(self: &Rc<Self>, result: Result<releases::Outcome, String>, manual: bool) {
+    fn show_result(
+        self: &Rc<Self>,
+        result: Result<releases::Outcome, UpdateCheckError>,
+        manual: bool,
+    ) {
         if self.install_in_progress() {
             return;
         }
