@@ -5,6 +5,7 @@ mod profile;
 #[cfg(test)]
 pub(crate) mod tests;
 
+use crate::windows::WindowError;
 use crate::{PlaybackStore, PlayerWindow, SavedFilterMenuRow};
 use riina_core::{
     Preferences,
@@ -68,7 +69,7 @@ impl Target {
             .is_some_and(|registered| std::ptr::eq(registered.window(), app.window()))
     }
 
-    fn toggle_filter(&self, kind: Kind, raw: String, name: String) -> Result<(), String> {
+    fn toggle_filter(&self, kind: Kind, raw: String, name: String) -> Result<(), WindowError> {
         let app = self.app.upgrade().ok_or("The filter player was closed")?;
         let generation = lock(&self.playback).generation;
         let command = kind.toggle(raw);
@@ -79,6 +80,7 @@ impl Target {
             }
             Ok(())
         })
+        .map_err(WindowError::from)
     }
 }
 
@@ -157,7 +159,7 @@ fn bind_menu(
             && let Some(app) = target.app.upgrade()
             && let Err(error) = target.toggle_filter(kind, filter.to_string(), name.to_string())
         {
-            crate::diagnostics::report(&app, error);
+            crate::diagnostics::report(&app, error.to_string());
         }
     };
 
@@ -169,7 +171,7 @@ fn bind_menu(
             (owner.upgrade(), history.upgrade(), weak.upgrade())
             && let Err(error) = profile.show(kind, Some(&app), &history)
         {
-            crate::diagnostics::report(&app, error);
+            crate::diagnostics::report(&app, error.to_string());
         }
     };
     let menu = app.menu_actions();

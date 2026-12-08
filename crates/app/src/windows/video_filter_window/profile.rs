@@ -1,5 +1,6 @@
 //! Keep shared presets and commit individual edits against the current profile.
 use super::{ApplicationHistory, PlayerWindow, Target, editor::Slot, project_saved_menu};
+use crate::windows::WindowError;
 use riina_core::{
     Command, Playback, Preferences,
     crop::VideoFilter,
@@ -83,7 +84,7 @@ pub(super) enum Edit {
 }
 
 impl Edit {
-    fn apply(self, settings: &mut Settings) -> Result<(), String> {
+    fn apply(self, settings: &mut Settings) -> Result<(), WindowError> {
         let result = match self {
             Self::Add(filter) => settings.save_with_shortcut(
                 &filter.name,
@@ -100,11 +101,11 @@ impl Edit {
             ),
             Self::Remove(original) => settings.remove(position(settings, &original)?).map(|_| ()),
         };
-        result.map_err(|error| error.to_string())
+        result.map_err(WindowError::message)
     }
 }
 
-fn position(settings: &Settings, original: &SavedFilter) -> Result<usize, String> {
+fn position(settings: &Settings, original: &SavedFilter) -> Result<usize, WindowError> {
     settings
         .saved
         .iter()
@@ -174,7 +175,7 @@ impl Profile {
         kind: Kind,
         anchor: Option<&PlayerWindow>,
         history: &Rc<ApplicationHistory>,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         if let Ok(Some(preferences)) = crate::preference_load::read_valid(&self.path) {
             self.adopt(preferences);
         }
@@ -185,7 +186,7 @@ impl Profile {
         self.baseline.borrow().theme_material
     }
 
-    pub(super) fn edit(&self, kind: Kind, edit: Edit) -> Result<(), String> {
+    pub(super) fn edit(&self, kind: Kind, edit: Edit) -> Result<(), WindowError> {
         let mut committed = None;
         crate::preference_store::update(&self.path, &self.baseline.borrow(), |preferences| {
             edit.apply(kind.preferences(preferences))?;

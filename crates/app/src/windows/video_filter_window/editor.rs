@@ -3,6 +3,7 @@ use super::profile::Edit;
 use super::{
     ApplicationHistory, Kind, PlayerWindow, Profile, Target, preset_editor, saved_filter_rows,
 };
+use crate::windows::WindowError;
 use crate::{SavedFilterMenuRow, VideoFilterWindowRow, VideoFiltersWindow};
 use riina_core::{
     Command, Phase,
@@ -38,12 +39,12 @@ impl Slot {
         history: &Rc<ApplicationHistory>,
         kind: Kind,
         anchor: Option<&PlayerWindow>,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let mut slot = self.window.borrow_mut();
         let (window, editor) = match slot.as_ref() {
             Some((window, editor)) => (window.clone_strong(), editor.clone()),
             None => {
-                let window = VideoFiltersWindow::new().map_err(|error| error.to_string())?;
+                let window = VideoFiltersWindow::new()?;
                 crate::appearance_preferences::install_system_typography(&window);
                 window.set_is_audio(matches!(kind, Kind::Audio));
                 let presets = match kind {
@@ -85,7 +86,7 @@ impl Slot {
         };
         drop(slot);
         editor.refresh(&window, profile);
-        crate::platform::show_window(&window).map_err(|error| error.to_string())?;
+        crate::platform::show_window(&window)?;
         crate::platform::apply_window_material(&window, crate::platform::SurfaceRole::VideoFilters);
         window
             .window()
@@ -250,9 +251,9 @@ impl Editor {
         window: &VideoFiltersWindow,
         profile: &Profile,
         dispatch: Dispatch,
-        command: impl FnOnce(&LiveView) -> Result<Command, String>,
+        command: impl FnOnce(&LiveView) -> Result<Command, WindowError>,
         submitted: impl FnOnce(&VideoFiltersWindow) + 'static,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let (target, live) = self
             .active(profile)
             .and_then(|target| Some((target.clone(), self.sample(&target)?)))
@@ -287,17 +288,22 @@ impl Editor {
             }
             Ok(())
         })
+        .map_err(WindowError::from)
     }
 
     fn action(
         self: &Rc<Self>,
         window: &VideoFiltersWindow,
-        action: impl FnOnce(&Self, &Profile, &VideoFiltersWindow) -> Result<(), String>,
+        action: impl FnOnce(&Self, &Profile, &VideoFiltersWindow) -> Result<(), WindowError>,
     ) {
         if let Some(profile) = self.profile.upgrade() {
             let result = action(self, &profile, window);
             self.refresh(window, &profile);
-            window.set_filter_status(result.err().unwrap_or_default().into());
+            let status = result
+                .err()
+                .map(|error| error.to_string())
+                .unwrap_or_default();
+            window.set_filter_status(status.into());
         }
     }
 
@@ -387,7 +393,7 @@ impl Editor {
         self.bind_presets(window);
     }
 
-    fn saved_at(&self, index: i32) -> Result<SavedFilter, String> {
+    fn saved_at(&self, index: i32) -> Result<SavedFilter, WindowError> {
         usize::try_from(index)
             .ok()
             .and_then(|index| self.saved.borrow().filters.get(index).cloned())
@@ -470,7 +476,7 @@ impl Editor {
     }
 }
 
-fn valid_raw(raw: &str) -> Result<String, String> {
+fn valid_raw(raw: &str) -> Result<String, WindowError> {
     video_filters::valid_filter_string(raw)
         .then(|| raw.to_owned())
         .ok_or_else(|| "The filter string is empty or invalid".into())
