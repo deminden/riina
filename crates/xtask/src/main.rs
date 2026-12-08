@@ -31,6 +31,15 @@ const LINT_TARGETS: &[&str] = &[
     "x86_64-unknown-linux-gnu",
     "x86_64-pc-windows-msvc",
 ];
+/// Host and target pairs whose build scripts cannot run without a target
+/// system root. The Linux CI job lints these targets on a Linux host.
+const SYSROOT_TARGETS: &[(&str, &str, &str)] = &[(
+    "windows",
+    "x86_64-unknown-linux-gnu",
+    "glib-sys, gobject-sys, gio-sys and yeslogic-fontconfig-sys locate GTK and \
+     fontconfig through pkg-config, which needs a Linux system root \
+     (PKG_CONFIG_SYSROOT_DIR)",
+)];
 
 fn main() -> ExitCode {
     let arguments: Vec<_> = env::args_os().skip(1).collect();
@@ -222,6 +231,14 @@ fn check_targets(root: &Path) -> Result<(), String> {
             .map_err(|error| error.to_string())?;
             continue;
         }
+        if let Some(reason) = sysroot_requirement(&host, target) {
+            writeln!(
+                io::stderr().lock(),
+                "Skipping {target} from this host: {reason}."
+            )
+            .map_err(|error| error.to_string())?;
+            continue;
+        }
         let mut command = Command::new(cargo_program());
         command.current_dir(root).args([
             "clippy",
@@ -243,12 +260,22 @@ fn check_targets(root: &Path) -> Result<(), String> {
         Ok(())
     } else {
         Err(format!(
-            "Cross-target lint failed. A build script that needs a C compiler for \
-             the target names its crate above; set CC_<target> and AR_<target>, or \
-             RIINA_ZIG to a Zig executable.\n{}",
+            "Cross-target lint failed. A build script that could not run for the \
+             target names its crate above. For a missing C compiler, set \
+             CC_<target> and AR_<target>, or RIINA_ZIG to a Zig executable.\n{}",
             failures.join("\n")
         ))
     }
+}
+
+fn sysroot_requirement(host: &str, target: &str) -> Option<&'static str> {
+    if env::var_os("PKG_CONFIG_SYSROOT_DIR").is_some() {
+        return None;
+    }
+    SYSROOT_TARGETS
+        .iter()
+        .find(|(host_os, blocked, _)| *blocked == target && host.contains(host_os))
+        .map(|(_, _, reason)| *reason)
 }
 
 fn host_triple(root: &Path) -> Result<String, String> {
@@ -950,6 +977,26 @@ mod scope_tests {
         assert!(!platform_source(&root, Path::new("crates/core/src/b.rs")));
         assert!(!platform_source(&root, Path::new("crates/core/src/c.md")));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn linux_is_linted_from_windows_only_with_a_system_root() {
+        if env::var_os("PKG_CONFIG_SYSROOT_DIR").is_none() {
+            assert!(
+                sysroot_requirement("x86_64-pc-windows-msvc", "x86_64-unknown-linux-gnu").is_some()
+            );
+        }
+        for (host, target) in [
+            ("x86_64-pc-windows-msvc", "aarch64-apple-darwin"),
+            ("x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"),
+            ("aarch64-apple-darwin", "x86_64-unknown-linux-gnu"),
+        ] {
+            assert_eq!(
+                sysroot_requirement(host, target),
+                None,
+                "{host} -> {target}"
+            );
+        }
     }
 
     #[test]
