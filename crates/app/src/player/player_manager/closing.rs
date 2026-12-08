@@ -1,5 +1,8 @@
 //! Retire player resources and apply the application policy when the last window closes.
-use super::{ManagedPlayer, ManagerState, PlayerManager, lifecycle::EmptyAction};
+use super::{
+    ManagedPlayer, ManagerState, PlayerManager,
+    lifecycle::{EmptyAction, Remaining},
+};
 use crate::{
     PlayerWindow, WelcomeWindow,
     platform::application_lifecycle::{self, ClosedWindow, LastWindowAction},
@@ -153,7 +156,14 @@ pub(super) fn close_player(state: &Rc<RefCell<ManagerState>>, id: u64, source: P
         PlayerClose::Welcome => ClosedWindow::Welcome,
         PlayerClose::FailedWelcome => ClosedWindow::Retired,
     };
-    after_player_disappeared(state, closed, player_was_visible, quit);
+    after_player_disappeared(
+        state,
+        Disappearance {
+            closed,
+            player_was_visible,
+            quit_when_empty: quit,
+        },
+    );
 }
 
 pub(super) fn finish_stop(state: &Rc<RefCell<ManagerState>>, id: u64, request: u32) {
@@ -187,19 +197,33 @@ pub(super) fn finish_stop(state: &Rc<RefCell<ManagerState>>, id: u64, request: u
             .app
             .player_preferences()
             .get_quit_when_no_opened_window();
-        after_player_disappeared(state, ClosedWindow::Player, true, quit);
+        after_player_disappeared(
+            state,
+            Disappearance {
+                closed: ClosedWindow::Player,
+                player_was_visible: true,
+                quit_when_empty: quit,
+            },
+        );
     } else {
         drop(player);
         close_player(state, id, PlayerClose::Player { was_visible: true });
     }
 }
 
-fn after_player_disappeared(
-    state: &Rc<RefCell<ManagerState>>,
+/// How the last player left and what the application should do afterwards.
+struct Disappearance {
     closed: ClosedWindow,
     player_was_visible: bool,
     quit_when_empty: bool,
-) {
+}
+
+fn after_player_disappeared(state: &Rc<RefCell<ManagerState>>, disappearance: Disappearance) {
+    let Disappearance {
+        closed,
+        player_was_visible,
+        quit_when_empty,
+    } = disappearance;
     let (services, retired) = {
         let mut state = state.borrow_mut();
         if state.has_open_players() {
@@ -218,10 +242,12 @@ fn after_player_disappeared(
     application_lifecycle::after_last_player_closed(&services);
     let tools_visible = application_lifecycle::auxiliary_is_visible(&services);
     let action = state.borrow_mut().lifecycle.after_last_player_close(
-        tools_visible,
-        player_was_visible,
+        Remaining {
+            tools_visible,
+            has_idle_menu: application_lifecycle::HAS_IDLE_MENU,
+        },
         closed,
-        application_lifecycle::HAS_IDLE_MENU,
+        player_was_visible,
     );
     match action {
         EmptyAction::Wait | EmptyAction::IdleMenu => application_lifecycle::show_idle_menu(),
@@ -238,9 +264,10 @@ pub(super) fn finish_after_auxiliary_close(state: &Rc<RefCell<ManagerState>>) {
             return;
         }
         let tools_visible = application_lifecycle::auxiliary_is_visible(&state.services);
-        state
-            .lifecycle
-            .after_barrier(tools_visible, application_lifecycle::HAS_IDLE_MENU)
+        state.lifecycle.after_barrier(Remaining {
+            tools_visible,
+            has_idle_menu: application_lifecycle::HAS_IDLE_MENU,
+        })
     };
     match action {
         EmptyAction::Wait => {}
@@ -261,7 +288,7 @@ fn finish_empty_application(state: &Rc<RefCell<ManagerState>>, quit: bool, close
     match application_lifecycle::last_window_action(
         quit,
         closed,
-        application_lifecycle::HAS_IDLE_MENU,
+        application_lifecycle::IdleMenu::NATIVE,
     ) {
         LastWindowAction::IdleMenu => application_lifecycle::show_idle_menu(),
         LastWindowAction::Welcome => {

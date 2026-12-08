@@ -5,7 +5,7 @@ mod window_actions;
 
 use super::{NativeLaunch, NativePlayer};
 use crate::platform::application_lifecycle::{
-    self, ClosedWindow, LastWindowAction, last_window_action,
+    self, ClosedWindow, IdleMenu, LastWindowAction, last_window_action,
 };
 use crate::player_ui::InitialMedia;
 use crate::{PlayerWindow, media_open, preference_load};
@@ -351,8 +351,11 @@ impl Application {
                 for player in parked {
                     player.finish();
                 }
-                self.pending_close
-                    .set(Some(last_window_action(quit, closed, false)));
+                self.pending_close.set(Some(last_window_action(
+                    quit,
+                    closed,
+                    IdleMenu::Unavailable,
+                )));
                 self.finish_when_empty();
             }
         }

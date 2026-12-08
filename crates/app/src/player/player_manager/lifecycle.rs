@@ -9,6 +9,15 @@ pub(super) struct WindowLifecycle {
     deferred_close: Option<ClosedWindow>,
 }
 
+/// What can still keep the application open once no player is left.
+#[derive(Clone, Copy)]
+pub(super) struct Remaining {
+    /// Whether an application tool window is still visible.
+    pub(super) tools_visible: bool,
+    /// Whether this platform keeps an idle menu instead of quitting.
+    pub(super) has_idle_menu: bool,
+}
+
 pub(super) enum EmptyAction {
     Wait,
     IdleMenu,
@@ -22,22 +31,21 @@ impl WindowLifecycle {
 
     pub(super) fn after_last_player_close(
         &mut self,
-        tools_visible: bool,
-        player_was_visible: bool,
+        remaining: Remaining,
         closed: ClosedWindow,
-        has_idle_menu: bool,
+        player_was_visible: bool,
     ) -> EmptyAction {
-        if player_was_visible || !has_idle_menu {
+        if player_was_visible || !remaining.has_idle_menu {
             self.deferred_close = Some(closed);
         }
-        self.after_barrier(tools_visible, has_idle_menu)
+        self.after_barrier(remaining)
     }
 
-    pub(super) fn after_barrier(
-        &mut self,
-        tools_visible: bool,
-        has_idle_menu: bool,
-    ) -> EmptyAction {
+    pub(super) fn after_barrier(&mut self, remaining: Remaining) -> EmptyAction {
+        let Remaining {
+            tools_visible,
+            has_idle_menu,
+        } = remaining;
         if tools_visible || self.opening() {
             EmptyAction::Wait
         } else if let Some(closed) = self.deferred_close.take() {
@@ -96,11 +104,21 @@ mod tests {
         assert!(!lifecycle.begin_open(OpenWork::FilePicker));
         assert!(lifecycle.begin_open(OpenWork::Documents));
         assert!(matches!(
-            lifecycle.after_last_player_close(true, true, ClosedWindow::Player, true),
+            lifecycle.after_last_player_close(
+                Remaining {
+                    tools_visible: true,
+                    has_idle_menu: true
+                },
+                ClosedWindow::Player,
+                true
+            ),
             EmptyAction::Wait
         ));
         assert!(matches!(
-            lifecycle.after_barrier(false, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: true
+            }),
             EmptyAction::Wait
         ));
         assert!(!lifecycle.finish_open(OpenWork::FilePicker));
@@ -108,11 +126,17 @@ mod tests {
         assert!(!lifecycle.finish_open(OpenWork::Documents));
         assert!(lifecycle.finish_open(OpenWork::Documents));
         assert!(matches!(
-            lifecycle.after_barrier(false, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: true
+            }),
             EmptyAction::FinishClose(ClosedWindow::Player)
         ));
         assert!(matches!(
-            lifecycle.after_barrier(false, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: true
+            }),
             EmptyAction::IdleMenu
         ));
     }
@@ -122,13 +146,23 @@ mod tests {
         let mut lifecycle = WindowLifecycle::default();
         assert!(lifecycle.begin_open(OpenWork::Documents));
         assert!(matches!(
-            lifecycle.after_last_player_close(false, true, ClosedWindow::Player, true),
+            lifecycle.after_last_player_close(
+                Remaining {
+                    tools_visible: false,
+                    has_idle_menu: true
+                },
+                ClosedWindow::Player,
+                true
+            ),
             EmptyAction::Wait
         ));
         lifecycle.player_attached();
         assert!(!lifecycle.finish_open(OpenWork::Documents));
         assert!(matches!(
-            lifecycle.after_barrier(false, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: true
+            }),
             EmptyAction::IdleMenu
         ));
     }
@@ -137,23 +171,42 @@ mod tests {
     fn closing_an_application_tool_without_a_player_returns_to_the_idle_menu() {
         let mut lifecycle = WindowLifecycle::default();
         assert!(matches!(
-            lifecycle.after_barrier(false, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: true
+            }),
             EmptyAction::IdleMenu
         ));
         assert!(matches!(
-            lifecycle.after_barrier(false, false),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: false
+            }),
             EmptyAction::FinishClose(ClosedWindow::Retired)
         ));
         assert!(matches!(
-            lifecycle.after_last_player_close(true, true, ClosedWindow::Player, true),
+            lifecycle.after_last_player_close(
+                Remaining {
+                    tools_visible: true,
+                    has_idle_menu: true
+                },
+                ClosedWindow::Player,
+                true
+            ),
             EmptyAction::Wait
         ));
         assert!(matches!(
-            lifecycle.after_barrier(true, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: true,
+                has_idle_menu: true
+            }),
             EmptyAction::Wait
         ));
         assert!(matches!(
-            lifecycle.after_barrier(false, true),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: true
+            }),
             EmptyAction::FinishClose(ClosedWindow::Player)
         ));
     }
@@ -162,11 +215,25 @@ mod tests {
     fn a_hidden_player_leaves_the_native_application_open() {
         let mut lifecycle = WindowLifecycle::default();
         assert!(matches!(
-            lifecycle.after_last_player_close(false, false, ClosedWindow::Retired, true),
+            lifecycle.after_last_player_close(
+                Remaining {
+                    tools_visible: false,
+                    has_idle_menu: true
+                },
+                ClosedWindow::Retired,
+                false
+            ),
             EmptyAction::IdleMenu
         ));
         assert!(matches!(
-            lifecycle.after_last_player_close(false, false, ClosedWindow::Retired, false),
+            lifecycle.after_last_player_close(
+                Remaining {
+                    tools_visible: false,
+                    has_idle_menu: false
+                },
+                ClosedWindow::Retired,
+                false
+            ),
             EmptyAction::FinishClose(ClosedWindow::Retired)
         ));
     }
@@ -175,11 +242,21 @@ mod tests {
     fn a_deferred_welcome_close_keeps_its_origin_through_the_last_tool_close() {
         let mut lifecycle = WindowLifecycle::default();
         assert!(matches!(
-            lifecycle.after_last_player_close(true, true, ClosedWindow::Welcome, false),
+            lifecycle.after_last_player_close(
+                Remaining {
+                    tools_visible: true,
+                    has_idle_menu: false
+                },
+                ClosedWindow::Welcome,
+                true
+            ),
             EmptyAction::Wait
         ));
         assert!(matches!(
-            lifecycle.after_barrier(false, false),
+            lifecycle.after_barrier(Remaining {
+                tools_visible: false,
+                has_idle_menu: false
+            }),
             EmptyAction::FinishClose(ClosedWindow::Welcome)
         ));
     }

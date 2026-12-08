@@ -18,14 +18,30 @@ pub(crate) enum ClosedWindow {
     Retired,
 }
 
+/// Whether an application without windows keeps running behind an idle menu.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum IdleMenu {
+    Available,
+    Unavailable,
+}
+
+impl IdleMenu {
+    /// This platform's behaviour.
+    pub(crate) const NATIVE: Self = if HAS_IDLE_MENU {
+        Self::Available
+    } else {
+        Self::Unavailable
+    };
+}
+
 pub(crate) const fn last_window_action(
     quit_when_empty: bool,
     closed: ClosedWindow,
-    has_idle_menu: bool,
+    idle_menu: IdleMenu,
 ) -> LastWindowAction {
     if quit_when_empty {
         LastWindowAction::Quit
-    } else if has_idle_menu {
+    } else if matches!(idle_menu, IdleMenu::Available) {
         LastWindowAction::IdleMenu
     } else if matches!(closed, ClosedWindow::Player) {
         LastWindowAction::Welcome
@@ -178,12 +194,32 @@ mod tests {
         use ClosedWindow::{Player, Retired, Welcome};
 
         for (quit, closed, idle_menu, expected) in [
-            (false, Player, false, LastWindowAction::Welcome),
-            (false, Welcome, false, LastWindowAction::Quit),
-            (false, Retired, false, LastWindowAction::Quit),
-            (true, Player, false, LastWindowAction::Quit),
-            (false, Welcome, true, LastWindowAction::IdleMenu),
-            (true, Player, true, LastWindowAction::Quit),
+            (
+                false,
+                Player,
+                IdleMenu::Unavailable,
+                LastWindowAction::Welcome,
+            ),
+            (
+                false,
+                Welcome,
+                IdleMenu::Unavailable,
+                LastWindowAction::Quit,
+            ),
+            (
+                false,
+                Retired,
+                IdleMenu::Unavailable,
+                LastWindowAction::Quit,
+            ),
+            (true, Player, IdleMenu::Unavailable, LastWindowAction::Quit),
+            (
+                false,
+                Welcome,
+                IdleMenu::Available,
+                LastWindowAction::IdleMenu,
+            ),
+            (true, Player, IdleMenu::Available, LastWindowAction::Quit),
         ] {
             assert_eq!(last_window_action(quit, closed, idle_menu), expected);
         }
