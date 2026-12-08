@@ -1,5 +1,6 @@
 //! Bring every visible Riina player window forward across independent sessions.
 
+use crate::platform::PlatformError;
 use slint::winit_030::{WinitWindowAccessor, winit};
 use std::path::Path;
 use windows::{
@@ -19,16 +20,26 @@ use windows::{
 };
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
+const SERVICE: &str = "window activation";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 /// Restore and raise every visible window from this exact Riina binary,
 /// then focus the window whose menu received the command.
-pub(crate) fn bring_all_riina_windows_to_front(window: &slint::Window) -> Result<(), String> {
+pub(crate) fn bring_all_riina_windows_to_front(
+    window: &slint::Window,
+) -> Result<(), PlatformError> {
     window
         .with_winit_window(bring_all_native_windows_to_front)
         .flatten()
-        .ok_or_else(|| "Could not access the active Riina window".to_owned())?
+        .ok_or_else(|| failed("Could not access the active Riina window"))?
 }
 
-fn bring_all_native_windows_to_front(active: &winit::window::Window) -> Option<Result<(), String>> {
+fn bring_all_native_windows_to_front(
+    active: &winit::window::Window,
+) -> Option<Result<(), PlatformError>> {
     let active = hwnd(active)?;
     let mut matching = match matching_visible_windows() {
         Ok(windows) => windows,
@@ -63,21 +74,23 @@ fn bring_all_native_windows_to_front(active: &winit::window::Window) -> Option<R
             )
         };
         if let Err(error) = raised {
-            return Some(Err(format!("Could not raise a Riina window: {error}")));
+            return Some(Err(failed(format_args!(
+                "Could not raise a Riina window: {error}"
+            ))));
         }
     }
     // The menu action is user initiated. Windows still enforces foreground
     // activation rules, and owned dialogs retain their native z-order relation.
     // SAFETY: active is the HWND of the borrowed Winit window for this call.
     if !unsafe { SetForegroundWindow(active) }.as_bool() {
-        return Some(Err(
-            "Windows did not allow the active Riina window to focus".into(),
-        ));
+        return Some(Err(failed(
+            "Windows did not allow the active Riina window to focus",
+        )));
     }
     Some(Ok(()))
 }
 
-pub(crate) fn minimize_all_riina_windows() -> Result<(), String> {
+pub(crate) fn minimize_all_riina_windows() -> Result<(), PlatformError> {
     for window in matching_visible_windows()? {
         // SAFETY: EnumWindows supplied a visible window from this exact binary.
         // Owned transparent popups must follow their owner; minimizing them
@@ -93,8 +106,8 @@ pub(crate) fn minimize_all_riina_windows() -> Result<(), String> {
     Ok(())
 }
 
-fn matching_visible_windows() -> Result<Vec<HWND>, String> {
-    let executable = std::env::current_exe().map_err(|error| error.to_string())?;
+fn matching_visible_windows() -> Result<Vec<HWND>, PlatformError> {
+    let executable = std::env::current_exe().map_err(failed)?;
     let mut candidates = Vec::new();
     // SAFETY: EnumWindows invokes the callback synchronously; candidates remains
     // uniquely borrowed until enumeration returns.
@@ -104,7 +117,7 @@ fn matching_visible_windows() -> Result<Vec<HWND>, String> {
             LPARAM((&mut candidates as *mut Vec<(HWND, u32)>) as isize),
         )
     }
-    .map_err(|error| format!("Could not enumerate Riina windows: {error}"))?;
+    .map_err(|error| failed(format_args!("Could not enumerate Riina windows: {error}")))?;
     Ok(candidates
         .into_iter()
         // SAFETY: the visibility query accepts an HWND value and returns false if it is stale.

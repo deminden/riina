@@ -1,4 +1,5 @@
 //! DWM projects the existing mpv-owned video window into a separate PiP window.
+use crate::platform::PlatformError;
 use crate::{NativeVideoHost, PictureInPictureWindow, PlayerWindow};
 use riina_core::{Command, pip_lifecycle, pip_preferences::WindowBehavior};
 use riina_mpv::CommandSender;
@@ -25,6 +26,12 @@ use windows::{
     core::BOOL,
 };
 
+const SERVICE: &str = "picture in picture";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 pub(crate) struct DwmThumbnail {
     handle: isize,
     source_size: SIZE,
@@ -32,22 +39,26 @@ pub(crate) struct DwmThumbnail {
 }
 
 impl DwmThumbnail {
-    pub(crate) fn register(destination: HWND, source: HWND) -> Result<Self, String> {
+    pub(crate) fn register(destination: HWND, source: HWND) -> Result<Self, PlatformError> {
         // DWM owns the live projection; libmpv keeps one decoder and one native
         // output window, while the PiP window supplies only its compact controls.
         // SAFETY: both HWNDs belong to the retained PiP and playback windows.
         let handle = unsafe { DwmRegisterThumbnail(destination, source) }
-            .map_err(|error| format!("Could not attach the video to PiP: {error}"))?;
+            .map_err(|error| failed(format_args!("Could not attach the video to PiP: {error}")))?;
         let mut thumbnail = Self {
             handle,
             source_size: SIZE::default(),
             destination_rect: None,
         };
         // SAFETY: the thumbnail owns the registration until this query returns.
-        thumbnail.source_size = unsafe { DwmQueryThumbnailSourceSize(thumbnail.handle) }
-            .map_err(|error| format!("Could not inspect the video surface for PiP: {error}"))?;
+        thumbnail.source_size =
+            unsafe { DwmQueryThumbnailSourceSize(thumbnail.handle) }.map_err(|error| {
+                failed(format_args!(
+                    "Could not inspect the video surface for PiP: {error}"
+                ))
+            })?;
         if thumbnail.source_size.cx <= 0 || thumbnail.source_size.cy <= 0 {
-            return Err("The video window has no drawable size".into());
+            return Err(failed("The video window has no drawable size"));
         }
         Ok(thumbnail)
     }
@@ -56,7 +67,11 @@ impl DwmThumbnail {
         self.source_size
     }
 
-    pub(crate) fn set_visible(&self, destination: RECT, visible: bool) -> Result<(), String> {
+    pub(crate) fn set_visible(
+        &self,
+        destination: RECT,
+        visible: bool,
+    ) -> Result<(), PlatformError> {
         let properties = DWM_THUMBNAIL_PROPERTIES {
             dwFlags: DWM_TNP_RECTDESTINATION | DWM_TNP_VISIBLE | DWM_TNP_SOURCECLIENTAREAONLY,
             rcDestination: destination,
@@ -66,14 +81,25 @@ impl DwmThumbnail {
             ..Default::default()
         };
         // SAFETY: this owner retains the registration and the properties are initialized.
-        unsafe { DwmUpdateThumbnailProperties(self.handle, &properties) }
-            .map_err(|error| format!("Could not update the PiP video surface: {error}"))
+        unsafe { DwmUpdateThumbnailProperties(self.handle, &properties) }.map_err(|error| {
+            failed(format_args!(
+                "Could not update the PiP video surface: {error}"
+            ))
+        })
     }
 
-    fn refresh_layout(&mut self, width: u32, height: u32, scale_factor: f64) -> Result<(), String> {
+    fn refresh_layout(
+        &mut self,
+        width: u32,
+        height: u32,
+        scale_factor: f64,
+    ) -> Result<(), PlatformError> {
         // SAFETY: the thumbnail handle is retained for this synchronous layout query.
-        let source_size = unsafe { DwmQueryThumbnailSourceSize(self.handle) }
-            .map_err(|error| format!("Could not inspect the PiP video surface: {error}"))?;
+        let source_size = unsafe { DwmQueryThumbnailSourceSize(self.handle) }.map_err(|error| {
+            failed(format_args!(
+                "Could not inspect the PiP video surface: {error}"
+            ))
+        })?;
         if source_size.cx <= 0 || source_size.cy <= 0 {
             return Ok(());
         }
@@ -141,8 +167,8 @@ impl Controller {
         host: &NativeVideoHost,
         source: isize,
         commands: CommandSender,
-    ) -> Result<Rc<RefCell<Self>>, String> {
-        let pip = PictureInPictureWindow::new().map_err(|error| error.to_string())?;
+    ) -> Result<Rc<RefCell<Self>>, PlatformError> {
+        let pip = PictureInPictureWindow::new().map_err(failed)?;
         let active = Rc::new(RefCell::new(None));
         let entering = Rc::new(Cell::new(None));
         let closed = Rc::new(Cell::new(false));
@@ -258,7 +284,7 @@ impl Controller {
                 if let Some(error) = refresh_error
                     && let Some(player) = player_weak.upgrade()
                 {
-                    crate::diagnostics::notice(&player, error);
+                    crate::diagnostics::notice(&player, error.to_string());
                 }
             }
         });
@@ -412,17 +438,17 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
             }
             let player = player_weak
                 .upgrade()
-                .ok_or_else(|| "The player window has closed".to_owned())?;
+                .ok_or_else(|| failed("The player window has closed"))?;
             let host = host_weak
                 .upgrade()
-                .ok_or_else(|| "The video window has closed".to_owned())?;
+                .ok_or_else(|| failed("The video window has closed"))?;
             if !player.get_loaded() || player.get_video_width() <= 0.0 {
-                return Err("Picture in Picture requires a loaded video".to_owned());
+                return Err(failed("Picture in Picture requires a loaded video"));
             }
             if player.dialog_state().get_dialog_open() {
                 return Ok(None);
             }
-            let settings = crate::pip_preferences::current_player(&player)?;
+            let settings = crate::pip_preferences::current_player(&player).map_err(failed)?;
             let (lifecycle, effects) = pip_lifecycle::Session::enter(
                 settings,
                 pip_lifecycle::MainWindowState {
@@ -437,21 +463,17 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                 .transpose()?;
             let pip = pip_weak
                 .upgrade()
-                .ok_or_else(|| "The PiP window has closed".to_owned())?;
+                .ok_or_else(|| failed("The PiP window has closed"))?;
             pip.set_media_title(player.get_media_title());
             pip.set_paused(player.get_paused());
-            pip.show().map_err(|error| error.to_string())?;
+            pip.show().map_err(failed)?;
             if !acrylic_monitor_started.replace(true) {
                 crate::platform::apply_window_material(
                     &pip,
                     crate::platform::SurfaceRole::PictureInPicture,
                 );
             }
-            let destination = pip
-                .window()
-                .winit_window()
-                .await
-                .map_err(|error| error.to_string())?;
+            let destination = pip.window().winit_window().await.map_err(failed)?;
             if cancelled()
                 || !player.get_loaded()
                 || player.dialog_state().get_dialog_open()
@@ -467,7 +489,7 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                 .height
                 .saturating_sub((54.0 * destination.scale_factor()).round() as u32);
             if video_bottom == 0 {
-                return Err("The PiP window is too small to show video".to_owned());
+                return Err(failed("The PiP window is too small to show video"));
             }
             let destination_rect =
                 fit_source_in_rect(thumbnail.source_size(), client.width, video_bottom);
@@ -498,7 +520,7 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                     && !closed.get()
                     && let Some(player) = player_weak.upgrade()
                 {
-                    crate::diagnostics::report(&player, error);
+                    crate::diagnostics::report(&player, error.to_string());
                 }
                 if let Some(pip) = pip_weak.upgrade() {
                     // Continue releasing session resources if the window is closing.
@@ -519,12 +541,10 @@ fn apply_entry_policy(
     commands: &CommandSender,
     behavior: WindowBehavior,
     pause_playback: bool,
-) -> Result<(), String> {
+) -> Result<(), PlatformError> {
     let was_paused = player.get_paused();
     if pause_playback {
-        commands
-            .send(Command::SetPaused(true))
-            .map_err(|error| error.to_string())?;
+        commands.send(Command::SetPaused(true)).map_err(failed)?;
     }
     // Do the fallible player-window request before parking the renderer HWND,
     // so a rejected PiP entry cannot strand video off-screen.
@@ -546,7 +566,7 @@ fn apply_entry_policy(
                         "Could not restore playback after rejected Picture-in-Picture entry: {restore_error}"
                     );
                 }
-                return Err(error.to_string());
+                return Err(failed(error));
             }
         }
         WindowBehavior::Minimize => {
@@ -639,16 +659,16 @@ struct RestoreGeometry {
 fn capture_geometry(
     host: &NativeVideoHost,
     player: &PlayerWindow,
-) -> Result<RestoreGeometry, String> {
-    fn capture(window: &slint::Window) -> Result<Geometry, String> {
+) -> Result<RestoreGeometry, PlatformError> {
+    fn capture(window: &slint::Window) -> Result<Geometry, PlatformError> {
         window
             .with_winit_window(|window| {
                 Ok(Geometry {
-                    position: window.outer_position().map_err(|error| error.to_string())?,
+                    position: window.outer_position().map_err(failed)?,
                     size: window.inner_size(),
                 })
             })
-            .ok_or_else(|| "A player window handle is unavailable".to_owned())?
+            .ok_or_else(|| failed("A player window handle is unavailable"))?
     }
     Ok(RestoreGeometry {
         host: capture(host.window())?,
@@ -656,11 +676,11 @@ fn capture_geometry(
     })
 }
 
-fn raw_hwnd(window: &Window) -> Result<HWND, String> {
-    let handle = window.window_handle().map_err(|error| error.to_string())?;
+fn raw_hwnd(window: &Window) -> Result<HWND, PlatformError> {
+    let handle = window.window_handle().map_err(failed)?;
     match handle.as_raw() {
         RawWindowHandle::Win32(handle) => Ok(HWND(handle.hwnd.get() as *mut _)),
-        _ => Err("The PiP window requires a native Windows handle".into()),
+        _ => Err(failed("The PiP window requires a native Windows handle")),
     }
 }
 

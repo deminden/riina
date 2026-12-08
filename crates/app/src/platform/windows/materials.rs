@@ -1,5 +1,6 @@
 //! DWM-backed Windows surface materials with an ordinary-surface fallback.
 
+use crate::platform::PlatformError;
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::Window,
@@ -24,6 +25,12 @@ use windows::Win32::{
         },
     },
 };
+
+const SERVICE: &str = "window material";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
 
 const MATERIAL_POLICY_CACHE_TTL: Duration = Duration::from_millis(500);
 
@@ -141,21 +148,21 @@ fn high_contrast_enabled() -> Option<bool> {
 /// normal renderer surface in that case rather than failing player startup.
 /// A successful readback confirms the requested type, not visible material
 /// pixels: Windows may show its system fallback under user or power policy.
-pub(crate) fn apply_main_window_mica(window: &Window) -> Result<(), String> {
+pub(crate) fn apply_main_window_mica(window: &Window) -> Result<(), PlatformError> {
     request_backdrop(window, DWMSBT_MAINWINDOW, "Mica", native_mica_enabled())
 }
 
 /// Remove the persistent host backdrop while Windows transparency effects are
 /// disabled; its Slint surface then returns to its solid fill.
-pub(crate) fn clear_main_window_backdrop(window: &Window) -> Result<(), String> {
+pub(crate) fn clear_main_window_backdrop(window: &Window) -> Result<(), PlatformError> {
     set_backdrop_type(window, DWMSBT_NONE, "no system backdrop")
 }
 
-pub(crate) fn clear_system_backdrop(window: &Window) -> Result<(), String> {
+pub(crate) fn clear_system_backdrop(window: &Window) -> Result<(), PlatformError> {
     set_backdrop_type(window, DWMSBT_NONE, "no system backdrop")
 }
 
-pub(crate) fn window_identity(window: &Window) -> Result<isize, String> {
+pub(crate) fn window_identity(window: &Window) -> Result<isize, PlatformError> {
     hwnd(window).map(|handle| handle.0 as isize)
 }
 
@@ -163,7 +170,7 @@ pub(crate) fn window_identity(window: &Window) -> Result<isize, String> {
 ///
 /// Builds before Windows 11 22H2 can reject the attribute; callers keep the
 /// ordinary opaque surface in that case rather than failing the window.
-pub(crate) fn apply_transient_window_acrylic(window: &Window) -> Result<(), String> {
+pub(crate) fn apply_transient_window_acrylic(window: &Window) -> Result<(), PlatformError> {
     request_backdrop(
         window,
         DWMSBT_TRANSIENTWINDOW,
@@ -177,9 +184,11 @@ fn request_backdrop(
     requested: DWM_SYSTEMBACKDROP_TYPE,
     material: &str,
     policy_enabled: bool,
-) -> Result<(), String> {
+) -> Result<(), PlatformError> {
     if !policy_enabled {
-        return Err(format!("Windows policy currently disables {material}"));
+        return Err(failed(format_args!(
+            "Windows policy currently disables {material}"
+        )));
     }
     set_backdrop_type(window, requested, material)
 }
@@ -188,7 +197,7 @@ fn set_backdrop_type(
     window: &Window,
     requested: DWM_SYSTEMBACKDROP_TYPE,
     material: &str,
-) -> Result<(), String> {
+) -> Result<(), PlatformError> {
     let hwnd = hwnd(window)?;
     // SAFETY: DWM reads this initialized enum synchronously and does not retain
     // its pointer. The HWND belongs to the live Winit window.
@@ -200,7 +209,11 @@ fn set_backdrop_type(
             std::mem::size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
         )
     }
-    .map_err(|error| format!("Could not set the Windows {material} backdrop: {error}"))?;
+    .map_err(|error| {
+        failed(format_args!(
+            "Could not set the Windows {material} backdrop: {error}"
+        ))
+    })?;
 
     let mut applied = DWM_SYSTEMBACKDROP_TYPE(0);
     // SAFETY: DWM writes one initialized enum-sized value for the live HWND.
@@ -212,21 +225,25 @@ fn set_backdrop_type(
             std::mem::size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
         )
     }
-    .map_err(|error| format!("Could not read back the Windows backdrop type: {error}"))?;
+    .map_err(|error| {
+        failed(format_args!(
+            "Could not read back the Windows backdrop type: {error}"
+        ))
+    })?;
     if applied != requested {
-        return Err(format!(
+        return Err(failed(format_args!(
             "DWM reported backdrop type {}, expected {material} type {}",
             applied.0, requested.0,
-        ));
+        )));
     }
     Ok(())
 }
 
-fn hwnd(window: &Window) -> Result<HWND, String> {
-    let handle = window.window_handle().map_err(|error| error.to_string())?;
+fn hwnd(window: &Window) -> Result<HWND, PlatformError> {
+    let handle = window.window_handle().map_err(failed)?;
     match handle.as_raw() {
         RawWindowHandle::Win32(handle) => Ok(HWND(handle.hwnd.get() as *mut _)),
-        _ => Err("Windows Mica requires a Win32 window".into()),
+        _ => Err(failed("Windows Mica requires a Win32 window")),
     }
 }
 

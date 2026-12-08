@@ -1,5 +1,6 @@
 //! Timestamped Windows Graphics Capture samples for playback-backed materials.
 
+use crate::platform::PlatformError;
 use riina_core::CapturedFrame;
 use std::{
     sync::{
@@ -42,6 +43,12 @@ use windows::{
     },
     core::{IInspectable, Interface, factory},
 };
+
+const SERVICE: &str = "frame capture";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
 
 // Read back at up to 30 Hz while the Windows video-backed material is visible.
 // The bounded 320×180 WGC sample follows compositor updates without increasing
@@ -103,7 +110,7 @@ impl Drop for CaptureOwner {
 pub(crate) struct FrameCapture(Arc<CaptureOwner>);
 
 impl FrameCapture {
-    pub(crate) fn start(hwnd: HWND) -> Result<Self, String> {
+    pub(crate) fn start(hwnd: HWND) -> Result<Self, PlatformError> {
         let state = Arc::new(CaptureState::new());
         let (shutdown_sender, shutdown_receiver) = mpsc::channel();
         let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
@@ -117,7 +124,11 @@ impl FrameCapture {
                 ready_sender,
             )
         })
-        .map_err(|error| format!("Could not start Windows video capture: {error}"))?;
+        .map_err(|error| {
+            failed(format_args!(
+                "Could not start Windows video capture: {error}"
+            ))
+        })?;
 
         match ready_receiver.recv_timeout(Duration::from_secs(8)) {
             Ok(Ok(())) => Ok(Self(Arc::new(CaptureOwner {
@@ -137,7 +148,9 @@ impl FrameCapture {
                 let _ = shutdown_sender.send(());
                 // The named worker reports panics before returning.
                 let _ = worker.join();
-                Err(format!("Windows video capture did not initialize: {error}"))
+                Err(failed(format_args!(
+                    "Windows video capture did not initialize: {error}"
+                )))
             }
         }
     }
@@ -219,16 +232,16 @@ fn capture_worker(
     hwnd: HWND,
     state: Arc<CaptureState>,
     shutdown: Receiver<()>,
-    ready: mpsc::SyncSender<Result<(), String>>,
+    ready: mpsc::SyncSender<Result<(), PlatformError>>,
 ) {
     // The frame-pool callback is free-threaded, so its initialization and WinRT
     // object lifetime belong to a dedicated MTA thread rather than Slint's UI.
     // SAFETY: this worker initializes its own apartment and balances success below.
     if let Err(error) = unsafe { RoInitialize(RO_INIT_MULTITHREADED) } {
         // The starter may have stopped waiting for the initialization result.
-        let _ = ready.send(Err(format!(
+        let _ = ready.send(Err(failed(format_args!(
             "Could not initialize Windows Runtime: {error}"
-        )));
+        ))));
         return;
     }
 
@@ -249,28 +262,42 @@ fn capture_worker(
     unsafe { RoUninitialize() };
 }
 
-fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, String> {
+fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, PlatformError> {
     let CaptureDevice {
         device,
         context,
         winrt_device,
     } = create_capture_device()?;
     let interop: IGraphicsCaptureItemInterop =
-        factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()
-            .map_err(|error| format!("Could not load Windows Graphics Capture interop: {error}"))?;
+        factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>().map_err(|error| {
+            failed(format_args!(
+                "Could not load Windows Graphics Capture interop: {error}"
+            ))
+        })?;
     // SAFETY: Windows receives the source HWND by value and validates it for capture.
-    let item: GraphicsCaptureItem = unsafe { interop.CreateForWindow(hwnd) }
-        .map_err(|error| format!("Could not capture the native video window: {error}"))?;
-    let size = item
-        .Size()
-        .map_err(|error| format!("Could not read the native video capture size: {error}"))?;
+    let item: GraphicsCaptureItem = unsafe { interop.CreateForWindow(hwnd) }.map_err(|error| {
+        failed(format_args!(
+            "Could not capture the native video window: {error}"
+        ))
+    })?;
+    let size = item.Size().map_err(|error| {
+        failed(format_args!(
+            "Could not read the native video capture size: {error}"
+        ))
+    })?;
     validate_size(size)?;
     let pixel_format = DirectXPixelFormat::B8G8R8A8UIntNormalized;
     let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&winrt_device, pixel_format, 2, size)
-        .map_err(|error| format!("Could not create a free-threaded video frame pool: {error}"))?;
-    let session = pool
-        .CreateCaptureSession(&item)
-        .map_err(|error| format!("Could not create the native video capture session: {error}"))?;
+        .map_err(|error| {
+            failed(format_args!(
+                "Could not create a free-threaded video frame pool: {error}"
+            ))
+        })?;
+    let session = pool.CreateCaptureSession(&item).map_err(|error| {
+        failed(format_args!(
+            "Could not create the native video capture session: {error}"
+        ))
+    })?;
     // This capture reads only Riina's own window. Suppress Windows' capture
     // border where the platform supports doing so.
     let _ = session.SetIsBorderRequired(false);
@@ -286,10 +313,12 @@ fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, 
     );
     let frame_arrived_token = pool
         .FrameArrived(&frame_arrived)
-        .map_err(|error| format!("Could not subscribe to video frames: {error}"))?;
-    session
-        .StartCapture()
-        .map_err(|error| format!("Could not start native video capture: {error}"))?;
+        .map_err(|error| failed(format_args!("Could not subscribe to video frames: {error}")))?;
+    session.StartCapture().map_err(|error| {
+        failed(format_args!(
+            "Could not start native video capture: {error}"
+        ))
+    })?;
     Ok(ActiveCapture {
         pool,
         session,
@@ -304,7 +333,7 @@ struct CaptureDevice {
     winrt_device: IDirect3DDevice,
 }
 
-fn create_capture_device() -> Result<CaptureDevice, String> {
+fn create_capture_device() -> Result<CaptureDevice, PlatformError> {
     let mut device = None;
     let mut immediate_context = None;
     let feature_levels = [D3D_FEATURE_LEVEL_11_0];
@@ -323,18 +352,31 @@ fn create_capture_device() -> Result<CaptureDevice, String> {
             Some(&mut immediate_context),
         )
     }
-    .map_err(|error| format!("Could not create a D3D11 capture device: {error}"))?;
-    let device = device.ok_or("D3D11 did not return a capture device")?;
-    let context = immediate_context.ok_or("D3D11 did not return an immediate context")?;
-    let dxgi_device: IDXGIDevice = device
-        .cast()
-        .map_err(|error| format!("Could not query the capture DXGI device: {error}"))?;
+    .map_err(|error| {
+        failed(format_args!(
+            "Could not create a D3D11 capture device: {error}"
+        ))
+    })?;
+    let device = device.ok_or_else(|| failed("D3D11 did not return a capture device"))?;
+    let context =
+        immediate_context.ok_or_else(|| failed("D3D11 did not return an immediate context"))?;
+    let dxgi_device: IDXGIDevice = device.cast().map_err(|error| {
+        failed(format_args!(
+            "Could not query the capture DXGI device: {error}"
+        ))
+    })?;
     // SAFETY: the retained DXGI interface belongs to the capture device and outlives the call.
-    let inspectable = unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi_device) }
-        .map_err(|error| format!("Could not expose the D3D11 device to WinRT: {error}"))?;
-    let winrt_device: IDirect3DDevice = inspectable
-        .cast()
-        .map_err(|error| format!("Could not query the WinRT D3D11 device: {error}"))?;
+    let inspectable =
+        unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi_device) }.map_err(|error| {
+            failed(format_args!(
+                "Could not expose the D3D11 device to WinRT: {error}"
+            ))
+        })?;
+    let winrt_device: IDirect3DDevice = inspectable.cast().map_err(|error| {
+        failed(format_args!(
+            "Could not query the WinRT D3D11 device: {error}"
+        ))
+    })?;
     Ok(CaptureDevice {
         device,
         context,
@@ -419,21 +461,15 @@ fn frame_handler(
         let captured_at = Instant::now();
         let compositor_time = frame.SystemRelativeTime().ok().map(|time| time.Duration);
         let readback_started = Instant::now();
-        let capture_result =
-            frame
-                .Surface()
-                .map_err(|error| error.to_string())
-                .and_then(|surface| {
-                    let access: IDirect3DDxgiInterfaceAccess =
-                        surface.cast().map_err(|error| error.to_string())?;
-                    // SAFETY: the live WinRT frame is backed by this D3D11 surface.
-                    let source: ID3D11Texture2D =
-                        unsafe { access.GetInterface() }.map_err(|error| error.to_string())?;
-                    let mut readback = callback_readback
-                        .lock()
-                        .map_err(|_| "Capture readback state was poisoned".to_owned())?;
-                    readback_sample(HWND(callback_hwnd as *mut _), &source, &mut readback)
-                });
+        let capture_result = frame.Surface().map_err(failed).and_then(|surface| {
+            let access: IDirect3DDxgiInterfaceAccess = surface.cast().map_err(failed)?;
+            // SAFETY: the live WinRT frame is backed by this D3D11 surface.
+            let source: ID3D11Texture2D = unsafe { access.GetInterface() }.map_err(failed)?;
+            let mut readback = callback_readback
+                .lock()
+                .map_err(|_| failed("Capture readback state was poisoned"))?;
+            readback_sample(HWND(callback_hwnd as *mut _), &source, &mut readback)
+        });
         if std::env::var_os("RIINA_TRACE_MATERIAL").is_some() {
             crate::diagnostics::warn!(
                 "Windows material WGC readback_ms={}",
@@ -503,13 +539,15 @@ fn newest_frame(pool: &Direct3D11CaptureFramePool) -> Option<Direct3D11CaptureFr
     newest
 }
 
-fn validate_size(size: SizeInt32) -> Result<(), String> {
+fn validate_size(size: SizeInt32) -> Result<(), PlatformError> {
     if size.Width <= 0
         || size.Height <= 0
         || size.Width as u32 > MAX_CAPTURE_DIMENSION
         || size.Height as u32 > MAX_CAPTURE_DIMENSION
     {
-        Err("Windows returned invalid native video capture dimensions".into())
+        Err(failed(
+            "Windows returned invalid native video capture dimensions",
+        ))
     } else {
         Ok(())
     }
@@ -519,15 +557,15 @@ fn readback_sample(
     hwnd: HWND,
     source: &ID3D11Texture2D,
     readback: &mut ReadbackContext,
-) -> Result<CapturedFrame, String> {
+) -> Result<CapturedFrame, PlatformError> {
     let mut description = D3D11_TEXTURE2D_DESC::default();
     // SAFETY: D3D11 writes the description of this live capture texture.
     unsafe { source.GetDesc(&mut description) };
     if description.Format != DXGI_FORMAT_B8G8R8A8_UNORM {
-        return Err(format!(
+        return Err(failed(format_args!(
             "Windows returned an unsupported video capture format {:?}",
             description.Format
-        ));
+        )));
     }
     let ClientCrop {
         left,
@@ -565,8 +603,13 @@ fn readback_sample(
                     .device
                     .CreateTexture2D(&description, None, Some(&mut texture))
             }
-            .map_err(|error| format!("Could not allocate video sample readback: {error}"))?;
-            let texture = texture.ok_or("D3D11 did not return a staging texture")?;
+            .map_err(|error| {
+                failed(format_args!(
+                    "Could not allocate video sample readback: {error}"
+                ))
+            })?;
+            let texture =
+                texture.ok_or_else(|| failed("D3D11 did not return a staging texture"))?;
             readback.staging = Some((width, height, texture.clone()));
             texture
         }
@@ -593,7 +636,11 @@ fn readback_sample(
             .context
             .Map(&staging, 0, D3D11_MAP_READ, 0, Some(&mut mapped))
     }
-    .map_err(|error| format!("Could not map the captured video frame: {error}"))?;
+    .map_err(|error| {
+        failed(format_args!(
+            "Could not map the captured video frame: {error}"
+        ))
+    })?;
     let sampled = downsample_mapped_bgra(
         width,
         height,
@@ -612,7 +659,7 @@ fn downsample_mapped_bgra(
     mapped: D3D11_MAPPED_SUBRESOURCE,
     max_width: u32,
     max_height: u32,
-) -> Result<CapturedFrame, String> {
+) -> Result<CapturedFrame, PlatformError> {
     const MAX_DIMENSION: u32 = 16_384;
     const MAX_BYTES: usize = 512 * 1024 * 1024;
     if width == 0
@@ -622,18 +669,18 @@ fn downsample_mapped_bgra(
         || max_width == 0
         || max_height == 0
     {
-        return Err("Windows returned invalid video sample dimensions".into());
+        return Err(failed("Windows returned invalid video sample dimensions"));
     }
     let row_bytes = (width as usize)
         .checked_mul(4)
-        .ok_or("The captured video row is too large")?;
+        .ok_or_else(|| failed("The captured video row is too large"))?;
     let stride = mapped.RowPitch as usize;
     let source_len = stride
         .checked_mul(height as usize)
         .filter(|length| *length <= MAX_BYTES)
-        .ok_or("The captured video sample is too large")?;
+        .ok_or_else(|| failed("The captured video sample is too large"))?;
     if mapped.pData.is_null() || stride < row_bytes {
-        return Err("D3D11 returned an invalid captured video buffer".into());
+        return Err(failed("D3D11 returned an invalid captured video buffer"));
     }
     // SAFETY: Map keeps pData valid for RowPitch × Height bytes until Unmap;
     // the caller unmaps only after this function has copied the buffer.
@@ -645,12 +692,12 @@ fn downsample_mapped_bgra(
     let sample_height = (f64::from(height) * scale).round().max(1.0) as u32;
     let output_stride = (sample_width as usize)
         .checked_mul(4)
-        .ok_or("The captured video sample is too large")?;
+        .ok_or_else(|| failed("The captured video sample is too large"))?;
     let output_len = output_stride
         .checked_mul(sample_height as usize)
-        .ok_or("The captured video sample is too large")?;
+        .ok_or_else(|| failed("The captured video sample is too large"))?;
     if output_len > MAX_BYTES {
-        return Err("The captured video sample is too large".into());
+        return Err(failed("The captured video sample is too large"));
     }
     let mut rgba = vec![0_u8; output_len];
     let channel_offsets = [2, 1, 0, 3];
@@ -698,18 +745,22 @@ struct ClientCrop {
     height: u32,
 }
 
-fn client_crop(hwnd: HWND, source_width: u32, source_height: u32) -> Result<ClientCrop, String> {
+fn client_crop(
+    hwnd: HWND,
+    source_width: u32,
+    source_height: u32,
+) -> Result<ClientCrop, PlatformError> {
     let mut outer = RECT::default();
     let mut client = RECT::default();
     // SAFETY: both output rectangles belong to the live captured HWND.
     unsafe {
-        GetWindowRect(hwnd, &mut outer).map_err(|error| error.to_string())?;
-        GetClientRect(hwnd, &mut client).map_err(|error| error.to_string())?;
+        GetWindowRect(hwnd, &mut outer).map_err(failed)?;
+        GetClientRect(hwnd, &mut client).map_err(failed)?;
     }
     let client_width = client.right.saturating_sub(client.left).max(0) as u32;
     let client_height = client.bottom.saturating_sub(client.top).max(0) as u32;
     if client_width == 0 || client_height == 0 {
-        return Err("The native video client has no capturable area".into());
+        return Err(failed("The native video client has no capturable area"));
     }
     if source_width == client_width && source_height == client_height {
         return Ok(ClientCrop {
@@ -725,7 +776,9 @@ fn client_crop(hwnd: HWND, source_width: u32, source_height: u32) -> Result<Clie
     };
     // SAFETY: ClientToScreen converts the captured window's client origin.
     if !unsafe { ClientToScreen(hwnd, &mut origin) }.as_bool() {
-        return Err("Could not locate the video client inside the capture".into());
+        return Err(failed(
+            "Could not locate the video client inside the capture",
+        ));
     }
     let outer_width = outer.right.saturating_sub(outer.left).max(1) as f64;
     let outer_height = outer.bottom.saturating_sub(outer.top).max(1) as f64;
@@ -744,7 +797,9 @@ fn client_crop(hwnd: HWND, source_width: u32, source_height: u32) -> Result<Clie
     let width = right.saturating_sub(left);
     let height = bottom.saturating_sub(top);
     if width == 0 || height == 0 {
-        return Err("The native video client is outside the captured window".into());
+        return Err(failed(
+            "The native video client is outside the captured window",
+        ));
     }
     Ok(ClientCrop {
         left,

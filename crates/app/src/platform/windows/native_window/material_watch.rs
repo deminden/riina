@@ -80,6 +80,7 @@ pub(super) fn install(host: &NativeVideoHost, window: &Window, timer: &Timer) {
                     *timer_material_last_error.borrow_mut() = None;
                 }
                 Some(Err(error)) => {
+                    let error = error.to_string();
                     timer_applied_material_policy.set(None);
                     if !policy_enabled {
                         host.set_mica_backdrop_enabled(false);

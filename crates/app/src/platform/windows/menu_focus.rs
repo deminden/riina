@@ -2,6 +2,7 @@
 mod edit_popup;
 
 use crate::PlayerWindow;
+use crate::platform::PlatformError;
 use slint::{
     ComponentHandle,
     winit_030::{
@@ -41,6 +42,12 @@ use windows::{
     core::{PWSTR, w},
 };
 
+const SERVICE: &str = "menu focus";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 struct MenuContext {
     app: slint::Weak<PlayerWindow>,
     active: Rc<Cell<bool>>,
@@ -62,7 +69,7 @@ impl MenuFocus {
         handle: isize,
         app: slint::Weak<PlayerWindow>,
         active: Rc<Cell<bool>>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PlatformError> {
         let hwnd = HWND(handle as *mut _);
         // A registered message cannot collide with toolkit/private window messages.
         // SAFETY: registration reads a static, null-terminated string.
@@ -71,7 +78,7 @@ impl MenuFocus {
         // SAFETY: registration reads a static, null-terminated string.
         let enter_message = unsafe { RegisterWindowMessageW(w!("riina.native-menu.enter")) };
         if restore_message == 0 || enter_message == 0 {
-            return Err("Native menu focus message could not be registered".into());
+            return Err(failed("Native menu focus message could not be registered"));
         }
         let context = Box::new(MenuContext {
             app,
@@ -85,7 +92,7 @@ impl MenuFocus {
         let pointer = (&*context as *const MenuContext) as usize;
         // SAFETY: the owning UI thread installs/removes this stable box.
         if !unsafe { SetWindowSubclass(hwnd, Some(menu_proc), pointer, pointer) }.as_bool() {
-            return Err("Native menu focus handler could not be installed".into());
+            return Err(failed("Native menu focus handler could not be installed"));
         }
         Ok(Self {
             hwnd,
@@ -94,7 +101,7 @@ impl MenuFocus {
         })
     }
 
-    pub(super) fn attach_controls(&mut self, window: &slint::Window) -> Result<(), String> {
+    pub(super) fn attach_controls(&mut self, window: &slint::Window) -> Result<(), PlatformError> {
         let controls = window
             .with_winit_window(|window| {
                 window
@@ -106,12 +113,13 @@ impl MenuFocus {
                     })
             })
             .flatten()
-            .ok_or("Native controls menu handle is unavailable")?;
-        self._controls_menu = Some(super::menu_proxy::MenuProxy::install(controls, self.hwnd)?);
+            .ok_or_else(|| failed("Native controls menu handle is unavailable"))?;
+        self._controls_menu =
+            Some(super::menu_proxy::MenuProxy::install(controls, self.hwnd).map_err(failed)?);
         Ok(())
     }
 
-    pub(super) fn set_visible(&self, visible: bool) -> Result<(), String> {
+    pub(super) fn set_visible(&self, visible: bool) -> Result<(), PlatformError> {
         let Some(context) = self.context.as_ref() else {
             return Ok(());
         };
@@ -119,7 +127,7 @@ impl MenuFocus {
             if let Some(menu) = context.detached_menu.get() {
                 // Muda retains ownership of the stable root HMENU while detached.
                 // SAFETY: the live menu is being reattached on the owner window's UI thread.
-                unsafe { SetMenu(self.hwnd, Some(menu)) }.map_err(|error| error.to_string())?;
+                unsafe { SetMenu(self.hwnd, Some(menu)) }.map_err(failed)?;
                 context.detached_menu.set(None);
             } else {
                 return Ok(());
@@ -131,13 +139,13 @@ impl MenuFocus {
                 return Ok(());
             }
             // SAFETY: the same UI thread detaches the menu without releasing Muda's handle.
-            unsafe { SetMenu(self.hwnd, None) }.map_err(|error| error.to_string())?;
+            unsafe { SetMenu(self.hwnd, None) }.map_err(failed)?;
             context.detached_menu.set(Some(menu));
         }
         // Recalculate the non-client strip once, without removing/reinserting
         // every menu entry or replacing the host's underlying menu object.
         // SAFETY: the menu owner remains live on this thread for the redraw.
-        unsafe { DrawMenuBar(self.hwnd) }.map_err(|error| error.to_string())
+        unsafe { DrawMenuBar(self.hwnd) }.map_err(failed)
     }
 }
 

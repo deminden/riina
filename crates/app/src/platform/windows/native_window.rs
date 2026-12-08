@@ -407,7 +407,7 @@ fn install_menu_lifecycle(
             && let Err(error) =
                 menu.set_visible(!fullscreen && !app.music_mode_state().get_music_mode())
         {
-            crate::diagnostics::notice(&app, error);
+            crate::diagnostics::notice(&app, error.to_string());
             return false;
         }
         host.set_fullscreen_mode(fullscreen);

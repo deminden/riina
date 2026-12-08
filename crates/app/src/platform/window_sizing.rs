@@ -103,6 +103,7 @@ pub(crate) fn resize_native_content(
                 }
             })
             .flatten()
+            .map(|resized| resized.map_err(String::from))
             .unwrap_or_else(|| Err("Could not access the player window".into())),
     )
 }

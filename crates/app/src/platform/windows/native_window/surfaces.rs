@@ -218,6 +218,7 @@ pub(super) fn align(host: &slint::Window, chrome: &PlayerWindow) -> bool {
                 window_geometry::VideoLayout::FullClient
             };
             if let Err(error) = window_geometry::align_surfaces(window, overlay, layout) {
+                let error = error.to_string();
                 dismiss_unaligned_transition_cover(chrome);
                 // Winit can still report pre-move coordinates while Windows is
                 // reconciling an owned popup. Writing those stale coordinates

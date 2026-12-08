@@ -1,3 +1,4 @@
+use crate::platform::PlatformError;
 use crate::platform::text_recognition::{Cancellation, Input, Region};
 use std::{
     future::Future,
@@ -12,6 +13,12 @@ use windows::{
     Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize},
 };
 
+const SERVICE: &str = "text recognition";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 /// The WinRT recognizer and its frame conversion stay on a dedicated MTA worker.
 pub(crate) fn check_availability(
     complete: impl FnOnce(bool) + Send + 'static,
@@ -21,7 +28,7 @@ pub(crate) fn check_availability(
             with_apartment(|| {
                 OcrEngine::TryCreateFromUserProfileLanguages()
                     .map(|_| ())
-                    .map_err(|error| error.to_string())
+                    .map_err(failed)
             })
             .is_ok(),
         );
@@ -38,16 +45,18 @@ pub(crate) fn recognize(
         let result = if cancellation.is_cancelled() {
             Ok(Vec::new())
         } else {
-            with_apartment(|| recognize_frame(&frame, &cancellation))
+            with_apartment(|| recognize_frame(&frame, &cancellation)).map_err(String::from)
         };
         complete(result);
     })
 }
 
-fn with_apartment<T>(operation: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+fn with_apartment<T>(
+    operation: impl FnOnce() -> Result<T, PlatformError>,
+) -> Result<T, PlatformError> {
     // Each worker owns its WinRT apartment, avoiding assumptions about Slint's UI apartment.
     // SAFETY: this worker initializes its own apartment and the guard balances success.
-    unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(|error| error.to_string())?;
+    unsafe { RoInitialize(RO_INIT_MULTITHREADED) }.map_err(failed)?;
     struct Apartment;
     impl Drop for Apartment {
         fn drop(&mut self) {
@@ -59,10 +68,12 @@ fn with_apartment<T>(operation: impl FnOnce() -> Result<T, String>) -> Result<T,
     operation()
 }
 
-fn recognize_frame(frame: &Input, cancellation: &Cancellation) -> Result<Vec<Region>, String> {
-    let engine =
-        OcrEngine::TryCreateFromUserProfileLanguages().map_err(|error| error.to_string())?;
-    let max_dimension = OcrEngine::MaxImageDimension().map_err(|error| error.to_string())?;
+fn recognize_frame(
+    frame: &Input,
+    cancellation: &Cancellation,
+) -> Result<Vec<Region>, PlatformError> {
+    let engine = OcrEngine::TryCreateFromUserProfileLanguages().map_err(failed)?;
+    let max_dimension = OcrEngine::MaxImageDimension().map_err(failed)?;
     let riina_core::window_aspect::PixelSize {
         width: source_width,
         height: source_height,
@@ -84,22 +95,18 @@ fn recognize_frame(frame: &Input, cancellation: &Cancellation) -> Result<Vec<Reg
             bgra.extend_from_slice(&[rgba[2], rgba[1], rgba[0], rgba[3]]);
         }
     }
-    let stream = InMemoryRandomAccessStream::new().map_err(|error| error.to_string())?;
-    let writer = DataWriter::CreateDataWriter(&stream).map_err(|error| error.to_string())?;
-    writer
-        .WriteBytes(&bgra)
-        .map_err(|error| error.to_string())?;
-    let buffer = writer.DetachBuffer().map_err(|error| error.to_string())?;
+    let stream = InMemoryRandomAccessStream::new().map_err(failed)?;
+    let writer = DataWriter::CreateDataWriter(&stream).map_err(failed)?;
+    writer.WriteBytes(&bgra).map_err(failed)?;
+    let buffer = writer.DetachBuffer().map_err(failed)?;
     let bitmap = SoftwareBitmap::CreateCopyFromBuffer(
         &buffer,
         BitmapPixelFormat::Bgra8,
         width as i32,
         height as i32,
     )
-    .map_err(|error| error.to_string())?;
-    let operation = engine
-        .RecognizeAsync(&bitmap)
-        .map_err(|error| error.to_string())?;
+    .map_err(failed)?;
+    let operation = engine.RecognizeAsync(&bitmap).map_err(failed)?;
     // Request cancellation on the same MTA worker that owns the WinRT operation.
     let cancellable = operation.clone();
     let Some(result) = block_on(async move { operation.await }, cancellation, || {
@@ -107,27 +114,27 @@ fn recognize_frame(frame: &Input, cancellation: &Cancellation) -> Result<Vec<Reg
     }) else {
         return Ok(Vec::new());
     };
-    let result = result.map_err(|error| error.to_string())?;
-    let lines = result.Lines().map_err(|error| error.to_string())?;
-    let mut regions = Vec::with_capacity(lines.Size().map_err(|error| error.to_string())? as usize);
-    for line_index in 0..lines.Size().map_err(|error| error.to_string())? {
-        let line = lines.GetAt(line_index).map_err(|error| error.to_string())?;
-        let words = line.Words().map_err(|error| error.to_string())?;
+    let result = result.map_err(failed)?;
+    let lines = result.Lines().map_err(failed)?;
+    let mut regions = Vec::with_capacity(lines.Size().map_err(failed)? as usize);
+    for line_index in 0..lines.Size().map_err(failed)? {
+        let line = lines.GetAt(line_index).map_err(failed)?;
+        let words = line.Words().map_err(failed)?;
         let mut left = f32::INFINITY;
         let mut top = f32::INFINITY;
         let mut right = f32::NEG_INFINITY;
         let mut bottom = f32::NEG_INFINITY;
-        for word_index in 0..words.Size().map_err(|error| error.to_string())? {
+        for word_index in 0..words.Size().map_err(failed)? {
             let bounds = words
                 .GetAt(word_index)
                 .and_then(|word| word.BoundingRect())
-                .map_err(|error| error.to_string())?;
+                .map_err(failed)?;
             left = left.min(bounds.X);
             top = top.min(bounds.Y);
             right = right.max(bounds.X + bounds.Width);
             bottom = bottom.max(bounds.Y + bounds.Height);
         }
-        let text = line.Text().map_err(|error| error.to_string())?.to_string();
+        let text = line.Text().map_err(failed)?.to_string();
         if text.trim().is_empty() || !left.is_finite() || !top.is_finite() {
             continue;
         }

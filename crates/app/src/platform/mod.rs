@@ -178,7 +178,7 @@ pub(crate) fn hide_application() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         // Minimizing the taskbar owners also hides their video and controls.
-        windows::bring_to_front::minimize_all_riina_windows()
+        windows::bring_to_front::minimize_all_riina_windows().map_err(String::from)
     }
     #[cfg(target_os = "macos")]
     {

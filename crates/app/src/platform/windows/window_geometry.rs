@@ -1,5 +1,6 @@
 //! Size the native client, including menu wrapping, without a resize feedback loop.
 
+use crate::platform::PlatformError;
 use crate::platform::window_sizing::ResizeAnchor;
 use riina_core::{
     window_aspect::PixelSize,
@@ -21,28 +22,34 @@ use windows::Win32::{
 };
 use windows::core::BOOL;
 
+const SERVICE: &str = "window geometry";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 pub(crate) fn resize_content(
     window: &Window,
     target: PixelSize,
     anchor: ResizeAnchor,
     overlay: Option<&Window>,
-) -> Result<(), String> {
-    let handle = window.window_handle().map_err(|error| error.to_string())?;
+) -> Result<(), PlatformError> {
+    let handle = window.window_handle().map_err(failed)?;
     let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-        return Err("Window geometry requires a Windows surface".into());
+        return Err(failed("Window geometry requires a Windows surface"));
     };
     let hwnd = HWND(handle.hwnd.get() as *mut _);
     let overlay = overlay
         .map(|overlay| {
-            let handle = overlay.window_handle().map_err(|error| error.to_string())?;
+            let handle = overlay.window_handle().map_err(failed)?;
             let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-                return Err("Overlay alignment requires a Windows surface".to_owned());
+                return Err(failed("Overlay alignment requires a Windows surface"));
             };
             Ok(HWND(handle.hwnd.get() as *mut _))
         })
         .transpose()?;
-    let area =
-        super::window_position::work_area(window).ok_or("Could not read the window's work area")?;
+    let area = super::window_position::work_area(window)
+        .ok_or_else(|| failed("Could not read the window's work area"))?;
     let WindowRects { outer, .. } = rectangles(hwnd)?;
     let origin = match anchor {
         ResizeAnchor::ScreenCenter => (
@@ -76,7 +83,7 @@ pub(crate) fn resize_content(
             ResizeAnchor::TopLeft { offset_y } => (origin.0, origin.1 + i64::from(offset_y)),
             ResizeAnchor::InitialPosition(position) => {
                 let ScreenPoint { x, y } = initial_screen_position(frame, scale, area, position)
-                    .ok_or("The initial window position is out of range")?;
+                    .ok_or_else(|| failed("The initial window position is out of range"))?;
                 (i64::from(x), i64::from(y))
             }
             ResizeAnchor::WindowCenter | ResizeAnchor::ScreenCenter => (
@@ -115,7 +122,7 @@ pub(crate) fn resize_content(
                     SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
                 )
             }
-            .map_err(|error| error.to_string())?;
+            .map_err(failed)?;
         }
     }
     Ok(())
@@ -129,11 +136,11 @@ fn defer_resize_surfaces(
     host_frame: PixelSize,
     overlay_client: PixelSize,
     video_windows: &[HWND],
-) -> Result<(), String> {
+) -> Result<(), PlatformError> {
     let mut client_origin = POINT { x: 0, y: 0 };
     // SAFETY: the live host client origin is a valid in/out POINT.
     if !unsafe { ClientToScreen(host, &mut client_origin) }.as_bool() {
-        return Err("Could not locate the native video client origin".into());
+        return Err(failed("Could not locate the native video client origin"));
     }
     let host_frame_width = host_frame.width as i32;
     let host_frame_height = host_frame.height as i32;
@@ -154,7 +161,7 @@ fn defer_resize_surfaces(
     // Win32 requires one parent per DeferWindowPos batch. The two top-level
     // surfaces are siblings; mpv's child surfaces belong in a separate batch.
     // SAFETY: the count reserves entries for the live top-level windows below.
-    let batch = unsafe { BeginDeferWindowPos(2) }.map_err(|error| error.to_string())?;
+    let batch = unsafe { BeginDeferWindowPos(2) }.map_err(failed)?;
     // SAFETY: the live batch receives the retained host HWND on its UI thread.
     let batch = unsafe {
         DeferWindowPos(
@@ -168,7 +175,7 @@ fn defer_resize_surfaces(
             SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
         )
     }
-    .map_err(|error| error.to_string())?;
+    .map_err(failed)?;
     let overlay_x =
         host_x.saturating_add(client_origin.x.saturating_sub(rectangles(host)?.outer.left));
     let overlay_y =
@@ -187,15 +194,15 @@ fn defer_resize_surfaces(
             SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
         )
     }
-    .map_err(|error| error.to_string())?;
+    .map_err(failed)?;
     // SAFETY: this consumes the live batch returned by the final deferred operation.
-    unsafe { EndDeferWindowPos(batch) }.map_err(|error| error.to_string())?;
+    unsafe { EndDeferWindowPos(batch) }.map_err(failed)?;
     if video_windows.is_empty() {
         return Ok(());
     }
-    let count = i32::try_from(video_windows.len()).map_err(|error| error.to_string())?;
+    let count = i32::try_from(video_windows.len()).map_err(failed)?;
     // SAFETY: the checked count reserves entries for this host's child windows.
-    let mut batch = unsafe { BeginDeferWindowPos(count) }.map_err(|error| error.to_string())?;
+    let mut batch = unsafe { BeginDeferWindowPos(count) }.map_err(failed)?;
     for &video in video_windows {
         // SAFETY: video is the mpv child of this host. Its window thread pumps
         // Win32 messages. Apply its bounds immediately after the top-level
@@ -212,10 +219,10 @@ fn defer_resize_surfaces(
                 SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
             )
         }
-        .map_err(|error| error.to_string())?
+        .map_err(failed)?
     }
     // SAFETY: the final deferred operation returned this live child-window batch.
-    unsafe { EndDeferWindowPos(batch) }.map_err(|error| error.to_string())
+    unsafe { EndDeferWindowPos(batch) }.map_err(failed)
 }
 
 struct MpvChildSearch {
@@ -358,11 +365,11 @@ pub(crate) fn align_surfaces(
     host: &Window,
     overlay: &Window,
     layout: VideoLayout,
-) -> Result<(), String> {
+) -> Result<(), PlatformError> {
     let fullscreen = host.fullscreen().is_some();
-    let host_handle = host.window_handle().map_err(|error| error.to_string())?;
+    let host_handle = host.window_handle().map_err(failed)?;
     let RawWindowHandle::Win32(host_handle) = host_handle.as_raw() else {
-        return Err("Video surface alignment requires a Windows host".into());
+        return Err(failed("Video surface alignment requires a Windows host"));
     };
     let host = HWND(host_handle.hwnd.get() as *mut _);
     // Winit's geometry can be stale or DPI-virtualized while the owner and
@@ -370,14 +377,14 @@ pub(crate) fn align_surfaces(
     // Win32 client coordinates are the source of truth for the embedded video.
     let mut host_client = RECT::default();
     // SAFETY: host is the live native video HWND and host_client is writable.
-    unsafe { GetClientRect(host, &mut host_client) }.map_err(|error| error.to_string())?;
+    unsafe { GetClientRect(host, &mut host_client) }.map_err(failed)?;
     let mut position = POINT {
         x: host_client.left,
         y: host_client.top,
     };
     // SAFETY: ClientToScreen converts the live host's client origin in place.
     if !unsafe { ClientToScreen(host, &mut position) }.as_bool() {
-        return Err("Could not locate the native video client origin".into());
+        return Err(failed("Could not locate the native video client origin"));
     }
     let client_size = size(host_client);
     let (video_offset, video_size) = video_region(client_size, layout);
@@ -386,9 +393,9 @@ pub(crate) fn align_surfaces(
         y: position.y.saturating_add(video_offset.y),
     };
     let overlay_client_size = controls_client_size(client_size, fullscreen);
-    let handle = overlay.window_handle().map_err(|error| error.to_string())?;
+    let handle = overlay.window_handle().map_err(failed)?;
     let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-        return Err("Overlay alignment requires a Windows surface".into());
+        return Err(failed("Overlay alignment requires a Windows surface"));
     };
     let hwnd = HWND(handle.hwnd.get() as *mut _);
     let WindowRects { outer, client } = rectangles(hwnd)?;
@@ -424,12 +431,12 @@ pub(crate) fn align_surfaces(
             SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
         )
     }
-    .map_err(|error| error.to_string())?;
+    .map_err(failed)?;
     if !video_windows.is_empty() {
         // SAFETY: the count reserves entries for the retained host's direct children.
         let mut batch =
             unsafe { BeginDeferWindowPos(i32::try_from(video_windows.len()).unwrap_or(i32::MAX)) }
-                .map_err(|error| error.to_string())?;
+                .map_err(failed)?;
         for video in video_windows {
             // SAFETY: the previous operation returned this live batch and the HWND
             // comes from enumeration of this same host's direct children.
@@ -445,10 +452,10 @@ pub(crate) fn align_surfaces(
                     SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
                 )
             }
-            .map_err(|error| error.to_string())?;
+            .map_err(failed)?;
         }
         // SAFETY: every child HWND was collected from the live host above.
-        unsafe { EndDeferWindowPos(batch) }.map_err(|error| error.to_string())?;
+        unsafe { EndDeferWindowPos(batch) }.map_err(failed)?;
     }
 
     // DeferWindowPos can succeed while Windows is still reconciling an owned
@@ -464,13 +471,17 @@ pub(crate) fn align_surfaces(
         || size(actual_outer).height != height
         || size(actual_client) != overlay_client_size
     {
-        return Err("Native video controls did not reach the host client bounds".into());
+        return Err(failed(
+            "Native video controls did not reach the host client bounds",
+        ));
     }
     if visible_mpv_child_windows(host)
         .iter()
         .any(|video| !video_surface_is_aligned(*video, video_position, video_size))
     {
-        return Err("Native video child did not reach the host client bounds".into());
+        return Err(failed(
+            "Native video child did not reach the host client bounds",
+        ));
     }
     Ok(())
 }
@@ -508,13 +519,13 @@ struct WindowRects {
     client: RECT,
 }
 
-fn rectangles(hwnd: HWND) -> Result<WindowRects, String> {
+fn rectangles(hwnd: HWND) -> Result<WindowRects, PlatformError> {
     let mut outer = RECT::default();
     let mut client = RECT::default();
     // SAFETY: both output rectangles are writable and hwnd belongs to this window.
     unsafe {
-        GetWindowRect(hwnd, &mut outer).map_err(|error| error.to_string())?;
-        GetClientRect(hwnd, &mut client).map_err(|error| error.to_string())?;
+        GetWindowRect(hwnd, &mut outer).map_err(failed)?;
+        GetClientRect(hwnd, &mut client).map_err(failed)?;
     }
     Ok(WindowRects { outer, client })
 }

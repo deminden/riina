@@ -168,13 +168,15 @@ impl Kind {
     }
 
     fn apply(self, window: &Window, enabled: bool) -> Result<(), String> {
-        if !enabled {
-            return materials::clear_system_backdrop(window);
-        }
-        match self {
-            Self::Mica => materials::apply_main_window_mica(window),
-            Self::Acrylic => materials::apply_transient_window_acrylic(window),
-        }
+        let applied = if !enabled {
+            materials::clear_system_backdrop(window)
+        } else {
+            match self {
+                Self::Mica => materials::apply_main_window_mica(window),
+                Self::Acrylic => materials::apply_transient_window_acrylic(window),
+            }
+        };
+        applied.map_err(String::from)
     }
 }
 
