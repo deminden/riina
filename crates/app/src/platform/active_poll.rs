@@ -1,9 +1,10 @@
 //! Poll an active native service until it has no remaining work.
-use slint::{Timer, TimerMode};
+use crate::repeating_timer::RepeatingTimer;
+use slint::TimerMode;
 use std::{rc::Rc, time::Duration};
 
 #[derive(Default)]
-pub(super) struct ActivePoll(Rc<Timer>);
+pub(super) struct ActivePoll(Rc<RepeatingTimer>);
 
 impl ActivePoll {
     pub(super) fn is_running(&self) -> bool {

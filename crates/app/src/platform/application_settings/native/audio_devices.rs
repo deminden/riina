@@ -11,7 +11,7 @@ use tokio::sync::oneshot::error::TryRecvError;
 
 #[derive(Default)]
 pub(super) struct Discovery {
-    timer: Rc<slint::Timer>,
+    timer: Rc<crate::repeating_timer::RepeatingTimer>,
     idle: Rc<RefCell<Option<IdleCatalog>>>,
 }
 

@@ -5,6 +5,7 @@ mod lifecycle;
 mod playlist;
 mod recent_documents;
 mod timeline_ranges;
+mod timer_leaks;
 mod transport;
 
 use super::{
@@ -170,6 +171,7 @@ fn player_glue_worker() -> Result<(), Box<dyn std::error::Error>> {
     playlist::exercise_playlist_footer_menus(&profile)?;
     playlist::exercise_playlist_footer_selection(&profile)?;
     drop(harness);
+    timer_leaks::exercise_timer_leaks(&profile)?;
 
     super::super::playlist_edits::tests::exercise_playlist_navigation_capture(&profile)
 }

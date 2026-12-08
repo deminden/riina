@@ -6,6 +6,7 @@ mod input;
 mod sidebar_tabs;
 mod window;
 use super::playlist_menu;
+use crate::repeating_timer::RepeatingTimer;
 
 use crate::ui_binding::bind;
 use crate::{
@@ -32,13 +33,13 @@ pub(super) struct InstalledPluginUi {
     developer_tools: Option<Rc<RefCell<developer::Presenter>>>,
     dialog_owner: Option<platform::plugin_dialogs::OwnerRegistration>,
     pub(super) pointer: Option<PointerInput>,
-    pub(super) plugin_host_timer: Option<Rc<slint::Timer>>,
+    pub(super) plugin_host_timer: Option<Rc<RepeatingTimer>>,
     pub(super) plugin_command_sender: Arc<std::sync::Mutex<Option<riina_mpv::CommandSender>>>,
 }
 
 pub(super) struct RuntimeSession {
     _host: Option<crate::plugin_host::PluginHost>,
-    _host_timer: Option<Rc<slint::Timer>>,
+    _host_timer: Option<Rc<RepeatingTimer>>,
     _standalone: Option<Rc<RefCell<platform::plugin_standalone::Presenter>>>,
     _developer_tools: Option<Rc<RefCell<developer::Presenter>>>,
     _dialog_owner: Option<platform::plugin_dialogs::OwnerRegistration>,
@@ -167,7 +168,7 @@ pub(super) fn install(
         presenter
     });
     let plugin_host_timer = plugin_host_handle.as_ref().map(|handle| {
-        let timer = Rc::new(slint::Timer::default());
+        let timer = Rc::new(RepeatingTimer::default());
         let messages = handle.clone();
         let sidebar_host = handle.clone();
         let window_host = plugin_window_host.clone();
@@ -257,7 +258,7 @@ fn bind_window_modes(
 fn bind_host_wake(
     app: &PlayerWindow,
     handle: &crate::plugin_host::PluginHostHandle,
-    timer: &Rc<slint::Timer>,
+    timer: &Rc<RepeatingTimer>,
 ) {
     let timer = Rc::downgrade(timer);
     app.on_plugin_host_wake(move || {

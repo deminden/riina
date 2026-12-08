@@ -1,5 +1,6 @@
 //! Automatic searches wait for local subtitle discovery and a current credential.
 use super::{SearchRequests, source};
+use crate::repeating_timer::RepeatingTimer;
 use crate::{
     PlaybackStore, PlayerWindow, online_subtitles_credentials::Credential,
     subtitle_discovery::Readiness,
@@ -9,7 +10,7 @@ use riina_core::{
     online_subtitles::{Preferences, Provider},
     subtitle_controls::AutoLoadMode,
 };
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, TimerMode};
 use std::{
     cell::RefCell,
     rc::Rc,
@@ -164,11 +165,11 @@ pub(super) fn install_automatic_search(
     playback: PlaybackStore,
     subtitle_discovery_ready: Arc<Readiness>,
     requests: Rc<SearchRequests>,
-) -> Rc<Timer> {
+) -> Rc<RepeatingTimer> {
     let search = Rc::new(RefCell::new(AutomaticSearch::default()));
     let search_for_tick = search.clone();
     let weak_app = app.as_weak();
-    let timer = Rc::new(Timer::default());
+    let timer = Rc::new(RepeatingTimer::default());
     timer.start(TimerMode::Repeated, SETTLE_TIME, move || {
         let Some(app) = weak_app.upgrade() else {
             return;

@@ -38,9 +38,9 @@ fn native_visibility_pauses_and_restores_presentation_timers()
             None,
         )?
     });
-    let alignment = Rc::new(Timer::default());
-    let materials = Rc::new(Timer::default());
-    let hdr_display = Rc::new(Timer::default());
+    let alignment = Rc::new(crate::repeating_timer::RepeatingTimer::default());
+    let materials = Rc::new(crate::repeating_timer::RepeatingTimer::default());
+    let hdr_display = Rc::new(crate::repeating_timer::RepeatingTimer::default());
     let ticks = Rc::new(Cell::new(0));
     let reported_ticks = ticks.clone();
     let interval = Duration::from_millis(16);

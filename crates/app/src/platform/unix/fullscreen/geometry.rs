@@ -1,6 +1,7 @@
 //! Recover when a Wayland compositor acknowledges fullscreen with windowed bounds.
 use super::observed_fullscreen;
 use crate::PlayerWindow;
+use crate::repeating_timer::RepeatingTimer;
 use slint::{
     ComponentHandle,
     winit_030::{
@@ -27,7 +28,7 @@ pub(super) struct FullscreenGeometry {
     tried: RefCell<Option<Output>>,
     restarted: Cell<bool>,
     recovery: Cell<Option<(Phase, Instant)>>,
-    timer: slint::Timer,
+    timer: RepeatingTimer,
 }
 
 #[derive(Clone, PartialEq, Eq)]

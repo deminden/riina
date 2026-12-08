@@ -6,10 +6,11 @@ mod selection;
 mod view;
 
 use super::close_observer::CloseObserver;
+use crate::repeating_timer::RepeatingTimer;
 use crate::selection_keys::SelectionKeys;
 use crate::{LogViewerWindow, PlayerWindow};
 use riina_core::advanced_preferences::LogLevel;
-use slint::{CloseRequestResponse, ComponentHandle, Timer, winit_030::WinitWindowAccessor};
+use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, path::Path, rc::Rc, time::Duration};
 use view::View;
 
@@ -18,7 +19,7 @@ const REFRESH_INTERVAL: Duration = Duration::from_millis(500);
 #[derive(Default)]
 pub(crate) struct ApplicationLogViewer {
     session: RefCell<Option<Session>>,
-    timer: Rc<Timer>,
+    timer: Rc<RepeatingTimer>,
     pub(crate) closed: CloseObserver,
 }
 

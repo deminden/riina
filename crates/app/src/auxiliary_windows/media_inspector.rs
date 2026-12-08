@@ -6,12 +6,13 @@ mod sample;
 mod track;
 mod watch;
 
+use crate::repeating_timer::RepeatingTimer;
 use crate::{PlaybackStore, PlayerWindow, platform, ui_models::set_rows_if_changed};
 use riina_core::{Phase, Playback, Track, sync::lock};
 use riina_mpv::CommandSender;
 use riina_ui::MediaInspectorWindow;
 use sample::{Request, Sampler, Subject};
-use slint::{CloseRequestResponse, ComponentHandle, Timer, winit_030::WinitWindowAccessor};
+use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
     path::{Path, PathBuf},
@@ -29,7 +30,7 @@ pub(crate) struct ApplicationInspector {
     catalog: RefCell<Catalog>,
     watches: RefCell<Vec<String>>,
     watches_revision: Cell<u64>,
-    timer: Rc<Timer>,
+    timer: Rc<RepeatingTimer>,
 }
 
 struct Target {

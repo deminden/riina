@@ -9,7 +9,7 @@ use std::{path::Path, rc::Rc};
 pub(super) struct SessionProjection {
     pub(super) latest_playback: crate::PlaybackStore,
     pub(super) system_media: crate::platform::SystemMediaSession,
-    pub(super) appearance_timer: Rc<slint::Timer>,
+    pub(super) appearance_timer: Rc<crate::repeating_timer::RepeatingTimer>,
 }
 
 pub(super) fn install_session(
@@ -125,7 +125,11 @@ fn install_media(app: &PlayerWindow, prefs: &Preferences) {
     player_preferences.set_launch_action_index(prefs.action_after_launch.index());
 }
 
-fn install_layout(app: &PlayerWindow, prefs: &Preferences, prefs_path: &Path) -> Rc<slint::Timer> {
+fn install_layout(
+    app: &PlayerWindow,
+    prefs: &Preferences,
+    prefs_path: &Path,
+) -> Rc<crate::repeating_timer::RepeatingTimer> {
     app.sidebar_state()
         .set_leading_sidebar_width(prefs.leading_sidebar_width as f32);
     app.sidebar_state()

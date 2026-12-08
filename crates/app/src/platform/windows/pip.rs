@@ -1,5 +1,6 @@
 //! DWM projects the existing mpv-owned video window into a separate PiP window.
 use crate::platform::PlatformError;
+use crate::repeating_timer::RepeatingTimer;
 use crate::{NativeVideoHost, PictureInPictureWindow, PlayerWindow};
 use riina_core::{Command, pip_lifecycle, pip_preferences::WindowBehavior};
 use riina_mpv::CommandSender;
@@ -8,7 +9,7 @@ use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::{Window, WindowLevel},
 };
-use slint::{ComponentHandle, Timer, TimerMode, winit_030::WinitWindowAccessor};
+use slint::{ComponentHandle, TimerMode, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -158,7 +159,7 @@ pub(crate) struct Controller {
     entering: Rc<Cell<Option<PendingEntry>>>,
     closed: Rc<Cell<bool>>,
     acrylic_monitor_started: Rc<Cell<bool>>,
-    playback_timer: Timer,
+    playback_timer: RepeatingTimer,
 }
 
 impl Controller {
@@ -185,7 +186,7 @@ impl Controller {
             entering: entering.clone(),
             closed: closed.clone(),
             acrylic_monitor_started: acrylic_monitor_started.clone(),
-            playback_timer: Timer::default(),
+            playback_timer: RepeatingTimer::default(),
         }));
 
         let toggle_controller = controller.clone();
@@ -248,7 +249,7 @@ impl Controller {
     fn install_playback_watch(controller: &Rc<RefCell<Self>>, player: &PlayerWindow) {
         let weak_controller = Rc::downgrade(controller);
         let weak_pip = controller.borrow().pip.as_weak();
-        let playback_timer = Timer::default();
+        let playback_timer = RepeatingTimer::default();
         playback_timer.start(TimerMode::Repeated, Duration::from_millis(250), move || {
             let Some(controller) = weak_controller.upgrade() else {
                 return;

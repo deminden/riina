@@ -1,10 +1,11 @@
 //! One window catalog for every player menu in the application.
+use crate::repeating_timer::RepeatingTimer;
 use crate::{
     PlayerWindow,
     player::surface::{PlayerDisplay, SwitchableWindow},
 };
 use riina_ui::MenuCatalogRow;
-use slint::{ComponentHandle, SharedString, Timer, TimerMode};
+use slint::{ComponentHandle, SharedString, TimerMode};
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak},
@@ -16,7 +17,7 @@ pub(crate) struct ApplicationWindowMenu {
     next_id: Cell<u64>,
     players: RefCell<Vec<PlayerEntry>>,
     projected: RefCell<Vec<WindowEntry>>,
-    monitor: Timer,
+    monitor: RepeatingTimer,
 }
 
 struct PlayerEntry {

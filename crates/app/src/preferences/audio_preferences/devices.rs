@@ -1,6 +1,7 @@
 //! Project the saved endpoint alongside the currently enumerated outputs.
 
 use crate::PreferencesWindow;
+use crate::repeating_timer::RepeatingTimer;
 use riina_core::audio_preferences::{Driver, OutputDevice, Settings, device_alias};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{rc::Rc, sync::Arc, time::Duration};
@@ -144,7 +145,7 @@ fn project_choices(
 
 pub(crate) fn observe_devices(
     window: &PreferencesWindow,
-    timer: &Rc<slint::Timer>,
+    timer: &Rc<RepeatingTimer>,
     mut previous: Arc<Vec<OutputDevice>>,
     read: impl Fn() -> Arc<Vec<OutputDevice>> + 'static,
 ) {

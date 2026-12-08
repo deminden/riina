@@ -2,7 +2,8 @@
 #[cfg(test)]
 mod tests;
 
-use slint::{Timer, winit_030::winit};
+use crate::repeating_timer::RepeatingTimer;
+use slint::winit_030::winit;
 use std::{
     cell::{Cell, RefCell},
     rc::{Rc, Weak},
@@ -16,7 +17,7 @@ use windows::Win32::{
 };
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
-struct SurfaceTimers([Weak<Timer>; 3]);
+struct SurfaceTimers([Weak<RepeatingTimer>; 3]);
 
 impl SurfaceTimers {
     fn set_drawable(&self, drawable: bool) {
@@ -44,7 +45,10 @@ struct WindowSignals {
 }
 
 impl VisibilityMonitor {
-    pub(super) fn install(owner: isize, timers: [&Rc<Timer>; 3]) -> Result<Self, &'static str> {
+    pub(super) fn install(
+        owner: isize,
+        timers: [&Rc<RepeatingTimer>; 3],
+    ) -> Result<Self, &'static str> {
         let hwnd = HWND(owner as *mut _);
         // SAFETY: the caller supplies the live framed HWND on its owner thread.
         let minimized = unsafe { IsIconic(hwnd) }.as_bool();

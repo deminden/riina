@@ -1,6 +1,7 @@
 //! Keep the player palette aligned with the user's native appearance choice.
 
 use crate::PlayerWindow;
+use crate::repeating_timer::RepeatingTimer;
 use riina_core::ThemeMaterial;
 use slint::{
     ComponentHandle, Global,
@@ -68,10 +69,10 @@ pub(crate) fn refresh_settings_desktop_theme(
 
 /// Apply explicit themes on choice changes, and refresh native appearance and
 /// motion preferences while following system changes.
-pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
+pub(crate) fn connect(app: &PlayerWindow) -> Rc<RepeatingTimer> {
     let last_override = Cell::new(None);
     let weak = app.as_weak();
-    let timer = Rc::new(slint::Timer::default());
+    let timer = Rc::new(RepeatingTimer::default());
     timer.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(500),

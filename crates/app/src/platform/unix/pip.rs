@@ -9,6 +9,7 @@ use self::{
     frames::{FrameKey, FrameTransfer},
     owner::{OwnerAction, OwnerState},
 };
+use crate::repeating_timer::RepeatingTimer;
 use crate::{PictureInPictureWindow, PlaybackStore, PlayerWindow};
 use riina_core::{Command, Phase, Playback, music_mode::AudioStatus, pip_lifecycle, sync::lock};
 use riina_mpv::{CommandSender, video::VideoSurface};
@@ -34,8 +35,8 @@ impl PictureInPictureSession {
             playback: RefCell::new(None),
             preview: RefCell::new(None),
             graphics: RefCell::new(None),
-            frames: Timer::default(),
-            owner_watch: Timer::default(),
+            frames: RepeatingTimer::default(),
+            owner_watch: RepeatingTimer::default(),
             minimized: Cell::new(None),
             next_preview: Cell::new(0),
             closing: Cell::new(false),
@@ -115,8 +116,8 @@ pub(crate) struct LinuxPictureInPicture {
     playback: RefCell<Option<PlaybackLink>>,
     preview: RefCell<Option<Preview>>,
     graphics: RefCell<Option<Graphics>>,
-    frames: Timer,
-    owner_watch: Timer,
+    frames: RepeatingTimer,
+    owner_watch: RepeatingTimer,
     minimized: Cell<Option<bool>>,
     next_preview: Cell<u64>,
     closing: Cell<bool>,

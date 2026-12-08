@@ -1,11 +1,12 @@
 //! Connect the timeline to its isolated thumbnail decoder and sampler.
+use crate::repeating_timer::RepeatingTimer;
 use crate::{PlayerWindow, platform, plugin_host::PluginHostHandle};
 use riina_core::sync::lock;
 use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc, time::Duration};
 
 pub(super) struct Installed {
-    pub(super) timer: Rc<slint::Timer>,
+    pub(super) timer: Rc<RepeatingTimer>,
     pub(super) timeline_samples: platform::player_thumbnails::Samples,
 }
 
@@ -14,7 +15,7 @@ pub(super) fn install(
     latest_playback: &crate::PlaybackStore,
     plugin_host: Option<PluginHostHandle>,
 ) -> Installed {
-    let thumbnail_preview_timer = Rc::new(slint::Timer::default());
+    let thumbnail_preview_timer = Rc::new(RepeatingTimer::default());
     let thumbnail_controller =
         Rc::new(RefCell::new(crate::thumbnail_preview::Controller::default()));
     let timeline_samples = platform::player_thumbnails::Samples::new(&thumbnail_controller);

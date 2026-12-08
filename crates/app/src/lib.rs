@@ -20,6 +20,7 @@ mod playback_power;
 mod player;
 mod plugins;
 mod preferences;
+mod repeating_timer;
 mod series_names;
 mod settings_search;
 mod startup_arguments;

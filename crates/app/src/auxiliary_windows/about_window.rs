@@ -1,4 +1,5 @@
 use super::close_observer::CloseObserver;
+use crate::repeating_timer::RepeatingTimer;
 use crate::{AboutWindow, PlayerWindow, platform::about_versions};
 use riina_core::{Phase, Playback};
 use riina_ui::EngineVersionStatus;
@@ -8,7 +9,7 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 #[derive(Default)]
 pub(crate) struct ApplicationAbout {
     window: RefCell<Option<AboutWindow>>,
-    timer: Rc<slint::Timer>,
+    timer: Rc<RepeatingTimer>,
     pub(crate) closed: CloseObserver,
     pub(crate) probe: about_versions::Probe,
 }

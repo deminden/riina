@@ -25,7 +25,7 @@ unsafe extern "C" {
 struct ActiveMenu {
     owner: c_ulong,
     menu: gtk::Menu,
-    _events: slint::Timer,
+    _events: crate::repeating_timer::RepeatingTimer,
 }
 
 thread_local! {
@@ -99,7 +99,7 @@ pub(super) fn popup<A: 'static>(
     let rect = gdk::Rectangle::new(physical.x / scale, physical.y / scale, 1, 1);
     close_matching(|_| true);
     // The menu also opens when no plugin view is driving GTK's event loop.
-    let events = slint::Timer::default();
+    let events = crate::repeating_timer::RepeatingTimer::default();
     events.start(
         slint::TimerMode::Repeated,
         Duration::from_millis(16),

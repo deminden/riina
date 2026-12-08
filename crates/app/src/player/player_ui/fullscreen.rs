@@ -3,6 +3,7 @@ mod engine;
 
 use crate::automatic_music_mode;
 use crate::platform::fullscreen_window::{self, Completion, FullscreenWindow, GeometryRepair};
+use crate::repeating_timer::RepeatingTimer;
 use crate::{NativeVideoHost, PlayerWindow};
 use riina_core::Playback;
 use riina_mpv::CommandSender;
@@ -66,7 +67,7 @@ pub(super) struct Controller {
     pending: Cell<Option<Pending>>,
     desired: Cell<Option<Request>>,
     engine: engine::FullscreenFlag,
-    timer: slint::Timer,
+    timer: RepeatingTimer,
     retired: Cell<bool>,
 }
 
@@ -82,7 +83,7 @@ pub(super) fn install(
         pending: Cell::new(None),
         desired: Cell::new(None),
         engine: engine::FullscreenFlag::default(),
-        timer: slint::Timer::default(),
+        timer: RepeatingTimer::default(),
         retired: Cell::new(false),
     });
     let target = controller.clone();

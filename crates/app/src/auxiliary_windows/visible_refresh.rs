@@ -1,9 +1,10 @@
-use slint::{ComponentHandle, Timer, TimerMode};
+use crate::repeating_timer::RepeatingTimer;
+use slint::{ComponentHandle, TimerMode};
 use std::{rc::Rc, time::Duration};
 
 pub(crate) fn run<T: ComponentHandle + 'static>(
     window: &T,
-    timer: &Rc<Timer>,
+    timer: &Rc<RepeatingTimer>,
     interval: Duration,
     mut refresh: impl FnMut(&T) + 'static,
 ) {

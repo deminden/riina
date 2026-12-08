@@ -1,6 +1,7 @@
 //! Deliver AppKit plugin work while no player owns the application menu.
 use crate::background::CoalescedUiCallback;
-use slint::{Timer, TimerMode};
+use crate::repeating_timer::RepeatingTimer;
+use slint::TimerMode;
 use std::{
     cell::RefCell,
     rc::{Rc, Weak},
@@ -16,7 +17,7 @@ thread_local! {
 pub(super) struct Driver {
     id: u64,
     pending: CoalescedUiCallback,
-    frames: Timer,
+    frames: RepeatingTimer,
     present: Box<dyn Fn() -> bool>,
 }
 
@@ -25,7 +26,7 @@ impl Driver {
         let driver = Rc::new(Self {
             id: NEXT_DRIVER.fetch_add(1, Ordering::Relaxed),
             pending: CoalescedUiCallback::default(),
-            frames: Timer::default(),
+            frames: RepeatingTimer::default(),
             present: Box::new(present),
         });
         DRIVER.with(|slot| slot.replace(Rc::downgrade(&driver)));

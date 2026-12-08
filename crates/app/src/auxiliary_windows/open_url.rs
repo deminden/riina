@@ -49,7 +49,7 @@ pub(crate) struct ApplicationOpenUrl {
     launch_new: RefCell<Option<Rc<Launch>>>,
     credential_origin: RefCell<Option<Origin>>,
     credential_timer: Timer,
-    progress: Timer,
+    progress: crate::repeating_timer::RepeatingTimer,
     pub(crate) closed: CloseObserver,
 }
 

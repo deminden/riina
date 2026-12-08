@@ -8,6 +8,7 @@ mod music_mode;
 mod placement;
 mod surfaces;
 mod visibility;
+use crate::repeating_timer::RepeatingTimer;
 use crate::ui_binding::bind;
 use crate::{
     NativeVideoHost, PlayerWindow,
@@ -60,10 +61,10 @@ struct NativePlayer {
     smoke: Slot<super::package_smoke::SmokeRun>,
     welcome_window: Slot<crate::WelcomeWindow>,
     visibility_monitor: Slot<visibility::VisibilityMonitor>,
-    material_policy_timer: Rc<slint::Timer>,
-    hdr_display_timer: Rc<slint::Timer>,
+    material_policy_timer: Rc<RepeatingTimer>,
+    hdr_display_timer: Rc<RepeatingTimer>,
     overlay_hidden_for_alignment: Rc<Cell<bool>>,
-    surface_alignment_timer: Rc<slint::Timer>,
+    surface_alignment_timer: Rc<RepeatingTimer>,
     chrome: Slot<PlayerWindow>,
     // Keep the window alive through the cleanup of earlier fields on an error.
     host: NativeVideoHost,
@@ -470,7 +471,7 @@ fn connect_video_surfaces(
     host: &NativeVideoHost,
     app: &PlayerWindow,
     video_hwnd: isize,
-    timers: [&Rc<slint::Timer>; 3],
+    timers: [&Rc<RepeatingTimer>; 3],
     overlay_hidden: &Rc<Cell<bool>>,
     monitor: &Slot<visibility::VisibilityMonitor>,
 ) {

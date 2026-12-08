@@ -1,13 +1,14 @@
 //! Refresh desktop preferences and audio devices while Settings is visible.
+use crate::repeating_timer::RepeatingTimer;
 use crate::{PlaybackStore, PreferencesWindow, auxiliary_windows::visible_refresh};
 use riina_core::audio_preferences::OutputDevice;
-use slint::{ComponentHandle, Timer};
+use slint::ComponentHandle;
 use std::{rc::Rc, sync::Arc, time::Duration};
 
 #[derive(Default)]
 pub(super) struct VisibleSettings {
-    motion: Rc<Timer>,
-    audio_devices: Rc<Timer>,
+    motion: Rc<RepeatingTimer>,
+    audio_devices: Rc<RepeatingTimer>,
 }
 
 impl VisibleSettings {

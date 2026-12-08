@@ -28,7 +28,7 @@ pub(crate) struct Monitor {
     #[cfg(target_os = "windows")]
     sample: Option<super::windows::video_material_sampler::MaterialTimer>,
     #[cfg(target_os = "windows")]
-    _policy: std::rc::Rc<slint::Timer>,
+    _policy: std::rc::Rc<crate::repeating_timer::RepeatingTimer>,
     #[cfg(target_os = "macos")]
     _policy: Option<super::macos::DisplayMaterialObserver>,
 }

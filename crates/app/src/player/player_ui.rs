@@ -197,10 +197,10 @@ pub(crate) struct UiSession {
     window_menu: platform::window_menu::Registration,
     _presentation: Option<SessionResource<platform::NativePresentation>>,
     _live_text_timer: Option<Rc<slint::Timer>>,
-    _preference_recovery_notice: Option<Rc<slint::Timer>>,
+    _preference_recovery_notice: Option<Rc<crate::repeating_timer::RepeatingTimer>>,
     observer_state: observer_state::ObserverRegistration,
     // The repeated sampler is held for the same lifetime as the player window.
-    _appearance_timer: Rc<slint::Timer>,
+    _appearance_timer: Rc<crate::repeating_timer::RepeatingTimer>,
     features: features::PlaybackFeatures,
     pub(crate) preference_model: PreferenceModel,
     preference_state: session_preferences::SessionState,

@@ -1,6 +1,7 @@
 //! Keep one chooser and route its selection to the window that opened it.
 use super::{discover_catalog, refresh_font};
 use crate::auxiliary_windows::WindowError;
+use crate::repeating_timer::RepeatingTimer;
 use crate::{FontPicker, PlayerWindow, PreferencesWindow, platform};
 use riina_core::{Command, subtitle_controls::font_from_text};
 use riina_mpv::CommandSender;
@@ -14,7 +15,7 @@ use std::{cell::RefCell, rc::Rc, time::Duration};
 pub(crate) struct ApplicationFontPicker {
     picker: RefCell<Option<FontPicker>>,
     open: RefCell<Option<Open>>,
-    appearance: slint::Timer,
+    appearance: RepeatingTimer,
 }
 
 #[derive(Clone)]

@@ -1,7 +1,8 @@
 use super::{NativeVideoHost, PlayerWindow, set_active};
 use crate::plugin_runtime::utilities::{InteractionKind, InteractionRequest};
+use crate::repeating_timer::RepeatingTimer;
 use riina_ui::PluginInteractionWindow;
-use slint::{CloseRequestResponse, ComponentHandle, Timer, TimerMode};
+use slint::{CloseRequestResponse, ComponentHandle, TimerMode};
 use std::{cell::Cell, rc::Rc, time::Duration};
 use tokio::sync::oneshot;
 
@@ -74,7 +75,7 @@ pub(super) async fn interact(
     let _ = native_host;
     window.invoke_focus_default();
 
-    let timer = Timer::default();
+    let timer = RepeatingTimer::default();
     let cancelled = request.cancellation();
     timer.start(TimerMode::Repeated, Duration::from_millis(50), move || {
         if cancelled() {

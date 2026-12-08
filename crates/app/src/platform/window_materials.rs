@@ -3,6 +3,8 @@
 #[cfg(target_os = "windows")]
 use super::windows::materials;
 #[cfg(target_os = "windows")]
+use crate::repeating_timer::RepeatingTimer;
+#[cfg(target_os = "windows")]
 use slint::{
     ComponentHandle,
     winit_030::{
@@ -328,7 +330,7 @@ type RegisteredMonitor = (isize, Kind, Monitor);
 #[cfg(target_os = "windows")]
 thread_local! {
     static MONITORS: RefCell<Vec<RegisteredMonitor>> = const { RefCell::new(Vec::new()) };
-    static TIMER: RefCell<Option<slint::Timer>> = const { RefCell::new(None) };
+    static TIMER: RefCell<Option<RepeatingTimer>> = const { RefCell::new(None) };
 }
 
 #[cfg(target_os = "windows")]
@@ -340,7 +342,7 @@ fn register_monitor(identity: isize, kind: Kind, monitor: Monitor) {
     });
     TIMER.with(|timer_slot| {
         let mut timer_slot = timer_slot.borrow_mut();
-        let timer = timer_slot.get_or_insert_with(slint::Timer::default);
+        let timer = timer_slot.get_or_insert_with(RepeatingTimer::default);
         timer.start(slint::TimerMode::Repeated, POLICY_POLL, || {
             MONITORS.with(|monitors| {
                 monitors

@@ -1,4 +1,5 @@
 //! Read the startup profile and preserve malformed files before using recovered settings.
+use crate::repeating_timer::RepeatingTimer;
 use riina_core::{Preferences, Rejection};
 use slint::ComponentHandle;
 use std::{
@@ -33,7 +34,7 @@ impl Recovery {
         }
     }
 
-    pub(crate) fn announce(self, app: &crate::PlayerWindow) -> Option<Rc<slint::Timer>> {
+    pub(crate) fn announce(self, app: &crate::PlayerWindow) -> Option<Rc<RepeatingTimer>> {
         static ANNOUNCED: AtomicBool = AtomicBool::new(false);
         if ANNOUNCED.swap(true, Ordering::AcqRel) {
             return None;
@@ -48,7 +49,7 @@ impl Recovery {
         app.set_startup_status(self.notice().into());
         // A Welcome window may keep the player hidden until a file is selected.
         // Count the display time only once the player's status line is visible.
-        let timer = Rc::new(slint::Timer::default());
+        let timer = Rc::new(RepeatingTimer::default());
         let timer_handle = Rc::downgrade(&timer);
         let weak = app.as_weak();
         timer.start(

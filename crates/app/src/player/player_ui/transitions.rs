@@ -1,4 +1,5 @@
 //! Collect outgoing and incoming transition frames around playlist navigation.
+use crate::repeating_timer::RepeatingTimer;
 use crate::{NativeVideoHost, platform, transition_frame};
 use riina_core::{Command, Playback, sync::lock};
 use riina_mpv::CommandSender;
@@ -24,7 +25,7 @@ struct NavigationRequest {
 #[derive(Clone)]
 pub(in crate::player) struct NavigationCapture {
     request: Rc<RefCell<Option<NavigationRequest>>>,
-    timer: Weak<slint::Timer>,
+    timer: Weak<RepeatingTimer>,
 }
 
 impl NavigationCapture {
@@ -58,7 +59,7 @@ impl NavigationCapture {
 }
 
 pub(super) struct TransitionTimer {
-    timer: Rc<slint::Timer>,
+    timer: Rc<RepeatingTimer>,
     sampler: Rc<RefCell<Sampler>>,
 }
 
@@ -81,7 +82,7 @@ pub(super) fn install(
         return (None, None);
     }
     let playback = latest_playback.clone();
-    let timer = Rc::new(slint::Timer::default());
+    let timer = Rc::new(RepeatingTimer::default());
     let navigation = NavigationCapture {
         request: Rc::default(),
         timer: Rc::downgrade(&timer),

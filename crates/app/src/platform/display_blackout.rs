@@ -1,4 +1,5 @@
 //! Blackout surfaces follow one confirmed, focused fullscreen player.
+use crate::repeating_timer::RepeatingTimer;
 use crate::{NativeVideoHost, PlayerWindow};
 use slint::ComponentHandle;
 use std::{
@@ -28,7 +29,7 @@ pub(crate) fn install(
     let session = Rc::new(Session {
         app: app.as_weak(),
         host,
-        timer: slint::Timer::default(),
+        timer: RepeatingTimer::default(),
         covers: RefCell::default(),
         retired: Cell::new(false),
     });
@@ -40,7 +41,7 @@ pub(crate) fn install(
 pub(crate) struct Session {
     app: slint::Weak<PlayerWindow>,
     host: Option<slint::Weak<NativeVideoHost>>,
-    timer: slint::Timer,
+    timer: RepeatingTimer,
     covers: RefCell<Covers>,
     retired: Cell<bool>,
 }

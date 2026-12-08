@@ -4,6 +4,7 @@ use crate::platform::{
     self,
     video_materials::{native_blur, set_video_material_sample},
 };
+use crate::repeating_timer::RepeatingTimer;
 use riina_core::{Command, Phase, Playback};
 use slint::ComponentHandle;
 use std::{
@@ -119,8 +120,8 @@ fn start_material_transform_worker() -> (
     (request_sender, result_receiver)
 }
 
-pub(crate) fn install_windows_material_policy_monitor(app: &PlayerWindow) -> Rc<slint::Timer> {
-    let timer = Rc::new(slint::Timer::default());
+pub(crate) fn install_windows_material_policy_monitor(app: &PlayerWindow) -> Rc<RepeatingTimer> {
+    let timer = Rc::new(RepeatingTimer::default());
     let weak = app.as_weak();
     timer.start(
         slint::TimerMode::Repeated,
@@ -150,7 +151,7 @@ pub(crate) fn install_windows_material_policy_monitor(app: &PlayerWindow) -> Rc<
 }
 
 pub(crate) struct MaterialTimer {
-    timer: Rc<slint::Timer>,
+    timer: Rc<RepeatingTimer>,
     sampler: Rc<MaterialSampler>,
 }
 
@@ -172,7 +173,7 @@ pub(crate) fn install_native_video_material_sampler(
     latest: crate::PlaybackStore,
     capture: Option<platform::NativeVideoMaterialCapture>,
 ) -> MaterialTimer {
-    let timer = Rc::new(slint::Timer::default());
+    let timer = Rc::new(RepeatingTimer::default());
     let weak = app.as_weak();
     let sampler = Rc::new(MaterialSampler::new(sender, latest, capture));
     let tick_sampler = sampler.clone();

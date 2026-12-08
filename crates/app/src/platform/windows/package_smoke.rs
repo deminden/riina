@@ -1,5 +1,6 @@
 //! Opt-in integration driver used only by the extracted-package release check.
 use crate::platform::PlatformError;
+use crate::repeating_timer::RepeatingTimer;
 use crate::{NativeVideoHost, PlayerWindow};
 use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{ComponentHandle, Model, winit_030::WinitWindowAccessor};
@@ -23,7 +24,7 @@ fn failed(cause: impl std::fmt::Display) -> PlatformError {
 }
 
 pub(super) struct SmokeRun {
-    _timer: slint::Timer,
+    _timer: RepeatingTimer,
 }
 
 #[derive(Clone, Copy)]
@@ -270,7 +271,7 @@ pub(super) fn start(app: &PlayerWindow, host: &NativeVideoHost) -> Option<SmokeR
     }
     let weak = app.as_weak();
     let owner = host.as_weak();
-    let timer = slint::Timer::default();
+    let timer = RepeatingTimer::default();
     let mut run = Runner::new();
     timer.start(
         slint::TimerMode::Repeated,

@@ -17,7 +17,7 @@ use automatic_search::install_automatic_search;
 use media::Media;
 use riina_core::online_subtitles::{Provider, ResultSelection};
 use riina_mpv::CommandSender;
-use slint::{ComponentHandle, ModelRc, Timer, Weak};
+use slint::{ComponentHandle, ModelRc, Weak};
 use source::Source;
 use std::{
     cell::{Cell, RefCell},
@@ -193,7 +193,7 @@ pub(crate) struct SearchWindowGuard {
     builtin: SearchState,
     plugin: Option<plugin_search::Search>,
     shooter: shooter::Search,
-    _automatic_search: Rc<Timer>,
+    _automatic_search: Rc<crate::repeating_timer::RepeatingTimer>,
 }
 
 impl Drop for SearchWindowGuard {

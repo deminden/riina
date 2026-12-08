@@ -1,8 +1,9 @@
 //! Track a native file drag only for the lifetime of its owning player window.
+use crate::repeating_timer::RepeatingTimer;
 use crate::{PlayerWindow, background, platform};
 use riina_ui::PlaylistDropHover;
 use slint::{
-    ComponentHandle, LogicalPosition, Timer, TimerMode, Weak, winit_030::winit::event::WindowEvent,
+    ComponentHandle, LogicalPosition, TimerMode, Weak, winit_030::winit::event::WindowEvent,
 };
 use std::{
     cell::RefCell,
@@ -19,14 +20,14 @@ const SAMPLE_INTERVAL: Duration = Duration::from_millis(25);
 const REVEAL_DELAY: Duration = Duration::from_millis(300);
 
 pub(super) struct PlaylistHover {
-    timer: Rc<Timer>,
+    timer: Rc<RepeatingTimer>,
     drag: Rc<RefCell<Option<Drag>>>,
     player: Weak<PlayerWindow>,
 }
 
 impl PlaylistHover {
     pub(super) fn new(app: &PlayerWindow) -> Self {
-        let timer = Rc::new(Timer::default());
+        let timer = Rc::new(RepeatingTimer::default());
         let drag: Rc<RefCell<Option<Drag>>> = Rc::default();
         let tick_timer = Rc::downgrade(&timer);
         let tick_drag = drag.clone();

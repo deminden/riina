@@ -31,7 +31,7 @@ pub(super) struct PlaybackFeatures {
 }
 
 pub(super) struct PlaybackTimers {
-    thumbnail: Rc<slint::Timer>,
+    thumbnail: Rc<crate::repeating_timer::RepeatingTimer>,
     discovery: Rc<slint::Timer>,
     transition: Option<transitions::TransitionTimer>,
     video_materials: platform::video_materials::Monitor,

@@ -1,8 +1,9 @@
 //! Fullscreen clock and battery details follow the player's visible control state.
 use crate::PlayerWindow;
+use crate::repeating_timer::RepeatingTimer;
 use battery::units::ratio::percent;
 use chrono::Local;
-use slint::{ComponentHandle, Timer, TimerMode};
+use slint::{ComponentHandle, TimerMode};
 use std::{rc::Rc, time::Duration};
 
 const REFRESH_INTERVAL: Duration = Duration::from_secs(60);
@@ -45,7 +46,7 @@ fn should_show(app: &PlayerWindow) -> bool {
 }
 
 pub(crate) fn connect(app: &PlayerWindow) {
-    let timer = Rc::new(Timer::default());
+    let timer = Rc::new(RepeatingTimer::default());
     let timer_for_callback = timer.clone();
     let app_weak = app.as_weak();
     app.on_refresh_fullscreen_info(move || {

@@ -4,13 +4,14 @@ use super::{
     report, revision,
 };
 use crate::auxiliary_windows::WindowError;
+use crate::repeating_timer::RepeatingTimer;
 use crate::{
     PlaybackHistoryWindow, PlaybackStore, PlayerWindow, player::surface::PlayerDisplay,
     player_ui::InitialMedia,
 };
 use riina_core::{Phase, Playback, playback_history::Entry, sync::lock};
 use slint::{
-    CloseRequestResponse, ComponentHandle, Timer,
+    CloseRequestResponse, ComponentHandle,
     winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent},
 };
 use std::{
@@ -82,7 +83,7 @@ impl Archive {
 pub(crate) struct ApplicationHistory {
     window: RefCell<Option<PlaybackHistoryWindow>>,
     layout: RefCell<Option<Layout>>,
-    timer: Rc<Timer>,
+    timer: Rc<RepeatingTimer>,
     groups: CollapsedGroups,
     availability: Availability,
     destinations: RefCell<Vec<PlayerRoute>>,

@@ -4,10 +4,11 @@ mod help;
 
 use super::plugin_standalone::shell::Shell;
 use crate::PreferencesWindow;
+use crate::repeating_timer::RepeatingTimer;
 use document::Document;
 use help::Help;
 use riina_core::plugin::Manifest;
-use slint::{CloseRequestResponse, ComponentHandle, Timer, TimerMode};
+use slint::{CloseRequestResponse, ComponentHandle, TimerMode};
 use std::{
     cell::{Cell, RefCell},
     path::Path,
@@ -114,7 +115,7 @@ impl Presenter {
             id,
             browser: RefCell::default(),
             shell,
-            timer: Timer::default(),
+            timer: RepeatingTimer::default(),
             scheduled: Cell::default(),
             page,
             owner: owner.as_weak(),
@@ -141,7 +142,7 @@ struct Window {
     // Release the embedded browser before destroying its native parent.
     browser: RefCell<Option<Rc<WebView>>>,
     shell: Shell,
-    timer: Timer,
+    timer: RepeatingTimer,
     scheduled: Cell<bool>,
     page: Page,
     owner: slint::Weak<PreferencesWindow>,

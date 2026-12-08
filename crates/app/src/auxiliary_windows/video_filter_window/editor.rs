@@ -4,6 +4,7 @@ use super::{
     ApplicationHistory, Kind, PlayerWindow, Profile, Target, preset_editor, saved_filter_rows,
 };
 use crate::auxiliary_windows::WindowError;
+use crate::repeating_timer::RepeatingTimer;
 use crate::{SavedFilterMenuRow, VideoFilterWindowRow, VideoFiltersWindow};
 use riina_core::{
     Command, Phase,
@@ -11,7 +12,7 @@ use riina_core::{
     sync::lock,
     video_filters::{self, SavedFilter},
 };
-use slint::{CloseRequestResponse, ComponentHandle, Model, Timer, winit_030::WinitWindowAccessor};
+use slint::{CloseRequestResponse, ComponentHandle, Model, winit_030::WinitWindowAccessor};
 use std::{
     cell::RefCell,
     rc::{Rc, Weak},
@@ -20,7 +21,7 @@ use std::{
 
 pub(super) struct Slot {
     window: RefCell<Option<(VideoFiltersWindow, Rc<Editor>)>>,
-    refresh: Rc<Timer>,
+    refresh: Rc<RepeatingTimer>,
     closed: Weak<crate::auxiliary_windows::close_observer::CloseObserver>,
 }
 
@@ -30,7 +31,7 @@ impl Slot {
     ) -> Self {
         Self {
             window: RefCell::default(),
-            refresh: Rc::new(Timer::default()),
+            refresh: Rc::new(RepeatingTimer::default()),
             closed: Rc::downgrade(closed),
         }
     }

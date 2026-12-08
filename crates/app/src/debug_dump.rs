@@ -53,9 +53,10 @@ impl ApplicationDebugInformation {
 
     pub(crate) fn dump(&self, owner: Option<&slint::Weak<PlayerWindow>>) {
         let snapshots = self.snapshots();
+        let timers = crate::repeating_timer::active_count();
         let recipient = owner.cloned();
         let started = crate::background::spawn_named("debug-information", move || {
-            let result = write_download(&snapshots);
+            let result = write_download(&snapshots, timers);
             let _ = slint::invoke_from_event_loop(move || report(recipient.as_ref(), result));
         });
         if let Err(error) = started {
@@ -105,17 +106,21 @@ fn report(owner: Option<&slint::Weak<PlayerWindow>>, result: io::Result<PathBuf>
     }
 }
 
-fn write_download(snapshots: &[Arc<Playback>]) -> io::Result<PathBuf> {
+fn write_download(snapshots: &[Arc<Playback>], timers: Option<usize>) -> io::Result<PathBuf> {
     let directory = dirs::download_dir().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::NotFound,
             "the system Downloads folder could not be located",
         )
     })?;
-    write_to(&directory, snapshots)
+    write_to(&directory, snapshots, timers)
 }
 
-fn write_to(directory: &Path, snapshots: &[Arc<Playback>]) -> io::Result<PathBuf> {
+fn write_to(
+    directory: &Path,
+    snapshots: &[Arc<Playback>],
+    timers: Option<usize>,
+) -> io::Result<PathBuf> {
     fs::create_dir_all(directory)?;
     let stamp = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -127,7 +132,7 @@ fn write_to(directory: &Path, snapshots: &[Arc<Playback>]) -> io::Result<PathBuf
         .create_new(true)
         .open(&path)?;
 
-    let result = write_report(&mut file, snapshots);
+    let result = write_report(&mut file, snapshots, timers);
     drop(file);
     if let Err(error) = result {
         // A failed write must not look like a completed report in Downloads.
@@ -137,7 +142,11 @@ fn write_to(directory: &Path, snapshots: &[Arc<Playback>]) -> io::Result<PathBuf
     Ok(path)
 }
 
-fn write_report(file: &mut impl Write, snapshots: &[Arc<Playback>]) -> io::Result<()> {
+fn write_report(
+    file: &mut impl Write,
+    snapshots: &[Arc<Playback>],
+    timers: Option<usize>,
+) -> io::Result<()> {
     writeln!(
         file,
         "Riina {} debug information",
@@ -150,6 +159,10 @@ fn write_report(file: &mut impl Write, snapshots: &[Arc<Playback>]) -> io::Resul
         std::env::consts::ARCH
     )?;
     writeln!(file, "Players: {}", snapshots.len())?;
+    // Debug builds count running repeating timers so leaks are visible.
+    if let Some(timers) = timers {
+        writeln!(file, "Active repeating timers: {timers}")?;
+    }
     for (index, snapshot) in snapshots.iter().enumerate() {
         writeln!(file, "\nPlayer {} snapshot:", index + 1)?;
         write_player(file, snapshot)?;
@@ -327,7 +340,7 @@ mod tests {
             ..Playback::default()
         };
 
-        let path = write_to(directory.path(), &[std::sync::Arc::new(playback)]).unwrap();
+        let path = write_to(directory.path(), &[std::sync::Arc::new(playback)], None).unwrap();
         assert!(
             path.file_name()
                 .unwrap()
@@ -355,7 +368,7 @@ mod tests {
                 ..Playback::default()
             }),
         ];
-        let path = write_to(directory.path(), &snapshots).unwrap();
+        let path = write_to(directory.path(), &snapshots, None).unwrap();
         let result = fs::read_to_string(path).unwrap();
         assert!(result.contains("Players: 2"));
         assert!(
@@ -382,8 +395,15 @@ mod tests {
         let second = PlayerWindow::new()?;
         let information = Rc::new(ApplicationDebugInformation::default());
         let mut startup_report = Vec::new();
-        super::write_report(&mut startup_report, &information.snapshots())?;
-        assert!(String::from_utf8(startup_report)?.contains("Players: 0"));
+        super::write_report(&mut startup_report, &information.snapshots(), None)?;
+        let startup_report = String::from_utf8(startup_report)?;
+        assert!(startup_report.contains("Players: 0"));
+        assert!(!startup_report.contains("Active repeating timers"));
+        let mut debug_report = Vec::new();
+        super::write_report(&mut debug_report, &[], Some(3))?;
+        assert!(
+            String::from_utf8(debug_report)?.contains("Players: 0\nActive repeating timers: 3\n")
+        );
         let observation = |title: &str| {
             Arc::new(Mutex::new(Arc::new(Playback {
                 title: title.into(),
