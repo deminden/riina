@@ -2,6 +2,8 @@
 use crate::PlayerWindow;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 pub(crate) mod about_versions;
+mod error;
+pub(crate) use error::PlatformError;
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows", test))]
 mod active_poll;
 pub(crate) mod application_lifecycle;

@@ -66,7 +66,7 @@ fn chooser(
                     }
                 })
             {
-                report.report(error);
+                report.report(error.to_string());
             }
         });
         if let Err(error) = started {

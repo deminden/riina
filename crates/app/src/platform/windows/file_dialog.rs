@@ -1,5 +1,6 @@
 //! The STA owns the Shell dialog; its owner token retains the actual native window.
 use super::shell_items::ItemIdList;
+use crate::platform::PlatformError;
 use crate::ui_dialogs::{FileFilter, OpenFiles, SaveFile, SelectionMode};
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -21,22 +22,26 @@ use windows::Win32::{
 };
 use windows::core::PCWSTR;
 
+const SERVICE: &str = "file dialog";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 pub struct DialogOwner {
     _window: Arc<Window>,
     handle: isize,
 }
 
 impl DialogOwner {
-    pub fn new(window: Arc<Window>) -> Result<Self, String> {
+    pub fn new(window: Arc<Window>) -> Result<Self, PlatformError> {
         // winit exposes the borrowed handle only on its event thread. Capture
         // its value here; the retained owner and close gate keep it valid in Show.
-        let handle = match window
-            .window_handle()
-            .map_err(|error| error.to_string())?
-            .as_raw()
-        {
+        let handle = match window.window_handle().map_err(failed)?.as_raw() {
             RawWindowHandle::Win32(handle) => handle.hwnd.get(),
-            _ => return Err("File dialogs require a Windows owner".into()),
+            _ => {
+                return Err(failed("File dialogs require a Windows owner"));
+            }
         };
         Ok(Self {
             _window: window,
@@ -61,7 +66,10 @@ pub(in crate::platform) fn window_enabled(window: &Window) -> bool {
     }
 }
 
-pub fn pick_folder(owner: &DialogOwner, title: &'static str) -> Result<Option<String>, String> {
+pub fn pick_folder(
+    owner: &DialogOwner,
+    title: &'static str,
+) -> Result<Option<String>, PlatformError> {
     Ok(open_selection(owner, &OpenFiles::folders(title, false))?
         .into_iter()
         .next())
@@ -70,12 +78,12 @@ pub fn pick_folder(owner: &DialogOwner, title: &'static str) -> Result<Option<St
 pub(super) fn open_selection(
     owner: &DialogOwner,
     picker: &OpenFiles,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, PlatformError> {
     let _apartment = Apartment::enter()?;
     // SAFETY: the apartment and retained owner outlive the dialog and its results.
     unsafe {
-        let dialog: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)
-            .map_err(|e| e.to_string())?;
+        let dialog: IFileOpenDialog =
+            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).map_err(failed)?;
         let mut options = FILEOPENDIALOGOPTIONS::default();
         if picker.allows_multiple() {
             options |= FOS_ALLOWMULTISELECT;
@@ -83,33 +91,31 @@ pub(super) fn open_selection(
         if matches!(picker.mode, SelectionMode::Folders { .. }) {
             options |= FOS_PICKFOLDERS;
         }
-        set_picker_options(&dialog, options).map_err(|error| error.to_string())?;
+        set_picker_options(&dialog, options).map_err(failed)?;
         let title = wide_string(picker.title);
-        dialog
-            .SetTitle(PCWSTR(title.as_ptr()))
-            .map_err(|error| error.to_string())?;
+        dialog.SetTitle(PCWSTR(title.as_ptr())).map_err(failed)?;
         if let Some(filter) = picker.filter() {
             configure_picker(&dialog, filter)?;
         }
         if !show(&dialog, owner)? {
             return Ok(Vec::new());
         }
-        let items = dialog.GetResults().map_err(|error| error.to_string())?;
+        let items = dialog.GetResults().map_err(failed)?;
         let mut result = Vec::new();
-        for index in 0..items.GetCount().map_err(|error| error.to_string())? {
-            let item = items.GetItemAt(index).map_err(|error| error.to_string())?;
+        for index in 0..items.GetCount().map_err(failed)? {
+            let item = items.GetItemAt(index).map_err(failed)?;
             result.push(
                 file_path(&item)?
                     .into_os_string()
                     .into_string()
-                    .map_err(|_| "The path contains invalid Unicode")?,
+                    .map_err(|_| failed("The path contains invalid Unicode"))?,
             );
         }
         Ok(result)
     }
 }
 
-fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), String> {
+fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), PlatformError> {
     let name = wide_string(filter.label);
     let patterns = filter
         .extensions
@@ -125,7 +131,7 @@ fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), 
                 pszName: PCWSTR(name.as_ptr()),
                 pszSpec: PCWSTR(patterns.as_ptr()),
             }])
-            .map_err(|error| error.to_string())?;
+            .map_err(failed)?;
         if let Some(directory) = filter.directory
             && let Ok(item) = ItemIdList::parse(directory)
         {
@@ -141,7 +147,7 @@ fn configure_picker(dialog: &IFileDialog, filter: FileFilter<'_>) -> Result<(), 
 pub(crate) fn save_destination(
     owner: &DialogOwner,
     file: &SaveFile,
-) -> Result<Option<PathBuf>, String> {
+) -> Result<Option<PathBuf>, PlatformError> {
     let _apartment = Apartment::enter()?;
     let title = wide_string(file.title);
     let name = wide_string(&file.name);
@@ -156,8 +162,8 @@ pub(crate) fn save_destination(
     // SAFETY: the owner and the thread's apartment outlive the shell dialog.
     // The terminated UTF-16 buffers live through configuration and Show.
     unsafe {
-        let dialog: IFileSaveDialog = CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER)
-            .map_err(|error| error.to_string())?;
+        let dialog: IFileSaveDialog =
+            CoCreateInstance(&FileSaveDialog, None, CLSCTX_INPROC_SERVER).map_err(failed)?;
         let configure = || {
             set_picker_options(&dialog, FOS_PATHMUSTEXIST | FOS_OVERWRITEPROMPT)?;
             dialog.SetTitle(PCWSTR(title.as_ptr()))?;
@@ -168,11 +174,11 @@ pub(crate) fn save_destination(
             dialog.SetDefaultExtension(PCWSTR(extension.as_ptr()))?;
             dialog.SetFileName(PCWSTR(name.as_ptr()))
         };
-        configure().map_err(|error| error.to_string())?;
+        configure().map_err(failed)?;
         if !show(&dialog, owner)? {
             return Ok(None);
         }
-        let item = dialog.GetResult().map_err(|error| error.to_string())?;
+        let item = dialog.GetResult().map_err(failed)?;
         file_path(&item).map(Some)
     }
 }
@@ -194,22 +200,20 @@ fn wide_string(text: &str) -> Vec<u16> {
     text.encode_utf16().chain(Some(0)).collect()
 }
 
-fn show(dialog: &IFileDialog, owner: &DialogOwner) -> Result<bool, String> {
+fn show(dialog: &IFileDialog, owner: &DialogOwner) -> Result<bool, PlatformError> {
     // SAFETY: the token retains the dialog's native owner until Show returns.
     match unsafe { dialog.Show(Some(HWND(owner.handle as *mut _))) } {
         Ok(()) => Ok(true),
         Err(error) if error.code().0 as u32 == 0x8007_04c7 => Ok(false),
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(failed(error)),
     }
 }
 
-fn file_path(item: &IShellItem) -> Result<PathBuf, String> {
+fn file_path(item: &IShellItem) -> Result<PathBuf, PlatformError> {
     // SAFETY: COM gives the caller a terminated task-allocated buffer. Copy its
     // contents before freeing it, keeping the filesystem path in native encoding.
     unsafe {
-        let path = item
-            .GetDisplayName(SIGDN_FILESYSPATH)
-            .map_err(|error| error.to_string())?;
+        let path = item.GetDisplayName(SIGDN_FILESYSPATH).map_err(failed)?;
         let result = OsString::from_wide(path.as_wide());
         CoTaskMemFree(Some(path.0.cast()));
         Ok(result.into())
@@ -219,12 +223,12 @@ fn file_path(item: &IShellItem) -> Result<PathBuf, String> {
 struct Apartment;
 
 impl Apartment {
-    fn enter() -> Result<Self, String> {
+    fn enter() -> Result<Self, PlatformError> {
         // SAFETY: the guard is created only after COM initializes this thread.
         unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }
             .ok()
             .map(|()| Self)
-            .map_err(|error| error.to_string())
+            .map_err(failed)
     }
 }
 

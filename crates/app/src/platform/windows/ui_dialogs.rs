@@ -1,6 +1,6 @@
 //! One owned picker per player; native HWNDs outlive its dedicated COM apartment.
 use super::file_dialog;
-use crate::{NativeVideoHost, PlayerWindow, WelcomeWindow};
+use crate::{NativeVideoHost, PlayerWindow, WelcomeWindow, platform::PlatformError};
 use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit},
@@ -9,6 +9,8 @@ use std::{path::PathBuf, sync::Arc};
 use winit::{platform::windows::WindowExtWindows, window::Window};
 
 use crate::ui_dialogs::{OpenFiles, SaveFile, picker_window};
+
+const SERVICE: &str = "file dialog";
 
 struct ModalWindows {
     app: slint::Weak<PlayerWindow>,
@@ -96,7 +98,7 @@ fn start<T: Send + 'static>(
     app: &PlayerWindow,
     host: Option<slint::Weak<NativeVideoHost>>,
     welcome: Option<slint::Weak<WelcomeWindow>>,
-    pick: impl FnOnce(&file_dialog::DialogOwner) -> Result<Option<T>, String> + Send + 'static,
+    pick: impl FnOnce(&file_dialog::DialogOwner) -> Result<Option<T>, PlatformError> + Send + 'static,
     complete: impl FnOnce(&PlayerWindow, Result<Option<T>, String>) + Send + 'static,
 ) {
     // The gate closes before the async HWND lookup: queued shortcuts cannot open
@@ -112,12 +114,12 @@ fn start<T: Send + 'static>(
             Ok(prepared) => prepared,
             Err(error) => {
                 app.dialog_state().set_dialog_open(false);
-                complete(&app, Err(error));
+                complete(&app, Err(error.into()));
                 return;
             }
         };
         if let Err(error) = crate::background::spawn_named("file-picker", move || {
-            let result = pick(&owner);
+            let result = pick(&owner).map_err(String::from);
             // The window may close before deferred UI work can be delivered.
             let _ = slint::invoke_from_event_loop(move || {
                 if let Some(app) = weak.upgrade() {
@@ -140,15 +142,19 @@ async fn prepare(
     app: &PlayerWindow,
     host: Option<slint::Weak<NativeVideoHost>>,
     welcome: Option<&slint::Weak<WelcomeWindow>>,
-) -> Result<(file_dialog::DialogOwner, ModalWindows), String> {
-    let visible_window = picker_window(app, welcome).await?;
+) -> Result<(file_dialog::DialogOwner, ModalWindows), PlatformError> {
+    let visible_window = picker_window(app, welcome)
+        .await
+        .map_err(|error| PlatformError::failed(SERVICE, error))?;
     let framed_owner = if let Some(host) = host.filter(|_| welcome.is_none()) {
-        let host = host.upgrade().ok_or("Native video host closed")?;
+        let host = host
+            .upgrade()
+            .ok_or(PlatformError::failed(SERVICE, "Native video host closed"))?;
         Some(
             host.window()
                 .winit_window()
                 .await
-                .map_err(|e| e.to_string())?,
+                .map_err(|error| PlatformError::failed(SERVICE, error))?,
         )
     } else {
         None

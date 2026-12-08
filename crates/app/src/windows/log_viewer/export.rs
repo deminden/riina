@@ -51,6 +51,7 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
                     },
                 )
                 .await
+                .map_err(String::from)
             }
             .await;
 

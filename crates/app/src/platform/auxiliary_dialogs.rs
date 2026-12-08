@@ -1,19 +1,21 @@
 //! Dialogs retain their real native owner until selection or cancellation.
-use crate::ui_dialogs::SaveFile;
+use crate::{platform::PlatformError, ui_dialogs::SaveFile};
 use slint::winit_030::winit::window::Window;
 use std::{path::PathBuf, sync::Arc};
+
+const SERVICE: &str = "file dialog";
 
 pub(crate) fn pick_folder(
     owner: Arc<Window>,
     title: &'static str,
     complete: impl FnOnce(Result<Option<String>, String>) + Send + 'static,
-) -> Result<(), String> {
+) -> Result<(), PlatformError> {
     #[cfg(target_os = "windows")]
     {
         run_picker(
             owner,
             move |token| super::file_dialog::pick_folder(token, title),
-            complete,
+            move |result| complete(result.map_err(String::from)),
         )
     }
     #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -36,14 +38,14 @@ pub(crate) fn pick_folder(
             complete(result);
         })
         .map(|_| ())
-        .map_err(|error| error.to_string())
+        .map_err(|error| PlatformError::failed(SERVICE, error))
     }
 }
 
 pub(crate) async fn save_file(
     owner: Arc<Window>,
     file: SaveFile,
-) -> Result<Option<PathBuf>, String> {
+) -> Result<Option<PathBuf>, PlatformError> {
     #[cfg(target_os = "windows")]
     {
         let (complete, chosen) = tokio::sync::oneshot::channel();
@@ -54,9 +56,9 @@ pub(crate) async fn save_file(
                 let _ = complete.send(result);
             },
         )?;
-        chosen
-            .await
-            .map_err(|_| "The file picker closed without returning a result".to_owned())?
+        chosen.await.map_err(|_| {
+            PlatformError::failed(SERVICE, "The file picker closed without returning a result")
+        })?
     }
     #[cfg(any(target_os = "macos", target_os = "linux"))]
     {
@@ -80,9 +82,11 @@ pub(super) async fn save_destination(owner: &Window, file: SaveFile) -> Option<P
 #[cfg(target_os = "windows")]
 fn run_picker<T: Send + 'static>(
     owner: Arc<Window>,
-    choose: impl FnOnce(&super::file_dialog::DialogOwner) -> Result<Option<T>, String> + Send + 'static,
-    complete: impl FnOnce(Result<Option<T>, String>) + Send + 'static,
-) -> Result<(), String> {
+    choose: impl FnOnce(&super::file_dialog::DialogOwner) -> Result<Option<T>, PlatformError>
+    + Send
+    + 'static,
+    complete: impl FnOnce(Result<Option<T>, PlatformError>) + Send + 'static,
+) -> Result<(), PlatformError> {
     use slint::winit_030::winit::platform::windows::WindowExtWindows;
     let token = super::file_dialog::DialogOwner::new(owner.clone())?;
     let was_enabled = super::file_dialog::window_enabled(&owner);
@@ -101,7 +105,7 @@ fn run_picker<T: Send + 'static>(
     });
     if let Err(error) = started {
         restore.set_enable(was_enabled);
-        return Err(error.to_string());
+        return Err(PlatformError::failed(SERVICE, error));
     }
     Ok(())
 }
