@@ -284,22 +284,6 @@ positioned window from fullscreen and ended with clean application shutdown.
 - Linux application SHA-256 `6335a9f85d47d71f3c8bd7e6c2b8eec2a98d74aa1e5b505afbfc2f0945a88afd`
 - Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
 
-### Welcome recent file checks (2026-12-02)
-
-The grouped Windows gate at `65611b6b` passed strict Clippy, 874 app library
-tests, 135 widget tests and six rendered comparisons. It exercised Welcome's
-asynchronous resume check, aliases, unavailable files and retirement of stale
-lookups on close and reopen.
-
-The Apple Silicon check at `2027dd4e` passed locked Clippy for all Riina targets
-and linked the app and launcher. This build moves startup AppKit bookmark recovery
-off the main thread. The packager confirmed that both Mach-O executables are
-arm64 and declare macOS 13.0. Native bookmark recovery, Welcome behavior and
-bundle playback still need a Mac run.
-
-- Apple Silicon application SHA-256 `63909f488161bcb754fd3f0f4ac366d0869874fd316f3ca6b3055d870bd95c55`
-- Apple Silicon launcher SHA-256 `4d95c04f73137e0c453cd21f0ac9990812367340eb0924e9b28196e1d0e1fec5`
-
 ### macOS development bundle smoke workflow (2026-12-02)
 
 At `8694d72b`, strict Apple Silicon cross-Clippy and locked linking passed for
@@ -565,15 +549,6 @@ source reported its position once without copying rows. The
 [pointer procedure](#windows-playlist-pointer-transfer) covers the remaining
 visible-window drag check.
 
-### Apple Silicon playlist drag build
-
-The Apple Silicon application and launcher at `c7bbdbc8` passed strict Clippy
-and linked with a macOS 13 minimum. Native testing still needs to exercise
-AppKit's copy modifier, cancellation and return to the source playlist.
-
-- Apple Silicon application SHA-256 `7a2d89d536756ed718655944dd8f3809750d65ee953bdae338509bb0e29f9b13`
-- Apple Silicon launcher SHA-256 `d647d955c4eb91f8dae48d0cbd1bc1cb11f894ef79c5668efaa1cb142f1b1000`
-
 ### X11 playlist transfer
 
 The [isolated X11 runner](port-development.md#isolated-x11-playback-check)
@@ -826,33 +801,6 @@ Linux desktops.
 - Windows application SHA-256 `9ccfe8f4d596408331fabe6a7764a6f2f25f2ec094bea06da8a5c6b2c66030fb`
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
-### Timeline drag pause ownership
-
-IINA v1.5.0's `PlaySliderCell` starts a temporary pause during pointer tracking
-and resumes only if playback was running before the gesture. Riina applies
-that policy to both player surfaces. The Windows fast gate at `68e430f0`
-passed 900 app tests, 136 widget tests and seven software-rendered comparisons.
-The gesture regression covers pointer and finger-scroll input in the
-seeking and buffering phases, with and without a pre-existing pause.
-The pinned Windows libmpv passed all six native seek tests.
-
-The Linux x64 build at `68e430f0` replayed native pointer presses and drags in
-the video controller and Music Mode. Each gesture moved the local file's
-playhead and held it near 1.667 seconds until release. The player then kept
-paused playback paused and resumed playback that had been running. The
-[live stream replay](#live-stream-and-timeline-recovery) also passed. Both
-sessions closed normally.
-
-The same Wayland build exposed a transient accessibility bounds offset after
-resizing the floating controller to 720 × 440. AT-SPI initially reported its
-timeline's window-relative left edge at x=57. The rail was near x=187, and
-the later AT-SPI measurement was x=186. The pointer replay used rendered
-geometry. See [the resize replay](#floating-controller-resize-and-accessibility)
-for the follow-up.
-
-- Linux app SHA-256 `cbaad2c751ffa891a84051e31d27e7358d11ebb4e827721aa3b438a3c506854a`
-- Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-
 ### Floating controller resize and accessibility
 
 The Wayland baseline at `68e430f0` resized the paused client from 320 × 180
@@ -957,23 +905,6 @@ normally after the capture.
 - REF-20 replay capture SHA-256 `06a00c42332c1d96b1387e5ddfde2a97670bdab85a90bf139a40ee6244a55b02`
 - Linux application SHA-256 `72d490244c7108cab59b50d6ea04d59d9037ef94f3045087864fb7d32ec07943`
 - Reused Linux libmpv SHA-256 `84813585bde6083eed5b6ffd03934cf3537eca4852cabd4f37436a885a93b1cb`
-
-### Quick Settings speed draft through client resize (2026-12-02)
-
-The grouped Windows gate at `1ad14b74` passed strict Clippy, 135 widget tests
-and six rendered comparisons. The shared speed and delay editor reveals its
-focused field when the page height changes. The widget regression checks that
-the speed draft stays inside the scroll viewport and remains unsubmitted until
-Return, alongside the check for cancelling an edit after a playback observation.
-
-The private Windows desktop replay used native Select All and Delete on the
-speed draft and reduced the player height. UI Automation could still locate
-the visible `1.5` draft. Return applied it once. The same file stayed paused
-at the original playhead, the player exited normally, and the active desktop
-stayed in place.
-
-- Windows application SHA-256 `8e8601bcc9d67b26468d40fde773bbad84e41b593d932543d2d16e75ccb42021`
-- Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 
 ### Quick Settings slider and preset focus through client resize
 
@@ -1747,16 +1678,6 @@ and cancellation, password context privacy, sidebar resize and retained form
 state, and paused playback. The exact Riina process exited normally. The Linux
 application and reused engine match the hashes in the timeline hover record.
 
-### Native Windows plugin Settings
-
-The opt-in test at `c3a318d5` ran on a private Windows desktop. It opened a
-plugin form in the native WebView, checked its imported IINA preferences and
-edited the form bindings. Switching to General saved the edited JSON and kept
-the original plist intact. The test process exited normally and the input
-desktop stayed in place. [Run the plugin Settings check](development.md#checks)
-
-- Application test executable SHA-256 `6b99a3f416147baadcbe1d12a120c11843f36d8881cb4a4873bdc3e8d734a02b`
-
 ### Plugin sidebar manifest discovery 2026-10-14
 
 At `00a6a284`, nine focused Windows plugin UI tests passed. The sidebar test
@@ -1776,20 +1697,6 @@ and Ctrl+Q closed both players and their WebKit helpers. See also the separate
 - X11 keyboard app at `0dc5222` SHA-256 `f6ed04be4c8bec1404f21ff8695e84a1b24836a5165cf0249d8a16bbf8aa1997`
 
 ## Video output
-
-### HDR display lifecycle review 2026-11-09
-
-Windows native output passed paused HDR switching and restored the same
-12 measured color patches through controller show, hide and reveal. The native
-HDR path preserves its scRGB target while SDR keeps ICC processing. Headless
-regressions cover redraw policy when a paused player moves to SDR, manual HDR
-disable and failed native commands. Desktop captures establish composition and
-contrast behavior. Physical highlight clipping and calibrated HDR remain open.
-
-[Display state](../tests/visual/windows-hdr-display-review-2026-11-09.json) ?
-[Overlay composition](../tests/visual/windows-hdr-overlay-review-2026-11-09.json) ?
-[Contrast](../tests/visual/windows-hdr-contrast-review-2026-11-09.json) ?
-[Paused playback comparison](../tests/visual/windows-hdr-vlc-comparison-2026-11-09.json)
 
 ### Linux tone-mapping default 2026-11-23
 
