@@ -1,4 +1,5 @@
 //! Project preset drafts into the filter form after releasing the mutable borrow.
+use crate::ui_binding::bind;
 use crate::{VideoFilterParameterRow, VideoFiltersWindow};
 use riina_core::video_filters;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
@@ -47,9 +48,12 @@ pub(super) fn install(window: &VideoFiltersWindow, is_audio: bool) {
     });
 
     let text_draft = draft.clone();
-    let text_window = window.as_weak();
-    window.on_update_preset_text(move |parameter, value| {
-        if let Some(window) = text_window.upgrade() {
+    bind!(
+        window(window),
+        window,
+        on_update_preset_text,
+        [],
+        |window, parameter, value| {
             update_value(
                 &window,
                 &text_draft,
@@ -58,12 +62,15 @@ pub(super) fn install(window: &VideoFiltersWindow, is_audio: bool) {
                 is_audio,
             );
         }
-    });
+    );
 
     let number_draft = draft.clone();
-    let number_window = window.as_weak();
-    window.on_update_preset_number(move |parameter, value| {
-        if let Some(window) = number_window.upgrade() {
+    bind!(
+        window(window),
+        window,
+        on_update_preset_number,
+        [],
+        |window, parameter, value| {
             update_value(
                 &window,
                 &number_draft,
@@ -72,7 +79,7 @@ pub(super) fn install(window: &VideoFiltersWindow, is_audio: bool) {
                 is_audio,
             );
         }
-    });
+    );
 
     let choice_draft = draft.clone();
     let choice_window = window.as_weak();

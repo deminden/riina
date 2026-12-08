@@ -1,9 +1,10 @@
 //! Translate editable controller settings into the shared validated policy.
 use super::model::{PreferenceSection, SectionError};
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::osc_preferences::{ArrowAction, ControllerOptions, Settings, TimePrecision};
-use slint::{ComponentHandle, Model, ModelRc};
+use slint::{Model, ModelRc};
 
 impl PreferenceSection for Settings {
     fn get(all: &Preferences) -> Self {
@@ -163,30 +164,35 @@ pub(crate) fn install_form_controller_options(
 }
 
 pub(crate) fn connect_preferences(window: &PreferencesWindow) {
-    let weak = window.as_weak();
-    window.on_toolbar_move(move |position, destination| {
-        let Some(window) = weak.upgrade() else { return };
-        let model = window.get_toolbar_order();
-        let order: Vec<i32> = model.iter().collect();
-        if let Some(order) = reordered_toolbar_order(&order, position, destination) {
-            window.set_toolbar_order(riina_ui::row_model(order));
-            window.invoke_settings_changed();
+    bind!(
+        window(window),
+        window,
+        on_toolbar_move,
+        [],
+        |window, position, destination| {
+            let model = window.get_toolbar_order();
+            let order: Vec<i32> = model.iter().collect();
+            if let Some(order) = reordered_toolbar_order(&order, position, destination) {
+                window.set_toolbar_order(riina_ui::row_model(order));
+                window.invoke_settings_changed();
+            }
         }
-    });
-    let weak = window.as_weak();
-    window.on_toolbar_drag_finished(move || {
-        let Some(window) = weak.upgrade() else { return };
-        window.invoke_toolbar_move(
-            window.get_toolbar_drag_index(),
-            window.get_toolbar_drop_index(),
-        );
-    });
-    let weak = window.as_weak();
-    window.on_toolbar_reset(move || {
-        if let Some(window) = weak.upgrade() {
-            install_toolbar(&window, Settings::default());
-            window.invoke_settings_changed();
+    );
+    bind!(
+        window(window),
+        window,
+        on_toolbar_drag_finished,
+        [],
+        |window| {
+            window.invoke_toolbar_move(
+                window.get_toolbar_drag_index(),
+                window.get_toolbar_drop_index(),
+            );
         }
+    );
+    bind!(window(window), window, on_toolbar_reset, [], |window| {
+        install_toolbar(&window, Settings::default());
+        window.invoke_settings_changed();
     });
 }
 

@@ -1,7 +1,7 @@
 //! Persist a completed resize, never every intermediate drag event.
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_core::Preferences;
-use slint::ComponentHandle;
 use std::{cell::Cell, path::PathBuf, rc::Rc};
 
 pub(crate) fn show_plugins_panel(app: &PlayerWindow) {
@@ -57,67 +57,79 @@ fn choose_catalog_pane(app: &PlayerWindow, pane: i32, toggle: bool) {
 }
 
 pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) {
-    let weak_settings = app.as_weak();
-    app.menu_actions().on_toggle_settings_pane(move |kind| {
-        let Some(app) = weak_settings.upgrade() else {
-            return;
-        };
-        if app.music_mode_state().get_music_mode() {
-            return;
-        }
-        app.sidebar_state().set_remembered_settings_pane(kind);
-        let destination_leading = app.sidebar_state().get_settings_at_leading();
-        let current = if destination_leading {
-            app.sidebar_state().get_leading_sidebar()
-        } else {
-            app.sidebar_state().get_sidebar()
-        };
-        let next = if current == kind { 0 } else { kind };
-        if destination_leading {
-            app.sidebar_state().set_leading_sidebar(next);
-        } else {
-            app.sidebar_state().set_sidebar(next);
-        }
-        app.control_actions().invoke_activity();
-    });
-    let weak_settings = app.as_weak();
-    app.sidebar_actions().on_select_settings_pane(move |kind| {
-        let Some(app) = weak_settings.upgrade() else {
-            return;
-        };
-        if app.sidebar_state().get_settings_at_leading() {
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_toggle_settings_pane,
+        [],
+        |app, kind| {
+            if app.music_mode_state().get_music_mode() {
+                return;
+            }
             app.sidebar_state().set_remembered_settings_pane(kind);
-            app.sidebar_state().set_leading_sidebar(kind);
-        } else {
-            app.sidebar_state().set_remembered_settings_pane(kind);
-            app.sidebar_state().set_sidebar(kind);
+            let destination_leading = app.sidebar_state().get_settings_at_leading();
+            let current = if destination_leading {
+                app.sidebar_state().get_leading_sidebar()
+            } else {
+                app.sidebar_state().get_sidebar()
+            };
+            let next = if current == kind { 0 } else { kind };
+            if destination_leading {
+                app.sidebar_state().set_leading_sidebar(next);
+            } else {
+                app.sidebar_state().set_sidebar(next);
+            }
+            app.control_actions().invoke_activity();
         }
-    });
-    let weak_playlist = app.as_weak();
-    app.menu_actions().on_toggle_playlist_pane(move |kind| {
-        if let Some(app) = weak_playlist.upgrade() {
+    );
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_select_settings_pane,
+        [],
+        |app, kind| {
+            if app.sidebar_state().get_settings_at_leading() {
+                app.sidebar_state().set_remembered_settings_pane(kind);
+                app.sidebar_state().set_leading_sidebar(kind);
+            } else {
+                app.sidebar_state().set_remembered_settings_pane(kind);
+                app.sidebar_state().set_sidebar(kind);
+            }
+        }
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_toggle_playlist_pane,
+        [],
+        |app, kind| {
             choose_catalog_pane(&app, kind, true);
         }
-    });
-    let weak_playlist = app.as_weak();
-    app.sidebar_actions().on_select_playlist_pane(move |kind| {
-        if let Some(app) = weak_playlist.upgrade() {
+    );
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_select_playlist_pane,
+        [],
+        |app, kind| {
             choose_catalog_pane(&app, kind, false);
         }
-    });
-    let weak_plugins = app.as_weak();
-    app.menu_actions().on_toggle_plugins_pane(move || {
-        let Some(app) = weak_plugins.upgrade() else {
-            return;
-        };
-        if app.sidebar_state().get_leading_sidebar() == 7 {
-            app.sidebar_state().set_leading_sidebar(0);
-        } else if app.sidebar_state().get_sidebar() == 7 {
-            app.sidebar_state().set_sidebar(0);
-        } else {
-            show_plugins_panel(&app);
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_toggle_plugins_pane,
+        [],
+        |app| {
+            if app.sidebar_state().get_leading_sidebar() == 7 {
+                app.sidebar_state().set_leading_sidebar(0);
+            } else if app.sidebar_state().get_sidebar() == 7 {
+                app.sidebar_state().set_sidebar(0);
+            } else {
+                show_plugins_panel(&app);
+            }
         }
-    });
+    );
     connect_width_persistence(app, path, baseline);
 }
 
@@ -126,9 +138,7 @@ fn connect_width_persistence(app: &PlayerWindow, path: PathBuf, baseline: Prefer
         baseline.leading_sidebar_width,
         baseline.trailing_sidebar_width,
     )));
-    let weak = app.as_weak();
-    app.on_sidebar_resize_finished(move || {
-        let Some(app) = weak.upgrade() else { return };
+    bind!(window(app), app, on_sidebar_resize_finished, [], |app| {
         let widths = (
             (app.sidebar_state().get_leading_sidebar_width() as u32).clamp(300, 500),
             (app.sidebar_state().get_trailing_sidebar_width() as u32).clamp(300, 500),
@@ -184,12 +194,15 @@ mod tests {
         let tabs = app.sidebar_actions();
         let sidebar = app.sidebar_state();
         let music = app.music_mode_state();
-        let weak = app.as_weak();
-        music.on_set_catalog_visible(move |visible| {
-            if let Some(app) = weak.upgrade() {
+        bind!(
+            window(app),
+            music,
+            on_set_catalog_visible,
+            [],
+            |app, visible| {
                 app.music_mode_state().set_music_mode_show_playlist(visible);
             }
-        });
+        );
         music.set_music_mode_show_playlist(false);
         sidebar.set_playlist_at_leading(false);
 

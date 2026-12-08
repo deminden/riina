@@ -1,4 +1,5 @@
 //! Player feedback and controller visibility share the current UI policy.
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, platform, player::presentation::playback_osd_allowed};
 use riina_core::Command;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
@@ -105,14 +106,16 @@ pub(super) fn install(
 }
 
 fn install_controls_fade(app: &PlayerWindow) {
-    let weak = app.as_weak();
-    app.controls_state()
-        .on_cursor_visibility_changed(move |visible| {
-            if let Some(app) = weak.upgrade() {
-                app.window()
-                    .with_winit_window(|window| window.set_cursor_visible(visible));
-            }
-        });
+    bind!(
+        window(app),
+        app.controls_state(),
+        on_cursor_visibility_changed,
+        [],
+        |app, visible| {
+            app.window()
+                .with_winit_window(|window| window.set_cursor_visible(visible));
+        }
+    );
     let controls_fade_timer = Rc::new(slint::Timer::default());
     let controls_fade_parent = app.as_weak();
     let controls_fade_timeout = controls_fade_timer.clone();
@@ -237,19 +240,23 @@ fn install_screenshot_actions(
             capture(Some(binding));
         }
     });
-    let weak = app.as_weak();
-    app.menu_actions().on_open_screenshot_folder(move || {
-        let Some(app) = weak.upgrade() else { return };
-        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
-            return;
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_open_screenshot_folder,
+        [],
+        |app| {
+            if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+                return;
+            }
+            if let Err(error) = crate::screenshot_preferences::current(&app).and_then(|settings| {
+                platform::open_screenshot_directory(settings.directory.as_deref())
+                    .map_err(|error| error.to_string())
+            }) {
+                crate::diagnostics::notice(&app, error.to_string());
+            }
         }
-        if let Err(error) = crate::screenshot_preferences::current(&app).and_then(|settings| {
-            platform::open_screenshot_directory(settings.directory.as_deref())
-                .map_err(|error| error.to_string())
-        }) {
-            crate::diagnostics::notice(&app, error.to_string());
-        }
-    });
+    );
 }
 
 fn install_seek_osd(app: &PlayerWindow, seek_timer: Rc<slint::Timer>) {

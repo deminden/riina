@@ -1,5 +1,6 @@
 //! Route application menu edits to the focused Slint text item.
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 #[cfg(any(target_os = "linux", target_os = "windows", test))]
 use riina_ui::PlayerEditMenuState;
 use riina_ui::PlaylistEdit;
@@ -36,11 +37,8 @@ pub(crate) fn clipboard_text(window: &slint::Window) -> Option<String> {
 
 pub(crate) fn install_player_menu(app: &PlayerWindow) {
     let editor = Editor::new(app.window());
-    let owner = app.as_weak();
-    app.menu_actions().on_edit(move |edit| {
-        if let Some(app) = owner.upgrade() {
-            editor.player_edit(&app, edit, true);
-        }
+    bind!(window(app), app.menu_actions(), on_edit, [], |app, edit| {
+        editor.player_edit(&app, edit, true);
     });
     #[cfg(target_os = "windows")]
     if !app.get_native_video() {

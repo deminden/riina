@@ -1,6 +1,7 @@
 //! Construct the Settings view from the persisted profile before binding a player.
 
 use super::{general_policy::Policy, owner::Owner};
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, PreferencesWindow, preferences::model::PreferenceSection};
 use riina_core::{Preferences, audio_preferences::OutputDevice};
 use slint::ComponentHandle;
@@ -17,18 +18,22 @@ pub(crate) fn video_threads(window: &PreferencesWindow) -> Result<u32, &'static 
 }
 
 pub(crate) fn connect_video_controls(window: &PreferencesWindow) {
-    let weak = window.as_weak();
-    window.on_step_video_threads(move |delta| {
-        let Some(window) = weak.upgrade() else { return };
-        let Ok(current) = video_threads(&window) else {
-            return;
-        };
-        let adjusted = current.saturating_add_signed(delta).min(i32::MAX as u32);
-        if adjusted != current {
-            window.set_video_threads_text(adjusted.to_string().into());
-            window.invoke_settings_changed();
+    bind!(
+        window(window),
+        window,
+        on_step_video_threads,
+        [],
+        |window, delta| {
+            let Ok(current) = video_threads(&window) else {
+                return;
+            };
+            let adjusted = current.saturating_add_signed(delta).min(i32::MAX as u32);
+            if adjusted != current {
+                window.set_video_threads_text(adjusted.to_string().into());
+                window.invoke_settings_changed();
+            }
         }
-    });
+    );
 }
 
 pub(crate) fn connect_actions(
@@ -73,12 +78,15 @@ pub(crate) fn create(
         &baseline.audio.preferred_device(),
         available_devices,
     );
-    let advanced_settings_window = window.as_weak();
-    window.on_advanced_settings_changed(move || {
-        if let Some(window) = advanced_settings_window.upgrade() {
+    bind!(
+        window(window),
+        window,
+        on_advanced_settings_changed,
+        [],
+        |window| {
             window.invoke_settings_changed();
         }
-    });
+    );
     Ok(window)
 }
 

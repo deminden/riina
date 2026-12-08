@@ -7,6 +7,7 @@ use super::{
     initial_projection, live_text, observation_dispatch, plugins,
     recent_activity::RecentActivity,
 };
+use crate::ui_binding::bind;
 use crate::{
     PlayerWindow, WelcomeWindow, platform,
     plugin_host::{PluginHost, PluginHostHandle},
@@ -258,11 +259,8 @@ pub(super) fn apply_player_preferences(
 }
 
 pub(super) fn install_toolbar_order(app: &PlayerWindow) {
-    let toolbar_settings_window = app.as_weak();
-    app.on_toolbar_settings_changed(move || {
-        if let Some(app) = toolbar_settings_window.upgrade() {
-            crate::osc_preferences::refresh_visible_order(&app);
-        }
+    bind!(window(app), app, on_toolbar_settings_changed, [], |app| {
+        crate::osc_preferences::refresh_visible_order(&app);
     });
     crate::osc_preferences::refresh_visible_order(app);
 }

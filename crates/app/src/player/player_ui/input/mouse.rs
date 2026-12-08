@@ -1,4 +1,5 @@
 //! Resolve clicks within the native double-click interval in the owning player.
+use crate::ui_binding::bind;
 use crate::{NativeVideoHost, PlaybackStore, PlayerWindow, player_ui::media_scope::MediaScope};
 use riina_core::{
     Command,
@@ -119,21 +120,25 @@ pub(super) fn install(
 }
 
 pub(super) fn install_window_drag(app: &PlayerWindow, native_host: Option<Weak<NativeVideoHost>>) {
-    let owner = app.as_weak();
-    app.control_actions().on_drag_player_window(move || {
-        let Some(app) = owner.upgrade() else { return };
-        let host = native_host.as_ref().and_then(Weak::upgrade);
-        if native_host.is_some() && host.is_none() {
-            return;
+    bind!(
+        window(app),
+        app.control_actions(),
+        on_drag_player_window,
+        [],
+        |app| {
+            let host = native_host.as_ref().and_then(Weak::upgrade);
+            if native_host.is_some() && host.is_none() {
+                return;
+            }
+            // The Windows controls surface follows its separate video frame.
+            let window = host
+                .as_ref()
+                .map_or_else(|| app.window(), ComponentHandle::window);
+            if let Some(Err(error)) = window.with_winit_window(|native| native.drag_window()) {
+                crate::diagnostics::warn!("Could not drag the player window: {error}");
+            }
         }
-        // The Windows controls surface follows its separate video frame.
-        let window = host
-            .as_ref()
-            .map_or_else(|| app.window(), ComponentHandle::window);
-        if let Some(Err(error)) = window.with_winit_window(|native| native.drag_window()) {
-            crate::diagnostics::warn!("Could not drag the player window: {error}");
-        }
-    });
+    );
 }
 
 pub(super) fn dispatch(app: &PlayerWindow, player: &CommandSender, index: i32) {

@@ -6,6 +6,7 @@ pub(super) use selection::commit_playlist_prefix;
 use super::catalog::{
     playlist_paste_anchor, selected_playlist_ids, selected_playlist_paths, selected_playlist_rows,
 };
+use crate::ui_binding::bind;
 use crate::{
     PlayerWindow,
     file_actions::{self, PlaylistFile},
@@ -47,56 +48,58 @@ pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str
 
 fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
     let playlist_player = command_sender.clone();
-    let weak = app.as_weak();
-    app.menu_actions().on_playlist_action(move |action, token| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        if action == 12 {
-            play_entry(&window, &playlist_player, token.as_str());
-            return;
-        }
-        if matches!(action, 6..=11 | 14..=15) {
-            handle_playlist_external_action(&window, &playlist_player, action, token.as_str());
-            return;
-        }
-        let command = match action {
-            1 => selected_playlist_ids(&window, token.as_str())
-                .map(Command::RemovePlaylistIds)
-                .map_err(String::from),
-            2 | 3 => token
-                .parse()
-                .map(|id| Command::MovePlaylistId {
-                    id,
-                    direction: if action == 2 { -1 } else { 1 },
-                })
-                .map_err(|error: std::num::ParseIntError| error.to_string()),
-            4 => Ok(Command::ClearPlaylist),
-            5 => Ok(Command::CycleLoop),
-            13 => selected_playlist_ids(&window, token.as_str())
-                .map(Command::QueuePlaylistIdsNext)
-                .map_err(String::from),
-            _ => Err("Unknown playlist action".into()),
-        };
-        window.control_actions().invoke_activity();
-        let result = command.and_then(|command| {
-            if matches!(command, Command::ClearPlaylist) {
-                playlist_edits::clear(&window, &playlist_player).map_err(String::from)
-            } else if matches!(command, Command::CycleLoop) {
-                playlist_player.send(command).map_err(String::from)
-            } else {
-                playlist_edits::submit_change(&window, &playlist_player, command)
-                    .map_err(String::from)
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_playlist_action,
+        [],
+        |window, action, token| {
+            if action == 12 {
+                play_entry(&window, &playlist_player, token.as_str());
+                return;
             }
-        });
-        if let Err(error) = result {
-            crate::diagnostics::notice(&window, error);
-            return;
+            if matches!(action, 6..=11 | 14..=15) {
+                handle_playlist_external_action(&window, &playlist_player, action, token.as_str());
+                return;
+            }
+            let command = match action {
+                1 => selected_playlist_ids(&window, token.as_str())
+                    .map(Command::RemovePlaylistIds)
+                    .map_err(String::from),
+                2 | 3 => token
+                    .parse()
+                    .map(|id| Command::MovePlaylistId {
+                        id,
+                        direction: if action == 2 { -1 } else { 1 },
+                    })
+                    .map_err(|error: std::num::ParseIntError| error.to_string()),
+                4 => Ok(Command::ClearPlaylist),
+                5 => Ok(Command::CycleLoop),
+                13 => selected_playlist_ids(&window, token.as_str())
+                    .map(Command::QueuePlaylistIdsNext)
+                    .map_err(String::from),
+                _ => Err("Unknown playlist action".into()),
+            };
+            window.control_actions().invoke_activity();
+            let result = command.and_then(|command| {
+                if matches!(command, Command::ClearPlaylist) {
+                    playlist_edits::clear(&window, &playlist_player).map_err(String::from)
+                } else if matches!(command, Command::CycleLoop) {
+                    playlist_player.send(command).map_err(String::from)
+                } else {
+                    playlist_edits::submit_change(&window, &playlist_player, command)
+                        .map_err(String::from)
+                }
+            });
+            if let Err(error) = result {
+                crate::diagnostics::notice(&window, error);
+                return;
+            }
+            if matches!(action, 1 | 13) {
+                window.playlist_interaction().invoke_clear_selection();
+            }
         }
-        if matches!(action, 1 | 13) {
-            window.playlist_interaction().invoke_clear_selection();
-        }
-    });
+    );
 }
 
 fn handle_playlist_external_action(
@@ -327,10 +330,12 @@ fn open_selected_browser_urls<'a>(
 
 fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
     let reorder_player = command_sender.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions()
-        .on_reorder_playlist(move |tokens, insertion_slot| {
-            let Some(app) = weak.upgrade() else { return };
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_reorder_playlist,
+        [],
+        |app, tokens, insertion_slot| {
             app.control_actions().invoke_activity();
             let rows = app.catalog_state().get_playlist();
             let result = (|| {
@@ -362,11 +367,15 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
             if let Err(error) = result {
                 crate::diagnostics::report(&app, error);
             }
-        });
+        }
+    );
     let shuffle_player = command_sender.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions().on_toggle_playlist_shuffle(move || {
-        if let Some(app) = weak.upgrade() {
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_toggle_playlist_shuffle,
+        [],
+        |app| {
             app.control_actions().invoke_activity();
             if let Err(error) =
                 playlist_edits::submit_change(&app, &shuffle_player, Command::TogglePlaylistShuffle)
@@ -375,7 +384,7 @@ fn install_ordering(app: &PlayerWindow, command_sender: &CommandSender) {
                 crate::diagnostics::report(&app, error);
             }
         }
-    });
+    );
     let sort_player = command_sender.clone();
     let weak = app.as_weak();
     app.sidebar_actions().on_sort_playlist(move |sort| {

@@ -1,5 +1,6 @@
 use super::{Entry, Target, client};
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_ui::{PlayerMenuCatalog, PlayerMenuItem};
 use slint::{ComponentHandle, LogicalPosition, PlatformError, SharedString};
 use std::rc::Rc;
@@ -10,34 +11,36 @@ mod edit_tests;
 pub(crate) fn new_player() -> Result<PlayerWindow, PlatformError> {
     let (app, source) = PlayerMenuCatalog::new_player()?;
     let source = Rc::new(source);
-    let window = app.as_weak();
-    app.on_open_player_menu(move |family, x, y| {
-        let Some(app) = window.upgrade() else {
-            return;
-        };
-        client::dismiss(&app);
-        app.menu_actions()
-            .set_edit_menu_state(crate::platform::text_edit::menu_state(&app));
-        app.set_snapshot_menu_shortcuts(true);
-        let items = usize::try_from(family)
-            .map_or_else(|_| source.items(), |family| source.items_in_family(family));
-        app.set_snapshot_menu_shortcuts(false);
-        if items.is_empty() {
-            app.menu_actions().set_edit_menu_state(Default::default());
-            return;
+    bind!(
+        window(app),
+        app,
+        on_open_player_menu,
+        [],
+        |app, family, x, y| {
+            client::dismiss(&app);
+            app.menu_actions()
+                .set_edit_menu_state(crate::platform::text_edit::menu_state(&app));
+            app.set_snapshot_menu_shortcuts(true);
+            let items = usize::try_from(family)
+                .map_or_else(|_| source.items(), |family| source.items_in_family(family));
+            app.set_snapshot_menu_shortcuts(false);
+            if items.is_empty() {
+                app.menu_actions().set_edit_menu_state(Default::default());
+                return;
+            }
+            let entries = items.into_iter().map(project).collect();
+            let source = source.clone();
+            client::show_player_menu(
+                &app,
+                LogicalPosition::new(x, y),
+                family,
+                entries,
+                move |id| {
+                    source.activate(id);
+                },
+            );
         }
-        let entries = items.into_iter().map(project).collect();
-        let source = source.clone();
-        client::show_player_menu(
-            &app,
-            LogicalPosition::new(x, y),
-            family,
-            entries,
-            move |id| {
-                source.activate(id);
-            },
-        );
-    });
+    );
     Ok(app)
 }
 

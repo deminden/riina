@@ -2,6 +2,7 @@
 pub(super) mod recent;
 
 use super::{ObserverId, help_menu_url, recent_activity::RecentActivity, startup::SessionRecents};
+use crate::ui_binding::bind;
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow, media_open, platform,
     player::surface::show_initial_playback,
@@ -91,15 +92,18 @@ fn install_resume_preference(
     recent: &Rc<RecentActivity>,
 ) {
     let resume_player = commands.clone();
-    let resume_app = app.as_weak();
-    app.on_resume_last_position_changed(move |enabled| {
-        if let Some(app) = resume_app.upgrade() {
+    bind!(
+        window(app),
+        app,
+        on_resume_last_position_changed,
+        [],
+        |app, enabled| {
             if let Err(error) = resume_player.send(Command::SetResumeLastPosition(enabled)) {
                 crate::diagnostics::report(&app, error);
             }
             app.invoke_recent_files_visibility_changed();
         }
-    });
+    );
     #[cfg(target_os = "macos")]
     {
         let native_recents = recent.clone();
@@ -367,18 +371,20 @@ fn install_url_open(app: &PlayerWindow, context: &Context<'_>, pending: &Welcome
 }
 
 fn install_help_links(app: &PlayerWindow) {
-    let weak = app.as_weak();
-    app.menu_actions().on_open_help_link(move |destination| {
-        let Some(app) = weak.upgrade() else {
-            return;
-        };
-        let Some(url) = help_menu_url(destination.as_str()) else {
-            return;
-        };
-        if let Err(error) = crate::platform::open_http_url_in_browser(url) {
-            crate::diagnostics::report(&app, format!("Could not open the Help link: {error}"));
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_open_help_link,
+        [],
+        |app, destination| {
+            let Some(url) = help_menu_url(destination.as_str()) else {
+                return;
+            };
+            if let Err(error) = crate::platform::open_http_url_in_browser(url) {
+                crate::diagnostics::report(&app, format!("Could not open the Help link: {error}"));
+            }
         }
-    });
+    );
 }
 
 fn install_welcome_recent(

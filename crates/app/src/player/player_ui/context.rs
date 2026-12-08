@@ -105,17 +105,4 @@ impl PlayerContext {
     }
 }
 
-macro_rules! bind {
-    ($context:expr, $app:expr, $callback:ident, |$ctx:ident $(, $argument:ident)*| $body:expr) => {{
-        let $ctx = $context.clone();
-        ($app).$callback(move |$($argument),*| $body);
-    }};
-    ($context:expr, $app:expr, $callback:ident, $command:expr) => {
-        bind!($context, $app, $callback, |ctx| {
-            ctx.activity();
-            ctx.send($command);
-        })
-    };
-}
-
-pub(super) use bind;
+pub(super) use crate::ui_binding::bind;

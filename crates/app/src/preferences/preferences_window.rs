@@ -13,6 +13,7 @@ mod refresh;
 mod timers;
 
 use super::model::PreferenceModel;
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, platform::application_settings};
 use refresh::refresh;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
@@ -52,104 +53,108 @@ pub(crate) fn connect(
     let timers = timers::VisibleSettings::default();
     connect_controller_options(app, current.clone());
     connect_subtitle_catalog(app, current.clone());
-    let parent = app.as_weak();
-    app.menu_actions().on_open_preferences(move || {
-        let Some(app) = parent.upgrade() else { return };
-        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
-            return;
-        }
-        if application_settings.redirect_to_visible(&app) {
-            return;
-        }
-        let existing = current.borrow().as_ref().map(ComponentHandle::clone_strong);
-        let window = if let Some(window) = existing {
-            if window.get_font_picker_open() {
-                window.invoke_raise_font_picker();
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_open_preferences,
+        [],
+        |app| {
+            if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
                 return;
             }
-            window
-        } else {
-            let Some(window) = construction::create(
-                &app,
-                construction::Inputs {
-                    baseline: &baseline,
-                    path: &path,
-                    model: &model,
-                    player: &decoder_player,
-                    playback: &latest_playback,
-                    plugin: plugin_host.as_ref(),
-                    profile: &profile,
-                },
-                clear_history.clone(),
-            ) else {
+            if application_settings.redirect_to_visible(&app) {
                 return;
-            };
-            application_settings.font_picker().connect_settings(&window);
-            let owner = app.as_weak();
-            let report = move |message| {
-                if let Some(app) = owner.upgrade() {
-                    crate::diagnostics::report(&app, message);
+            }
+            let existing = current.borrow().as_ref().map(ComponentHandle::clone_strong);
+            let window = if let Some(window) = existing {
+                if window.get_font_picker_open() {
+                    window.invoke_raise_font_picker();
+                    return;
                 }
+                window
+            } else {
+                let Some(window) = construction::create(
+                    &app,
+                    construction::Inputs {
+                        baseline: &baseline,
+                        path: &path,
+                        model: &model,
+                        player: &decoder_player,
+                        playback: &latest_playback,
+                        plugin: plugin_host.as_ref(),
+                        profile: &profile,
+                    },
+                    clear_history.clone(),
+                ) else {
+                    return;
+                };
+                application_settings.font_picker().connect_settings(&window);
+                let owner = app.as_weak();
+                let report = move |message| {
+                    if let Some(app) = owner.upgrade() {
+                        crate::diagnostics::report(&app, message);
+                    }
+                };
+                updates.connect_settings(&window, report.clone());
+                power.connect_settings(&window, &path, &baseline, report);
+                timers.install_close(&window);
+                *current.borrow_mut() = Some(window.clone_strong());
+                window
             };
-            updates.connect_settings(&window, report.clone());
-            power.connect_settings(&window, &path, &baseline, report);
-            timers.install_close(&window);
-            *current.borrow_mut() = Some(window.clone_strong());
-            window
-        };
-        let target_pane = app.get_preferences_target_pane();
-        if target_pane >= 0 {
-            window.set_selected_pane(target_pane);
-            app.set_preferences_target_pane(-1);
-        }
-        let saved = crate::preference_load::read_valid(&path)
-            .ok()
-            .flatten()
-            .unwrap_or_else(|| model.snapshot());
-        model.adopt_committed(|prefs| {
-            prefs.subtitle_font.clone_from(&saved.subtitle_font);
-            prefs
-                .subtitle_other
-                .default_encoding
-                .clone_from(&saved.subtitle_other.default_encoding);
-            prefs.force_dedicated_gpu = saved.force_dedicated_gpu;
-            prefs.audio.clone_from(&saved.audio);
-        });
-        app.player_preferences()
-            .set_subtitle_default_encoding(saved.subtitle_other.default_encoding.into());
-        window
-            .subtitle_settings()
-            .set_subtitle_font(saved.subtitle_font.into());
-        window
-            .global::<crate::VideoSettingsState>()
-            .set_force_dedicated_gpu(saved.force_dedicated_gpu);
-        let stored_audio = saved.audio;
-        let available_devices = latest_playback
-            .lock()
-            .map(|playback| playback.audio_devices.clone())
-            .unwrap_or_default();
-        crate::audio_preferences::install_window(&window, &stored_audio, &available_devices);
-        refresh(&window, &app);
-        window.invoke_refresh_utility_sizes_if_selected();
-        updates.refresh_settings(&window);
-        power.refresh_settings(&window);
-        if let Err(error) =
-            crate::auxiliary_windows::frame_autosave::show_settings(&window, Some(&app), &path)
-        {
-            crate::diagnostics::notice(&app, error.to_string());
-            return;
-        }
-        timers.start(&window, latest_playback.clone(), available_devices);
-        let weak = window.as_weak();
-        // Settings is already visible. Deferred focus can expire with the window.
-        let _ = slint::spawn_local(async move {
-            if let Some(window) = weak.upgrade()
-                && let Ok(native) = window.window().winit_window().await
-            {
-                native.focus_window();
+            let target_pane = app.get_preferences_target_pane();
+            if target_pane >= 0 {
+                window.set_selected_pane(target_pane);
+                app.set_preferences_target_pane(-1);
             }
-        });
-    });
+            let saved = crate::preference_load::read_valid(&path)
+                .ok()
+                .flatten()
+                .unwrap_or_else(|| model.snapshot());
+            model.adopt_committed(|prefs| {
+                prefs.subtitle_font.clone_from(&saved.subtitle_font);
+                prefs
+                    .subtitle_other
+                    .default_encoding
+                    .clone_from(&saved.subtitle_other.default_encoding);
+                prefs.force_dedicated_gpu = saved.force_dedicated_gpu;
+                prefs.audio.clone_from(&saved.audio);
+            });
+            app.player_preferences()
+                .set_subtitle_default_encoding(saved.subtitle_other.default_encoding.into());
+            window
+                .subtitle_settings()
+                .set_subtitle_font(saved.subtitle_font.into());
+            window
+                .global::<crate::VideoSettingsState>()
+                .set_force_dedicated_gpu(saved.force_dedicated_gpu);
+            let stored_audio = saved.audio;
+            let available_devices = latest_playback
+                .lock()
+                .map(|playback| playback.audio_devices.clone())
+                .unwrap_or_default();
+            crate::audio_preferences::install_window(&window, &stored_audio, &available_devices);
+            refresh(&window, &app);
+            window.invoke_refresh_utility_sizes_if_selected();
+            updates.refresh_settings(&window);
+            power.refresh_settings(&window);
+            if let Err(error) =
+                crate::auxiliary_windows::frame_autosave::show_settings(&window, Some(&app), &path)
+            {
+                crate::diagnostics::notice(&app, error.to_string());
+                return;
+            }
+            timers.start(&window, latest_playback.clone(), available_devices);
+            let weak = window.as_weak();
+            // Settings is already visible. Deferred focus can expire with the window.
+            let _ = slint::spawn_local(async move {
+                if let Some(window) = weak.upgrade()
+                    && let Ok(native) = window.window().winit_window().await
+                {
+                    native.focus_window();
+                }
+            });
+        }
+    );
 }
 
 fn connect_subtitle_catalog(

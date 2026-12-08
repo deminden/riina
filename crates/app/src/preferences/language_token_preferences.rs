@@ -4,6 +4,7 @@ mod completion;
 #[cfg(test)]
 mod editor_tests;
 
+use crate::ui_binding::bind;
 use crate::{PreferencesWindow, PreferredLanguageSuggestions};
 use slint::{ComponentHandle, ModelRc, SharedString};
 
@@ -75,66 +76,82 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         .global::<PreferredLanguageSuggestions>()
         .on_matches(completion::suggestions);
 
-    let weak = window.as_weak();
-    window.on_add_subtitle_language_token(move |entry| {
-        let Some(window) = weak.upgrade() else { return };
-        let Some(value) = add(
-            window
-                .subtitle_settings()
-                .get_subtitle_preferred_languages_text()
-                .as_str(),
-            entry.as_str(),
-        ) else {
-            return;
-        };
-        apply_subtitle(&window, value);
-        window.invoke_settings_changed();
-    });
-    let weak = window.as_weak();
-    window.on_remove_subtitle_language_token(move |index| {
-        let Some(window) = weak.upgrade() else { return };
-        let Some(value) = remove(
-            window
-                .subtitle_settings()
-                .get_subtitle_preferred_languages_text()
-                .as_str(),
-            index,
-        ) else {
-            return;
-        };
-        apply_subtitle(&window, value);
-        window.invoke_settings_changed();
-    });
-    let weak = window.as_weak();
-    window.on_add_audio_language_token(move |entry| {
-        let Some(window) = weak.upgrade() else { return };
-        let Some(value) = add(
-            window
-                .audio_settings()
-                .get_audio_preferred_languages()
-                .as_str(),
-            entry.as_str(),
-        ) else {
-            return;
-        };
-        apply_audio(&window, value);
-        window.invoke_settings_changed();
-    });
-    let weak = window.as_weak();
-    window.on_remove_audio_language_token(move |index| {
-        let Some(window) = weak.upgrade() else { return };
-        let Some(value) = remove(
-            window
-                .audio_settings()
-                .get_audio_preferred_languages()
-                .as_str(),
-            index,
-        ) else {
-            return;
-        };
-        apply_audio(&window, value);
-        window.invoke_settings_changed();
-    });
+    bind!(
+        window(window),
+        window,
+        on_add_subtitle_language_token,
+        [],
+        |window, entry| {
+            let Some(value) = add(
+                window
+                    .subtitle_settings()
+                    .get_subtitle_preferred_languages_text()
+                    .as_str(),
+                entry.as_str(),
+            ) else {
+                return;
+            };
+            apply_subtitle(&window, value);
+            window.invoke_settings_changed();
+        }
+    );
+    bind!(
+        window(window),
+        window,
+        on_remove_subtitle_language_token,
+        [],
+        |window, index| {
+            let Some(value) = remove(
+                window
+                    .subtitle_settings()
+                    .get_subtitle_preferred_languages_text()
+                    .as_str(),
+                index,
+            ) else {
+                return;
+            };
+            apply_subtitle(&window, value);
+            window.invoke_settings_changed();
+        }
+    );
+    bind!(
+        window(window),
+        window,
+        on_add_audio_language_token,
+        [],
+        |window, entry| {
+            let Some(value) = add(
+                window
+                    .audio_settings()
+                    .get_audio_preferred_languages()
+                    .as_str(),
+                entry.as_str(),
+            ) else {
+                return;
+            };
+            apply_audio(&window, value);
+            window.invoke_settings_changed();
+        }
+    );
+    bind!(
+        window(window),
+        window,
+        on_remove_audio_language_token,
+        [],
+        |window, index| {
+            let Some(value) = remove(
+                window
+                    .audio_settings()
+                    .get_audio_preferred_languages()
+                    .as_str(),
+                index,
+            ) else {
+                return;
+            };
+            apply_audio(&window, value);
+            window.invoke_settings_changed();
+        }
+    );
 }
 
 pub(crate) fn install_subtitle(window: &PreferencesWindow, value: &str) {

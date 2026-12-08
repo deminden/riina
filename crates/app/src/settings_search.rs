@@ -1,4 +1,5 @@
 //! Search only controls currently represented in the Settings UI.
+use crate::ui_binding::bind;
 use crate::{PreferencesSearchResult, PreferencesWindow};
 use riina_ui::{
     SettingsHelpEntry, SettingsHelpText, SettingsSearchChoiceGroup, SettingsSearchChoices,
@@ -247,9 +248,12 @@ pub(crate) fn connect(window: &PreferencesWindow) {
         .iter()
         .collect::<Vec<_>>();
     let index = build_index(&labels, &help);
-    let weak = window.as_weak();
-    window.on_search_query_changed(move |query| {
-        if let Some(window) = weak.upgrade() {
+    bind!(
+        window(window),
+        window,
+        on_search_query_changed,
+        [],
+        |window, query| {
             window.set_selected_search_index(-1);
             let option_groups = window
                 .global::<SettingsSearchChoices>()
@@ -263,43 +267,58 @@ pub(crate) fn connect(window: &PreferencesWindow) {
                 &option_groups,
             )));
         }
-    });
+    );
 
-    let weak = window.as_weak();
-    window.on_search_selection_moved(move |direction| {
-        let Some(window) = weak.upgrade() else { return };
-        let rows = window.get_search_results();
-        let current = usize::try_from(window.get_selected_search_index()).ok();
-        let next = next_selectable_index(rows.row_count(), current, direction, |index| {
-            rows.row_data(index).is_some_and(|row| !row.is_header)
-        });
-        window.set_selected_search_index(next.map_or(-1, |index| index as i32));
-    });
+    bind!(
+        window(window),
+        window,
+        on_search_selection_moved,
+        [],
+        |window, direction| {
+            let rows = window.get_search_results();
+            let current = usize::try_from(window.get_selected_search_index()).ok();
+            let next = next_selectable_index(rows.row_count(), current, direction, |index| {
+                rows.row_data(index).is_some_and(|row| !row.is_header)
+            });
+            window.set_selected_search_index(next.map_or(-1, |index| index as i32));
+        }
+    );
 
-    let weak = window.as_weak();
-    window.on_search_selection_activated(move || {
-        let Some(window) = weak.upgrade() else { return };
-        if let Some(target) = result_target_at(&window, window.get_selected_search_index()) {
+    bind!(
+        window(window),
+        window,
+        on_search_selection_activated,
+        [],
+        |window| {
+            if let Some(target) = result_target_at(&window, window.get_selected_search_index()) {
+                confirm_target(&window, target);
+            }
+        }
+    );
+
+    bind!(
+        window(window),
+        window,
+        on_search_result_previewed,
+        [],
+        |window, index| {
+            if let Some(target) = result_target_at(&window, index)
+                && reveal_target(&window, target)
+            {
+                window.set_selected_search_index(index);
+            }
+        }
+    );
+
+    bind!(
+        window(window),
+        window,
+        on_search_result_activated,
+        [],
+        |window, target| {
             confirm_target(&window, target);
         }
-    });
-
-    let weak = window.as_weak();
-    window.on_search_result_previewed(move |index| {
-        let Some(window) = weak.upgrade() else { return };
-        if let Some(target) = result_target_at(&window, index)
-            && reveal_target(&window, target)
-        {
-            window.set_selected_search_index(index);
-        }
-    });
-
-    let weak = window.as_weak();
-    window.on_search_result_activated(move |target| {
-        if let Some(window) = weak.upgrade() {
-            confirm_target(&window, target);
-        }
-    });
+    );
 }
 
 fn result_target_at(window: &PreferencesWindow, index: i32) -> Option<i32> {

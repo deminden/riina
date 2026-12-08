@@ -8,6 +8,7 @@ mod music_mode;
 mod placement;
 mod surfaces;
 mod visibility;
+use crate::ui_binding::bind;
 use crate::{
     NativeVideoHost, PlayerWindow,
     player_ui::{ApplicationServices, InitialMedia, UiSession, configure_player},
@@ -477,12 +478,15 @@ fn connect_video_surfaces(
         Ok(watcher) => *monitor.borrow_mut() = Some(watcher),
         Err(error) => crate::diagnostics::warn!("{error}"),
     }
-    let title_host = host.as_weak();
-    app.on_window_title_changed(move |title| {
-        if let Some(host) = title_host.upgrade() {
+    bind!(
+        window(host),
+        app,
+        on_window_title_changed,
+        [],
+        |host, title| {
             host.set_display_title(title);
         }
-    });
+    );
 }
 
 async fn show_chrome(

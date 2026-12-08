@@ -1,5 +1,6 @@
 //! The player owns capture admission and one recognition task for its current frame.
 use super::capture::{CaptureAction, CaptureState, FrameKey, RecognitionKey};
+use crate::ui_binding::bind;
 use crate::{
     LiveTextRegion, PlaybackStore, PlayerWindow,
     platform::text_recognition::{self, Cancellation, Input, Region},
@@ -64,12 +65,15 @@ pub(super) fn install(
             sampling.borrow_mut().refresh(&app, &timer, &state);
         }
     });
-    let weak = app.as_weak();
-    app.on_live_text_observation_changed(move |_| {
-        if let Some(app) = weak.upgrade() {
+    bind!(
+        window(app),
+        app,
+        on_live_text_observation_changed,
+        [],
+        |app, _| {
             app.invoke_live_text_frame_changed();
         }
-    });
+    );
     app.invoke_live_text_frame_changed();
     timer
 }

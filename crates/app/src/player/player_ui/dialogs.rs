@@ -133,9 +133,12 @@ pub(super) fn update_track_attachment_error(
 }
 
 pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandSender) {
-    let weak = app.as_weak();
-    app.menu_actions().on_open_playlist_url_dialog(move || {
-        if let Some(app) = weak.upgrade() {
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_open_playlist_url_dialog,
+        [],
+        |app| {
             let dialog = app.dialog_state();
             if dialog.get_dialog_open() {
                 return;
@@ -144,7 +147,7 @@ pub(super) fn install_playlist_url(app: &PlayerWindow, command_sender: &CommandS
             dialog.set_url_dialog_error("".into());
             dialog.set_url_dialog_visible(true);
         }
-    });
+    );
     let weak = app.as_weak();
     let commands = command_sender.clone();
     app.dialog_state().on_append_playlist_url(move |input| {

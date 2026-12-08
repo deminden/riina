@@ -2,6 +2,7 @@
 use super::{
     PlaybackHistoryWindow, WindowConnection, clear_history_selection, report, selection, trash,
 };
+use crate::ui_binding::bind;
 use riina_ui::{PlaybackHistoryConfirmation, PlaybackHistoryConfirmationKind as ConfirmationKind};
 use slint::ComponentHandle;
 use std::{cell::RefCell, collections::BTreeSet, path::PathBuf};
@@ -83,42 +84,41 @@ pub(super) fn connect(
 ) {
     window.set_use_recycle_bin(cfg!(target_os = "windows"));
     let pending = context.confirmation.clone();
-    let weak = window.as_weak();
-    window.on_clear_history(move || {
-        if let Some(window) = weak.upgrade() {
-            pending.request(
-                &window,
-                Action::Clear,
-                PlaybackHistoryConfirmation {
-                    kind: ConfirmationKind::Clear,
-                    ..Default::default()
-                },
-            );
-        }
+    bind!(window(window), window, on_clear_history, [], |window| {
+        pending.request(
+            &window,
+            Action::Clear,
+            PlaybackHistoryConfirmation {
+                kind: ConfirmationKind::Clear,
+                ..Default::default()
+            },
+        );
     });
 
     let context = context.clone();
-    let weak = window.as_weak();
-    window.on_answer_confirmation(move |accepted| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let action = context.confirmation.0.borrow_mut().take();
-        window.set_pending_confirmation(Default::default());
-        if !accepted || !window.window().is_visible() {
-            return;
-        }
-        match action {
-            Some(Action::Clear) => clear_history(&window, &selection_anchor, &context),
-            Some(Action::Remove(paths)) => {
-                remove_history_entries(&window, paths, &selection_anchor, &context);
+    bind!(
+        window(window),
+        window,
+        on_answer_confirmation,
+        [],
+        |window, accepted| {
+            let action = context.confirmation.0.borrow_mut().take();
+            window.set_pending_confirmation(Default::default());
+            if !accepted || !window.window().is_visible() {
+                return;
             }
-            Some(Action::Trash(items)) => {
-                trash::start(&window, items, &context);
+            match action {
+                Some(Action::Clear) => clear_history(&window, &selection_anchor, &context),
+                Some(Action::Remove(paths)) => {
+                    remove_history_entries(&window, paths, &selection_anchor, &context);
+                }
+                Some(Action::Trash(items)) => {
+                    trash::start(&window, items, &context);
+                }
+                None => {}
             }
-            None => {}
         }
-    });
+    );
 }
 
 fn clear_history(

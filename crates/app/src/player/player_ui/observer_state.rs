@@ -12,6 +12,7 @@ use super::{
 };
 use crate::auxiliary_windows::open_url::ApplicationOpenUrl;
 use crate::player::playlist_edits;
+use crate::ui_binding::bind;
 use crate::{seek_osd::SeekOsd, startup_arguments::Presentation, video_osd::VideoOsd};
 use riina_core::{FileFeedback, Playback};
 use slint::ComponentHandle;
@@ -321,12 +322,15 @@ impl ObserverId {
                 });
             }
         });
-        let weak = app.as_weak();
-        app.dialog_state().on_dialog_closed(move || {
-            if let Some(app) = weak.upgrade() {
+        bind!(
+            window(app),
+            app.dialog_state(),
+            on_dialog_closed,
+            [],
+            |app| {
                 self.dialog_closed(&app);
             }
-        });
+        );
     }
 
     pub(super) fn stop_disposition(

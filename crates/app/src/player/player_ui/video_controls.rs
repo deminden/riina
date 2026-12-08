@@ -1,9 +1,9 @@
 //! Video geometry, decoder and equalizer actions use validated typed intents.
 use super::video_filter_compatibility;
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_core::Command;
 use riina_mpv::CommandSender;
-use slint::ComponentHandle;
 
 pub(super) fn install(app: &PlayerWindow, player: &CommandSender) {
     install_aspect_and_crop(app, player);
@@ -11,142 +11,158 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender) {
 }
 
 fn install_aspect_and_crop(app: &PlayerWindow, player: &CommandSender) {
-    let aspect_player = player.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions().on_set_video_aspect(move |text| {
-        if text.is_empty() {
-            return;
-        }
-        let aspect = riina_core::video_controls::AspectRatio::from_text(text.as_str());
-        if let Some(app) = weak.upgrade() {
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_video_aspect,
+        [player],
+        |app, text| {
+            if text.is_empty() {
+                return;
+            }
+            let aspect = riina_core::video_controls::AspectRatio::from_text(text.as_str());
             app.control_actions().invoke_activity();
-            if let Err(error) = aspect_player.send(Command::VideoAspect(aspect)) {
+            if let Err(error) = player.send(Command::VideoAspect(aspect)) {
                 crate::diagnostics::report(&app, error);
             }
         }
-    });
-    let weak = app.as_weak();
-    app.menu_actions().on_set_menu_video_aspect(move |index| {
-        let Some(app) = weak.upgrade() else { return };
-        refresh_video_menu(&app);
-        if !app.get_loaded()
-            || !app.playback_video().get_video_aspect_known()
-            || app.crop_state().get_crop_editing()
-            || app.dialog_state().get_dialog_open()
-        {
-            return;
-        }
-        if let Some(label) = usize::try_from(index)
-            .ok()
-            .and_then(|index| riina_core::video_controls::ASPECT_MENU_PRESETS.get(index))
-        {
-            app.sidebar_actions()
-                .invoke_set_video_aspect((*label).into());
-        }
-    });
-    let crop_player = player.clone();
-    let crop_ui = app.as_weak();
-    app.sidebar_actions().on_set_video_crop(move |index| {
-        if index == 6 {
-            if let Some(app) = crop_ui.upgrade() {
-                app.invoke_begin_custom_crop();
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_set_menu_video_aspect,
+        [],
+        |app, index| {
+            refresh_video_menu(&app);
+            if !app.get_loaded()
+                || !app.playback_video().get_video_aspect_known()
+                || app.crop_state().get_crop_editing()
+                || app.dialog_state().get_dialog_open()
+            {
+                return;
             }
-            return;
+            if let Some(label) = usize::try_from(index)
+                .ok()
+                .and_then(|index| riina_core::video_controls::ASPECT_MENU_PRESETS.get(index))
+            {
+                app.sidebar_actions()
+                    .invoke_set_video_aspect((*label).into());
+            }
         }
-        let preset = if index == 0 {
-            None
-        } else if let Some(preset) = usize::try_from(index - 1)
-            .ok()
-            .and_then(|index| riina_core::crop::Preset::ALL.get(index))
-            .copied()
-        {
-            Some(preset)
-        } else {
-            return;
-        };
-        if let Some(app) = crop_ui.upgrade() {
+    );
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_video_crop,
+        [player],
+        |app, index| {
+            if index == 6 {
+                app.invoke_begin_custom_crop();
+                return;
+            }
+            let preset = if index == 0 {
+                None
+            } else if let Some(preset) = usize::try_from(index - 1)
+                .ok()
+                .and_then(|index| riina_core::crop::Preset::ALL.get(index))
+                .copied()
+            {
+                Some(preset)
+            } else {
+                return;
+            };
             app.control_actions().invoke_activity();
             if let Err(error) =
-                video_filter_compatibility::send(&app, &crop_player, Command::VideoCrop(preset))
+                video_filter_compatibility::send(&app, &player, Command::VideoCrop(preset))
             {
                 crate::diagnostics::report(&app, error);
             }
         }
-    });
-    let delogo_player = player.clone();
-    let weak = app.as_weak();
-    app.menu_actions().on_toggle_delogo(move || {
-        let Some(app) = weak.upgrade() else { return };
-        if !app.get_delogo_enabled()
-            || app.crop_state().get_crop_editing()
-            || app.dialog_state().get_dialog_open()
-        {
-            return;
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_toggle_delogo,
+        [player],
+        |app| {
+            if !app.get_delogo_enabled()
+                || app.crop_state().get_crop_editing()
+                || app.dialog_state().get_dialog_open()
+            {
+                return;
+            }
+            app.control_actions().invoke_activity();
+            if app.get_delogo_active() {
+                if let Err(error) = player.send(Command::RemoveDelogo) {
+                    crate::diagnostics::report(&app, error);
+                }
+            } else {
+                app.invoke_begin_delogo();
+            }
         }
-        app.control_actions().invoke_activity();
-        if app.get_delogo_active() {
-            if let Err(error) = delogo_player.send(Command::RemoveDelogo) {
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_set_menu_video_crop,
+        [player],
+        |app, index| {
+            refresh_video_menu(&app);
+            if !app.get_loaded()
+                || !app.playback_video().get_video_crop_known()
+                || app.crop_state().get_crop_editing()
+                || app.dialog_state().get_dialog_open()
+            {
+                return;
+            }
+            if index == riina_core::crop::MENU_CUSTOM_INDEX as i32 {
+                app.invoke_begin_custom_crop();
+                return;
+            }
+            let preset = if index == 0 {
+                None
+            } else if let Some(preset) = usize::try_from(index - 1)
+                .ok()
+                .and_then(|index| riina_core::crop::Preset::MENU_ALL.get(index))
+                .copied()
+            {
+                Some(preset)
+            } else {
+                return;
+            };
+            app.control_actions().invoke_activity();
+            if let Err(error) =
+                video_filter_compatibility::send(&app, &player, Command::VideoCrop(preset))
+            {
                 crate::diagnostics::report(&app, error);
             }
-        } else {
-            app.invoke_begin_delogo();
         }
-    });
-    let menu_crop_player = player.clone();
-    let weak = app.as_weak();
-    app.menu_actions().on_set_menu_video_crop(move |index| {
-        let Some(app) = weak.upgrade() else { return };
-        refresh_video_menu(&app);
-        if !app.get_loaded()
-            || !app.playback_video().get_video_crop_known()
-            || app.crop_state().get_crop_editing()
-            || app.dialog_state().get_dialog_open()
-        {
-            return;
-        }
-        if index == riina_core::crop::MENU_CUSTOM_INDEX as i32 {
-            app.invoke_begin_custom_crop();
-            return;
-        }
-        let preset = if index == 0 {
-            None
-        } else if let Some(preset) = usize::try_from(index - 1)
-            .ok()
-            .and_then(|index| riina_core::crop::Preset::MENU_ALL.get(index))
-            .copied()
-        {
-            Some(preset)
-        } else {
-            return;
-        };
-        app.control_actions().invoke_activity();
-        if let Err(error) =
-            video_filter_compatibility::send(&app, &menu_crop_player, Command::VideoCrop(preset))
-        {
-            crate::diagnostics::report(&app, error);
-        }
-    });
+    );
 }
 
 fn install_rotation_and_picture(app: &PlayerWindow, player: &CommandSender) {
-    let rotation_player = player.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions().on_set_video_rotation(move |degrees| {
-        if let Some(app) = weak.upgrade()
-            && let Some(rotation) =
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_video_rotation,
+        [player],
+        |app, degrees| {
+            if let Some(rotation) =
                 riina_core::video_controls::Rotation::from_degrees(degrees.into())
-        {
-            app.control_actions().invoke_activity();
-            if let Err(error) = rotation_player.send(Command::VideoRotation(rotation)) {
-                crate::diagnostics::report(&app, error);
+            {
+                app.control_actions().invoke_activity();
+                if let Err(error) = player.send(Command::VideoRotation(rotation)) {
+                    crate::diagnostics::report(&app, error);
+                }
             }
         }
-    });
-    let menu_rotation_player = player.clone();
-    let weak = app.as_weak();
-    app.menu_actions()
-        .on_set_menu_video_rotation(move |degrees| {
-            let Some(app) = weak.upgrade() else { return };
+    );
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_set_menu_video_rotation,
+        [player],
+        |app, degrees| {
             refresh_video_menu(&app);
             if !app.get_loaded()
                 || !app.playback_video().get_video_rotation_known()
@@ -160,33 +176,37 @@ fn install_rotation_and_picture(app: &PlayerWindow, player: &CommandSender) {
                 return;
             };
             app.control_actions().invoke_activity();
-            if let Err(error) = menu_rotation_player.send(Command::VideoRotation(rotation)) {
+            if let Err(error) = player.send(Command::VideoRotation(rotation)) {
                 crate::diagnostics::report(&app, error);
             }
-        });
-    let hardware_player = player.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions()
-        .on_set_hardware_decoding(move |enabled| {
-            if let Some(app) = weak.upgrade() {
-                app.control_actions().invoke_activity();
-                let mode = if enabled {
-                    crate::codec_preferences::hardware_decoder(
-                        app.player_preferences().get_hardware_decoder_index(),
-                    )
-                    .unwrap_or(riina_core::video_controls::HardwareDecoder::Auto)
-                } else {
-                    riina_core::video_controls::HardwareDecoder::Disabled
-                };
-                if let Err(error) = hardware_player.send(Command::HardwareDecoding(mode)) {
-                    crate::diagnostics::report(&app, error);
-                }
+        }
+    );
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_hardware_decoding,
+        [player],
+        |app, enabled| {
+            app.control_actions().invoke_activity();
+            let mode = if enabled {
+                crate::codec_preferences::hardware_decoder(
+                    app.player_preferences().get_hardware_decoder_index(),
+                )
+                .unwrap_or(riina_core::video_controls::HardwareDecoder::Auto)
+            } else {
+                riina_core::video_controls::HardwareDecoder::Disabled
+            };
+            if let Err(error) = player.send(Command::HardwareDecoding(mode)) {
+                crate::diagnostics::report(&app, error);
             }
-        });
-    let equalizer_player = player.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions()
-        .on_set_video_equalizer(move |index, value| {
+        }
+    );
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_video_equalizer,
+        [player],
+        |app, index, value| {
             let option = usize::try_from(index).ok().and_then(|index| {
                 riina_core::video_controls::Equalizer::ALL
                     .get(index)
@@ -195,19 +215,19 @@ fn install_rotation_and_picture(app: &PlayerWindow, player: &CommandSender) {
             if let Some(option) = option
                 && value.is_finite()
                 && (-100.0..=100.0).contains(&value)
-                && let Some(app) = weak.upgrade()
             {
                 app.control_actions().invoke_activity();
                 // NSSlider's integer action uses whole units. The backend validates
                 // the range again so every caller obeys the same portable contract.
-                if let Err(error) = equalizer_player.send(Command::VideoEqualizer {
+                if let Err(error) = player.send(Command::VideoEqualizer {
                     option,
                     value: value as i64,
                 }) {
                     crate::diagnostics::report(&app, error);
                 }
             }
-        });
+        }
+    );
 }
 
 pub(super) fn refresh_video_menu(app: &PlayerWindow) {
@@ -228,51 +248,55 @@ pub(super) fn refresh_video_menu(app: &PlayerWindow) {
 }
 
 pub(super) fn install_reflection(app: &PlayerWindow, player: &CommandSender) {
-    let reflection_player = player.clone();
-    let weak = app.as_weak();
-    app.menu_actions()
-        .on_toggle_video_reflection(move |horizontal| {
-            if let Some(app) = weak.upgrade() {
-                refresh_video_menu(&app);
-                if !app.get_loaded()
-                    || !app.get_reflection_known()
-                    || app.crop_state().get_crop_editing()
-                    || app.dialog_state().get_dialog_open()
-                {
-                    return;
-                }
-                let axis = if horizontal {
-                    riina_core::video_reflection::Axis::Horizontal
-                } else {
-                    riina_core::video_reflection::Axis::Vertical
-                };
-                if let Err(error) = video_filter_compatibility::send(
-                    &app,
-                    &reflection_player,
-                    Command::ToggleVideoReflection(axis),
-                ) {
-                    crate::diagnostics::report(&app, error);
-                }
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_toggle_video_reflection,
+        [player],
+        |app, horizontal| {
+            refresh_video_menu(&app);
+            if !app.get_loaded()
+                || !app.get_reflection_known()
+                || app.crop_state().get_crop_editing()
+                || app.dialog_state().get_dialog_open()
+            {
+                return;
             }
-        });
+            let axis = if horizontal {
+                riina_core::video_reflection::Axis::Horizontal
+            } else {
+                riina_core::video_reflection::Axis::Vertical
+            };
+            if let Err(error) = video_filter_compatibility::send(
+                &app,
+                &player,
+                Command::ToggleVideoReflection(axis),
+            ) {
+                crate::diagnostics::report(&app, error);
+            }
+        }
+    );
 }
 
 pub(super) fn install_deinterlace(app: &PlayerWindow, player: &CommandSender) {
-    let deinterlace_player = player.clone();
-    let weak = app.as_weak();
-    app.menu_actions().on_toggle_deinterlace(move || {
-        let Some(app) = weak.upgrade() else { return };
-        refresh_video_menu(&app);
-        if !app.get_loaded()
-            || !app.get_deinterlace_known()
-            || app.crop_state().get_crop_editing()
-            || app.dialog_state().get_dialog_open()
-        {
-            return;
+    bind!(
+        window(app),
+        app.menu_actions(),
+        on_toggle_deinterlace,
+        [player],
+        |app| {
+            refresh_video_menu(&app);
+            if !app.get_loaded()
+                || !app.get_deinterlace_known()
+                || app.crop_state().get_crop_editing()
+                || app.dialog_state().get_dialog_open()
+            {
+                return;
+            }
+            app.control_actions().invoke_activity();
+            if let Err(error) = player.send(Command::ToggleDeinterlace) {
+                crate::diagnostics::report(&app, error);
+            }
         }
-        app.control_actions().invoke_activity();
-        if let Err(error) = deinterlace_player.send(Command::ToggleDeinterlace) {
-            crate::diagnostics::report(&app, error);
-        }
-    });
+    );
 }

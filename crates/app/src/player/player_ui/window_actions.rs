@@ -1,4 +1,5 @@
 //! Bind the player and Welcome window lifecycle.
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, WelcomeWindow, platform};
 use slint::ComponentHandle;
 
@@ -43,11 +44,8 @@ pub(super) fn install_lifecycle(app: &PlayerWindow, welcome: Option<&WelcomeWind
             platform::minimize_window(app.window());
         }
     });
-    let zoom_window = app.as_weak();
-    app.menu_actions().on_zoom_window(move || {
-        if let Some(app) = zoom_window.upgrade() {
-            platform::toggle_zoom_window(app.window());
-        }
+    bind!(window(app), app.menu_actions(), on_zoom_window, [], |app| {
+        platform::toggle_zoom_window(app.window());
     });
     let close_player = app.as_weak();
     app.menu_actions().on_close_player(move || {
@@ -61,31 +59,25 @@ pub(super) fn install_lifecycle(app: &PlayerWindow, welcome: Option<&WelcomeWind
 
     if let Some(welcome) = welcome {
         welcome.set_folder_picker_available(crate::ui_dialogs::SEPARATE_FOLDER_PICKER);
-        let weak = app.as_weak();
-        welcome.on_show_playback_history(move || {
-            if let Some(app) = weak.upgrade() {
-                app.menu_actions().invoke_show_playback_history();
-            }
+        bind!(window(app), welcome, on_show_playback_history, [], |app| {
+            app.menu_actions().invoke_show_playback_history();
         });
-        let weak = app.as_weak();
-        welcome.on_open_file(move || {
-            if let Some(app) = weak.upgrade() {
-                app.menu_actions().invoke_open_file();
-            }
+        bind!(window(app), welcome, on_open_file, [], |app| {
+            app.menu_actions().invoke_open_file();
         });
         if crate::ui_dialogs::SEPARATE_FOLDER_PICKER {
-            let weak = app.as_weak();
-            welcome.on_open_folder(move || {
-                if let Some(app) = weak.upgrade() {
-                    app.menu_actions().invoke_open_folder();
-                }
+            bind!(window(app), welcome, on_open_folder, [], |app| {
+                app.menu_actions().invoke_open_folder();
             });
         }
-        let weak = app.as_weak();
-        welcome.on_open_recent(move |token, resume| {
-            if let Some(app) = weak.upgrade() {
+        bind!(
+            window(app),
+            welcome,
+            on_open_recent,
+            [],
+            |app, token, resume| {
                 app.invoke_open_recent(token, resume);
             }
-        });
+        );
     }
 }

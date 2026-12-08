@@ -1,22 +1,18 @@
 //! Integrate Music Mode commands and compact window sizing with the player.
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, music_mode_layout};
 use slint::ComponentHandle;
 use std::cell::Cell;
 
 pub(super) fn install_window_resize(app: &PlayerWindow) {
-    let resize_owner = app.as_weak();
-    app.on_music_mode_resize_finished(move || {
-        if let Some(app) = resize_owner.upgrade() {
-            music_mode_layout::finish_resize(&app, app.window());
-        }
+    bind!(window(app), app, on_music_mode_resize_finished, [], |app| {
+        music_mode_layout::finish_resize(&app, app.window());
     });
     let saved_frame = Cell::new(None::<music_mode_layout::MainWindowFrame>);
     let compact_base_height = Cell::new(None);
     #[cfg(target_os = "linux")]
     let work_area = crate::platform::window_sizing::WorkAreaWatch::default();
-    let weak = app.as_weak();
-    app.on_music_mode_changed(move || {
-        let Some(app) = weak.upgrade() else { return };
+    bind!(window(app), app, on_music_mode_changed, [], |app| {
         let window = app.window();
         if app.music_mode_state().get_music_mode() {
             if saved_frame.get().is_none() {

@@ -1,8 +1,8 @@
 //! A stored playback policy can change the main player's temporary pin.
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_core::{Command, Phase, Playback};
 use riina_mpv::CommandSender;
-use slint::ComponentHandle;
 
 pub(crate) fn request(app: &PlayerWindow, on_top: Option<bool>) {
     if is_windowed(app) {
@@ -12,15 +12,18 @@ pub(crate) fn request(app: &PlayerWindow, on_top: Option<bool>) {
 }
 
 pub(in crate::player) fn connect(app: &PlayerWindow, sender: CommandSender) {
-    let owner = app.as_weak();
-    app.layout_state()
-        .on_request_main_window_on_top(move |on_top| {
-            let Some(app) = owner.upgrade() else { return };
+    bind!(
+        window(app),
+        app.layout_state(),
+        on_request_main_window_on_top,
+        [],
+        |app, on_top| {
             match sender.send(Command::SetWindowOnTop(on_top)) {
                 Ok(()) => app.layout_state().set_main_window_on_top(on_top),
                 Err(error) => crate::diagnostics::report(&app, error),
             }
-        });
+        }
+    );
 }
 
 pub(crate) fn apply_preference(app: &PlayerWindow, enabled: bool) {

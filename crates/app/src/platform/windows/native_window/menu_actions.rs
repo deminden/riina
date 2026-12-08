@@ -1,4 +1,5 @@
 //! Menu callbacks retain only weak UI handles; UiSession remains the engine owner.
+use crate::ui_binding::bind;
 use crate::{CatalogSelection, NativeVideoHost, PlayerWindow};
 use slint::ComponentHandle;
 
@@ -69,18 +70,20 @@ fn install_application_actions(host: &NativeVideoHost, app: &PlayerWindow) {
     forward!(host, app, on_check_for_updates, || {
         app.menu_actions().invoke_check_for_updates();
     });
-    let menu_app = app.as_weak();
-    host.on_open_help_link(move |destination| {
-        let Some(app) = menu_app.upgrade() else {
-            return;
-        };
-        let Some(url) = crate::player_ui::help_menu_url(destination.as_str()) else {
-            return;
-        };
-        if let Err(error) = crate::platform::open_http_url_in_browser(url) {
-            crate::diagnostics::report(&app, format!("Could not open the Help link: {error}"));
+    bind!(
+        window(app),
+        host,
+        on_open_help_link,
+        [],
+        |app, destination| {
+            let Some(url) = crate::player_ui::help_menu_url(destination.as_str()) else {
+                return;
+            };
+            if let Err(error) = crate::platform::open_http_url_in_browser(url) {
+                crate::diagnostics::report(&app, format!("Could not open the Help link: {error}"));
+            }
         }
-    });
+    );
     forward!(host, app, on_dump_debug_info, || {
         app.menu_actions().invoke_dump_debug_info();
     });
@@ -96,11 +99,8 @@ fn install_application_actions(host: &NativeVideoHost, app: &PlayerWindow) {
             crate::platform::minimize_window(host.window());
         }
     });
-    let menu_host = host.as_weak();
-    host.on_zoom_window(move || {
-        if let Some(host) = menu_host.upgrade() {
-            crate::platform::toggle_zoom_window(host.window());
-        }
+    bind!(window(host), host, on_zoom_window, [], |host| {
+        crate::platform::toggle_zoom_window(host.window());
     });
     let menu_host = host.as_weak();
     host.on_bring_all_to_front(move || {
@@ -307,12 +307,9 @@ pub(super) fn install_playback(host: &NativeVideoHost, app: &PlayerWindow) {
     forward!(host, app, on_open_preferences, || {
         app.menu_actions().invoke_open_preferences();
     });
-    let plugin_manager_app = app.as_weak();
-    host.on_manage_plugins(move || {
-        if let Some(app) = plugin_manager_app.upgrade() {
-            app.set_preferences_target_pane(9);
-            app.menu_actions().invoke_open_preferences();
-        }
+    bind!(window(app), host, on_manage_plugins, [], |app| {
+        app.set_preferences_target_pane(9);
+        app.menu_actions().invoke_open_preferences();
     });
     forward!(host, app, on_reload_plugins, || {
         app.menu_actions().invoke_reload_plugins();

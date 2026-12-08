@@ -27,6 +27,7 @@ pub use cli::run_cli;
 mod auxiliary_windows;
 mod selection_keys;
 mod subtitles;
+mod ui_binding;
 mod ui_dialogs;
 mod ui_models;
 mod updates;

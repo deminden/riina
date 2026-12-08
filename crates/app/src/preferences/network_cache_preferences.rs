@@ -1,7 +1,8 @@
 //! Keep editable cache values typed at the persistence and engine boundary.
-use slint::{ComponentHandle, SharedString};
+use slint::SharedString;
 
 use super::model::{FieldReason, PreferenceSection, SectionError};
+use crate::ui_binding::bind;
 use crate::{NetworkCacheField, PlayerWindow, PreferencesWindow};
 use riina_core::{
     Command, Preferences,
@@ -54,41 +55,47 @@ fn parse_whole(text: &str, label: &'static str) -> Result<u64, SectionError> {
 }
 
 pub(super) fn connect_steps(window: &PreferencesWindow) {
-    let weak = window.as_weak();
-    window.on_step_network_cache(move |field, delta| {
-        let Some(window) = weak.upgrade() else { return };
-        let form = window.network_settings();
-        if !form.get_network_cache_enabled() {
-            return;
-        }
-        let adjusted = match field {
-            NetworkCacheField::Wait => parse_wait(&form.get_network_cache_pause_wait_text())
-                .ok()
-                .filter(|value| (0.0..=MAX_CACHE_WAIT_SECS).contains(value))
-                .and_then(|current| {
-                    let adjusted = (current + f64::from(delta)).clamp(0.0, MAX_CACHE_WAIT_SECS);
-                    (adjusted != current).then(|| adjusted.to_string().into())
-                }),
-            NetworkCacheField::Prefetch => step_whole(
-                &form.get_network_cache_prefetch_secs_text(),
-                MAX_CACHE_PREFETCH_SECS,
-                delta,
-            ),
-            NetworkCacheField::Size => step_whole(
-                &form.get_network_cache_size_kib_text(),
-                MAX_CACHE_BUFFER_KIB,
-                delta,
-            ),
-        };
-        if let Some(adjusted) = adjusted {
-            match field {
-                NetworkCacheField::Wait => form.set_network_cache_pause_wait_text(adjusted),
-                NetworkCacheField::Prefetch => form.set_network_cache_prefetch_secs_text(adjusted),
-                NetworkCacheField::Size => form.set_network_cache_size_kib_text(adjusted),
+    bind!(
+        window(window),
+        window,
+        on_step_network_cache,
+        [],
+        |window, field, delta| {
+            let form = window.network_settings();
+            if !form.get_network_cache_enabled() {
+                return;
             }
-            window.invoke_settings_changed();
+            let adjusted = match field {
+                NetworkCacheField::Wait => parse_wait(&form.get_network_cache_pause_wait_text())
+                    .ok()
+                    .filter(|value| (0.0..=MAX_CACHE_WAIT_SECS).contains(value))
+                    .and_then(|current| {
+                        let adjusted = (current + f64::from(delta)).clamp(0.0, MAX_CACHE_WAIT_SECS);
+                        (adjusted != current).then(|| adjusted.to_string().into())
+                    }),
+                NetworkCacheField::Prefetch => step_whole(
+                    &form.get_network_cache_prefetch_secs_text(),
+                    MAX_CACHE_PREFETCH_SECS,
+                    delta,
+                ),
+                NetworkCacheField::Size => step_whole(
+                    &form.get_network_cache_size_kib_text(),
+                    MAX_CACHE_BUFFER_KIB,
+                    delta,
+                ),
+            };
+            if let Some(adjusted) = adjusted {
+                match field {
+                    NetworkCacheField::Wait => form.set_network_cache_pause_wait_text(adjusted),
+                    NetworkCacheField::Prefetch => {
+                        form.set_network_cache_prefetch_secs_text(adjusted)
+                    }
+                    NetworkCacheField::Size => form.set_network_cache_size_kib_text(adjusted),
+                }
+                window.invoke_settings_changed();
+            }
         }
-    });
+    );
 }
 
 fn step_whole(text: &str, max: u64, delta: i32) -> Option<SharedString> {

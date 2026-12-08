@@ -2,6 +2,7 @@
 use super::owner::Owner;
 use crate::PreferencesWindow;
 use crate::key_binding_preferences::{MappingDraft, Modifiers};
+use crate::ui_binding::bind;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc};
 
@@ -90,14 +91,17 @@ fn install_profile_editor(window: &PreferencesWindow, owner: &Owner) {
             }
         }
     });
-    let cancel_profile_window = window.as_weak();
-    window.on_key_binding_profile_editor_cancelled(move || {
-        if let Some(window) = cancel_profile_window.upgrade() {
+    bind!(
+        window(window),
+        window,
+        on_key_binding_profile_editor_cancelled,
+        [],
+        |window| {
             window
                 .key_binding_settings()
                 .set_key_binding_profile_editor_open(false);
         }
-    });
+    );
 }
 
 fn install_profile_files(window: &PreferencesWindow, owner: &Owner) {

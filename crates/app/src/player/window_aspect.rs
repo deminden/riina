@@ -3,6 +3,7 @@
 mod initial_placement;
 mod window_scale;
 
+use crate::ui_binding::bind;
 use crate::{
     NativeVideoHost, PlayerWindow,
     platform::{
@@ -354,9 +355,7 @@ fn register_window_level(app: &PlayerWindow, target: &WindowTarget) {
 }
 
 fn register_layout_resize(app: &PlayerWindow, geometry: MediaGeometry) {
-    let weak = app.as_weak();
-    app.on_reshape_window_for_layout(move || {
-        let Some(app) = weak.upgrade() else { return };
+    bind!(window(app), app, on_reshape_window_for_layout, [], |app| {
         if !app.get_loaded()
             || app.get_video_window_width() <= 0.0
             || app.get_video_window_height() <= 0.0
@@ -469,29 +468,33 @@ fn register_profile_window_scale(
     target: WindowTarget,
     last_size: Rc<Cell<PixelSize>>,
 ) {
-    let weak = app.as_weak();
-    app.on_profile_window_scale_requested(move |action| {
-        let Some(app) = weak.upgrade() else { return };
-        let Some(scale) = ProfileWindowScale::parse(action.as_str()) else {
-            crate::diagnostics::report(&app, format!("Invalid window scale command: {action}"));
-            return;
-        };
-        if app.music_mode_state().get_music_mode() {
-            return;
-        }
-        with_target_window(&target, &app, |window| {
-            let Some(maximum) = window_limits(&app, window) else {
+    bind!(
+        window(app),
+        app,
+        on_profile_window_scale_requested,
+        [],
+        |app, action| {
+            let Some(scale) = ProfileWindowScale::parse(action.as_str()) else {
+                crate::diagnostics::report(&app, format!("Invalid window scale command: {action}"));
                 return;
             };
-            let current = pixel_size(window.size());
-            let context = manual_size_context(&app, window, current, maximum);
-            if let Some(size) = scale.target(&context) {
-                resize_centered(window, current, size, resize_overlay(&target, &app));
-                target.record_resize(&app, window, current, size);
-                last_size.set(size);
+            if app.music_mode_state().get_music_mode() {
+                return;
             }
-        });
-    });
+            with_target_window(&target, &app, |window| {
+                let Some(maximum) = window_limits(&app, window) else {
+                    return;
+                };
+                let current = pixel_size(window.size());
+                let context = manual_size_context(&app, window, current, maximum);
+                if let Some(size) = scale.target(&context) {
+                    resize_centered(window, current, size, resize_overlay(&target, &app));
+                    target.record_resize(&app, window, current, size);
+                    last_size.set(size);
+                }
+            });
+        }
+    );
 }
 
 fn manual_size_context(

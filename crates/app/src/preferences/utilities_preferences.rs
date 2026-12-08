@@ -1,5 +1,6 @@
 //! System and cache actions from the source Settings > Utilities page.
 use crate::PreferencesWindow;
+use crate::ui_binding::bind;
 use riina_ui::{UtilityAction, UtilitySettingsState};
 use slint::ComponentHandle;
 use std::{
@@ -31,25 +32,27 @@ fn install_browser_extension_action(window: &PreferencesWindow) {
     window
         .global::<riina_ui::UtilitySettingsState>()
         .set_utilities_safari_available(cfg!(target_os = "macos"));
-    let weak = window.as_weak();
-    window.on_utilities_browser_extension(move |browser| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let filename = match browser {
-            BrowserExtension::Chromium => "setup-chromium.html",
-            BrowserExtension::Firefox => "setup-firefox.html",
-            BrowserExtension::Safari => "setup-safari.html",
-        };
-        let result = browser_extension_guide(filename)
-            .and_then(|path| crate::platform::open_associated_path(&path));
-        let status = result.err().map_or_else(String::new, |error| {
-            format!("Could not open setup: {error}")
-        });
-        window
-            .global::<riina_ui::UtilitySettingsState>()
-            .set_utilities_status(status.into());
-    });
+    bind!(
+        window(window),
+        window,
+        on_utilities_browser_extension,
+        [],
+        |window, browser| {
+            let filename = match browser {
+                BrowserExtension::Chromium => "setup-chromium.html",
+                BrowserExtension::Firefox => "setup-firefox.html",
+                BrowserExtension::Safari => "setup-safari.html",
+            };
+            let result = browser_extension_guide(filename)
+                .and_then(|path| crate::platform::open_associated_path(&path));
+            let status = result.err().map_or_else(String::new, |error| {
+                format!("Could not open setup: {error}")
+            });
+            window
+                .global::<riina_ui::UtilitySettingsState>()
+                .set_utilities_status(status.into());
+        }
+    );
 }
 
 fn browser_extension_guide(filename: &str) -> io::Result<PathBuf> {
@@ -90,34 +93,39 @@ fn refresh_sizes(window: &PreferencesWindow, watch_later: &Path) {
 }
 
 fn install_default_app_actions(window: &PreferencesWindow) {
-    let weak = window.as_weak();
-    window.on_utilities_open_default_apps(move || {
-        if let Some(window) = weak.upgrade() {
+    bind!(
+        window(window),
+        window,
+        on_utilities_open_default_apps,
+        [],
+        |window| {
             window
                 .global::<riina_ui::UtilitySettingsState>()
                 .set_utilities_default_app_sheet_open(true);
         }
-    });
+    );
 
-    let weak = window.as_weak();
-    window.on_utilities_default_apps_requested(move |video, audio, playlists| {
-        let Some(window) = weak.upgrade() else {
-            return;
-        };
-        let settings = window.global::<riina_ui::UtilitySettingsState>();
-        if !video && !audio && !playlists {
-            settings.set_utilities_status(settings.get_default_app_select_categories());
-            return;
+    bind!(
+        window(window),
+        window,
+        on_utilities_default_apps_requested,
+        [],
+        |window, video, audio, playlists| {
+            let settings = window.global::<riina_ui::UtilitySettingsState>();
+            if !video && !audio && !playlists {
+                settings.set_utilities_status(settings.get_default_app_select_categories());
+                return;
+            }
+            crate::platform::file_associations::set_for_media(
+                &window,
+                crate::platform::file_associations::MediaGroups {
+                    video,
+                    audio,
+                    playlists,
+                },
+            );
         }
-        crate::platform::file_associations::set_for_media(
-            &window,
-            crate::platform::file_associations::MediaGroups {
-                video,
-                audio,
-                playlists,
-            },
-        );
-    });
+    );
 }
 
 fn install_cache_and_history_actions(

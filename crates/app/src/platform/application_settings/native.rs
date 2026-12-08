@@ -7,6 +7,7 @@ use crate::preferences::{
     network_cache_edit::CacheEdit, network_connection_preferences::ConnectionEdit,
 };
 use crate::preferences_window::profile_window;
+use crate::ui_binding::bind;
 use crate::{PreferencesWindow, auxiliary_windows::close_observer::CloseObserver};
 #[cfg(target_os = "macos")]
 use riina_core::audio_preferences::OutputDevice;
@@ -94,9 +95,7 @@ impl Profile {
                 state.saved.control_bar.controller = options;
             }
         });
-        let weak = window.as_weak();
-        window.on_settings_changed(move || {
-            let Some(window) = weak.upgrade() else { return };
+        bind!(window(window), window, on_settings_changed, [], |window| {
             if window.get_font_picker_open() {
                 return;
             }

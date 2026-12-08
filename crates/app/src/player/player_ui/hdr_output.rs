@@ -1,7 +1,7 @@
 //! Source identity, user intent and display capability jointly own HDR output.
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_core::Command;
-use slint::ComponentHandle;
 use std::{cell::Cell, rc::Rc};
 
 pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), String> + 'static) {
@@ -11,33 +11,34 @@ pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), S
     ));
     let request = requested.clone();
     let player = send.clone();
-    let weak = app.as_weak();
-    app.on_refresh_hdr_output(move || {
-        if let Some(app) = weak.upgrade() {
-            apply(&app, request.get(), player.as_ref());
-        }
+    bind!(window(app), app, on_refresh_hdr_output, [], |app| {
+        apply(&app, request.get(), player.as_ref());
     });
     let request = requested.clone();
-    let weak = app.as_weak();
-    app.on_reset_hdr_output(move || {
-        if let Some(app) = weak.upgrade() {
-            request.set(app.player_preferences().get_default_hdr_mode_enabled());
-            app.invoke_refresh_hdr_output();
-        }
+    bind!(window(app), app, on_reset_hdr_output, [], |app| {
+        request.set(app.player_preferences().get_default_hdr_mode_enabled());
+        app.invoke_refresh_hdr_output();
     });
-    let weak = app.as_weak();
-    app.sidebar_actions().on_set_hdr_enabled(move |enabled| {
-        let Some(app) = weak.upgrade() else { return };
-        let video = app.playback_video();
-        if !video.get_hdr_source_detected() || (enabled && !video.get_hdr_display_active()) {
-            crate::diagnostics::notice(&app, "HDR needs an HDR source and an HDR-enabled display");
-            return;
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_hdr_enabled,
+        [],
+        |app, enabled| {
+            let video = app.playback_video();
+            if !video.get_hdr_source_detected() || (enabled && !video.get_hdr_display_active()) {
+                crate::diagnostics::notice(
+                    &app,
+                    "HDR needs an HDR source and an HDR-enabled display",
+                );
+                return;
+            }
+            if apply(&app, enabled, send.as_ref()) {
+                requested.set(enabled);
+                app.control_actions().invoke_activity();
+            }
         }
-        if apply(&app, enabled, send.as_ref()) {
-            requested.set(enabled);
-            app.control_actions().invoke_activity();
-        }
-    });
+    );
 }
 
 fn apply(

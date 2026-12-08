@@ -1,5 +1,6 @@
 //! Project discovered font families and faces into the picker's live search.
 use super::{FontSelection, items, preferred_face_index, preview_face, selection_for_name};
+use crate::ui_binding::bind;
 use crate::{FontPicker, font_catalog};
 use slint::ComponentHandle;
 use std::{
@@ -14,11 +15,7 @@ pub(super) fn install(picker: &FontPicker, families: Vec<font_catalog::FontFamil
     let data = families.clone();
     let map = filtered.clone();
     let selection = selected.clone();
-    let weak = picker.as_weak();
-    picker.on_search(move |text| {
-        let Some(picker) = weak.upgrade() else {
-            return;
-        };
+    bind!(window(picker), picker, on_search, [], |picker, text| {
         picker.invoke_cancel_reveal();
         let indices: Vec<_> = data
             .iter()

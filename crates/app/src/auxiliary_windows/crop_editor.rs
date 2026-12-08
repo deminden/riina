@@ -1,5 +1,6 @@
 //! UI coordinator; queued crop edits retain their original source identity.
 use crate::auxiliary_windows::WindowError;
+use crate::ui_binding::bind;
 use crate::{PlayerWindow, player_ui::SeekGestures};
 use riina_core::{
     Command, Playback,
@@ -339,16 +340,16 @@ impl Editor {
 
     fn install_viewport(&self, app: &PlayerWindow) {
         let editor = self.clone();
-        let weak = app.as_weak();
-        app.on_crop_viewport_changed(move || {
-            if let Some(app) = weak.upgrade() {
-                editor.refresh(&app);
-            }
+        bind!(window(app), app, on_crop_viewport_changed, [], |app| {
+            editor.refresh(&app);
         });
         let editor = self.clone();
-        let weak = app.as_weak();
-        app.crop_state().on_crop_preset(move |index| {
-            if let Some(app) = weak.upgrade() {
+        bind!(
+            window(app),
+            app.crop_state(),
+            on_crop_preset,
+            [],
+            |app, index| {
                 {
                     let mut data = lock(&editor.0);
                     let Some(session) = data.session.as_ref() else {
@@ -387,7 +388,7 @@ impl Editor {
                 }
                 editor.refresh(&app);
             }
-        });
+        );
     }
 
     fn install_drag(&self, app: &PlayerWindow) {
@@ -438,9 +439,12 @@ impl Editor {
             }
         });
         let editor = self.clone();
-        let weak = app.as_weak();
-        app.crop_state().on_move_crop_drag(move |x, y| {
-            if let Some(app) = weak.upgrade() {
+        bind!(
+            window(app),
+            app.crop_state(),
+            on_move_crop_drag,
+            [],
+            |app, x, y| {
                 {
                     let mut data = lock(&editor.0);
                     if let Some(drag) = data.drag
@@ -460,7 +464,7 @@ impl Editor {
                 }
                 editor.refresh(&app);
             }
-        });
+        );
         let editor = self.clone();
         app.crop_state().on_end_crop_drag(move || {
             lock(&editor.0).drag = None;

@@ -1,5 +1,6 @@
 //! Playlist row projection and coalesced metadata refresh.
 
+use crate::ui_binding::bind;
 use crate::{
     CatalogRow, PlayerWindow,
     playlist_metadata::{media, resume, series},
@@ -267,13 +268,15 @@ pub(in super::super) fn install_metadata_refresh(
             app.menu_actions().invoke_video_menu_changed();
         },
     );
-    let weak = app.as_weak();
-    app.playlist_interaction()
-        .on_toggle_series_prefix(move |token| {
-            if let Some(app) = weak.upgrade() {
-                toggle_series_prefix(&app, &token);
-            }
-        });
+    bind!(
+        window(app),
+        app.playlist_interaction(),
+        on_toggle_series_prefix,
+        [],
+        |app, token| {
+            toggle_series_prefix(&app, &token);
+        }
+    );
     let weak_timer = Rc::downgrade(&timer);
     app.on_refresh_playlist_metadata(move || {
         if let Some(timer) = weak_timer.upgrade() {

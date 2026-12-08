@@ -1,4 +1,5 @@
 use crate::PlaybackHistoryWindow;
+use crate::ui_binding::bind;
 use icu_casemap::CaseMapper;
 use icu_normalizer::DecomposingNormalizerBorrowed;
 use icu_properties::{
@@ -145,9 +146,7 @@ pub(super) fn install_recents(window: &PlaybackHistoryWindow, preferences: &Path
     )));
     recents.borrow().show_in(window);
     let accepted = recents.clone();
-    let weak = window.as_weak();
-    window.on_search_accepted(move || {
-        let Some(window) = weak.upgrade() else { return };
+    bind!(window(window), window, on_search_accepted, [], |window| {
         let mut recents = accepted.borrow_mut();
         if recents.remember(window.get_search_text().as_str()) {
             recents.update(&window);
@@ -167,15 +166,19 @@ pub(super) fn install_recents(window: &PlaybackHistoryWindow, preferences: &Path
             }
         }
     });
-    let weak = window.as_weak();
-    window.on_clear_recent_searches(move || {
-        let Some(window) = weak.upgrade() else { return };
-        let mut recents = recents.borrow_mut();
-        if !recents.queries.is_empty() {
-            recents.queries.clear();
-            recents.update(&window);
+    bind!(
+        window(window),
+        window,
+        on_clear_recent_searches,
+        [],
+        |window| {
+            let mut recents = recents.borrow_mut();
+            if !recents.queries.is_empty() {
+                recents.queries.clear();
+                recents.update(&window);
+            }
         }
-    });
+    );
 }
 
 #[cfg(test)]

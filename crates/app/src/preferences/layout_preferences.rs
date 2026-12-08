@@ -1,7 +1,7 @@
 //! Save deliberate Layout-pane choices without writing from every animation frame.
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_core::{Preferences, ThemeMaterial};
-use slint::ComponentHandle;
 use std::{cell::Cell, path::PathBuf, rc::Rc};
 
 pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) {
@@ -21,9 +21,7 @@ pub(crate) fn connect(app: &PlayerWindow, path: PathBuf, baseline: Preferences) 
         baseline.control_bar_position_vertical as f32,
         baseline.plugins_at_leading,
     )));
-    let weak = app.as_weak();
-    app.on_layout_settings_changed(move || {
-        let Some(app) = weak.upgrade() else { return };
+    bind!(window(app), app, on_layout_settings_changed, [], |app| {
         let appearance = app.appearance();
         let layout = app.layout_state();
         let sidebar = app.sidebar_state();

@@ -7,6 +7,7 @@ mod sidebar_tabs;
 mod window;
 use super::playlist_menu;
 
+use crate::ui_binding::bind;
 use crate::{
     PlayerWindow, background::CoalescedUiCallback, platform, plugin_host::WindowModeChange,
 };
@@ -74,14 +75,17 @@ fn bind_sidebar_tab_selection(
     app: &PlayerWindow,
     presenter: Rc<RefCell<platform::PluginSidebarPresenter>>,
 ) {
-    let weak = app.as_weak();
-    app.sidebar_actions()
-        .on_select_plugin_sidebar_tab(move |identifier| {
-            let Some(app) = weak.upgrade() else { return };
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_select_plugin_sidebar_tab,
+        [],
+        |app, identifier| {
             let identifier = identifier.to_string();
             sidebar_tabs::select(&app, &identifier);
             presenter.borrow_mut().select(Some(identifier));
-        });
+        }
+    );
 }
 
 pub(super) fn install(
@@ -135,11 +139,7 @@ pub(super) fn install(
             )
         });
         let developer_weak = developer_tools.as_ref().map(Rc::downgrade);
-        let app_weak = app.as_weak();
-        app.on_update_plugin_windows(move || {
-            let Some(app) = app_weak.upgrade() else {
-                return;
-            };
+        bind!(window(app), app, on_update_plugin_windows, [], |app| {
             overlay.update(&app);
             if let Some(presenter) = developer_weak.as_ref().and_then(std::rc::Weak::upgrade)
                 && let Ok(mut presenter) = presenter.try_borrow_mut()

@@ -1,4 +1,5 @@
 //! Route audio and subtitle delay editors through typed, lane-specific commands.
+use crate::ui_binding::bind;
 use crate::{DelayLane, PlayerWindow};
 use riina_core::Command;
 use riina_mpv::CommandSender;
@@ -10,15 +11,18 @@ pub(super) fn install_sliders(app: &PlayerWindow, player: &CommandSender) {
     app.sidebar_actions().on_format_delay_preview(|value| {
         crate::localized_number::format_delay(value.into()).into()
     });
-    let weak = app.as_weak();
-    app.sidebar_actions().on_set_delay(move |lane, value| {
-        if let Some(app) = weak.upgrade() {
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_set_delay,
+        [],
+        |app, lane, value| {
             app.control_actions().invoke_activity();
             if let Err(error) = delay_player.send(delay_command(lane, f64::from(value))) {
                 crate::diagnostics::report(&app, error);
             }
         }
-    });
+    );
 }
 
 pub(super) fn install_text(app: &PlayerWindow, player: &CommandSender) {

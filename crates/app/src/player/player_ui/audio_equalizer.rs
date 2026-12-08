@@ -1,5 +1,6 @@
 //! Keep the whole equalizer curve on the UI thread until native writes settle.
 use crate::PlayerWindow;
+use crate::ui_binding::bind;
 use riina_core::{
     Playback,
     audio_equalizer::{MAX_GAIN_DB, MIN_GAIN_DB, ProfileId, Settings},
@@ -102,10 +103,12 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
         });
     let profile_selector = equalizer.clone();
     let selector_player = player.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions()
-        .on_select_audio_equalizer_profile(move |index| {
-            let Some(app) = weak.upgrade() else { return };
+    bind!(
+        window(app),
+        app.sidebar_actions(),
+        on_select_audio_equalizer_profile,
+        [],
+        |app, index| {
             let Some(index) = usize::try_from(index).ok() else {
                 crate::diagnostics::notice(&app, "Unknown audio equalizer profile");
                 return;
@@ -123,7 +126,8 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender, equalizer: &Rc
             let settings = profile_selector.settings.borrow();
             project_gains(&app, settings.gains_db);
             project_profiles(&app, &settings);
-        });
+        }
+    );
     let audio_eq_settings_for_validation = equalizer.clone();
     let weak = app.as_weak();
     app.sidebar_actions()
