@@ -1886,7 +1886,36 @@ window frame on close or application quit. Playback History and Inspector
 share the column resize control and monitor-aware frame restoration. Wayland
 restores size and leaves placement to the compositor.
 
+## Helper layers
+
+| Layer | Where | Use it to |
+|---|---|---|
+| Model helpers | `riina_ui::{strings, string_model, rows, row_model}` | read or build Slint models without hand-written loops |
+| Global accessors | per-window extension traits such as `app.controls()` | fetch a Slint global once per function |
+| Callback binding | `crate::ui_binding::bind!` | register a callback that holds a weak window and does nothing once it has closed |
+| Preference fields | `preference_fields!` in `preferences/section_fields.rs` | copy a list of same-named fields between the profile, Settings and the player |
+| Indexed enums | `riina_core::indexed_enum!` | declare an enum's UI order once, with both index conversions |
+| Typed errors | one error enum per subsystem, for example `MediaOpenError`, `SectionError`, `PlatformError`, `WindowError` | return a typed error whose `Display` is the user-visible text |
+| Reporter | `crate::diagnostics::{report, notice}` | show and log a message in the owning window |
+| Capabilities | `crate::platform::capabilities()` | branch on a platform fact without `cfg!` |
+
 ## Platform boundary
+
+Each platform service is a module under `crates/app/src/platform/`. Window
+placement, appearance, recent documents, shell opening, file paths, fatal
+errors, child processes and playlist drag export follow this layout. The
+module keeps the portable logic. It selects one `native` file per operating
+system with `cfg_attr(target_os = …, path = …)`, so function bodies carry no
+conditional compilation and a missing implementation fails to compile on that
+target. A service an OS does not provide is an explicit, documented no-op in
+that OS's file. `platform/mod.rs` only declares modules and re-exports them.
+
+Shared code asks `platform::capabilities()` for platform facts such as the
+primary shortcut modifier, the file manager name or native video presentation.
+It does not use `cfg!(target_os = …)` outside `platform/`. The Slint markup
+reads the exported `Platform` global, which each window sets once from the
+same capabilities. [Add a platform service](recipes/add-a-platform-service.md)
+describes both.
 
 The Windows native presentation owns the video target used by the D3D11 route.
 The platform startup adapter selects the presentation, configures the shared

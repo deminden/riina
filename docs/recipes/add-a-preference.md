@@ -46,6 +46,26 @@ and the Settings UI. The same section handles later edits and reopening.
    +    }
    ```
 
+## Fields with the same name everywhere
+
+When a section copies a profile field to a Settings property and a player
+property with the same name, list it once in a `preference_fields!` block
+instead of writing the copies by hand. The block generates the section struct,
+its `get` and `put` on `Preferences`, and the window and player projections
+through `FieldGlobal`. General policy is the example:
+
+```rust
+preference_fields! {
+    pub(super) struct PolicyFlags {
+        pause_when_open: bool => get_pause_when_open, set_pause_when_open;
+    }
+    globals: riina_ui::GeneralSettingsState<'_>, riina_ui::PlayerPreferences<'_>
+}
+```
+
+Keep hand-written code where a value is converted or validated. The persisted
+layout does not change: the golden preference tests must still pass.
+
 For preferences that update the player immediately, use the section's
 `write_player` projection. Keep runtime-owned values such as the volume and
 sidebar widths in the session capture.
