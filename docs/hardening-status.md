@@ -10,7 +10,7 @@ changed no behaviour. Measures are taken on production code in
 
 | Measure | Start | End | Target |
 |---|---:|---:|---:|
-| Exact 8-line clone share, production Rust | 1.1% | 0.24% | ≤ 0.6% |
+| Exact 8-line clone share, production Rust | 1.1% | 0.19% (ratchet 0.20%) | ≤ 0.6% |
 | String-error signatures | 784 | 248 | ≤ 250 |
 | `map_err` closures formatting to text (`map_err(\|e\| format!/to_string/String::from)`) | 573 | 156 | ≤ 200 |
 | `global::<` occurrences | 1,678 | 131 | ≤ 900 |
@@ -22,8 +22,14 @@ changed no behaviour. Measures are taken on production code in
 | Production functions of 140 lines or more | 17 | 0 | 0 |
 | Functions with two or more `bool` parameters | 21 | 1 (macOS) | 0 |
 | Test functions over 150 lines | 11 | 0 | 0 |
+| Discarded results (`let _ =`) without a comment | 342 discards | 89 of about 360 | — |
 
 The `target_os` count rose during earlier work (132 at this work order's
 baseline) because ports added code. The remaining sites gate macOS and Linux
 document-opening, recent-documents, IME and plugin paths. They are left for the
 deferred macOS work, and the boundary ratchet keeps them from growing.
+
+Every production repeating timer is a `RepeatingTimer`. Debug builds count the
+running ones; the debug dump shows the count, and the headless glue test checks
+that it returns to its idle value after auxiliary windows close and after
+playback stops.
