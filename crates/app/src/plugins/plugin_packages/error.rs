@@ -32,6 +32,10 @@ pub(crate) enum PluginPackageError {
     InvalidVersionMetadata(String),
     /// Neither the release package nor the source archive could be staged.
     SourceUnavailable(Box<PluginPackageError>),
+    /// GitHub catalogue data could not be parsed.
+    InvalidCatalog { what: &'static str, detail: String },
+    /// The GitHub API refused or failed the request; the text explains it.
+    Service(String),
     /// A named step failed.
     Failed {
         operation: &'static str,
@@ -117,6 +121,8 @@ impl fmt::Display for PluginPackageError {
                 "GitHub release package failed and source archive was unavailable: {source}"
             ),
             Self::Rejected(message) => formatter.write_str(message),
+            Self::InvalidCatalog { what, detail } => write!(formatter, "Invalid {what}: {detail}"),
+            Self::Service(message) => formatter.write_str(message),
             Self::Failed { operation, detail } => {
                 write!(formatter, "Could not {operation}: {detail}")
             }

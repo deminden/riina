@@ -234,15 +234,19 @@ impl Helpers {
         args: Vec<String>,
         cwd: Option<String>,
         hooks: u8,
-    ) -> Result<(), String> {
+    ) -> Result<(), super::PluginRuntimeError> {
         if !paths::valid(&name)
             || args.len() > 256
             || args.iter().map(String::len).sum::<usize>() > MAX_ARGUMENT_BYTES
             || args.iter().any(|argument| argument.contains('\0'))
         {
-            return Err("Invalid helper name or arguments".into());
+            return Err(super::PluginRuntimeError::Rejected(
+                "Invalid helper name or arguments",
+            ));
         }
-        let slot = Slot::acquire(&self.active).ok_or("Plugin already has two running helpers")?;
+        let slot = Slot::acquire(&self.active).ok_or(super::PluginRuntimeError::Rejected(
+            "Plugin already has two running helpers",
+        ))?;
         let files = self.files.clone();
         let execution = self.execution.clone();
         let commands = self.commands.clone();
@@ -282,17 +286,19 @@ impl Helpers {
 pub(super) struct Workers(Arc<Mutex<Vec<JoinHandle<()>>>>);
 
 impl Workers {
-    fn start(&self, task: impl FnOnce() + Send + 'static) -> Result<(), String> {
+    fn start(&self, task: impl FnOnce() + Send + 'static) -> Result<(), super::PluginRuntimeError> {
         let mut workers = self
             .0
             .lock()
-            .map_err(|_| "Helper supervisor is unavailable")?;
+            .map_err(|_| super::PluginRuntimeError::Rejected("Helper supervisor is unavailable"))?;
         workers.retain(|worker| !worker.is_finished());
         if workers.len() >= MAX_HELPERS + 2 {
-            return Err("The plugin helper queue is full".into());
+            return Err(super::PluginRuntimeError::Rejected(
+                "The plugin helper queue is full",
+            ));
         }
         let worker = crate::background::spawn_named("riina-plugin-helper", task)
-            .map_err(|error| error.to_string())?;
+            .map_err(super::PluginRuntimeError::Io)?;
         workers.push(worker);
         Ok(())
     }

@@ -100,7 +100,7 @@ impl Requests {
             name,
         } = request;
         let result = run_worker("plugin-repository-details", move || {
-            catalog::repository(&owner, &name)
+            catalog::repository(&owner, &name).map_err(String::from)
         })
         .await;
         let Some(window) = self.current_window(store, revision) else {

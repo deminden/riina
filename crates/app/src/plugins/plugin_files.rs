@@ -535,8 +535,7 @@ impl PluginFiles {
             }
         }
         entries.sort_by(|left, right| left.path.cmp(&right.path));
-        serde_json::to_string(&entries)
-            .map_err(|error| PluginFileError::Encoding(error.to_string()))
+        serde_json::to_string(&entries).map_err(PluginFileError::Encode)
     }
 
     pub(super) fn resolve_with(

@@ -69,6 +69,7 @@ pub(crate) enum PluginRuntimeError {
     },
     /// `mpv.set` named a property outside the plugin property capabilities.
     PropertyOutsideCapabilities(String),
+    Http(crate::plugin_http::PluginHttpError),
 }
 
 impl PluginRuntimeError {
@@ -151,6 +152,7 @@ impl fmt::Display for PluginRuntimeError {
                 formatter,
                 "mpv.set: {property} requires the {permission} permission"
             ),
+            Self::Http(error) => error.fmt(formatter),
             Self::PropertyOutsideCapabilities(property) => write!(
                 formatter,
                 "mpv.set: {property} is outside the plugin property capabilities"
@@ -169,6 +171,12 @@ impl fmt::Display for PluginRuntimeError {
 }
 
 impl std::error::Error for PluginRuntimeError {}
+
+impl From<crate::plugin_http::PluginHttpError> for PluginRuntimeError {
+    fn from(error: crate::plugin_http::PluginHttpError) -> Self {
+        Self::Http(error)
+    }
+}
 
 impl From<rquickjs::Error> for PluginRuntimeError {
     fn from(error: rquickjs::Error) -> Self {

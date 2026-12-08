@@ -181,7 +181,7 @@ fn dispatch_event<'js>(ctx: &Ctx<'js>, event: Event) -> rquickjs::Result<()> {
             let callback: Function<'_> = dispatch.get("sent")?;
             match status {
                 Ok(status) => callback.call((request, true, status.as_str())),
-                Err(error) => callback.call((request, false, error_info(ctx, &error)?)),
+                Err(error) => callback.call((request, false, error_info(ctx, &error.to_string())?)),
             }
         }
     }

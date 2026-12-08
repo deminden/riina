@@ -2,6 +2,7 @@
 
 use super::standardize_repository;
 use crate::http::{RequestPolicy, agent_config, format_api_error};
+use crate::plugin_packages::PluginPackageError;
 use serde::Deserialize;
 use std::{collections::HashSet, io::Cursor, time::Duration};
 use ureq::Agent;
@@ -45,14 +46,17 @@ impl Entry {
     }
 }
 
-pub(crate) fn community() -> Result<Vec<Entry>, String> {
+pub(crate) fn community() -> Result<Vec<Entry>, PluginPackageError> {
     let bytes = read(&agent(), COMMUNITY_URL, CATALOG_LIMIT)?;
     parse_community(&bytes)
 }
 
-fn parse_community(bytes: &[u8]) -> Result<Vec<Entry>, String> {
-    let raw: Vec<Entry> = serde_json::from_slice(bytes)
-        .map_err(|error| format!("Invalid community plugin catalog: {error}"))?;
+fn parse_community(bytes: &[u8]) -> Result<Vec<Entry>, PluginPackageError> {
+    let raw: Vec<Entry> =
+        serde_json::from_slice(bytes).map_err(|error| PluginPackageError::InvalidCatalog {
+            what: "community plugin catalog",
+            detail: error.to_string(),
+        })?;
     let mut ids: HashSet<_> = official()
         .into_iter()
         .map(|entry| entry.identifier)
@@ -91,10 +95,13 @@ struct Owner {
     avatar_url: String,
 }
 
-pub(crate) fn repository(owner: &str, name: &str) -> Result<Repository, String> {
+pub(crate) fn repository(owner: &str, name: &str) -> Result<Repository, PluginPackageError> {
     let url = format!("https://api.github.com/repos/{owner}/{name}");
     let bytes = read(&agent(), &url, CATALOG_LIMIT)?;
-    serde_json::from_slice(&bytes).map_err(|error| format!("Invalid repository details: {error}"))
+    serde_json::from_slice(&bytes).map_err(|error| PluginPackageError::InvalidCatalog {
+        what: "repository details",
+        detail: error.to_string(),
+    })
 }
 
 impl Repository {
@@ -126,13 +133,13 @@ fn agent() -> Agent {
     agent_config(Duration::from_secs(8), RequestPolicy::HttpsWithoutRedirects).new_agent()
 }
 
-fn read(agent: &Agent, url: &str, limit: u64) -> Result<Vec<u8>, String> {
+fn read(agent: &Agent, url: &str, limit: u64) -> Result<Vec<u8>, PluginPackageError> {
     agent
         .get(url)
         .header("Accept", "*/*")
         .call()
         .map_err(|error| {
-            format_api_error(
+            PluginPackageError::Service(format_api_error(
                 "GitHub",
                 "request",
                 error,
@@ -141,13 +148,13 @@ fn read(agent: &Agent, url: &str, limit: u64) -> Result<Vec<u8>, String> {
                     (404, "GitHub could not find this listing or repository."),
                     (429, "GitHub limited the request rate. Try again later."),
                 ],
-            )
+            ))
         })?
         .body_mut()
         .with_config()
         .limit(limit)
         .read_to_vec()
-        .map_err(|error| format!("Could not read the GitHub response: {error}"))
+        .map_err(PluginPackageError::failed("read the GitHub response"))
 }
 
 #[cfg(test)]

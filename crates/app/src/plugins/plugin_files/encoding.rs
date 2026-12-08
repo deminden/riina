@@ -1,12 +1,42 @@
 //! Strict decoding for the plugin file API encoding names.
 use crate::platform::plugin_text_encoding::{self, DecodeError};
 
-pub(super) fn decode_text(bytes: &[u8], name: &str) -> Result<String, String> {
+/// Why plugin file text could not be decoded; the text reaches the plugin.
+#[derive(Debug)]
+pub(crate) enum TextDecodeError {
+    Unsupported(String),
+    Invalid(String),
+    NotAscii,
+    IncompleteUtf32,
+    InvalidScalar,
+}
+
+impl std::fmt::Display for TextDecodeError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unsupported(name) => {
+                write!(formatter, "Unknown or unsupported text encoding: {name}")
+            }
+            Self::Invalid(name) => write!(formatter, "File contains invalid {name} text"),
+            Self::NotAscii => formatter.write_str("Input contains bytes outside ASCII"),
+            Self::IncompleteUtf32 => {
+                formatter.write_str("UTF-32 input has an incomplete code point")
+            }
+            Self::InvalidScalar => {
+                formatter.write_str("UTF-32 input contains an invalid Unicode scalar")
+            }
+        }
+    }
+}
+
+impl std::error::Error for TextDecodeError {}
+
+pub(super) fn decode_text(bytes: &[u8], name: &str) -> Result<String, TextDecodeError> {
     let label = name.trim().to_ascii_lowercase().replace('_', "-");
     if let Some(result) = plugin_text_encoding::decode(&label, bytes) {
         return result.map_err(|error| match error {
-            DecodeError::Unsupported => format!("Unknown or unsupported text encoding: {name}"),
-            DecodeError::Invalid => format!("File contains invalid {name} text"),
+            DecodeError::Unsupported => TextDecodeError::Unsupported(name.to_owned()),
+            DecodeError::Invalid => TextDecodeError::Invalid(name.to_owned()),
         });
     }
     let label = match label.as_str() {
@@ -68,7 +98,7 @@ pub(super) fn decode_text(bytes: &[u8], name: &str) -> Result<String, String> {
                 if byte.is_ascii() {
                     Ok(char::from(byte))
                 } else {
-                    Err("Input contains bytes outside ASCII".to_owned())
+                    Err(TextDecodeError::NotAscii)
                 }
             })
             .collect();
@@ -87,7 +117,7 @@ pub(super) fn decode_text(bytes: &[u8], name: &str) -> Result<String, String> {
         label
     };
     let encoding = encoding_rs::Encoding::for_label_no_replacement(requested.as_bytes())
-        .ok_or_else(|| format!("Unknown or unsupported text encoding: {name}"))?;
+        .ok_or_else(|| TextDecodeError::Unsupported(name.to_owned()))?;
     let bytes = if (encoding == encoding_rs::UTF_8 && bytes.starts_with(&[0xef, 0xbb, 0xbf]))
         || (encoding == encoding_rs::UTF_16LE && bytes.starts_with(&[0xff, 0xfe]))
         || (encoding == encoding_rs::UTF_16BE && bytes.starts_with(&[0xfe, 0xff]))
@@ -99,10 +129,10 @@ pub(super) fn decode_text(bytes: &[u8], name: &str) -> Result<String, String> {
     encoding
         .decode_without_bom_handling_and_without_replacement(bytes)
         .map(|text| text.into_owned())
-        .ok_or_else(|| format!("File contains invalid {name} text"))
+        .ok_or_else(|| TextDecodeError::Invalid(name.to_owned()))
 }
 
-fn decode_utf32(bytes: &[u8], label: &str) -> Result<String, String> {
+fn decode_utf32(bytes: &[u8], label: &str) -> Result<String, TextDecodeError> {
     let (big_endian, bytes) = match label {
         "utf-32" if bytes.starts_with(&[0x00, 0x00, 0xfe, 0xff]) => (true, &bytes[4..]),
         "utf-32" if bytes.starts_with(&[0xff, 0xfe, 0x00, 0x00]) => (false, &bytes[4..]),
@@ -117,7 +147,7 @@ fn decode_utf32(bytes: &[u8], label: &str) -> Result<String, String> {
         _ => unreachable!("UTF-32 labels are validated by the caller"),
     };
     if bytes.len() % 4 != 0 {
-        return Err("UTF-32 input has an incomplete code point".into());
+        return Err(TextDecodeError::IncompleteUtf32);
     }
     let mut text = String::with_capacity(bytes.len() / 2);
     for chunk in bytes.as_chunks::<4>().0 {
@@ -126,8 +156,7 @@ fn decode_utf32(bytes: &[u8], label: &str) -> Result<String, String> {
         } else {
             u32::from_le_bytes(*chunk)
         };
-        let character = char::from_u32(code_point)
-            .ok_or_else(|| "UTF-32 input contains an invalid Unicode scalar".to_owned())?;
+        let character = char::from_u32(code_point).ok_or(TextDecodeError::InvalidScalar)?;
         text.push(character);
     }
     Ok(text)

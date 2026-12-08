@@ -8,8 +8,10 @@ use ureq::unversioned::{
     resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver},
     transport::{DefaultConnector, NextTimeout},
 };
+mod error;
 mod xmlrpc;
 
+pub(crate) use error::PluginHttpError;
 pub(crate) use xmlrpc::{XmlrpcReply, perform_xmlrpc_call};
 
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(30);
@@ -21,7 +23,7 @@ pub(crate) fn perform_http_request(
     raw_url: &str,
     options: &serde_json::Value,
     domains: &[String],
-) -> Result<serde_json::Value, String> {
+) -> Result<serde_json::Value, PluginHttpError> {
     let mut response = request(method, raw_url, options, domains)?;
     let status = response.status();
     let text = response
@@ -29,7 +31,7 @@ pub(crate) fn perform_http_request(
         .with_config()
         .limit(4 * 1024 * 1024)
         .read_to_string()
-        .map_err(|e| format!("Could not read HTTP response: {e}"))?;
+        .map_err(PluginHttpError::failed("Could not read HTTP response"))?;
     Ok(serde_json::json!({
         "statusCode": status.as_u16(),
         "reason": status.canonical_reason().unwrap_or(""),
@@ -42,16 +44,15 @@ pub(crate) fn perform_http_download(
     raw_url: &str,
     options: &serde_json::Value,
     domains: &[String],
-) -> Result<Vec<u8>, String> {
+) -> Result<Vec<u8>, PluginHttpError> {
     let method = options
         .get("method")
         .and_then(serde_json::Value::as_str)
         .unwrap_or("GET");
     let mut response = request(method, raw_url, options, domains)?;
     if !response.status().is_success() {
-        return Err(format!(
-            "HTTP download failed with status {}",
-            response.status()
+        return Err(PluginHttpError::DownloadStatus(
+            response.status().to_string(),
         ));
     }
     let bytes = response
@@ -59,9 +60,11 @@ pub(crate) fn perform_http_download(
         .with_config()
         .limit((MAX_PLUGIN_DOWNLOAD_BYTES + 1) as u64)
         .read_to_vec()
-        .map_err(|e| format!("Could not read HTTP download: {e}"))?;
+        .map_err(PluginHttpError::failed("Could not read HTTP download"))?;
     if bytes.len() > MAX_PLUGIN_DOWNLOAD_BYTES {
-        return Err("Download exceeds the 64 MiB limit".into());
+        return Err(PluginHttpError::Rejected(
+            "Download exceeds the 64 MiB limit",
+        ));
     }
     Ok(bytes)
 }
@@ -71,8 +74,8 @@ fn request(
     raw_url: &str,
     options: &serde_json::Value,
     domains: &[String],
-) -> Result<ureq::http::Response<ureq::Body>, String> {
-    let mut url = url::Url::parse(raw_url).map_err(|e| e.to_string())?;
+) -> Result<ureq::http::Response<ureq::Body>, PluginHttpError> {
+    let mut url = url::Url::parse(raw_url).map_err(PluginHttpError::invalid)?;
     if let Some(params) = options.get("params") {
         let params = params.as_object().ok_or("HTTP params must be an object")?;
         let mut query = url.query_pairs_mut();
@@ -81,7 +84,7 @@ fn request(
         }
     }
     let method = ureq::http::Method::from_bytes(method.as_bytes())
-        .map_err(|e| format!("Invalid HTTP method: {e}"))?;
+        .map_err(PluginHttpError::failed("Invalid HTTP method"))?;
     let mut body = Vec::new();
     let data = options.get("data").filter(|v| !v.is_null());
     if let Some(data) = data {
@@ -93,15 +96,17 @@ fn request(
         body = form.finish().into_bytes();
     }
     if body.len() > MAX_NETWORK_REQUEST_BYTES {
-        return Err("HTTP request body exceeds the 1 MiB limit".into());
+        return Err(PluginHttpError::Rejected(
+            "HTTP request body exceeds the 1 MiB limit",
+        ));
     }
     let mut headers = ureq::http::HeaderMap::new();
     if let Some(values) = options.get("headers") {
         for (name, value) in values.as_object().ok_or("HTTP headers must be an object")? {
-            let name =
-                ureq::http::HeaderName::from_bytes(name.as_bytes()).map_err(|e| e.to_string())?;
+            let name = ureq::http::HeaderName::from_bytes(name.as_bytes())
+                .map_err(PluginHttpError::invalid)?;
             let value = ureq::http::HeaderValue::from_str(&option_string(value))
-                .map_err(|e| e.to_string())?;
+                .map_err(PluginHttpError::invalid)?;
             headers.insert(name, value);
         }
     }
@@ -118,7 +123,7 @@ fn redirect_policy(
     current: &url::Url,
     next: &url::Url,
     headers: &mut ureq::http::HeaderMap,
-) -> Result<(), String> {
+) -> Result<(), PluginHttpError> {
     if current.origin() != next.origin() {
         for name in [
             "authorization",
@@ -131,10 +136,14 @@ fn redirect_policy(
         }
     }
     if current.scheme() == "https" && next.scheme() == "http" {
-        return Err("HTTPS redirects to insecure HTTP are not allowed".into());
+        return Err(PluginHttpError::Rejected(
+            "HTTPS redirects to insecure HTTP are not allowed",
+        ));
     }
     if is_public_host(current) && !is_public_host(next) {
-        return Err("HTTP redirect crossed into a restricted network".into());
+        return Err(PluginHttpError::Rejected(
+            "HTTP redirect crossed into a restricted network",
+        ));
     }
     Ok(())
 }
@@ -190,7 +199,7 @@ fn fetch(
     mut headers: ureq::http::HeaderMap,
     mut body: Vec<u8>,
     domains: &[String],
-) -> Result<ureq::http::Response<ureq::Body>, String> {
+) -> Result<ureq::http::Response<ureq::Body>, PluginHttpError> {
     let started = Instant::now();
     // Host and message framing belong to the current target and body, not an
     // earlier URL or plugin-supplied transport metadata.
@@ -199,11 +208,15 @@ fn fetch(
     let mut redirected_from_public_host = false;
     for hop in 0..=10 {
         let Some(grant) = network_url_grant(&url, domains) else {
-            return Err("HTTP target is not in the plugin's allowed domains".into());
+            return Err(PluginHttpError::Rejected(
+                "HTTP target is not in the plugin's allowed domains",
+            ));
         };
         let remaining = NETWORK_TIMEOUT.saturating_sub(started.elapsed());
         if remaining.is_zero() {
-            return Err("HTTP request exceeded the 30 second timeout".into());
+            return Err(PluginHttpError::Rejected(
+                "HTTP request exceeded the 30 second timeout",
+            ));
         }
         let agent = ureq::Agent::with_parts(
             agent_config(remaining, RequestPolicy::ManualRedirects),
@@ -216,11 +229,11 @@ fn fetch(
             .method(method.clone())
             .uri(url.as_str())
             .body(body.clone())
-            .map_err(|e| e.to_string())?;
+            .map_err(PluginHttpError::invalid)?;
         *request.headers_mut() = headers.clone();
         let response = agent
             .run(request)
-            .map_err(|e| format!("HTTP request failed: {e}"))?;
+            .map_err(PluginHttpError::failed("HTTP request failed"))?;
         let status = response.status().as_u16();
         if !matches!(status, 301 | 302 | 303 | 307 | 308) {
             return Ok(response);
@@ -232,10 +245,12 @@ fn fetch(
             break;
         }
         let next = url
-            .join(location.to_str().map_err(|e| e.to_string())?)
-            .map_err(|e| format!("Invalid HTTP redirect URL: {e}"))?;
+            .join(location.to_str().map_err(PluginHttpError::invalid)?)
+            .map_err(PluginHttpError::failed("Invalid HTTP redirect URL"))?;
         if network_url_grant(&next, domains).is_none() {
-            return Err("HTTP redirect target is not in the plugin's allowed domains".into());
+            return Err(PluginHttpError::Rejected(
+                "HTTP redirect target is not in the plugin's allowed domains",
+            ));
         }
         redirect_policy(&url, &next, &mut headers)?;
         redirected_from_public_host = is_public_host(&url);
@@ -257,7 +272,9 @@ fn fetch(
         }
         url = next;
     }
-    Err("HTTP redirect limit was exceeded".into())
+    Err(PluginHttpError::Rejected(
+        "HTTP redirect limit was exceeded",
+    ))
 }
 
 fn option_string(value: &serde_json::Value) -> String {

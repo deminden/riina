@@ -116,8 +116,11 @@ enum RuntimeCommand {
     DeliverInput(input::Request),
     DeliverMpvHook(u32, riina_mpv::MpvHookContinuation),
     Barrier(mpsc::SyncSender<()>),
-    DeliverNetworkResult(u32, Result<serde_json::Value, String>),
-    DeliverNetworkDownload(u32, Result<(), String>),
+    DeliverNetworkResult(
+        u32,
+        Result<serde_json::Value, crate::plugin_http::PluginHttpError>,
+    ),
+    DeliverNetworkDownload(u32, Result<(), PluginRuntimeError>),
     DeliverXmlRpcResult(u32, crate::plugin_http::XmlrpcReply),
     DeliverWebSocket(web_socket::Delivery),
     RunSubtitleProvider(subtitles::Job),

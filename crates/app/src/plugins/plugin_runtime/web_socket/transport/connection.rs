@@ -1,5 +1,7 @@
 //! A socket task owns its handshake, message stream and queued sends.
-use super::{ConnectionState, Event, Events, MAX_MESSAGE_BYTES, SendStatus, SendText};
+use super::{
+    ConnectionState, Event, Events, MAX_MESSAGE_BYTES, SendStatus, SendText, WebSocketError,
+};
 use futures_util::{SinkExt, StreamExt};
 use std::{net::SocketAddr, time::Duration};
 use tokio::{net::TcpStream, sync::mpsc, time::timeout};
@@ -40,7 +42,10 @@ pub(super) async fn serve(
     }
     if let Err(error) = result {
         events
-            .send(Event::ConnectionState(id, ConnectionState::Failed(error)))
+            .send(Event::ConnectionState(
+                id,
+                ConnectionState::Failed(error.to_string()),
+            ))
             .await;
     }
     events
@@ -49,7 +54,7 @@ pub(super) async fn serve(
     id
 }
 
-async fn upgrade(stream: TcpStream) -> Result<WebSocketStream<TcpStream>, String> {
+async fn upgrade(stream: TcpStream) -> Result<WebSocketStream<TcpStream>, WebSocketError> {
     let config = WebSocketConfig::default()
         .read_buffer_size(4096)
         .write_buffer_size(0)
@@ -58,8 +63,8 @@ async fn upgrade(stream: TcpStream) -> Result<WebSocketStream<TcpStream>, String
         .max_frame_size(Some(MAX_MESSAGE_BYTES));
     timeout(IO_TIMEOUT, accept_async_with_config(stream, Some(config)))
         .await
-        .map_err(|_| "WebSocket handshake timed out".to_owned())?
-        .map_err(|error| error.to_string())
+        .map_err(|_| WebSocketError::Rejected("WebSocket handshake timed out"))?
+        .map_err(|error| WebSocketError::Transport(error.to_string()))
 }
 
 async fn exchange(
@@ -67,7 +72,7 @@ async fn exchange(
     id: Uuid,
     events: &Events,
     requests: &mut mpsc::Receiver<SendText>,
-) -> Result<(), String> {
+) -> Result<(), WebSocketError> {
     loop {
         tokio::select! {
             message = socket.next() => match message {
@@ -77,15 +82,17 @@ async fn exchange(
                 Some(Ok(Message::Close(_))) => return flush_control(&mut socket).await,
                 Some(Ok(_)) => (),
                 None | Some(Err(Error::ConnectionClosed)) => return Ok(()),
-                Some(Err(error)) => return Err(error.to_string()),
+                Some(Err(error)) => return Err(WebSocketError::Transport(error.to_string())),
             },
             outgoing = requests.recv() => {
                 let Some(outgoing) = outgoing else { return Ok(()); };
                 // Apple's server sends the UTF-8 bytes in a binary frame.
                 let result = timeout(IO_TIMEOUT, socket.send(Message::Binary(outgoing.text.into())))
                     .await
-                    .map_err(|_| "WebSocket send timed out".to_owned())
-                    .and_then(|result| result.map_err(|error| error.to_string()));
+                    .map_err(|_| WebSocketError::Rejected("WebSocket send timed out"))
+                    .and_then(|result| {
+                        result.map_err(|error| WebSocketError::Transport(error.to_string()))
+                    });
                 let sent = result.as_ref().map(|()| SendStatus::Success).map_err(Clone::clone);
                 events.send(Event::Sent(outgoing.request, sent)).await;
                 result?;
@@ -94,10 +101,12 @@ async fn exchange(
     }
 }
 
-async fn flush_control(socket: &mut WebSocketStream<TcpStream>) -> Result<(), String> {
+async fn flush_control(socket: &mut WebSocketStream<TcpStream>) -> Result<(), WebSocketError> {
     match timeout(IO_TIMEOUT, socket.flush()).await {
         Ok(Ok(()) | Err(Error::ConnectionClosed)) => Ok(()),
-        Ok(Err(error)) => Err(error.to_string()),
-        Err(_) => Err("WebSocket control reply timed out".into()),
+        Ok(Err(error)) => Err(WebSocketError::Transport(error.to_string())),
+        Err(_) => Err(WebSocketError::Rejected(
+            "WebSocket control reply timed out",
+        )),
     }
 }

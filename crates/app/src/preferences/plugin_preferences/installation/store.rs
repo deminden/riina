@@ -131,7 +131,10 @@ impl Store {
         }
         let this = self.clone();
         if let Err(error) = slint::spawn_local(async move {
-            let result = run_worker("plugin-community-catalog", catalog::community).await;
+            let result = run_worker("plugin-community-catalog", || {
+                catalog::community().map_err(String::from)
+            })
+            .await;
             this.loading_community.set(false);
             let Some(window) = this.open_window() else {
                 return;

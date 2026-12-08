@@ -320,10 +320,7 @@ fn install_catalog_reader<T: serde::Serialize + 'static>(
         name,
         Func::from(move || -> rquickjs::Result<String> {
             read(&files)
-                .and_then(|value| {
-                    serde_json::to_string(&value)
-                        .map_err(|error| PluginFileError::Encoding(error.to_string()))
-                })
+                .and_then(|value| serde_json::to_string(&value).map_err(PluginFileError::Encode))
                 .map_err(|error| JsContext::Core.error(error))
         }),
     )
@@ -348,10 +345,7 @@ fn install_window_actions(
                 )
                 .and_then(|value| {
                     value
-                        .map(|value| {
-                            serde_json::to_string(&value)
-                                .map_err(|error| PluginFileError::Encoding(error.to_string()))
-                        })
+                        .map(|value| serde_json::to_string(&value).map_err(PluginFileError::Encode))
                         .transpose()
                 })
                 .map_err(|error| JsContext::Core.error(error))

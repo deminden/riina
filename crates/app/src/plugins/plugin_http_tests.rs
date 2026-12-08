@@ -120,7 +120,11 @@ fn redirect(location: &str) -> String {
         "HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
     )
 }
-fn run(download: bool, url: &str, options: &serde_json::Value) -> Result<(), String> {
+fn run(
+    download: bool,
+    url: &str,
+    options: &serde_json::Value,
+) -> Result<(), crate::plugin_http::PluginHttpError> {
     if download {
         perform_http_download(url, options, &["127.0.0.1".into()]).map(|_| ())
     } else {
@@ -287,6 +291,7 @@ fn same_origin_credentials_remain_and_redirect_exhaustion_fails() {
         assert!(
             run(download, &url, &serde_json::json!({}))
                 .unwrap_err()
+                .to_string()
                 .contains("redirect limit")
         );
         assert_eq!(worker.join().unwrap().len(), 11);
@@ -334,6 +339,7 @@ fn blocked_redirect_targets_fail_validation_for_both_transports() {
         assert!(
             run(download, &url, &serde_json::json!({}))
                 .unwrap_err()
+                .to_string()
                 .contains("allowed domains")
         );
         worker.join().unwrap();
@@ -562,7 +568,9 @@ fn invalid_and_oversized_options_fail_before_network_io() {
         ),
     ] {
         for download in [false, true] {
-            let error = run(download, "http://127.0.0.1:9/", &options).unwrap_err();
+            let error = run(download, "http://127.0.0.1:9/", &options)
+                .unwrap_err()
+                .to_string();
             assert!(
                 error.contains(expected),
                 "download={download}, expected {expected}, got {error}"

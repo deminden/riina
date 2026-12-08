@@ -1,7 +1,7 @@
 //! Failures of the plugin file API. `Display` is the text plugins see.
 use std::fmt;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub(crate) enum PluginFileError {
     /// The path is not in plugin storage, or no longer exists.
     NotFound(&'static str),
@@ -17,8 +17,10 @@ pub(crate) enum PluginFileError {
     InvalidOptions(String),
     /// No external track has the requested alias and identifier.
     MissingTrack(String),
-    /// Text could not be decoded or a result could not be encoded.
-    Encoding(String),
+    /// Text could not be decoded.
+    Encoding(super::encoding::TextDecodeError),
+    /// A result could not be encoded as JSON.
+    Encode(serde_json::Error),
     /// The shared player context was poisoned by a panic.
     ContextPoisoned,
     /// An operating-system operation failed.
@@ -49,7 +51,8 @@ impl fmt::Display for PluginFileError {
             }
             Self::InvalidOptions(detail) => write!(formatter, "Invalid file options: {detail}"),
             Self::MissingTrack(track) => write!(formatter, "No external track exists for {track}"),
-            Self::Encoding(detail) => formatter.write_str(detail),
+            Self::Encoding(error) => error.fmt(formatter),
+            Self::Encode(error) => error.fmt(formatter),
             Self::ContextPoisoned => formatter.write_str("Player file context was poisoned"),
             Self::Failed { operation, detail } => {
                 write!(formatter, "Could not {operation}: {detail}")

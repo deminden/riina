@@ -129,11 +129,12 @@ fn register_http_downloads(
                 let files = download_files.clone();
                 let filesystem_granted = download_filesystem_granted;
                 let worker = crate::background::spawn_named("plugin-http-download", move || {
-                    let result =
-                        perform_http_download(&url, &options, &domains).and_then(|content| {
+                    let result = perform_http_download(&url, &options, &domains)
+                        .map_err(super::PluginRuntimeError::from)
+                        .and_then(|content| {
                             files
                                 .write_download(&destination, &content, filesystem_granted)
-                                .map_err(|error| error.to_string())
+                                .map_err(super::PluginRuntimeError::from)
                         });
                     slot.deliver(&sender, RuntimeCommand::DeliverNetworkDownload(id, result));
                 });

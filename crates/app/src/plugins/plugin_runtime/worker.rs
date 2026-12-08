@@ -401,9 +401,9 @@ fn run_callbacks(
                 "HTTP response callback",
             ),
             Some(RuntimeCommand::DeliverNetworkDownload(id, result)) => {
-                let error = result
-                    .err()
-                    .map_or(serde_json::Value::Null, serde_json::Value::String);
+                let error = result.err().map_or(serde_json::Value::Null, |error| {
+                    serde_json::Value::String(error.to_string())
+                });
                 (
                     format!("__riinaDeliverDownload({id}, {error})"),
                     "HTTP download callback",
@@ -561,11 +561,14 @@ fn event_script(name: &str, data: Option<&serde_json::Value>) -> String {
 fn network_result_script(
     function: &str,
     id: u32,
-    result: Result<serde_json::Value, String>,
+    result: Result<serde_json::Value, crate::plugin_http::PluginHttpError>,
 ) -> String {
     let (response, error) = match result {
         Ok(response) => (response, serde_json::Value::Null),
-        Err(error) => (serde_json::Value::Null, serde_json::Value::String(error)),
+        Err(error) => (
+            serde_json::Value::Null,
+            serde_json::Value::String(error.to_string()),
+        ),
     };
     format!("{function}({id}, {response}, {error})")
 }

@@ -34,8 +34,28 @@ pub(super) enum Event {
     Connected(Uuid, SocketAddr),
     ConnectionState(Uuid, ConnectionState),
     Message(Uuid, Bytes),
-    Sent(u32, Result<SendStatus, String>),
+    Sent(u32, Result<SendStatus, WebSocketError>),
 }
+
+/// Why a WebSocket send or connection failed; the text reaches the plugin.
+#[derive(Clone, Debug)]
+pub(super) enum WebSocketError {
+    /// A fixed sentence that says what went wrong.
+    Rejected(&'static str),
+    /// The WebSocket library reported this.
+    Transport(String),
+}
+
+impl std::fmt::Display for WebSocketError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Rejected(message) => formatter.write_str(message),
+            Self::Transport(detail) => formatter.write_str(detail),
+        }
+    }
+}
+
+impl std::error::Error for WebSocketError {}
 
 pub(super) enum ConnectionState {
     Preparing,
@@ -118,11 +138,13 @@ impl Server {
         })
     }
 
-    pub(super) fn send(&self, request: SendText) -> Result<Option<SendStatus>, &'static str> {
+    pub(super) fn send(&self, request: SendText) -> Result<Option<SendStatus>, WebSocketError> {
         match self.requests.try_send(request) {
             Ok(()) => Ok(None),
             Err(mpsc::error::TrySendError::Closed(_)) => Ok(Some(SendStatus::NoConnection)),
-            Err(mpsc::error::TrySendError::Full(_)) => Err("WebSocket send queue is full"),
+            Err(mpsc::error::TrySendError::Full(_)) => {
+                Err(WebSocketError::Rejected("WebSocket send queue is full"))
+            }
         }
     }
 
@@ -218,9 +240,9 @@ async fn send_to_client(
         .map(|client| client.try_send(request))
     {
         Some(Ok(())) => return,
-        Some(Err(mpsc::error::TrySendError::Full(_))) => {
-            Err("WebSocket connection send queue is full".to_owned())
-        }
+        Some(Err(mpsc::error::TrySendError::Full(_))) => Err(WebSocketError::Rejected(
+            "WebSocket connection send queue is full",
+        )),
         Some(Err(mpsc::error::TrySendError::Closed(_))) | None => Ok(SendStatus::NoConnection),
     };
     events.send(Event::Sent(id, result)).await;
