@@ -1,6 +1,6 @@
 //! Bridge the selected sidebar surface to Slint's player-local input.
 use super::{PluginSidebarPresenter, view::CompositedView};
-use crate::PlayerWindow;
+use crate::{PlayerWindow, key_binding_preferences::Modifiers};
 use gtk::gdk::ModifierType;
 use riina_ui::PlayerPluginSidebarState;
 use slint::{ComponentHandle, winit_030::winit::event::WindowEvent};
@@ -20,7 +20,12 @@ impl PluginSidebarPresenter {
                     phase,
                     button,
                     (f64::from(x), f64::from(y)),
-                    modifiers(control, alt, shift, meta),
+                    modifiers(Modifiers {
+                        control,
+                        alt,
+                        shift,
+                        meta,
+                    }),
                 );
             });
         });
@@ -32,7 +37,12 @@ impl PluginSidebarPresenter {
                 view.scroll(
                     (f64::from(x), f64::from(y)),
                     (f64::from(dx), f64::from(dy)),
-                    modifiers(control, alt, shift, meta),
+                    modifiers(Modifiers {
+                        control,
+                        alt,
+                        shift,
+                        meta,
+                    }),
                 );
             });
         });
@@ -52,7 +62,12 @@ impl PluginSidebarPresenter {
                 }
                 view.surface.key(
                     text.as_str(),
-                    modifiers(control, alt, shift, meta),
+                    modifiers(Modifiers {
+                        control,
+                        alt,
+                        shift,
+                        meta,
+                    }),
                     released,
                 );
             });
@@ -121,7 +136,13 @@ fn release_presented_focus(presenter: &Weak<RefCell<PluginSidebarPresenter>>) {
     }
 }
 
-fn modifiers(control: bool, alt: bool, shift: bool, meta: bool) -> u32 {
+fn modifiers(pressed: Modifiers) -> u32 {
+    let Modifiers {
+        control,
+        alt,
+        shift,
+        meta,
+    } = pressed;
     let mut modifiers = ModifierType::empty();
     modifiers.set(ModifierType::CONTROL_MASK, control);
     modifiers.set(ModifierType::MOD1_MASK, alt);

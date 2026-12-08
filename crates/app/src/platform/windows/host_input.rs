@@ -21,10 +21,10 @@ impl HostInput {
             WindowEvent::Focused(false) => self.modifiers.set(ModifiersState::empty()),
             WindowEvent::KeyboardInput { event, .. }
                 if event.logical_key != Key::Named(NamedKey::F10)
-                    && accepts_commands(
-                        app.crop_state().get_crop_editing(),
-                        app.dialog_state().get_dialog_open(),
-                    ) =>
+                    && accepts_commands(EditorScope {
+                        crop_editing: app.crop_state().get_crop_editing(),
+                        dialog_open: app.dialog_state().get_dialog_open(),
+                    }) =>
             {
                 let modifiers = self.modifiers.get();
                 let controls = app.control_actions();
@@ -94,8 +94,15 @@ fn framed_key_down(
     false
 }
 
-fn accepts_commands(crop_editing: bool, dialog_open: bool) -> bool {
-    !crop_editing && !dialog_open
+/// Editors that take keyboard input away from player commands.
+#[derive(Clone, Copy)]
+struct EditorScope {
+    crop_editing: bool,
+    dialog_open: bool,
+}
+
+fn accepts_commands(scope: EditorScope) -> bool {
+    !scope.crop_editing && !scope.dialog_open
 }
 
 fn binding_text(key: &Key) -> slint::SharedString {
@@ -114,7 +121,13 @@ mod tests {
     fn host_commands_respect_editor_scope() {
         for crop in [false, true] {
             for dialog in [false, true] {
-                assert_eq!(accepts_commands(crop, dialog), !crop && !dialog);
+                assert_eq!(
+                    accepts_commands(EditorScope {
+                        crop_editing: crop,
+                        dialog_open: dialog,
+                    }),
+                    !crop && !dialog
+                );
             }
         }
     }
