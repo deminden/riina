@@ -1,6 +1,7 @@
 //! Bounded Shooter.cn lookup for subtitles matching local video content.
 
 use crate::http::{RequestPolicy, agent_config, format_api_error};
+use crate::subtitles::SubtitleProviderError;
 use md5::{Digest, Md5};
 use serde::Deserialize;
 use std::{
@@ -44,10 +45,10 @@ struct ApiFile {
     link: String,
 }
 
-pub(crate) fn search(media_path: &Path) -> Result<Vec<Match>, String> {
-    let path = media_path.to_str().ok_or_else(|| {
-        "Shooter.cn search requires a local path representable as UTF-8.".to_owned()
-    })?;
+pub(crate) fn search(media_path: &Path) -> Result<Vec<Match>, SubtitleProviderError> {
+    let path = media_path
+        .to_str()
+        .ok_or("Shooter.cn search requires a local path representable as UTF-8.")?;
     let (hash, _) = shooter_hash(media_path)?;
     let body = url::form_urlencoded::Serializer::new(String::new())
         .append_pair("filehash", &hash)
@@ -59,7 +60,14 @@ pub(crate) fn search(media_path: &Path) -> Result<Vec<Match>, String> {
         .header("Content-Type", "application/x-www-form-urlencoded")
         .header("Accept", "application/json")
         .send(body.as_bytes())
-        .map_err(|error| format_api_error("Shooter.cn", "search", error, ERROR_OVERRIDES))?;
+        .map_err(|error| {
+            SubtitleProviderError::Api(format_api_error(
+                "Shooter.cn",
+                "search",
+                error,
+                ERROR_OVERRIDES,
+            ))
+        })?;
     if response.status().is_redirection() {
         return Err(
             "Shooter.cn redirected the subtitle search; the redirect was not followed.".into(),
@@ -70,16 +78,19 @@ pub(crate) fn search(media_path: &Path) -> Result<Vec<Match>, String> {
         .with_config()
         .limit(MAX_API_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read Shooter.cn search results: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not read Shooter.cn search results",
+        ))?;
     decode_matches(&bytes)
 }
 
-fn decode_matches(bytes: &[u8]) -> Result<Vec<Match>, String> {
+fn decode_matches(bytes: &[u8]) -> Result<Vec<Match>, SubtitleProviderError> {
     if bytes == [0xff] || bytes.is_empty() {
         return Ok(Vec::new());
     }
-    let entries: Vec<ApiEntry> = serde_json::from_slice(bytes)
-        .map_err(|error| format!("Shooter.cn returned invalid search data: {error}"))?;
+    let entries: Vec<ApiEntry> = serde_json::from_slice(bytes).map_err(
+        SubtitleProviderError::failed("Shooter.cn returned invalid search data"),
+    )?;
     let mut rows = Vec::new();
     for (index, entry) in entries.into_iter().take(MAX_RESULTS).enumerate() {
         let Some((extension, url)) = entry.files.into_iter().find_map(|file| {
@@ -105,11 +116,15 @@ impl Match {
         format!("shooter-{}.{}", self.position, self.extension)
     }
 
-    pub(crate) fn download(&self) -> Result<Vec<u8>, String> {
-        let mut response = agent()
-            .get(self.url.as_str())
-            .call()
-            .map_err(|error| format_api_error("Shooter.cn", "download", error, ERROR_OVERRIDES))?;
+    pub(crate) fn download(&self) -> Result<Vec<u8>, SubtitleProviderError> {
+        let mut response = agent().get(self.url.as_str()).call().map_err(|error| {
+            SubtitleProviderError::Api(format_api_error(
+                "Shooter.cn",
+                "download",
+                error,
+                ERROR_OVERRIDES,
+            ))
+        })?;
         if response.status().is_redirection() {
             return Err(
                 "Shooter.cn redirected the subtitle download; the redirect was not followed."
@@ -121,7 +136,9 @@ impl Match {
             .with_config()
             .limit(MAX_SUBTITLE_BYTES)
             .read_to_vec()
-            .map_err(|error| format!("Could not read the Shooter.cn subtitle: {error}"))?;
+            .map_err(SubtitleProviderError::failed(
+                "Could not read the Shooter.cn subtitle",
+            ))?;
         if bytes.is_empty() {
             return Err("Shooter.cn returned an empty subtitle file.".into());
         }
@@ -133,12 +150,15 @@ impl Match {
     clippy::expect_used,
     reason = "Formatting into a String cannot return an I/O error"
 )]
-fn shooter_hash(path: &Path) -> Result<(String, u64), String> {
-    let mut file = File::open(path)
-        .map_err(|error| format!("Could not open local media for Shooter.cn matching: {error}"))?;
+fn shooter_hash(path: &Path) -> Result<(String, u64), SubtitleProviderError> {
+    let mut file = File::open(path).map_err(SubtitleProviderError::failed(
+        "Could not open local media for Shooter.cn matching",
+    ))?;
     let size = file
         .metadata()
-        .map_err(|error| format!("Could not inspect local media for Shooter.cn matching: {error}"))?
+        .map_err(SubtitleProviderError::failed(
+            "Could not inspect local media for Shooter.cn matching",
+        ))?
         .len();
     if size < MIN_MEDIA_BYTES {
         return Err("Shooter.cn requires a local media file of at least 12 KiB.".into());
@@ -149,9 +169,9 @@ fn shooter_hash(path: &Path) -> Result<(String, u64), String> {
     for (index, offset) in offsets.into_iter().enumerate() {
         file.seek(SeekFrom::Start(offset))
             .and_then(|_| file.read_exact(&mut sample))
-            .map_err(|error| {
-                format!("Could not read local media for Shooter.cn matching: {error}")
-            })?;
+            .map_err(SubtitleProviderError::failed(
+                "Could not read local media for Shooter.cn matching",
+            ))?;
         if index != 0 {
             hash.push(';');
         }
@@ -171,9 +191,10 @@ fn agent() -> Agent {
     .new_agent()
 }
 
-fn checked_download_url(raw: &str) -> Result<Url, String> {
-    let url = Url::parse(raw)
-        .map_err(|error| format!("Shooter.cn returned an invalid subtitle URL: {error}"))?;
+fn checked_download_url(raw: &str) -> Result<Url, SubtitleProviderError> {
+    let url = Url::parse(raw).map_err(SubtitleProviderError::failed(
+        "Shooter.cn returned an invalid subtitle URL",
+    ))?;
     let host = url.host_str().unwrap_or_default();
     if url.scheme() != "https"
         || !(host == "shooter.cn" || host.ends_with(".shooter.cn"))
@@ -236,7 +257,12 @@ mod tests {
         let directory = TempDir::new("riina-shooter-small").unwrap();
         let path = directory.path().join("sample.bin");
         std::fs::write(&path, [0_u8; 4096]).unwrap();
-        assert!(shooter_hash(&path).unwrap_err().contains("12 KiB"));
+        assert!(
+            shooter_hash(&path)
+                .unwrap_err()
+                .to_string()
+                .contains("12 KiB")
+        );
         assert!(checked_download_url("http://www.shooter.cn/a.srt").is_err());
         assert!(checked_download_url("https://shooter.cn@attacker.example/a.srt").is_err());
         assert!(checked_download_url("https://attacker.example/a.srt").is_err());

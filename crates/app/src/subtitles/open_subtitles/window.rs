@@ -419,6 +419,7 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
                     &query,
                     &request.context.languages,
                 )
+                .map_err(String::from)
             });
             // The result has no recipient once its window or event loop closes.
             let _ = crate::background::to_ui(weak_window, move |window| {

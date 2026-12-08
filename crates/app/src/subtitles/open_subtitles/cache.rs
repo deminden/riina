@@ -1,4 +1,5 @@
 //! Publish complete cached subtitle files with stable names for export.
+use crate::subtitles::SubtitleProviderError;
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
@@ -10,20 +11,30 @@ pub(crate) fn download_cache_root() -> Option<PathBuf> {
     Some(dirs::cache_dir()?.join("riina").join("online-subtitles"))
 }
 
-pub(super) fn save_download(name: &str, bytes: &[u8]) -> Result<PathBuf, String> {
+pub(super) fn save_download(name: &str, bytes: &[u8]) -> Result<PathBuf, SubtitleProviderError> {
     cache_download(name, bytes, None)
 }
 
-pub(super) fn save_vobsub(name: &str, index: &[u8], packets: &[u8]) -> Result<PathBuf, String> {
+pub(super) fn save_vobsub(
+    name: &str,
+    index: &[u8],
+    packets: &[u8],
+) -> Result<PathBuf, SubtitleProviderError> {
     cache_download(name, index, Some(packets))
 }
 
-fn cache_download(name: &str, bytes: &[u8], packets: Option<&[u8]>) -> Result<PathBuf, String> {
+fn cache_download(
+    name: &str,
+    bytes: &[u8],
+    packets: Option<&[u8]>,
+) -> Result<PathBuf, SubtitleProviderError> {
     let root = download_cache_root().ok_or("The user cache directory is unavailable")?;
-    std::fs::create_dir_all(&root)
-        .map_err(|error| format!("Could not prepare subtitle cache: {error}"))?;
-    save_at(&root, &safe_file_name(name), bytes, packets)
-        .map_err(|error| format!("Could not save downloaded subtitle: {error}"))
+    std::fs::create_dir_all(&root).map_err(SubtitleProviderError::failed(
+        "Could not prepare subtitle cache",
+    ))?;
+    save_at(&root, &safe_file_name(name), bytes, packets).map_err(SubtitleProviderError::failed(
+        "Could not save downloaded subtitle",
+    ))
 }
 
 fn save_at(root: &Path, name: &str, bytes: &[u8], packets: Option<&[u8]>) -> io::Result<PathBuf> {

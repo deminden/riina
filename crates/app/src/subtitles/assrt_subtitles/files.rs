@@ -1,5 +1,6 @@
 //! Collect ordered subtitle files and keep VobSub sidecars in their source group.
 use crate::open_subtitles::MAX_SUBTITLE_BYTES;
+use crate::subtitles::SubtitleProviderError;
 use std::{
     collections::HashMap,
     io::{Cursor, Read},
@@ -42,7 +43,7 @@ pub(super) struct Files {
 }
 
 impl Files {
-    pub(super) fn add(&mut self, name: &str, data: Vec<u8>) -> Result<(), String> {
+    pub(super) fn add(&mut self, name: &str, data: Vec<u8>) -> Result<(), SubtitleProviderError> {
         if data.is_empty() {
             return Err("Assrt returned an empty subtitle file.".into());
         }
@@ -53,7 +54,7 @@ impl Files {
         self.push(None, path, data)
     }
 
-    fn add_archive(&mut self, data: Vec<u8>) -> Result<(), String> {
+    fn add_archive(&mut self, data: Vec<u8>) -> Result<(), SubtitleProviderError> {
         let mut archive = zip::ZipArchive::new(Cursor::new(data))
             .map_err(|_| "Assrt returned an invalid subtitle ZIP archive.")?;
         if archive.len() > MAX_ENTRIES {
@@ -94,7 +95,12 @@ impl Files {
         MAX_SUBTITLE_BYTES.min(MAX_SET_BYTES - self.uncompressed)
     }
 
-    fn push(&mut self, archive: Option<usize>, path: PathBuf, data: Vec<u8>) -> Result<(), String> {
+    fn push(
+        &mut self,
+        archive: Option<usize>,
+        path: PathBuf,
+        data: Vec<u8>,
+    ) -> Result<(), SubtitleProviderError> {
         if data.is_empty() || data.len() as u64 > self.remaining_bytes() {
             return Err(
                 "Assrt's subtitle set contains an empty file or exceeds the size limit.".into(),
@@ -112,7 +118,7 @@ impl Files {
         Ok(())
     }
 
-    pub(super) fn finish(self) -> Result<Vec<Download>, String> {
+    pub(super) fn finish(self) -> Result<Vec<Download>, SubtitleProviderError> {
         let mut packets = HashMap::new();
         let mut entries = Vec::new();
         for member in self.members {

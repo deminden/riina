@@ -2,6 +2,7 @@
 
 mod files;
 
+use crate::subtitles::SubtitleProviderError;
 use crate::{
     http::{RequestPolicy, agent_config},
     open_subtitles::MAX_SUBTITLE_BYTES,
@@ -94,20 +95,22 @@ struct DetailFile {
     file_name: String,
 }
 
-pub(crate) fn search(token: &str, query: &str) -> Result<Vec<ResultRow>, String> {
+pub(crate) fn search(token: &str, query: &str) -> Result<Vec<ResultRow>, SubtitleProviderError> {
     let token = checked_token(token)?;
     let query = query.trim();
     if query.chars().count() < 3 {
         return Err("Assrt subtitle searches need at least three characters.".into());
     }
-    let mut url = Url::parse(&format!("{API_ROOT}sub/search"))
-        .map_err(|error| format!("Could not prepare Assrt search: {error}"))?;
+    let mut url = Url::parse(&format!("{API_ROOT}sub/search")).map_err(
+        SubtitleProviderError::failed("Could not prepare Assrt search"),
+    )?;
     url.query_pairs_mut()
         .append_pair("q", query)
         .append_pair("cnt", &MAX_RESULTS.to_string());
     let response = request(&agent(), &url, token)?;
-    let envelope: SearchEnvelope = serde_json::from_slice(&response)
-        .map_err(|error| format!("Assrt returned invalid search data: {error}"))?;
+    let envelope: SearchEnvelope = serde_json::from_slice(&response).map_err(
+        SubtitleProviderError::failed("Assrt returned invalid search data"),
+    )?;
     check_status(envelope.status)?;
     Ok(envelope
         .sub
@@ -133,13 +136,14 @@ pub(crate) fn download(
     token: &str,
     id: u64,
     current: impl Fn() -> bool,
-) -> Result<Vec<Download>, String> {
+) -> Result<Vec<Download>, SubtitleProviderError> {
     let token = checked_token(token)?;
     if id == 0 {
         return Err("Assrt returned an invalid subtitle ID.".into());
     }
-    let mut url = Url::parse(&format!("{API_ROOT}sub/detail"))
-        .map_err(|error| format!("Could not prepare Assrt download: {error}"))?;
+    let mut url = Url::parse(&format!("{API_ROOT}sub/detail")).map_err(
+        SubtitleProviderError::failed("Could not prepare Assrt download"),
+    )?;
     url.query_pairs_mut().append_pair("id", &id.to_string());
     let agent = agent();
     let response = request(&agent, &url, token)?;
@@ -154,9 +158,10 @@ pub(crate) fn download(
     files.finish()
 }
 
-fn detail_sources(response: &[u8]) -> Result<Vec<(String, Url)>, String> {
-    let envelope: DetailEnvelope = serde_json::from_slice(response)
-        .map_err(|error| format!("Assrt returned invalid subtitle details: {error}"))?;
+fn detail_sources(response: &[u8]) -> Result<Vec<(String, Url)>, SubtitleProviderError> {
+    let envelope: DetailEnvelope = serde_json::from_slice(response).map_err(
+        SubtitleProviderError::failed("Assrt returned invalid subtitle details"),
+    )?;
     check_status(envelope.status)?;
     let [detail]: [DetailEntry; 1] = envelope
         .sub
@@ -182,11 +187,13 @@ fn detail_sources(response: &[u8]) -> Result<Vec<(String, Url)>, String> {
         .collect()
 }
 
-fn download_payload(agent: &Agent, url: &Url) -> Result<Vec<u8>, String> {
+fn download_payload(agent: &Agent, url: &Url) -> Result<Vec<u8>, SubtitleProviderError> {
     let mut response = agent
         .get(url.as_str())
         .call()
-        .map_err(|error| format!("Could not download the Assrt subtitle: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not download the Assrt subtitle",
+        ))?;
     if response.status().is_redirection() {
         return Err("Assrt returned a redirect for its subtitle file; it was not followed.".into());
     }
@@ -195,10 +202,12 @@ fn download_payload(agent: &Agent, url: &Url) -> Result<Vec<u8>, String> {
         .with_config()
         .limit(MAX_SUBTITLE_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read the Assrt subtitle: {error}"))
+        .map_err(SubtitleProviderError::failed(
+            "Could not read the Assrt subtitle",
+        ))
 }
 
-fn checked_token(token: &str) -> Result<&str, String> {
+fn checked_token(token: &str) -> Result<&str, SubtitleProviderError> {
     let token = token.trim();
     if token.len() != 32 || !token.bytes().all(|byte| byte.is_ascii_alphanumeric()) {
         return Err("Enter a valid 32-character Assrt token in Settings > Subtitles.".into());
@@ -206,12 +215,12 @@ fn checked_token(token: &str) -> Result<&str, String> {
     Ok(token)
 }
 
-fn request(agent: &Agent, url: &Url, token: &str) -> Result<Vec<u8>, String> {
+fn request(agent: &Agent, url: &Url, token: &str) -> Result<Vec<u8>, SubtitleProviderError> {
     let mut response = agent
         .get(url.as_str())
         .header("Authorization", &format!("Bearer {token}"))
         .call()
-        .map_err(|error| format!("Could not contact Assrt: {error}"))?;
+        .map_err(SubtitleProviderError::failed("Could not contact Assrt"))?;
     if response.status().is_redirection() {
         return Err("Assrt redirected its API request; the redirect was not followed.".into());
     }
@@ -220,7 +229,9 @@ fn request(agent: &Agent, url: &Url, token: &str) -> Result<Vec<u8>, String> {
         .with_config()
         .limit(MAX_RESPONSE_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read Assrt's response: {error}"))
+        .map_err(SubtitleProviderError::failed(
+            "Could not read Assrt's response",
+        ))
 }
 
 fn agent() -> Agent {
@@ -231,15 +242,16 @@ fn agent() -> Agent {
     .new_agent()
 }
 
-fn checked_download_url(raw: &str) -> Result<Url, String> {
-    let mut url = Url::parse(raw)
-        .map_err(|error| format!("Assrt returned an invalid download URL: {error}"))?;
+fn checked_download_url(raw: &str) -> Result<Url, SubtitleProviderError> {
+    let mut url = Url::parse(raw).map_err(SubtitleProviderError::failed(
+        "Assrt returned an invalid download URL",
+    ))?;
     let host = url
         .host_str()
-        .ok_or_else(|| "Assrt returned a download URL without a host.".to_owned())?;
+        .ok_or("Assrt returned a download URL without a host.")?;
     if url.scheme() == "http" && (host == "assrt.net" || host.ends_with(".assrt.net")) {
         url.set_scheme("https")
-            .map_err(|()| "Assrt's download URL could not be secured.".to_owned())?;
+            .map_err(|()| "Assrt's download URL could not be secured.")?;
     }
     let host = url.host_str().unwrap_or_default();
     if url.scheme() != "https"
@@ -255,14 +267,14 @@ fn checked_download_url(raw: &str) -> Result<Url, String> {
     Ok(url)
 }
 
-fn check_status(status: i64) -> Result<(), String> {
+fn check_status(status: i64) -> Result<(), SubtitleProviderError> {
     match status {
         0 => Ok(()),
         101 => Err("Assrt needs a longer search phrase.".into()),
         20001 => Err("Assrt rejected the API token. Check it in Subtitles settings.".into()),
         20900 => Err("Assrt no longer has that subtitle.".into()),
         30900 => Err("Assrt's request quota has been reached. Try again later.".into()),
-        code => Err(format!("Assrt returned error {code}.")),
+        code => Err(SubtitleProviderError::Status(code)),
     }
 }
 
@@ -348,8 +360,18 @@ mod tests {
     #[test]
     fn maps_assrt_service_errors_to_recoverable_messages() {
         assert!(check_status(0).is_ok());
-        assert!(check_status(20001).unwrap_err().contains("token"));
-        assert!(check_status(30900).unwrap_err().contains("quota"));
+        assert!(
+            check_status(20001)
+                .unwrap_err()
+                .to_string()
+                .contains("token")
+        );
+        assert!(
+            check_status(30900)
+                .unwrap_err()
+                .to_string()
+                .contains("quota")
+        );
     }
 
     #[test]

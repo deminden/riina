@@ -2,6 +2,7 @@
 
 use crate::http::{self, format_api_error};
 use crate::online_subtitles_preferences::{provider as provider_from_index, provider_index};
+use crate::subtitles::SubtitleProviderError;
 use riina_core::online_subtitles::Provider;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -129,12 +130,13 @@ fn search(
     media_path: Option<&Path>,
     title: &str,
     languages: &str,
-) -> Result<Vec<ResultRow>, String> {
+) -> Result<Vec<ResultRow>, SubtitleProviderError> {
     let key = checked_api_key(api_key)?;
     let url = search_url(media_path, title, languages)?;
     let bytes = request(&agent(), &url, &key)?.body;
-    let response: SearchResponse = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("OpenSubtitles returned invalid search data: {error}"))?;
+    let response: SearchResponse = serde_json::from_slice(&bytes).map_err(
+        SubtitleProviderError::failed("OpenSubtitles returned invalid search data"),
+    )?;
     Ok(response
         .data
         .into_iter()
@@ -159,7 +161,11 @@ fn search(
         .collect())
 }
 
-fn search_url(media_path: Option<&Path>, title: &str, languages: &str) -> Result<Url, String> {
+fn search_url(
+    media_path: Option<&Path>,
+    title: &str,
+    languages: &str,
+) -> Result<Url, SubtitleProviderError> {
     let title = title.trim();
     if title.is_empty() {
         return Err("Enter a title to search for subtitles.".into());
@@ -169,8 +175,9 @@ fn search_url(media_path: Option<&Path>, title: &str, languages: &str) -> Result
         .map(str::trim)
         .filter(|language| !language.is_empty())
         .collect::<Vec<_>>();
-    let mut url = Url::parse(&format!("{API_ROOT}subtitles"))
-        .map_err(|error| format!("Could not prepare subtitle search: {error}"))?;
+    let mut url = Url::parse(&format!("{API_ROOT}subtitles")).map_err(
+        SubtitleProviderError::failed("Could not prepare subtitle search"),
+    )?;
     {
         let mut query = url.query_pairs_mut();
         query.append_pair("query", title);
@@ -193,7 +200,7 @@ fn search_provider(
     media_path: Option<&Path>,
     title: &str,
     languages: &str,
-) -> Result<Vec<ResultRow>, String> {
+) -> Result<Vec<ResultRow>, SubtitleProviderError> {
     match provider {
         ChoiceProvider::OpenSubtitles => search(credential, media_path, title, languages),
         ChoiceProvider::Assrt => crate::assrt_subtitles::search(credential, title).map(|rows| {
@@ -222,17 +229,24 @@ fn provider_name(provider: Provider) -> &'static str {
     }
 }
 
-pub(crate) fn download(api_key: &str, file_id: u64) -> Result<(String, Vec<u8>), String> {
+pub(crate) fn download(
+    api_key: &str,
+    file_id: u64,
+) -> Result<(String, Vec<u8>), SubtitleProviderError> {
     let key = checked_api_key(api_key)?;
-    let url = Url::parse(&format!("{API_ROOT}download"))
-        .map_err(|error| format!("Could not prepare subtitle download: {error}"))?;
-    let body = serde_json::to_vec(&DownloadRequest { file_id })
-        .map_err(|error| format!("Could not prepare subtitle download: {error}"))?;
+    let url = Url::parse(&format!("{API_ROOT}download")).map_err(SubtitleProviderError::failed(
+        "Could not prepare subtitle download",
+    ))?;
+    let body = serde_json::to_vec(&DownloadRequest { file_id }).map_err(
+        SubtitleProviderError::failed("Could not prepare subtitle download"),
+    )?;
     let response = request_json(&agent(), &url, &key, &body)?;
-    let response: DownloadResponse = serde_json::from_slice(&response)
-        .map_err(|error| format!("OpenSubtitles returned invalid download data: {error}"))?;
-    let download_url = Url::parse(&response.link)
-        .map_err(|error| format!("OpenSubtitles returned an invalid download link: {error}"))?;
+    let response: DownloadResponse = serde_json::from_slice(&response).map_err(
+        SubtitleProviderError::failed("OpenSubtitles returned invalid download data"),
+    )?;
+    let download_url = Url::parse(&response.link).map_err(SubtitleProviderError::failed(
+        "OpenSubtitles returned an invalid download link",
+    ))?;
     if download_url.scheme() != "https"
         || download_url.host_str().is_none_or(|host| {
             !(host == "opensubtitles.com" || host.ends_with(".opensubtitles.com"))
@@ -241,16 +255,21 @@ pub(crate) fn download(api_key: &str, file_id: u64) -> Result<(String, Vec<u8>),
         return Err("OpenSubtitles returned a download link outside its secure service.".into());
     }
     let file_name = safe_file_name(&response.file_name);
-    let mut response = agent()
-        .get(download_url.as_str())
-        .call()
-        .map_err(|error| format!("Could not download subtitle file: {error}"))?;
+    let mut response =
+        agent()
+            .get(download_url.as_str())
+            .call()
+            .map_err(SubtitleProviderError::failed(
+                "Could not download subtitle file",
+            ))?;
     let bytes = response
         .body_mut()
         .with_config()
         .limit(MAX_SUBTITLE_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read subtitle file: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not read subtitle file",
+        ))?;
     if bytes.is_empty() {
         return Err("OpenSubtitles returned an empty subtitle file.".into());
     }
@@ -261,24 +280,38 @@ struct ResponseBody {
     body: Vec<u8>,
 }
 
-fn request(agent: &Agent, url: &Url, api_key: &str) -> Result<ResponseBody, String> {
+fn request(agent: &Agent, url: &Url, api_key: &str) -> Result<ResponseBody, SubtitleProviderError> {
     let mut response = agent
         .get(url.as_str())
         .header("Api-Key", api_key)
         .header("User-Agent", API_USER_AGENT)
         .header("Accept", "application/json")
         .call()
-        .map_err(|error| format_api_error("OpenSubtitles", "search", error, ERROR_OVERRIDES))?;
+        .map_err(|error| {
+            SubtitleProviderError::Api(format_api_error(
+                "OpenSubtitles",
+                "search",
+                error,
+                ERROR_OVERRIDES,
+            ))
+        })?;
     let body = response
         .body_mut()
         .with_config()
         .limit(MAX_JSON_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read OpenSubtitles search results: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not read OpenSubtitles search results",
+        ))?;
     Ok(ResponseBody { body })
 }
 
-fn request_json(agent: &Agent, url: &Url, api_key: &str, body: &[u8]) -> Result<Vec<u8>, String> {
+fn request_json(
+    agent: &Agent,
+    url: &Url,
+    api_key: &str,
+    body: &[u8],
+) -> Result<Vec<u8>, SubtitleProviderError> {
     let mut response = agent
         .post(url.as_str())
         .header("Api-Key", api_key)
@@ -287,21 +320,28 @@ fn request_json(agent: &Agent, url: &Url, api_key: &str, body: &[u8]) -> Result<
         .header("Content-Type", "application/json")
         .send(body)
         .map_err(|error| {
-            format_api_error("OpenSubtitles", "download request", error, ERROR_OVERRIDES)
+            SubtitleProviderError::Api(format_api_error(
+                "OpenSubtitles",
+                "download request",
+                error,
+                ERROR_OVERRIDES,
+            ))
         })?;
     response
         .body_mut()
         .with_config()
         .limit(MAX_JSON_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read OpenSubtitles download response: {error}"))
+        .map_err(SubtitleProviderError::failed(
+            "Could not read OpenSubtitles download response",
+        ))
 }
 
 fn agent() -> Agent {
     http::agent(Duration::from_secs(30))
 }
 
-fn checked_api_key(api_key: &str) -> Result<String, String> {
+fn checked_api_key(api_key: &str) -> Result<String, SubtitleProviderError> {
     let key = api_key.trim();
     if key.is_empty() || key.len() > 512 || key.chars().any(char::is_control) {
         return Err("Enter a valid OpenSubtitles API key in Settings > Subtitles.".into());
@@ -309,19 +349,21 @@ fn checked_api_key(api_key: &str) -> Result<String, String> {
     Ok(key.to_owned())
 }
 
-fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, String> {
+fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, SubtitleProviderError> {
     let mut file = match std::fs::File::open(path) {
         Ok(file) => file,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => {
-            return Err(format!(
-                "Could not inspect media for subtitle matching: {error}"
-            ));
+            return Err(SubtitleProviderError::failed(
+                "Could not inspect media for subtitle matching",
+            )(error));
         }
     };
     let size = file
         .metadata()
-        .map_err(|error| format!("Could not inspect media for subtitle matching: {error}"))?
+        .map_err(SubtitleProviderError::failed(
+            "Could not inspect media for subtitle matching",
+        ))?
         .len();
     if size < (HASH_CHUNK_BYTES * 2) as u64 {
         return Ok(None);
@@ -329,14 +371,20 @@ fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, String> {
     let mut sum = size;
     let mut chunk = [0_u8; HASH_CHUNK_BYTES];
     file.read_exact(&mut chunk)
-        .map_err(|error| format!("Could not read media hash data: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not read media hash data",
+        ))?;
     for word in chunk.as_chunks::<8>().0 {
         sum = sum.wrapping_add(u64::from_le_bytes(*word));
     }
     file.seek(SeekFrom::End(-(HASH_CHUNK_BYTES as i64)))
-        .map_err(|error| format!("Could not seek media hash data: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not seek media hash data",
+        ))?;
     file.read_exact(&mut chunk)
-        .map_err(|error| format!("Could not read media hash data: {error}"))?;
+        .map_err(SubtitleProviderError::failed(
+            "Could not read media hash data",
+        ))?;
     for word in chunk.as_chunks::<8>().0 {
         sum = sum.wrapping_add(u64::from_le_bytes(*word));
     }

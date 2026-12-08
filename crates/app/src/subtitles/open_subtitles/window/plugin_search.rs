@@ -441,9 +441,11 @@ fn cache_file(path: &Path) -> Result<String, String> {
     if bytes.is_empty() || bytes.len() as u64 > super::super::MAX_SUBTITLE_BYTES {
         return Err("The plugin subtitle is empty or exceeds 16 MiB".into());
     }
-    super::super::save_download(name, &bytes).and_then(|path: PathBuf| {
-        path.into_os_string()
-            .into_string()
-            .map_err(|_| "The subtitle cache path contains invalid Unicode".into())
-    })
+    super::super::save_download(name, &bytes)
+        .map_err(String::from)
+        .and_then(|path: PathBuf| {
+            path.into_os_string()
+                .into_string()
+                .map_err(|_| "The subtitle cache path contains invalid Unicode".into())
+        })
 }

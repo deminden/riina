@@ -137,7 +137,7 @@ fn download_matches(path: &Path, current: impl Fn() -> bool) -> Option<Result<Ba
     }
     let matches = match shooter_subtitles::search(path) {
         Ok(matches) => matches,
-        Err(error) => return current().then_some(Err(error)),
+        Err(error) => return current().then_some(Err(error.to_string())),
     };
     let mut batch = Batch {
         paths: Vec::with_capacity(matches.len()),
@@ -154,6 +154,7 @@ fn download_matches(path: &Path, current: impl Fn() -> bool) -> Option<Result<Ba
         }
         let path = bytes
             .and_then(|bytes| save_download(&matched.file_name(), &bytes))
+            .map_err(String::from)
             .and_then(|path| {
                 path.into_os_string()
                     .into_string()
