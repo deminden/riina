@@ -949,3 +949,22 @@ fn malformed_modifier_sequences_do_not_override_unmodified_keys() {
         assert_eq!(bindings.get("a").unwrap().action, "cycle pause");
     }
 }
+
+/// Every key alias recognised by either the profile or the saved-filter table,
+/// with the profile spelling each one produces today.
+#[test]
+fn profile_key_aliases_keep_their_recorded_spellings() {
+    let recorded = crate::video_filter_window::tests::KEY_NAME_ALIASES
+        .iter()
+        .map(|alias| format!("{alias}={}", normalize_profile_key(alias)))
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert_eq!(
+        recorded,
+        "SPACE=SPACE space=SPACE TAB=TAB tab=tab LEFT=LEFT LEFTARROW=LEFT left=LEFT \
+         RIGHT=RIGHT RIGHTARROW=RIGHT UP=UP UPARROW=UP DOWN=DOWN DOWNARROW=DOWN \
+         ENTER=ENTER enter=ENTER RETURN=ENTER Return=ENTER ESC=ESC esc=ESC ESCAPE=ESC \
+         Escape=ESC PGUP=PGUP PAGEUP=PGUP pageup=PGUP PGDWN=PGDWN PAGEDOWN=PGDWN BS=BS \
+         BACKSPACE=BACKSPACE DEL=DEL DELETE=DELETE delete=delete"
+    );
+}

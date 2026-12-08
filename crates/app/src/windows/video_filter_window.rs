@@ -2,6 +2,8 @@
 mod editor;
 mod preset_editor;
 mod profile;
+#[cfg(test)]
+pub(crate) mod tests;
 
 use crate::{PlaybackStore, PlayerWindow, SavedFilterMenuRow};
 use riina_core::{Preferences, crop::VideoFilter, sync::lock, video_filters};
