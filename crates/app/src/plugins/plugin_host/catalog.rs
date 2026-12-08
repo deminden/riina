@@ -1,4 +1,5 @@
 //! Package discovery and saved preferences shared by the player and application hosts.
+use super::PluginHostError;
 
 use crate::plugins::plugin_state;
 use riina_core::plugin::Manifest;
@@ -49,7 +50,7 @@ pub(super) fn read_plugin_order(enabled_path: &Path) -> Vec<String> {
     plugin_state::load_order(&enabled_path.with_file_name("plugin-order.json"))
 }
 
-pub(super) fn load_grants(path: &Path, identifier: &str) -> Result<Vec<String>, String> {
+pub(super) fn load_grants(path: &Path, identifier: &str) -> Result<Vec<String>, PluginHostError> {
     let mut grants = plugin_state::read_grants(path)?;
     Ok(grants.remove(identifier).unwrap_or_default())
 }

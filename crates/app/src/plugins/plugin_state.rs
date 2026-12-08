@@ -11,18 +11,43 @@ pub(crate) fn load_order(path: &Path) -> Vec<String> {
     read_json(path).unwrap_or_default()
 }
 
-pub(crate) fn read_enabled(path: &Path) -> Result<BTreeSet<String>, String> {
+/// A plugin state file could not be read; shown as the reader reported it.
+#[derive(Debug)]
+pub(crate) enum PluginStateError {
+    Io(io::Error),
+    Json(serde_json::Error),
+}
+
+impl std::fmt::Display for PluginStateError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(error) => error.fmt(formatter),
+            Self::Json(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl std::error::Error for PluginStateError {}
+
+/// Temporary bridge for the untyped Settings plugin code.
+impl From<PluginStateError> for String {
+    fn from(error: PluginStateError) -> Self {
+        error.to_string()
+    }
+}
+
+pub(crate) fn read_enabled(path: &Path) -> Result<BTreeSet<String>, PluginStateError> {
     read_json(path)
 }
 
-pub(crate) fn read_grants(path: &Path) -> Result<BTreeMap<String, Vec<String>>, String> {
+pub(crate) fn read_grants(path: &Path) -> Result<BTreeMap<String, Vec<String>>, PluginStateError> {
     read_json(path)
 }
 
-fn read_json<T: Default + DeserializeOwned>(path: &Path) -> Result<T, String> {
+fn read_json<T: Default + DeserializeOwned>(path: &Path) -> Result<T, PluginStateError> {
     match fs::read_to_string(path) {
-        Ok(text) => serde_json::from_str(&text).map_err(|error| error.to_string()),
+        Ok(text) => serde_json::from_str(&text).map_err(PluginStateError::Json),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(T::default()),
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(PluginStateError::Io(error)),
     }
 }

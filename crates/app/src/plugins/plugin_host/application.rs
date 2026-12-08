@@ -1,4 +1,5 @@
 //! The application owns global realms and coordinates package changes across players.
+use super::PluginHostError;
 use super::{
     HOST_EVENT_POLL_INTERVAL, PluginCommand, PluginHostMessage, UiActivity,
     catalog::{enabled_packages, load_grants, read_plugin_order},
@@ -22,7 +23,7 @@ use std::{
 const CHANGE_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_PLAYERS_PER_PLUGIN: usize = 16;
 const MAX_PENDING_PLAYERS: usize = 32;
-type Acknowledgement = mpsc::Receiver<Result<(), String>>;
+type Acknowledgement = mpsc::Receiver<Result<(), PluginHostError>>;
 
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) struct GlobalMenu {
@@ -91,7 +92,7 @@ enum Request {
         Weak<PlayerPort>,
         Arc<Manifest>,
         PathBuf,
-        mpsc::SyncSender<Result<(), String>>,
+        mpsc::SyncSender<Result<(), PluginHostError>>,
     ),
     Change(PackageChange, Option<mpsc::SyncSender<Schedule>>),
     ActivateMenu {
@@ -104,12 +105,12 @@ enum Request {
 }
 
 struct Schedule {
-    result: Result<(), String>,
+    result: Result<(), PluginHostError>,
     acknowledgements: Vec<Acknowledgement>,
 }
 
 impl GlobalHost {
-    pub(crate) fn start(preferences_path: &Path) -> Result<Self, String> {
+    pub(crate) fn start(preferences_path: &Path) -> Result<Self, PluginHostError> {
         Self::start_with_windowless(
             preferences_path,
             crate::platform::plugin_application::SUPPORTS_WINDOWLESS,
@@ -119,7 +120,7 @@ impl GlobalHost {
     pub(super) fn start_with_windowless(
         preferences_path: &Path,
         windowless: bool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginHostError> {
         let (commands, requests) = mpsc::sync_channel(64);
         let handle = GlobalHandle {
             ui: PluginUi {
@@ -138,7 +139,9 @@ impl GlobalHost {
         let worker = crate::background::spawn_named("riina-application-plugins", move || {
             Coordinator::new(&profile, worker_ui, launches, windowless).run(requests);
         })
-        .map_err(|error| format!("Could not start global plugin host: {error}"))?;
+        .map_err(PluginHostError::failed(
+            "Could not start global plugin host",
+        ))?;
         Ok(Self {
             handle,
             worker: Some(worker),
@@ -173,7 +176,7 @@ impl GlobalHandle {
         package: String,
         generation: u64,
         id: String,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.send(Request::ActivateMenu {
             package,
             item: id,
@@ -181,7 +184,7 @@ impl GlobalHandle {
         })
     }
 
-    pub(crate) fn reload_all(&self) -> Result<(), String> {
+    pub(crate) fn reload_all(&self) -> Result<(), PluginHostError> {
         self.change(PackageChange::Reload(BTreeSet::new()))
     }
 
@@ -191,21 +194,25 @@ impl GlobalHandle {
         }
     }
 
-    pub(crate) fn load_enabled_globals(&self) -> Result<(), String> {
+    pub(crate) fn load_enabled_globals(&self) -> Result<(), PluginHostError> {
         self.send(Request::LoadEnabledGlobals)
     }
 }
 
 impl GlobalHandle {
-    pub(crate) fn enable(&self, manifest: Manifest, directory: PathBuf) -> Result<(), String> {
+    pub(crate) fn enable(
+        &self,
+        manifest: Manifest,
+        directory: PathBuf,
+    ) -> Result<(), PluginHostError> {
         self.change(PackageChange::Enable(Arc::new(manifest), directory))
     }
 
-    pub(crate) fn disable(&self, identifier: String) -> Result<(), String> {
+    pub(crate) fn disable(&self, identifier: String) -> Result<(), PluginHostError> {
         self.change(PackageChange::Disable(identifier))
     }
 
-    pub(crate) fn suspend_for_update(&self, identifier: String) -> Result<(), String> {
+    pub(crate) fn suspend_for_update(&self, identifier: String) -> Result<(), PluginHostError> {
         self.change_and_wait(PackageChange::Suspend(identifier))
     }
 
@@ -213,7 +220,7 @@ impl GlobalHandle {
         &self,
         manifest: Manifest,
         directory: PathBuf,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.change_and_wait(PackageChange::Enable(Arc::new(manifest), directory))
     }
 
@@ -225,16 +232,16 @@ impl GlobalHandle {
         self.next_player.fetch_add(1, Ordering::Relaxed).to_string()
     }
 
-    fn send(&self, request: Request) -> Result<(), String> {
+    fn send(&self, request: Request) -> Result<(), PluginHostError> {
         self.commands
             .try_send(request)
             .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Global plugin host is busy".into(),
-                mpsc::TrySendError::Disconnected(_) => "Global plugin host has stopped".into(),
+                mpsc::TrySendError::Full(_) => PluginHostError::GlobalBusy,
+                mpsc::TrySendError::Disconnected(_) => PluginHostError::GlobalStopped,
             })
     }
 
-    pub(super) fn join(&self, port: &Arc<PlayerPort>) -> Result<(), String> {
+    pub(super) fn join(&self, port: &Arc<PlayerPort>) -> Result<(), PluginHostError> {
         self.send(Request::Join(Arc::downgrade(port)))
     }
 
@@ -243,7 +250,7 @@ impl GlobalHandle {
         manifest: &Arc<Manifest>,
         directory: &Path,
         port: &Arc<PlayerPort>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         let (sender, receiver) = mpsc::sync_channel(1);
         self.send(Request::Ensure(
             Arc::downgrade(port),
@@ -259,20 +266,22 @@ impl GlobalHandle {
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
         }
-        Err("Plugin startup was cancelled".into())
+        Err(PluginHostError::Rejected("Plugin startup was cancelled"))
     }
 
-    pub(super) fn change(&self, change: PackageChange) -> Result<(), String> {
+    pub(super) fn change(&self, change: PackageChange) -> Result<(), PluginHostError> {
         self.send(Request::Change(change, None))
     }
 
-    pub(super) fn change_and_wait(&self, change: PackageChange) -> Result<(), String> {
+    pub(super) fn change_and_wait(&self, change: PackageChange) -> Result<(), PluginHostError> {
         let (sender, receiver) = mpsc::sync_channel(1);
         let deadline = Instant::now() + CHANGE_TIMEOUT;
         self.send(Request::Change(change, Some(sender)))?;
         let scheduled = receiver
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-            .map_err(|error| format!("Global plugin change was not scheduled: {error}"))?;
+            .map_err(PluginHostError::failed(
+                "Global plugin change was not scheduled",
+            ))?;
         let mut result = scheduled.result;
         // The caller waits for each player independently of the coordinator, so
         // a starting player can still receive its global entry acknowledgement.
@@ -282,14 +291,20 @@ impl GlobalHandle {
                     Ok(ack) => ack,
                     // A closing player has already released the package.
                     Err(mpsc::RecvTimeoutError::Disconnected) => Ok(()),
-                    Err(error) => Err(format!("Player did not finish the plugin change: {error}")),
+                    Err(error) => Err(PluginHostError::failed(
+                        "Player did not finish the plugin change",
+                    )(error)),
                 };
             result = result.and(ack);
         }
         result
     }
 
-    pub(super) fn activate_menu(&self, identifier: String, id: String) -> Result<(), String> {
+    pub(super) fn activate_menu(
+        &self,
+        identifier: String,
+        id: String,
+    ) -> Result<(), PluginHostError> {
         self.send(Request::ActivateMenu {
             package: identifier,
             item: id,
@@ -302,7 +317,7 @@ impl GlobalHandle {
         port: &Arc<PlayerPort>,
         identifier: String,
         message: Message,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.send(Request::FromPlayer(
             Arc::downgrade(port),
             identifier,
@@ -424,7 +439,7 @@ impl Coordinator {
                 let result = if player.upgrade().is_some_and(|port| port.is_open()) {
                     self.ensure(&manifest, &root)
                 } else {
-                    Err("Plugin startup was cancelled".into())
+                    Err(PluginHostError::Rejected("Plugin startup was cancelled"))
                 };
                 let _ = response.try_send(result);
             }
@@ -463,22 +478,21 @@ impl Coordinator {
             if !self.suspended.contains(&plugin.manifest.identifier)
                 && let Err(error) = self.ensure(&plugin.manifest, &plugin.directory)
             {
-                self.report(error);
+                self.report(error.to_string());
             }
         }
     }
 
-    fn ensure(&mut self, manifest: &Manifest, root: &Path) -> Result<(), String> {
+    fn ensure(&mut self, manifest: &Manifest, root: &Path) -> Result<(), PluginHostError> {
         if self.suspended.contains(&manifest.identifier) {
-            return Err(format!("{} is being updated", manifest.name));
+            return Err(PluginHostError::Updating(manifest.name.clone()));
         }
         if manifest.global_entry.is_none() || self.entries.contains_key(&manifest.identifier) {
             return Ok(());
         }
         if !crate::plugin_preferences::current_runtime_supports(manifest) {
-            return Err(format!(
-                "{} requests unavailable plugin capabilities",
-                manifest.name
+            return Err(PluginHostError::UnsupportedCapabilities(
+                manifest.name.clone(),
             ));
         }
         let grants = load_grants(&self.permissions, &manifest.identifier)?;
@@ -488,7 +502,10 @@ impl Coordinator {
             &grants,
             self.ui.clone(),
         )
-        .map_err(|error| format!("Could not start global {}: {error}", manifest.name))?;
+        .map_err(|source| PluginHostError::GlobalStart {
+            name: manifest.name.clone(),
+            source,
+        })?;
         self.next_generation = self.next_generation.wrapping_add(1);
         self.entries.insert(
             manifest.identifier.clone(),
@@ -522,16 +539,16 @@ impl Coordinator {
                     .try_send(PluginCommand::Change(change.clone(), reply))
                 {
                     if matches!(error, mpsc::TrySendError::Full(_)) {
-                        let message = "A player plugin host is busy".to_owned();
-                        port.publish(PluginHostMessage::Status(message.clone()));
-                        schedule.result = Err(message);
+                        let error = PluginHostError::PlayerHostBusy;
+                        port.publish(PluginHostMessage::Status(error.to_string()));
+                        schedule.result = Err(error);
                     }
                 } else if response.is_some() {
                     schedule.acknowledgements.push(ack);
                 }
             }
         } else if let Err(error) = &schedule.result {
-            self.report(error.clone());
+            self.report(error.to_string());
         }
         if let Some(response) = response {
             let _ = response.try_send(schedule);
@@ -539,7 +556,7 @@ impl Coordinator {
         self.refresh_menus();
     }
 
-    fn apply_change(&mut self, change: &PackageChange) -> Result<(), String> {
+    fn apply_change(&mut self, change: &PackageChange) -> Result<(), PluginHostError> {
         match change {
             PackageChange::Enable(manifest, root) => {
                 self.suspended.remove(&manifest.identifier);
@@ -613,7 +630,7 @@ impl Coordinator {
                             }
                             Err(error) => {
                                 if let Some(port) = players.last() {
-                                    port.publish(PluginHostMessage::Status(error));
+                                    port.publish(PluginHostMessage::Status(error.to_string()));
                                 } else {
                                     crate::diagnostics::warn!("{error}");
                                 }
@@ -696,11 +713,11 @@ impl Entry {
         instance: u64,
         options: Options,
         launches: &Mutex<Vec<Arc<Ticket>>>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         let mut launches = lock(launches);
         launches.retain(|ticket| ticket.is_open());
         if self.managed.len() >= MAX_PLAYERS_PER_PLUGIN || launches.len() >= MAX_PENDING_PLAYERS {
-            return Err(format!("{} reached the plugin player limit", self.name));
+            return Err(PluginHostError::PlayerLimit(self.name.clone()));
         }
         let ticket = Ticket::new(package.into(), instance, options);
         self.managed.insert(

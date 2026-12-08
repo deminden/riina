@@ -119,7 +119,7 @@ pub(super) fn apply_plugin_update(
                     "Could not resume the previous plugin after suspension failed: {restart_error}"
                 );
             }
-            return Err(error);
+            return Err(error.into());
         }
     }
     let updated_manifest = plan.manifest().clone();

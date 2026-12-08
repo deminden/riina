@@ -171,7 +171,7 @@ fn uninstall(
                 "Could not finish processing the plugin host change: {error}"
             );
             if let Err(result) = result {
-                return Err(append_recovery(result, vec![error]));
+                return Err(append_recovery(result, vec![error.into()]));
             }
         }
     }

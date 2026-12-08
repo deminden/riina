@@ -145,7 +145,7 @@ pub(super) fn pump_session_events(
                             .global
                             .deliver(&paths.port, key.identifier.clone(), message)
                     {
-                        record(messages, PluginHostMessage::Status(error));
+                        record(messages, PluginHostMessage::Status(error.to_string()));
                     }
                 }
                 HostEvent::CreatePluginPlayer(_, _) => {}

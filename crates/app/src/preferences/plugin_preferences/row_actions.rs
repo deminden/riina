@@ -156,7 +156,8 @@ pub(super) fn register_enabled(
                 plugin_host.enable(manifest.clone(), plugin.directory.clone())
             } else {
                 plugin_host.disable(identifier.clone())
-            };
+            }
+            .map_err(String::from);
             if let Err(error) = changed {
                 if let Err(restore) = set_enabled(&enabled_file, identifier, was_enabled) {
                     crate::diagnostics::warn!(

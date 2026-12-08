@@ -570,6 +570,7 @@ pub(super) fn prepare(
                 global,
                 startup.managed.cloned(),
             )
+            .map_err(String::from)
         }) {
         Ok(host) => Some(host),
         Err(error) => {

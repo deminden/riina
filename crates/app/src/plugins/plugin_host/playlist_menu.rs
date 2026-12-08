@@ -1,8 +1,7 @@
 //! A popup collects player-realm contributions within a single deadline.
 use super::{
-    PluginCommand, PluginHostHandle,
+    PluginCommand, PluginHostError, PluginHostHandle,
     catalog::read_plugin_order,
-    command_error,
     player::{PluginDirectory, PluginInstanceKey},
 };
 use crate::plugin_runtime::PluginRuntimeSession;
@@ -34,7 +33,7 @@ impl PluginHostHandle {
         request: u64,
         indices: Vec<usize>,
         ready: impl FnOnce(Vec<PlaylistMenuContribution>) + Send + 'static,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::BuildPlaylistMenu(BuildRequest {
                 request,
@@ -42,7 +41,7 @@ impl PluginHostHandle {
                 deadline: Instant::now() + MENU_BUILD_TIME,
                 ready: Box::new(ready),
             }))
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
     pub(crate) fn activate_playlist_menu_item(
@@ -50,14 +49,14 @@ impl PluginHostHandle {
         request: u64,
         identifier: String,
         item_id: String,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::ActivatePlaylistMenuItem {
                 request,
                 identifier,
                 item_id,
             })
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 }
 

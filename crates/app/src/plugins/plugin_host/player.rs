@@ -1,4 +1,5 @@
 //! Runs the player-owned plugin entries and their command queue.
+use super::PluginHostError;
 
 mod events;
 
@@ -79,7 +80,7 @@ pub(super) fn run_host(
                 )
             });
         if let Err(error) = activated {
-            record(&messages, PluginHostMessage::Status(error));
+            record(&messages, PluginHostMessage::Status(error.to_string()));
         }
         pump_session_events(
             &paths,
@@ -237,7 +238,7 @@ fn handle_command(
                 }
             };
             if let Err(error) = &result {
-                record(messages, PluginHostMessage::Status(error.clone()));
+                record(messages, PluginHostMessage::Status(error.to_string()));
             }
             if let Some(response) = response {
                 let _ = response.try_send(result);
@@ -457,7 +458,7 @@ fn reload_enabled_plugins(
                     }
                 }
             }
-            Err(error) => record(messages, PluginHostMessage::Status(error)),
+            Err(error) => record(messages, PluginHostMessage::Status(error.to_string())),
         }
     }
     record(
@@ -471,7 +472,7 @@ fn activate(
     directory: &Path,
     running: Running<'_>,
     player_context: &PluginPlayerFileContext,
-) -> Result<(), String> {
+) -> Result<(), PluginHostError> {
     let Running {
         paths,
         messages,
@@ -483,9 +484,8 @@ fn activate(
         return Ok(());
     }
     if !crate::plugin_preferences::current_runtime_supports(manifest) {
-        return Err(format!(
-            "{} is enabled, but requests plugin capabilities that are unavailable",
-            manifest.name
+        return Err(PluginHostError::UnavailableCapabilities(
+            manifest.name.clone(),
         ));
     }
     let grants = load_grants(&paths.permissions_path, &manifest.identifier)?;
@@ -497,7 +497,10 @@ fn activate(
         paths.player_mpv.clone(),
         paths.ui.clone(),
     )
-    .map_err(|error| format!("Could not start {}: {error}", manifest.name))?;
+    .map_err(|source| PluginHostError::PlayerStart {
+        name: manifest.name.clone(),
+        source,
+    })?;
     paths.ui.input.add(&session.input);
     sessions.insert(player_key, session);
     plugin_directories.insert(

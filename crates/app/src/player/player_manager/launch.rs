@@ -20,7 +20,7 @@ impl PlayerManager {
                 !state.quitting && !state.has_open_players()
             })
         });
-        global.load_enabled_globals()
+        global.load_enabled_globals().map_err(String::from)
     }
 
     pub(crate) fn is_quitting(&self) -> bool {

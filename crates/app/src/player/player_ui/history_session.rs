@@ -185,5 +185,7 @@ fn sync_plugin(
         history,
         track_labels,
     );
-    plugin.update_player_file_context(context)
+    plugin
+        .update_player_file_context(context)
+        .map_err(String::from)
 }

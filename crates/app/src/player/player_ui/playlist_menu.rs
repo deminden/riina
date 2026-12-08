@@ -317,7 +317,7 @@ impl Request {
                 if let Some(host) = host
                     && let Err(error) = host.activate_playlist_menu_item(self.id(), identifier, id)
                 {
-                    crate::diagnostics::report(app, error);
+                    crate::diagnostics::report(app, error.to_string());
                 }
             }
         }

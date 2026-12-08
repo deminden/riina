@@ -69,7 +69,7 @@ impl Profile {
             && let Some(host) = &self.host
             && let Err(error) = host.suspend_for_update(identifier.clone())
         {
-            return Err(self.restart_previous(running, error));
+            return Err(self.restart_previous(running, error.into()));
         }
 
         let mut placed = plan
@@ -139,9 +139,9 @@ impl Profile {
     }
 }
 
-fn observe<T>(result: Result<T, String>, recovery: &mut Vec<String>) {
+fn observe<T, E: Into<String>>(result: Result<T, E>, recovery: &mut Vec<String>) {
     if let Err(error) = result {
-        recovery.push(error);
+        recovery.push(error.into());
     }
 }
 

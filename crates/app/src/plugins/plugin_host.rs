@@ -2,6 +2,7 @@
 
 mod application;
 mod catalog;
+mod error;
 mod player;
 mod playlist_menu;
 mod ui_activity;
@@ -17,6 +18,7 @@ pub(crate) use application::GlobalMenu;
 pub(crate) use application::{GlobalHandle, GlobalHost};
 use application::{PackageChange, PlayerPort};
 use catalog::enabled_packages;
+pub(crate) use error::PluginHostError;
 use player::{PluginHostPaths, run_host};
 pub(crate) use playlist_menu::PlaylistMenuContribution;
 use riina_core::{
@@ -128,19 +130,19 @@ impl PluginHostHandle {
     pub(crate) fn update_player_file_context(
         &self,
         context: PluginPlayerFileContext,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::UpdatePlayerFileContext(context))
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
     pub(crate) fn update_window_properties(
         &self,
         properties: impl Into<WindowProperties>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::UpdateWindowProperties(properties.into()))
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
     pub(crate) fn flush_window_modes(&self, pending: &mut Vec<WindowModeChange>) {
@@ -153,52 +155,57 @@ impl PluginHostHandle {
         }
     }
 
-    pub(crate) fn notify_window_loaded(&self) -> Result<(), String> {
+    pub(crate) fn notify_window_loaded(&self) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::WindowLoaded)
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
     #[cfg(test)]
-    fn notify_plugin_overlay_loaded(&self) -> Result<(), String> {
+    fn notify_plugin_overlay_loaded(&self) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::PluginOverlayLoaded(None))
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
-    pub(crate) fn notify_plugin_page_loaded(&self, route: PlayerPluginRoute) -> Result<(), String> {
+    pub(crate) fn notify_plugin_page_loaded(
+        &self,
+        route: PlayerPluginRoute,
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::PluginOverlayLoaded(Some(route)))
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
-    pub(crate) fn notify_thumbnails_ready(&self) -> Result<(), String> {
+    pub(crate) fn notify_thumbnails_ready(&self) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::ThumbnailsReady)
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
-    pub(crate) fn notify_menu_update(&self) -> Result<(), String> {
+    pub(crate) fn notify_menu_update(&self) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::MenuUpdate)
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
-    pub(crate) fn reload_all(&self) -> Result<(), String> {
+    pub(crate) fn reload_all(&self) -> Result<(), PluginHostError> {
         self.global.change(PackageChange::Reload(BTreeSet::new()))
     }
 
     pub(crate) fn notify_window_will_close(
         &self,
         pending: Vec<WindowModeChange>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         let (response, result) = mpsc::sync_channel(1);
         self.commands
             .try_send(PluginCommand::WindowWillClose(pending, response))
-            .map_err(command_error)?;
+            .map_err(PluginHostError::command)?;
         result
             .recv_timeout(Duration::from_secs(2))
-            .map_err(|error| format!("Plugin host did not prepare window shutdown: {error}"))
+            .map_err(PluginHostError::failed(
+                "Plugin host did not prepare window shutdown",
+            ))
     }
 
     pub(crate) fn deliver_overlay_message(
@@ -206,13 +213,10 @@ impl PluginHostHandle {
         route: PlayerPluginRoute,
         name: String,
         data: serde_json::Value,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::DeliverOverlayMessage { route, name, data })
-            .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Plugin host is busy".to_owned(),
-                mpsc::TrySendError::Disconnected(_) => "Plugin host has stopped".to_owned(),
-            })
+            .map_err(PluginHostError::command)
     }
 
     pub(crate) fn deliver_sidebar_message(
@@ -220,10 +224,10 @@ impl PluginHostHandle {
         route: PlayerPluginRoute,
         name: String,
         data: serde_json::Value,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         self.commands
             .try_send(PluginCommand::DeliverSidebarMessage { route, name, data })
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
     pub(crate) fn activate_plugin_menu_item(
@@ -231,7 +235,7 @@ impl PluginHostHandle {
         identifier: String,
         global: bool,
         item_id: String,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginHostError> {
         if global {
             return self.global.activate_menu(identifier, item_id);
         }
@@ -240,14 +244,14 @@ impl PluginHostHandle {
                 identifier,
                 item_id,
             })
-            .map_err(command_error)
+            .map_err(PluginHostError::command)
     }
 
-    pub(crate) fn drain_messages(&self) -> Result<Vec<PluginHostMessage>, String> {
+    pub(crate) fn drain_messages(&self) -> Result<Vec<PluginHostMessage>, PluginHostError> {
         let mut messages = self
             .messages
             .lock()
-            .map_err(|_| "Plugin host message queue was poisoned".to_owned())?;
+            .map_err(|_| PluginHostError::Rejected("Plugin host message queue was poisoned"))?;
         Ok(std::mem::take(&mut *messages))
     }
 
@@ -284,7 +288,7 @@ impl PluginHost {
         preferences_path: &Path,
         recent_media: &[riina_core::RecentMedia],
         playback_history: &[riina_core::playback_history::Entry],
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginHostError> {
         let mut host = Self::prepare(preferences_path, recent_media, playback_history)?;
         host.start_player(None);
         Ok(host)
@@ -295,7 +299,7 @@ impl PluginHost {
         preferences_path: &Path,
         recent_media: &[riina_core::RecentMedia],
         playback_history: &[riina_core::playback_history::Entry],
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginHostError> {
         let global = GlobalHost::start(preferences_path)?;
         let mut player = Self::prepare_for_application(
             preferences_path,
@@ -314,7 +318,7 @@ impl PluginHost {
         playback_history: &[riina_core::playback_history::Entry],
         global: GlobalHandle,
         managed: Option<Arc<Ticket>>,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginHostError> {
         let plugins_directory = preferences_path.with_file_name("Plugins");
         let permissions_path = preferences_path.with_file_name("plugin-permissions.json");
         let enabled_path = preferences_path.with_file_name("plugin-enabled.json");
@@ -365,7 +369,7 @@ impl PluginHost {
                 receiver,
             );
         })
-        .map_err(|error| format!("Could not start plugin host: {error}"))?;
+        .map_err(PluginHostError::failed("Could not start plugin host"))?;
         let host = Self {
             handle: PluginHostHandle {
                 ui,
@@ -424,7 +428,7 @@ enum PluginCommand {
     AfterInitialPlugins(Box<dyn FnOnce() + Send>),
     Change(
         Arc<PackageChange>,
-        Option<mpsc::SyncSender<Result<(), String>>>,
+        Option<mpsc::SyncSender<Result<(), PluginHostError>>>,
     ),
     FromGlobal(String, String, serde_json::Value),
     GlobalMenu(PluginHostMessage),
@@ -458,13 +462,6 @@ enum PluginCommand {
         item_id: String,
     },
     Shutdown,
-}
-
-fn command_error(error: mpsc::TrySendError<PluginCommand>) -> String {
-    match error {
-        mpsc::TrySendError::Full(_) => "Plugin host is busy".to_owned(),
-        mpsc::TrySendError::Disconnected(_) => "Plugin host has stopped".to_owned(),
-    }
 }
 
 fn host_message(identifier: &str, display_name: &str, effect: UiEffect) -> PluginHostMessage {
