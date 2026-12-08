@@ -73,13 +73,7 @@ pub(crate) mod transition_cover;
 pub(crate) mod window_document;
 pub(crate) mod window_level;
 mod window_materials;
-#[cfg(target_os = "windows")]
-pub(crate) use window_materials::enable_pip_acrylic;
-pub(crate) use window_materials::{
-    enable_about_acrylic, enable_font_picker_acrylic, enable_history_acrylic,
-    enable_log_viewer_acrylic, enable_online_subtitles_acrylic, enable_preferences_mica,
-    enable_video_filters_acrylic, enable_welcome_mica,
-};
+pub(crate) use window_materials::{SurfaceRole, apply_window_material};
 pub(crate) mod window_menu;
 pub(crate) use system_media_session::SystemMediaSession;
 pub(crate) mod video_adapter;

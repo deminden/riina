@@ -89,7 +89,7 @@ impl Slot {
         drop(slot);
         editor.refresh(&window, profile);
         crate::platform::show_window(&window).map_err(|error| error.to_string())?;
-        crate::platform::enable_video_filters_acrylic(&window);
+        crate::platform::apply_window_material(&window, crate::platform::SurfaceRole::VideoFilters);
         window
             .window()
             .with_winit_window(|host| host.focus_window());

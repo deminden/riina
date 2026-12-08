@@ -106,7 +106,7 @@ impl ApplicationAbout {
 
 pub(crate) fn reveal(window: &AboutWindow) -> Result<(), slint::PlatformError> {
     crate::platform::show_window(window)?;
-    crate::platform::enable_about_acrylic(window);
+    crate::platform::apply_window_material(window, crate::platform::SurfaceRole::About);
     window.window().with_winit_window(|window| {
         window.set_minimized(false);
         window.focus_window();

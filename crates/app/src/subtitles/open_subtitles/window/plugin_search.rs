@@ -282,7 +282,10 @@ impl Owner {
                 format!("Could not show the subtitle chooser. {error}"),
             );
         } else {
-            crate::platform::enable_online_subtitles_acrylic(window);
+            crate::platform::apply_window_material(
+                window,
+                crate::platform::SurfaceRole::OnlineSubtitles,
+            );
         }
     }
 

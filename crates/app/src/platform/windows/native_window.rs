@@ -491,7 +491,7 @@ fn show_welcome(
     // A visible native host owns the menu/video surface and would
     // cover the independent welcome window with its black idle frame.
     crate::windows::frame_autosave::show_welcome(welcome, app)?;
-    crate::platform::enable_welcome_mica(welcome);
+    crate::platform::apply_window_material(welcome, crate::platform::SurfaceRole::Welcome);
     // NativePresentation retains the Winit handle for mpv's HWND
     // lifetime, so hide the OS surface directly instead of asking
     // Slint to destroy a still-referenced adapter window.

@@ -116,7 +116,7 @@ impl ApplicationFontPicker {
             return;
         }
         picker.set_picker_active(true);
-        platform::enable_font_picker_acrylic(&picker);
+        platform::apply_window_material(&picker, platform::SurfaceRole::FontPicker);
         self.open.replace(Some(Open {
             owner: owner.clone(),
             target: target.clone(),

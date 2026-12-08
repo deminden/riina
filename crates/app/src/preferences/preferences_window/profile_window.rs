@@ -60,7 +60,7 @@ pub(crate) fn create(
 ) -> Result<PreferencesWindow, String> {
     let window = PreferencesWindow::new().map_err(|error| error.to_string())?;
     crate::appearance_preferences::install_system_typography(&window);
-    crate::platform::enable_preferences_mica(&window);
+    crate::platform::apply_window_material(&window, crate::platform::SurfaceRole::Preferences);
     #[cfg(target_os = "linux")]
     crate::appearance_preferences::refresh_settings_desktop_theme(&window, &mut None);
     crate::settings_search::connect(&window);

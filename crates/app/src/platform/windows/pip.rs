@@ -448,7 +448,10 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
             pip.set_paused(player.get_paused());
             pip.show().map_err(|error| error.to_string())?;
             if !acrylic_monitor_started.replace(true) {
-                crate::platform::enable_pip_acrylic(&pip);
+                crate::platform::apply_window_material(
+                    &pip,
+                    crate::platform::SurfaceRole::PictureInPicture,
+                );
             }
             let destination = pip
                 .window()

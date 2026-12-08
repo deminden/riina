@@ -143,7 +143,7 @@ fn show_search_window(app: &PlayerWindow, window: &OnlineSubtitlesWindow) -> boo
         );
         return false;
     }
-    crate::platform::enable_online_subtitles_acrylic(window);
+    crate::platform::apply_window_material(window, crate::platform::SurfaceRole::OnlineSubtitles);
     true
 }
 

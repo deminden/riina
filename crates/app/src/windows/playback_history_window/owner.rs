@@ -392,7 +392,7 @@ impl ApplicationHistory {
         }
         crate::playback_history::progress::refresh_on_open(&archive.history);
         super::refresh(&window, &archive.history, &self.groups, &self.availability);
-        crate::platform::enable_history_acrylic(&window);
+        crate::platform::apply_window_material(&window, crate::platform::SurfaceRole::History);
         window.window().with_winit_window(|window| {
             window.set_minimized(false);
             window.focus_window();

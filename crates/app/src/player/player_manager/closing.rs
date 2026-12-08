@@ -316,7 +316,7 @@ pub(super) fn show_welcome(
         close_player(state, id, PlayerClose::FailedWelcome);
         return Err(error.into());
     }
-    crate::platform::enable_welcome_mica(&welcome);
+    crate::platform::apply_window_material(&welcome, crate::platform::SurfaceRole::Welcome);
     manager
         .services()
         .present_release_highlights(&app, Some(&welcome));

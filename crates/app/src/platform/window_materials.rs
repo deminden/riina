@@ -16,146 +16,138 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub(crate) fn enable_welcome_mica(window: &crate::WelcomeWindow) {
+/// The auxiliary surface a native material belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum SurfaceRole {
+    Welcome,
+    Preferences,
+    About,
+    VideoFilters,
+    History,
+    LogViewer,
+    OnlineSubtitles,
+    FontPicker,
     #[cfg(target_os = "windows")]
-    Backdrop {
-        title: "Welcome",
-        kind: Kind::Mica,
-        is_enabled: crate::WelcomeWindow::get_mica_backdrop_enabled,
-        set_enabled: crate::WelcomeWindow::set_mica_backdrop_enabled,
-        theme: |_| Some(Theme::Dark),
+    PictureInPicture,
+}
+
+/// Apply the native material for `role` behind the window's solid fallback.
+#[cfg(target_os = "windows")]
+pub(crate) fn apply_window_material<W: MaterialSurface>(window: &W, role: SurfaceRole) {
+    let material = Material::for_role(role);
+    if material.only_when_disabled && window.material_enabled() {
+        return;
     }
-    .enable(window);
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
+    material.backdrop.enable(window);
 }
 
-pub(crate) fn enable_preferences_mica(window: &crate::PreferencesWindow) {
-    #[cfg(target_os = "windows")]
-    Backdrop {
-        title: "Preferences",
-        kind: Kind::Mica,
-        is_enabled: crate::PreferencesWindow::get_mica_backdrop_enabled,
-        set_enabled: crate::PreferencesWindow::set_mica_backdrop_enabled,
-        theme: |_| None,
+/// Native window materials are not provided outside Windows; the solid
+/// Slint surface is used.
+#[cfg(not(target_os = "windows"))]
+pub(crate) fn apply_window_material<W: MaterialSurface>(_window: &W, _role: SurfaceRole) {}
+
+/// A Slint window whose material state the Windows backdrop code reads and
+/// records.
+#[cfg(target_os = "windows")]
+pub(crate) trait MaterialSurface: ComponentHandle + 'static {
+    fn material_enabled(&self) -> bool;
+    fn set_material_enabled(&self, enabled: bool);
+    /// Whether the window currently draws its dark appearance.
+    fn dark_theme(&self) -> bool {
+        false
     }
-    .enable(window);
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
 }
 
-pub(crate) fn enable_about_acrylic(window: &crate::AboutWindow) {
-    #[cfg(target_os = "windows")]
-    Backdrop {
-        title: "About",
-        kind: Kind::Acrylic,
-        is_enabled: crate::AboutWindow::get_acrylic_backdrop_enabled,
-        set_enabled: crate::AboutWindow::set_acrylic_backdrop_enabled,
-        theme: |window| Some(window_theme(window.get_dark_theme())),
-    }
-    .enable(window);
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
-}
+/// Every window accepts the no-op material outside Windows.
+#[cfg(not(target_os = "windows"))]
+pub(crate) trait MaterialSurface {}
 
-pub(crate) fn enable_video_filters_acrylic(window: &crate::VideoFiltersWindow) {
-    #[cfg(target_os = "windows")]
-    enable_acrylic_if_needed(
-        window,
-        "Video Filters",
-        crate::VideoFiltersWindow::get_acrylic_backdrop_enabled,
-        crate::VideoFiltersWindow::set_acrylic_backdrop_enabled,
-        |window| Some(window_theme(window.get_dark_theme())),
-    );
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
-}
-
-pub(crate) fn enable_history_acrylic(window: &crate::PlaybackHistoryWindow) {
-    #[cfg(target_os = "windows")]
-    enable_acrylic_if_needed(
-        window,
-        "Playback History",
-        crate::PlaybackHistoryWindow::get_acrylic_backdrop_enabled,
-        crate::PlaybackHistoryWindow::set_acrylic_backdrop_enabled,
-        |_| Some(Theme::Light),
-    );
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
-}
-
-pub(crate) fn enable_log_viewer_acrylic(window: &crate::LogViewerWindow) {
-    #[cfg(target_os = "windows")]
-    enable_acrylic_if_needed(
-        window,
-        "Log Viewer",
-        crate::LogViewerWindow::get_acrylic_backdrop_enabled,
-        crate::LogViewerWindow::set_acrylic_backdrop_enabled,
-        |_| Some(Theme::Light),
-    );
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
-}
-
-pub(crate) fn enable_online_subtitles_acrylic(window: &crate::OnlineSubtitlesWindow) {
-    #[cfg(target_os = "windows")]
-    enable_acrylic_if_needed(
-        window,
-        "Online Subtitles",
-        crate::OnlineSubtitlesWindow::get_acrylic_backdrop_enabled,
-        crate::OnlineSubtitlesWindow::set_acrylic_backdrop_enabled,
-        |_| Some(Theme::Light),
-    );
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
-}
-
-pub(crate) fn enable_font_picker_acrylic(window: &crate::FontPicker) {
-    #[cfg(target_os = "windows")]
-    enable_acrylic_if_needed(
-        window,
-        "Font Picker",
-        crate::FontPicker::get_acrylic_backdrop_enabled,
-        crate::FontPicker::set_acrylic_backdrop_enabled,
-        |window| Some(window_theme(window.get_dark_theme())),
-    );
-    #[cfg(not(target_os = "windows"))]
-    let _ = window;
-}
+#[cfg(not(target_os = "windows"))]
+impl<W> MaterialSurface for W {}
 
 #[cfg(target_os = "windows")]
-pub(crate) fn enable_pip_acrylic(window: &crate::PictureInPictureWindow) {
-    enable_acrylic_if_needed(
-        window,
-        "Picture in Picture",
-        crate::PictureInPictureWindow::get_acrylic_backdrop_enabled,
-        crate::PictureInPictureWindow::set_acrylic_backdrop_enabled,
-        |_| Some(Theme::Dark),
-    );
-}
-
-#[cfg(target_os = "windows")]
-fn window_theme(dark: bool) -> Theme {
-    if dark { Theme::Dark } else { Theme::Light }
-}
-
-#[cfg(target_os = "windows")]
-fn enable_acrylic_if_needed<W: ComponentHandle + 'static>(
-    window: &W,
-    title: &'static str,
-    is_enabled: fn(&W) -> bool,
-    set_enabled: fn(&W, bool),
-    theme: fn(&W) -> Option<Theme>,
-) {
-    if !is_enabled(window) {
-        Backdrop {
-            title,
-            kind: Kind::Acrylic,
-            is_enabled,
-            set_enabled,
-            theme,
+macro_rules! material_surfaces {
+    ($($window:ty: $get:ident, $set:ident $(, $dark:ident)?;)*) => {$(
+        impl MaterialSurface for $window {
+            fn material_enabled(&self) -> bool {
+                self.$get()
+            }
+            fn set_material_enabled(&self, enabled: bool) {
+                self.$set(enabled);
+            }
+            $(fn dark_theme(&self) -> bool {
+                self.$dark()
+            })?
         }
-        .enable(window);
+    )*};
+}
+
+#[cfg(target_os = "windows")]
+material_surfaces! {
+    crate::WelcomeWindow: get_mica_backdrop_enabled, set_mica_backdrop_enabled;
+    crate::PreferencesWindow: get_mica_backdrop_enabled, set_mica_backdrop_enabled;
+    crate::AboutWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
+    crate::VideoFiltersWindow:
+        get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
+    crate::PlaybackHistoryWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
+    crate::LogViewerWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
+    crate::OnlineSubtitlesWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
+    crate::FontPicker: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
+    crate::PictureInPictureWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
+}
+
+#[cfg(target_os = "windows")]
+#[derive(Clone, Copy)]
+struct Material {
+    backdrop: Backdrop,
+    /// Transient windows keep a material that is already applied.
+    only_when_disabled: bool,
+}
+
+#[cfg(target_os = "windows")]
+impl Material {
+    const fn for_role(role: SurfaceRole) -> Self {
+        use MaterialTheme::{Dark, FollowWindow, Light, System};
+        let (title, kind, theme, only_when_disabled) = match role {
+            SurfaceRole::Welcome => ("Welcome", Kind::Mica, Dark, false),
+            SurfaceRole::Preferences => ("Preferences", Kind::Mica, System, false),
+            SurfaceRole::About => ("About", Kind::Acrylic, FollowWindow, false),
+            SurfaceRole::VideoFilters => ("Video Filters", Kind::Acrylic, FollowWindow, true),
+            SurfaceRole::History => ("Playback History", Kind::Acrylic, Light, true),
+            SurfaceRole::LogViewer => ("Log Viewer", Kind::Acrylic, Light, true),
+            SurfaceRole::OnlineSubtitles => ("Online Subtitles", Kind::Acrylic, Light, true),
+            SurfaceRole::FontPicker => ("Font Picker", Kind::Acrylic, FollowWindow, true),
+            SurfaceRole::PictureInPicture => ("Picture in Picture", Kind::Acrylic, Dark, true),
+        };
+        Self {
+            backdrop: Backdrop { title, kind, theme },
+            only_when_disabled,
+        }
+    }
+}
+
+/// The window theme requested for the native frame and material.
+#[cfg(target_os = "windows")]
+#[derive(Clone, Copy)]
+enum MaterialTheme {
+    /// Leave the theme to the system.
+    System,
+    Dark,
+    Light,
+    /// Follow the window's own dark appearance.
+    FollowWindow,
+}
+
+#[cfg(target_os = "windows")]
+impl MaterialTheme {
+    fn for_window(self, window: &impl MaterialSurface) -> Option<Theme> {
+        match self {
+            Self::System => None,
+            Self::Dark => Some(Theme::Dark),
+            Self::Light => Some(Theme::Light),
+            Self::FollowWindow if window.dark_theme() => Some(Theme::Dark),
+            Self::FollowWindow => Some(Theme::Light),
+        }
     }
 }
 
@@ -187,17 +179,16 @@ impl Kind {
 }
 
 #[cfg(target_os = "windows")]
-struct Backdrop<W> {
+#[derive(Clone, Copy)]
+struct Backdrop {
     title: &'static str,
     kind: Kind,
-    is_enabled: fn(&W) -> bool,
-    set_enabled: fn(&W, bool),
-    theme: fn(&W) -> Option<Theme>,
+    theme: MaterialTheme,
 }
 
 #[cfg(target_os = "windows")]
-impl<W: ComponentHandle + 'static> Backdrop<W> {
-    fn enable(self, window: &W) {
+impl Backdrop {
+    fn enable<W: MaterialSurface>(self, window: &W) {
         let weak = window.as_weak();
         let title = self.title;
         if let Err(error) = slint::spawn_local(async move {
@@ -205,7 +196,7 @@ impl<W: ComponentHandle + 'static> Backdrop<W> {
                 return;
             };
             let policy_enabled = self.kind.is_allowed();
-            let mut ready = (self.is_enabled)(&window) == policy_enabled;
+            let mut ready = window.material_enabled() == policy_enabled;
             let native = match window.window().winit_window().await {
                 Ok(native) => native,
                 Err(error) => {
@@ -224,16 +215,16 @@ impl<W: ComponentHandle + 'static> Backdrop<W> {
                     return;
                 }
             };
-            native.set_theme((self.theme)(&window));
-            if (self.is_enabled)(&window) != policy_enabled {
+            native.set_theme(self.theme.for_window(&window));
+            if window.material_enabled() != policy_enabled {
                 match self.kind.apply(&native, policy_enabled) {
                     Ok(()) => {
-                        (self.set_enabled)(&window, policy_enabled);
+                        window.set_material_enabled(policy_enabled);
                         ready = true;
                     }
                     Err(error) => {
                         if !policy_enabled {
-                            (self.set_enabled)(&window, false);
+                            window.set_material_enabled(false);
                         }
                         ready = false;
                         crate::diagnostics::warn!(
@@ -248,9 +239,15 @@ impl<W: ComponentHandle + 'static> Backdrop<W> {
         }
     }
 
-    fn watch(self, window: &W, identity: isize, mut policy: bool, mut ready: bool) {
+    fn watch<W: MaterialSurface>(
+        self,
+        window: &W,
+        identity: isize,
+        mut policy: bool,
+        mut ready: bool,
+    ) {
         let weak = window.as_weak();
-        let mut last_theme = (self.theme)(window);
+        let mut last_theme = self.theme.for_window(window);
         let mut retry_delay = POLICY_POLL;
         let mut retry_after = Instant::now();
         let mut last_error = None::<String>;
@@ -258,7 +255,7 @@ impl<W: ComponentHandle + 'static> Backdrop<W> {
             let Some(window) = weak.upgrade() else {
                 return false;
             };
-            let theme = (self.theme)(&window);
+            let theme = self.theme.for_window(&window);
             if theme != last_theme {
                 window
                     .window()
@@ -272,7 +269,7 @@ impl<W: ComponentHandle + 'static> Backdrop<W> {
                 retry_after = Instant::now();
                 last_error = None;
             }
-            if (ready && (self.is_enabled)(&window) == policy) || Instant::now() < retry_after {
+            if (ready && window.material_enabled() == policy) || Instant::now() < retry_after {
                 return true;
             }
             let mut update = None;
@@ -280,14 +277,14 @@ impl<W: ComponentHandle + 'static> Backdrop<W> {
                 update = Some(self.kind.apply(native, policy));
             });
             if let Some(Ok(())) = update {
-                (self.set_enabled)(&window, policy);
+                window.set_material_enabled(policy);
                 ready = true;
                 retry_delay = POLICY_POLL;
                 last_error = None;
                 return true;
             }
             if !policy {
-                (self.set_enabled)(&window, false);
+                window.set_material_enabled(false);
             }
             ready = false;
             if let Some(Err(error)) = update

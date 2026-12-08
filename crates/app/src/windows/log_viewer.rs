@@ -103,7 +103,7 @@ impl ApplicationLogViewer {
             session.layout.borrow().place(window, app);
         }
         session.view.borrow_mut().refresh(window, true);
-        crate::platform::enable_log_viewer_acrylic(window);
+        crate::platform::apply_window_material(window, crate::platform::SurfaceRole::LogViewer);
         window.window().with_winit_window(|window| {
             window.set_minimized(false);
             window.focus_window();
