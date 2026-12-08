@@ -212,27 +212,22 @@ fn initialize_realm(
         file_system.clone(),
         permissions.file_system,
     )?;
+    let access = super::permissions::MediaAccess {
+        files: &file_system,
+        permissions,
+        allowed_domains: &network.allowed_domains,
+    };
     install_plugin_core_api(
         ctx.clone(),
         api.clone(),
         events.clone(),
-        file_system.clone(),
-        permissions,
-        network.allowed_domains.clone(),
+        access,
         player_scope,
     )?;
     if player_scope {
         input::install(&api, input)?;
         subtitles::Realm::install(&api)?;
-        mpv_api::install(
-            &api,
-            player_mpv.clone(),
-            execution.clone(),
-            &file_system,
-            permissions,
-            &network.allowed_domains,
-            &events,
-        )?;
+        mpv_api::install(&api, player_mpv.clone(), execution.clone(), access, &events)?;
         services
             .hooks
             .install(&api, player_mpv, execution, network.commands.clone())?;

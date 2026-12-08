@@ -1,4 +1,13 @@
 //! The requested/granted intersection is checked before a realm is created.
+use crate::plugin_files::PluginFiles;
+
+/// What a realm may open: its file roots, granted permissions and allowed network domains.
+#[derive(Clone, Copy)]
+pub(super) struct MediaAccess<'a> {
+    pub(super) files: &'a PluginFiles,
+    pub(super) permissions: AvailablePermissions,
+    pub(super) allowed_domains: &'a [String],
+}
 
 #[derive(Clone, Copy, Default)]
 pub(super) struct AvailablePermissions {

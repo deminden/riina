@@ -1,5 +1,5 @@
 //! Typed playback and window API bindings.
-use super::{AvailablePermissions, HostEvent, UiEffect, output::record};
+use super::{AvailablePermissions, HostEvent, UiEffect, output::record, permissions::MediaAccess};
 use crate::plugin_files::{PluginFileError, PluginFiles, WindowModes};
 use riina_core::{Command, control_preferences::SeekType, plugin::WindowAction};
 use rquickjs::{Ctx, Object, function::Func};
@@ -20,16 +20,15 @@ pub(super) fn install_plugin_core_api<'js>(
     ctx: Ctx<'js>,
     iina_api: Object<'js>,
     events: Arc<Mutex<Vec<HostEvent>>>,
-    files: PluginFiles,
-    permissions: AvailablePermissions,
-    allowed_domains: Vec<String>,
+    access: MediaAccess<'_>,
     player_scope: bool,
 ) -> rquickjs::Result<()> {
+    let files = access.files;
     let core_api = Object::new(ctx.clone())?;
-    install_transport(&core_api, &events, &files, permissions, &allowed_domains)?;
+    install_transport(&core_api, &events, access)?;
     let osd_files = player_scope.then(|| files.clone());
     let osd_events = events.clone();
-    let osd_permitted = permissions.show_osd;
+    let osd_permitted = access.permissions.show_osd;
     core_api.set(
         "osd",
         Func::from(move |message: String| -> rquickjs::Result<()> {
@@ -40,10 +39,10 @@ pub(super) fn install_plugin_core_api<'js>(
             Ok(())
         }),
     )?;
-    install_status_readers(&core_api, &files)?;
-    install_track_actions(&core_api, &events, &files, permissions, &allowed_domains)?;
-    install_catalog_readers(&core_api, &files)?;
-    install_window_actions(&core_api, &events, &files)?;
+    install_status_readers(&core_api, files)?;
+    install_track_actions(&core_api, &events, access)?;
+    install_catalog_readers(&core_api, files)?;
+    install_window_actions(&core_api, &events, files)?;
     iina_api.set("core", core_api)?;
     ctx.eval::<(), _>(include_str!("core_api.js"))?;
     Ok(())
@@ -77,10 +76,13 @@ pub(super) fn record_osd(
 fn install_transport(
     core_api: &Object<'_>,
     events: &Arc<Mutex<Vec<HostEvent>>>,
-    files: &PluginFiles,
-    permissions: AvailablePermissions,
-    allowed_domains: &[String],
+    access: MediaAccess<'_>,
 ) -> rquickjs::Result<()> {
+    let MediaAccess {
+        files,
+        permissions,
+        allowed_domains,
+    } = access;
     let open_events = events.clone();
     let open_files = files.clone();
     let open_domains = allowed_domains.to_vec();
@@ -195,9 +197,7 @@ fn install_status_readers(core_api: &Object<'_>, files: &PluginFiles) -> rquickj
 fn install_track_actions(
     core_api: &Object<'_>,
     events: &Arc<Mutex<Vec<HostEvent>>>,
-    files: &PluginFiles,
-    permissions: AvailablePermissions,
-    allowed_domains: &[String],
+    access: MediaAccess<'_>,
 ) -> rquickjs::Result<()> {
     let track_write_events = events.clone();
     core_api.set(
@@ -257,8 +257,9 @@ fn install_track_actions(
         ),
     )?;
     let track_load_events = events.clone();
-    let track_load_files = files.clone();
-    let track_load_domains = allowed_domains.to_vec();
+    let track_load_files = access.files.clone();
+    let track_load_domains = access.allowed_domains.to_vec();
+    let permissions = access.permissions;
     core_api.set(
         "__loadTrack",
         Func::from(move |kind: String, value: String| -> rquickjs::Result<()> {

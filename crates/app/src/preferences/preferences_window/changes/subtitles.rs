@@ -5,8 +5,9 @@ use crate::{
     PlayerWindow, PreferencesWindow,
     preferences::model::{PreferenceModel, PreferenceSection},
     preferences_window::live::{
-        apply_ass_override, apply_subtitle_text_preferences, apply_text_style,
-        restore_ass_override, restore_subtitle_text_preferences, restore_text_style,
+        AssOverrides, SavedSubtitleText, SubtitleText, apply_ass_override,
+        apply_subtitle_text_preferences, apply_text_style, restore_ass_override,
+        restore_subtitle_text_preferences, restore_text_style,
     },
 };
 use riina_core::{
@@ -44,6 +45,14 @@ pub(super) struct Applied {
 }
 
 impl Draft {
+    fn saved_text(&self) -> SavedSubtitleText<'_> {
+        SavedSubtitleText {
+            font: &self.previous_font,
+            size: self.previous_size,
+            live_size: self.previous_live_size,
+        }
+    }
+
     pub(super) fn read(
         app: &PlayerWindow,
         window: &PreferencesWindow,
@@ -141,21 +150,21 @@ impl Draft {
         let (applied_font, font_size) = apply_subtitle_text_preferences(
             app,
             sender,
-            &self.previous_font,
-            self.previous_size,
-            self.previous_live_size,
-            live_font,
-            size,
+            self.saved_text(),
+            SubtitleText {
+                font: live_font,
+                size,
+            },
         )?;
         let restore_font = || {
             restore_subtitle_text_preferences(
                 app,
                 sender,
-                &self.previous_font,
-                self.previous_size,
-                self.previous_live_size,
-                &applied_font,
-                font_size,
+                self.saved_text(),
+                SubtitleText {
+                    font: &applied_font,
+                    size: font_size,
+                },
             );
         };
         let style = crate::subtitle_preferences::current_window_style(window)
@@ -164,7 +173,7 @@ impl Draft {
             restore_font();
             return Err(error);
         }
-        let (primary, secondary) =
+        let AssOverrides { primary, secondary } =
             match apply_ass_override(app, sender, self.previous_overrides, selected_overrides) {
                 Ok(levels) => levels,
                 Err(error) => {
@@ -242,11 +251,11 @@ impl Applied {
         restore_subtitle_text_preferences(
             app,
             sender,
-            &draft.previous_font,
-            draft.previous_size,
-            draft.previous_live_size,
-            &self.applied_font,
-            self.font_size,
+            draft.saved_text(),
+            SubtitleText {
+                font: &self.applied_font,
+                size: self.font_size,
+            },
         );
         restore_ass_override(
             app,

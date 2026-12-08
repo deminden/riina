@@ -43,8 +43,7 @@ pub(super) fn run_host(
 ) {
     let port = &paths.port;
     let messages = port.messages.clone();
-    let mut sessions = BTreeMap::<PluginInstanceKey, PluginRuntimeSession>::new();
-    let mut plugin_directories = BTreeMap::<String, PluginDirectory>::new();
+    let mut state = HostState::default();
     let mut player_context = initial_player_context;
     let mut window_loaded = false;
     let mut activation_context = player_context.clone();
@@ -75,25 +74,24 @@ pub(super) fn run_host(
                 activate(
                     &plugin.manifest,
                     &plugin.directory,
-                    &paths,
-                    &messages,
-                    &mut sessions,
-                    &mut plugin_directories,
+                    state.running(&paths, &messages),
                     &activation_context,
                 )
             });
         if let Err(error) = activated {
             record(&messages, PluginHostMessage::Status(error));
         }
-        pump_session_events(&paths, &messages, &sessions, &plugin_directories);
+        pump_session_events(
+            &paths,
+            &messages,
+            &state.sessions,
+            &state.plugin_directories,
+        );
     }
     for command in deferred {
         if handle_command(
             command,
-            &paths,
-            &messages,
-            &mut sessions,
-            &mut plugin_directories,
+            state.running(&paths, &messages),
             &mut player_context,
             &mut window_loaded,
         ) {
@@ -102,7 +100,7 @@ pub(super) fn run_host(
     }
 
     loop {
-        let active = !sessions.is_empty();
+        let active = !state.sessions.is_empty();
         port.activity
             .publish(active, || !riina_core::sync::lock(&messages).is_empty());
         // Without entry sessions there are no plugin timers or callbacks to drain.
@@ -118,10 +116,7 @@ pub(super) fn run_host(
             Ok(command) => {
                 if handle_command(
                     command,
-                    &paths,
-                    &messages,
-                    &mut sessions,
-                    &mut plugin_directories,
+                    state.running(&paths, &messages),
                     &mut player_context,
                     &mut window_loaded,
                 ) {
@@ -131,7 +126,12 @@ pub(super) fn run_host(
             Err(mpsc::RecvTimeoutError::Timeout) => {}
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
         }
-        pump_session_events(&paths, &messages, &sessions, &plugin_directories);
+        pump_session_events(
+            &paths,
+            &messages,
+            &state.sessions,
+            &state.plugin_directories,
+        );
     }
 }
 
@@ -151,15 +151,48 @@ pub(super) struct PluginDirectory {
     subtitle_providers: Vec<riina_core::plugin::SubtitleProvider>,
 }
 
+/// The plugin sessions a player host owns and the directories they came from.
+#[derive(Default)]
+struct HostState {
+    sessions: BTreeMap<PluginInstanceKey, PluginRuntimeSession>,
+    plugin_directories: BTreeMap<String, PluginDirectory>,
+}
+
+impl HostState {
+    fn running<'a>(
+        &'a mut self,
+        paths: &'a PluginHostPaths,
+        messages: &'a Arc<Mutex<Vec<PluginHostMessage>>>,
+    ) -> Running<'a> {
+        Running {
+            paths,
+            messages,
+            sessions: &mut self.sessions,
+            plugin_directories: &mut self.plugin_directories,
+        }
+    }
+}
+
+/// The player host's paths, message queue and running plugin sessions.
+struct Running<'a> {
+    paths: &'a PluginHostPaths,
+    messages: &'a Arc<Mutex<Vec<PluginHostMessage>>>,
+    sessions: &'a mut BTreeMap<PluginInstanceKey, PluginRuntimeSession>,
+    plugin_directories: &'a mut BTreeMap<String, PluginDirectory>,
+}
+
 fn handle_command(
     command: PluginCommand,
-    paths: &PluginHostPaths,
-    messages: &Arc<Mutex<Vec<PluginHostMessage>>>,
-    sessions: &mut BTreeMap<PluginInstanceKey, PluginRuntimeSession>,
-    plugin_directories: &mut BTreeMap<String, PluginDirectory>,
+    running: Running<'_>,
     player_context: &mut PluginPlayerFileContext,
     window_loaded: &mut bool,
 ) -> bool {
+    let Running {
+        paths,
+        messages,
+        sessions,
+        plugin_directories,
+    } = running;
     match command {
         PluginCommand::AfterInitialPlugins(ready) => ready(),
         PluginCommand::Change(change, response) => {
@@ -167,10 +200,12 @@ fn handle_command(
                 PackageChange::Enable(manifest, directory) => activate(
                     manifest,
                     directory,
-                    paths,
-                    messages,
-                    sessions,
-                    plugin_directories,
+                    Running {
+                        paths,
+                        messages,
+                        sessions: &mut *sessions,
+                        plugin_directories: &mut *plugin_directories,
+                    },
                     player_context,
                 )
                 .map(|()| {
@@ -188,10 +223,12 @@ fn handle_command(
                 }
                 PackageChange::Reload(suspended) => {
                     reload_enabled_plugins(
-                        paths,
-                        messages,
-                        sessions,
-                        plugin_directories,
+                        Running {
+                            paths,
+                            messages,
+                            sessions: &mut *sessions,
+                            plugin_directories: &mut *plugin_directories,
+                        },
                         player_context,
                         *window_loaded,
                         suspended,
@@ -360,14 +397,17 @@ fn remove_plugin_ui(identifier: String, messages: &Mutex<Vec<PluginHostMessage>>
 }
 
 fn reload_enabled_plugins(
-    paths: &PluginHostPaths,
-    messages: &Arc<Mutex<Vec<PluginHostMessage>>>,
-    sessions: &mut BTreeMap<PluginInstanceKey, PluginRuntimeSession>,
-    plugin_directories: &mut BTreeMap<String, PluginDirectory>,
+    running: Running<'_>,
     player_context: &PluginPlayerFileContext,
     window_loaded: bool,
     suspended: &BTreeSet<String>,
 ) {
+    let Running {
+        paths,
+        messages,
+        sessions,
+        plugin_directories,
+    } = running;
     let identifiers = sessions
         .keys()
         .map(|key| key.identifier.clone())
@@ -385,10 +425,12 @@ fn reload_enabled_plugins(
         match activate(
             &plugin.manifest,
             &plugin.directory,
-            paths,
-            messages,
-            sessions,
-            plugin_directories,
+            Running {
+                paths,
+                messages,
+                sessions: &mut *sessions,
+                plugin_directories: &mut *plugin_directories,
+            },
             player_context,
         ) {
             Ok(()) => {
@@ -425,12 +467,15 @@ fn reload_enabled_plugins(
 fn activate(
     manifest: &Manifest,
     directory: &Path,
-    paths: &PluginHostPaths,
-    messages: &Arc<Mutex<Vec<PluginHostMessage>>>,
-    sessions: &mut BTreeMap<PluginInstanceKey, PluginRuntimeSession>,
-    plugin_directories: &mut BTreeMap<String, PluginDirectory>,
+    running: Running<'_>,
     player_context: &PluginPlayerFileContext,
 ) -> Result<(), String> {
+    let Running {
+        paths,
+        messages,
+        sessions,
+        plugin_directories,
+    } = running;
     let player_key = PluginInstanceKey::player(&manifest.identifier);
     if !paths.port.allows(&manifest.identifier) || sessions.contains_key(&player_key) {
         return Ok(());

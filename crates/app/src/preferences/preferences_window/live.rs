@@ -47,15 +47,36 @@ pub(super) fn restore_text_style(
     crate::subtitle_preferences::install_style(app, previous);
 }
 
+/// The subtitle font and size before an edit, and the size mpv was rendering.
+#[derive(Clone, Copy)]
+pub(super) struct SavedSubtitleText<'a> {
+    pub(super) font: &'a str,
+    pub(super) size: f64,
+    pub(super) live_size: f64,
+}
+
+/// A selected subtitle font and size.
+#[derive(Clone, Copy)]
+pub(super) struct SubtitleText<'a> {
+    pub(super) font: &'a str,
+    pub(super) size: f64,
+}
+
 pub(super) fn apply_subtitle_text_preferences(
     app: &PlayerWindow,
     player: &riina_mpv::CommandSender,
-    previous_font: &str,
-    previous_size: f64,
-    previous_live_size: f64,
-    selected_font: &str,
-    selected_size: f64,
+    previous: SavedSubtitleText<'_>,
+    selected: SubtitleText<'_>,
 ) -> Result<(String, f64), String> {
+    let SavedSubtitleText {
+        font: previous_font,
+        size: previous_size,
+        live_size: previous_live_size,
+    } = previous;
+    let SubtitleText {
+        font: selected_font,
+        size: selected_size,
+    } = selected;
     let font_command = riina_core::subtitle_controls::font_from_text(selected_font)
         .map_err(|error| error.to_string())?;
     let font = match font_command {
@@ -88,25 +109,28 @@ pub(super) fn apply_subtitle_text_preferences(
 pub(super) fn restore_subtitle_text_preferences(
     app: &PlayerWindow,
     player: &riina_mpv::CommandSender,
-    previous_font: &str,
-    previous_size: f64,
-    previous_live_size: f64,
-    selected_font: &str,
-    selected_size: f64,
+    previous: SavedSubtitleText<'_>,
+    selected: SubtitleText<'_>,
 ) {
-    if selected_size != previous_size {
-        crate::preferences::restore_playback(player, Command::SubtitleFontSize(previous_live_size));
+    if selected.size != previous.size {
+        crate::preferences::restore_playback(player, Command::SubtitleFontSize(previous.live_size));
     }
-    if selected_font != previous_font {
+    if selected.font != previous.font {
         crate::preferences::restore_playback(
             player,
-            Command::SubtitleFont(previous_font.to_owned()),
+            Command::SubtitleFont(previous.font.to_owned()),
         );
     }
     app.playback_subtitles()
-        .set_subtitle_font(previous_font.into());
+        .set_subtitle_font(previous.font.into());
     app.player_preferences()
-        .set_subtitle_font_size_preference(previous_size as f32);
+        .set_subtitle_font_size_preference(previous.size as f32);
+}
+
+/// The ASS override levels applied to the primary and secondary subtitle lanes.
+pub(super) struct AssOverrides {
+    pub(super) primary: riina_core::subtitle_controls::AssOverrideLevel,
+    pub(super) secondary: riina_core::subtitle_controls::AssOverrideLevel,
 }
 
 pub(super) fn apply_ass_override(
@@ -114,13 +138,7 @@ pub(super) fn apply_ass_override(
     player: &riina_mpv::CommandSender,
     previous: (i32, i32),
     selected: (i32, i32),
-) -> Result<
-    (
-        riina_core::subtitle_controls::AssOverrideLevel,
-        riina_core::subtitle_controls::AssOverrideLevel,
-    ),
-    String,
-> {
+) -> Result<AssOverrides, String> {
     use riina_core::subtitle_controls::{AssOverrideLevel, SubtitleLane};
 
     let primary = AssOverrideLevel::from_slider_index(selected.0)
@@ -158,7 +176,7 @@ pub(super) fn apply_ass_override(
         .set_subtitle_ass_override_index(selected.0);
     app.player_preferences()
         .set_secondary_subtitle_ass_override_index(selected.1);
-    Ok((primary, secondary))
+    Ok(AssOverrides { primary, secondary })
 }
 
 pub(super) fn restore_ass_override(

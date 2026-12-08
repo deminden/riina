@@ -46,11 +46,14 @@ pub(super) fn install<'js>(
     iina: &Object<'js>,
     player: Option<CommandSender>,
     execution: Arc<ExecutionControl>,
-    files: &PluginFiles,
-    permissions: AvailablePermissions,
-    allowed_domains: &[String],
+    access: super::permissions::MediaAccess<'_>,
     events: &Arc<Mutex<Vec<HostEvent>>>,
 ) -> rquickjs::Result<()> {
+    let super::permissions::MediaAccess {
+        files,
+        permissions,
+        allowed_domains,
+    } = access;
     let queries = Rc::new(Queries { player, execution });
     let api = Object::new(iina.ctx().clone())?;
     let flags = queries.clone();
