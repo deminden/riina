@@ -80,7 +80,6 @@ pub(super) fn options_for_session(
     app.player_preferences()
         .set_network_ytdl_plugin_active(ytdl_plugin_active);
     let advanced_options = crate::advanced_preferences::engine_options(&prefs.advanced, prefs_path)
-        .map_err(String::from)
         .map(|mut options| {
             options.extend(launch_options);
             options
@@ -125,12 +124,50 @@ pub(super) struct OptionsFlags {
     pub(super) platform_manages_icc: bool,
 }
 
+/// Why the startup options for the playback engine could not be built.
+#[derive(Debug)]
+pub(super) enum EngineOptionsError {
+    /// A saved preference has no valid engine option.
+    Preference(riina_core::PreferenceError),
+    /// A saved player property could not be planned as a command.
+    Plan(riina_core::CommandError),
+    /// A planned startup property was not a plain setter.
+    NotSetter,
+    /// The advanced options were rejected.
+    Advanced(crate::preferences::model::SectionError),
+}
+
+impl std::fmt::Display for EngineOptionsError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Preference(error) => error.fmt(formatter),
+            Self::Plan(error) => error.fmt(formatter),
+            Self::NotSetter => formatter.write_str("Expected a property setter for player startup"),
+            Self::Advanced(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl std::error::Error for EngineOptionsError {}
+
+impl From<riina_core::PreferenceError> for EngineOptionsError {
+    fn from(error: riina_core::PreferenceError) -> Self {
+        Self::Preference(error)
+    }
+}
+
+impl From<crate::preferences::model::SectionError> for EngineOptionsError {
+    fn from(error: crate::preferences::model::SectionError) -> Self {
+        Self::Advanced(error)
+    }
+}
+
 pub(super) fn engine_options(
     prefs: &Preferences,
     watch_later_directory: &Path,
     flags: OptionsFlags,
-    advanced_options: Result<EngineOptions, String>,
-) -> Result<EngineOptions, String> {
+    advanced_options: Result<EngineOptions, crate::preferences::model::SectionError>,
+) -> Result<EngineOptions, EngineOptionsError> {
     let mut network_online_videos = prefs.network_online_videos.clone();
     if flags.ytdl_plugin_active {
         network_online_videos.enabled = false;
@@ -173,7 +210,7 @@ pub(super) fn resume_engine_options(
     network: &riina_core::network_preferences::Connection,
     network_cache: &riina_core::network_preferences::Cache,
     network_online_videos: &riina_core::network_preferences::OnlineVideos,
-) -> Result<Vec<(String, String)>, String> {
+) -> Result<Vec<(String, String)>, EngineOptionsError> {
     let enabled = if resume_last_position { "yes" } else { "no" }.to_owned();
     let mut options = vec![
         (
@@ -191,7 +228,7 @@ pub(super) fn resume_engine_options(
     Ok(options)
 }
 
-fn player_property_defaults(prefs: &Preferences) -> Result<EngineOptions, String> {
+fn player_property_defaults(prefs: &Preferences) -> Result<EngineOptions, EngineOptionsError> {
     use riina_core::subtitle_controls::SubtitleLane;
 
     let commands = [
@@ -218,13 +255,13 @@ fn player_property_defaults(prefs: &Preferences) -> Result<EngineOptions, String
     let state = riina_core::Playback::default();
     let mut options = Vec::new();
     for command in commands {
-        let plan = command.plan(&state).map_err(|error| error.to_string())?;
+        let plan = command.plan(&state).map_err(EngineOptionsError::Plan)?;
         for arguments in plan.commands {
             let Ok([verb, name, value]) = <[String; 3]>::try_from(arguments) else {
-                return Err("Expected a property setter for player startup".into());
+                return Err(EngineOptionsError::NotSetter);
             };
             if verb != "set" {
-                return Err("Expected a property setter for player startup".into());
+                return Err(EngineOptionsError::NotSetter);
             }
             options.push((name, value));
         }
