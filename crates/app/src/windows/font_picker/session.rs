@@ -1,5 +1,6 @@
 //! Keep one chooser and route its selection to the window that opened it.
 use super::{discover_catalog, refresh_font};
+use crate::windows::WindowError;
 use crate::{FontPicker, PlayerWindow, PreferencesWindow, platform};
 use riina_core::{Command, subtitle_controls::font_from_text};
 use riina_mpv::CommandSender;
@@ -235,7 +236,7 @@ impl ApplicationFontPicker {
         if let Some(selection) = selection
             && let Err(error) = font_name(selection).and_then(|font| target.apply(font))
         {
-            target.report(error);
+            target.report(error.to_string());
         }
     }
 
@@ -320,7 +321,7 @@ impl Target {
         }
     }
 
-    fn apply(&self, font: String) -> Result<(), String> {
+    fn apply(&self, font: String) -> Result<(), WindowError> {
         match self {
             Self::Player(window, engine) => {
                 if window.upgrade().is_some_and(|window| window.get_loaded()) {
@@ -368,8 +369,8 @@ fn set_theme(picker: &FontPicker, dark: bool) {
         .with_winit_window(|window| window.set_theme(Some(theme)));
 }
 
-pub(crate) fn font_name(value: SharedString) -> Result<String, String> {
-    match font_from_text(value.as_str()).map_err(|error| error.to_string())? {
+pub(crate) fn font_name(value: SharedString) -> Result<String, WindowError> {
+    match font_from_text(value.as_str()).map_err(WindowError::message)? {
         Command::SubtitleFont(font) => Ok(font),
         _ => Err("Invalid subtitle font".into()),
     }

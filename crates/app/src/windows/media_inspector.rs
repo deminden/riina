@@ -221,7 +221,7 @@ impl ApplicationInspector {
                         owner.set_watches(&window, watches);
                         owner.refresh(&window);
                     }
-                    Err(error) => window.set_message(error.into()),
+                    Err(error) => window.set_message(error.to_string().into()),
                 }
             }
         });
@@ -243,7 +243,7 @@ impl ApplicationInspector {
                     }
                     Err(error) => {
                         owner.reload_watches(&window, &path);
-                        window.set_message(error.into());
+                        window.set_message(error.to_string().into());
                     }
                 }
                 owner.refresh(&window);
@@ -259,7 +259,7 @@ impl ApplicationInspector {
                 }
                 self.set_watches(window, watches);
             }
-            Err(error) => window.set_message(error.into()),
+            Err(error) => window.set_message(error.to_string().into()),
         }
     }
 

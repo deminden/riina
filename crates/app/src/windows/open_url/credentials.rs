@@ -1,4 +1,5 @@
 use crate::credential_store::{self, Error};
+use crate::windows::WindowError;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
@@ -19,7 +20,7 @@ impl Origin {
         matches!(url.scheme(), "http" | "https").then(|| Self(url.origin().ascii_serialization()))
     }
 
-    pub(super) fn load(&self) -> Result<Option<Account>, String> {
+    pub(super) fn load(&self) -> Result<Option<Account>, WindowError> {
         let entry = credential_store::entry(SERVICE, &self.0).map_err(store_error)?;
         let payload = match entry.get_password() {
             Ok(payload) => payload,
@@ -28,19 +29,19 @@ impl Origin {
         };
         serde_json::from_str(&payload)
             .map(Some)
-            .map_err(|_| "The saved sign-in could not be read".to_owned())
+            .map_err(|_| WindowError::Rejected("The saved sign-in could not be read"))
     }
 
-    pub(super) fn store(&self, account: &Account) -> Result<(), String> {
+    pub(super) fn store(&self, account: &Account) -> Result<(), WindowError> {
         let payload = serde_json::to_string(account)
-            .map_err(|_| "The sign-in could not be saved".to_owned())?;
+            .map_err(|_| WindowError::Rejected("The sign-in could not be saved"))?;
         let entry = credential_store::entry(SERVICE, &self.0).map_err(store_error)?;
         entry.set_password(&payload).map_err(store_error)
     }
 }
 
-fn store_error(_: Error) -> String {
-    "The system credential store is unavailable".to_owned()
+fn store_error(_: Error) -> WindowError {
+    WindowError::Rejected("The system credential store is unavailable")
 }
 
 pub(super) fn source(address: &str, account: &Account) -> riina_mpv::StreamSource {
@@ -118,7 +119,7 @@ pub(super) fn remember(window: &riina_ui::OpenUrlWindow, origin: Origin, account
         if let Err(error) = origin.store(&account) {
             let _ = crate::background::to_ui(weak, move |window| {
                 if window.window().is_visible() && matches_origin(&window, &origin) {
-                    window.set_message(error.into());
+                    window.set_message(error.to_string().into());
                 }
             });
         }

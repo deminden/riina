@@ -5,6 +5,7 @@ use super::{
     credentials,
 };
 use crate::PlayerWindow;
+use crate::windows::WindowError;
 use riina_core::MediaLink;
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
@@ -17,7 +18,7 @@ impl ApplicationOpenUrl {
         sender: &CommandSender,
         address: &str,
         start: Option<f64>,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         self.open_external(
             app,
             sender,
@@ -32,7 +33,7 @@ impl ApplicationOpenUrl {
         app: &PlayerWindow,
         sender: &CommandSender,
         link: MediaLink,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let address = link.path.clone();
         self.open_external(
             app,
@@ -51,7 +52,7 @@ impl ApplicationOpenUrl {
         following: &[String],
         explicit: bool,
         generation: i32,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let mode = StreamMode::Playlist {
             following: following.into(),
             explicit,
@@ -72,7 +73,7 @@ impl ApplicationOpenUrl {
         address: &str,
         mode: StreamMode,
         request: StreamRequest,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let source = credentials::source(address, &credentials::Account::default());
         let visible = credentials::visible_address(&source.address);
         let (pending, running) = PendingStream::new(source, mode.clone());

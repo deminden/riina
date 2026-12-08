@@ -5,6 +5,7 @@ mod request;
 pub(crate) use request::PendingStream;
 
 use super::close_observer::CloseObserver;
+use crate::windows::WindowError;
 use crate::{PlayerWindow, WelcomeWindow, platform};
 use credentials::{Account, Origin};
 use request::{RunningStream, StreamMode};
@@ -330,7 +331,7 @@ impl ApplicationOpenUrl {
 
         let (request, running) = PendingStream::new(source, target.mode.clone());
         if let Err(error) = self.launch(player, request) {
-            window.set_message(error.into());
+            window.set_message(error.to_string().into());
             return;
         }
         window.set_message("".into());
@@ -355,16 +356,16 @@ impl ApplicationOpenUrl {
         &self,
         target: Option<(&PlayerDestination, PlayerWindow)>,
         request: PendingStream,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let launch = self.launch_new.borrow().clone();
         let Some((target, player)) = target else {
-            return launch.ok_or("Riina is closing")?(None, request);
+            return launch.ok_or("Riina is closing")?(None, request).map_err(WindowError::from);
         };
         if let Route::Menu { alternative } = target.route
             && let Some(launch) = launch
             && crate::media_open::stream_in_new_player(&player, alternative)?
         {
-            launch(Some(&player), request)
+            launch(Some(&player), request).map_err(WindowError::from)
         } else {
             (target.current)(&player, request);
             Ok(())

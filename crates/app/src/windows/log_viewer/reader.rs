@@ -1,4 +1,5 @@
 //! Read complete records from the application and mpv logs in bounded batches.
+use crate::windows::WindowError;
 use std::{
     collections::VecDeque,
     fs::{self, File},
@@ -109,7 +110,7 @@ impl LogReader {
         }
     }
 
-    fn refresh(&mut self, sequence: &mut u64) -> Result<bool, String> {
+    fn refresh(&mut self, sequence: &mut u64) -> Result<bool, WindowError> {
         let metadata = match fs::metadata(&self.path) {
             Ok(metadata) => metadata,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
@@ -117,7 +118,7 @@ impl LogReader {
                 self.reset();
                 return Ok(changed);
             }
-            Err(error) => return Err(error.to_string()),
+            Err(error) => return Err(WindowError::message(error)),
         };
         let length = metadata.len();
         let created = metadata.created().ok();
@@ -140,16 +141,16 @@ impl LogReader {
             start = length - MAX_BATCH_BYTES as u64;
             starts_mid_line = true;
         }
-        let mut file = File::open(&self.path).map_err(|error| error.to_string())?;
+        let mut file = File::open(&self.path).map_err(WindowError::message)?;
         file.seek(SeekFrom::Start(start))
-            .map_err(|error| error.to_string())?;
+            .map_err(WindowError::message)?;
         let read_limit = length.saturating_sub(start).min(MAX_BATCH_BYTES as u64) as usize;
         let mut bytes = vec![0; read_limit];
         let mut read = 0;
         while read < bytes.len() {
             let count = file
                 .read(&mut bytes[read..])
-                .map_err(|error| error.to_string())?;
+                .map_err(WindowError::message)?;
             if count == 0 {
                 break;
             }

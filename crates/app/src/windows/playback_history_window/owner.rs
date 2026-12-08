@@ -3,6 +3,7 @@ use super::{
     CollapsedGroups, HistoryState, availability::Availability, layout::Layout, open_request,
     report, revision,
 };
+use crate::windows::WindowError;
 use crate::{
     PlaybackHistoryWindow, PlaybackStore, PlayerWindow, player::surface::PlayerDisplay,
     player_ui::InitialMedia,
@@ -34,7 +35,7 @@ pub(crate) struct Archive {
 
 #[cfg(any(test, target_os = "macos"))]
 impl Archive {
-    fn load(preferences_path: PathBuf) -> Result<Self, String> {
+    fn load(preferences_path: PathBuf) -> Result<Self, WindowError> {
         let path = crate::playback_history_store::path_for_preferences(&preferences_path);
         let entries = crate::playback_history_store::load(&path)?;
         let history = crate::playback_history::shared_playback_history_state(
@@ -108,13 +109,13 @@ impl Drop for Registration {
 
 impl ApplicationHistory {
     #[cfg(target_os = "macos")]
-    pub(crate) fn clear_from_settings(&self, path: &std::path::Path) -> Result<usize, String> {
+    pub(crate) fn clear_from_settings(&self, path: &std::path::Path) -> Result<usize, WindowError> {
         let archive = Archive::load(path.to_owned())?;
         let mut history = archive
             .history
             .lock()
             .map_err(|_| "Playback History is unavailable")?;
-        history.clear(path)
+        history.clear(path).map_err(WindowError::from)
     }
 
     pub(crate) fn bind(
@@ -299,7 +300,7 @@ impl ApplicationHistory {
         window: &PlaybackHistoryWindow,
         paths: Vec<String>,
         intent: open_request::Intent,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         use open_request::Intent;
 
         if let Some((app, route)) = self.history_destination()
@@ -308,17 +309,14 @@ impl ApplicationHistory {
             return match intent {
                 Intent::DoubleClick { .. } => {
                     crate::media_open::history_entry(&app, &route.display, &paths[0], route.player)
-                        .map_err(String::from)
+                        .map_err(WindowError::from)
                 }
                 _ => crate::media_open::history_playlist(&app, &route.display, paths, route.player)
-                    .map_err(String::from),
+                    .map_err(WindowError::from),
             };
         }
 
-        let launch = self
-            .launch
-            .get()
-            .ok_or_else(|| "Riina is closing".to_owned())?;
+        let launch = self.launch.get().ok_or("Riina is closing")?;
         // A History open asks the manager for a player directly. File Open's
         // duplicate-document filter does not apply to this action.
         let media = InitialMedia {
@@ -326,16 +324,16 @@ impl ApplicationHistory {
             explicit_playlist: !matches!(intent, Intent::DoubleClick { .. }),
             ..InitialMedia::default()
         };
-        launch(window, media)
+        launch(window, media).map_err(WindowError::from)
     }
 
     #[cfg(target_os = "macos")]
     pub(crate) fn show_from_application(
         self: &Rc<Self>,
         preferences_path: PathBuf,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let archive = Archive::load(preferences_path)?;
-        self.show(None, &archive).map_err(|error| error.to_string())
+        self.show(None, &archive).map_err(WindowError::message)
     }
 
     fn show(

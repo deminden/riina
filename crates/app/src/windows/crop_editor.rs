@@ -1,4 +1,5 @@
 //! UI coordinator; queued crop edits retain their original source identity.
+use crate::windows::WindowError;
 use crate::{PlayerWindow, player_ui::SeekGestures};
 use riina_core::{
     Command, Playback,
@@ -48,7 +49,7 @@ impl Editor {
         self.refresh(app);
     }
 
-    fn projection(data: &Data, app: &PlayerWindow) -> Result<Projection, String> {
+    fn projection(data: &Data, app: &PlayerWindow) -> Result<Projection, WindowError> {
         let video = data
             .latest
             .as_ref()
@@ -61,7 +62,7 @@ impl Editor {
                 f64::from(app.get_window_height()),
             ),
         )
-        .map_err(|error| error.to_string())
+        .map_err(WindowError::message)
     }
 
     fn refresh(&self, app: &PlayerWindow) {
@@ -184,7 +185,7 @@ impl Editor {
         sender: &CommandSender,
         seek_gestures: &SeekGestures,
         delogo: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         {
             let mut data = lock(&self.0);
             if data.session.is_some() {
@@ -193,9 +194,9 @@ impl Editor {
             let state = data.latest.as_ref().ok_or("Source video is unavailable")?;
             Self::projection(&data, app)?;
             let session = if delogo {
-                Session::begin_delogo(state).map_err(|error| error.to_string())?
+                Session::begin_delogo(state).map_err(WindowError::message)?
             } else {
-                Session::begin(state).map_err(|error| error.to_string())?
+                Session::begin(state).map_err(WindowError::message)?
             };
             let session = if seek_gestures.owns_pause(app, state) {
                 session.resume_on_exit()
@@ -218,7 +219,7 @@ impl Editor {
         app: &PlayerWindow,
         sender: &CommandSender,
         confirm: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         {
             let mut data = lock(&self.0);
             let Some(command) = Self::exit_command(&data, confirm)? else {
@@ -239,7 +240,7 @@ impl Editor {
         Ok(())
     }
 
-    fn exit_command(data: &Data, confirm: bool) -> Result<Option<Command>, String> {
+    fn exit_command(data: &Data, confirm: bool) -> Result<Option<Command>, WindowError> {
         let Some(session) = data.session.as_ref() else {
             return Ok(None);
         };
@@ -253,14 +254,14 @@ impl Editor {
                 data.rectangle
                     .ok_or("The crop selection is unavailable")?
                     .to_native((whole.width, whole.height))
-                    .map_err(|error| error.to_string())?,
+                    .map_err(WindowError::message)?,
             )
         } else {
             None
         };
         session
             .exit_commands(state, rectangle)
-            .map_err(|error| error.to_string())?;
+            .map_err(WindowError::message)?;
         Ok(Some(Command::ExitCrop {
             session: session.clone(),
             rectangle,
@@ -272,15 +273,18 @@ impl Editor {
         app: &PlayerWindow,
         sender: &CommandSender,
         confirm: bool,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let Some(command) = Self::exit_command(&lock(&self.0), confirm)? else {
             return Ok(());
         };
         let editor = self.clone();
         let sender = sender.clone();
         crate::player_ui::video_filter_compatibility::submit(app, command, move |app, command| {
-            editor.finish(app, &sender, confirm && command.is_some())
+            editor
+                .finish(app, &sender, confirm && command.is_some())
+                .map_err(String::from)
         })
+        .map_err(WindowError::from)
     }
 
     pub fn install(
@@ -309,7 +313,7 @@ impl Editor {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = editor.begin(&app, &begin_sender, &begin_seek_gestures, false)
             {
-                crate::diagnostics::notice(&app, error);
+                crate::diagnostics::notice(&app, error.to_string());
             }
         });
         let editor = self.clone();
@@ -319,7 +323,7 @@ impl Editor {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = editor.begin(&app, &delogo_sender, &seek_gestures, true)
             {
-                crate::diagnostics::notice(&app, error);
+                crate::diagnostics::notice(&app, error.to_string());
             }
         });
         let editor = self.clone();
@@ -328,7 +332,7 @@ impl Editor {
             if let Some(app) = weak.upgrade()
                 && let Err(error) = editor.request_finish(&app, &sender, confirm)
             {
-                crate::diagnostics::notice(&app, error);
+                crate::diagnostics::notice(&app, error.to_string());
             }
         });
     }

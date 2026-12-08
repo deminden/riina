@@ -414,7 +414,7 @@ pub(super) fn open_initial_media(
         if let Err(error) =
             open_url.open_initial_stream(app, &sender, &address, media.resume_position)
         {
-            crate::diagnostics::report(app, error);
+            crate::diagnostics::report(app, error.to_string());
         }
     } else {
         crate::media_open::startup_at(app, media, sender, observer);

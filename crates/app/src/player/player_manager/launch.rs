@@ -166,7 +166,12 @@ impl PlayerManager {
         }
         let result = crate::platform::preferences_path()
             .map_err(|error| error.to_string())
-            .and_then(|path| self.services().history.show_from_application(path));
+            .and_then(|path| {
+                self.services()
+                    .history
+                    .show_from_application(path)
+                    .map_err(String::from)
+            });
         if let Err(error) = result {
             crate::diagnostics::warn!("Could not open Playback History: {error}");
         }

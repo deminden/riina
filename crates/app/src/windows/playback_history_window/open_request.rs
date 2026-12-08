@@ -1,5 +1,6 @@
 //! Recheck historical references without blocking the outline or its window owner.
 use super::{availability::LocalSource, outline::path_from_reference};
+use crate::windows::WindowError;
 use std::path::PathBuf;
 
 pub(super) enum Intent {
@@ -9,11 +10,11 @@ pub(super) enum Intent {
 }
 
 impl Intent {
-    pub(super) fn reuse_current_player(&self) -> Result<bool, String> {
+    pub(super) fn reuse_current_player(&self) -> Result<bool, WindowError> {
         match self {
             Self::DoubleClick { preferences_path } => {
                 let preferences = crate::preference_load::read_valid(preferences_path)
-                    .map_err(|error| error.to_string())?
+                    .map_err(WindowError::message)?
                     .unwrap_or_default();
                 Ok(!preferences.allow_multiple_windows)
             }

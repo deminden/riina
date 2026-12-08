@@ -1,15 +1,16 @@
 //! Persist watch names independently of the current media or the selected tab.
+use crate::windows::WindowError;
 use riina_core::Preferences;
 use std::{collections::BTreeSet, path::Path};
 
-pub(super) fn load(path: &Path) -> Result<Vec<String>, String> {
+pub(super) fn load(path: &Path) -> Result<Vec<String>, WindowError> {
     Ok(crate::preference_load::read_valid(path)
-        .map_err(|error| error.to_string())?
+        .map_err(WindowError::message)?
         .unwrap_or_default()
         .inspector_watch_properties)
 }
 
-pub(super) fn add(path: &Path, name: &str) -> Result<Vec<String>, String> {
+pub(super) fn add(path: &Path, name: &str) -> Result<Vec<String>, WindowError> {
     let name = name.trim();
     if name.is_empty() || name.contains('\0') {
         return Err("Enter an mpv property name".into());
@@ -24,7 +25,7 @@ pub(super) fn remove(
     path: &Path,
     displayed: &[String],
     selected: &[usize],
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, WindowError> {
     update(path, |current| {
         if *current != displayed {
             return Err("The watch list changed. Refresh it before removing properties.".into());
@@ -42,7 +43,7 @@ pub(super) fn remove(
 fn update(
     path: &Path,
     edit: impl FnOnce(&mut Vec<String>) -> Result<(), String>,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, WindowError> {
     let mut result = Vec::new();
     crate::preference_store::update(path, &Preferences::default(), |preferences| {
         edit(&mut preferences.inspector_watch_properties)?;

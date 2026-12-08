@@ -89,7 +89,7 @@ pub(crate) fn history_entry(
     {
         return opening
             .open_initial_stream(app, &sender, address, None)
-            .map_err(MediaOpenError::OpenUrl);
+            .map_err(|error| MediaOpenError::OpenUrl(error.to_string()));
     }
     selection_at(
         app,
@@ -368,7 +368,7 @@ fn open_prepared_command(
     {
         opening
             .open_initial_playlist(app, sender, address, following, explicit, generation)
-            .map_err(MediaOpenError::OpenUrl)
+            .map_err(|error| MediaOpenError::OpenUrl(error.to_string()))
     } else {
         let observer = ObserverId::for_window(app);
         if let Some(observer) = observer {

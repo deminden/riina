@@ -11,6 +11,8 @@ pub(crate) enum WindowError {
     Window(slint::PlatformError),
     /// The player refused the command.
     Engine(riina_mpv::EngineError),
+    /// The media could not be opened.
+    Media(crate::media_open::MediaOpenError),
     /// The preferences file refused the change.
     Store(crate::preference_store::PreferenceStoreError),
     /// A part that reports text failed; the text is its message.
@@ -31,6 +33,7 @@ impl fmt::Display for WindowError {
             Self::Window(error) => error.fmt(formatter),
             Self::Engine(error) => error.fmt(formatter),
             Self::Store(error) => error.fmt(formatter),
+            Self::Media(error) => error.fmt(formatter),
             Self::Message(message) => formatter.write_str(message),
         }
     }
@@ -65,6 +68,12 @@ impl From<riina_mpv::EngineError> for WindowError {
 impl From<crate::preference_store::PreferenceStoreError> for WindowError {
     fn from(error: crate::preference_store::PreferenceStoreError) -> Self {
         Self::Store(error)
+    }
+}
+
+impl From<crate::media_open::MediaOpenError> for WindowError {
+    fn from(error: crate::media_open::MediaOpenError) -> Self {
+        Self::Media(error)
     }
 }
 
