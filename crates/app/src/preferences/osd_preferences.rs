@@ -1,5 +1,5 @@
 //! Keep OSD fields parsed as one draft before any visible or saved state changes.
-use super::model::{PreferenceSection, SectionError};
+use super::model::{FieldReason, PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 
@@ -41,7 +41,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_preferences(window).map_err(SectionError::from)
+        current_preferences(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -68,7 +68,7 @@ pub(crate) fn current_player(window: &PlayerWindow) -> Settings {
     }
 }
 
-pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let settings = Settings {
         enabled: window.get_osd_enabled(),
         disable_file_start: window.get_disable_osd_file_start(),
@@ -84,7 +84,7 @@ pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings
 }
 
 impl Settings {
-    pub(crate) fn validate(self) -> Result<Self, String> {
+    pub(crate) fn validate(self) -> Result<Self, SectionError> {
         std::time::Duration::try_from_secs_f64(self.timeout_secs)
             .map_err(|_| "Enter a finite OSD auto-hide time")?;
         if !self.text_size.is_finite() || !(5.0..=500.0).contains(&self.text_size) {
@@ -121,10 +121,10 @@ impl Settings {
     }
 }
 
-fn parse(text: &str, name: &str) -> Result<f64, String> {
+fn parse(text: &str, name: &'static str) -> Result<f64, SectionError> {
     text.trim()
         .parse::<f64>()
-        .map_err(|_| format!("Enter a numeric {name}"))
+        .map_err(|_| SectionError::field(name, FieldReason::NotNumeric))
 }
 
 fn format_number(value: f64) -> String {

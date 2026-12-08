@@ -3,7 +3,7 @@
 use super::{general, read_or_refresh};
 use crate::{
     PlayerWindow, PreferencesWindow,
-    preferences::model::{PreferenceModel, PreferenceSection, SectionError},
+    preferences::model::{PreferenceModel, PreferenceSection},
 };
 use riina_core::{
     Command, Preferences, advanced_preferences, audio_preferences, control_preferences,
@@ -99,12 +99,12 @@ impl Draft {
             window,
         )?;
         let key_bindings = read_or_refresh(
-            key_bindings::Settings::read_window(window).map_err(SectionError::into_message),
+            key_bindings::Settings::read_window(window).map_err(String::from),
             app,
             window,
         )?;
         let advanced = read_or_refresh(
-            advanced_preferences::Settings::read_window(window).map_err(SectionError::into_message),
+            advanced_preferences::Settings::read_window(window).map_err(String::from),
             app,
             window,
         )?;

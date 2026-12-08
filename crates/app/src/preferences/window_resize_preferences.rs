@@ -1,5 +1,5 @@
 //! Keep the Interface > Window controls and shared resize policy in one mapping.
-use super::model::{PreferenceSection, SectionError};
+use super::model::{FieldReason, PreferenceSection, SectionError};
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::window_resize::{
@@ -17,7 +17,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        from_preferences(window).map_err(SectionError::from)
+        from_preferences(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -29,7 +29,7 @@ impl PreferenceSection for Settings {
     }
 }
 
-pub(crate) fn from_player(app: &PlayerWindow) -> Result<Settings, String> {
+pub(crate) fn from_player(app: &PlayerWindow) -> Result<Settings, SectionError> {
     let player_preferences = app.player_preferences();
     Ok(Settings {
         option: ResizeOption::from_index(player_preferences.get_window_resize_option_index())
@@ -41,7 +41,7 @@ pub(crate) fn from_player(app: &PlayerWindow) -> Result<Settings, String> {
     })
 }
 
-pub(crate) fn from_preferences(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn from_preferences(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     Ok(Settings {
         option: ResizeOption::from_index(window.get_window_resize_option_index())
             .ok_or("Choose a valid window resize option")?,
@@ -116,7 +116,7 @@ pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings
     }
 }
 
-fn geometry_from_player(app: &PlayerWindow) -> Result<InitialGeometry, String> {
+fn geometry_from_player(app: &PlayerWindow) -> Result<InitialGeometry, SectionError> {
     let player_preferences = app.player_preferences();
     geometry(GeometryForm {
         size_enabled: player_preferences.get_initial_window_size_enabled(),
@@ -139,7 +139,7 @@ fn geometry_from_player(app: &PlayerWindow) -> Result<InitialGeometry, String> {
     })
 }
 
-fn geometry_from_preferences(window: &PreferencesWindow) -> Result<InitialGeometry, String> {
+fn geometry_from_preferences(window: &PreferencesWindow) -> Result<InitialGeometry, SectionError> {
     geometry(GeometryForm {
         size_enabled: window.get_initial_window_size_enabled(),
         size_axis: window.get_initial_window_size_axis_index(),
@@ -170,7 +170,7 @@ struct GeometryForm<'a> {
     y_unit: i32,
 }
 
-fn geometry(form: GeometryForm<'_>) -> Result<InitialGeometry, String> {
+fn geometry(form: GeometryForm<'_>) -> Result<InitialGeometry, SectionError> {
     let GeometryForm {
         size_enabled,
         size_axis,
@@ -220,20 +220,18 @@ fn geometry(form: GeometryForm<'_>) -> Result<InitialGeometry, String> {
     Ok(InitialGeometry { size, position })
 }
 
-fn geometry_value(value: &str, unit_index: i32, label: &str) -> Result<u32, String> {
+fn geometry_value(value: &str, unit_index: i32, label: &'static str) -> Result<u32, SectionError> {
     let value = value
         .trim()
         .parse::<u32>()
-        .map_err(|_| format!("Enter a whole number for {label}"))?;
+        .map_err(|_| SectionError::field(label, FieldReason::NotWhole))?;
     if value == 0 || (geometry_unit(unit_index)? == GeometryUnit::ScreenPercent && value > 100) {
-        return Err(format!(
-            "{label} must be between 1 and 100% or a positive point value"
-        ));
+        return Err(SectionError::field(label, FieldReason::OutsideGeometry));
     }
     Ok(value)
 }
 
-fn geometry_unit(index: i32) -> Result<GeometryUnit, String> {
+fn geometry_unit(index: i32) -> Result<GeometryUnit, SectionError> {
     match index {
         0 => Ok(GeometryUnit::Points),
         1 => Ok(GeometryUnit::ScreenPercent),

@@ -197,6 +197,7 @@ impl Draft {
         crate::subtitle_position_preferences::apply(sender, self.previous_position, self.position)?;
         crate::subtitle_other_preferences::apply(sender, &self.previous_other, &self.live_other)
             .inspect_err(|_| self.restore_position(sender))
+            .map_err(String::from)
     }
 
     pub(super) fn project_tracks(

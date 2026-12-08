@@ -1,7 +1,7 @@
 //! Translate editable Audio controls into validated, portable mpv preferences.
 mod devices;
 
-use super::model::{PreferenceSection, SectionError};
+use super::model::{FieldReason, PreferenceSection, SectionError};
 use crate::PreferencesWindow;
 #[cfg(any(target_os = "macos", test))]
 pub(crate) use devices::refresh_devices;
@@ -25,7 +25,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -41,21 +41,21 @@ impl PreferenceSection for Settings {
     }
 }
 
-fn number<T: std::str::FromStr>(text: &str, label: &str) -> Result<T, String> {
+fn number<T: std::str::FromStr>(text: &str, label: &'static str) -> Result<T, SectionError> {
     text.trim()
         .parse()
-        .map_err(|_| format!("{label} must be a number"))
+        .map_err(|_| SectionError::field(label, FieldReason::NotNumber))
 }
 
-fn selected<T: Copy>(items: &[T], index: i32, label: &str) -> Result<T, String> {
+fn selected<T: Copy>(items: &[T], index: i32, label: &'static str) -> Result<T, SectionError> {
     usize::try_from(index)
         .ok()
         .and_then(|index| items.get(index))
         .copied()
-        .ok_or_else(|| format!("Invalid {label} selection"))
+        .ok_or(SectionError::field(label, FieldReason::Selection))
 }
 
-pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settings, SectionError> {
     let audio = window.audio_settings();
     let drivers = Driver::choices_for_current_platform();
     let device = selected_device(window).ok_or("Invalid audio device selection")?;
@@ -101,7 +101,7 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Settin
         )?,
         preferred_languages: audio.get_audio_preferred_languages().to_string(),
     };
-    preferences.validate().map_err(|error| error.to_string())?;
+    preferences.validate().map_err(SectionError::rejected)?;
     synchronize_driver(window, &mut preferences);
     Ok(preferences)
 }

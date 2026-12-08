@@ -15,7 +15,7 @@ impl PreferenceSection for OnlineVideos {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -27,12 +27,12 @@ impl PreferenceSection for OnlineVideos {
     }
 }
 
-fn validate(preferences: OnlineVideos) -> Result<OnlineVideos, String> {
-    preferences.validate().map_err(|error| error.to_string())?;
+fn validate(preferences: OnlineVideos) -> Result<OnlineVideos, SectionError> {
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 
-pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OnlineVideos, String> {
+pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OnlineVideos, SectionError> {
     let player_preferences = app.player_preferences();
     validate(OnlineVideos {
         enabled: player_preferences.get_network_ytdl_enabled(),
@@ -45,7 +45,9 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OnlineVideos, 
     })
 }
 
-pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<OnlineVideos, String> {
+pub(crate) fn current_window(
+    window: &crate::PreferencesWindow,
+) -> Result<OnlineVideos, SectionError> {
     let form = window.network_settings();
     validate(OnlineVideos {
         enabled: form.get_network_ytdl_enabled(),
@@ -73,12 +75,12 @@ pub(crate) fn apply(
     app: &crate::PlayerWindow,
     previous: &OnlineVideos,
     selected: &OnlineVideos,
-) -> Result<(), String> {
+) -> Result<(), SectionError> {
     if previous != selected {
         if let Some(options) = live_change(app, previous, selected) {
             player
                 .send(riina_core::Command::NetworkOnlineVideos(options))
-                .map_err(|error| error.to_string())?;
+                .map_err(SectionError::rejected)?;
         }
         install_player(app, selected);
     }
@@ -89,11 +91,11 @@ pub(crate) fn apply_plugin_override(
     player: &riina_mpv::CommandSender,
     app: &crate::PlayerWindow,
     plugin_active: bool,
-) -> Result<(), String> {
+) -> Result<(), SectionError> {
     let options = effective(&current_player(app)?, plugin_active);
     player
         .send(riina_core::Command::NetworkOnlineVideos(options))
-        .map_err(|error| error.to_string())
+        .map_err(SectionError::rejected)
 }
 
 pub(crate) fn restore(

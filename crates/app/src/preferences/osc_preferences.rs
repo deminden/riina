@@ -15,7 +15,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_preferences(window).map_err(SectionError::from)
+        current_preferences(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -53,7 +53,7 @@ pub(crate) fn current_player(window: &PlayerWindow) -> Settings {
     }
 }
 
-pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let timeout_secs = parse_timeout(window.get_control_auto_hide_timeout_text().as_str())?;
     let toolbar_order = read_order(window.get_toolbar_order())?;
     Settings {
@@ -74,7 +74,7 @@ pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings
         toolbar_order,
     }
     .validate()
-    .map_err(|error| error.to_string())
+    .map_err(SectionError::rejected)
 }
 
 pub(crate) fn install_player(window: &PlayerWindow, settings: Settings) {
@@ -130,15 +130,15 @@ pub(crate) fn player_controller_options(window: &PlayerWindow) -> ControllerOpti
 
 pub(crate) fn form_controller_options(
     window: &PreferencesWindow,
-) -> Result<ControllerOptions, String> {
+) -> Result<ControllerOptions, SectionError> {
     Ok(ControllerOptions {
         arrow_action: ArrowAction::from_index(window.get_control_arrow_action())
-            .ok_or_else(|| "Invalid controller arrow action".to_owned())?,
+            .ok_or("Invalid controller arrow action")?,
         stick_to_center: window.get_control_stick_to_center(),
         show_remaining_time: window.get_control_show_remaining_time(),
         scale_remaining_time: window.get_control_scale_remaining_time(),
         time_precision: TimePrecision::from_index(window.get_control_time_precision())
-            .ok_or_else(|| "Invalid controller time precision".to_owned())?,
+            .ok_or("Invalid controller time precision")?,
     })
 }
 
@@ -264,16 +264,16 @@ fn install_toolbar(window: &impl ToolbarVisibility, settings: Settings) {
     window.install_toolbar_order(settings.toolbar_order);
 }
 
-fn read_order(model: ModelRc<i32>) -> Result<[u8; 9], String> {
+fn read_order(model: ModelRc<i32>) -> Result<[u8; 9], SectionError> {
     if model.row_count() != 9 {
-        return Err("Choose all nine toolbar actions in a valid order".to_owned());
+        return Err("Choose all nine toolbar actions in a valid order".into());
     }
     let mut order = [0; 9];
     for (index, value) in order.iter_mut().enumerate() {
         *value = model
             .row_data(index)
             .and_then(|value| u8::try_from(value).ok())
-            .ok_or_else(|| "Choose all nine toolbar actions in a valid order".to_owned())?;
+            .ok_or("Choose all nine toolbar actions in a valid order")?;
     }
     Ok(order)
 }
@@ -369,10 +369,10 @@ fn format_timeout(value: f64) -> String {
     }
 }
 
-fn parse_timeout(text: &str) -> Result<f64, String> {
+fn parse_timeout(text: &str) -> Result<f64, SectionError> {
     text.trim()
         .parse::<f64>()
-        .map_err(|_| "Enter a numeric control-bar auto-hide time".to_owned())
+        .map_err(|_| SectionError::Invalid("Enter a numeric control-bar auto-hide time"))
 }
 
 #[cfg(test)]

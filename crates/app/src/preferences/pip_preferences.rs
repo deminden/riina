@@ -15,7 +15,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_preferences(window).map_err(SectionError::from)
+        current_preferences(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -27,7 +27,7 @@ impl PreferenceSection for Settings {
     }
 }
 
-pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, String> {
+pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, SectionError> {
     let player_preferences = window.player_preferences();
     current(
         player_preferences.get_pip_window_behavior_index(),
@@ -40,7 +40,7 @@ pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, String> 
     )
 }
 
-pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     current(
         window.get_pip_window_behavior_index(),
         Settings {
@@ -68,9 +68,9 @@ pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings
 }
 
 /// Validate the behavior position and combine it with the read switches.
-fn current(behavior_index: i32, switches: Settings) -> Result<Settings, String> {
-    let window_behavior = WindowBehavior::from_index(behavior_index)
-        .ok_or_else(|| "Choose a valid PiP window behavior".to_owned())?;
+fn current(behavior_index: i32, switches: Settings) -> Result<Settings, SectionError> {
+    let window_behavior =
+        WindowBehavior::from_index(behavior_index).ok_or("Choose a valid PiP window behavior")?;
     Ok(Settings {
         window_behavior,
         ..switches

@@ -19,7 +19,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -196,7 +196,7 @@ pub(crate) fn connect_actions(
     window.on_advanced_open_log_viewer(open_log_viewer);
 }
 
-pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let log_level = log_level_from_index(window.advanced_settings().get_advanced_log_level_index())
         .ok_or("Choose a valid log level")?;
     let model = window.advanced_settings().get_advanced_mpv_options();
@@ -221,15 +221,15 @@ pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, Str
             .to_string(),
         user_options,
     };
-    settings.validate()?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }
 
 pub(crate) fn engine_options(
     settings: &Settings,
     preferences_path: &Path,
-) -> Result<Vec<(String, String)>, String> {
-    settings.validate()?;
+) -> Result<Vec<(String, String)>, SectionError> {
+    settings.validate().map_err(SectionError::rejected)?;
     let mut options = vec![(
         "osd-level".into(),
         if settings.enabled && settings.use_mpv_osd {
@@ -264,7 +264,7 @@ pub(crate) fn engine_options(
     Ok(options)
 }
 
-fn resolve_directory(value: &str) -> Result<String, String> {
+fn resolve_directory(value: &str) -> Result<String, SectionError> {
     let home = dirs::home_dir().ok_or("The home directory is unavailable")?;
     let path = if value == "~" {
         home
@@ -279,7 +279,7 @@ fn resolve_directory(value: &str) -> Result<String, String> {
             path
         } else {
             std::env::current_dir()
-                .map_err(|error| error.to_string())?
+                .map_err(SectionError::rejected)?
                 .join(path)
         }
     };

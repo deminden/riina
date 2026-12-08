@@ -233,7 +233,7 @@ fn register_media_resize(
                     let settings = match crate::window_resize_preferences::from_player(&app) {
                         Ok(settings) => settings,
                         Err(error) => {
-                            crate::diagnostics::notice(&app, error);
+                            crate::diagnostics::notice(&app, error.to_string());
                             return;
                         }
                     };

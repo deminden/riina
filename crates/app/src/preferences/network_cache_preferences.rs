@@ -1,7 +1,7 @@
 //! Keep editable cache values typed at the persistence and engine boundary.
 use slint::{ComponentHandle, SharedString};
 
-use super::model::{PreferenceSection, SectionError};
+use super::model::{FieldReason, PreferenceSection, SectionError};
 use crate::{NetworkCacheField, PlayerWindow, PreferencesWindow};
 use riina_core::{
     Command, Preferences,
@@ -20,7 +20,7 @@ impl PreferenceSection for Cache {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -41,16 +41,16 @@ impl PreferenceSection for Cache {
     }
 }
 
-fn parse_wait(text: &str) -> Result<f64, String> {
+fn parse_wait(text: &str) -> Result<f64, SectionError> {
     text.trim()
         .parse()
         .map_err(|_| "Buffer-before-start duration must be a number".into())
 }
 
-fn parse_whole(text: &str, label: &str) -> Result<u64, String> {
+fn parse_whole(text: &str, label: &'static str) -> Result<u64, SectionError> {
     text.trim()
         .parse()
-        .map_err(|_| format!("{label} must be a non-negative whole number"))
+        .map_err(|_| SectionError::field(label, FieldReason::NotWholeNumber))
 }
 
 pub(super) fn connect_steps(window: &PreferencesWindow) {
@@ -101,12 +101,12 @@ fn step_whole(text: &str, max: u64, delta: i32) -> Option<SharedString> {
     (adjusted != current).then(|| adjusted.to_string().into())
 }
 
-fn validate(cache: Cache) -> Result<Cache, String> {
-    cache.validate().map_err(|error| error.to_string())?;
+fn validate(cache: Cache) -> Result<Cache, SectionError> {
+    cache.validate().map_err(SectionError::rejected)?;
     Ok(cache)
 }
 
-pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, String> {
+pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, SectionError> {
     let player_preferences = app.player_preferences();
     validate(Cache {
         enabled: player_preferences.get_network_cache_enabled(),
@@ -133,7 +133,7 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Cache, String>
     })
 }
 
-pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Cache, String> {
+pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Cache, SectionError> {
     let form = window.network_settings();
     validate(Cache {
         enabled: form.get_network_cache_enabled(),
@@ -179,9 +179,9 @@ pub(crate) fn apply(
     app: &crate::PlayerWindow,
     previous: &Cache,
     selected: &Cache,
-) -> Result<(), String> {
+) -> Result<(), SectionError> {
     for command in selected.live_commands(previous) {
-        player.send(command)?;
+        player.send(command).map_err(SectionError::rejected)?;
     }
     if selected != previous {
         install_player(app, selected);

@@ -7,19 +7,9 @@ use riina_core::{
 };
 use std::{cell::RefCell, path::PathBuf, rc::Rc};
 
-pub(crate) struct SectionError(String);
+mod section_error;
 
-impl From<String> for SectionError {
-    fn from(message: String) -> Self {
-        Self(message)
-    }
-}
-
-impl SectionError {
-    pub(crate) fn into_message(self) -> String {
-        self.0
-    }
-}
+pub(crate) use section_error::{FieldReason, SectionError};
 
 pub(crate) trait PreferenceSection: Clone + PartialEq {
     fn get(all: &Preferences) -> Self;
@@ -96,7 +86,7 @@ impl PreferenceModel {
         S::read_window(window).map_err(|error| {
             let previous = S::get(&self.0.current.borrow());
             previous.write_window(window);
-            error.into_message()
+            error.to_string()
         })
     }
 

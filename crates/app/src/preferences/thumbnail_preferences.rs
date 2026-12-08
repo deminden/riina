@@ -12,7 +12,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -34,7 +34,7 @@ pub(crate) fn install_player(window: &PlayerWindow, settings: &Settings) {
     player_preferences.invoke_thumbnail_settings_changed();
 }
 
-pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, String> {
+pub(crate) fn current_player(window: &PlayerWindow) -> Result<Settings, SectionError> {
     let player_preferences = window.player_preferences();
     current(Form {
         enabled: player_preferences.get_thumbnail_preview_enabled(),
@@ -51,7 +51,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
     window.set_thumbnail_width_text(settings.width.to_string().into());
 }
 
-pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     current(Form {
         enabled: window.get_thumbnail_preview_enabled(),
         maximum_cache_size_mb: window.get_thumbnail_cache_size_text().as_str(),
@@ -68,7 +68,7 @@ struct Form<'a> {
     width: &'a str,
 }
 
-fn current(form: Form<'_>) -> Result<Settings, String> {
+fn current(form: Form<'_>) -> Result<Settings, SectionError> {
     let Form {
         enabled,
         maximum_cache_size_mb,
@@ -79,13 +79,13 @@ fn current(form: Form<'_>) -> Result<Settings, String> {
         enabled,
         maximum_cache_size_mb: maximum_cache_size_mb
             .parse()
-            .map_err(|_| "Thumbnail cache size must be a whole number of megabytes".to_owned())?,
+            .map_err(|_| "Thumbnail cache size must be a whole number of megabytes")?,
         enable_for_remote_files,
         width: width
             .parse()
-            .map_err(|_| "Thumbnail width must be a whole number of points".to_owned())?,
+            .map_err(|_| "Thumbnail width must be a whole number of points")?,
     };
-    settings.validate().map_err(|error| error.to_string())?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }
 

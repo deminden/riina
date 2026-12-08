@@ -66,7 +66,7 @@ impl PreferenceSection for Connection {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -89,15 +89,17 @@ pub(crate) fn transport(index: i32) -> Option<RtspTransport> {
         .copied()
 }
 
-pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Connection, String> {
+pub(crate) fn current_window(
+    window: &crate::PreferencesWindow,
+) -> Result<Connection, SectionError> {
     let form = window.network_settings();
     let preferences = Connection {
         user_agent: form.get_network_user_agent().to_string(),
         http_proxy: form.get_network_http_proxy().to_string(),
         rtsp_transport: transport(form.get_network_rtsp_transport_index())
-            .ok_or_else(|| "Invalid RTSP transport selection".to_owned())?,
+            .ok_or("Invalid RTSP transport selection")?,
     };
-    preferences.validate().map_err(|error| error.to_string())?;
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 

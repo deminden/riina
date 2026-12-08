@@ -104,8 +104,6 @@ fn read_section<S: PreferenceSection>(
     window: &PreferencesWindow,
     prefs: &mut Preferences,
 ) -> Result<(), String> {
-    S::read_window(window)
-        .map_err(|error| error.into_message())?
-        .put(prefs);
+    S::read_window(window).map_err(String::from)?.put(prefs);
     Ok(())
 }

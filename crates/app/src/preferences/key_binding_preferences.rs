@@ -34,7 +34,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window).map_err(SectionError::Rejected)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {

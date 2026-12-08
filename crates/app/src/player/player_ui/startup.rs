@@ -79,6 +79,7 @@ pub(super) fn options_for_session(
     app.player_preferences()
         .set_network_ytdl_plugin_active(ytdl_plugin_active);
     let advanced_options = crate::advanced_preferences::engine_options(&prefs.advanced, prefs_path)
+        .map_err(String::from)
         .map(|mut options| {
             options.extend(launch_options);
             options

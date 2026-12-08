@@ -219,7 +219,7 @@ mod tests {
             saved.screenshot,
         );
         assert_eq!(
-            Cache::read_window(&settings).map_err(|error| error.into_message())?,
+            Cache::read_window(&settings).map_err(String::from)?,
             saved.network_cache,
         );
         let subtitles = settings.subtitle_settings();

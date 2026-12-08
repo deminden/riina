@@ -26,7 +26,7 @@ impl PreferenceSection for Settings {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -34,20 +34,20 @@ impl PreferenceSection for Settings {
     }
 }
 
-pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, String> {
+pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let video = window.global::<VideoSettingsState>();
     let algorithm = Algorithm::from_index(video.get_tone_mapping_algorithm_index())
-        .ok_or_else(|| "Invalid tone-mapping algorithm".to_owned())?;
+        .ok_or("Invalid tone-mapping algorithm")?;
     let target_peak_nits = video
         .get_tone_mapping_target_peak_text()
         .trim()
         .parse::<u32>()
-        .map_err(|_| "Tone-mapping target peak must be a whole number".to_owned())?;
+        .map_err(|_| "Tone-mapping target peak must be a whole number")?;
     let param = video
         .get_tone_mapping_param_text()
         .trim()
         .parse::<f64>()
-        .map_err(|_| "Tone-mapping parameter must be a number".to_owned())?;
+        .map_err(|_| "Tone-mapping parameter must be a number")?;
     let settings = Settings {
         enabled: video.get_tone_mapping_enabled(),
         target_peak_override_enabled: video.get_tone_mapping_target_peak_enabled(),
@@ -56,7 +56,7 @@ pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, Str
         param_override_enabled: video.get_tone_mapping_param_enabled(),
         param,
     };
-    settings.validate().map_err(|error| error.to_string())?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }
 

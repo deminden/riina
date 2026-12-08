@@ -17,7 +17,7 @@ impl PreferenceSection for OtherPreferences {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -66,7 +66,7 @@ fn encoding_code(index: i32) -> Option<&'static str> {
         .map(|(_, code)| *code)
 }
 
-pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OtherPreferences, String> {
+pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OtherPreferences, SectionError> {
     let preferences = OtherPreferences {
         preferred_languages: app
             .player_preferences()
@@ -77,15 +77,15 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<OtherPreferenc
             .get_subtitle_default_encoding()
             .to_string(),
     };
-    preferences.validate().map_err(|error| error.to_string())?;
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 
 pub(crate) fn current_window(
     window: &crate::PreferencesWindow,
-) -> Result<OtherPreferences, String> {
+) -> Result<OtherPreferences, SectionError> {
     let encoding = encoding_code(window.subtitle_settings().get_subtitle_encoding_index())
-        .ok_or_else(|| "Invalid subtitle encoding selection".to_owned())?;
+        .ok_or("Invalid subtitle encoding selection")?;
     let preferences = OtherPreferences {
         preferred_languages: window
             .subtitle_settings()
@@ -93,7 +93,7 @@ pub(crate) fn current_window(
             .to_string(),
         default_encoding: encoding.into(),
     };
-    preferences.validate().map_err(|error| error.to_string())?;
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 
@@ -128,14 +128,14 @@ pub(crate) fn project_player(app: &PlayerWindow, preferences: &OtherPreferences,
 pub(crate) fn install_window(
     window: &crate::PreferencesWindow,
     preferences: &OtherPreferences,
-) -> Result<(), String> {
+) -> Result<(), SectionError> {
     window
         .subtitle_settings()
         .set_subtitle_preferred_languages_text(preferences.preferred_languages.clone().into());
     crate::language_token_preferences::install_subtitle(window, &preferences.preferred_languages);
     let index = preferences
         .encoding_index()
-        .ok_or_else(|| "Invalid subtitle encoding selection".to_owned())?;
+        .ok_or("Invalid subtitle encoding selection")?;
     window
         .subtitle_settings()
         .set_subtitle_encoding_index(index);
@@ -146,16 +146,16 @@ pub(crate) fn apply(
     player: &riina_mpv::CommandSender,
     previous: &OtherPreferences,
     selected: &OtherPreferences,
-) -> Result<(), String> {
-    selected.validate().map_err(|error| error.to_string())?;
-    previous.validate().map_err(|error| error.to_string())?;
+) -> Result<(), SectionError> {
+    selected.validate().map_err(SectionError::rejected)?;
+    previous.validate().map_err(SectionError::rejected)?;
     let languages_changed = selected.preferred_languages != previous.preferred_languages;
     if languages_changed
         && let Err(error) = player.send(riina_core::Command::SubtitlePreferredLanguages(
             selected.preferred_languages.clone(),
         ))
     {
-        return Err(error.to_string());
+        return Err(SectionError::rejected(error));
     }
     if selected.default_encoding != previous.default_encoding
         && let Err(error) = player.send(riina_core::Command::SubtitleEncoding(
@@ -170,7 +170,7 @@ pub(crate) fn apply(
                 ),
             );
         }
-        return Err(error.to_string());
+        return Err(SectionError::rejected(error));
     }
     Ok(())
 }

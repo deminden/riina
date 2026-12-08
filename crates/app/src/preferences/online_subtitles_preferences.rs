@@ -15,7 +15,7 @@ impl PreferenceSection for Preferences {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -36,7 +36,7 @@ pub(crate) fn provider_index(provider: Provider) -> i32 {
     provider.index()
 }
 
-pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, String> {
+pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, SectionError> {
     let player_preferences = app.player_preferences();
     let preferences = Preferences {
         provider: provider(player_preferences.get_open_subtitles_provider_index()),
@@ -51,7 +51,9 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, S
     validated(preferences)
 }
 
-pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Preferences, String> {
+pub(crate) fn current_window(
+    window: &crate::PreferencesWindow,
+) -> Result<Preferences, SectionError> {
     let settings = window.subtitle_settings();
     let index = settings.get_open_subtitles_provider_index();
     let preferences = Preferences {
@@ -67,14 +69,14 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Prefer
     validated(preferences)
 }
 
-fn threshold_minutes(text: &str) -> Result<u16, String> {
-    text.trim()
-        .parse()
-        .map_err(|_| "Online subtitle threshold must be a whole number of minutes".to_owned())
+fn threshold_minutes(text: &str) -> Result<u16, SectionError> {
+    text.trim().parse().map_err(|_| {
+        SectionError::Invalid("Online subtitle threshold must be a whole number of minutes")
+    })
 }
 
-fn validated(preferences: Preferences) -> Result<Preferences, String> {
-    preferences.validate().map_err(|error| error.to_string())?;
+fn validated(preferences: Preferences) -> Result<Preferences, SectionError> {
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 

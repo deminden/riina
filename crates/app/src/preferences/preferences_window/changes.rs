@@ -362,14 +362,14 @@ fn save_preferences(
 }
 
 fn read_or_refresh<T>(
-    value: Result<T, String>,
+    value: Result<T, impl std::fmt::Display>,
     app: &PlayerWindow,
     window: &PreferencesWindow,
 ) -> Option<T> {
     match value {
         Ok(value) => Some(value),
         Err(error) => {
-            crate::diagnostics::notice(app, error);
+            crate::diagnostics::notice(app, error.to_string());
             refresh(window, app);
             None
         }

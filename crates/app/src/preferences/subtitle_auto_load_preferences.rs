@@ -15,7 +15,7 @@ impl PreferenceSection for AutoLoadPreferences {
     }
 
     fn read_window(window: &PreferencesWindow) -> Result<Self, SectionError> {
-        current_window(window).map_err(SectionError::from)
+        current_window(window)
     }
 
     fn write_window(&self, window: &PreferencesWindow) {
@@ -27,10 +27,12 @@ impl PreferenceSection for AutoLoadPreferences {
     }
 }
 
-pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<AutoLoadPreferences, String> {
+pub(crate) fn current_player(
+    app: &crate::PlayerWindow,
+) -> Result<AutoLoadPreferences, SectionError> {
     let player_preferences = app.player_preferences();
     let mode = AutoLoadMode::from_index(player_preferences.get_subtitle_auto_load_mode_index())
-        .ok_or_else(|| "Invalid subtitle auto-load mode".to_owned())?;
+        .ok_or("Invalid subtitle auto-load mode")?;
     let preferences = AutoLoadPreferences {
         mode,
         priority_keywords: player_preferences
@@ -38,19 +40,19 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<AutoLoadPrefer
             .to_string(),
         search_paths: player_preferences.get_subtitle_search_paths().to_string(),
     };
-    preferences.validate().map_err(|error| error.to_string())?;
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 
 pub(crate) fn current_window(
     window: &crate::PreferencesWindow,
-) -> Result<AutoLoadPreferences, String> {
+) -> Result<AutoLoadPreferences, SectionError> {
     let mode = AutoLoadMode::from_index(
         window
             .subtitle_settings()
             .get_subtitle_auto_load_mode_index(),
     )
-    .ok_or_else(|| "Invalid subtitle auto-load mode".to_owned())?;
+    .ok_or("Invalid subtitle auto-load mode")?;
     let preferences = AutoLoadPreferences {
         mode,
         priority_keywords: window
@@ -62,7 +64,7 @@ pub(crate) fn current_window(
             .get_subtitle_search_paths_text()
             .to_string(),
     };
-    preferences.validate().map_err(|error| error.to_string())?;
+    preferences.validate().map_err(SectionError::rejected)?;
     Ok(preferences)
 }
 

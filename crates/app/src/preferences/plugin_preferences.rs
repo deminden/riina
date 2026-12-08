@@ -48,7 +48,7 @@ impl Playback {
                 &app,
                 enabled,
             ) {
-                crate::diagnostics::notice(&app, error);
+                crate::diagnostics::notice(&app, error.to_string());
             }
         }
     }
