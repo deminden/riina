@@ -108,7 +108,9 @@ impl PluginHostHandle {
             self.commands.try_send(command)
             && let PluginCommand::RunSubtitleProvider(_, job) = command
         {
-            job.fail("The subtitle plugin host is unavailable or busy".into());
+            job.fail(crate::plugin_runtime::PluginRuntimeError::Rejected(
+                "The subtitle plugin host is unavailable or busy",
+            ));
         }
     }
 

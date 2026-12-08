@@ -21,7 +21,7 @@ pub(super) fn present(
         let dark = app.appearance().get_dark_theme();
         let response = interact(Some(&app), native_host, dark, &request).await;
         set_interaction_active(&app, false);
-        request.finish(response);
+        request.finish(response.map_err(Into::into));
     })
     .is_err()
         && let Some(app) = fallback.upgrade()

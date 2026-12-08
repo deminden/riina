@@ -4,7 +4,7 @@ mod interaction;
 
 use crate::{
     NativeVideoHost, PlayerWindow,
-    plugin_runtime::utilities::{DialogRequest, FileRequest, PluginDialogs},
+    plugin_runtime::utilities::{DialogRequest, FileRequest, PluginDialogError, PluginDialogs},
 };
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::sync::{Arc, Mutex, Weak};
@@ -88,7 +88,7 @@ impl ApplicationOwners {
                     present_without_player(application, request);
                 }
             })
-            .map_err(|error| error.to_string())
+            .map_err(|error| PluginDialogError::Failed(error.to_string()))
         });
     }
 
@@ -149,7 +149,7 @@ pub(crate) fn install(
             };
             present(&app, native_host, request);
         })
-        .map_err(|error| error.to_string())
+        .map_err(|error| PluginDialogError::Failed(error.to_string()))
     });
 }
 
@@ -188,7 +188,7 @@ fn pick_file(
         };
         let result = pick(&app, native_host, &request).await;
         set_active(&app, false);
-        request.finish(result);
+        request.finish(result.map_err(Into::into));
     })
     .is_err()
         && let Some(app) = failure.upgrade()

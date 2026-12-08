@@ -234,7 +234,7 @@ impl Owner {
             let found = response
                 .recv_timeout(TIMEOUT)
                 .map_err(|_| "The subtitle search timed out or the plugin closed".to_owned())
-                .and_then(|found| found);
+                .and_then(|found| found.map_err(|error| error.to_string()));
             _ = background::to_ui(weak, move |window| owner.present(&window, request, found));
         }) {
             window.set_searching(false);
@@ -319,7 +319,7 @@ impl Owner {
             let paths = response
                 .recv_timeout(TIMEOUT)
                 .map_err(|_| "The subtitle download timed out or the plugin closed".to_owned())
-                .and_then(|result| result)
+                .and_then(|result| result.map_err(|error| error.to_string()))
                 .and_then(|paths| {
                     paths
                         .iter()

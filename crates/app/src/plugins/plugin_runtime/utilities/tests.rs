@@ -159,11 +159,17 @@ fn chooser_delivers_selection_and_cancellation_to_the_requesting_entry() {
 fn an_application_notice_holds_the_dialog_slot_until_dismissed() {
     let dialogs = PluginDialogs::default();
     let (present, pending) = std::sync::mpsc::sync_channel(1);
-    dialogs.install(move |request| present.try_send(request).map_err(|error| error.to_string()));
+    dialogs.install(move |request| {
+        present
+            .try_send(request)
+            .map_err(|error| error.to_string().into())
+    });
 
     dialogs.notice("Plugin".into(), "First".into()).unwrap();
     assert_eq!(
-        dialogs.notice("Plugin".into(), "Second".into()),
+        dialogs
+            .notice("Plugin".into(), "Second".into())
+            .map_err(|error| error.to_string()),
         Err("A plugin dialog is already open".into()),
     );
     drop(pending.try_recv().unwrap());
@@ -177,7 +183,9 @@ fn an_application_notice_holds_the_dialog_slot_until_dismissed() {
     dialogs.stop();
     assert!(notice.is_cancelled());
     assert_eq!(
-        dialogs.notice("Plugin".into(), "Third".into()),
+        dialogs
+            .notice("Plugin".into(), "Third".into())
+            .map_err(|error| error.to_string()),
         Err("The plugin dialog owner has closed".into()),
     );
 }

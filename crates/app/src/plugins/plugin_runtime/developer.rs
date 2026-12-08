@@ -141,10 +141,10 @@ impl Prepared {
         if output.attached && output.visit == visit {
             match result {
                 Ok(value) => output.push_result(value),
-                Err(error) => output.push(Kind::Error, &error),
+                Err(error) => output.push(Kind::Error, &error.to_string()),
             }
             if let Err(error) = pending {
-                output.push(Kind::Error, &error);
+                output.push(Kind::Error, &error.to_string());
             }
         }
     }
@@ -247,13 +247,17 @@ impl Realm {
 }
 
 impl Console {
-    pub(crate) fn submit(&self, command: Command) -> Result<(), String> {
+    pub(crate) fn submit(&self, command: Command) -> Result<(), super::PluginRuntimeError> {
         let output = lock(&self.realm.output);
         if !output.attached {
-            return Err("The plugin entry has stopped".into());
+            return Err(super::PluginRuntimeError::Rejected(
+                "The plugin entry has stopped",
+            ));
         }
         if matches!(&command, Command::Script(source) if source.len() > MAX_SOURCE_BYTES) {
-            return Err("The command exceeds 64 KiB".into());
+            return Err(super::PluginRuntimeError::Rejected(
+                "The command exceeds 64 KiB",
+            ));
         }
         self.realm
             .commands
@@ -262,8 +266,12 @@ impl Console {
                 command,
             }))
             .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "The plugin entry is busy".into(),
-                mpsc::TrySendError::Disconnected(_) => "The plugin entry has stopped".into(),
+                mpsc::TrySendError::Full(_) => {
+                    super::PluginRuntimeError::Rejected("The plugin entry is busy")
+                }
+                mpsc::TrySendError::Disconnected(_) => {
+                    super::PluginRuntimeError::Rejected("The plugin entry has stopped")
+                }
             })
     }
 

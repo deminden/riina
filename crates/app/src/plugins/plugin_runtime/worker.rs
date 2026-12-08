@@ -447,7 +447,7 @@ fn dispatch_typed_callback(
     context: &Context,
     services: &RealmServices,
     command: RuntimeCommand,
-) -> (&'static str, Result<(), String>) {
+) -> (&'static str, Result<(), super::PluginRuntimeError>) {
     match command {
         RuntimeCommand::DeliverPlayerEvent(name, data, generation) => {
             EVENT_MEDIA_GENERATION.set(generation);
@@ -482,7 +482,9 @@ fn dispatch_typed_callback(
         ),
         _ => (
             "typed callback",
-            Err("Unexpected runtime command for typed callback".into()),
+            Err(super::PluginRuntimeError::Rejected(
+                "Unexpected runtime command for typed callback",
+            )),
         ),
     }
 }
@@ -510,19 +512,19 @@ fn build_playlist_turn(
     execution: &super::execution::ExecutionControl,
     request: u64,
     indices: &[usize],
-) -> Result<Vec<PluginMenuItem>, String> {
+) -> Result<Vec<PluginMenuItem>, super::PluginRuntimeError> {
     let items = super::menu::build_playlist_menu(context, request, indices);
     let pending = execution.drain_jobs(runtime);
     items.and_then(|items| pending.map(|()| items))
 }
 
-fn evaluate_callback(context: &Context, script: String) -> Result<(), String> {
+fn evaluate_callback(context: &Context, script: String) -> Result<(), super::PluginRuntimeError> {
     context.with(|ctx| {
         ctx.eval::<Value, _>(script).map(|_| ()).map_err(|error| {
             if error.is_exception() {
                 ctx.catch();
             }
-            error.to_string()
+            super::PluginRuntimeError::from(error)
         })
     })
 }
@@ -533,7 +535,7 @@ fn finish_turn(
     events: &Mutex<Vec<super::HostEvent>>,
     developer: &developer::Prepared,
     label: &str,
-    evaluated: Result<(), String>,
+    evaluated: Result<(), super::PluginRuntimeError>,
 ) -> bool {
     // Jobs queued before a synchronous exception still use this turn's deadline.
     let pending = execution.drain_jobs(runtime);

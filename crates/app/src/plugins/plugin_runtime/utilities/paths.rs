@@ -63,7 +63,10 @@ pub(super) fn valid(path: &str) -> bool {
     !path.is_empty() && path.len() <= MAX_PATH_BYTES && !path.contains('\0')
 }
 
-pub(super) fn prepare_executable(files: &PluginFiles, binary: &Path) -> Result<(), String> {
+pub(super) fn prepare_executable(
+    files: &PluginFiles,
+    binary: &Path,
+) -> Result<(), crate::plugin_runtime::PluginRuntimeError> {
     #[cfg(windows)]
     {
         let _ = files;
@@ -74,22 +77,21 @@ pub(super) fn prepare_executable(files: &PluginFiles, binary: &Path) -> Result<(
                 extension.eq_ignore_ascii_case("exe") || extension.eq_ignore_ascii_case("com")
             })
         {
-            return Err("Windows plugin helpers must be native executables".into());
+            return Err(crate::plugin_runtime::PluginRuntimeError::Rejected(
+                "Windows plugin helpers must be native executables",
+            ));
         }
     }
     #[cfg(unix)]
     {
+        use crate::plugin_runtime::PluginRuntimeError;
         use std::{fs, os::unix::fs::PermissionsExt};
         let mut permissions = fs::metadata(binary)
-            .map_err(|error| error.to_string())?
+            .map_err(PluginRuntimeError::Io)?
             .permissions();
-        if permissions.mode() & 0o111 == 0
-            && files
-                .is_private_path(binary)
-                .map_err(|error| error.to_string())?
-        {
+        if permissions.mode() & 0o111 == 0 && files.is_private_path(binary)? {
             permissions.set_mode(permissions.mode() | 0o100);
-            fs::set_permissions(binary, permissions).map_err(|error| error.to_string())?;
+            fs::set_permissions(binary, permissions).map_err(PluginRuntimeError::Io)?;
         }
     }
     Ok(())

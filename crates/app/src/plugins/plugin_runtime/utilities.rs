@@ -11,7 +11,8 @@ use super::{AvailablePermissions, ExecutionControl, RuntimeCommand};
 use crate::plugins::plugin_files::PathAccess;
 use crate::{platform, plugin_files::PluginFiles};
 pub(crate) use dialogs::{
-    DialogRequest, FileRequest, InteractionKind, InteractionRequest, PluginDialogs,
+    DialogRequest, FileRequest, InteractionKind, InteractionRequest, PluginDialogError,
+    PluginDialogs,
 };
 use process::{Channel, Completed, Invocation};
 use rquickjs::{Context, Ctx, Function, Object, Value, function::Func};
@@ -333,7 +334,8 @@ fn build_invocation(
                 "The helper working directory is unavailable".to_owned(),
             )
         })?;
-    paths::prepare_executable(files, &executable).map_err(|error| (RUNTIME_ERROR, error))?;
+    paths::prepare_executable(files, &executable)
+        .map_err(|error| (RUNTIME_ERROR, error.to_string()))?;
     Ok(Invocation {
         executable,
         args,
@@ -367,7 +369,7 @@ pub(super) enum Delivery {
 }
 
 impl Delivery {
-    pub(super) fn dispatch(self, context: &Context) -> Result<(), String> {
+    pub(super) fn dispatch(self, context: &Context) -> Result<(), super::PluginRuntimeError> {
         context
             .with(|ctx| {
                 let deliver: Function<'_> = ctx.globals().get("__riinaUtilityResult")?;
@@ -399,7 +401,7 @@ impl Delivery {
                     }
                 })
             })
-            .map_err(|error: rquickjs::Error| error.to_string())
+            .map_err(super::PluginRuntimeError::from)
     }
 }
 

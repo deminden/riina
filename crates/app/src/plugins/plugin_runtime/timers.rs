@@ -19,15 +19,19 @@ pub(super) struct PluginTimers {
 }
 
 impl PluginTimers {
-    fn schedule(&self, delay_ms: f64) -> Result<u32, String> {
+    fn schedule(&self, delay_ms: f64) -> Result<u32, super::PluginRuntimeError> {
         if !delay_ms.is_finite() || !(0.0..=MAX_TIMER_DELAY.as_millis() as f64).contains(&delay_ms)
         {
-            return Err("Plugin timer delay must be between 0 and 86400000 milliseconds".into());
+            return Err(super::PluginRuntimeError::Rejected(
+                "Plugin timer delay must be between 0 and 86400000 milliseconds",
+            ));
         }
         let delay = Duration::from_secs_f64(delay_ms / 1000.0);
         let mut deadlines = riina_core::sync::lock(&self.deadlines);
         if deadlines.len() >= MAX_ACTIVE_TIMERS {
-            return Err("Plugin has reached the 256 active timer limit".into());
+            return Err(super::PluginRuntimeError::Rejected(
+                "Plugin has reached the 256 active timer limit",
+            ));
         }
         let id = self.next_id.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
         deadlines.insert(id, Instant::now() + delay);

@@ -228,7 +228,7 @@ pub(super) struct Request {
 }
 
 impl Request {
-    pub(super) fn dispatch(self, context: &Context) -> Result<(), String> {
+    pub(super) fn dispatch(self, context: &Context) -> Result<(), super::PluginRuntimeError> {
         if Instant::now() >= self.deadline {
             return Ok(());
         }
@@ -249,7 +249,7 @@ impl Request {
         _ = self
             .reply
             .try_send(result.as_ref().is_ok_and(|handled| *handled));
-        result.map(|_| ()).map_err(|error| error.to_string())
+        result.map(|_| ()).map_err(super::PluginRuntimeError::from)
     }
 }
 

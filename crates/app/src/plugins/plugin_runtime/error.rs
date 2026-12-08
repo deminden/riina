@@ -58,6 +58,17 @@ pub(crate) enum PluginRuntimeError {
     UnexpectedArguments(String),
     /// `mpv.command` asked for a resource command without file-system access.
     FileAccessRequired(String),
+    Surface(riina_core::plugin::PluginSurfaceError),
+    Menu(riina_core::plugin_menu::PluginMenuError),
+    /// A JSON reply could not be decoded; shown as serde reports it.
+    Json(serde_json::Error),
+    /// `mpv.set` named a property that needs a permission the plugin lacks.
+    PropertyPermission {
+        property: String,
+        permission: &'static str,
+    },
+    /// `mpv.set` named a property outside the plugin property capabilities.
+    PropertyOutsideCapabilities(String),
 }
 
 impl PluginRuntimeError {
@@ -130,6 +141,20 @@ impl fmt::Display for PluginRuntimeError {
             Self::File(error) => error.fmt(formatter),
             Self::NetworkUrl(error) => error.fmt(formatter),
             Self::Command(error) => error.fmt(formatter),
+            Self::Surface(error) => error.fmt(formatter),
+            Self::Menu(error) => error.fmt(formatter),
+            Self::Json(error) => error.fmt(formatter),
+            Self::PropertyPermission {
+                property,
+                permission,
+            } => write!(
+                formatter,
+                "mpv.set: {property} requires the {permission} permission"
+            ),
+            Self::PropertyOutsideCapabilities(property) => write!(
+                formatter,
+                "mpv.set: {property} is outside the plugin property capabilities"
+            ),
             Self::UnexpectedArguments(name) => {
                 write!(formatter, "mpv.command: unexpected arguments for {name}")
             }
@@ -144,6 +169,12 @@ impl fmt::Display for PluginRuntimeError {
 }
 
 impl std::error::Error for PluginRuntimeError {}
+
+impl From<rquickjs::Error> for PluginRuntimeError {
+    fn from(error: rquickjs::Error) -> Self {
+        Self::Script(error.to_string())
+    }
+}
 
 impl From<PluginFileError> for PluginRuntimeError {
     fn from(error: PluginFileError) -> Self {

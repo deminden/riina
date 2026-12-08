@@ -61,11 +61,11 @@ pub(super) fn present(id: u64, request: DialogRequest) {
                     .and_then(|path| crate::preference_load::read_valid(&path).ok().flatten())
                     .is_none_or(|prefs| prefs.theme_material.dark_for(true));
                 let response = interaction::interact(None, None, dark, &dialog).await;
-                dialog.finish(response);
+                dialog.finish(response.map_err(Into::into));
             }
             DialogRequest::File(dialog) => {
                 let response = pick_request(None, &dialog).await;
-                dialog.finish(response);
+                dialog.finish(response.map_err(Into::into));
             }
             DialogRequest::Notice(notice) => {
                 if !notice.is_cancelled() {

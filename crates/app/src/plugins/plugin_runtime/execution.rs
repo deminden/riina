@@ -79,20 +79,24 @@ impl ExecutionControl {
         })
     }
 
-    pub(super) fn drain_jobs(&self, runtime: &Runtime) -> Result<(), String> {
+    pub(super) fn drain_jobs(&self, runtime: &Runtime) -> Result<(), super::PluginRuntimeError> {
         let mut failure = None;
         while runtime.is_job_pending() {
             // A chain of tiny jobs can avoid QuickJS's bytecode interrupt check.
             // Check between jobs as well, without renewing the callback budget.
             if self.interrupted() {
-                return Err("Plugin execution was cancelled or exceeded its time limit".into());
+                return Err(super::PluginRuntimeError::Rejected(
+                    "Plugin execution was cancelled or exceeded its time limit",
+                ));
             }
             if let Err(error) = runtime.execute_pending_job() {
                 // JobException leaves an exception on the originating context.
                 error.0.with(|ctx| {
                     ctx.catch();
                 });
-                failure = Some("Plugin Promise callback failed".to_owned());
+                failure = Some(super::PluginRuntimeError::Rejected(
+                    "Plugin Promise callback failed",
+                ));
             }
         }
         failure.map_or(Ok(()), Err)

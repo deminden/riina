@@ -131,7 +131,7 @@ pub(super) fn build_playlist_menu(
     context: &Context,
     request: u64,
     indices: &[usize],
-) -> Result<Vec<PluginMenuItem>, String> {
+) -> Result<Vec<PluginMenuItem>, super::PluginRuntimeError> {
     let script = format!(
         "iina.menu.__buildPlaylistMenu(\"{request}\", {})",
         serde_json::json!(indices)
@@ -141,12 +141,12 @@ pub(super) fn build_playlist_menu(
             if matches!(error, rquickjs::Error::Exception) {
                 ctx.catch();
             }
-            error.to_string()
+            super::PluginRuntimeError::from(error)
         })
     })?;
     let items: Vec<PluginMenuItem> =
-        serde_json::from_str(&json).map_err(|error| error.to_string())?;
-    PluginMenuItem::validate_all(&items).map_err(|error| error.to_string())?;
+        serde_json::from_str(&json).map_err(super::PluginRuntimeError::Json)?;
+    PluginMenuItem::validate_all(&items).map_err(super::PluginRuntimeError::Menu)?;
     Ok(items)
 }
 

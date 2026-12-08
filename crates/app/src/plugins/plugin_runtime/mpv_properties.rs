@@ -1,31 +1,42 @@
 //! Put plugin writes through the granted capabilities before they reach libmpv.
-use super::AvailablePermissions;
+use super::{AvailablePermissions, PluginRuntimeError};
 
 pub(super) enum Scope {
     Playback,
     FileList,
 }
 
-pub(super) fn scope(name: &str, permissions: AvailablePermissions) -> Result<Scope, String> {
+pub(super) fn scope(
+    name: &str,
+    permissions: AvailablePermissions,
+) -> Result<Scope, PluginRuntimeError> {
     match name {
-        "volume-max" => Err("mpv.set: change the volume range in Riina Preferences".into()),
+        "volume-max" => Err(PluginRuntimeError::Rejected(
+            "mpv.set: change the volume range in Riina Preferences",
+        )),
         "audio-files" | "external-files" | "sub-files" => permissions
             .file_system
             .then_some(Scope::FileList)
-            .ok_or_else(|| format!("mpv.set: {name} requires the file-system permission")),
+            .ok_or_else(|| PluginRuntimeError::PropertyPermission {
+                property: name.to_owned(),
+                permission: "file-system",
+            }),
         "cookies" | "hls-bitrate" | "http-header-fields" | "network-timeout" | "referrer"
         | "rtsp-transport" | "tls-verify" | "user-agent" => permissions
             .network_request
             .then_some(Scope::Playback)
-            .ok_or_else(|| format!("mpv.set: {name} requires the network-request permission")),
+            .ok_or_else(|| PluginRuntimeError::PropertyPermission {
+                property: name.to_owned(),
+                permission: "network-request",
+            }),
         _ if PLAYBACK_PROPERTIES
             .split_ascii_whitespace()
             .any(|property| property == name) =>
         {
             Ok(Scope::Playback)
         }
-        _ => Err(format!(
-            "mpv.set: {name} is outside the plugin property capabilities"
+        _ => Err(PluginRuntimeError::PropertyOutsideCapabilities(
+            name.to_owned(),
         )),
     }
 }

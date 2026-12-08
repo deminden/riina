@@ -9,7 +9,43 @@ use std::sync::{
 };
 use std::time::Duration;
 
-type Present = Box<dyn Fn(DialogRequest) -> Result<(), String> + Send>;
+type Present = Box<dyn Fn(DialogRequest) -> Result<(), PluginDialogError> + Send>;
+
+/// Why a plugin dialog could not be shown or answered; the text reaches the plugin.
+#[derive(Debug)]
+pub(crate) enum PluginDialogError {
+    /// The dialog cannot be shown now; the sentence says why.
+    Unavailable(&'static str),
+    /// The file picker options are not valid JSON; shown as serde reports it.
+    Options(serde_json::Error),
+    /// The native dialog failed; shown as the platform reported it.
+    Failed(String),
+}
+
+impl std::fmt::Display for PluginDialogError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unavailable(message) => formatter.write_str(message),
+            Self::Options(error) => error.fmt(formatter),
+            Self::Failed(detail) => formatter.write_str(detail),
+        }
+    }
+}
+
+impl std::error::Error for PluginDialogError {}
+
+impl From<&'static str> for PluginDialogError {
+    fn from(message: &'static str) -> Self {
+        Self::Unavailable(message)
+    }
+}
+
+/// Native dialog failures arrive from the platform as text.
+impl From<String> for PluginDialogError {
+    fn from(detail: String) -> Self {
+        Self::Failed(detail)
+    }
+}
 
 #[derive(Clone, Default)]
 pub(crate) struct PluginDialogs {
@@ -21,7 +57,7 @@ pub(crate) struct PluginDialogs {
 impl PluginDialogs {
     pub(crate) fn install(
         &self,
-        presenter: impl Fn(DialogRequest) -> Result<(), String> + Send + 'static,
+        presenter: impl Fn(DialogRequest) -> Result<(), PluginDialogError> + Send + 'static,
     ) {
         if let Ok(mut present) = self.present.lock() {
             *present = Some(Box::new(presenter));
@@ -36,7 +72,7 @@ impl PluginDialogs {
         self.stopped.load(Ordering::Acquire)
     }
 
-    pub(crate) fn notice(&self, title: String, message: String) -> Result<(), String> {
+    pub(crate) fn notice(&self, title: String, message: String) -> Result<(), PluginDialogError> {
         self.present(DialogRequest::Notice(Notice {
             title,
             message,
@@ -51,11 +87,13 @@ impl PluginDialogs {
         options: &str,
         execution: Arc<ExecutionControl>,
         commands: SyncSender<RuntimeCommand>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginDialogError> {
         if !valid_title(&title) || options.len() > 4096 {
-            return Err("The plugin file picker title or options are invalid".into());
+            return Err(PluginDialogError::Unavailable(
+                "The plugin file picker title or options are invalid",
+            ));
         }
-        let options: Options = serde_json::from_str(options).map_err(|error| error.to_string())?;
+        let options: Options = serde_json::from_str(options).map_err(PluginDialogError::Options)?;
         if options.extensions.len() > 32
             || options.extensions.iter().any(|extension| {
                 extension.is_empty()
@@ -65,7 +103,9 @@ impl PluginDialogs {
                     })
             })
         {
-            return Err("The plugin file picker extensions are invalid".into());
+            return Err(PluginDialogError::Unavailable(
+                "The plugin file picker extensions are invalid",
+            ));
         }
         self.present(DialogRequest::File(FileRequest {
             id,
@@ -83,14 +123,16 @@ impl PluginDialogs {
         title: String,
         kind: InteractionKind,
         execution: &Arc<ExecutionControl>,
-    ) -> Result<Option<String>, String> {
+    ) -> Result<Option<String>, PluginDialogError> {
         if !valid_title(&title) {
-            return Err("The plugin dialog title is invalid".into());
+            return Err(PluginDialogError::Unavailable(
+                "The plugin dialog title is invalid",
+            ));
         }
         let slot = self.claim()?;
         let _pause = execution
             .wait_for_user()
-            .ok_or("The plugin turn has ended")?;
+            .ok_or(PluginDialogError::Unavailable("The plugin turn has ended"))?;
         let (answer, response) = mpsc::sync_channel(1);
         self.present(DialogRequest::Interaction(InteractionRequest {
             title,
@@ -106,28 +148,30 @@ impl PluginDialogs {
                 Err(mpsc::RecvTimeoutError::Disconnected) => break,
             }
         }
-        Err("The plugin dialog owner has closed".into())
+        Err(PluginDialogError::Unavailable(
+            "The plugin dialog owner has closed",
+        ))
     }
 
-    fn claim(&self) -> Result<Slot, String> {
+    fn claim(&self) -> Result<Slot, PluginDialogError> {
         if self.is_stopped() {
-            return Err("The plugin dialog owner has closed".into());
+            return Err(PluginDialogError::Unavailable(
+                "The plugin dialog owner has closed",
+            ));
         }
         self.busy
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
-            .map_err(|_| "A plugin dialog is already open")?;
+            .map_err(|_| PluginDialogError::Unavailable("A plugin dialog is already open"))?;
         Ok(Slot {
             busy: self.busy.clone(),
             stopped: self.stopped.clone(),
         })
     }
 
-    fn present(&self, request: DialogRequest) -> Result<(), String> {
-        let presenter = self
-            .present
-            .lock()
-            .map_err(|_| "Plugin dialogs are unavailable")?;
-        presenter.as_ref().ok_or("Plugin dialogs are unavailable")?(request)
+    fn present(&self, request: DialogRequest) -> Result<(), PluginDialogError> {
+        let unavailable = || PluginDialogError::Unavailable("Plugin dialogs are unavailable");
+        let presenter = self.present.lock().map_err(|_| unavailable())?;
+        presenter.as_ref().ok_or_else(unavailable)?(request)
     }
 }
 
@@ -142,11 +186,11 @@ pub(crate) enum DialogRequest {
 }
 
 impl DialogRequest {
-    pub(crate) fn fail(self, message: String) {
+    pub(crate) fn fail(self, error: PluginDialogError) {
         match self {
-            Self::File(request) => request.finish(Err(message)),
-            Self::Interaction(request) => request.finish(Err(message)),
-            Self::Notice(_) => crate::diagnostics::warn!("{message}"),
+            Self::File(request) => request.finish(Err(error)),
+            Self::Interaction(request) => request.finish(Err(error)),
+            Self::Notice(_) => crate::diagnostics::warn!("{error}"),
         }
     }
 }
@@ -173,7 +217,7 @@ pub(crate) struct InteractionRequest {
     pub(crate) title: String,
     pub(crate) kind: InteractionKind,
     execution: Arc<ExecutionControl>,
-    answer: SyncSender<Result<Option<String>, String>>,
+    answer: SyncSender<Result<Option<String>, PluginDialogError>>,
     slot: Slot,
 }
 
@@ -188,7 +232,7 @@ impl InteractionRequest {
         move || execution.is_cancelled() || stopped.load(Ordering::Acquire)
     }
 
-    pub(crate) fn finish(self, result: Result<Option<String>, String>) {
+    pub(crate) fn finish(self, result: Result<Option<String>, PluginDialogError>) {
         let cancelled = self.is_cancelled();
         let Self { answer, slot, .. } = self;
         drop(slot);
@@ -222,7 +266,7 @@ impl FileRequest {
         self.execution.is_cancelled() || self.slot.stopped.load(Ordering::Acquire)
     }
 
-    pub(crate) fn finish(self, result: Result<Option<String>, String>) {
+    pub(crate) fn finish(self, result: Result<Option<String>, PluginDialogError>) {
         let cancelled = self.is_cancelled();
         let Self {
             id,
@@ -235,8 +279,10 @@ impl FileRequest {
         if cancelled {
             return;
         }
-        let delivery =
-            Delivery::FileSelected(id, result.map_err(|message| (RUNTIME_ERROR, message)));
+        let delivery = Delivery::FileSelected(
+            id,
+            result.map_err(|error| (RUNTIME_ERROR, error.to_string())),
+        );
         // A large callback batch can fill the realm's queue. The UI must never
         // wait on that queue while returning from a native picker.
         if let Err(TrySendError::Full(RuntimeCommand::DeliverUtility(delivery))) =

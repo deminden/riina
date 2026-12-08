@@ -1,5 +1,5 @@
 //! A subtitle search retains opaque items in the owning player realm.
-use super::{AvailablePermissions, PluginRuntimeSession, RuntimeCommand};
+use super::{AvailablePermissions, PluginRuntimeError, PluginRuntimeSession, RuntimeCommand};
 use crate::plugin_files::PluginFiles;
 use rquickjs::{Context, Function, Object, function::Func};
 use serde::Deserialize;
@@ -15,11 +15,11 @@ pub(crate) struct Description {
 pub(crate) enum Operation {
     Search {
         provider: String,
-        reply: SyncSender<Result<Option<Vec<Description>>, String>>,
+        reply: SyncSender<Result<Option<Vec<Description>>, PluginRuntimeError>>,
     },
     Download {
         indices: Vec<usize>,
-        reply: SyncSender<Result<Vec<PathBuf>, String>>,
+        reply: SyncSender<Result<Vec<PathBuf>, PluginRuntimeError>>,
     },
 }
 
@@ -31,7 +31,7 @@ pub(crate) struct Job {
 }
 
 impl Job {
-    pub(crate) fn fail(self, error: String) {
+    pub(crate) fn fail(self, error: PluginRuntimeError) {
         match self.operation {
             Operation::Search { reply, .. } => _ = reply.try_send(Err(error)),
             Operation::Download { reply, .. } => _ = reply.try_send(Err(error)),
@@ -47,7 +47,9 @@ impl PluginRuntimeSession {
             .try_send(RuntimeCommand::RunSubtitleProvider(job))
             && let RuntimeCommand::RunSubtitleProvider(job) = command
         {
-            job.fail("The subtitle provider is unavailable or busy".into());
+            job.fail(PluginRuntimeError::Rejected(
+                "The subtitle provider is unavailable or busy",
+            ));
         }
     }
 }
@@ -72,9 +74,11 @@ impl Realm {
         ctx.globals().set("__riinaSubtitles", dispatch)
     }
 
-    pub(super) fn dispatch(&self, context: &Context, job: Job) -> Result<(), String> {
+    pub(super) fn dispatch(&self, context: &Context, job: Job) -> Result<(), PluginRuntimeError> {
         if Instant::now() >= job.deadline || !self.files.is_media_generation(job.media_generation) {
-            job.fail("The subtitle search has expired or the media has changed".into());
+            job.fail(PluginRuntimeError::Rejected(
+                "The subtitle search has expired or the media has changed",
+            ));
             return Ok(());
         }
         context.with(|ctx| {
@@ -82,7 +86,7 @@ impl Realm {
                 if error.is_exception() {
                     ctx.catch();
                 }
-                error.to_string()
+                PluginRuntimeError::Script(error.to_string())
             };
             let ticket = job.ticket.to_string();
             let dispatch: Object<'_> = ctx
@@ -96,7 +100,7 @@ impl Realm {
                         Func::from(move |error: Option<String>, json: Option<String>| {
                             let result = completion(error, json).and_then(|json| {
                                 verify_current(&files, job.media_generation, job.deadline)?;
-                                serde_json::from_str(&json).map_err(|error| error.to_string())
+                                serde_json::from_str(&json).map_err(PluginRuntimeError::Json)
                             });
                             _ = reply.try_send(result);
                         });
@@ -112,13 +116,11 @@ impl Realm {
                             let result = completion(error, json).and_then(|json| {
                                 verify_current(&files, job.media_generation, job.deadline)?;
                                 let paths = serde_json::from_str::<Vec<String>>(&json)
-                                    .map_err(|error| error.to_string())?;
+                                    .map_err(PluginRuntimeError::Json)?;
                                 paths
                                     .iter()
                                     .map(|path| {
-                                        files
-                                            .existing_path(path, granted)
-                                            .map_err(|error| error.to_string())
+                                        files.existing_path(path, granted).map_err(Into::into)
                                     })
                                     .collect()
                             });
@@ -134,19 +136,29 @@ impl Realm {
     }
 }
 
-fn completion(error: Option<String>, json: Option<String>) -> Result<String, String> {
+fn completion(error: Option<String>, json: Option<String>) -> Result<String, PluginRuntimeError> {
     if let Some(error) = error {
-        return Err(error.chars().take(512).collect());
+        return Err(PluginRuntimeError::Script(
+            error.chars().take(512).collect(),
+        ));
     }
     json.filter(|json| json.len() <= 1024 * 1024)
-        .ok_or_else(|| "The subtitle provider response is missing or exceeds 1 MiB".into())
+        .ok_or(PluginRuntimeError::Rejected(
+            "The subtitle provider response is missing or exceeds 1 MiB",
+        ))
 }
 
-fn verify_current(files: &PluginFiles, generation: u64, deadline: Instant) -> Result<(), String> {
+fn verify_current(
+    files: &PluginFiles,
+    generation: u64,
+    deadline: Instant,
+) -> Result<(), PluginRuntimeError> {
     if Instant::now() < deadline && files.is_media_generation(generation) {
         Ok(())
     } else {
-        Err("The subtitle search has expired or the media has changed".into())
+        Err(PluginRuntimeError::Rejected(
+            "The subtitle search has expired or the media has changed",
+        ))
     }
 }
 
@@ -230,13 +242,19 @@ mod tests {
         );
         assert!(download(vec![1], 4).is_err());
         assert!(search("custom", 5).is_none());
-        assert!(download(vec![0], 4).unwrap_err().contains("expired"));
+        assert!(
+            download(vec![0], 4)
+                .unwrap_err()
+                .to_string()
+                .contains("expired")
+        );
         session.update_player_file_context(
             PluginPlayerFileContext::default().with_media_generation(1),
         );
         assert!(
             download(vec![0], 5)
                 .unwrap_err()
+                .to_string()
                 .contains("media has changed")
         );
     }

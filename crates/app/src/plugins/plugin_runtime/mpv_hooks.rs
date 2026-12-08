@@ -62,7 +62,7 @@ pub(super) fn dispatch(
     context: &Context,
     index: u32,
     next: MpvHookContinuation,
-) -> Result<(), String> {
+) -> Result<(), super::PluginRuntimeError> {
     if !next.is_pending() {
         return Ok(());
     }
@@ -75,7 +75,7 @@ pub(super) fn dispatch(
             if matches!(error, rquickjs::Error::Exception) {
                 ctx.catch();
             }
-            error.to_string()
+            super::PluginRuntimeError::from(error)
         })
     })
 }

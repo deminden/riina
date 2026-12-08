@@ -85,7 +85,11 @@ impl RealmWebSocket {
         ctx.globals().set("__riinaWebSocket", dispatch)
     }
 
-    pub(super) fn dispatch(&self, context: &Context, delivery: Delivery) -> Result<(), String> {
+    pub(super) fn dispatch(
+        &self,
+        context: &Context,
+        delivery: Delivery,
+    ) -> Result<(), super::PluginRuntimeError> {
         if self.0.borrow().generation != delivery.generation {
             return Ok(());
         }
@@ -94,7 +98,7 @@ impl RealmWebSocket {
                 if error.is_exception() {
                     ctx.catch();
                 }
-                error.to_string()
+                super::PluginRuntimeError::from(error)
             })
         })
     }

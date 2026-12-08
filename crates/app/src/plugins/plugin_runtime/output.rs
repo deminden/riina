@@ -1,7 +1,7 @@
 //! Size and count limits for effects leaving a plugin realm.
 use super::{
     HostEvent, MAX_HOST_EVENTS, MAX_HOST_OUTPUT_BYTES, MAX_MESSAGE_CHARS, MAX_OVERLAY_INTENT_BYTES,
-    MAX_PLUGIN_MESSAGE_BYTES, UiEffect, console,
+    MAX_PLUGIN_MESSAGE_BYTES, PluginRuntimeError, UiEffect, console,
 };
 use riina_core::{
     plugin::{OverlayEffect, OverlayIntent, OverlayState},
@@ -13,14 +13,16 @@ use std::sync::Mutex;
 pub(super) fn record_global_event(
     events: &Mutex<Vec<HostEvent>>,
     event: HostEvent,
-) -> Result<(), String> {
+) -> Result<(), PluginRuntimeError> {
     let mut events = riina_core::sync::lock(events);
     if events.len() >= MAX_HOST_EVENTS {
-        return Err("Plugin event queue is full".into());
+        return Err(PluginRuntimeError::Rejected("Plugin event queue is full"));
     }
     let pending_size = events.iter().map(host_event_size).sum::<usize>();
     if pending_size.saturating_add(host_event_size(&event)) > MAX_HOST_OUTPUT_BYTES {
-        return Err("Plugin event output exceeded the 4 MiB queue limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Plugin event output exceeded the 4 MiB queue limit",
+        ));
     }
     events.push(event);
     Ok(())
@@ -30,12 +32,12 @@ pub(super) fn record_overlay(
     events: &Mutex<Vec<HostEvent>>,
     state: &Mutex<OverlayState>,
     intent: OverlayIntent,
-) -> Result<(), String> {
+) -> Result<(), PluginRuntimeError> {
     let effects = state
         .lock()
-        .map_err(|_| "Plugin overlay state was poisoned".to_owned())?
+        .map_err(|_| PluginRuntimeError::Poisoned("Plugin overlay state was poisoned"))?
         .apply(intent)
-        .map_err(|error| error.to_string())?;
+        .map_err(PluginRuntimeError::Surface)?;
     let mut events = riina_core::sync::lock(events);
     let current_bytes = events.iter().map(host_event_size).sum::<usize>();
     let requested_bytes = effects.iter().map(overlay_effect_size).sum::<usize>();
@@ -43,7 +45,9 @@ pub(super) fn record_overlay(
         .iter()
         .any(|effect| overlay_effect_size(effect) > MAX_OVERLAY_INTENT_BYTES)
     {
-        return Err("Overlay request exceeds the 1 MiB limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Overlay request exceeds the 1 MiB limit",
+        ));
     }
     if events.len().saturating_add(effects.len()) > MAX_HOST_EVENTS
         || current_bytes.saturating_add(requested_bytes) > MAX_HOST_OUTPUT_BYTES
@@ -98,18 +102,20 @@ pub(super) fn record_plugin_sidebar(
     events: &Mutex<Vec<HostEvent>>,
     state: &Mutex<PluginSidebarState>,
     intent: PluginSidebarIntent,
-) -> Result<(), String> {
+) -> Result<(), PluginRuntimeError> {
     let effect = state
         .lock()
-        .map_err(|_| "Plugin sidebar state was poisoned".to_owned())?
+        .map_err(|_| PluginRuntimeError::Poisoned("Plugin sidebar state was poisoned"))?
         .apply(intent)
-        .map_err(|error| error.to_string())?;
+        .map_err(PluginRuntimeError::Surface)?;
     let Some(effect) = effect else {
         return Ok(());
     };
     let size = sidebar_effect_size(&effect);
     if size > MAX_PLUGIN_MESSAGE_BYTES {
-        return Err("Sidebar request exceeds the 1 MiB limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Sidebar request exceeds the 1 MiB limit",
+        ));
     }
     let mut events = riina_core::sync::lock(events);
     let current_bytes = events.iter().map(host_event_size).sum::<usize>();
@@ -136,13 +142,18 @@ fn sidebar_effect_size(effect: &PluginSidebarEffect) -> usize {
 pub(super) fn record_plugin_menu(
     events: &Mutex<Vec<HostEvent>>,
     items: Vec<PluginMenuItem>,
-) -> Result<(), String> {
-    PluginMenuItem::validate_all(&items).map_err(|error| error.to_string())?;
+) -> Result<(), PluginRuntimeError> {
+    PluginMenuItem::validate_all(&items).map_err(PluginRuntimeError::Menu)?;
     let bytes = serde_json::to_vec(&items)
-        .map_err(|error| format!("Plugin menu is not valid JSON: {error}"))?
+        .map_err(|error| PluginRuntimeError::InvalidJson {
+            subject: "Plugin menu",
+            detail: error.to_string(),
+        })?
         .len();
     if bytes > MAX_PLUGIN_MESSAGE_BYTES {
-        return Err("Plugin menu exceeds the 1 MiB limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Plugin menu exceeds the 1 MiB limit",
+        ));
     }
     let mut events = riina_core::sync::lock(events);
     events.retain(|event| !matches!(event, HostEvent::MenuUpdate(_)));

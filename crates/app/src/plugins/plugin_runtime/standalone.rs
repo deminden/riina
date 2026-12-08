@@ -171,7 +171,7 @@ impl Endpoint {
         document: u64,
         name: String,
         data: serde_json::Value,
-    ) -> Result<(), String> {
+    ) -> Result<(), super::PluginRuntimeError> {
         if riina_core::sync::lock(&self.state)
             .presentation()
             .document_id
@@ -193,7 +193,7 @@ impl Endpoint {
                         }
                     })
             })
-            .map_err(|error: rquickjs::Error| error.to_string())
+            .map_err(super::PluginRuntimeError::from)
     }
 
     pub(crate) fn is_live(&self) -> bool {

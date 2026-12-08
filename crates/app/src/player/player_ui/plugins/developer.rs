@@ -304,7 +304,7 @@ fn submit(window: &PluginDeveloperTool, console: &Console, command: Command) -> 
             true
         }
         Err(error) => {
-            window.set_status(error.into());
+            window.set_status(error.to_string().into());
             false
         }
     }

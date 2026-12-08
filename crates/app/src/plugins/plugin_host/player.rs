@@ -355,7 +355,9 @@ fn run_subtitle_provider(
         }
         session.run_subtitle_provider(job);
     } else {
-        job.fail("The selected subtitle provider is no longer available".into());
+        job.fail(crate::plugin_runtime::PluginRuntimeError::Rejected(
+            "The selected subtitle provider is no longer available",
+        ));
     }
 }
 
