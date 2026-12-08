@@ -61,7 +61,9 @@ fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
             return;
         }
         let command = match action {
-            1 => selected_playlist_ids(&window, token.as_str()).map(Command::RemovePlaylistIds),
+            1 => selected_playlist_ids(&window, token.as_str())
+                .map(Command::RemovePlaylistIds)
+                .map_err(String::from),
             2 | 3 => token
                 .parse()
                 .map(|id| Command::MovePlaylistId {
@@ -71,7 +73,9 @@ fn install_actions(app: &PlayerWindow, command_sender: &CommandSender) {
                 .map_err(|error: std::num::ParseIntError| error.to_string()),
             4 => Ok(Command::ClearPlaylist),
             5 => Ok(Command::CycleLoop),
-            13 => selected_playlist_ids(&window, token.as_str()).map(Command::QueuePlaylistIdsNext),
+            13 => selected_playlist_ids(&window, token.as_str())
+                .map(Command::QueuePlaylistIdsNext)
+                .map_err(String::from),
             _ => Err("Unknown playlist action".into()),
         };
         window.control_actions().invoke_activity();
@@ -111,14 +115,16 @@ fn handle_playlist_external_action(
                 crate::platform::clipboard::copy_playlist_references(window.window(), &paths)
                     .and_then(|()| {
                         if action == 7 {
-                            selected_playlist_ids(window, token).and_then(|ids| {
-                                playlist_edits::submit_change(
-                                    window,
-                                    playlist_player,
-                                    Command::RemovePlaylistIds(ids),
-                                )
+                            selected_playlist_ids(window, token)
                                 .map_err(String::from)
-                            })
+                                .and_then(|ids| {
+                                    playlist_edits::submit_change(
+                                        window,
+                                        playlist_player,
+                                        Command::RemovePlaylistIds(ids),
+                                    )
+                                    .map_err(String::from)
+                                })
                         } else {
                             Ok(())
                         }
@@ -176,6 +182,7 @@ fn paste_playlist(
         return Err("Clipboard contains no playlist references".into());
     }
     super::playlist_drop::paste(app, sender, playlist_paste_anchor(app)?, paths)
+        .map_err(String::from)
 }
 
 fn install_keyboard_editing(

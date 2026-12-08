@@ -1,4 +1,5 @@
 //! Resolve the visible insertion gap before directory discovery and command dispatch.
+use super::playlist_error::SelectionActionError;
 use crate::{
     PlaybackStore, PlayerWindow, media_open, platform,
     player::playlist_edits::{self, Insertion},
@@ -49,7 +50,7 @@ pub(super) fn target(
     app: &PlayerWindow,
     window: &slint::Window,
     playback: &PlaybackStore,
-) -> Result<Target, String> {
+) -> Result<Target, SelectionActionError> {
     let Some(position) = platform::file_drop_position(window) else {
         return Ok(player_target(playback));
     };
@@ -60,7 +61,7 @@ fn target_at(
     app: &PlayerWindow,
     position: slint::LogicalPosition,
     playback: &PlaybackStore,
-) -> Result<Target, String> {
+) -> Result<Target, SelectionActionError> {
     let sidebar = app.sidebar_state();
     let Ok(index) = usize::try_from(sidebar.invoke_playlist_drop_slot(position.x, position.y))
     else {
@@ -92,7 +93,7 @@ fn player_target(playback: &PlaybackStore) -> Target {
 pub(super) fn handle(
     app: &PlayerWindow,
     sender: &CommandSender,
-    target: Result<Target, String>,
+    target: Result<Target, SelectionActionError>,
     files: Vec<OsString>,
 ) {
     let (before_id, generation) = match target {
@@ -105,7 +106,7 @@ pub(super) fn handle(
             generation,
         }) => (before_id, generation),
         Err(error) => {
-            crate::diagnostics::notice(app, error);
+            crate::diagnostics::notice(app, error.to_string());
             return;
         }
     };
@@ -130,11 +131,11 @@ pub(super) fn paste(
     sender: &CommandSender,
     before_id: Option<i64>,
     paths: platform::clipboard::PlaylistPaste,
-) -> Result<(), String> {
+) -> Result<(), SelectionActionError> {
     playlist_edits::prepare(app, sender, Insertion::Before(before_id), move || {
         Ok(paths.into_paths())
     })
-    .map_err(String::from)
+    .map_err(SelectionActionError::Edit)
 }
 
 #[cfg(test)]

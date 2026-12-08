@@ -35,6 +35,7 @@ mod playlist_actions;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 mod playlist_drag_export;
 mod playlist_drop;
+mod playlist_error;
 mod playlist_hover;
 mod playlist_menu;
 mod playlist_subtitles;

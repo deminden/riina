@@ -1,4 +1,5 @@
 //! Playlist, track and audio-device models follow native observations.
+use super::playlist_error::SelectionActionError;
 use super::{PlayerContext, bind, playlist_actions};
 use crate::{
     CatalogRow, CatalogSelection, MenuCatalogRow, PlayerWindow,
@@ -31,7 +32,7 @@ pub(super) fn install_catalog_selection(app: &PlayerWindow, context: &PlayerCont
             ctx.activity();
             match selection_command(category, token.as_str()) {
                 Ok(command) => ctx.send(command),
-                Err(error) => ctx.report(error),
+                Err(error) => ctx.report(error.to_string()),
             }
         }
     );
@@ -43,7 +44,10 @@ pub(super) fn install_catalog_selection(app: &PlayerWindow, context: &PlayerCont
     );
 }
 
-fn selection_command(category: CatalogSelection, token: &str) -> Result<Command, String> {
+fn selection_command(
+    category: CatalogSelection,
+    token: &str,
+) -> Result<Command, SelectionActionError> {
     use CatalogSelection::{
         AudioTrack, Chapter, Playlist, PrimarySubtitle, SecondarySubtitle, Unknown, VideoTrack,
     };
@@ -55,7 +59,7 @@ fn selection_command(category: CatalogSelection, token: &str) -> Result<Command,
         SecondarySubtitle => parse_track_id(token).map(Command::SelectSecondarySubtitle),
         Unknown | Chapter | Playlist => return Err("Unknown track selection category".into()),
     }
-    .map_err(|error| error.to_string())
+    .map_err(SelectionActionError::Token)
 }
 
 fn parse_track_id(token: &str) -> Result<Option<i64>, std::num::ParseIntError> {
@@ -129,7 +133,7 @@ pub(super) fn playlist_row_targets(
 pub(super) fn selected_playlist_ids(
     app: &PlayerWindow,
     clicked_token: &str,
-) -> Result<Vec<i64>, String> {
+) -> Result<Vec<i64>, SelectionActionError> {
     let selected = app
         .playlist_interaction()
         .get_selected_playlist_tokens()
@@ -143,11 +147,13 @@ pub(super) fn selected_playlist_ids(
     };
     selected
         .iter()
-        .map(|token| token.parse::<i64>().map_err(|error| error.to_string()))
+        .map(|token| token.parse::<i64>().map_err(SelectionActionError::Token))
         .collect()
 }
 
-pub(super) fn playlist_paste_anchor(app: &PlayerWindow) -> Result<Option<i64>, String> {
+pub(super) fn playlist_paste_anchor(
+    app: &PlayerWindow,
+) -> Result<Option<i64>, SelectionActionError> {
     let selected = app
         .playlist_interaction()
         .get_selected_playlist_tokens()
@@ -158,9 +164,9 @@ pub(super) fn playlist_paste_anchor(app: &PlayerWindow) -> Result<Option<i64>, S
         .find(|row| selected.contains(&row.token))
         .or_else(|| rows.row_data(0))
         .map(|row| {
-            row.token
-                .parse()
-                .map_err(|_| "The playlist item is no longer available".into())
+            row.token.parse().map_err(|_| {
+                SelectionActionError::Rejected("The playlist item is no longer available")
+            })
         })
         .transpose()
 }
