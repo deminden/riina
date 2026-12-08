@@ -102,7 +102,7 @@ impl PlaylistApi {
             rquickjs::Error::new_from_js_message(
                 "iina.playlist",
                 "an available player snapshot",
-                error,
+                error.to_string(),
             )
         })
     }

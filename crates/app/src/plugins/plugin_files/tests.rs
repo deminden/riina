@@ -81,6 +81,7 @@ fn text_reads_enforce_the_size_boundary() {
         files
             .read_text("@data/limit.txt", "{}", false)
             .unwrap_err()
+            .to_string()
             .contains("4 MiB")
     );
 }
@@ -632,6 +633,7 @@ fn text_read_supports_iina_encoding_names_and_rejects_malformed_input() {
         files
             .read_text("@data/encoded.txt", r#"{"encoding":"dosJapanese"}"#, false)
             .unwrap_err()
+            .to_string()
             .contains("invalid dosJapanese")
     );
 
@@ -664,6 +666,7 @@ fn text_read_supports_iina_encoding_names_and_rejects_malformed_input() {
         files
             .read_text("@data/encoded.txt", "{}", false)
             .unwrap_err()
+            .to_string()
             .contains("invalid utf8")
     );
     assert!(
@@ -674,6 +677,7 @@ fn text_read_supports_iina_encoding_names_and_rejects_malformed_input() {
                 false
             )
             .unwrap_err()
+            .to_string()
             .contains("Unknown or unsupported")
     );
 }
@@ -748,7 +752,7 @@ fn storage_names_do_not_alias_case_replacements_or_special_path_components() {
 #[test]
 fn plugin_visible_file_errors_keep_their_text() {
     let (files, _directory) = temporary_files();
-    let message = |result: Result<String, String>| result.unwrap_err();
+    let message = |result: Result<String, PluginFileError>| result.unwrap_err().to_string();
     let failures = [
         message(files.read_text("@data/missing.txt", "{}", false)),
         message(files.read_text("@data/missing.txt", "{", false)),

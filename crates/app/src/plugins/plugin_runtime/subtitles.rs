@@ -115,7 +115,11 @@ impl Realm {
                                     .map_err(|error| error.to_string())?;
                                 paths
                                     .iter()
-                                    .map(|path| files.existing_path(path, granted))
+                                    .map(|path| {
+                                        files
+                                            .existing_path(path, granted)
+                                            .map_err(|error| error.to_string())
+                                    })
                                     .collect()
                             });
                             _ = reply.try_send(result);

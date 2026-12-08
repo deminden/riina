@@ -82,7 +82,11 @@ pub(super) fn prepare_executable(files: &PluginFiles, binary: &Path) -> Result<(
         let mut permissions = fs::metadata(binary)
             .map_err(|error| error.to_string())?
             .permissions();
-        if permissions.mode() & 0o111 == 0 && files.is_private_path(binary)? {
+        if permissions.mode() & 0o111 == 0
+            && files
+                .is_private_path(binary)
+                .map_err(|error| error.to_string())?
+        {
             permissions.set_mode(permissions.mode() | 0o100);
             fs::set_permissions(binary, permissions).map_err(|error| error.to_string())?;
         }

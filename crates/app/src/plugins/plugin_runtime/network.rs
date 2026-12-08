@@ -134,7 +134,9 @@ fn register_http_downloads(
                 let worker = crate::background::spawn_named("plugin-http-download", move || {
                     let result =
                         perform_http_download(&url, &options, &domains).and_then(|content| {
-                            files.write_download(&destination, &content, filesystem_granted)
+                            files
+                                .write_download(&destination, &content, filesystem_granted)
+                                .map_err(|error| error.to_string())
                         });
                     slot.deliver(&sender, RuntimeCommand::DeliverNetworkDownload(id, result));
                 });

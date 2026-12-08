@@ -64,6 +64,7 @@ pub(super) fn scoped_media_reference(
         files
             .existing_path(path, permissions.file_system)
             .map(|path| path.to_string_lossy().into_owned())
+            .map_err(|error| error.to_string())
     }
 }
 

@@ -43,11 +43,9 @@ fn install_handles(
             let id = next_handle_for_open.fetch_add(1, Ordering::Relaxed);
             let mut handles = handles_for_open
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?;
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?;
             if handles.len() >= MAX_OPEN_FILE_HANDLES {
-                return Err(plugin_file_js_error(
-                    "Plugin file handle limit reached".into(),
-                ));
+                return Err(plugin_file_js_error("Plugin file handle limit reached"));
             }
             handles.insert(id, handle);
             Ok(id)
@@ -59,9 +57,9 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<u64> {
             handles_for_offset
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                 .offset()
                 .map_err(plugin_file_js_error)
         }),
@@ -72,9 +70,9 @@ fn install_handles(
         Func::from(move |id: u32, offset: u64| -> rquickjs::Result<()> {
             handles_for_seek
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                 .seek_to(offset)
                 .map_err(plugin_file_js_error)
         }),
@@ -85,9 +83,9 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<()> {
             handles_for_seek_end
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                 .seek_to_end()
                 .map_err(plugin_file_js_error)
         }),
@@ -97,12 +95,12 @@ fn install_handles(
         "__readHandle",
         Func::from(move |id: u32, length: i64| -> rquickjs::Result<String> {
             let length = usize::try_from(length)
-                .map_err(|_| plugin_file_js_error("Read length must be non-negative".into()))?;
+                .map_err(|_| plugin_file_js_error("Read length must be non-negative"))?;
             let bytes = handles_for_read
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                 .read(length)
                 .map_err(plugin_file_js_error)?;
             serde_json::to_string(&bytes).map_err(|error| plugin_file_js_error(error.to_string()))
@@ -114,9 +112,9 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<String> {
             let bytes = handles_for_read_end
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                 .read_to_end()
                 .map_err(plugin_file_js_error)?;
             serde_json::to_string(&bytes).map_err(|error| plugin_file_js_error(error.to_string()))
@@ -131,9 +129,9 @@ fn install_handles(
                     .map_err(|error| plugin_file_js_error(error.to_string()))?;
                 handles_for_write
                     .lock()
-                    .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                    .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                     .get_mut(&id)
-                    .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                    .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                     .write(&bytes)
                     .map_err(plugin_file_js_error)
             },
@@ -145,9 +143,9 @@ fn install_handles(
         Func::from(move |id: u32, content: String| -> rquickjs::Result<()> {
             handles_for_write_text
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .get_mut(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?
                 .write(content.as_bytes())
                 .map_err(plugin_file_js_error)
         }),
@@ -158,9 +156,9 @@ fn install_handles(
         Func::from(move |id: u32| -> rquickjs::Result<()> {
             handles_for_close
                 .lock()
-                .map_err(|_| plugin_file_js_error("File handle table is unavailable".into()))?
+                .map_err(|_| plugin_file_js_error("File handle table is unavailable"))?
                 .remove(&id)
-                .ok_or_else(|| plugin_file_js_error("File handle is closed".into()))?;
+                .ok_or_else(|| plugin_file_js_error("File handle is closed"))?;
             Ok(())
         }),
     )?;
@@ -254,6 +252,7 @@ fn install_path_operations(
     Ok(())
 }
 
-fn plugin_file_js_error(message: String) -> rquickjs::Error {
-    rquickjs::Error::new_from_js_message("plugin file", "an allowed plugin path", message)
+/// The one conversion from a file API failure to the error JavaScript sees.
+fn plugin_file_js_error(error: impl std::fmt::Display) -> rquickjs::Error {
+    rquickjs::Error::new_from_js_message("plugin file", "an allowed plugin path", error.to_string())
 }
