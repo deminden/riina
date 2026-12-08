@@ -12,15 +12,25 @@ use std::{
     sync::Mutex,
 };
 
+/// The player session a playback snapshot belongs to and what it needs.
+pub(crate) struct ObservedSession {
+    pub(crate) session_id: u64,
+    pub(crate) record_history: bool,
+    pub(crate) needs_plugin_context: bool,
+}
+
 pub(crate) fn observe_playback(
     playback: &Playback,
     recent_documents: &Mutex<Vec<riina_core::RecentMedia>>,
     history: &Mutex<PlaybackHistoryState>,
-    record_history: bool,
-    session_id: u64,
-    needs_plugin_context: bool,
+    session: ObservedSession,
     track_labels: &TrackLabels,
 ) -> (Option<PluginPlayerFileContext>, Option<String>) {
+    let ObservedSession {
+        session_id,
+        record_history,
+        needs_plugin_context,
+    } = session;
     // History actions also refresh plugin snapshots. Release history before
     // acquiring recent media so those two paths cannot invert their locks.
     let (entries, error) = {

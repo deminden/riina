@@ -182,9 +182,11 @@ impl HistoryObservation {
             state,
             &self.recent_documents,
             &self.history,
-            self.record_history.load(Ordering::Acquire),
-            self.session_id,
-            self.plugin.is_some(),
+            crate::plugin_snapshot::ObservedSession {
+                session_id: self.session_id,
+                record_history: self.record_history.load(Ordering::Acquire),
+                needs_plugin_context: self.plugin.is_some(),
+            },
             &self.track_labels,
         );
         if self

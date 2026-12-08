@@ -34,9 +34,11 @@ fn playback_observation_releases_history_before_waiting_for_recent_media() {
             &playback,
             &worker_recent,
             &worker_history,
-            true,
-            1,
-            true,
+            ObservedSession {
+                session_id: 1,
+                record_history: true,
+                needs_plugin_context: true,
+            },
             &TrackLabels::default(),
         )
     });
