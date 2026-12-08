@@ -114,22 +114,18 @@ impl ApplicationInspector {
         app: &PlayerWindow,
         preferences: &Path,
     ) -> Result<(), slint::PlatformError> {
-        let existing = self
-            .window
-            .borrow()
-            .as_ref()
-            .map(ComponentHandle::clone_strong);
-        let (window, creating) = if let Some(window) = existing {
-            (window, false)
-        } else {
-            let window = MediaInspectorWindow::new()?;
-            crate::appearance_preferences::install_system_typography(&window);
-            self.layout
-                .replace(Some(layout::Layout::load(preferences, &window)));
-            self.bind(&window, preferences);
-            self.window.borrow_mut().replace(window.clone_strong());
-            (window, true)
-        };
+        let (window, creating) = crate::auxiliary_windows::reuse_or_create(
+            &self.window,
+            || -> Result<_, slint::PlatformError> {
+                let window = MediaInspectorWindow::new()?;
+                crate::appearance_preferences::install_system_typography(&window);
+                self.layout
+                    .replace(Some(layout::Layout::load(preferences, &window)));
+                self.bind(&window, preferences);
+                self.window.borrow_mut().replace(window.clone_strong());
+                Ok(window)
+            },
+        )?;
         if !window.window().is_visible() {
             self.reload_watches(&window, preferences);
         }

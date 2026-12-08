@@ -16,6 +16,20 @@ mod x11;
 #[cfg(target_os = "windows")]
 use super::windows::file_drop as native;
 
+/// The component's scale factor while its window is visible.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub(super) fn visible_scale<T: ComponentHandle + 'static>(
+    component: &T,
+) -> Box<dyn Fn() -> Option<f32>> {
+    let window = component.as_weak();
+    Box::new(move || {
+        let app = window.upgrade()?;
+        app.window()
+            .is_visible()
+            .then(|| app.window().scale_factor())
+    })
+}
+
 pub(crate) struct Registration {
     native: native::Registration,
     #[cfg(target_os = "linux")]
@@ -33,6 +47,7 @@ impl Registration {
         self.native.attach(window);
         #[cfg(target_os = "linux")]
         {
+            // Unused on this target.
             let _ = &self.native;
             self.x11.attach(window);
         }
@@ -43,6 +58,7 @@ impl Registration {
         if let Some(owner) = owner.and_then(|owner| owner.upgrade()) {
             self.native.attach_owner(owner.window());
         }
+        // Unused on this target.
         #[cfg(not(target_os = "windows"))]
         let _ = owner;
     }

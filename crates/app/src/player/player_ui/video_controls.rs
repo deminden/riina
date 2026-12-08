@@ -60,23 +60,7 @@ fn install_aspect_and_crop(app: &PlayerWindow, player: &CommandSender) {
                 app.invoke_begin_custom_crop();
                 return;
             }
-            let preset = if index == 0 {
-                None
-            } else if let Some(preset) = usize::try_from(index - 1)
-                .ok()
-                .and_then(|index| riina_core::crop::Preset::ALL.get(index))
-                .copied()
-            {
-                Some(preset)
-            } else {
-                return;
-            };
-            app.control_actions().invoke_activity();
-            if let Err(error) =
-                video_filter_compatibility::send(&app, &player, Command::VideoCrop(preset))
-            {
-                crate::diagnostics::report(&app, error);
-            }
+            apply_crop_preset(&app, &player, index, &riina_core::crop::Preset::ALL);
         }
     );
     bind!(
@@ -119,25 +103,33 @@ fn install_aspect_and_crop(app: &PlayerWindow, player: &CommandSender) {
                 app.invoke_begin_custom_crop();
                 return;
             }
-            let preset = if index == 0 {
-                None
-            } else if let Some(preset) = usize::try_from(index - 1)
-                .ok()
-                .and_then(|index| riina_core::crop::Preset::MENU_ALL.get(index))
-                .copied()
-            {
-                Some(preset)
-            } else {
-                return;
-            };
-            app.control_actions().invoke_activity();
-            if let Err(error) =
-                video_filter_compatibility::send(&app, &player, Command::VideoCrop(preset))
-            {
-                crate::diagnostics::report(&app, error);
-            }
+            apply_crop_preset(&app, &player, index, &riina_core::crop::Preset::MENU_ALL);
         }
     );
+}
+
+/// Crop to the preset at `index`, where index 0 removes the crop.
+fn apply_crop_preset(
+    app: &PlayerWindow,
+    player: &CommandSender,
+    index: i32,
+    presets: &[riina_core::crop::Preset],
+) {
+    let preset = if index == 0 {
+        None
+    } else if let Some(preset) = usize::try_from(index - 1)
+        .ok()
+        .and_then(|index| presets.get(index))
+        .copied()
+    {
+        Some(preset)
+    } else {
+        return;
+    };
+    app.control_actions().invoke_activity();
+    if let Err(error) = video_filter_compatibility::send(app, player, Command::VideoCrop(preset)) {
+        crate::diagnostics::report(app, error);
+    }
 }
 
 fn install_rotation_and_picture(app: &PlayerWindow, player: &CommandSender) {

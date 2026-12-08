@@ -151,7 +151,9 @@ impl ApplicationHistory {
         launch: impl Fn(&PlaybackHistoryWindow, InitialMedia) -> Result<(), String> + 'static,
         close: impl Fn() + 'static,
     ) {
+        // The value is set once; a later attempt keeps the first value.
         let _ = self.launch.set(Box::new(launch));
+        // The value is set once; a later attempt keeps the first value.
         let _ = self.close.set(Box::new(close));
     }
 
@@ -370,46 +372,42 @@ impl ApplicationHistory {
         app: Option<&PlayerWindow>,
         archive: &Archive,
     ) -> Result<(), slint::PlatformError> {
-        let existing = self
-            .window
-            .borrow()
-            .as_ref()
-            .map(ComponentHandle::clone_strong);
-        let (window, creating) = if let Some(window) = existing {
-            (window, false)
-        } else {
-            let window = PlaybackHistoryWindow::new()?;
-            crate::appearance_preferences::install_system_typography(&window);
-            riina_ui::bind_caption_text(&window);
-            let layout = Layout::load(&archive.preferences_path);
-            layout.restore_columns(&window);
-            *self.layout.borrow_mut() = Some(layout);
-            super::connect_window(
-                &window,
-                super::WindowConnection {
-                    archive: archive.clone(),
-                    collapsed_groups: self.groups.clone(),
-                    owner: Rc::downgrade(self),
-                    confirmation: Rc::default(),
-                    availability: self.availability.clone(),
-                },
-            );
-            self.connect_close(&window);
-            let availability = self.availability.clone();
-            let history = window.as_weak();
-            window.window().on_winit_window_event(move |_, event| {
-                if matches!(event, WindowEvent::Focused(true))
-                    && history
-                        .upgrade()
-                        .is_some_and(|window| window.window().is_visible())
-                {
-                    availability.recheck();
-                }
-                EventResult::Propagate
-            });
-            *self.window.borrow_mut() = Some(window.clone_strong());
-            (window, true)
-        };
+        let (window, creating) = crate::auxiliary_windows::reuse_or_create(
+            &self.window,
+            || -> Result<_, slint::PlatformError> {
+                let window = PlaybackHistoryWindow::new()?;
+                crate::appearance_preferences::install_system_typography(&window);
+                riina_ui::bind_caption_text(&window);
+                let layout = Layout::load(&archive.preferences_path);
+                layout.restore_columns(&window);
+                *self.layout.borrow_mut() = Some(layout);
+                super::connect_window(
+                    &window,
+                    super::WindowConnection {
+                        archive: archive.clone(),
+                        collapsed_groups: self.groups.clone(),
+                        owner: Rc::downgrade(self),
+                        confirmation: Rc::default(),
+                        availability: self.availability.clone(),
+                    },
+                );
+                self.connect_close(&window);
+                let availability = self.availability.clone();
+                let history = window.as_weak();
+                window.window().on_winit_window_event(move |_, event| {
+                    if matches!(event, WindowEvent::Focused(true))
+                        && history
+                            .upgrade()
+                            .is_some_and(|window| window.window().is_visible())
+                    {
+                        availability.recheck();
+                    }
+                    EventResult::Propagate
+                });
+                *self.window.borrow_mut() = Some(window.clone_strong());
+                Ok(window)
+            },
+        )?;
         self.refresh_player_activity();
         self.availability.clear();
         let mut last_revision = (revision(&archive.history), self.availability.revision());

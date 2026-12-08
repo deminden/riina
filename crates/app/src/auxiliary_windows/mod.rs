@@ -10,8 +10,10 @@ pub(crate) mod media_open_error;
 pub(crate) mod open_url;
 pub(crate) mod playback_history_window;
 pub(crate) mod release_highlights;
+mod reuse;
 pub(crate) mod video_filter_window;
 pub(crate) mod visible_refresh;
 mod window_error;
 
+pub(crate) use reuse::reuse_or_create;
 pub(crate) use window_error::WindowError;

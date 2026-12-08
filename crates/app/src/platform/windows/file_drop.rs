@@ -77,15 +77,9 @@ pub(crate) fn register<T: ComponentHandle + 'static>(
     hover: impl Fn(Hover) + 'static,
     capture: impl Fn(LogicalPosition) -> Option<OpenDrop> + 'static,
 ) -> Registration {
-    let window = component.as_weak();
     Registration {
         route: Rc::new(Route {
-            scale: Box::new(move || {
-                let app = window.upgrade()?;
-                app.window()
-                    .is_visible()
-                    .then(|| app.window().scale_factor())
-            }),
+            scale: crate::platform::desktop_drop::visible_scale(component),
             hover: Box::new(hover),
             capture: Box::new(capture),
             active: Cell::new(None),
