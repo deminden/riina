@@ -2,13 +2,55 @@
 use crate::PlayerWindow;
 use riina_core::Command;
 
+/// Why a live Settings change could not be applied to the player.
+#[derive(Debug)]
+pub(super) enum LiveApplyError {
+    /// The selected value was rejected; the text is the validator's.
+    Rejected(String),
+    /// A selection does not name a known option.
+    Invalid(&'static str),
+    /// The playback engine refused the command.
+    Engine(riina_mpv::EngineError),
+}
+
+impl LiveApplyError {
+    fn rejected(error: impl std::fmt::Display) -> Self {
+        Self::Rejected(error.to_string())
+    }
+}
+
+impl std::fmt::Display for LiveApplyError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Rejected(message) => formatter.write_str(message),
+            Self::Invalid(message) => formatter.write_str(message),
+            Self::Engine(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl std::error::Error for LiveApplyError {}
+
+impl From<riina_mpv::EngineError> for LiveApplyError {
+    fn from(error: riina_mpv::EngineError) -> Self {
+        Self::Engine(error)
+    }
+}
+
+/// Temporary bridge for Settings callers that still report text.
+impl From<LiveApplyError> for String {
+    fn from(error: LiveApplyError) -> Self {
+        error.to_string()
+    }
+}
+
 pub(super) fn apply_text_style(
     app: &PlayerWindow,
     player: &riina_mpv::CommandSender,
     previous: riina_core::subtitle_controls::TextStylePreferences,
     selected: riina_core::subtitle_controls::TextStylePreferences,
-) -> Result<(), String> {
-    selected.validate().map_err(|error| error.to_string())?;
+) -> Result<(), LiveApplyError> {
+    selected.validate().map_err(LiveApplyError::rejected)?;
     let previous_commands = crate::subtitle_preferences::commands(previous);
     let selected_commands = crate::subtitle_preferences::commands(selected);
     let mut applied = Vec::<usize>::new();
@@ -25,7 +67,7 @@ pub(super) fn apply_text_style(
             for applied_index in applied.into_iter().rev() {
                 crate::preferences::restore_playback(player, rollback[applied_index].clone());
             }
-            return Err(error.to_string());
+            return Err(error.into());
         }
         applied.push(index);
     }
@@ -67,7 +109,7 @@ pub(super) fn apply_subtitle_text_preferences(
     player: &riina_mpv::CommandSender,
     previous: SavedSubtitleText<'_>,
     selected: SubtitleText<'_>,
-) -> Result<(String, f64), String> {
+) -> Result<(String, f64), LiveApplyError> {
     let SavedSubtitleText {
         font: previous_font,
         size: previous_size,
@@ -78,15 +120,15 @@ pub(super) fn apply_subtitle_text_preferences(
         size: selected_size,
     } = selected;
     let font_command = riina_core::subtitle_controls::font_from_text(selected_font)
-        .map_err(|error| error.to_string())?;
+        .map_err(LiveApplyError::rejected)?;
     let font = match font_command {
         Command::SubtitleFont(value) => value,
-        _ => return Err("Invalid subtitle font".into()),
+        _ => return Err(LiveApplyError::Invalid("Invalid subtitle font")),
     };
     if (selected_size - previous_size).abs() > f64::EPSILON {
         player
             .send(Command::SubtitleFontSize(selected_size))
-            .map_err(|error| error.to_string())?;
+            .map_err(LiveApplyError::rejected)?;
     }
     if font != previous_font
         && let Err(error) = player.send(Command::SubtitleFont(font.clone()))
@@ -97,7 +139,7 @@ pub(super) fn apply_subtitle_text_preferences(
                 Command::SubtitleFontSize(previous_live_size),
             );
         }
-        return Err(error.to_string());
+        return Err(error.into());
     }
     app.playback_subtitles()
         .set_subtitle_font(font.clone().into());
@@ -138,20 +180,22 @@ pub(super) fn apply_ass_override(
     player: &riina_mpv::CommandSender,
     previous: (i32, i32),
     selected: (i32, i32),
-) -> Result<AssOverrides, String> {
+) -> Result<AssOverrides, LiveApplyError> {
     use riina_core::subtitle_controls::{AssOverrideLevel, SubtitleLane};
 
-    let primary = AssOverrideLevel::from_slider_index(selected.0)
-        .ok_or_else(|| "Invalid primary ASS override selection".to_owned())?;
-    let secondary = AssOverrideLevel::from_slider_index(selected.1)
-        .ok_or_else(|| "Invalid secondary ASS override selection".to_owned())?;
+    let primary = AssOverrideLevel::from_slider_index(selected.0).ok_or(
+        LiveApplyError::Invalid("Invalid primary ASS override selection"),
+    )?;
+    let secondary = AssOverrideLevel::from_slider_index(selected.1).ok_or(
+        LiveApplyError::Invalid("Invalid secondary ASS override selection"),
+    )?;
     if selected.0 != previous.0 {
         player
             .send(Command::SubtitleAssOverride {
                 lane: SubtitleLane::Primary,
                 level: primary,
             })
-            .map_err(|error| error.to_string())?;
+            .map_err(LiveApplyError::rejected)?;
     }
     if selected.1 != previous.1
         && let Err(error) = player.send(Command::SubtitleAssOverride {
@@ -170,7 +214,7 @@ pub(super) fn apply_ass_override(
                 },
             );
         }
-        return Err(error.to_string());
+        return Err(error.into());
     }
     app.player_preferences()
         .set_subtitle_ass_override_index(selected.0);
@@ -235,7 +279,7 @@ impl AppliedDecoderSettings {
         boost: bool,
         decoder_index: i32,
         decoder: riina_core::video_controls::HardwareDecoder,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, LiveApplyError> {
         let mut applied = Self {
             previous,
             boost_changed: false,

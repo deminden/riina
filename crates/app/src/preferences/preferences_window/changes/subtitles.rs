@@ -171,7 +171,7 @@ impl Draft {
             .inspect_err(|_| restore_font())?;
         if let Err(error) = apply_text_style(app, sender, self.previous_style, style) {
             restore_font();
-            return Err(error);
+            return Err(error.into());
         }
         let AssOverrides { primary, secondary } =
             match apply_ass_override(app, sender, self.previous_overrides, selected_overrides) {
@@ -179,7 +179,7 @@ impl Draft {
                 Err(error) => {
                     restore_text_style(app, sender, self.previous_style, style);
                     restore_font();
-                    return Err(error);
+                    return Err(error.into());
                 }
             };
         Ok(Applied {
