@@ -596,4 +596,23 @@ mod tests {
             }]
         );
     }
+
+    #[test]
+    fn recent_file_errors_keep_their_text() {
+        let profile = TempDir::new("recent-errors").unwrap();
+        // A folder where the preferences file belongs makes every write fail.
+        let path = profile.path().join("preferences.json");
+        std::fs::create_dir(&path).unwrap();
+        let recent = RecentActivity::new(&path, &Preferences::default(), false);
+        let saved = recent
+            .record_documents([("/media/a.mkv".to_owned(), "a".to_owned())])
+            .unwrap_err()
+            .to_string();
+        assert!(saved.starts_with("Could not save Open Recent: "), "{saved}");
+        let cleared = recent.clear_for_history().unwrap_err().to_string();
+        assert!(
+            cleared.starts_with("Could not clear recent files: "),
+            "{cleared}"
+        );
+    }
 }
