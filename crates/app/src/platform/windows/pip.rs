@@ -354,9 +354,11 @@ fn owner_minimized(controller: Rc<RefCell<Controller>>, minimized: bool) {
         };
         pip_lifecycle::minimize_toggle_target(
             settings,
-            player.get_video_width() > 0.0,
-            minimized,
-            phase,
+            pip_lifecycle::MinimizeEvent {
+                is_video: player.get_video_width() > 0.0,
+                minimized,
+                phase,
+            },
         )
     };
     match target {

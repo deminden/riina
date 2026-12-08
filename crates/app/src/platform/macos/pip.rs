@@ -278,7 +278,14 @@ impl MacPictureInPicture {
             riina_core::sync::lock(&self.playback).audio_status(),
             riina_core::music_mode::AudioStatus::Video
         );
-        match pip_lifecycle::minimize_toggle_target(settings, is_video, minimized, phase) {
+        match pip_lifecycle::minimize_toggle_target(
+            settings,
+            pip_lifecycle::MinimizeEvent {
+                is_video,
+                minimized,
+                phase,
+            },
+        ) {
             Some(true) => {
                 if self.request_start().is_ok() {
                     self.minimize_requested_start.set(true);

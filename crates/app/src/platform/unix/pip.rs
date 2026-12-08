@@ -400,7 +400,12 @@ impl LinuxPictureInPicture {
         let is_video = self
             .playback()
             .is_some_and(|state| state.audio_status() == AudioStatus::Video);
-        match pip_lifecycle::minimize_toggle_target(settings, is_video, minimized, phase) {
+        let event = pip_lifecycle::MinimizeEvent {
+            is_video,
+            minimized,
+            phase,
+        };
+        match pip_lifecycle::minimize_toggle_target(settings, event) {
             Some(true) => {
                 if let Err(error) = self.open_preview(true) {
                     self.report(error);

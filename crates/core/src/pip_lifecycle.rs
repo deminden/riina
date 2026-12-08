@@ -70,14 +70,22 @@ impl Session {
     }
 }
 
+/// A main-window minimize or restore event and the media it affects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MinimizeEvent {
+    pub is_video: bool,
+    pub minimized: bool,
+    pub phase: Phase,
+}
+
 /// Return the PiP state requested by a minimize/restore event, if this setting
 /// applies to the current media. `None` leaves unrelated window events alone.
-pub const fn minimize_toggle_target(
-    settings: Settings,
-    is_video: bool,
-    minimized: bool,
-    phase: Phase,
-) -> Option<bool> {
+pub const fn minimize_toggle_target(settings: Settings, event: MinimizeEvent) -> Option<bool> {
+    let MinimizeEvent {
+        is_video,
+        minimized,
+        phase,
+    } = event;
     if !settings.toggle_by_minimizing || (settings.minimize_toggle_video_only && !is_video) {
         return None;
     }
@@ -93,7 +101,7 @@ pub const fn minimize_toggle_target(
 
 #[cfg(test)]
 mod tests {
-    use super::{MainWindowState, Phase, Session, minimize_toggle_target};
+    use super::{MainWindowState, MinimizeEvent, Phase, Session, minimize_toggle_target};
     use crate::pip_preferences::{Settings, WindowBehavior};
 
     #[test]
@@ -188,31 +196,93 @@ mod tests {
         };
 
         assert_eq!(
-            minimize_toggle_target(settings, false, true, Phase::Off),
+            minimize_toggle_target(
+                settings,
+                MinimizeEvent {
+                    is_video: false,
+                    minimized: true,
+                    phase: Phase::Off
+                }
+            ),
             None
         );
         assert_eq!(
-            minimize_toggle_target(settings, true, true, Phase::Off),
+            minimize_toggle_target(
+                settings,
+                MinimizeEvent {
+                    is_video: true,
+                    minimized: true,
+                    phase: Phase::Off
+                }
+            ),
             Some(true)
         );
         assert_eq!(
-            minimize_toggle_target(settings, true, false, Phase::Active),
+            minimize_toggle_target(
+                settings,
+                MinimizeEvent {
+                    is_video: true,
+                    minimized: false,
+                    phase: Phase::Active
+                }
+            ),
             Some(false)
         );
         assert_eq!(
-            minimize_toggle_target(settings, true, false, Phase::Off),
+            minimize_toggle_target(
+                settings,
+                MinimizeEvent {
+                    is_video: true,
+                    minimized: false,
+                    phase: Phase::Off
+                }
+            ),
             None
         );
         assert_eq!(
-            minimize_toggle_target(settings, true, true, Phase::Active),
+            minimize_toggle_target(
+                settings,
+                MinimizeEvent {
+                    is_video: true,
+                    minimized: true,
+                    phase: Phase::Active
+                }
+            ),
             None
         );
         for phase in [Phase::Entering, Phase::Exiting] {
-            assert_eq!(minimize_toggle_target(settings, true, true, phase), None);
-            assert_eq!(minimize_toggle_target(settings, true, false, phase), None);
+            assert_eq!(
+                minimize_toggle_target(
+                    settings,
+                    MinimizeEvent {
+                        is_video: true,
+                        minimized: true,
+                        phase
+                    }
+                ),
+                None
+            );
+            assert_eq!(
+                minimize_toggle_target(
+                    settings,
+                    MinimizeEvent {
+                        is_video: true,
+                        minimized: false,
+                        phase
+                    }
+                ),
+                None
+            );
         }
         assert_eq!(
-            minimize_toggle_target(Settings::default(), true, true, Phase::Off),
+            minimize_toggle_target(
+                Settings::default(),
+                MinimizeEvent {
+                    is_video: true,
+                    minimized: true,
+                    phase: Phase::Off
+                }
+            ),
             None
         );
     }
