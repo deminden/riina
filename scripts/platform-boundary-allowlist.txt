@@ -1,117 +1,117 @@
 # target_os conditionals in crates/app/src outside platform/: path, SHA-256 of the trimmed line, reason.
 # The list may only shrink. Move sites behind a platform service or capability and delete their rows.
-crates/app/src/background.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/browser_links/inbox.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/credential_store.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/credential_store.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/lib.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/playback_history_store.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/media_open/selection.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/media_open/selection.rs	6d1e26831a12ff66eaa78de8043e9fb62d4e80a96701e86c706acc93b27bc110	Existing site; review when the platform facade is split
-crates/app/src/player/media_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/media_open.rs	6d1e26831a12ff66eaa78de8043e9fb62d4e80a96701e86c706acc93b27bc110	Existing site; review when the platform facade is split
-crates/app/src/player/music_mode_layout.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/player/music_mode_layout.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/lifecycle.rs	478b30ed39bce24034f69038b266e6402209e697475e207f5f2e56c5b7a5fca1	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/lifecycle.rs	478b30ed39bce24034f69038b266e6402209e697475e207f5f2e56c5b7a5fca1	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager.rs	6d1e26831a12ff66eaa78de8043e9fb62d4e80a96701e86c706acc93b27bc110	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_manager.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/glue_tests.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/hdr_output.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/input/controller.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/input.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/input.rs	afdf41ee89ed188adbf567bb8345662aaabeeab98985f8ff939701ca106092f2	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/media_actions.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/music_mode.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/music_mode.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/music_mode.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/application.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/developer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/developer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/input.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/plugins/input.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback/audio.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback/audio.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback/cache.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback/controls.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/profile_playback.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/recent_activity.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui.rs	afdf41ee89ed188adbf567bb8345662aaabeeab98985f8ff939701ca106092f2	Existing site; review when the platform facade is split
-crates/app/src/player/player_ui.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/player/playlist_edits.rs	f4d3b02fb27c34cfb3671cde436442139443b80520cb3bfe50625e84352b75a1	Existing site; review when the platform facade is split
-crates/app/src/player/presentation.rs	f9133b2c6e88fd87fbce724e274781895b7986b288b45a340c8c937150530a47	Existing site; review when the platform facade is split
-crates/app/src/player/thumbnail_preview.rs	f4d3b02fb27c34cfb3671cde436442139443b80520cb3bfe50625e84352b75a1	Existing site; review when the platform facade is split
-crates/app/src/player/window_aspect.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/plugins/plugin_host/application.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/plugins/plugin_host/application.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/plugins/plugin_host/application.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/plugins/plugin_host.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/plugins/plugin_packages.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/plugins/plugin_runtime/standalone.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/appearance_preferences.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/preferences/appearance_preferences.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/preferences/appearance_preferences.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/preferences/audio_preferences.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/key_binding_preferences/bindings.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/key_binding_preferences/dispatch.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/preferences/key_binding_preferences/dispatch.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/preferences/key_binding_preferences/menus.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/key_binding_preferences.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/preference_store.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/preference_store_tests.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/preferences/preferences_window/general_policy.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Existing site; review when the platform facade is split
-crates/app/src/preferences/preferences_window/profile_window.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/preferences/preferences_window/timers.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/preferences/preferences_window/timers.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/updates/releases.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/frame_autosave.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/log_viewer.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/media_open_error.rs	ddfff466d862e084fc3cfef3e87d6da71448a37585d505dcbaedb0c1657f6ca3	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/playback_history_window/owner.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/playback_history_window/owner.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/video_filter_window/profile.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
-crates/app/src/auxiliary_windows/video_filter_window.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Existing site; review when the platform facade is split
+crates/app/src/background.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux desktop activation polls a background task
+crates/app/src/browser_links/inbox.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux browser activation also delivers desktop documents
+crates/app/src/credential_store.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux uses the keyring-core Secret Service store; other targets use keyring
+crates/app/src/credential_store.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux uses the keyring-core Secret Service store; other targets use keyring
+crates/app/src/lib.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux desktop-open request is read before the event loop starts
+crates/app/src/playback_history_store.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Test of Windows path hashing
+crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Desktop document opening: Linux activation token, macOS open in current player
+crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Desktop document opening: Linux activation token, macOS open in current player
+crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Desktop document opening: Linux activation token, macOS open in current player
+crates/app/src/player/media_open/selection.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Desktop document opening: Linux activation token, macOS open in current player
+crates/app/src/player/media_open/selection.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Desktop document opening: Linux activation token, macOS open in current player
+crates/app/src/player/media_open/selection.rs	6d1e26831a12ff66eaa78de8043e9fb62d4e80a96701e86c706acc93b27bc110	Desktop document opening: Linux activation token, macOS open in current player
+crates/app/src/player/media_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Document-open entry points exist only on targets that deliver documents to a running player
+crates/app/src/player/media_open.rs	6d1e26831a12ff66eaa78de8043e9fb62d4e80a96701e86c706acc93b27bc110	Document-open entry points exist only on targets that deliver documents to a running player
+crates/app/src/player/music_mode_layout.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Compact window height and position rules differ per window manager
+crates/app/src/player/music_mode_layout.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Compact window height and position rules differ per window manager
+crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/document_open.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	macOS open origins and Linux activation tokens for delivered documents
+crates/app/src/player/player_manager/lifecycle.rs	478b30ed39bce24034f69038b266e6402209e697475e207f5f2e56c5b7a5fca1	Application-level open work exists only where documents arrive without a player
+crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Application-level open work exists only where documents arrive without a player
+crates/app/src/player/player_manager/lifecycle.rs	478b30ed39bce24034f69038b266e6402209e697475e207f5f2e56c5b7a5fca1	Application-level open work exists only where documents arrive without a player
+crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Application-level open work exists only where documents arrive without a player
+crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Application-level open work exists only where documents arrive without a player
+crates/app/src/player/player_manager/lifecycle.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	Application-level open work exists only where documents arrive without a player
+crates/app/src/player/player_manager.rs	6d1e26831a12ff66eaa78de8043e9fb62d4e80a96701e86c706acc93b27bc110	Document-open and application-launch modules exist only where the OS delivers documents
+crates/app/src/player/player_manager.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	Document-open and application-launch modules exist only where the OS delivers documents
+crates/app/src/player/player_manager.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Document-open and application-launch modules exist only where the OS delivers documents
+crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux IME for catalog search goes through the platform IME bridge
+crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux IME for catalog search goes through the platform IME bridge
+crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux IME for catalog search goes through the platform IME bridge
+crates/app/src/player/player_ui/catalog_ime.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux IME for catalog search goes through the platform IME bridge
+crates/app/src/player/player_ui/glue_tests.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Test of Windows playlist drop callbacks
+crates/app/src/player/player_ui/hdr_output.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Test of Windows HDR swapchain conversion
+crates/app/src/player/player_ui/input/controller.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Wayland cannot move windows by position; controller dragging differs
+crates/app/src/player/player_ui/input.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS first-click routing and desktop playlist drag export
+crates/app/src/player/player_ui/input.rs	afdf41ee89ed188adbf567bb8345662aaabeeab98985f8ff939701ca106092f2	macOS first-click routing and desktop playlist drag export
+crates/app/src/player/player_ui/media_actions.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS media actions use the application menu
+crates/app/src/player/player_ui/music_mode.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux work-area watch for compact mode placement
+crates/app/src/player/player_ui/music_mode.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux work-area watch for compact mode placement
+crates/app/src/player/player_ui/music_mode.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux work-area watch for compact mode placement
+crates/app/src/player/player_ui/plugins/application.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application plugins run without a player window
+crates/app/src/player/player_ui/plugins/developer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS developer tool windows belong to the application
+crates/app/src/player/player_ui/plugins/developer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS developer tool windows belong to the application
+crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS native key positions for plugin input
+crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS native key positions for plugin input
+crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS native key positions for plugin input
+crates/app/src/player/player_ui/plugins/input/pointer.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS native key positions for plugin input
+crates/app/src/player/player_ui/plugins/input.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS native key positions for plugin input
+crates/app/src/player/player_ui/plugins/input.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS native key positions for plugin input
+crates/app/src/player/player_ui/profile_playback/audio.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/profile_playback/audio.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/profile_playback/cache.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/profile_playback/controls.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/profile_playback.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/profile_playback.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/profile_playback.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application-level Settings adopt profile changes without a player
+crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS system recent documents
+crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS system recent documents
+crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS system recent documents
+crates/app/src/player/player_ui/recent_activity.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS system recent documents
+crates/app/src/player/player_ui/recent_activity.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS system recent documents
+crates/app/src/player/player_ui.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application tools and desktop playlist drop modules
+crates/app/src/player/player_ui.rs	afdf41ee89ed188adbf567bb8345662aaabeeab98985f8ff939701ca106092f2	macOS application tools and desktop playlist drop modules
+crates/app/src/player/player_ui.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application tools and desktop playlist drop modules
+crates/app/src/player/playlist_edits.rs	f4d3b02fb27c34cfb3671cde436442139443b80520cb3bfe50625e84352b75a1	Delivered documents append to the playlist on Linux and macOS
+crates/app/src/player/presentation.rs	f9133b2c6e88fd87fbce724e274781895b7986b288b45a340c8c937150530a47	Picture-in-picture exists on Windows and Linux
+crates/app/src/player/thumbnail_preview.rs	f4d3b02fb27c34cfb3671cde436442139443b80520cb3bfe50625e84352b75a1	Artwork samples for desktop drag images on Linux and macOS
+crates/app/src/player/window_aspect.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Windows restores the initial window position itself
+crates/app/src/plugins/plugin_host/application.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS global plugins load without a player
+crates/app/src/plugins/plugin_host/application.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS global plugins load without a player
+crates/app/src/plugins/plugin_host/application.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS global plugins load without a player
+crates/app/src/plugins/plugin_host.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS global plugin menu
+crates/app/src/plugins/plugin_packages.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS installs plugin archives opened from Finder
+crates/app/src/plugins/plugin_runtime/standalone.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS keeps the application alive while a plugin window is open
+crates/app/src/preferences/appearance_preferences.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux follows the desktop theme through the settings portal
+crates/app/src/preferences/appearance_preferences.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux follows the desktop theme through the settings portal
+crates/app/src/preferences/appearance_preferences.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux follows the desktop theme through the settings portal
+crates/app/src/preferences/audio_preferences.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS application-level Settings refresh audio devices
+crates/app/src/preferences/key_binding_preferences/bindings.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS application menu shortcuts
+crates/app/src/preferences/key_binding_preferences/dispatch.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS remote command bindings
+crates/app/src/preferences/key_binding_preferences/dispatch.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS remote command bindings
+crates/app/src/preferences/key_binding_preferences/menus.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS application menu shortcuts
+crates/app/src/preferences/key_binding_preferences.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS application menu shortcuts
+crates/app/src/preferences/preference_store.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS application-level Settings save without a player
+crates/app/src/preferences/preference_store_tests.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Test of Windows atomic file replacement
+crates/app/src/preferences/preferences_window/general_policy.rs	724a7b582037c31d7d6e5c42673fd433d3820a6cdbd9cd6fe9733b92b6d2dec2	macOS application-level Settings read the profile without a player
+crates/app/src/preferences/preferences_window/profile_window.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux follows the desktop theme through the settings portal
+crates/app/src/preferences/preferences_window/timers.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux follows the desktop theme through the settings portal
+crates/app/src/preferences/preferences_window/timers.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux follows the desktop theme through the settings portal
+crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux desktop launcher passes a desktop-open marker
+crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux desktop launcher passes a desktop-open marker
+crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux desktop launcher passes a desktop-open marker
+crates/app/src/startup_arguments.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux desktop launcher passes a desktop-open marker
+crates/app/src/updates/releases.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Test of the live Windows installer
+crates/app/src/auxiliary_windows/frame_autosave.rs	4305e91ee12a3d95d61737de6111c7ce632156f2ff12d335eda664e3f0a9dd2e	Theme-change events exist only where winit reports them; Linux follows the desktop theme elsewhere
+crates/app/src/auxiliary_windows/log_viewer.rs	507f685a55921a03744bf7f40c950ae8e95043b2efd406b9fed7611aecf68f4b	Linux log folder opening needs the desktop activation token
+crates/app/src/auxiliary_windows/media_open_error.rs	ddfff466d862e084fc3cfef3e87d6da71448a37585d505dcbaedb0c1657f6ca3	Native alert where the OS provides one; Linux uses the Slint alert
+crates/app/src/auxiliary_windows/playback_history_window/owner.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application menu opens and clears History without a player
+crates/app/src/auxiliary_windows/playback_history_window/owner.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS application menu opens and clears History without a player
+crates/app/src/auxiliary_windows/video_filter_window/profile.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS window titles follow AppKit wording
+crates/app/src/auxiliary_windows/video_filter_window.rs	b96cbf3128eeed509163c581807181d6396cc9491b63ee102b0041d78628d556	macOS menu labels follow AppKit wording
