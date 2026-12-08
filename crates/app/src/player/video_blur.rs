@@ -14,16 +14,23 @@ use glow::HasContext;
 use riina_mpv::gl_support::{FramebufferBindings, allocate_rgba8_texture, attach_texture};
 use std::{ffi::CStr, num::NonZeroU32, rc::Rc};
 
-fn windows_shared_material_sample_step(width: u32, height: u32) -> (f32, f32) {
+/// The blur sampling step in texture coordinates along each axis.
+#[derive(Clone, Copy)]
+struct SampleStep {
+    x: f32,
+    y: f32,
+}
+
+fn windows_shared_material_sample_step(width: u32, height: u32) -> SampleStep {
     let aspect_ratio = width as f32 / height as f32;
     let sample_width = (WINDOWS_NATIVE_MATERIAL_SAMPLE_HEIGHT * aspect_ratio)
         .min(WINDOWS_NATIVE_MATERIAL_SAMPLE_WIDTH);
     let sample_height = (WINDOWS_NATIVE_MATERIAL_SAMPLE_WIDTH / aspect_ratio)
         .min(WINDOWS_NATIVE_MATERIAL_SAMPLE_HEIGHT);
-    (
-        WINDOWS_NATIVE_MATERIAL_BLUR_SIGMA / sample_width,
-        WINDOWS_NATIVE_MATERIAL_BLUR_SIGMA / sample_height,
-    )
+    SampleStep {
+        x: WINDOWS_NATIVE_MATERIAL_BLUR_SIGMA / sample_width,
+        y: WINDOWS_NATIVE_MATERIAL_BLUR_SIGMA / sample_height,
+    }
 }
 
 const VERTEX_SHADER: &str = r#"in vec2 position;
@@ -266,9 +273,12 @@ impl VideoBlurSurface {
                     let sample_step = if cfg!(target_os = "windows") {
                         windows_shared_material_sample_step(width, height)
                     } else {
-                        (3.0 / width as f32, 3.0 / height as f32)
+                        SampleStep {
+                            x: 3.0 / width as f32,
+                            y: 3.0 / height as f32,
+                        }
                     };
-                    gl.uniform_2_f32(Some(uniform), sample_step.0, sample_step.1);
+                    gl.uniform_2_f32(Some(uniform), sample_step.x, sample_step.y);
                 }
                 if let Some(uniform) = &self.grain_uniform {
                     gl.uniform_1_f32(Some(uniform), self.grain_strength);

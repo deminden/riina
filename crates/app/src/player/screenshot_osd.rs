@@ -6,12 +6,12 @@ pub(crate) fn should_clear(state: &Playback, displayed: Option<&Playback>) -> bo
         || matches!(state.phase, Phase::Loading | Phase::Stopped | Phase::Failed)
 }
 
-pub(crate) fn preview_size(width: u32, height: u32) -> (f32, f32) {
+pub(crate) fn preview_size(width: u32, height: u32) -> slint::LogicalSize {
     if width == 0 || height == 0 {
-        return (300.0, 200.0);
+        return slint::LogicalSize::new(300.0, 200.0);
     }
     let scale = (300.0 / width as f32).min(200.0 / height as f32);
-    (width as f32 * scale, height as f32 * scale)
+    slint::LogicalSize::new(width as f32 * scale, height as f32 * scale)
 }
 
 #[cfg(test)]
@@ -39,10 +39,16 @@ mod tests {
 
     #[test]
     fn preview_preserves_aspect_and_fills_reference_bounds() {
-        assert_eq!(preview_size(96, 64), (300.0, 200.0));
-        assert_eq!(preview_size(1920, 1080), (300.0, 168.75));
-        assert_eq!(preview_size(100, 200), (100.0, 200.0));
-        assert_eq!(preview_size(0, 10), (300.0, 200.0));
+        assert_eq!(preview_size(96, 64), slint::LogicalSize::new(300.0, 200.0));
+        assert_eq!(
+            preview_size(1920, 1080),
+            slint::LogicalSize::new(300.0, 168.75)
+        );
+        assert_eq!(
+            preview_size(100, 200),
+            slint::LogicalSize::new(100.0, 200.0)
+        );
+        assert_eq!(preview_size(0, 10), slint::LogicalSize::new(300.0, 200.0));
     }
 
     #[test]

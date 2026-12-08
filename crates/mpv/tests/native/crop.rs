@@ -137,7 +137,8 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
     harness.send(Command::Volume(37.0)).unwrap();
     harness.wait(|state| state.volume == 37.0);
     for preset in Preset::MENU_ALL.into_iter().chain([Preset::TwentyOneNine]) {
-        let (width, height) = preset.dimensions(320, 180).unwrap();
+        let riina_core::window_aspect::PixelSize { width, height } =
+            preset.dimensions(320, 180).unwrap();
         // This fixture decodes to YUV420: libavfilter aligns odd dimensions
         // down to chroma boundaries, while vf retains the requested dimensions.
         let output_width = width & !1;
@@ -221,7 +222,8 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
             .unwrap();
         harness.wait(|state| state.video_rotation == Some(rotation));
         for preset in Preset::ALL {
-            let (width, height) = preset.dimensions(320, 180).unwrap();
+            let riina_core::window_aspect::PixelSize { width, height } =
+                preset.dimensions(320, 180).unwrap();
             harness.send(Command::VideoCrop(Some(preset))).unwrap();
             let changed = harness.wait(|state| {
                 state.video_filters.as_ref().is_some_and(|filters| {

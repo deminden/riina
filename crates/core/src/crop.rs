@@ -53,10 +53,13 @@ fn observed_for(state: &crate::Playback, presets: &[Preset]) -> Option<usize> {
     let Some(dimensions) = dimensions else {
         return Some(presets.len() + 1);
     };
-    let mut matches = presets
-        .iter()
-        .enumerate()
-        .filter(|(_, preset)| preset.dimensions(source.w, source.h).ok() == Some(dimensions));
+    let mut matches = presets.iter().enumerate().filter(|(_, preset)| {
+        preset
+            .dimensions(source.w, source.h)
+            .ok()
+            .map(|size| (size.width, size.height))
+            == Some(dimensions)
+    });
     match (matches.next(), matches.next()) {
         (None, _) => Some(presets.len() + 1),
         (Some((index, _)), None) => Some(index + 1),
@@ -153,7 +156,11 @@ impl Preset {
         }
     }
 
-    pub fn dimensions(self, width: u32, height: u32) -> Result<(u32, u32), CropError> {
+    pub fn dimensions(
+        self,
+        width: u32,
+        height: u32,
+    ) -> Result<crate::window_aspect::PixelSize, CropError> {
         let (numerator, denominator): (u64, u64) = match self {
             Self::FourThree => (4, 3),
             Self::SixteenNine => (16, 9),
@@ -176,11 +183,17 @@ impl Preset {
         if w == 0 || h == 0 {
             return Err(CropError::SourceTooSmall);
         }
-        Ok((w, h))
+        Ok(crate::window_aspect::PixelSize {
+            width: w,
+            height: h,
+        })
     }
 
     pub fn filter(self, width: u32, height: u32) -> Result<String, CropError> {
-        let (w, h) = self.dimensions(width, height)?;
+        let crate::window_aspect::PixelSize {
+            width: w,
+            height: h,
+        } = self.dimensions(width, height)?;
         Ok(format!("@{FILTER_LABEL}:crop={w}:{h}"))
     }
 }
@@ -216,7 +229,8 @@ mod tests {
             ..Default::default()
         };
         for (index, preset) in Preset::MENU_ALL.into_iter().enumerate() {
-            let dimensions = preset.dimensions(320, 180).unwrap();
+            let size = preset.dimensions(320, 180).unwrap();
+            let dimensions = (size.width, size.height);
             assert_eq!(dimensions, expected[index]);
             state.video_filters = Some(vec![serde_json::from_value(serde_json::json!({
                 "name":"crop","label":FILTER_LABEL,"params":{"w":dimensions.0.to_string(),"h":dimensions.1.to_string()}
@@ -380,19 +394,23 @@ mod tests {
 
     #[test]
     fn presets_inscribe_source_pixels_and_truncate_fractional_edges() {
+        let pair = |size: crate::window_aspect::PixelSize| (size.width, size.height);
         let expected = [(240, 180), (320, 180), (288, 180), (320, 137), (225, 180)];
         for (preset, dimensions) in Preset::ALL.into_iter().zip(expected) {
-            assert_eq!(preset.dimensions(320, 180).unwrap(), dimensions);
+            assert_eq!(pair(preset.dimensions(320, 180).unwrap()), dimensions);
         }
         assert_eq!(
-            Preset::SixteenNine.dimensions(180, 320).unwrap(),
+            pair(Preset::SixteenNine.dimensions(180, 320).unwrap()),
             (180, 101)
         );
-        assert_eq!(Preset::FourThree.dimensions(321, 181).unwrap(), (241, 181));
+        assert_eq!(
+            pair(Preset::FourThree.dimensions(321, 181).unwrap()),
+            (241, 181)
+        );
         assert!(Preset::FourThree.dimensions(0, 180).is_err());
         assert!(Preset::TwentyOneNine.dimensions(1, 1).is_err());
         assert_eq!(
-            Preset::SixteenNine.dimensions(u32::MAX, u32::MAX).unwrap(),
+            pair(Preset::SixteenNine.dimensions(u32::MAX, u32::MAX).unwrap()),
             (u32::MAX, 2_415_919_103)
         );
     }

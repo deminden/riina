@@ -460,7 +460,7 @@ impl LinuxPictureInPicture {
 
 struct SampleRequest {
     key: FrameKey,
-    dimensions: Option<(u32, u32)>,
+    dimensions: Option<riina_core::window_aspect::PixelSize>,
     submit: bool,
 }
 
@@ -540,7 +540,7 @@ fn frame_key(preview: u64, playback: &Playback) -> FrameKey {
     }
 }
 
-fn dimensions(playback: &Playback) -> Option<(u32, u32)> {
+fn dimensions(playback: &Playback) -> Option<riina_core::window_aspect::PixelSize> {
     if matches!(
         playback.phase,
         Phase::Loading | Phase::Stopped | Phase::Failed
@@ -552,5 +552,5 @@ fn dimensions(playback: &Playback) -> Option<(u32, u32)> {
     if matches!(video.rotate.unwrap_or(0).rem_euclid(360), 90 | 270) {
         std::mem::swap(&mut width, &mut height);
     }
-    (width > 0 && height > 0).then_some((width, height))
+    (width > 0 && height > 0).then_some(riina_core::window_aspect::PixelSize { width, height })
 }

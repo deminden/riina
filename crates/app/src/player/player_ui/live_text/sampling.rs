@@ -174,7 +174,7 @@ fn launch(
         pixels: frame,
         capture_rotation: key.frame.capture_rotation,
     };
-    let (width, height) = input.upright_size();
+    let riina_core::window_aspect::PixelSize { width, height } = input.upright_size();
     let (width, height) = (width as f32, height as f32);
     if let Err(error) =
         text_recognition::recognize(input, job.cancellation.clone(), move |result| {

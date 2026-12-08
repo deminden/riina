@@ -1,5 +1,5 @@
 use crate::{PlayerWindow, window_aspect::MediaResize};
-use riina_core::{FileFeedback, Playback, TrackKind, VideoParameters};
+use riina_core::{FileFeedback, Playback, TrackKind, VideoParameters, window_aspect::PixelSize};
 
 pub(super) fn decoded_video(state: &Playback) -> Option<&VideoParameters> {
     state
@@ -61,12 +61,16 @@ impl WindowMediaGeometry {
     }
 
     pub(super) fn aspect(self) -> f64 {
-        let (width, height) = self.oriented_size();
+        let PixelSize { width, height } = self.oriented_size();
         f64::from(width) / f64::from(height)
     }
 
     pub(super) fn project(self, app: &PlayerWindow) {
-        let (width, height, rotation) = self.dimensions();
+        let Frame {
+            width,
+            height,
+            rotation,
+        } = self.dimensions();
         app.set_video_window_width(width as f32);
         app.set_video_window_height(height as f32);
         app.set_video_window_rotation(rotation);
@@ -81,28 +85,50 @@ impl WindowMediaGeometry {
         .then_some(MediaResize::Reconfigure)
     }
 
-    fn dimensions(self) -> (u32, u32, i32) {
+    fn dimensions(self) -> Frame {
         match self {
             Self::Video {
                 width,
                 height,
                 rotation,
-            } => (width, height, rotation),
+            } => Frame {
+                width,
+                height,
+                rotation,
+            },
             // IINA's AppData supplies these dimensions when there is no video.
-            Self::AudioOnly => (640, 360, 0),
+            Self::AudioOnly => Frame {
+                width: 640,
+                height: 360,
+                rotation: 0,
+            },
         }
     }
 
-    fn oriented_size(self) -> (u32, u32) {
-        let (width, height, rotation) = self.dimensions();
+    fn oriented_size(self) -> PixelSize {
+        let Frame {
+            width,
+            height,
+            rotation,
+        } = self.dimensions();
         if rotation.rem_euclid(180) == 90 {
-            (height, width)
+            PixelSize {
+                width: height,
+                height: width,
+            }
         } else {
-            (width, height)
+            PixelSize { width, height }
         }
     }
 }
 
+/// The stored video frame size and its clockwise rotation in degrees.
+#[derive(Debug, PartialEq, Eq)]
+struct Frame {
+    width: u32,
+    height: u32,
+    rotation: i32,
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,7 +167,10 @@ mod tests {
             ..state
         };
         assert_eq!(
-            WindowMediaGeometry::observe(&state).unwrap().dimensions().0,
+            WindowMediaGeometry::observe(&state)
+                .unwrap()
+                .dimensions()
+                .width,
             960
         );
     }
@@ -185,7 +214,14 @@ mod tests {
         };
         let audio = WindowMediaGeometry::AudioOnly;
         assert_eq!(WindowMediaGeometry::observe(&state), Some(audio));
-        assert_eq!(audio.dimensions(), (640, 360, 0));
+        assert_eq!(
+            audio.dimensions(),
+            Frame {
+                width: 640,
+                height: 360,
+                rotation: 0
+            }
+        );
         state.file_feedback = FileFeedback::Loading;
         assert_eq!(WindowMediaGeometry::observe(&state), None);
     }

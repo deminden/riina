@@ -202,7 +202,8 @@ impl Request {
 
 impl Preview {
     fn new(pixels: &CapturedFrame) -> Option<Self> {
-        let (width, height) = crate::screenshot_osd::preview_size(pixels.width, pixels.height);
+        let slint::LogicalSize { width, height } =
+            crate::screenshot_osd::preview_size(pixels.width, pixels.height);
         Some(Self {
             frame: pixels.downsample_to_fit(900, 600).ok()?,
             width,

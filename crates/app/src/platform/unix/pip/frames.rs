@@ -1,6 +1,7 @@
 //! A bounded, asynchronous transfer between independent Slint GL contexts.
 
 use glow::{Context, HasContext, NativeBuffer, NativeFence, NativeFramebuffer, NativeTexture};
+use riina_core::window_aspect::PixelSize;
 use riina_mpv::video::VideoSurface;
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 use std::{
@@ -29,7 +30,7 @@ pub(super) struct FrameTransfer {
     fbo: NativeFramebuffer,
     texture: NativeTexture,
     buffer: NativeBuffer,
-    dimensions: (u32, u32),
+    dimensions: PixelSize,
     pending: Option<Readback>,
     last_submission: Option<Instant>,
 }
@@ -72,7 +73,10 @@ impl FrameTransfer {
             fbo,
             texture,
             buffer,
-            dimensions: (0, 0),
+            dimensions: PixelSize {
+                width: 0,
+                height: 0,
+            },
             pending: None,
             last_submission: None,
         })
@@ -93,7 +97,7 @@ impl FrameTransfer {
         let Some(pending) = self.pending.take() else {
             return Ok(None);
         };
-        let (width, height) = self.dimensions;
+        let PixelSize { width, height } = self.dimensions;
         let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(width, height);
         let dest = pixels.make_mut_bytes();
         // SAFETY: the signaled fence covers exactly this one pixel buffer. Copy
@@ -127,7 +131,7 @@ impl FrameTransfer {
         &mut self,
         video: &mut VideoSurface,
         key: FrameKey,
-        dimensions: (u32, u32),
+        dimensions: PixelSize,
     ) -> Result<bool, String> {
         let now = Instant::now();
         if self.pending.is_some()
@@ -137,9 +141,10 @@ impl FrameTransfer {
         {
             return Ok(false);
         }
-        let (width, height) = bounded_dimensions(dimensions);
+        let size = bounded_dimensions(dimensions);
+        let PixelSize { width, height } = size;
         // SAFETY: these are framebuffer operations on the creating context.
-        unsafe { self.configure((width, height))? };
+        unsafe { self.configure(size)? };
         // SAFETY: configure has checked the color attachment and its size.
         unsafe { video.render_to_framebuffer(self.fbo.0, width, height, glow::RGBA8 as i32) }
             .map_err(|error| error.to_string())?;
@@ -150,7 +155,7 @@ impl FrameTransfer {
         Ok(true)
     }
 
-    unsafe fn configure(&mut self, size: (u32, u32)) -> Result<(), String> {
+    unsafe fn configure(&mut self, size: PixelSize) -> Result<(), String> {
         if size == self.dimensions {
             return Ok(());
         }
@@ -169,8 +174,8 @@ impl FrameTransfer {
                 glow::TEXTURE_2D,
                 0,
                 glow::RGBA8 as i32,
-                size.0 as i32,
-                size.1 as i32,
+                size.width as i32,
+                size.height as i32,
                 0,
                 glow::RGBA,
                 glow::UNSIGNED_BYTE,
@@ -190,7 +195,7 @@ impl FrameTransfer {
             gl.bind_buffer(glow::PIXEL_PACK_BUFFER, Some(self.buffer));
             gl.buffer_data_size(
                 glow::PIXEL_PACK_BUFFER,
-                (size.0 * size.1 * 4) as i32,
+                (size.width * size.height * 4) as i32,
                 glow::STREAM_READ,
             );
             gl.bind_buffer(glow::PIXEL_PACK_BUFFER, pack);
@@ -270,24 +275,64 @@ impl Drop for FrameTransfer {
     }
 }
 
-fn bounded_dimensions((width, height): (u32, u32)) -> (u32, u32) {
+fn bounded_dimensions(size: PixelSize) -> PixelSize {
+    let PixelSize { width, height } = size;
     let edge = width.max(height);
     if edge <= MAX_EDGE {
-        return (width, height);
+        return size;
     }
     let scale = |axis| ((u64::from(axis) * u64::from(MAX_EDGE)) / u64::from(edge)).max(1) as u32;
-    (scale(width), scale(height))
+    PixelSize {
+        width: scale(width),
+        height: scale(height),
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::bounded_dimensions;
+    use super::{PixelSize, bounded_dimensions};
 
     #[test]
     fn preview_frames_preserve_orientation_and_bound_both_axes() {
-        assert_eq!(bounded_dimensions((1920, 1080)), (640, 360));
-        assert_eq!(bounded_dimensions((1080, 1920)), (360, 640));
-        assert_eq!(bounded_dimensions((1, 4000)), (1, 640));
-        assert_eq!(bounded_dimensions((320, 240)), (320, 240));
+        assert_eq!(
+            bounded_dimensions(PixelSize {
+                width: 1920,
+                height: 1080
+            }),
+            PixelSize {
+                width: 640,
+                height: 360
+            }
+        );
+        assert_eq!(
+            bounded_dimensions(PixelSize {
+                width: 1080,
+                height: 1920
+            }),
+            PixelSize {
+                width: 360,
+                height: 640
+            }
+        );
+        assert_eq!(
+            bounded_dimensions(PixelSize {
+                width: 1,
+                height: 4000
+            }),
+            PixelSize {
+                width: 1,
+                height: 640
+            }
+        );
+        assert_eq!(
+            bounded_dimensions(PixelSize {
+                width: 320,
+                height: 240
+            }),
+            PixelSize {
+                width: 320,
+                height: 240
+            }
+        );
     }
 }

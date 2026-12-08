@@ -12,15 +12,21 @@ pub(crate) struct Input {
 }
 
 impl Input {
-    pub(crate) fn upright_size(&self) -> (u32, u32) {
+    pub(crate) fn upright_size(&self) -> riina_core::window_aspect::PixelSize {
         let frame = &self.pixels;
         if matches!(
             self.capture_rotation,
             Rotation::Clockwise90 | Rotation::Clockwise270
         ) {
-            (frame.height, frame.width)
+            riina_core::window_aspect::PixelSize {
+                width: frame.height,
+                height: frame.width,
+            }
         } else {
-            (frame.width, frame.height)
+            riina_core::window_aspect::PixelSize {
+                width: frame.width,
+                height: frame.height,
+            }
         }
     }
 
@@ -105,7 +111,7 @@ mod tests {
                 pixels: frame.clone(),
                 capture_rotation,
             };
-            let (width, height) = input.upright_size();
+            let riina_core::window_aspect::PixelSize { width, height } = input.upright_size();
             for y in 0..height {
                 for x in 0..width {
                     assert_eq!(

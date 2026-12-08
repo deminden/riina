@@ -63,7 +63,10 @@ fn recognize_frame(frame: &Input, cancellation: &Cancellation) -> Result<Vec<Reg
     let engine =
         OcrEngine::TryCreateFromUserProfileLanguages().map_err(|error| error.to_string())?;
     let max_dimension = OcrEngine::MaxImageDimension().map_err(|error| error.to_string())?;
-    let (source_width, source_height) = frame.upright_size();
+    let riina_core::window_aspect::PixelSize {
+        width: source_width,
+        height: source_height,
+    } = frame.upright_size();
     let scale = (max_dimension as f32 / source_width as f32)
         .min(max_dimension as f32 / source_height as f32)
         .min(1.0);
