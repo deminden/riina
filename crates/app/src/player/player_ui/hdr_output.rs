@@ -49,11 +49,7 @@ fn apply(
     let enabled = requested && video.get_hdr_source_detected() && video.get_hdr_display_active();
     match send(Command::SetHdrEnabledWithIcc {
         enabled,
-        load_icc_profile: crate::platform::video_materials::use_display_icc_profile(
-            app.player_preferences().get_load_icc_profile(),
-            video.get_hdr_source_detected(),
-            app.get_native_video(),
-        ),
+        load_icc_profile: crate::platform::video_materials::use_display_icc_profile(app),
     }) {
         Ok(()) => {
             video.set_hdr_enabled(enabled);
