@@ -48,7 +48,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
         Text { x: 28px; y: 16px; text: @tr("Subtitles"); font-size: 15px; font-weight: 600; color: SettingsTheme.page-heading; }
         Text { x: 28px; y: 52px; text: @tr("Auto Load"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         Rectangle { x: 20px; y: 78px; width: parent.width - 40px; height: root.subtitle-autoload-height;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             subtitle-matching-mode-label := Text { x: 14px; y: 6px; width: 86px; height: 28px; text: @tr("Auto load"); font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; }
             subtitle-matching-mode-control := ComboBox { x: 102px; y: 8px; width: parent.width - 116px; height: 26px;
                 accessible-label: @tr("Auto load");
@@ -92,7 +92,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
         }
         Text { x: 28px; y: root.subtitle-ass-y; text: @tr("ASS Subtitles"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         Rectangle { x: 20px; y: root.subtitle-ass-y + 26px; width: parent.width - 40px; height: 354px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             override-label := Text { x: 14px; y: 12px; width: parent.width - 222px; height: 26px; text: @tr("Override level");
                 font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; overflow: elide; }
             PreferenceHelpButton { x: min(parent.width - 206px, override-label.x + override-label.preferred-width + 4px); y: 13px;
@@ -128,7 +128,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
         }
         Text { x: 28px; y: root.subtitle-online-y; text: @tr("Online Subtitles"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         Rectangle { x: 20px; y: root.subtitle-online-y + 26px; width: parent.width - 40px; height: root.subtitle-online-height;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             subtitle-provider-label := Text { x: 14px; y: 12px; width: 104px; height: 26px; text: @tr("Provider"); font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; }
             subtitle-provider-control := ComboBox { x: 130px; y: 12px;
                 width: parent.width - (SubtitleSettingsState.open-subtitles-provider-index == 0 ? 174px : 144px);
@@ -173,7 +173,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
         }
         Text { x: 28px; y: root.subtitle-other-y; text: @tr("Other"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         Rectangle { x: 20px; y: root.subtitle-other-y + 26px; width: parent.width - 40px; height: 168px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             preferred-language-label := Text { x: 14px; y: 12px; width: parent.width - 28px; height: 20px; text: @tr("Preferred languages"); font-size: 12px; color: SettingsTheme.control-label; }
             Text { x: 14px; y: 68px; width: parent.width - 28px; height: 34px; text: @tr("Comma-separated language codes, in preference order."); font-size: 10px; color: SettingsTheme.section-heading; wrap: word-wrap; }
             default-encoding-label := Text { x: 14px; y: 116px; width: 120px; height: 26px; text: @tr("Default encoding"); font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; }

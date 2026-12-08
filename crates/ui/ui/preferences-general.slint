@@ -126,7 +126,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         x: 12px; y: 81px; width: parent.width - 24px;
         height: 122px + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px)
             + GeneralSettingsState.pause-options-height;
-        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         launch-label := Text { x: 38px; y: 0; width: 120px; height: 40px; text: @tr("At launch");
             font-size: 13px; color: SettingsTheme.page-heading; vertical-alignment: center; }
         ComboBox { x: 180px; y: 7px; width: parent.width - 192px; height: 26px;
@@ -214,7 +214,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
     Rectangle {
         x: 12px; y: root.general-window-y;
         width: parent.width - 24px; height: 250px + (root.platform-macos ? 38px : 0px);
-        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         GeneralSettingToggle { x: 12px; y: 8px; width: parent.width - 24px; height: 36px;
             label: @tr("Always open media in new window");
             checked <=> GeneralSettingsState.allow-multiple-windows; toggled => { root.settings-changed(); } }
@@ -252,7 +252,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
     }
     Rectangle {
         x: 12px; y: root.general-power-y; width: parent.width - 24px; height: 82px;
-        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px;
+        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner;
         background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         GeneralSettingToggle {
             x: 12px; y: 4px; width: parent.width - 24px; height: 36px;
@@ -274,7 +274,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
     }
     Rectangle {
         x: 12px; y: root.general-updates-y; width: parent.width - 24px; height: 124px;
-        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px;
+        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner;
         background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         GeneralSettingToggle {
             x: 12px; y: 4px; width: parent.width - 24px; height: 36px;
@@ -316,7 +316,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         text: @tr("History"); font-weight: 600; font-size: 13px; color: SettingsTheme.general-section-heading; }
     Rectangle { x: 12px; y: root.general-history-y + 29px;
         width: parent.width - 24px; height: 164px;
-        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         GeneralSearchCheckBox { x: 16px; y: 6px; height: 32px; text: @tr("Resume last position");
             checked <=> GeneralSettingsState.resume-last-position; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 43px; width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider; }
@@ -335,7 +335,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         text: @tr("Playlist"); font-weight: 600; font-size: 13px; color: SettingsTheme.general-section-heading; }
     Rectangle { x: 12px; y: root.general-playlist-y + 28px;
         width: parent.width - 24px; height: 192px;
-        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+        border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         GeneralSearchCheckBox { x: 16px; y: 2px; height: 28px; text: @tr("Add files in the same folder automatically");
             checked <=> GeneralSettingsState.playlist-auto-add; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 32px; width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider; }
@@ -364,7 +364,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         text: @tr("Screenshots"); font-weight: 600; font-size: 13px; color: SettingsTheme.general-section-heading; }
     Rectangle { x: 12px; y: root.general-screenshots-y + 28px;
         width: parent.width - 24px; height: 184px;
-    border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+    border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
     Text { x: 16px; y: 8px; text: @tr("Destination:"); font-size: 13px; color: SettingsTheme.page-heading; }
     Text { x: 16px; y: 112px; text: @tr("Options:"); font-size: 13px; color: SettingsTheme.page-heading; }
     save-location := CheckBox { x: 120px; y: 28px; height: 24px; text: @tr("Save to");

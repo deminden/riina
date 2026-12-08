@@ -77,7 +77,7 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
             width: advanced-row.width; height: advanced-row.height; }
 
         Rectangle { x: 20px; y: 53px; width: parent.width - 40px; height: 74px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             Image { x: 34px; y: 10px; width: 16px; height: 16px;
                 source: @image-url("../../../assets/icons/advanced.svg"); colorize: SettingsTheme.nav-icon; image-fit: contain; }
             enable-advanced-settings-label := Text { x: 57px; y: 8px;
@@ -103,7 +103,7 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
 
         Text { x: 28px; y: AdvancedSettingsState.logging-y; text: @tr("Logging"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         Rectangle { x: 20px; y: AdvancedSettingsState.logging-y + 35px; width: parent.width - 40px; height: 90px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             Image { x: 35px; y: 8px; width: 14px; height: 14px;
                 source: @image-url("../../../assets/icons/log-level.svg"); colorize: SettingsTheme.nav-icon; image-fit: contain; }
             log-level-label := Text { x: 57px; y: 0px; width: 120px; height: 40px;
@@ -136,7 +136,7 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
                 height: max(enable-logging-to-file-label.y + enable-logging-to-file-label.height, enable-logging-to-file-control.y + enable-logging-to-file-control.height) - self.y; }
         }
         Rectangle { x: 20px; y: AdvancedSettingsState.logging-y + 141px; width: parent.width - 40px; height: 42px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             Image { x: 35px; y: 13px; width: 14px; height: 14px;
                 source: @image-url("../../../assets/icons/log-viewer.svg"); colorize: SettingsTheme.nav-icon; image-fit: contain; }
             open-the-log-viewer-label := Text { x: 57px; y: 0px; width: parent.width - 122px; height: parent.height;
@@ -153,7 +153,7 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
 
         Text { x: 28px; y: AdvancedSettingsState.mpv-y; text: @tr("mpv Settings"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
         Rectangle { x: 20px; y: AdvancedSettingsState.mpv-y + 27px; width: parent.width - 40px; height: 42px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             Image { x: 35px; y: 13px; width: 14px; height: 14px;
                 source: @image-url("../../../assets/icons/mpv-osd.svg"); colorize: SettingsTheme.nav-icon; image-fit: contain; }
             use-mpv-s-osd-label := Text { x: 57px; y: 0px; width: parent.width - 129px; height: parent.height;
@@ -169,7 +169,7 @@ export component AdvancedPreferencesPage inherits SettingsSearchScrollView {
                 height: max(use-mpv-s-osd-label.y + use-mpv-s-osd-label.height, use-mpv-s-osd-control.y + use-mpv-s-osd-control.height) - self.y; }
         }
         Rectangle { x: 20px; y: AdvancedSettingsState.mpv-y + 85px; width: parent.width - 40px; height: 42px;
-            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: 12px; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
+            border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             Image { x: 35px; y: 13px; width: 14px; height: 14px;
                 source: @image-url("../../../assets/icons/config-directory.svg"); colorize: SettingsTheme.nav-icon; image-fit: contain; }
             use-config-directory-label := Text { x: 57px; y: 0px;
