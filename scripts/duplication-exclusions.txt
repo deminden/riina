@@ -1,2 +1,8 @@
 # Files whose repeated lines are data, not logic, with the reason for each.
 # Format: path<TAB>reason. Keep this list short; prefer a shared row constructor.
+crates/app/src/preferences/key_binding_preferences/builtins/alternate.rs	VLC and Movist key presets: one (key, action, kind) row per binding
+crates/app/src/preferences/key_binding_preferences/builtins/mpv.rs	mpv default key preset: one (key, action, kind) row per binding
+crates/app/src/settings_search/entries/general.rs	Settings search catalogue rows for the General page
+crates/app/src/settings_search/entries/interface.rs	Settings search catalogue rows for the Interface page
+crates/app/src/settings_search/entries/playback.rs	Settings search catalogue rows for the Video, Audio and Subtitles pages
+crates/app/src/settings_search/entries/other.rs	Settings search catalogue rows for the remaining pages
