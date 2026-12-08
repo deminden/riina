@@ -2,6 +2,7 @@
 mod closing;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) mod document_open;
+mod error;
 #[cfg(target_os = "macos")]
 pub(crate) mod launch;
 mod lifecycle;
@@ -19,6 +20,7 @@ use crate::{
     player_ui::{ApplicationServices, InitialMedia, UiSession},
     preference_load::LoadedPreferences,
 };
+pub(crate) use error::PlayerOpenError;
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, rc::Rc};
 
@@ -94,7 +96,9 @@ impl PlayerManager {
                 stream: Some(stream),
                 ..InitialMedia::default()
             };
-            open_new_player(&state, owner, media, loaded).map(|_| ())
+            open_new_player(&state, owner, media, loaded)
+                .map(|_| ())
+                .map_err(String::from)
         });
         let on_close = launcher.clone();
         manager.services().history.bind(
@@ -107,7 +111,9 @@ impl PlayerManager {
                 if !loaded.preferences.resume_last_position {
                     media.resume_position = None;
                 }
-                open_new_player(&state, Some(window), media, loaded).map(|_| ())
+                open_new_player(&state, Some(window), media, loaded)
+                    .map(|_| ())
+                    .map_err(String::from)
             },
             move || {
                 if let Some(state) = on_close.upgrade() {
@@ -210,7 +216,7 @@ impl PlayerManager {
             }
             let media = InitialMedia::for_window_selection(&paths, position, explicit_playlist);
             if let Err(error) = open_player(&state, &owner, media, reference.as_str()) {
-                crate::diagnostics::notice(&owner, error);
+                crate::diagnostics::notice(&owner, error.to_string());
             }
         });
 
@@ -267,7 +273,7 @@ impl PlayerManager {
 fn open_browser_link(
     state: &Rc<RefCell<ManagerState>>,
     link: crate::browser_links::Link,
-) -> Result<(), String> {
+) -> Result<(), PlayerOpenError> {
     if state.borrow().quitting {
         return Err("Riina is closing".into());
     }
@@ -280,12 +286,12 @@ fn open_browser_link(
             .iter()
             .find(|player| std::ptr::eq(player.app.window(), app.window()))
     {
-        display.reveal(app).map_err(|error| error.to_string())?;
+        display.reveal(app)?;
         display.focus(app);
-        return target.session.open_browser_link(app, link);
+        return Ok(target.session.open_browser_link(app, link)?);
     }
-    let path = crate::platform::preferences_path().map_err(|error| error.to_string())?;
-    let loaded = crate::preference_load::load(&path).map_err(|error| error.to_string())?;
+    let path = crate::platform::preferences_path()?;
+    let loaded = crate::preference_load::load(&path)?;
     let owner = active.as_ref().map(|(app, _)| app);
     open_new_player(state, owner, link.initial_media(), loaded)?;
     Ok(())
@@ -331,14 +337,12 @@ fn open_player(
     owner: &PlayerWindow,
     media: InitialMedia,
     reference: &str,
-) -> Result<(), String> {
+) -> Result<(), PlayerOpenError> {
     if media.files.is_empty() {
         return Err("No media was selected for the new player".into());
     }
-    let preferences_path =
-        crate::platform::preferences_path().map_err(|error| error.to_string())?;
-    let loaded =
-        crate::preference_load::load(&preferences_path).map_err(|error| error.to_string())?;
+    let preferences_path = crate::platform::preferences_path()?;
+    let loaded = crate::preference_load::load(&preferences_path)?;
     if let Some(player) = existing_player(state, reference, &loaded.preferences) {
         show_and_focus(&player, owner);
         crate::diagnostics::notice(owner, "The selected media is already open.");
@@ -370,7 +374,7 @@ fn open_new_player<Owner: ComponentHandle + 'static>(
     owner: Option<&Owner>,
     media: InitialMedia,
     loaded: LoadedPreferences,
-) -> Result<u64, String> {
+) -> Result<u64, PlayerOpenError> {
     if state.borrow().quitting {
         return Err("Riina is closing".into());
     }
@@ -399,7 +403,7 @@ fn open_new_player<Owner: ComponentHandle + 'static>(
         .managed
         .as_ref()
         .is_some_and(|ticket| ticket.options.disable_window_animation);
-    let app = crate::platform::startup::new_shared_player().map_err(|error| error.to_string())?;
+    let app = crate::platform::startup::new_shared_player()?;
     let media_geometry = crate::window_aspect::MediaGeometry::default();
     let services = state.borrow().services.clone();
     let session = crate::player_ui::configure_player(
@@ -427,8 +431,8 @@ fn show_opened_player(
     app: &PlayerWindow,
     owner: Option<&(impl ComponentHandle + 'static)>,
     disable_animation: bool,
-) -> Result<(), String> {
-    crate::platform::show_window(app).map_err(|error| error.to_string())?;
+) -> Result<(), PlayerOpenError> {
+    crate::platform::show_window(app)?;
     if disable_animation {
         crate::platform::window_sizing::disable_plugin_window_animation(app.window());
     }

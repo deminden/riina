@@ -299,7 +299,8 @@ impl PlayerManager {
                     .collect(),
                 ..Default::default()
             };
-            let _id = open_new_player::<PlayerWindow>(&self.state, None, media, loaded.clone())?;
+            let _id = open_new_player::<PlayerWindow>(&self.state, None, media, loaded.clone())
+                .map_err(String::from)?;
             #[cfg(target_os = "linux")]
             if let Some(token) = origin.take_activation()
                 && let Some(player) = self
