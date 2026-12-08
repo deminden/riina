@@ -555,4 +555,33 @@ mod tests {
             assert!(parse(args).is_err());
         }
     }
+
+    #[test]
+    fn argument_errors_keep_their_text() {
+        let message = |args: &[&str]| parse(args).err().map(|error| error.to_string());
+        for (args, expected) in [
+            (
+                &["--mpv-volume=300"][..],
+                "The mpv volume option expects a number between 0 and 200",
+            ),
+            (
+                &["--mpv-pause=maybe"][..],
+                "The mpv pause option expects yes or no",
+            ),
+            (&["--mpv-vo=gpu"][..], "Riina manages the mpv vo option"),
+            (&["--mpv-bad_name"][..], "An mpv option name is invalid"),
+            (
+                &["--music-mode", "--pip"][..],
+                "Music Mode and Picture in Picture cannot be combined",
+            ),
+        ] {
+            assert_eq!(message(args).as_deref(), Some(expected), "{args:?}");
+        }
+        let browser = StartupArguments::invocation(
+            [crate::browser_links::FLAG].into_iter().map(OsString::from),
+        )
+        .err()
+        .map(|error| error.to_string());
+        assert_eq!(browser.as_deref(), Some("Missing Riina browser link"));
+    }
 }
