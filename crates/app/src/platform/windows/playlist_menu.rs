@@ -1,4 +1,5 @@
 //! Win32 tracks a popup independently of the application's menu bar.
+use crate::platform::PlatformError;
 use crate::platform::playlist_menu::{Entry, Target};
 use slint::{
     LogicalPosition, Window,
@@ -20,11 +21,17 @@ use windows::{
     core::PCWSTR,
 };
 
+const SERVICE: &str = "playlist menu";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 pub(in crate::platform) fn popup<A>(
     window: &Window,
     position: LogicalPosition,
     entries: Vec<Entry<A>>,
-) -> Result<Option<A>, String> {
+) -> Result<Option<A>, PlatformError> {
     let position = position.to_physical(window.scale_factor());
     window
         .with_winit_window(|native| {
@@ -44,7 +51,7 @@ pub(in crate::platform) fn popup<A>(
                 return Ok(None);
             }
             let mut actions = Vec::new();
-            let menu = Menu::new(entries, &mut actions).map_err(|error| error.to_string())?;
+            let menu = Menu::new(entries, &mut actions).map_err(failed)?;
             // SAFETY: the menu and the owning window live through the native menu loop.
             let chosen = unsafe {
                 TrackPopupMenuEx(

@@ -1,4 +1,5 @@
 //! Select and verify the exact Windows Setup asset for a release.
+use crate::platform::PlatformError;
 use crate::{
     http::{RequestPolicy, agent_config},
     platform::windows::update_setup,
@@ -16,6 +17,12 @@ use std::{
 };
 use url::Url;
 use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
+
+const SERVICE: &str = "update installer";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
 
 const MAX_BYTES: u64 = 512 * 1024 * 1024;
 const DOWNLOAD_TIME: Duration = Duration::from_secs(120);
@@ -66,25 +73,25 @@ impl Package {
         })
     }
 
-    pub(crate) fn download(self, cancelled: &AtomicBool) -> Result<Downloaded, String> {
+    pub(crate) fn download(self, cancelled: &AtomicBool) -> Result<Downloaded, PlatformError> {
         let deadline = Instant::now() + DOWNLOAD_TIME;
-        let mut address = Url::parse(&self.address).map_err(|error| error.to_string())?;
+        let mut address = Url::parse(&self.address).map_err(failed)?;
         for _ in 0..=3 {
-            check_cancelled(cancelled).map_err(|error| error.to_string())?;
+            check_cancelled(cancelled).map_err(failed)?;
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
-                return Err("The installer download timed out.".into());
+                return Err(failed("The installer download timed out."));
             }
             let agent = agent_config(remaining, RequestPolicy::ManualRedirects).new_agent();
             let mut response = agent
                 .get(address.as_str())
                 .call()
-                .map_err(|_| "Could not download the installer from GitHub.")?;
+                .map_err(|_| failed("Could not download the installer from GitHub."))?;
             match response.status().as_u16() {
                 200 => {
                     return self
                         .stage(response.body_mut().as_reader(), cancelled)
-                        .map_err(|error| error.to_string());
+                        .map_err(failed);
                 }
                 301 | 302 | 303 | 307 | 308 => {
                     address = response
@@ -92,12 +99,20 @@ impl Package {
                         .get("location")
                         .and_then(|location| location.to_str().ok())
                         .and_then(|location| download_redirect(&address, location))
-                        .ok_or("GitHub returned an unexpected installer download address.")?;
+                        .ok_or_else(|| {
+                            failed("GitHub returned an unexpected installer download address.")
+                        })?;
                 }
-                code => return Err(format!("Installer download failed with HTTP {code}.")),
+                code => {
+                    return Err(failed(format_args!(
+                        "Installer download failed with HTTP {code}."
+                    )));
+                }
             }
         }
-        Err("GitHub redirected the installer download too many times.".into())
+        Err(failed(
+            "GitHub redirected the installer download too many times.",
+        ))
     }
 
     fn stage(self, reader: impl Read, cancelled: &AtomicBool) -> io::Result<Downloaded> {

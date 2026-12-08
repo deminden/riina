@@ -3,6 +3,7 @@ mod package;
 
 use super::update_setup::{self, Setup};
 use crate::UpdateWindow;
+use crate::platform::PlatformError;
 use package::Downloaded;
 pub(crate) use package::{Asset, Package};
 use slint::ComponentHandle;
@@ -16,6 +17,12 @@ use std::{
     },
 };
 use tokio::sync::oneshot;
+
+const SERVICE: &str = "update installer";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
 
 #[derive(Clone)]
 struct Offer {
@@ -136,7 +143,7 @@ impl Installation {
         if let Err(error) = crate::background::spawn_named("update-download", move || {
             let _ = send.send(package.download(&flag));
         }) {
-            self.finish_download(window, &cancelled, Err(error.to_string()));
+            self.finish_download(window, &cancelled, Err(failed(error)));
             return;
         }
         let installation = Rc::downgrade(self);
@@ -145,13 +152,13 @@ impl Installation {
         if let Err(error) = slint::spawn_local(async move {
             let result = response
                 .await
-                .unwrap_or_else(|_| Err("The download ended early.".into()));
+                .unwrap_or_else(|_| Err(failed("The download ended early.")));
             if let (Some(window), Some(installation)) = (weak.upgrade(), installation.upgrade()) {
                 installation.finish_download(&window, &token, result);
             }
         }) {
             cancelled.store(true, Ordering::Relaxed);
-            self.finish_download(window, &cancelled, Err(error.to_string()));
+            self.finish_download(window, &cancelled, Err(failed(error)));
         }
     }
 
@@ -159,7 +166,7 @@ impl Installation {
         &self,
         window: &UpdateWindow,
         token: &Arc<AtomicBool>,
-        result: Result<Downloaded, String>,
+        result: Result<Downloaded, PlatformError>,
     ) {
         let stage = match self.stage.take() {
             Stage::Downloading(offer, current)
@@ -194,7 +201,7 @@ impl Installation {
         if let Err(error) = crate::background::spawn_named("update-setup", move || {
             let setup = launch_installer(&installer, destination);
             let _ = opened.send(setup.is_ok());
-            let result = setup.and_then(|setup| setup.wait().map_err(|error| error.to_string()));
+            let result = setup.and_then(|setup| setup.wait().map_err(failed));
             let _ = exited.send((installer, result));
         }) {
             self.report_setup_error(window, offer, error.to_string());
@@ -233,20 +240,23 @@ impl Installation {
         }
     }
 
-    fn report_setup_error(&self, window: &UpdateWindow, offer: Offer, error: String) {
+    fn report_setup_error(
+        &self,
+        window: &UpdateWindow,
+        offer: Offer,
+        error: impl std::fmt::Display,
+    ) {
         self.set(window, Stage::Offered(offer));
         window.set_detail(format!("Could not open Windows Setup. {error}").into());
     }
 }
 
-fn launch_installer(installer: &Downloaded, destination: PathBuf) -> Result<Setup, String> {
+fn launch_installer(installer: &Downloaded, destination: PathBuf) -> Result<Setup, PlatformError> {
     if update_setup::installed_destination().as_ref() != Some(&destination) {
-        return Err("Riina's registered installation has changed.".into());
+        return Err(failed("Riina's registered installation has changed."));
     }
-    let _verified = installer
-        .lock_verified()
-        .map_err(|error| error.to_string())?;
-    Setup::open(installer.path(), &destination).map_err(|error| error.to_string())
+    let _verified = installer.lock_verified().map_err(failed)?;
+    Setup::open(installer.path(), &destination).map_err(failed)
 }
 
 #[cfg(test)]
@@ -287,12 +297,12 @@ mod tests {
         install.installation.finish_download(
             &window,
             &stale,
-            Err("Previous network request failed".into()),
+            Err(super::failed("Previous network request failed")),
         );
         assert!(install.active());
         install
             .installation
-            .finish_download(&window, &token, Err("Interrupted".into()));
+            .finish_download(&window, &token, Err(super::failed("Interrupted")));
         assert!(!install.active());
         assert_eq!(window.get_installer_action_label(), "Download Update");
         assert_eq!(window.get_detail(), "Download cancelled.");

@@ -1,4 +1,5 @@
 //! Opt-in integration driver used only by the extracted-package release check.
+use crate::platform::PlatformError;
 use crate::{NativeVideoHost, PlayerWindow};
 use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{ComponentHandle, Model, winit_030::WinitWindowAccessor};
@@ -14,6 +15,12 @@ use windows::Win32::{
         IsWindowVisible, MF_BYPOSITION, MF_DISABLED, MF_GRAYED,
     },
 };
+
+const SERVICE: &str = "package smoke";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
 
 pub(super) struct SmokeRun {
     _timer: slint::Timer,
@@ -63,15 +70,15 @@ impl Runner {
         }
     }
 
-    fn tick(&mut self, app: &PlayerWindow, host: &NativeVideoHost) -> Result<bool, String> {
+    fn tick(&mut self, app: &PlayerWindow, host: &NativeVideoHost) -> Result<bool, PlatformError> {
         let controls = app.controls_state();
         let actions = app.control_actions();
         if self.started.elapsed() > Duration::from_secs(40) {
-            return Err(format!(
+            return Err(failed(format_args!(
                 "GUI smoke timed out at stage {}: {}",
                 self.stage as u8,
                 app.get_status()
-            ));
+            )));
         }
         self.progressed |= !matches!(self.stage, Stage::WaitForMedia)
             && (app.timeline_state().get_position() - self.position).abs() > 0.1;
@@ -82,7 +89,9 @@ impl Runner {
                     return Ok(false);
                 }
                 if self.initial.as_ref() != Some(&surfaces(app, host)?) {
-                    return Err("Volume update changed client bounds or menu identity".into());
+                    return Err(failed(
+                        "Volume update changed client bounds or menu identity",
+                    ));
                 }
                 app.menu_actions().invoke_adjust_volume(5.0);
                 self.checks.push("volume_preserves_surfaces");
@@ -103,7 +112,9 @@ impl Runner {
                     || snapshot.controls[2] != snapshot.video[2]
                     || snapshot.controls[3] + 1 != snapshot.video[3]
                 {
-                    return Err("Fullscreen overlay does not preserve the alpha workaround".into());
+                    return Err(failed(
+                        "Fullscreen overlay does not preserve the alpha workaround",
+                    ));
                 }
                 controls.set_controls_visible(false);
                 self.checks.push("double_click_fullscreen");
@@ -118,7 +129,7 @@ impl Runner {
             }
             Stage::WaitForController => {
                 if !controls.get_controls_visible() || !controls.get_controls_rendered() {
-                    return Err("Controller did not reveal".into());
+                    return Err(failed("Controller did not reveal"));
                 }
                 surfaces(app, host)?;
                 self.checks.push("controller_reveal_keeps_native_surface");
@@ -130,10 +141,10 @@ impl Runner {
                     return Ok(false);
                 }
                 if self.initial.as_ref() != Some(&surfaces(app, host)?) {
-                    return Err("Fullscreen exit did not restore bounds/menu".into());
+                    return Err(failed("Fullscreen exit did not restore bounds/menu"));
                 }
                 if !self.progressed {
-                    return Err("Playback stopped progressing during GUI smoke".into());
+                    return Err(failed("Playback stopped progressing during GUI smoke"));
                 }
                 check_preferences()?;
                 self.checks.push("fullscreen_exit_and_playback_progress");
@@ -148,7 +159,7 @@ impl Runner {
                     false,
                     false,
                 ) {
-                    return Err("Encoded Return did not dispatch the active profile".into());
+                    return Err(failed("Encoded Return did not dispatch the active profile"));
                 }
                 Stage::WaitForProfileFullscreen
             }
@@ -166,7 +177,7 @@ impl Runner {
                     false,
                     false,
                 ) {
-                    return Err("Encoded Escape did not dispatch the active profile".into());
+                    return Err(failed("Encoded Escape did not dispatch the active profile"));
                 }
                 Stage::WaitForProfileWindowed
             }
@@ -175,7 +186,7 @@ impl Runner {
                     return Ok(false);
                 }
                 if self.initial.as_ref() != Some(&surfaces(app, host)?) {
-                    return Err("Profile fullscreen exit did not restore surfaces".into());
+                    return Err(failed("Profile fullscreen exit did not restore surfaces"));
                 }
                 self.checks
                     .push("encoded_escape_dispatches_profile_fullscreen_exit");
@@ -210,7 +221,7 @@ impl Runner {
         &mut self,
         app: &PlayerWindow,
         host: &NativeVideoHost,
-    ) -> Result<bool, String> {
+    ) -> Result<bool, PlatformError> {
         if !app.get_loaded() || app.get_paused() || app.timeline_state().get_position() <= 0.1 {
             return Ok(false);
         }
@@ -219,7 +230,9 @@ impl Runner {
                 return Ok(false);
             }
             if app.get_startup_status().is_empty() {
-                return Err("The settings recovery notice was unavailable during playback".into());
+                return Err(failed(
+                    "The settings recovery notice was unavailable during playback",
+                ));
             }
             self.checks.push("recovery_notice_during_playback");
             return Ok(true);
@@ -228,7 +241,7 @@ impl Runner {
         check_audio_menu(host)?;
         self.volume = app.playback_audio().get_volume();
         self.position = app.timeline_state().get_position();
-        let path = crate::platform::preferences_path().map_err(|e| e.to_string())?;
+        let path = crate::platform::preferences_path().map_err(failed)?;
         crate::preference_store::update(&path, &riina_core::Preferences::default(), |prefs| {
             prefs.video_threads = 7;
             prefs.load_icc_profile = false;
@@ -236,7 +249,8 @@ impl Runner {
             prefs.network.user_agent = "Riina GUI smoke".into();
             prefs.hdr_tone_mapping.algorithm = riina_core::hdr_preferences::Algorithm::Hable;
             Ok(())
-        })?;
+        })
+        .map_err(failed)?;
         app.layout_state().set_control_bar_position_horizontal(0.45);
         app.invoke_layout_settings_changed();
         app.sidebar_state()
@@ -285,7 +299,7 @@ pub(super) fn start(app: &PlayerWindow, host: &NativeVideoHost) -> Option<SmokeR
             let result = match run.tick(&app, &host) {
                 Ok(false) => return,
                 Ok(true) => Ok(()),
-                Err(error) => Err(error),
+                Err(error) => Err(error.to_string()),
             };
             let report = serde_json::json!({
                 "success": result.is_ok(), "error": result.err(), "checks": run.checks,
@@ -305,18 +319,20 @@ pub(super) fn start(app: &PlayerWindow, host: &NativeVideoHost) -> Option<SmokeR
     Some(SmokeRun { _timer: timer })
 }
 
-fn check_preferences() -> Result<(), String> {
-    let path = crate::platform::preferences_path().map_err(|e| e.to_string())?;
+fn check_preferences() -> Result<(), PlatformError> {
+    let path = crate::platform::preferences_path().map_err(failed)?;
     let saved = crate::preference_load::read_valid(&path)
-        .map_err(|error| error.to_string())?
-        .ok_or("Preferences were not saved")?;
+        .map_err(failed)?
+        .ok_or_else(|| failed("Preferences were not saved"))?;
     if saved.video_threads != 7
         || saved.load_icc_profile
         || saved.audio.audio_threads != 3
         || saved.network.user_agent != "Riina GUI smoke"
         || saved.hdr_tone_mapping.algorithm != riina_core::hdr_preferences::Algorithm::Hable
     {
-        return Err("Layout or sidebar persistence overwrote other preferences".into());
+        return Err(failed(
+            "Layout or sidebar persistence overwrote other preferences",
+        ));
     }
     Ok(())
 }
@@ -327,7 +343,7 @@ struct Surfaces {
     controls: [i32; 4],
     menu: isize,
 }
-fn hwnd(window: &slint::Window) -> Result<HWND, String> {
+fn hwnd(window: &slint::Window) -> Result<HWND, PlatformError> {
     window
         .with_winit_window(|w| {
             w.window_handle().ok().and_then(|h| match h.as_raw() {
@@ -336,16 +352,16 @@ fn hwnd(window: &slint::Window) -> Result<HWND, String> {
             })
         })
         .flatten()
-        .ok_or("No realized native smoke window".into())
+        .ok_or_else(|| failed("No realized native smoke window"))
 }
-fn bounds(hwnd: HWND) -> Result<[i32; 4], String> {
+fn bounds(hwnd: HWND) -> Result<[i32; 4], PlatformError> {
     let mut rect = RECT::default();
     let mut point = POINT::default();
     // SAFETY: handles belong to retained live test windows; outputs are writable.
     unsafe {
-        GetClientRect(hwnd, &mut rect).map_err(|e| e.to_string())?;
+        GetClientRect(hwnd, &mut rect).map_err(failed)?;
         if !ClientToScreen(hwnd, &mut point).as_bool() || !IsWindowVisible(hwnd).as_bool() {
-            return Err("Native playback window is hidden".into());
+            return Err(failed("Native playback window is hidden"));
         }
     }
     Ok([
@@ -355,7 +371,7 @@ fn bounds(hwnd: HWND) -> Result<[i32; 4], String> {
         rect.bottom - rect.top,
     ])
 }
-fn surfaces(app: &PlayerWindow, host: &NativeVideoHost) -> Result<Surfaces, String> {
+fn surfaces(app: &PlayerWindow, host: &NativeVideoHost) -> Result<Surfaces, PlatformError> {
     let host_hwnd = hwnd(host.window())?;
     let controls = hwnd(app.window())?;
     let signature = host
@@ -363,12 +379,12 @@ fn surfaces(app: &PlayerWindow, host: &NativeVideoHost) -> Result<Surfaces, Stri
         .with_winit_window(super::window_geometry::native_video_surface_signature)
         .flatten();
     if signature.is_none() {
-        return Err("No visible aligned mpv child".into());
+        return Err(failed("No visible aligned mpv child"));
     }
     let video = bounds(host_hwnd)?;
     let controls = bounds(controls)?;
     if video[..2] != controls[..2] {
-        return Err("Controls detached from video".into());
+        return Err(failed("Controls detached from video"));
     }
     // SAFETY: host remains retained on this UI thread.
     let menu = unsafe { GetMenu(host_hwnd) }.0 as isize;
@@ -378,7 +394,7 @@ fn surfaces(app: &PlayerWindow, host: &NativeVideoHost) -> Result<Surfaces, Stri
         menu,
     })
 }
-fn check_audio_menu(host: &NativeVideoHost) -> Result<(), String> {
+fn check_audio_menu(host: &NativeVideoHost) -> Result<(), PlatformError> {
     let window = hwnd(host.window())?;
     let text = host.global::<riina_ui::PlaybackMenuText>();
     let section = text.get_audio_title();
@@ -404,12 +420,14 @@ fn check_audio_menu(host: &NativeVideoHost) -> Result<(), String> {
                         & (MF_DISABLED.0 | MF_GRAYED.0)
                         != 0
                     {
-                        return Err(format!("Audio action remains disabled: {label}"));
+                        return Err(failed(format_args!(
+                            "Audio action remains disabled: {label}"
+                        )));
                     }
                     if label == tracks.as_str()
                         && GetMenuItemCount(Some(GetSubMenu(audio, item))) < 1
                     {
-                        return Err("Audio tracks submenu is empty".into());
+                        return Err(failed("Audio tracks submenu is empty"));
                     }
                     items += 1;
                 }
@@ -417,7 +435,7 @@ fn check_audio_menu(host: &NativeVideoHost) -> Result<(), String> {
             found = items == 2;
         }
         if !found || host.get_audio_track_menu_rows().row_count() == 0 {
-            return Err("Audio menu contract is missing".into());
+            return Err(failed("Audio menu contract is missing"));
         }
     }
     Ok(())

@@ -2,6 +2,7 @@
 
 mod frame;
 
+use crate::platform::PlatformError;
 use crate::{PlayerWindow, music_mode_layout};
 use frame::{border_at_client_width, frame_size, place_at_drag_edge, size};
 use riina_core::{
@@ -22,23 +23,32 @@ use windows::Win32::{
     },
 };
 
+const SERVICE: &str = "window sizing";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 pub(crate) struct WindowSizing {
     hwnd: HWND,
     context: Option<Box<slint::Weak<PlayerWindow>>>,
 }
 
 impl WindowSizing {
-    pub(crate) fn install(window: &Window, app: slint::Weak<PlayerWindow>) -> Result<Self, String> {
-        let handle = window.window_handle().map_err(|error| error.to_string())?;
+    pub(crate) fn install(
+        window: &Window,
+        app: slint::Weak<PlayerWindow>,
+    ) -> Result<Self, PlatformError> {
+        let handle = window.window_handle().map_err(failed)?;
         let RawWindowHandle::Win32(handle) = handle.as_raw() else {
-            return Err("Window sizing requires a Windows surface".into());
+            return Err(failed("Window sizing requires a Windows surface"));
         };
         let hwnd = HWND(handle.hwnd.get() as *mut _);
         let context = Box::new(app);
         let pointer = (&*context as *const slint::Weak<PlayerWindow>) as usize;
         // SAFETY: the UI thread owns this stable box until subclass removal.
         if !unsafe { SetWindowSubclass(hwnd, Some(sizing_proc), pointer, pointer) }.as_bool() {
-            return Err("Could not install native window sizing".into());
+            return Err(failed("Could not install native window sizing"));
         }
         Ok(Self {
             hwnd,

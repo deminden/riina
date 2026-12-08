@@ -1,5 +1,6 @@
 //! A presentation owns its native target; the shared controller never handles HWNDs.
 use super::frame_capture::FrameCapture;
+use crate::platform::PlatformError;
 use crate::{NativeVideoHost, PlayerWindow};
 use riina_core::Playback;
 use riina_mpv::Player;
@@ -23,6 +24,12 @@ use windows::{
     core::Interface,
 };
 
+const SERVICE: &str = "presentation";
+
+fn failed(cause: impl std::fmt::Display) -> PlatformError {
+    PlatformError::failed(SERVICE, cause)
+}
+
 #[derive(Clone)]
 pub(crate) struct NativePresentation {
     // UiSession drops the player before this retained target. Decoder callbacks
@@ -38,16 +45,12 @@ impl NativePresentation {
     pub(super) fn new(
         window: Arc<Window>,
         host: slint::Weak<NativeVideoHost>,
-    ) -> Result<Self, String> {
-        let hwnd = match window
-            .window_handle()
-            .map_err(|error| error.to_string())?
-            .as_raw()
-        {
+    ) -> Result<Self, PlatformError> {
+        let hwnd = match window.window_handle().map_err(failed)?.as_raw() {
             RawWindowHandle::Win32(handle) => handle.hwnd.get(),
-            _ => return Err("Native video requires a Windows HWND".into()),
+            _ => return Err(failed("Native video requires a Windows HWND")),
         };
-        let wid = u32::try_from(hwnd as usize).map_err(|error| error.to_string())?;
+        let wid = u32::try_from(hwnd as usize).map_err(failed)?;
         let material_capture = match FrameCapture::start(HWND(hwnd as *mut _)) {
             Ok(capture) => Some(capture),
             Err(error) => {

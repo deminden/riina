@@ -373,8 +373,9 @@ pub(crate) fn install(app: &PlayerWindow, host: Option<slint::Weak<NativeVideoHo
         };
         match window
             .map_err(|error| error.to_string())
-            .and_then(|window| super::WindowSizing::install(&window, app.as_weak()))
-        {
+            .and_then(|window| {
+                super::WindowSizing::install(&window, app.as_weak()).map_err(String::from)
+            }) {
             Ok(handler) => *installed.borrow_mut() = Some(handler),
             Err(error) => crate::diagnostics::report(&app, error),
         }
