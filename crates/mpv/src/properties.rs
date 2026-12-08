@@ -175,6 +175,24 @@ macro_rules! property {
     (@format Text) => { format::STRING };
     (@clear) => { |_| {} };
     (@clear $clear:expr) => { $clear };
+    // Store the value; clear to `None` when the property is unavailable.
+    ($name:literal, $kind:ident => Some($field:ident)) => {
+        property!($name, $kind, |state, value| { state.$field = Some(value); }, |state| {
+            state.$field = None;
+        })
+    };
+    // Store the value only when it passes the check.
+    ($name:literal, $kind:ident => Some($field:ident) if |$value:ident| $valid:expr) => {
+        property!($name, $kind, |state, $value| { state.$field = ($valid).then_some($value); }, |state| {
+            state.$field = None;
+        })
+    };
+    // Store the value; reset to a constant when the property is unavailable.
+    ($name:literal, $kind:ident => $field:ident, reset $reset:expr) => {
+        property!($name, $kind, |state, value| { state.$field = value; }, |state| {
+            state.$field = $reset;
+        })
+    };
     ($name:literal, $kind:ident, |$state:ident, $value:ident| $apply:block $(, $clear:expr)?) => {
         ObservedProperty {
             name: $name,

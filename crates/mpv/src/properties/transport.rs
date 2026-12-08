@@ -4,36 +4,9 @@ use super::{ObservedProperty, PropertyValue, format, loop_point};
 use riina_core::Phase;
 
 pub(super) static TRANSPORT: &[ObservedProperty] = &[
-    property!(
-        c"fullscreen",
-        Flag,
-        |state, flag| {
-            state.window_fullscreen = Some(flag);
-        },
-        |state| {
-            state.window_fullscreen = None;
-        }
-    ),
-    property!(
-        c"ontop",
-        Flag,
-        |state, flag| {
-            state.window_on_top = Some(flag);
-        },
-        |state| {
-            state.window_on_top = None;
-        }
-    ),
-    property!(
-        c"window-scale",
-        Double,
-        |state, value| {
-            state.window_scale = Some(value);
-        },
-        |state| {
-            state.window_scale = None;
-        }
-    ),
+    property!(c"fullscreen", Flag => Some(window_fullscreen)),
+    property!(c"ontop", Flag => Some(window_on_top)),
+    property!(c"window-scale", Double => Some(window_scale)),
     property!(c"options/geometry", Text, |state, value| {
         if !value.is_empty() || state.initial_window_geometry.is_some() {
             // An explicit empty setting restores ordinary sizing. IINA also
@@ -42,56 +15,11 @@ pub(super) static TRANSPORT: &[ObservedProperty] = &[
                 Some(riina_core::window_resize::parse_engine_geometry(&value).unwrap_or_default());
         }
     }),
-    property!(
-        c"idle-active",
-        Flag,
-        |state, flag| {
-            state.idle_active = flag;
-        },
-        |state| {
-            state.idle_active = false;
-        }
-    ),
-    property!(
-        c"options/load-console",
-        Flag,
-        |state, flag| {
-            state.mpv_console_available = flag;
-        },
-        |state| {
-            state.mpv_console_available = false;
-        }
-    ),
-    property!(
-        c"user-data/mpv/console/open",
-        Flag,
-        |state, flag| {
-            state.mpv_console_open = flag;
-        },
-        |state| {
-            state.mpv_console_open = false;
-        }
-    ),
-    property!(
-        c"time-pos",
-        Double,
-        |state, value| {
-            state.position = (value >= 0.0).then_some(value);
-        },
-        |state| {
-            state.position = None;
-        }
-    ),
-    property!(
-        c"duration",
-        Double,
-        |state, value| {
-            state.duration = (value >= 0.0).then_some(value);
-        },
-        |state| {
-            state.duration = None;
-        }
-    ),
+    property!(c"idle-active", Flag => idle_active, reset false),
+    property!(c"options/load-console", Flag => mpv_console_available, reset false),
+    property!(c"user-data/mpv/console/open", Flag => mpv_console_open, reset false),
+    property!(c"time-pos", Double => Some(position) if |value| value >= 0.0),
+    property!(c"duration", Double => Some(duration) if |value| value >= 0.0),
     property!(
         c"time-remaining",
         Double,
@@ -115,26 +43,8 @@ pub(super) static TRANSPORT: &[ObservedProperty] = &[
     property!(c"pause", Flag, |state, flag| {
         state.paused = flag;
     }),
-    property!(
-        c"paused-for-cache",
-        Flag,
-        |state, flag| {
-            state.buffering = flag;
-        },
-        |state| {
-            state.buffering = false;
-        }
-    ),
-    property!(
-        c"seeking",
-        Flag,
-        |state, flag| {
-            state.seeking = flag;
-        },
-        |state| {
-            state.seeking = false;
-        }
-    ),
+    property!(c"paused-for-cache", Flag => buffering, reset false),
+    property!(c"seeking", Flag => seeking, reset false),
     property!(
         c"cache-buffering-state",
         Integer,
@@ -161,26 +71,8 @@ pub(super) static TRANSPORT: &[ObservedProperty] = &[
     property!(c"seekable", Flag, |state, flag| {
         state.seekable = flag;
     }),
-    property!(
-        c"ignore-path-in-watch-later-config",
-        Flag,
-        |state, flag| {
-            state.ignore_path_in_watch_later_config = Some(flag);
-        },
-        |state| {
-            state.ignore_path_in_watch_later_config = None;
-        }
-    ),
-    property!(
-        c"save-position-on-quit",
-        Flag,
-        |state, flag| {
-            state.save_position_on_quit = Some(flag);
-        },
-        |state| {
-            state.save_position_on_quit = None;
-        }
-    ),
+    property!(c"ignore-path-in-watch-later-config", Flag => Some(ignore_path_in_watch_later_config)),
+    property!(c"save-position-on-quit", Flag => Some(save_position_on_quit)),
     property!(c"volume", Double, |state, value| {
         state.volume = value;
     }),
@@ -193,26 +85,8 @@ pub(super) static TRANSPORT: &[ObservedProperty] = &[
     property!(c"media-title", Text, |state, value| {
         state.title = value;
     }),
-    property!(
-        c"mpv-version",
-        Text,
-        |state, value| {
-            state.mpv_version = Some(value);
-        },
-        |state| {
-            state.mpv_version = None;
-        }
-    ),
-    property!(
-        c"ffmpeg-version",
-        Text,
-        |state, value| {
-            state.ffmpeg_version = Some(value);
-        },
-        |state| {
-            state.ffmpeg_version = None;
-        }
-    ),
+    property!(c"mpv-version", Text => Some(mpv_version)),
+    property!(c"ffmpeg-version", Text => Some(ffmpeg_version)),
     property!(c"eof-reached", Flag, |state, flag| {
         if flag && state.phase.has_loaded_file() {
             state.phase = Phase::Ended;
@@ -220,49 +94,13 @@ pub(super) static TRANSPORT: &[ObservedProperty] = &[
             state.phase = Phase::Playing;
         }
     }),
-    property!(
-        c"current-ao",
-        Text,
-        |state, value| {
-            state.audio_output = Some(value);
-        },
-        |state| {
-            state.audio_output = None;
-        }
-    ),
-    property!(
-        c"audio-device",
-        Text,
-        |state, value| {
-            state.audio_device = Some(value);
-        },
-        |state| {
-            state.audio_device = None;
-        }
-    ),
+    property!(c"current-ao", Text => Some(audio_output)),
+    property!(c"audio-device", Text => Some(audio_device)),
 ];
 
 pub(super) static LOOPS: &[ObservedProperty] = &[
-    property!(
-        c"loop-file",
-        Text,
-        |state, value| {
-            state.loop_file = Some(value);
-        },
-        |state| {
-            state.loop_file = None;
-        }
-    ),
-    property!(
-        c"loop-playlist",
-        Text,
-        |state, value| {
-            state.loop_playlist = Some(value);
-        },
-        |state| {
-            state.loop_playlist = None;
-        }
-    ),
+    property!(c"loop-file", Text => Some(loop_file)),
+    property!(c"loop-playlist", Text => Some(loop_playlist)),
     property!(
         c"ab-loop-a",
         Node,

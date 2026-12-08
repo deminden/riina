@@ -23,26 +23,8 @@ macro_rules! equalizer {
 }
 
 pub(super) static MEDIA: &[ObservedProperty] = &[
-    property!(
-        c"hwdec-current",
-        Text,
-        |state, value| {
-            state.hardware_decoder = Some(value);
-        },
-        |state| {
-            state.hardware_decoder = None;
-        }
-    ),
-    property!(
-        c"hwdec",
-        Text,
-        |state, value| {
-            state.hardware_decoding = Some(value);
-        },
-        |state| {
-            state.hardware_decoding = None;
-        }
-    ),
+    property!(c"hwdec-current", Text => Some(hardware_decoder)),
+    property!(c"hwdec", Text => Some(hardware_decoding)),
     property!(
         c"vf",
         Node,
@@ -161,26 +143,8 @@ pub(super) static MEDIA: &[ObservedProperty] = &[
             state.album = None;
         }
     ),
-    property!(
-        c"video-aspect-override",
-        Double,
-        |state, value| {
-            state.video_aspect_override = Some(value);
-        },
-        |state| {
-            state.video_aspect_override = None;
-        }
-    ),
-    property!(
-        c"video-rotate",
-        Integer,
-        |state, value| {
-            state.video_rotation = Some(value);
-        },
-        |state| {
-            state.video_rotation = None;
-        }
-    ),
+    property!(c"video-aspect-override", Double => Some(video_aspect_override)),
+    property!(c"video-rotate", Integer => Some(video_rotation)),
     property!(
         c"deinterlace",
         Text,
@@ -195,16 +159,7 @@ pub(super) static MEDIA: &[ObservedProperty] = &[
             state.deinterlace = None;
         }
     ),
-    property!(
-        c"deinterlace-active",
-        Flag,
-        |state, flag| {
-            state.deinterlace_active = Some(flag);
-        },
-        |state| {
-            state.deinterlace_active = None;
-        }
-    ),
+    property!(c"deinterlace-active", Flag => Some(deinterlace_active)),
     property!(
         c"video-frame-info",
         Node,
@@ -230,26 +185,8 @@ pub(super) static MEDIA: &[ObservedProperty] = &[
             state.video_output = None;
         }
     ),
-    property!(
-        c"current-vo",
-        Text,
-        |state, value| {
-            state.video_output_driver = Some(value);
-        },
-        |state| {
-            state.video_output_driver = None;
-        }
-    ),
-    property!(
-        c"screenshot-sw",
-        Flag,
-        |state, value| {
-            state.software_screenshots = value;
-        },
-        |state| {
-            state.software_screenshots = false;
-        }
-    ),
+    property!(c"current-vo", Text => Some(video_output_driver)),
+    property!(c"screenshot-sw", Flag => software_screenshots, reset false),
     property!(
         c"osd-dimensions",
         Node,
