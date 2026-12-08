@@ -28,7 +28,7 @@ pub(super) fn connect(
             edit(prefs);
             Ok(())
         }) {
-            crate::diagnostics::report(&app, error);
+            crate::diagnostics::report(&app, error.to_string());
             return;
         }
         model.adopt_committed(edit);
