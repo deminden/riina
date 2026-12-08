@@ -2,7 +2,7 @@
 mod inbox;
 pub(crate) use inbox::{Delivery, Inbox, Registration};
 
-use crate::startup_arguments::{LaunchOptions, Presentation};
+use crate::startup_arguments::{ArgumentError, LaunchOptions, Presentation};
 use std::{collections::BTreeSet, path::Path};
 use url::Url;
 
@@ -21,9 +21,11 @@ pub(crate) struct Link {
 }
 
 impl Link {
-    pub(crate) fn parse(value: &str) -> Result<Self, &'static str> {
+    pub(crate) fn parse(value: &str) -> Result<Self, ArgumentError> {
         if value.len() > MAX_LINK_BYTES || value.chars().any(char::is_control) {
-            return Err("The Riina link is too large or contains invalid characters");
+            return Err(ArgumentError::Invalid(
+                "The Riina link is too large or contains invalid characters",
+            ));
         }
         let link = Url::parse(value).map_err(|_| "The Riina link is malformed")?;
         if link.scheme() != "riina"
@@ -34,7 +36,9 @@ impl Link {
             || link.username() != ""
             || link.password().is_some()
         {
-            return Err("The Riina link has an unsupported action");
+            return Err(ArgumentError::Invalid(
+                "The Riina link has an unsupported action",
+            ));
         }
         let mut fields = BTreeSet::new();
         let mut media = None;
@@ -51,7 +55,9 @@ impl Link {
         let mut pip = false;
         for (field, value) in link.query_pairs() {
             if !fields.insert(field.clone()) || value.chars().any(char::is_control) {
-                return Err("The Riina link contains an invalid or repeated parameter");
+                return Err(ArgumentError::Invalid(
+                    "The Riina link contains an invalid or repeated parameter",
+                ));
             }
             match field.as_ref() {
                 "url" => media = Some(parse_media(&value)?),
@@ -120,7 +126,7 @@ impl Link {
     }
 }
 
-fn parse_media(media: &str) -> Result<String, &'static str> {
+fn parse_media(media: &str) -> Result<String, ArgumentError> {
     let parsed = Url::parse(media).ok();
     if let Some(url) = &parsed
         && let Ok(reference) = riina_core::media_reference::validate_network_url(media)
@@ -141,31 +147,39 @@ fn parse_media(media: &str) -> Result<String, &'static str> {
     {
         return Ok(path_text.to_owned());
     }
-    Err("The Riina link must contain a supported network URL or absolute media file")
+    Err(ArgumentError::Invalid(
+        "The Riina link must contain a supported network URL or absolute media file",
+    ))
 }
 
-fn switch(value: &str) -> Result<bool, &'static str> {
+fn switch(value: &str) -> Result<bool, ArgumentError> {
     match value {
         "0" => Ok(false),
         "1" => Ok(true),
-        _ => Err("The Riina link expects 0 or 1 for window and playlist parameters"),
+        _ => Err(ArgumentError::Invalid(
+            "The Riina link expects 0 or 1 for window and playlist parameters",
+        )),
     }
 }
 
-fn flag(value: &str) -> Result<bool, &'static str> {
+fn flag(value: &str) -> Result<bool, ArgumentError> {
     match value {
         "no" => Ok(false),
         "yes" => Ok(true),
-        _ => Err("A playback option in the Riina link expects yes or no"),
+        _ => Err(ArgumentError::Invalid(
+            "A playback option in the Riina link expects yes or no",
+        )),
     }
 }
 
-fn number(value: &str, minimum: f64, maximum: f64) -> Result<f64, &'static str> {
+fn number(value: &str, minimum: f64, maximum: f64) -> Result<f64, ArgumentError> {
     value
         .parse::<f64>()
         .ok()
         .filter(|value| (minimum..=maximum).contains(value))
-        .ok_or("A playback option in the Riina link is out of range")
+        .ok_or(ArgumentError::Invalid(
+            "A playback option in the Riina link is out of range",
+        ))
 }
 
 #[cfg(test)]
