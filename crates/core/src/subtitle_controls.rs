@@ -23,24 +23,7 @@ pub enum AutoLoadMode {
     Intelligent,
 }
 
-impl AutoLoadMode {
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Disabled => 0,
-            Self::Filename => 1,
-            Self::Intelligent => 2,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Disabled),
-            1 => Some(Self::Filename),
-            2 => Some(Self::Intelligent),
-            _ => None,
-        }
-    }
-}
+crate::indexed_enum!(AutoLoadMode, auto_load_mode_positions: Disabled, Filename, Intelligent);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -323,17 +306,12 @@ pub enum BorderStyle {
     BackgroundBox,
 }
 
+crate::indexed_enum!(
+    BorderStyle,
+    border_style_positions: OutlineAndShadow, OpaqueBox, BackgroundBox
+);
+
 impl BorderStyle {
-    const ALL: [Self; 3] = [Self::OutlineAndShadow, Self::OpaqueBox, Self::BackgroundBox];
-
-    pub const fn index(self) -> i32 {
-        self as i32
-    }
-
-    pub fn from_index(index: i32) -> Option<Self> {
-        Self::ALL.get(usize::try_from(index).ok()?).copied()
-    }
-
     pub const fn mpv_value(self) -> &'static str {
         match self {
             Self::OutlineAndShadow => "outline-and-shadow",

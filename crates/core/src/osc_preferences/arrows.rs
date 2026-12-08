@@ -11,29 +11,12 @@ pub enum ArrowAction {
     Seek,
 }
 
+crate::indexed_enum!(ArrowAction, arrow_action_positions: Speed, Playlist, Seek);
+
 impl ArrowAction {
     #[must_use]
     pub fn is_default(&self) -> bool {
         *self == Self::default()
-    }
-
-    #[must_use]
-    pub fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Speed),
-            1 => Some(Self::Playlist),
-            2 => Some(Self::Seek),
-            _ => None,
-        }
-    }
-
-    #[must_use]
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Speed => 0,
-            Self::Playlist => 1,
-            Self::Seek => 2,
-        }
     }
 }
 

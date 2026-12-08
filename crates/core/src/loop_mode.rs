@@ -16,26 +16,13 @@ pub enum DefaultRepeatMode {
     File,
 }
 
+crate::indexed_enum!(DefaultRepeatMode, default_repeat_mode_positions: Playlist, File);
+
 impl DefaultRepeatMode {
     pub const fn loop_mode(self) -> LoopMode {
         match self {
             Self::Playlist => LoopMode::Playlist,
             Self::File => LoopMode::File,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Playlist),
-            1 => Some(Self::File),
-            _ => None,
-        }
-    }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Playlist => 0,
-            Self::File => 1,
         }
     }
 }

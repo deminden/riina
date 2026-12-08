@@ -18,6 +18,11 @@ pub enum MouseAction {
     ResetSpeed,
 }
 
+crate::indexed_enum!(
+    MouseAction,
+    mouse_action_positions: None, Fullscreen, Pause, HideOsc, PictureInPicture, AbLoop, ResetSpeed
+);
+
 /// Portable meaning of a configured click gesture; platform UI applies it to
 /// window state or routes its playback intent to the engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,31 +48,6 @@ impl MouseAction {
             Self::ResetSpeed => MouseEffect::ResetSpeed,
         }
     }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::None => 0,
-            Self::Fullscreen => 1,
-            Self::Pause => 2,
-            Self::HideOsc => 3,
-            Self::PictureInPicture => 4,
-            Self::AbLoop => 5,
-            Self::ResetSpeed => 6,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::None),
-            1 => Some(Self::Fullscreen),
-            2 => Some(Self::Pause),
-            3 => Some(Self::HideOsc),
-            4 => Some(Self::PictureInPicture),
-            5 => Some(Self::AbLoop),
-            6 => Some(Self::ResetSpeed),
-            _ => None,
-        }
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,6 +58,8 @@ pub enum ScrollAction {
     None,
     PlaybackSpeed,
 }
+
+crate::indexed_enum!(ScrollAction, scroll_action_positions: Volume, Seek, None, PlaybackSpeed);
 
 /// A playback change produced by one configured scroll gesture.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -162,27 +144,6 @@ pub fn scroll_effect_for_input(
     }
 }
 
-impl ScrollAction {
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Volume => 0,
-            Self::Seek => 1,
-            Self::None => 2,
-            Self::PlaybackSpeed => 3,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Volume),
-            1 => Some(Self::Seek),
-            2 => Some(Self::None),
-            3 => Some(Self::PlaybackSpeed),
-            _ => None,
-        }
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PinchAction {
@@ -191,24 +152,7 @@ pub enum PinchAction {
     None,
 }
 
-impl PinchAction {
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::AdjustWindowSize => 0,
-            Self::Fullscreen => 1,
-            Self::None => 2,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::AdjustWindowSize),
-            1 => Some(Self::Fullscreen),
-            2 => Some(Self::None),
-            _ => None,
-        }
-    }
-}
+crate::indexed_enum!(PinchAction, pinch_action_positions: AdjustWindowSize, Fullscreen, None);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -218,24 +162,7 @@ pub enum SeekType {
     Auto,
 }
 
-impl SeekType {
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Keyframe => 0,
-            Self::Exact => 1,
-            Self::Auto => 2,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Keyframe),
-            1 => Some(Self::Exact),
-            2 => Some(Self::Auto),
-            _ => None,
-        }
-    }
-}
+crate::indexed_enum!(SeekType, seek_type_positions: Keyframe, Exact, Auto);
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]

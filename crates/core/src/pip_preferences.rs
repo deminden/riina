@@ -12,24 +12,7 @@ pub enum WindowBehavior {
     Minimize,
 }
 
-impl WindowBehavior {
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::DoNothing => 0,
-            Self::Hide => 1,
-            Self::Minimize => 2,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::DoNothing),
-            1 => Some(Self::Hide),
-            2 => Some(Self::Minimize),
-            _ => None,
-        }
-    }
-}
+crate::indexed_enum!(WindowBehavior, window_behavior_positions: DoNothing, Hide, Minimize);
 
 /// IINA-compatible PiP settings. Window behavior remains a platform action;
 /// these values only describe the user's policy.

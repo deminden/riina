@@ -150,6 +150,8 @@ pub enum ThemeMaterial {
     System,
 }
 
+crate::indexed_enum!(ThemeMaterial, theme_material_positions: Dark, Light, System);
+
 /// Startup action for launches without a media argument, matching IINA's
 /// General > Behavior choice while keeping supplied media arguments primary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -161,6 +163,11 @@ pub enum ActionAfterLaunch {
     None,
 }
 
+crate::indexed_enum!(
+    ActionAfterLaunch,
+    action_after_launch_positions: WelcomeWindow, OpenPanel, None
+);
+
 impl ActionAfterLaunch {
     pub const fn show_welcome(self, has_media_argument: bool) -> bool {
         !has_media_argument && matches!(self, Self::WelcomeWindow)
@@ -169,43 +176,9 @@ impl ActionAfterLaunch {
     pub const fn open_file_panel(self, has_media_argument: bool) -> bool {
         !has_media_argument && matches!(self, Self::OpenPanel)
     }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::WelcomeWindow),
-            1 => Some(Self::OpenPanel),
-            2 => Some(Self::None),
-            _ => None,
-        }
-    }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::WelcomeWindow => 0,
-            Self::OpenPanel => 1,
-            Self::None => 2,
-        }
-    }
 }
 
 impl ThemeMaterial {
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Dark),
-            1 => Some(Self::Light),
-            2 => Some(Self::System),
-            _ => None,
-        }
-    }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Dark => 0,
-            Self::Light => 1,
-            Self::System => 2,
-        }
-    }
-
     pub const fn dark_for(self, system_is_dark: bool) -> bool {
         match self {
             Self::Dark => true,

@@ -12,25 +12,12 @@ pub enum TimePrecision {
     Milliseconds,
 }
 
+crate::indexed_enum!(
+    TimePrecision,
+    time_precision_positions: Seconds, Tenths, Hundredths, Milliseconds
+);
+
 impl TimePrecision {
-    #[must_use]
-    pub fn from_index(index: i32) -> Option<Self> {
-        let index = usize::try_from(index).ok()?;
-        [
-            Self::Seconds,
-            Self::Tenths,
-            Self::Hundredths,
-            Self::Milliseconds,
-        ]
-        .get(index)
-        .copied()
-    }
-
-    #[must_use]
-    pub const fn index(self) -> i32 {
-        self as i32
-    }
-
     #[must_use]
     pub fn elapsed_label(self, elapsed: Option<f64>) -> String {
         clock_label(elapsed, self, false)

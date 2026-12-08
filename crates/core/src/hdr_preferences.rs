@@ -15,18 +15,12 @@ pub enum Algorithm {
     Linear,
 }
 
-impl Algorithm {
-    pub const ALL: [Self; 8] = [
-        Self::Auto,
-        Self::Clip,
-        Self::Mobius,
-        Self::Reinhard,
-        Self::Hable,
-        Self::Bt2390,
-        Self::Gamma,
-        Self::Linear,
-    ];
+crate::indexed_enum!(
+    Algorithm,
+    algorithm_positions: Auto, Clip, Mobius, Reinhard, Hable, Bt2390, Gamma, Linear
+);
 
+impl Algorithm {
     pub const fn native_value(self) -> &'static str {
         match self {
             Self::Auto => "auto",
@@ -37,33 +31,6 @@ impl Algorithm {
             Self::Bt2390 => "bt.2390",
             Self::Gamma => "gamma",
             Self::Linear => "linear",
-        }
-    }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Auto => 0,
-            Self::Clip => 1,
-            Self::Mobius => 2,
-            Self::Reinhard => 3,
-            Self::Hable => 4,
-            Self::Bt2390 => 5,
-            Self::Gamma => 6,
-            Self::Linear => 7,
-        }
-    }
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Auto),
-            1 => Some(Self::Clip),
-            2 => Some(Self::Mobius),
-            3 => Some(Self::Reinhard),
-            4 => Some(Self::Hable),
-            5 => Some(Self::Bt2390),
-            6 => Some(Self::Gamma),
-            7 => Some(Self::Linear),
-            _ => None,
         }
     }
 }

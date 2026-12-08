@@ -18,6 +18,11 @@ pub enum ResizeOption {
     VideoSize20,
 }
 
+crate::indexed_enum!(
+    ResizeOption,
+    resize_option_positions: FitScreen, VideoSize05, VideoSize10, VideoSize15, VideoSize20
+);
+
 /// Manual Video-menu sizing commands, separate from the automatic open policy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ManualSizeCommand {
@@ -29,50 +34,12 @@ pub enum ManualSizeCommand {
     Smaller,
 }
 
-impl ManualSizeCommand {
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Half),
-            1 => Some(Self::Normal),
-            2 => Some(Self::Double),
-            3 => Some(Self::FitScreen),
-            4 => Some(Self::Bigger),
-            5 => Some(Self::Smaller),
-            _ => None,
-        }
-    }
-}
+crate::indexed_enum!(
+    ManualSizeCommand,
+    manual_size_command_positions: Half, Normal, Double, FitScreen, Bigger, Smaller
+);
 
 impl ResizeOption {
-    pub const ALL: [Self; 5] = [
-        Self::FitScreen,
-        Self::VideoSize05,
-        Self::VideoSize10,
-        Self::VideoSize15,
-        Self::VideoSize20,
-    ];
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::FitScreen),
-            1 => Some(Self::VideoSize05),
-            2 => Some(Self::VideoSize10),
-            3 => Some(Self::VideoSize15),
-            4 => Some(Self::VideoSize20),
-            _ => None,
-        }
-    }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::FitScreen => 0,
-            Self::VideoSize05 => 1,
-            Self::VideoSize10 => 2,
-            Self::VideoSize15 => 3,
-            Self::VideoSize20 => 4,
-        }
-    }
-
     pub const fn label(self) -> &'static str {
         match self {
             Self::FitScreen => "Fit Screen",
@@ -102,26 +69,9 @@ pub enum ResizeTiming {
     Never,
 }
 
+crate::indexed_enum!(ResizeTiming, resize_timing_positions: Always, WhenOpenedManually, Never);
+
 impl ResizeTiming {
-    pub const ALL: [Self; 3] = [Self::Always, Self::WhenOpenedManually, Self::Never];
-
-    pub const fn from_index(index: i32) -> Option<Self> {
-        match index {
-            0 => Some(Self::Always),
-            1 => Some(Self::WhenOpenedManually),
-            2 => Some(Self::Never),
-            _ => None,
-        }
-    }
-
-    pub const fn index(self) -> i32 {
-        match self {
-            Self::Always => 0,
-            Self::WhenOpenedManually => 1,
-            Self::Never => 2,
-        }
-    }
-
     pub const fn label(self) -> &'static str {
         match self {
             Self::Always => "Always when playing a new file",

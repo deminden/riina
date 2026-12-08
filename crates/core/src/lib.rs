@@ -11,6 +11,7 @@ pub mod crop_session;
 pub mod delogo;
 pub mod file_selection;
 pub mod hdr_preferences;
+mod indexed_enum;
 pub mod key_bindings;
 pub mod liquid_glass;
 pub mod media_reference;
