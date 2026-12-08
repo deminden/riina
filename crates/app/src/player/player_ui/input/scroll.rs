@@ -6,7 +6,9 @@ pub(crate) use seek::Gesture as SeekGestures;
 use crate::{PlaybackStore, PlayerWindow, platform};
 use riina_core::{
     Command,
-    control_preferences::{ScrollAction, ScrollEffect, scroll_effect_for_input},
+    control_preferences::{
+        ScrollAction, ScrollAxis, ScrollEffect, ScrollInput, scroll_effect_for_input,
+    },
 };
 use riina_mpv::CommandSender;
 use riina_ui::MusicModeVolumePanel;
@@ -361,10 +363,16 @@ impl Input {
         let effect = scroll_effect_for_input(
             &settings,
             action,
-            horizontal,
-            delta,
-            precise,
-            input.phase_empty,
+            ScrollInput {
+                axis: if horizontal {
+                    ScrollAxis::Horizontal
+                } else {
+                    ScrollAxis::Vertical
+                },
+                delta,
+                precise_delta: precise,
+                mouse_wheel: input.phase_empty,
+            },
         );
         let show_music_volume = override_action.is_none() && action == ScrollAction::Volume;
         // A routed finger start can reveal the volume before the first delta.

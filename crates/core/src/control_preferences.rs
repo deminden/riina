@@ -70,34 +70,61 @@ pub enum ScrollEffect {
     AdjustSpeed(f64),
 }
 
+/// The wheel axis a scroll report moves along.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScrollAxis {
+    Vertical,
+    Horizontal,
+}
+
+/// One scroll report as the host adapter measured it.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ScrollInput {
+    pub axis: ScrollAxis,
+    /// Logical pixels for precise input and wheel lines otherwise.
+    pub delta: f64,
+    /// Whether `delta` came from a high-resolution report.
+    pub precise_delta: bool,
+    /// Whether the gesture uses the mouse-wheel seek and volume curves.
+    pub mouse_wheel: bool,
+}
+
 /// Convert a platform scroll delta to an IINA-style adjustment. `delta` is in
 /// logical pixels; coarse wheel events are normalized by the host adapter.
 pub fn scroll_effect(
     settings: &Settings,
-    horizontal: bool,
+    axis: ScrollAxis,
     delta: f64,
     precise: bool,
 ) -> ScrollEffect {
-    let action = if horizontal {
-        settings.horizontal_scroll_action
-    } else {
-        settings.vertical_scroll_action
+    let action = match axis {
+        ScrollAxis::Horizontal => settings.horizontal_scroll_action,
+        ScrollAxis::Vertical => settings.vertical_scroll_action,
     };
-    scroll_effect_for_action(settings, action, horizontal, delta, precise)
+    scroll_effect_for_action(settings, action, axis, delta, precise)
 }
 
 /// Apply a scroll override supplied by a control such as the timeline or volume slider.
 pub fn scroll_effect_for_action(
     settings: &Settings,
     action: ScrollAction,
-    horizontal: bool,
+    axis: ScrollAxis,
     delta: f64,
     precise: bool,
 ) -> ScrollEffect {
     // Slint expands one wheel line to 60 logical pixels. Preserve fractional
     // wheel lines instead of promoting every high-resolution report to a notch.
     let delta = if precise { delta } else { delta / 60.0 };
-    scroll_effect_for_input(settings, action, horizontal, delta, precise, !precise)
+    scroll_effect_for_input(
+        settings,
+        action,
+        ScrollInput {
+            axis,
+            delta,
+            precise_delta: precise,
+            mouse_wheel: !precise,
+        },
+    )
 }
 
 /// Apply an IINA scroll action while keeping event precision separate from the
@@ -108,18 +135,25 @@ pub fn scroll_effect_for_action(
 pub fn scroll_effect_for_input(
     settings: &Settings,
     action: ScrollAction,
-    horizontal: bool,
-    delta: f64,
-    precise_delta: bool,
-    mouse_wheel: bool,
+    input: ScrollInput,
 ) -> ScrollEffect {
+    let ScrollInput {
+        axis,
+        delta,
+        precise_delta,
+        mouse_wheel,
+    } = input;
     if !delta.is_finite() || delta == 0.0 || settings.validate().is_err() {
         return ScrollEffect::None;
     }
     let delta = if precise_delta {
         delta
     } else {
-        delta * if horizontal { 1.0 } else { 2.0 }
+        delta
+            * match axis {
+                ScrollAxis::Horizontal => 1.0,
+                ScrollAxis::Vertical => 2.0,
+            }
     };
     let sensitivity = |values: [f64; 4], index: u8| values[usize::from(index - 1)];
 
@@ -302,22 +336,22 @@ mod tests {
     fn default_scrolls_match_volume_and_keyframe_seek_controls() {
         let settings = Settings::default();
         assert_eq!(
-            scroll_effect(&settings, false, 60.0, false),
+            scroll_effect(&settings, ScrollAxis::Vertical, 60.0, false),
             ScrollEffect::AdjustVolume(2.0)
         );
         assert_eq!(
-            scroll_effect(&settings, true, 60.0, false),
+            scroll_effect(&settings, ScrollAxis::Horizontal, 60.0, false),
             ScrollEffect::Seek(2.0)
         );
         // Twelve 1/12-notch reports must equal one full notch, in either
         // direction. Smooth Windows mice commonly emit these small fractions.
         for delta in [-60.0, -5.0, -0.5, 0.5, 5.0, 60.0, 120.0] {
             assert_eq!(
-                scroll_effect(&settings, true, delta, false),
+                scroll_effect(&settings, ScrollAxis::Horizontal, delta, false),
                 ScrollEffect::Seek(delta / 60.0 * 2.0)
             );
             assert_eq!(
-                scroll_effect(&settings, false, delta, false),
+                scroll_effect(&settings, ScrollAxis::Vertical, delta, false),
                 ScrollEffect::AdjustVolume(delta / 60.0 * 2.0)
             );
         }
@@ -331,7 +365,7 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            scroll_effect(&precise, false, 4.0, true),
+            scroll_effect(&precise, ScrollAxis::Vertical, 4.0, true),
             ScrollEffect::Seek(2.0)
         );
 
@@ -341,7 +375,7 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            scroll_effect(&speed, false, 60.0, false),
+            scroll_effect(&speed, ScrollAxis::Vertical, 60.0, false),
             ScrollEffect::AdjustSpeed(0.02)
         );
     }
@@ -353,19 +387,55 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            scroll_effect_for_input(&settings, ScrollAction::Seek, false, 1.0, true, true,),
+            scroll_effect_for_input(
+                &settings,
+                ScrollAction::Seek,
+                ScrollInput {
+                    axis: ScrollAxis::Vertical,
+                    delta: 1.0,
+                    precise_delta: true,
+                    mouse_wheel: true
+                }
+            ),
             ScrollEffect::Seek(2.0)
         );
         assert_eq!(
-            scroll_effect_for_input(&settings, ScrollAction::Seek, false, 1.0, true, false,),
+            scroll_effect_for_input(
+                &settings,
+                ScrollAction::Seek,
+                ScrollInput {
+                    axis: ScrollAxis::Vertical,
+                    delta: 1.0,
+                    precise_delta: true,
+                    mouse_wheel: false
+                }
+            ),
             ScrollEffect::Seek(0.25)
         );
         assert_eq!(
-            scroll_effect_for_input(&settings, ScrollAction::Volume, false, 1.0, true, true,),
+            scroll_effect_for_input(
+                &settings,
+                ScrollAction::Volume,
+                ScrollInput {
+                    axis: ScrollAxis::Vertical,
+                    delta: 1.0,
+                    precise_delta: true,
+                    mouse_wheel: true
+                }
+            ),
             ScrollEffect::AdjustVolume(1.0)
         );
         assert_eq!(
-            scroll_effect_for_input(&settings, ScrollAction::Volume, false, 1.0, true, false,),
+            scroll_effect_for_input(
+                &settings,
+                ScrollAction::Volume,
+                ScrollInput {
+                    axis: ScrollAxis::Vertical,
+                    delta: 1.0,
+                    precise_delta: true,
+                    mouse_wheel: false
+                }
+            ),
             ScrollEffect::AdjustVolume(0.75)
         );
     }
@@ -377,11 +447,11 @@ mod tests {
             ..Settings::default()
         };
         assert_eq!(
-            scroll_effect(&Settings::default(), false, f64::NAN, true),
+            scroll_effect(&Settings::default(), ScrollAxis::Vertical, f64::NAN, true),
             ScrollEffect::None
         );
         assert_eq!(
-            scroll_effect(&invalid, false, 1.0, true),
+            scroll_effect(&invalid, ScrollAxis::Vertical, 1.0, true),
             ScrollEffect::None
         );
     }
