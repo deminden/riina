@@ -32,7 +32,7 @@ pub(super) fn run_entry_worker(
     permissions: AvailablePermissions,
     host: PluginWorkerHost,
     commands: Receiver<RuntimeCommand>,
-    ready: SyncSender<Result<(), String>>,
+    ready: SyncSender<Result<(), super::error::PluginRuntimeError>>,
     network: NetworkWorkerContext,
 ) {
     // The starter can time out and disconnect before receiving initialization errors.
@@ -43,7 +43,9 @@ pub(super) fn run_entry_worker(
     let runtime = match Runtime::new() {
         Ok(runtime) => runtime,
         Err(error) => {
-            let _ = ready.send(Err(format!("Could not create JavaScript runtime: {error}")));
+            let _ = ready.send(Err(super::error::PluginRuntimeError::failed(
+                "Could not create JavaScript runtime",
+            )(error)));
             return;
         }
     };
@@ -53,14 +55,18 @@ pub(super) fn run_entry_worker(
     // idle indefinitely without their interrupt handler expiring in the future.
     runtime.set_interrupt_handler(Some(Box::new(move || interrupt_control.interrupted())));
     if let Err(error) = runtime.set_info(format!("riina plugin {plugin_identifier}")) {
-        let _ = ready.send(Err(format!("Could not label JavaScript runtime: {error}")));
+        let _ = ready.send(Err(super::error::PluginRuntimeError::failed(
+            "Could not label JavaScript runtime",
+        )(error)));
         return;
     }
 
     let context = match Context::full(&runtime) {
         Ok(context) => context,
         Err(error) => {
-            let _ = ready.send(Err(format!("Could not create plugin context: {error}")));
+            let _ = ready.send(Err(super::error::PluginRuntimeError::failed(
+                "Could not create plugin context",
+            )(error)));
             return;
         }
     };
@@ -82,15 +88,17 @@ pub(super) fn run_entry_worker(
     let initialized =
         context.with(|ctx| initialize_realm(ctx, source, permissions, host, &network, &services));
     if let Err(error) = initialized {
-        let _ = ready.send(Err(format!(
-            "Plugin {plugin_identifier} failed to initialize: {error}"
-        )));
+        let _ = ready.send(Err(super::error::PluginRuntimeError::Initialization {
+            plugin: plugin_identifier.clone(),
+            detail: error.to_string(),
+        }));
         return;
     }
     if let Err(error) = execution.drain_jobs(&runtime) {
-        let _ = ready.send(Err(format!(
-            "Plugin {plugin_identifier} failed to initialize: {error}"
-        )));
+        let _ = ready.send(Err(super::error::PluginRuntimeError::Initialization {
+            plugin: plugin_identifier.clone(),
+            detail: error.to_string(),
+        }));
         return;
     }
     let _developer_registration = developer.register();

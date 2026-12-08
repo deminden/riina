@@ -247,7 +247,7 @@ fn handle_command(
             if let Some(session) = sessions.get(&PluginInstanceKey::player(&identifier))
                 && let Err(error) = session.deliver_plugin_message(name, data, None)
             {
-                record(messages, PluginHostMessage::Status(error));
+                record(messages, PluginHostMessage::Status(error.to_string()));
             }
         }
         PluginCommand::GlobalMenu(message) => record(messages, message),
@@ -295,14 +295,14 @@ fn handle_command(
             if let Some(session) = player_plugin_session(sessions, &route)
                 && let Err(error) = session.deliver_overlay_message(name, data)
             {
-                record(messages, PluginHostMessage::Status(error));
+                record(messages, PluginHostMessage::Status(error.to_string()));
             }
         }
         PluginCommand::DeliverSidebarMessage { route, name, data } => {
             if let Some(session) = player_plugin_session(sessions, &route)
                 && let Err(error) = session.deliver_sidebar_message(name, data)
             {
-                record(messages, PluginHostMessage::Status(error));
+                record(messages, PluginHostMessage::Status(error.to_string()));
             }
         }
         PluginCommand::ActivatePluginMenuItem {
@@ -369,7 +369,7 @@ fn activate_menu_item(
     if let Some(session) = sessions.get(&key)
         && let Err(error) = session.deliver_plugin_menu_action(item_id)
     {
-        record(messages, PluginHostMessage::Status(error));
+        record(messages, PluginHostMessage::Status(error.to_string()));
     }
 }
 
@@ -450,7 +450,7 @@ fn reload_enabled_plugins(
                     // then the started signal while playback is active.
                     for name in ["iina.file-loaded", "iina.file-started"] {
                         if let Err(error) = session.deliver_event(name, None) {
-                            record(messages, PluginHostMessage::Status(error));
+                            record(messages, PluginHostMessage::Status(error.to_string()));
                         }
                     }
                 }

@@ -321,7 +321,7 @@ fn execute_with_files(
     identifier: &str,
     permissions: &[String],
     files: PluginFiles,
-) -> Result<Vec<HostEvent>, String> {
+) -> Result<Vec<HostEvent>, PluginRuntimeError> {
     PluginRuntimeSession::start_entry_with_context(
         source,
         identifier,

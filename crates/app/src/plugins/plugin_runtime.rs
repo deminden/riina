@@ -3,6 +3,7 @@
 mod console;
 mod core_api;
 pub(crate) mod developer;
+mod error;
 mod events;
 mod execution;
 #[cfg(test)]
@@ -34,6 +35,7 @@ mod webviews;
 mod worker;
 
 use crate::plugin_files::{PluginFiles, PluginPlayerFileContext};
+pub(crate) use error::{PluginRuntimeError, RuntimeQueue};
 use events::validate_player_event_name;
 use execution::ExecutionControl;
 use messaging::validate_plugin_message;
@@ -166,7 +168,11 @@ struct PluginStorageContext {
 }
 
 impl PluginStorageContext {
-    fn for_package(root: &Path, manifest: &Manifest, ui: PluginUi) -> Result<Self, String> {
+    fn for_package(
+        root: &Path,
+        manifest: &Manifest,
+        ui: PluginUi,
+    ) -> Result<Self, PluginRuntimeError> {
         Ok(Self {
             ui,
             plugin_name: manifest.name.clone(),
@@ -198,7 +204,7 @@ impl PluginRuntimeSession {
         package_root: &Path,
         manifest: &Manifest,
         granted_permissions: &[String],
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginRuntimeError> {
         Self::start_package_entry_with_player_context(
             package_root,
             manifest,
@@ -216,7 +222,7 @@ impl PluginRuntimeSession {
         player_context: PluginPlayerFileContext,
         player_mpv: Option<riina_mpv::CommandSender>,
         ui: PluginUi,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginRuntimeError> {
         let (source, module_context) = read_package_script(package_root, &manifest.entry)?;
         let mut storage = PluginStorageContext::for_package(package_root, manifest, ui)?;
         storage.file_system.set_player_context(player_context);
@@ -237,9 +243,11 @@ impl PluginRuntimeSession {
         manifest: &Manifest,
         granted_permissions: &[String],
         ui: PluginUi,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginRuntimeError> {
         let Some(entry) = manifest.global_entry.as_deref() else {
-            return Err("Plugin does not declare a global entry".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Plugin does not declare a global entry",
+            ));
         };
         let (source, module_context) = read_package_script(package_root, entry)?;
         let storage = PluginStorageContext::for_package(package_root, manifest, ui)?;
@@ -260,7 +268,7 @@ impl PluginRuntimeSession {
         plugin_identifier: &str,
         requested_permissions: &[String],
         granted_permissions: &[String],
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginRuntimeError> {
         Self::start_entry_with_context(
             source,
             plugin_identifier,
@@ -287,9 +295,11 @@ impl PluginRuntimeSession {
         global_api_mode: Option<GlobalApiMode>,
         module_context: Option<PluginModuleContext>,
         storage: PluginStorageContext,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, PluginRuntimeError> {
         if source.len() > MAX_ENTRY_BYTES {
-            return Err("Plugin entry exceeds the 1 MiB execution limit".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Plugin entry exceeds the 1 MiB execution limit",
+            ));
         }
         let permissions = reviewed_permissions(requested_permissions, granted_permissions)?;
         let execution = Arc::new(ExecutionControl::new());
@@ -361,7 +371,7 @@ impl PluginRuntimeSession {
                 network_context,
             );
         })
-        .map_err(|error| format!("Could not start plugin worker: {error}"))?;
+        .map_err(PluginRuntimeError::failed("Could not start plugin worker"))?;
         match execution::wait_for_startup(&execution, ready_receiver, Duration::from_secs(3)) {
             Ok(Ok(())) => Ok(Self {
                 realm: NEXT_REALM.fetch_add(1, Ordering::Relaxed),
@@ -385,7 +395,9 @@ impl PluginRuntimeSession {
                 let _ = commands.try_send(RuntimeCommand::Shutdown);
                 // Keep the initialization error as the result of this attempt.
                 let _ = worker.join();
-                Err(format!("Plugin worker did not initialize: {error}"))
+                Err(PluginRuntimeError::failed(
+                    "Plugin worker did not initialize",
+                )(error))
             }
         }
     }
@@ -398,49 +410,52 @@ impl PluginRuntimeSession {
         &self,
         name: String,
         data: serde_json::Value,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         // The session's worker owns the authoritative state. Host callers send
         // bounded data here; the worker validates subscription and lifecycle.
         if name.is_empty() || name.len() > 256 || name.chars().any(char::is_control) {
-            return Err("Overlay message name is invalid or exceeds 256 bytes".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Overlay message name is invalid or exceeds 256 bytes",
+            ));
         }
-        let data_bytes = serde_json::to_vec(&data)
-            .map_err(|error| format!("Overlay message is not valid JSON: {error}"))?;
+        let data_bytes =
+            serde_json::to_vec(&data).map_err(|error| PluginRuntimeError::InvalidJson {
+                subject: "Overlay message",
+                detail: error.to_string(),
+            })?;
         if data_bytes.len() > MAX_OVERLAY_INTENT_BYTES {
-            return Err("Overlay message exceeds the 1 MiB limit".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Overlay message exceeds the 1 MiB limit",
+            ));
         }
         self.commands
             .try_send(RuntimeCommand::DeliverOverlayMessage(name, data))
-            .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Plugin message queue is busy".into(),
-                mpsc::TrySendError::Disconnected(_) => "Plugin session has stopped".into(),
-            })
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Message))
     }
 
     pub fn deliver_sidebar_message(
         &self,
         name: String,
         data: serde_json::Value,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         validate_plugin_message(&name, &data)?;
         self.commands
             .try_send(RuntimeCommand::DeliverSidebarMessage(name, data))
-            .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Plugin message queue is busy".into(),
-                mpsc::TrySendError::Disconnected(_) => "Plugin session has stopped".into(),
-            })
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Message))
     }
 
-    pub(crate) fn deliver_plugin_menu_action(&self, item_id: String) -> Result<(), String> {
+    pub(crate) fn deliver_plugin_menu_action(
+        &self,
+        item_id: String,
+    ) -> Result<(), PluginRuntimeError> {
         if item_id.is_empty() || item_id.len() > 64 {
-            return Err("Plugin menu action identifier is invalid".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Plugin menu action identifier is invalid",
+            ));
         }
         self.commands
             .try_send(RuntimeCommand::DeliverPluginMenuAction(item_id))
-            .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Plugin event queue is busy".into(),
-                mpsc::TrySendError::Disconnected(_) => "Plugin session has stopped".into(),
-            })
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Event))
     }
 
     pub(crate) fn build_playlist_menu(
@@ -472,7 +487,7 @@ impl PluginRuntimeSession {
         name: String,
         data: serde_json::Value,
         player_label: Option<String>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         validate_plugin_message(&name, &data)?;
         self.commands
             .try_send(RuntimeCommand::DeliverPluginMessage(
@@ -480,10 +495,7 @@ impl PluginRuntimeSession {
                 data,
                 player_label,
             ))
-            .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Plugin message queue is busy".into(),
-                mpsc::TrySendError::Disconnected(_) => "Plugin session has stopped".into(),
-            })
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Message))
     }
 
     pub(crate) fn is_subscribed_to_player_event(&self, name: &str) -> bool {
@@ -505,7 +517,7 @@ impl PluginRuntimeSession {
         &self,
         name: String,
         data: serde_json::Value,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         self.deliver_event(&name, Some(data.into()))
     }
 
@@ -513,7 +525,7 @@ impl PluginRuntimeSession {
         &self,
         name: &str,
         data: Option<Arc<serde_json::Value>>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         self.deliver_event_at(name, data, self.file_system.media_generation())
     }
 
@@ -522,16 +534,22 @@ impl PluginRuntimeSession {
         name: &str,
         data: Option<Arc<serde_json::Value>>,
         media_generation: Option<u64>,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         validate_player_event_name(name)?;
         if !self.is_subscribed_to_player_event(name) {
             return Ok(());
         }
         if let Some(value) = &data {
-            let bytes = serde_json::to_vec(value.as_ref())
-                .map_err(|error| format!("Plugin event data is not valid JSON: {error}"))?;
+            let bytes = serde_json::to_vec(value.as_ref()).map_err(|error| {
+                PluginRuntimeError::InvalidJson {
+                    subject: "Plugin event data",
+                    detail: error.to_string(),
+                }
+            })?;
             if bytes.len() > MAX_PLUGIN_MESSAGE_BYTES {
-                return Err("Plugin event data exceeds the 1 MiB limit".into());
+                return Err(PluginRuntimeError::Rejected(
+                    "Plugin event data exceeds the 1 MiB limit",
+                ));
             }
         }
         self.commands
@@ -540,7 +558,7 @@ impl PluginRuntimeSession {
                 data,
                 media_generation,
             ))
-            .map_err(player_event_queue_error)
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Event))
     }
 
     pub(crate) fn deliver_window_mode_event(
@@ -548,38 +566,30 @@ impl PluginRuntimeSession {
         event: &'static str,
         active: bool,
         modes: crate::plugin_files::WindowModes,
-    ) -> Result<(), String> {
+    ) -> Result<(), PluginRuntimeError> {
         self.commands
             .try_send(RuntimeCommand::DeliverWindowModeEvent(event, active, modes))
-            .map_err(player_event_queue_error)
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Event))
     }
 
-    pub(crate) fn flush_events(&self, timeout: Duration) -> Result<(), String> {
+    pub(crate) fn flush_events(&self, timeout: Duration) -> Result<(), PluginRuntimeError> {
         let (response, result) = mpsc::sync_channel(1);
         self.commands
             .try_send(RuntimeCommand::Barrier(response))
-            .map_err(|error| match error {
-                mpsc::TrySendError::Full(_) => "Plugin event queue is busy".to_owned(),
-                mpsc::TrySendError::Disconnected(_) => "Plugin session has stopped".to_owned(),
-            })?;
+            .map_err(PluginRuntimeError::queue(RuntimeQueue::Event))?;
         result
             .recv_timeout(timeout)
-            .map_err(|error| format!("Plugin event callbacks did not finish: {error}"))
+            .map_err(PluginRuntimeError::failed(
+                "Plugin event callbacks did not finish",
+            ))
     }
 
-    pub fn drain_events(&self) -> Result<Vec<HostEvent>, String> {
+    pub fn drain_events(&self) -> Result<Vec<HostEvent>, PluginRuntimeError> {
         let mut events = self
             .events
             .lock()
-            .map_err(|_| "Plugin event queue was poisoned".to_owned())?;
+            .map_err(|_| PluginRuntimeError::Poisoned("Plugin event queue was poisoned"))?;
         Ok(std::mem::take(&mut *events))
-    }
-}
-
-fn player_event_queue_error(error: mpsc::TrySendError<RuntimeCommand>) -> String {
-    match error {
-        mpsc::TrySendError::Full(_) => "Plugin event queue is busy".into(),
-        mpsc::TrySendError::Disconnected(_) => "Plugin session has stopped".into(),
     }
 }
 
@@ -603,7 +613,7 @@ pub fn execute_package_entry(
     package_root: &Path,
     manifest: &Manifest,
     granted_permissions: &[String],
-) -> Result<Vec<HostEvent>, String> {
+) -> Result<Vec<HostEvent>, PluginRuntimeError> {
     let session =
         PluginRuntimeSession::start_package_entry(package_root, manifest, granted_permissions)?;
     session.drain_events()
@@ -617,7 +627,7 @@ pub fn execute_entry(
     plugin_identifier: &str,
     requested_permissions: &[String],
     granted_permissions: &[String],
-) -> Result<Vec<HostEvent>, String> {
+) -> Result<Vec<HostEvent>, PluginRuntimeError> {
     let session = PluginRuntimeSession::start_entry(
         source,
         plugin_identifier,

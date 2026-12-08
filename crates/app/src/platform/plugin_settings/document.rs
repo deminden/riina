@@ -141,7 +141,7 @@ impl Document {
     }
 
     pub(super) fn sync(&self) -> Result<(), String> {
-        self.preferences.sync()
+        self.preferences.sync().map_err(String::from)
     }
 }
 

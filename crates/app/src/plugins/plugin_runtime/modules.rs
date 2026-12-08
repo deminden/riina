@@ -1,5 +1,6 @@
 //! Package-confined CommonJS loading with per-session limits.
 use super::MAX_ENTRY_BYTES;
+use super::error::PluginRuntimeError;
 use super::js_errors::JsContext;
 use rquickjs::{Ctx, Function, Object, Value, function::Func};
 use std::{
@@ -29,18 +30,20 @@ struct ModuleLoadBudget {
 pub(super) fn read_package_script(
     package_root: &Path,
     entry_path: &Path,
-) -> Result<(String, PluginModuleContext), String> {
+) -> Result<(String, PluginModuleContext), PluginRuntimeError> {
     let root = package_root
         .canonicalize()
-        .map_err(|error| format!("Could not open plugin package: {error}"))?;
+        .map_err(PluginRuntimeError::failed("Could not open plugin package"))?;
     if !root.is_dir() {
-        return Err("Plugin package is not a directory".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Plugin package is not a directory",
+        ));
     }
     let entry = resolve_package_file(&root, entry_path).map_err(|error| {
-        format!(
-            "Could not open plugin entry {}: {error}",
-            entry_path.display()
-        )
+        PluginRuntimeError::EntryUnavailable {
+            entry: entry_path.to_path_buf(),
+            source: Box::new(error),
+        }
     })?;
     let source = read_plugin_script(&entry)?;
     Ok((
@@ -55,41 +58,44 @@ pub(super) fn read_package_script(
 }
 
 /// Revalidate containment after installation and before each module load.
-fn resolve_package_file(root: &Path, entry_path: &Path) -> Result<PathBuf, String> {
+fn resolve_package_file(root: &Path, entry_path: &Path) -> Result<PathBuf, PluginRuntimeError> {
     let entry = root
         .join(entry_path)
         .canonicalize()
-        .map_err(|error| error.to_string())?;
+        .map_err(PluginRuntimeError::Io)?;
     if !entry.starts_with(root) || !entry.is_file() {
-        return Err(format!(
-            "Plugin entry {} must be a file inside its package",
-            entry_path.display()
-        ));
+        return Err(PluginRuntimeError::OutsidePackage(entry_path.to_path_buf()));
     }
     Ok(entry)
 }
 
-fn read_plugin_script(entry: &Path) -> Result<String, String> {
+fn read_plugin_script(entry: &Path) -> Result<String, PluginRuntimeError> {
     let length = fs::metadata(entry)
-        .map_err(|error| format!("Could not inspect plugin entry: {error}"))?
+        .map_err(PluginRuntimeError::failed("Could not inspect plugin entry"))?
         .len();
     if length > MAX_ENTRY_BYTES as u64 {
-        return Err("Plugin entry exceeds the 1 MiB execution limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Plugin entry exceeds the 1 MiB execution limit",
+        ));
     }
     let bytes = read_bounded_plugin_file(entry, "Plugin entry")?;
-    let source =
-        std::str::from_utf8(&bytes).map_err(|_| "Plugin entry is not valid UTF-8".to_owned())?;
+    let source = std::str::from_utf8(&bytes)
+        .map_err(|_| PluginRuntimeError::Rejected("Plugin entry is not valid UTF-8"))?;
     Ok(source.to_owned())
 }
 
-fn read_bounded_plugin_file(path: &Path, label: &str) -> Result<Vec<u8>, String> {
-    let file = fs::File::open(path).map_err(|error| format!("Could not read {label}: {error}"))?;
+fn read_bounded_plugin_file(
+    path: &Path,
+    label: &'static str,
+) -> Result<Vec<u8>, PluginRuntimeError> {
+    let read_error = |source| PluginRuntimeError::ReadFile { label, source };
+    let file = fs::File::open(path).map_err(read_error)?;
     let mut bytes = Vec::new();
     file.take((MAX_ENTRY_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
-        .map_err(|error| format!("Could not read {label}: {error}"))?;
+        .map_err(read_error)?;
     if bytes.len() > MAX_ENTRY_BYTES {
-        return Err(format!("{label} exceeds the 1 MiB file limit"));
+        return Err(PluginRuntimeError::FileTooLarge(label));
     }
     Ok(bytes)
 }
@@ -98,7 +104,7 @@ fn load_plugin_module<'js>(
     ctx: Ctx<'js>,
     package: &PluginModuleContext,
     requested_path: &str,
-) -> Result<Option<(String, Value<'js>)>, String> {
+) -> Result<Option<(String, Value<'js>)>, PluginRuntimeError> {
     if requested_path.is_empty() || requested_path.len() > 4096 {
         return Ok(None);
     }
@@ -106,14 +112,16 @@ fn load_plugin_module<'js>(
         let current_files = package
             .current_files
             .lock()
-            .map_err(|_| "Plugin module path stack was poisoned".to_owned())?;
+            .map_err(|_| PluginRuntimeError::Poisoned("Plugin module path stack was poisoned"))?;
         let Some(base_file) = current_files.last().cloned() else {
             return Ok(None);
         };
         (base_file, current_files.len())
     };
     if depth >= MAX_REQUIRE_DEPTH {
-        return Err("Plugin module nesting exceeds the 64-file limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Plugin module nesting exceeds the 64-file limit",
+        ));
     }
     let Some(parent) = base_file.parent() else {
         return Ok(None);
@@ -125,27 +133,31 @@ fn load_plugin_module<'js>(
     if !module_path.starts_with(&package.root) || !module_path.is_file() {
         return Ok(None);
     }
-    let metadata = fs::metadata(&module_path).map_err(|error| error.to_string())?;
+    let metadata = fs::metadata(&module_path).map_err(PluginRuntimeError::Io)?;
     if metadata.len() > MAX_ENTRY_BYTES as u64 {
-        return Err("Plugin module exceeds the 1 MiB file limit".into());
+        return Err(PluginRuntimeError::Rejected(
+            "Plugin module exceeds the 1 MiB file limit",
+        ));
     }
     let bytes = read_bounded_plugin_file(&module_path, "Plugin module")?;
-    let source =
-        std::str::from_utf8(&bytes).map_err(|_| "Plugin module is not valid UTF-8".to_owned())?;
+    let source = std::str::from_utf8(&bytes)
+        .map_err(|_| PluginRuntimeError::Rejected("Plugin module is not valid UTF-8"))?;
     {
         let mut budget = package
             .budget
             .lock()
-            .map_err(|_| "Plugin module load budget was poisoned".to_owned())?;
+            .map_err(|_| PluginRuntimeError::Poisoned("Plugin module load budget was poisoned"))?;
         if budget.modules >= MAX_REQUIRED_MODULES
             || budget.bytes.saturating_add(bytes.len()) > MAX_REQUIRED_MODULE_BYTES
         {
-            return Err("Plugin module load budget exceeded".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Plugin module load budget exceeded",
+            ));
         }
         budget.modules += 1;
         budget.bytes += bytes.len();
     }
-    let canonical_path = fs::canonicalize(&module_path).map_err(|error| error.to_string())?;
+    let canonical_path = fs::canonicalize(&module_path).map_err(PluginRuntimeError::Io)?;
     if !canonical_path.starts_with(&package.root) {
         return Ok(None);
     }
@@ -153,7 +165,7 @@ fn load_plugin_module<'js>(
     let mut current_files = package
         .current_files
         .lock()
-        .map_err(|_| "Plugin module path stack was poisoned".to_owned())?;
+        .map_err(|_| PluginRuntimeError::Poisoned("Plugin module path stack was poisoned"))?;
     current_files.push(canonical_path.clone());
     drop(current_files);
 
@@ -168,7 +180,7 @@ fn load_plugin_module<'js>(
     if let Ok(mut current_files) = package.current_files.lock() {
         current_files.pop();
     }
-    let exports = evaluated.map_err(|error| error.to_string())?;
+    let exports = evaluated.map_err(|error| PluginRuntimeError::Script(error.to_string()))?;
     Ok(Some((
         canonical_path.to_string_lossy().into_owned(),
         exports,

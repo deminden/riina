@@ -116,7 +116,9 @@ pub(super) fn install<'js>(
     Ok(())
 }
 
-pub(super) fn validate_player_event_name(name: &str) -> Result<(), String> {
+pub(super) fn validate_player_event_name(
+    name: &str,
+) -> Result<(), super::error::PluginRuntimeError> {
     let parts = name.split('.').collect::<Vec<_>>();
     let valid_shape = parts.len() == 2 || (parts.len() == 3 && parts[2] == "changed");
     if !valid_shape
@@ -126,7 +128,7 @@ pub(super) fn validate_player_event_name(name: &str) -> Result<(), String> {
         || name.len() > 256
         || name.chars().any(char::is_control)
     {
-        return Err(format!("Incorrect event name syntax: \"{name}\""));
+        return Err(super::error::PluginRuntimeError::EventName(name.to_owned()));
     }
     Ok(())
 }

@@ -28,7 +28,7 @@ pub(super) fn update_player_sessions(
                 event.value.clone(),
                 Some(event.media_generation),
             ) {
-                record(messages, PluginHostMessage::Status(error));
+                record(messages, PluginHostMessage::Status(error.to_string()));
             }
         }
     }
@@ -49,7 +49,7 @@ pub(super) fn deliver_window_modes(
             if session.is_subscribed_to_player_event(event)
                 && let Err(error) = session.deliver_window_mode_event(event, active, modes)
             {
-                record(messages, PluginHostMessage::Status(error));
+                record(messages, PluginHostMessage::Status(error.to_string()));
             }
         }
     }
@@ -62,7 +62,7 @@ pub(super) fn broadcast_player_event(
 ) {
     for session in sessions.values() {
         if let Err(error) = session.deliver_event(name, None) {
-            record(messages, PluginHostMessage::Status(error));
+            record(messages, PluginHostMessage::Status(error.to_string()));
         }
     }
 }
@@ -76,13 +76,13 @@ pub(super) fn flush_closing_sessions(
         if session.is_subscribed_to_player_event("iina.window-will-close") {
             match session.deliver_event("iina.window-will-close", None) {
                 Ok(()) => notified_sessions.push(session),
-                Err(error) => record(messages, PluginHostMessage::Status(error)),
+                Err(error) => record(messages, PluginHostMessage::Status(error.to_string())),
             }
         }
     }
     for session in notified_sessions {
         if let Err(error) = session.flush_events(Duration::from_secs(2)) {
-            record(messages, PluginHostMessage::Status(error));
+            record(messages, PluginHostMessage::Status(error.to_string()));
         }
     }
 }
@@ -96,7 +96,7 @@ pub(super) fn deliver_window_loaded(
     if let Some(session) = sessions.get(&key)
         && let Err(error) = session.deliver_event("iina.window-loaded", None)
     {
-        record(messages, PluginHostMessage::Status(error));
+        record(messages, PluginHostMessage::Status(error.to_string()));
     }
 }
 
@@ -114,7 +114,7 @@ pub(super) fn deliver_activation_events(
         && let Some(session) = sessions.get(&PluginInstanceKey::player(identifier))
         && let Err(error) = session.deliver_event("iina.mpv-initialized", None)
     {
-        record(messages, PluginHostMessage::Status(error));
+        record(messages, PluginHostMessage::Status(error.to_string()));
     }
 }
 
@@ -133,7 +133,7 @@ pub(super) fn pump_session_events(
         let events = match session.drain_events() {
             Ok(events) => events,
             Err(error) => {
-                record(messages, PluginHostMessage::Status(error));
+                record(messages, PluginHostMessage::Status(error.to_string()));
                 continue;
             }
         };

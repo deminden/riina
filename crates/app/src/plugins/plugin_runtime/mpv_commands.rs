@@ -1,5 +1,5 @@
 //! Translate plugin argv to shared player intents and reviewed native commands.
-use super::{AvailablePermissions, core_api::plugin_media_reference};
+use super::{AvailablePermissions, PluginRuntimeError, core_api::plugin_media_reference};
 use crate::plugin_files::PluginFiles;
 use riina_core::{
     Command, PluginMpvCommand, control_preferences::SeekType, validate_plugin_mpv_arguments,
@@ -17,8 +17,8 @@ pub(super) fn plan(
     files: &PluginFiles,
     permissions: AvailablePermissions,
     allowed_domains: &[String],
-) -> Result<Action, String> {
-    validate_plugin_mpv_arguments(&args).map_err(|error| error.to_string())?;
+) -> Result<Action, PluginRuntimeError> {
+    validate_plugin_mpv_arguments(&args).map_err(PluginRuntimeError::Command)?;
     if let Some(intent) = typed_playback(name, &args) {
         return Ok(Action::Playback(intent));
     }
@@ -40,7 +40,7 @@ pub(super) fn plan(
         }
         _ => PluginMpvCommand::new(name, args)
             .map(|native| Action::Playback(Command::PluginMpv(native)))
-            .map_err(|error| error.to_string()),
+            .map_err(PluginRuntimeError::Command),
     }
 }
 
@@ -49,7 +49,7 @@ pub(super) fn scoped_media_reference(
     files: &PluginFiles,
     permissions: AvailablePermissions,
     allowed_domains: &[String],
-) -> Result<String, String> {
+) -> Result<String, PluginRuntimeError> {
     if riina_core::media_reference::is_network_url_candidate(path)
         || url::Url::parse(path).is_ok_and(|url| url.scheme() == "file")
     {
@@ -58,7 +58,7 @@ pub(super) fn scoped_media_reference(
         files
             .existing_path(path, permissions.file_system)
             .map(|path| path.to_string_lossy().into_owned())
-            .map_err(|error| error.to_string())
+            .map_err(Into::into)
     }
 }
 
@@ -105,7 +105,11 @@ fn relative_seek(seconds: &str, seek_type: SeekType) -> Option<Command> {
     })
 }
 
-fn resource_intent(name: &str, path: String, options: &[String]) -> Result<Command, String> {
+fn resource_intent(
+    name: &str,
+    path: String,
+    options: &[String],
+) -> Result<Command, PluginRuntimeError> {
     match (name, options) {
         ("loadfile", []) => Ok(Command::Load(path)),
         ("loadfile", [mode]) if mode == "replace" => Ok(Command::Load(path)),
@@ -117,17 +121,18 @@ fn resource_intent(name: &str, path: String, options: &[String]) -> Result<Comma
     }
 }
 
-fn require_file_access(name: &str, permissions: AvailablePermissions) -> Result<(), String> {
+fn require_file_access(
+    name: &str,
+    permissions: AvailablePermissions,
+) -> Result<(), PluginRuntimeError> {
     if !permissions.file_system {
-        return Err(format!(
-            "mpv.command: {name} requires the file-system permission"
-        ));
+        return Err(PluginRuntimeError::FileAccessRequired(name.to_owned()));
     }
     Ok(())
 }
 
-fn invalid(name: &str) -> String {
-    format!("mpv.command: unexpected arguments for {name}")
+fn invalid(name: &str) -> PluginRuntimeError {
+    PluginRuntimeError::UnexpectedArguments(name.to_owned())
 }
 
 #[cfg(test)]

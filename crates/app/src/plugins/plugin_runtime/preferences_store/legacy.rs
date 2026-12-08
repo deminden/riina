@@ -1,5 +1,5 @@
 //! Decode IINA's package property lists into the shared preferences store.
-use super::{MAX_PREFERENCE_BYTES, Values, encode};
+use super::{MAX_PREFERENCE_BYTES, PluginPreferenceError, Values, encode};
 use plist::{
     Value,
     stream::{Event, Reader},
@@ -7,7 +7,7 @@ use plist::{
 use serde_json::{Number, Value as Json};
 use std::io::Cursor;
 
-pub(super) fn decode(bytes: &[u8]) -> Result<Values, String> {
+pub(super) fn decode(bytes: &[u8]) -> Result<Values, PluginPreferenceError> {
     const MAX_DEPTH: usize = 120;
     let mut depth = 0usize;
     let mut remaining = 2 * MAX_PREFERENCE_BYTES;
@@ -45,18 +45,21 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Values, String> {
     });
     let parsed = Value::from_events(events);
     if exceeded {
-        return Err("IINA plugin preferences are too deeply nested or too large".into());
+        return Err(PluginPreferenceError::LegacyUnsupported(
+            "IINA plugin preferences are too deeply nested or too large",
+        ));
     }
-    let parsed =
-        parsed.map_err(|error| format!("Could not read IINA plugin preferences: {error}"))?;
+    let parsed = parsed.map_err(|error| PluginPreferenceError::LegacyRead(error.to_string()))?;
     let Json::Object(values) = convert(parsed)? else {
-        return Err("IINA plugin preferences must contain a dictionary".into());
+        return Err(PluginPreferenceError::LegacyUnsupported(
+            "IINA plugin preferences must contain a dictionary",
+        ));
     };
     encode(&values)?;
     Ok(values)
 }
 
-fn convert(value: Value) -> Result<Json, String> {
+fn convert(value: Value) -> Result<Json, PluginPreferenceError> {
     Ok(match value {
         Value::Array(values) => Json::Array(
             values
@@ -81,16 +84,20 @@ fn convert(value: Value) -> Result<Json, String> {
                 .as_signed()
                 .map(Number::from)
                 .or_else(|| value.as_unsigned().map(Number::from))
-                .ok_or("IINA plugin preferences contain an unsupported integer")?,
+                .ok_or(PluginPreferenceError::LegacyUnsupported(
+                    "IINA plugin preferences contain an unsupported integer",
+                ))?,
         ),
-        Value::Real(value) => Json::Number(
-            Number::from_f64(value).ok_or("IINA plugin preferences contain a nonfinite number")?,
-        ),
+        Value::Real(value) => Json::Number(Number::from_f64(value).ok_or(
+            PluginPreferenceError::LegacyUnsupported(
+                "IINA plugin preferences contain a nonfinite number",
+            ),
+        )?),
         Value::String(value) => Json::String(value),
         _ => {
-            return Err(
-                "IINA plugin preferences contain an unsupported property-list value".into(),
-            );
+            return Err(PluginPreferenceError::LegacyUnsupported(
+                "IINA plugin preferences contain an unsupported property-list value",
+            ));
         }
     })
 }

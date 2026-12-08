@@ -438,7 +438,7 @@ impl Coordinator {
                     && generation.is_none_or(|generation| entry.generation == generation)
                     && let Err(error) = entry.session.deliver_plugin_menu_action(item)
                 {
-                    self.report(error);
+                    self.report(error.to_string());
                 }
             }
             Request::FromPlayer(player, identifier, message) => {
@@ -451,7 +451,7 @@ impl Coordinator {
                         Some(player.label.clone()),
                     )
                 {
-                    self.report(error);
+                    self.report(error.to_string());
                 }
             }
             Request::Shutdown => {}
@@ -592,8 +592,9 @@ impl Coordinator {
             let events = match entry.session.drain_events() {
                 Ok(events) => events,
                 Err(error) => {
+                    let message = error.to_string();
                     for port in players {
-                        port.publish(PluginHostMessage::Status(error.clone()));
+                        port.publish(PluginHostMessage::Status(message.clone()));
                     }
                     continue;
                 }

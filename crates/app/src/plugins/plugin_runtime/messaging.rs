@@ -156,9 +156,11 @@ pub(super) fn install<'js>(
     Ok(())
 }
 
-fn launch_options(wire: &str, host: &Host) -> Result<Options, String> {
+fn launch_options(wire: &str, host: &Host) -> Result<Options, super::PluginRuntimeError> {
     if wire.len() > 32 * 1024 {
-        return Err("Player options exceed 32 KiB".into());
+        return Err(super::PluginRuntimeError::Rejected(
+            "Player options exceed 32 KiB",
+        ));
     }
     let options = decode_plugin_json(wire)?;
     let source = options["url"]
@@ -169,7 +171,9 @@ fn launch_options(wire: &str, host: &Host) -> Result<Options, String> {
         .transpose()?;
     let label = options["label"].as_str().map(str::to_owned);
     if label.as_ref().is_some_and(|label| label.len() > 1024) {
-        return Err("Player label exceeds 1 KiB".into());
+        return Err(super::PluginRuntimeError::Rejected(
+            "Player label exceeds 1 KiB",
+        ));
     }
     Ok(Options {
         source,
@@ -204,18 +208,32 @@ fn post(
     record_global_event(events, event).map_err(|error| JsContext::PluginMessage.error(error))
 }
 
-pub(super) fn validate_plugin_message(name: &str, data: &serde_json::Value) -> Result<(), String> {
+pub(super) fn validate_plugin_message(
+    name: &str,
+    data: &serde_json::Value,
+) -> Result<(), super::error::PluginRuntimeError> {
     if name.is_empty() || name.len() > 256 || name.chars().any(char::is_control) {
-        return Err("Plugin message name is invalid or exceeds 256 bytes".into());
+        return Err(super::error::PluginRuntimeError::Rejected(
+            "Plugin message name is invalid or exceeds 256 bytes",
+        ));
     }
-    let data_bytes = serde_json::to_vec(data)
-        .map_err(|error| format!("Plugin message is not valid JSON: {error}"))?;
+    let data_bytes = serde_json::to_vec(data).map_err(|error| {
+        super::error::PluginRuntimeError::InvalidJson {
+            subject: "Plugin message",
+            detail: error.to_string(),
+        }
+    })?;
     if data_bytes.len() > MAX_PLUGIN_MESSAGE_BYTES {
-        return Err("Plugin message exceeds the 1 MiB limit".into());
+        return Err(super::error::PluginRuntimeError::Rejected(
+            "Plugin message exceeds the 1 MiB limit",
+        ));
     }
     Ok(())
 }
 
-fn decode_plugin_json(text: &str) -> Result<serde_json::Value, String> {
-    serde_json::from_str(text).map_err(|error| format!("Plugin message is not valid JSON: {error}"))
+fn decode_plugin_json(text: &str) -> Result<serde_json::Value, super::error::PluginRuntimeError> {
+    serde_json::from_str(text).map_err(|error| super::error::PluginRuntimeError::InvalidJson {
+        subject: "Plugin message",
+        detail: error.to_string(),
+    })
 }

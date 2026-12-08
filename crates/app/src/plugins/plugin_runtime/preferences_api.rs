@@ -1,6 +1,6 @@
 //! IINA preferences API for package code in either QuickJS realm.
 use super::js_errors::JsContext;
-use super::preferences_store::{MAX_PREFERENCE_BYTES, Store};
+use super::preferences_store::{MAX_PREFERENCE_BYTES, PluginPreferenceError, Store};
 use riina_core::plugin::Manifest;
 use rquickjs::{Ctx, Object, Value, function::Func};
 use serde_json::{Map, Value as JsonValue};
@@ -12,14 +12,17 @@ pub(crate) struct PluginPreferences {
 }
 
 impl PluginPreferences {
-    pub(crate) fn for_package(root: &Path, manifest: &Manifest) -> Result<Self, String> {
+    pub(crate) fn for_package(
+        root: &Path,
+        manifest: &Manifest,
+    ) -> Result<Self, PluginPreferenceError> {
         Ok(Self {
             store: Store::for_package(root, &manifest.identifier)?,
             defaults: manifest.preference_defaults.clone(),
         })
     }
 
-    pub(crate) fn get(&self, key: &str) -> Result<JsonValue, String> {
+    pub(crate) fn get(&self, key: &str) -> Result<JsonValue, PluginPreferenceError> {
         Ok(self
             .store
             .get(key)?
@@ -27,11 +30,11 @@ impl PluginPreferences {
             .unwrap_or(JsonValue::Null))
     }
 
-    pub(crate) fn set(&self, key: String, value: JsonValue) -> Result<(), String> {
+    pub(crate) fn set(&self, key: String, value: JsonValue) -> Result<(), PluginPreferenceError> {
         self.store.set(key, value)
     }
 
-    pub(crate) fn sync(&self) -> Result<(), String> {
+    pub(crate) fn sync(&self) -> Result<(), PluginPreferenceError> {
         self.store.sync()
     }
 

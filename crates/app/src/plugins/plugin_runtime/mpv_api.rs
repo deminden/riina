@@ -1,7 +1,7 @@
 //! Synchronous JavaScript operations on this player's engine.
 use super::js_errors::JsContext;
 use super::{
-    AvailablePermissions, HostEvent, UiEffect,
+    AvailablePermissions, HostEvent, PluginRuntimeError, UiEffect,
     execution::ExecutionControl,
     mpv_commands::{self, Action, scoped_media_reference},
     mpv_properties::{Scope, scope},
@@ -170,16 +170,25 @@ impl Writes {
             .ok_or_else(|| JsContext::Mpv.error("The player engine is unavailable"))
     }
 
-    fn resolve_files(&self, input: serde_json::Value) -> Result<serde_json::Value, String> {
+    fn resolve_files(
+        &self,
+        input: serde_json::Value,
+    ) -> Result<serde_json::Value, PluginRuntimeError> {
         let paths = match input {
             serde_json::Value::String(path) => vec![serde_json::Value::String(path)],
             serde_json::Value::Array(paths) => paths,
-            _ => return Err("mpv.set: expected a path or an array of paths".into()),
+            _ => {
+                return Err(PluginRuntimeError::Rejected(
+                    "mpv.set: expected a path or an array of paths",
+                ));
+            }
         };
         paths
             .iter()
             .map(|item| {
-                let path = item.as_str().ok_or("mpv.set: file lists require strings")?;
+                let path = item.as_str().ok_or(PluginRuntimeError::Rejected(
+                    "mpv.set: file lists require strings",
+                ))?;
                 scoped_media_reference(path, &self.files, self.permissions, &self.allowed_domains)
                     .map(serde_json::Value::String)
             })

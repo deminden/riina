@@ -24,12 +24,12 @@ pub(super) struct AvailablePermissions {
 pub(super) fn reviewed_permissions(
     requested: &[String],
     granted: &[String],
-) -> Result<AvailablePermissions, String> {
+) -> Result<AvailablePermissions, super::error::PluginRuntimeError> {
     let mut available = AvailablePermissions::default();
     for permission in requested {
         if !granted.iter().any(|grant| grant == permission) {
-            return Err(format!(
-                "Plugin permission {permission} has not been granted"
+            return Err(super::error::PluginRuntimeError::PermissionNotGranted(
+                permission.clone(),
             ));
         }
         match permission.as_str() {
@@ -41,7 +41,11 @@ pub(super) fn reviewed_permissions(
             "file-system" => available.file_system = true,
             "process-execution" => available.process_execution = true,
             "open-external" => available.open_external = true,
-            _ => return Err(format!("Unknown plugin permission {permission}")),
+            _ => {
+                return Err(super::error::PluginRuntimeError::UnknownPermission(
+                    permission.clone(),
+                ));
+            }
         }
     }
     Ok(available)

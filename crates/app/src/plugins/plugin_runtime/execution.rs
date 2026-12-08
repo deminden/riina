@@ -124,9 +124,9 @@ impl Drop for UserWait<'_> {
 
 pub(super) fn wait_for_startup(
     execution: &ExecutionControl,
-    ready: Receiver<Result<(), String>>,
+    ready: Receiver<Result<(), super::error::PluginRuntimeError>>,
     budget: Duration,
-) -> Result<Result<(), String>, RecvTimeoutError> {
+) -> Result<Result<(), super::error::PluginRuntimeError>, RecvTimeoutError> {
     let started = Instant::now();
     let earlier_wait = execution.user_wait_time();
     loop {

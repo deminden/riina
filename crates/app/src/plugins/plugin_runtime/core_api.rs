@@ -1,6 +1,9 @@
 //! Typed playback and window API bindings.
 use super::js_errors::JsContext;
-use super::{AvailablePermissions, HostEvent, UiEffect, output::record, permissions::MediaAccess};
+use super::{
+    AvailablePermissions, HostEvent, PluginRuntimeError, UiEffect, output::record,
+    permissions::MediaAccess,
+};
 use crate::plugin_files::{PluginFileError, PluginFiles, WindowModes};
 use riina_core::{Command, control_preferences::SeekType, plugin::WindowAction};
 use rquickjs::{Ctx, Object, function::Func};
@@ -456,17 +459,19 @@ pub(super) fn plugin_media_reference(
     files: &PluginFiles,
     permissions: AvailablePermissions,
     allowed_domains: &[String],
-) -> Result<String, String> {
+) -> Result<String, PluginRuntimeError> {
     let file_system_granted = permissions.file_system;
     let network_granted = permissions.network_request;
     if value.len() > 16 * 1024 || value.contains('\0') {
-        return Err("Media reference is invalid".into());
+        return Err(PluginRuntimeError::Rejected("Media reference is invalid"));
     }
     if riina_core::media_reference::is_network_url_candidate(value) {
         riina_core::media_reference::validate_network_url(value)
-            .map_err(|error| error.to_string())?;
+            .map_err(PluginRuntimeError::NetworkUrl)?;
         if !network_granted || !plugin_media_url_allowed(value, allowed_domains) {
-            return Err("Network permission and an allowed domain are required".into());
+            return Err(PluginRuntimeError::Rejected(
+                "Network permission and an allowed domain are required",
+            ));
         }
         return Ok(value.to_owned());
     }
@@ -475,15 +480,17 @@ pub(super) fn plugin_media_reference(
             "file" => {
                 let path = url
                     .to_file_path()
-                    .map_err(|_| "File URL is invalid".to_owned())?;
+                    .map_err(|()| PluginRuntimeError::Rejected("File URL is invalid"))?;
                 return files
                     .existing_path(&path.to_string_lossy(), file_system_granted)
                     .map(|path| path.to_string_lossy().into_owned())
-                    .map_err(|error| error.to_string());
+                    .map_err(Into::into);
             }
             "data" | "memory" => return Ok(value.to_owned()),
             _ if !file_system_granted => {
-                return Err("The file-system permission is required for this URL scheme".into());
+                return Err(PluginRuntimeError::Rejected(
+                    "The file-system permission is required for this URL scheme",
+                ));
             }
             _ => return Ok(value.to_owned()),
         }
@@ -491,7 +498,7 @@ pub(super) fn plugin_media_reference(
     files
         .existing_path(value, file_system_granted)
         .map(|path| path.to_string_lossy().into_owned())
-        .map_err(|error| error.to_string())
+        .map_err(Into::into)
 }
 
 fn plugin_media_url_allowed(value: &str, allowed_domains: &[String]) -> bool {

@@ -1,5 +1,8 @@
 //! Package-scoped preferences shared by the global and player realms.
+mod error;
 mod legacy;
+
+pub(crate) use error::PluginPreferenceError;
 
 use serde_json::{Map, Value};
 use std::{
@@ -37,13 +40,16 @@ impl Store {
         }
     }
 
-    pub(super) fn for_package(root: &Path, identifier: &str) -> Result<Arc<Self>, String> {
+    pub(super) fn for_package(
+        root: &Path,
+        identifier: &str,
+    ) -> Result<Arc<Self>, PluginPreferenceError> {
         static STORES: OnceLock<Mutex<BTreeMap<PathBuf, Arc<Store>>>> = OnceLock::new();
         let plugins = root
             .parent()
             .unwrap_or(root)
             .canonicalize()
-            .map_err(|error| error.to_string())?;
+            .map_err(PluginPreferenceError::Io)?;
         let stem = crate::plugin_files::safe_identifier(identifier);
         let path = plugins.join(".preferences").join(format!("{stem}.json"));
         // Settings belong to the installed package even when its last window
@@ -66,8 +72,8 @@ impl Store {
         Arc::new(Self::new(None))
     }
 
-    pub(super) fn get(&self, key: &str) -> Result<Option<Value>, String> {
-        let mut state = self.state.lock().map_err(|error| error.to_string())?;
+    pub(super) fn get(&self, key: &str) -> Result<Option<Value>, PluginPreferenceError> {
+        let mut state = self.state.lock()?;
         if let Some(value) = state.pending.get(key) {
             return Ok(Some(value.clone()));
         }
@@ -87,8 +93,8 @@ impl Store {
             .cloned())
     }
 
-    pub(super) fn set(&self, key: String, value: Value) -> Result<(), String> {
-        let mut state = self.state.lock().map_err(|error| error.to_string())?;
+    pub(super) fn set(&self, key: String, value: Value) -> Result<(), PluginPreferenceError> {
+        let mut state = self.state.lock()?;
         let mut next = state.pending.clone();
         next.insert(key, value);
         encode(&next)?;
@@ -96,8 +102,8 @@ impl Store {
         Ok(())
     }
 
-    pub(super) fn sync(&self) -> Result<(), String> {
-        let mut state = self.state.lock().map_err(|error| error.to_string())?;
+    pub(super) fn sync(&self) -> Result<(), PluginPreferenceError> {
+        let mut state = self.state.lock()?;
         if state.pending.is_empty() {
             return Ok(());
         }
@@ -106,7 +112,7 @@ impl Store {
         };
         let path = &files.json;
         let directory = directory(path)?;
-        fs::create_dir_all(directory).map_err(|error| error.to_string())?;
+        fs::create_dir_all(directory).map_err(PluginPreferenceError::Io)?;
         verify_directory(directory)?;
 
         let lock_path = path.with_extension("json.lock");
@@ -117,16 +123,16 @@ impl Store {
             .create(true)
             .truncate(false)
             .open(lock_path)
-            .map_err(|error| error.to_string())?;
+            .map_err(PluginPreferenceError::Io)?;
         lock.try_lock()
-            .map_err(|error| format!("Could not lock plugin preferences: {error}"))?;
+            .map_err(|error| PluginPreferenceError::Locked(error.to_string()))?;
 
         // Merge only this process's edits with the last durable copy. A write
         // failure leaves those edits available for the next sync attempt.
         let mut saved = files.read()?;
         saved.extend(state.pending.clone());
         let text = encode(&saved)?;
-        crate::platform::save_preferences(path, &text).map_err(|error| error.to_string())?;
+        crate::platform::save_preferences(path, &text).map_err(PluginPreferenceError::Save)?;
         state.saved = Some(saved);
         state.pending.clear();
         Ok(())
@@ -134,10 +140,9 @@ impl Store {
 }
 
 impl Files {
-    fn read(&self) -> Result<Values, String> {
+    fn read(&self) -> Result<Values, PluginPreferenceError> {
         if let Some(contents) = read_file(&self.json)? {
-            return serde_json::from_slice(&contents)
-                .map_err(|error| format!("Could not read plugin preferences: {error}"));
+            return serde_json::from_slice(&contents).map_err(PluginPreferenceError::Read);
         }
         let Some(path) = self.iina_path()? else {
             return Ok(Values::new());
@@ -148,18 +153,18 @@ impl Files {
             .map(Option::unwrap_or_default)
     }
 
-    fn iina_path(&self) -> Result<Option<PathBuf>, String> {
+    fn iina_path(&self) -> Result<Option<PathBuf>, PluginPreferenceError> {
         let directory = directory(&self.json)?;
         let entries = match fs::read_dir(directory) {
             Ok(entries) => entries,
             Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
-            Err(error) => return Err(error.to_string()),
+            Err(error) => return Err(PluginPreferenceError::Io(error)),
         };
         verify_directory(directory)?;
         // Match the on-disk spelling so different IINA identifiers remain
         // separate even on case-insensitive volumes.
         for entry in entries {
-            let entry = entry.map_err(|error| error.to_string())?;
+            let entry = entry.map_err(PluginPreferenceError::Io)?;
             if entry.file_name() == self.iina_filename.as_str() {
                 return Ok(Some(entry.path()));
             }
@@ -168,29 +173,29 @@ impl Files {
     }
 }
 
-fn directory(path: &Path) -> Result<&Path, String> {
+fn directory(path: &Path) -> Result<&Path, PluginPreferenceError> {
     path.parent()
-        .ok_or_else(|| "Plugin preferences have no parent directory".into())
+        .ok_or(PluginPreferenceError::NoParentDirectory)
 }
 
-fn verify_directory(path: &Path) -> Result<(), String> {
-    let canonical = path.canonicalize().map_err(|error| error.to_string())?;
+fn verify_directory(path: &Path) -> Result<(), PluginPreferenceError> {
+    let canonical = path.canonicalize().map_err(PluginPreferenceError::Io)?;
     if canonical != path || !canonical.is_dir() {
-        return Err("Plugin preferences must use their own directory".into());
+        return Err(PluginPreferenceError::SharedDirectory);
     }
     Ok(())
 }
 
-fn verify_file(path: &Path) -> Result<bool, String> {
+fn verify_file(path: &Path) -> Result<bool, PluginPreferenceError> {
     match fs::symlink_metadata(path) {
         Ok(metadata) if metadata.is_file() => Ok(true),
-        Ok(_) => Err("Plugin preferences must use a regular file".into()),
+        Ok(_) => Err(PluginPreferenceError::NotRegularFile),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
-        Err(error) => Err(error.to_string()),
+        Err(error) => Err(PluginPreferenceError::Io(error)),
     }
 }
 
-fn read_file(path: &Path) -> Result<Option<Vec<u8>>, String> {
+fn read_file(path: &Path) -> Result<Option<Vec<u8>>, PluginPreferenceError> {
     if !verify_file(path)? {
         return Ok(None);
     }
@@ -201,17 +206,17 @@ fn read_file(path: &Path) -> Result<Option<Vec<u8>>, String> {
             file.take(MAX_PREFERENCE_BYTES as u64 + 1)
                 .read_to_end(&mut contents)
         })
-        .map_err(|error| error.to_string())?;
+        .map_err(PluginPreferenceError::Io)?;
     if contents.len() > MAX_PREFERENCE_BYTES {
-        return Err("Plugin preferences exceed 1 MiB".into());
+        return Err(PluginPreferenceError::TooLarge);
     }
     Ok(Some(contents))
 }
 
-fn encode(values: &Values) -> Result<String, String> {
-    let contents = serde_json::to_string(values).map_err(|error| error.to_string())?;
+fn encode(values: &Values) -> Result<String, PluginPreferenceError> {
+    let contents = serde_json::to_string(values).map_err(PluginPreferenceError::Encode)?;
     if contents.len() > MAX_PREFERENCE_BYTES {
-        return Err("Plugin preferences exceed 1 MiB".into());
+        return Err(PluginPreferenceError::TooLarge);
     }
     Ok(contents)
 }
