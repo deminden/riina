@@ -87,14 +87,8 @@ fn install_transport(
     core_api.set(
         "open",
         Func::from(move |value: String| -> rquickjs::Result<()> {
-            let path = plugin_media_reference(
-                &value,
-                &open_files,
-                permissions.file_system,
-                permissions.network_request,
-                &open_domains,
-            )
-            .map_err(core_js_error)?;
+            let path = plugin_media_reference(&value, &open_files, permissions, &open_domains)
+                .map_err(core_js_error)?;
             record(&open_events, UiEffect::CoreCommand(Command::Load(path)));
             Ok(())
         }),
@@ -271,14 +265,9 @@ fn install_track_actions(
             if value.len() > 16 * 1024 || value.contains('\0') {
                 return Err(core_js_error("Track media reference is invalid"));
             }
-            let path = plugin_media_reference(
-                &value,
-                &track_load_files,
-                permissions.file_system,
-                permissions.network_request,
-                &track_load_domains,
-            )
-            .map_err(core_js_error)?;
+            let path =
+                plugin_media_reference(&value, &track_load_files, permissions, &track_load_domains)
+                    .map_err(core_js_error)?;
             let command = match kind.as_str() {
                 "audio" => Command::AddAudio(path),
                 "subtitle" => Command::AddSubtitle(path),
@@ -458,10 +447,11 @@ fn plugin_window_action(
 pub(super) fn plugin_media_reference(
     value: &str,
     files: &PluginFiles,
-    file_system_granted: bool,
-    network_granted: bool,
+    permissions: AvailablePermissions,
     allowed_domains: &[String],
 ) -> Result<String, String> {
+    let file_system_granted = permissions.file_system;
+    let network_granted = permissions.network_request;
     if value.len() > 16 * 1024 || value.contains('\0') {
         return Err("Media reference is invalid".into());
     }

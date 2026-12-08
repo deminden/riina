@@ -1,4 +1,5 @@
 use super::core_api::plugin_media_reference;
+use super::permissions::AvailablePermissions;
 use super::*;
 use crate::plugin_http::perform_http_request;
 use riina_core::control_preferences::SeekType;
@@ -653,6 +654,15 @@ fn core_status_chapter_recent_document_and_version_reads_follow_playback_context
 
 #[test]
 fn core_open_requires_the_matching_network_or_filesystem_grant() {
+    let no_grant = AvailablePermissions::default();
+    let network = AvailablePermissions {
+        network_request: true,
+        ..no_grant
+    };
+    let file_system = AvailablePermissions {
+        file_system: true,
+        ..no_grant
+    };
     let identifier = "org.example.core-open";
     let files = PluginFiles::temporary(identifier);
     files
@@ -672,8 +682,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "https://media.example/video.mp4",
             &files,
-            false,
-            false,
+            no_grant,
             &["media.example".into()],
         )
         .is_err()
@@ -682,8 +691,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "https://media.example/video.mp4",
             &files,
-            false,
-            true,
+            network,
             &["media.example".into()],
         )
         .unwrap(),
@@ -693,8 +701,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "smb://media.example/share/video.mkv",
             &files,
-            false,
-            true,
+            network,
             &["media.example".into()],
         )
         .unwrap(),
@@ -704,8 +711,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "rtsp://media.example/live",
             &files,
-            false,
-            false,
+            no_grant,
             &["media.example".into()],
         )
         .is_err()
@@ -714,8 +720,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "rtsp://media.example/live",
             &files,
-            false,
-            true,
+            network,
             &["media.example".into()],
         )
         .unwrap(),
@@ -725,8 +730,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "rtmp://media.example/live/channel",
             &files,
-            true,
-            false,
+            file_system,
             &["media.example".into()],
         )
         .is_err()
@@ -735,8 +739,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "rtmp://media.example/live/channel",
             &files,
-            false,
-            true,
+            network,
             &["media.example".into()],
         )
         .unwrap(),
@@ -746,8 +749,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "ytdl://https://media.example/watch?id=42",
             &files,
-            false,
-            true,
+            network,
             &["media.example".into()],
         )
         .unwrap(),
@@ -757,8 +759,7 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "ytdl://https://media.example/watch?id=42",
             &files,
-            false,
-            true,
+            network,
             &["elsewhere.example".into()],
         )
         .is_err()
@@ -767,13 +768,12 @@ fn core_open_requires_the_matching_network_or_filesystem_grant() {
         plugin_media_reference(
             "https://media.example/video.mp4",
             &files,
-            false,
-            true,
+            network,
             &["elsewhere.example".into()],
         )
         .is_err()
     );
-    assert!(plugin_media_reference("C:/private/video.mp4", &files, false, false, &[],).is_err());
+    assert!(plugin_media_reference("C:/private/video.mp4", &files, no_grant, &[],).is_err());
 }
 
 #[test]

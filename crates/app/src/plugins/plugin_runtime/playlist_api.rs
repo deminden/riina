@@ -179,14 +179,7 @@ impl PlaylistApi {
         if path.is_empty() || path.len() > MAX_REFERENCE_BYTES || path.contains('\0') {
             return None;
         }
-        plugin_media_reference(
-            path,
-            &self.files,
-            self.permissions.file_system,
-            self.permissions.network_request,
-            &self.allowed_domains,
-        )
-        .ok()
+        plugin_media_reference(path, &self.files, self.permissions, &self.allowed_domains).ok()
     }
 
     fn remove(&self, rows: Value<'_>) -> rquickjs::Result<bool> {

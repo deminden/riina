@@ -163,13 +163,7 @@ fn launch_options(wire: &str, host: &Host) -> Result<Options, String> {
     let source = options["url"]
         .as_str()
         .map(|value| {
-            plugin_media_reference(
-                value,
-                &host.files,
-                host.permissions.file_system,
-                host.permissions.network_request,
-                &host.allowed_domains,
-            )
+            plugin_media_reference(value, &host.files, host.permissions, &host.allowed_domains)
         })
         .transpose()?;
     let label = options["label"].as_str().map(str::to_owned);

@@ -53,13 +53,7 @@ pub(super) fn scoped_media_reference(
     if riina_core::media_reference::is_network_url_candidate(path)
         || url::Url::parse(path).is_ok_and(|url| url.scheme() == "file")
     {
-        plugin_media_reference(
-            path,
-            files,
-            permissions.file_system,
-            permissions.network_request,
-            allowed_domains,
-        )
+        plugin_media_reference(path, files, permissions, allowed_domains)
     } else {
         files
             .existing_path(path, permissions.file_system)
