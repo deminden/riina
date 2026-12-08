@@ -20,6 +20,7 @@ pub(crate) fn accepts_frame_resize(
     return resize_request::take(window, size);
     #[cfg(windows)]
     {
+        // Unused on this target.
         let _ = (window, size);
         false
     }

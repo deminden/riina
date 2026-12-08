@@ -42,6 +42,7 @@ impl Drop for CancellableTask {
         if let Some((stop, thread)) = self.0.take() {
             // The worker may already have stopped; the signal then has no recipient.
             let _ = stop.send(());
+            // Only waits for the worker to finish; its result is not needed.
             let _ = thread.join();
         }
     }

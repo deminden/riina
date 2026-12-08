@@ -40,6 +40,7 @@ use std::{
 static DIAGNOSTIC_SINK: OnceLock<fn(&str)> = OnceLock::new();
 
 pub fn set_diagnostic_sink(sink: fn(&str)) {
+    // The value is set once; a later attempt keeps the first value.
     let _ = DIAGNOSTIC_SINK.set(sink);
 }
 
@@ -49,6 +50,7 @@ fn diag(message: &str) {
     } else {
         // Native test binaries and library callers can run without an app log.
         use std::io::Write;
+        // A diagnostic that cannot be written has nowhere else to go.
         let _ = writeln!(std::io::stderr(), "{message}");
     }
 }

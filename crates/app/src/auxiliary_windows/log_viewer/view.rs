@@ -209,6 +209,7 @@ impl View {
     fn snapshot(&self, keep: impl Fn(&super::reader::Entry) -> bool) -> String {
         let mut text = String::new();
         for entry in self.logs.entries().into_iter().filter(|entry| keep(entry)) {
+            // Writing to a String cannot fail.
             let _ = writeln!(text, "{}", entry.raw);
         }
         text

@@ -94,6 +94,7 @@ impl Plan {
             } else {
                 Err(EngineError::ClientTimeout)
             };
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = client.reply.send(result);
         }
     }

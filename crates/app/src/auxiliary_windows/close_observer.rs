@@ -6,6 +6,7 @@ pub(crate) struct CloseObserver(OnceCell<Rc<dyn Fn()>>);
 
 impl CloseObserver {
     pub(crate) fn bind(&self, callback: Rc<dyn Fn()>) {
+        // The value is set once; a later attempt keeps the first value.
         let _ = self.0.set(callback);
     }
 

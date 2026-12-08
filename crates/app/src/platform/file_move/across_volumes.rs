@@ -27,6 +27,7 @@ pub(super) fn move_new(source: &Path, destination: &Path) -> io::Result<()> {
         if let Err(restore_error) = rename_new(&staged_source, source) {
             return Err(retained_source_error(&staged_source, error, restore_error));
         }
+        // Best-effort clean-up of a temporary entry.
         let _ = fs::remove_dir(source_stage);
         return Err(error);
     }
@@ -39,6 +40,7 @@ pub(super) fn move_new(source: &Path, destination: &Path) -> io::Result<()> {
             staged_source.display()
         )));
     }
+    // Best-effort clean-up of a temporary entry.
     let _ = fs::remove_dir(source_stage);
     Ok(())
 }

@@ -88,6 +88,7 @@ impl Shell {
             .with_visible(false);
         #[cfg(target_os = "windows")]
         let parent = parent.map(ComponentHandle::as_weak);
+        // Unused on this target.
         #[cfg(not(target_os = "windows"))]
         let _ = parent;
         invoke_from_active_event_loop(move |event_loop| {
@@ -105,6 +106,7 @@ impl Shell {
                     }
                     #[cfg(target_os = "macos")]
                     super::appkit::center(window);
+                    // Unused on this target.
                     let _ = window;
                 });
             // The requester may have stopped waiting; the reply then has no recipient.
@@ -143,6 +145,7 @@ impl Shell {
                     );
                 });
             }
+            // The value is set once; a later attempt keeps the first value.
             let _ = self.native.set(result);
         }
         true

@@ -48,6 +48,7 @@ impl PluginPresenters {
     ) -> PluginOverlayDelivery {
         #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
         {
+            // Unused on this target.
             #[cfg(not(target_os = "windows"))]
             let _ = native;
             PluginOverlayDelivery {
@@ -60,6 +61,7 @@ impl PluginPresenters {
 
         #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
         {
+            // Unused on this target.
             let _ = (native, host);
             PluginOverlayDelivery {}
         }
@@ -91,6 +93,7 @@ impl PluginOverlayDelivery {
         }
         #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
         {
+            // Unused on this target.
             let _ = message;
             Err("Plugin video overlays are unavailable on this platform".into())
         }
@@ -111,6 +114,7 @@ impl PluginOverlayDelivery {
                 .pending
                 .push(PluginHostMessage::RemoveOverlay(identifier.into()));
         }
+        // Unused on this target.
         #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
         let _ = identifier;
     }
@@ -152,6 +156,7 @@ impl PluginOverlayDelivery {
                 self.update_surface(&presenter, parent, bounds, allowed, app)
             });
         }
+        // Unused on this target.
         #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
         let _ = app;
     }
@@ -212,6 +217,7 @@ impl PluginMenuObservation {
 
         #[cfg(not(target_os = "macos"))]
         {
+            // Unused on this target.
             let _ = (app, host);
             Self {}
         }

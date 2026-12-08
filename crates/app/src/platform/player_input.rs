@@ -35,6 +35,7 @@ pub(crate) fn native_mouse_details(
     }
     #[cfg(not(target_os = "macos"))]
     {
+        // Unused on this target.
         let _ = (window, event);
         None
     }
@@ -69,6 +70,7 @@ pub(crate) fn bind_controller_alignment_feedback(app: &PlayerWindow) {
         app.control_actions()
             .on_controller_snap_aligned(controller_alignment_feedback);
     }
+    // Unused on this target.
     #[cfg(not(target_os = "macos"))]
     let _ = app;
 }
@@ -81,6 +83,7 @@ pub(crate) fn bind_controller_arrow_pressure(
     {
         app.control_actions().on_controller_arrow_pressure(pressure);
     }
+    // Unused on this target.
     #[cfg(not(target_os = "macos"))]
     let _ = (app, pressure);
 }
@@ -112,6 +115,7 @@ impl PlayerFocus {
             });
             super::system_media_session::wake_application();
         }
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = changed;
     }
@@ -139,6 +143,7 @@ pub(crate) fn player_gesture_handler(
     }
     #[cfg(not(target_os = "macos"))]
     {
+        // Unused on this target.
         let _ = (app, player, dispatch);
         |_: &WindowEvent| {}
     }
@@ -248,6 +253,7 @@ impl PlayerScrollMonitor {
         }
         #[cfg(not(target_os = "macos"))]
         {
+            // Unused on this target.
             let _ = (app, callback);
             Self {}
         }

@@ -126,9 +126,11 @@ pub(crate) fn log(level: Level, component: &str, message: &str) {
         let mut file = log
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // A diagnostic that cannot be written has nowhere else to go.
         let _ = file.write_all(record.as_bytes());
     }
     if cfg!(debug_assertions) {
+        // A diagnostic that cannot be written has nowhere else to go.
         let _ = io::stderr().write_all(record.as_bytes());
     }
 }

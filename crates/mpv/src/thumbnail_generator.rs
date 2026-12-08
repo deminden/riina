@@ -162,6 +162,7 @@ impl Drop for Generator {
         // Dropping the receiver wakes a worker blocked by backpressure before joining it.
         drop(self.events.take());
         if let Some(thread) = self.thread.take() {
+            // Only waits for the worker to finish; its result is not needed.
             let _ = thread.join();
         }
     }
@@ -186,6 +187,7 @@ fn extract(
         true,
         vec![("audio".into(), "no".into()), ("hwdec".into(), "no".into())],
         move |state| {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = state_sender.send(state);
         },
     )?;

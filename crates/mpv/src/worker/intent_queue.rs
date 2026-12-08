@@ -53,6 +53,7 @@ impl WorkerState {
 
 pub(super) fn reject(message: &Message, error: EngineError) {
     if let Message::Client(request) = message {
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = request.pending.reply.send(Err(error));
     }
 }

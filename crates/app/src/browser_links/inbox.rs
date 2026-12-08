@@ -72,6 +72,7 @@ pub(crate) struct Registration(Arc<AtomicBool>);
 impl Drop for Registration {
     fn drop(&mut self) {
         self.0.store(false, Ordering::Release);
+        // Fails only while the thread is shutting down, when nothing is left to update.
         let _ = HANDLER.try_with(|slot| slot.replace(None));
     }
 }

@@ -29,6 +29,7 @@ impl Application {
         }
         #[cfg(target_os = "macos")]
         {
+            // Unused on this target.
             let _ = (app, display);
             Registration
         }

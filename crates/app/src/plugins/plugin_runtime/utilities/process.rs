@@ -128,7 +128,9 @@ impl Drop for Running {
             // Terminate the original POSIX group before a wait can recycle its
             // leader's PID, including when an exited helper left open pipes.
             self.group.terminate(&mut self.child);
+            // The child may already have exited; this only makes sure it is gone.
             let _ = self.child.kill();
+            // The child may already have exited; this only makes sure it is gone.
             let _ = self.child.wait();
         }
     }

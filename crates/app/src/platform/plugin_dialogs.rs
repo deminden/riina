@@ -229,6 +229,7 @@ async fn pick(
         disabled.include(owner.clone());
         disabled
     };
+    // Unused on this target.
     #[cfg(not(windows))]
     let _ = native_host;
 

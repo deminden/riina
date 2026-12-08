@@ -52,7 +52,9 @@ impl KillOnCloseJob {
         if let Err(error) = assigned
             && !matches!(child.try_wait(), Ok(Some(_)))
         {
+            // The child may already have exited; this only makes sure it is gone.
             let _ = child.kill();
+            // The child may already have exited; this only makes sure it is gone.
             let _ = child.wait();
             return Err(error.into());
         }

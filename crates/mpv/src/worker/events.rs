@@ -196,6 +196,7 @@ impl WorkerState {
         if let Some(pending) = self.client_requests.remove(&event.userdata())
             && pending.deadline > Instant::now()
         {
+            // The requester may have stopped waiting; the reply then has no recipient.
             let _ = pending.reply.send(event.client_reply());
         }
         event.id() != event_id::COMMAND_REPLY

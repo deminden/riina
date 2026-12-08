@@ -430,6 +430,7 @@ fn profile_documents(preferences: &Preferences, use_system_services: bool) -> Ve
             }
         };
     }
+    // Only macOS reads the system recent documents.
     let _ = use_system_services;
     distinct_documents(&preferences.recent_open_documents)
         .cloned()

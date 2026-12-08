@@ -106,6 +106,7 @@ pub(crate) fn prepare_application(manager: &PlayerManager, preferences: &Prefere
             crate::diagnostics::warn!("Could not load the application update schedule: {error}")
         }
     }
+    // Unused on this target.
     #[cfg(not(target_os = "macos"))]
     let _ = (manager, preferences);
 }
@@ -125,6 +126,7 @@ impl ApplicationRegistration {
         idle_launch: Option<ActionAfterLaunch>,
         preferences: &Preferences,
     ) -> Self {
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = (manager, menu, browser, idle_launch, preferences);
         Self {

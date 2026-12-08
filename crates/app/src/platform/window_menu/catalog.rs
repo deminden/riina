@@ -138,6 +138,7 @@ fn focus_from_menu(target: &SwitchableWindow, origin: &PlayerWindow) {
             return;
         }
     }
+    // Unused on this target.
     #[cfg(not(target_os = "linux"))]
     let _ = origin;
     target.focus();

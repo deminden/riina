@@ -197,6 +197,7 @@ fn lane_for(path: &Path) -> usize {
     }
     #[cfg(not(windows))]
     {
+        // Unused on this target.
         let _ = path;
         0
     }

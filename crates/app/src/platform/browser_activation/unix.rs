@@ -133,6 +133,7 @@ impl Listener {
 
 impl Drop for Listener {
     fn drop(&mut self) {
+        // Best-effort clean-up of a temporary entry.
         let _ = fs::remove_file(&self.path);
     }
 }

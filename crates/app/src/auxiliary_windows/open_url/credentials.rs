@@ -65,7 +65,9 @@ pub(super) fn source(address: &str, account: &Account) -> riina_mpv::StreamSourc
         return plain();
     }
     let mut visible = authenticated.clone();
+    // Fails only for URLs that cannot carry credentials, which then have none to strip.
     let _ = visible.set_username("");
+    // Fails only for URLs that cannot carry credentials, which then have none to strip.
     let _ = visible.set_password(None);
     riina_mpv::StreamSource {
         address: visible.into(),
@@ -77,7 +79,9 @@ pub(super) fn visible_address(address: &str) -> String {
     if let Ok(mut parsed) = Url::parse(address)
         && (!parsed.username().is_empty() || parsed.password().is_some())
     {
+        // Fails only for URLs that cannot carry credentials, which then have none to strip.
         let _ = parsed.set_username("");
+        // Fails only for URLs that cannot carry credentials, which then have none to strip.
         let _ = parsed.set_password(None);
         parsed.into()
     } else {

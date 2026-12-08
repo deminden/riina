@@ -42,6 +42,7 @@ fn stage(path: &Path, contents: &[u8], private: bool) -> std::io::Result<Pending
         use std::os::unix::fs::OpenOptionsExt;
         options.mode(0o600);
     }
+    // Unused on this target.
     #[cfg(not(unix))]
     let _ = private;
     let (pending, mut file) = loop {

@@ -142,6 +142,7 @@ pub(crate) fn apply_stop_disposition(
 pub(crate) fn after_last_player_closed(services: &ApplicationServices) {
     #[cfg(target_os = "macos")]
     services.plugins.request_windowless();
+    // Unused on this target.
     #[cfg(not(target_os = "macos"))]
     let _ = services;
 }

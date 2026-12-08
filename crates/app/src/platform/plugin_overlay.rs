@@ -220,6 +220,7 @@ impl Entry {
         let hit_test = Arc::new(HitTest::default());
         #[cfg(target_os = "linux")]
         let native = {
+            // Unused on this target.
             let _ = parent;
             Surface::build(builder, bounds, &url)?
         };

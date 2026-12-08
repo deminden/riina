@@ -76,6 +76,7 @@ impl PluginSidebarPresenter {
     pub(crate) fn new(app: &PlayerWindow) -> Self {
         #[cfg(target_os = "linux")]
         use slint::ComponentHandle;
+        // Unused on this target.
         #[cfg(not(target_os = "linux"))]
         let _ = app;
         Self {

@@ -114,6 +114,7 @@ async fn show_alert(error: &OpenError, dark: bool) -> Result<(), slint::Platform
     });
     crate::platform::show_window(&window)?;
     window.invoke_focus_default();
+    // Closing and dismissing both end the wait; which one happened does not matter.
     let _ = response.await;
     window.hide()
 }

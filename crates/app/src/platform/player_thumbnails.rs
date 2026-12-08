@@ -15,6 +15,7 @@ pub(crate) struct Samples {
 
 impl Samples {
     pub(crate) fn new(controller: &Rc<RefCell<Controller>>) -> Self {
+        // Unused on this target.
         #[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "windows")))]
         let _ = controller;
         Self {

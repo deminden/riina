@@ -149,6 +149,7 @@ impl WorkerState {
             Err(message) => {
                 if let Some(client) = client {
                     if client.deadline > Instant::now() {
+                        // The requester may have stopped waiting; the reply then has no recipient.
                         let _ = client.reply.send(Err(EngineError::Native {
                             call: "repeat settings",
                             message,

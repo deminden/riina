@@ -102,6 +102,7 @@ impl ApplicationOpen {
         if let Some(token) = self.take_activation() {
             crate::platform::wayland_drop::activate_desktop_player(app, token);
         }
+        // Unused on this target.
         #[cfg(not(target_os = "linux"))]
         let _ = app;
     }

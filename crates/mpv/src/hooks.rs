@@ -27,6 +27,7 @@ pub struct MpvHookRegistration {
 impl Drop for MpvHookRegistration {
     fn drop(&mut self) {
         drop(self.handler.take());
+        // The requester may have stopped waiting; the reply then has no recipient.
         let _ = self.wake.try_send(Message::Wake);
     }
 }

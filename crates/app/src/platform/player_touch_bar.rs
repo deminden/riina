@@ -27,6 +27,7 @@ impl Application {
         }
         #[cfg(not(target_os = "macos"))]
         {
+            // Unused on this target.
             let _ = (self, app, context, samples);
             Registration::default()
         }
@@ -42,6 +43,7 @@ impl Registration {
         if let Some(session) = &self.0 {
             session.observe(app, playback);
         }
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = (app, playback);
     }
@@ -55,6 +57,7 @@ impl Registration {
 pub(crate) fn bind_escape(app: &PlayerWindow, exits_fullscreen: impl FnOnce() -> bool) {
     #[cfg(target_os = "macos")]
     app.set_escape_exits_fullscreen(exits_fullscreen());
+    // Unused on this target.
     #[cfg(not(target_os = "macos"))]
     let _ = (app, exits_fullscreen);
 }

@@ -32,6 +32,7 @@ pub fn run_cli() -> ExitCode {
     match run(std::env::args_os().skip(1).collect()) {
         Ok(code) => code,
         Err(error) => {
+            // A diagnostic that cannot be written has nowhere else to go.
             let _ = writeln!(io::stderr().lock(), "riina-cli: {error}");
             ExitCode::FAILURE
         }

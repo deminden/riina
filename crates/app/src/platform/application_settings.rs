@@ -35,6 +35,7 @@ impl Owner {
     ) {
         #[cfg(target_os = "macos")]
         native::bind_plugin_archive(app, local, &self.profile);
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = (app, local);
     }
@@ -57,6 +58,7 @@ impl Owner {
         }
         #[cfg(not(target_os = "macos"))]
         {
+            // Unused on this target.
             let _ = app;
             false
         }

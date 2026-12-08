@@ -279,7 +279,9 @@ fn media_reference(value: &str) -> String {
     if let Ok(mut url) = url::Url::parse(value)
         && (!url.username().is_empty() || url.password().is_some())
     {
+        // Fails only for URLs that cannot carry credentials, which then have none to strip.
         let _ = url.set_username("");
+        // Fails only for URLs that cannot carry credentials, which then have none to strip.
         let _ = url.set_password(None);
         return clipped(url.as_str());
     }

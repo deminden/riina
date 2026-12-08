@@ -70,13 +70,16 @@ impl Supervisor {
                 }
             }
         }
+        // The child may already have exited; this only makes sure it is gone.
         let _ = child.kill();
+        // The child may already have exited; this only makes sure it is gone.
         let _ = child.wait();
     }
 
     #[cfg(windows)]
     fn stop(&self, child: &mut Child) {
         self.job.terminate();
+        // The child may already have exited; this only makes sure it is gone.
         let _ = child.wait();
     }
 }

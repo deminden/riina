@@ -59,6 +59,7 @@ impl SharedVideoExtras {
                 picture_in_picture.configure_rendering(loader, Rc::downgrade(surface))
             };
         }
+        // Unused on this target.
         #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         let _ = (loader, surface);
         Ok(())
@@ -72,6 +73,7 @@ impl SharedVideoExtras {
     ) {
         #[cfg(target_os = "macos")]
         self.color.update(app, video, player);
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = (app, video, player);
     }
@@ -89,6 +91,7 @@ impl SharedVideoExtras {
             // SAFETY: the relay uses the creating context held by the draw hook.
             return unsafe { picture_in_picture.render_frame(video) };
         }
+        // Unused on this target.
         #[cfg(not(any(target_os = "macos", target_os = "linux")))]
         let _ = video;
         Ok(())

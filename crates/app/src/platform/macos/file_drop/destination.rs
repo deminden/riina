@@ -52,6 +52,7 @@ impl Attachment {
 
 impl Drop for Attachment {
     fn drop(&mut self) {
+        // Fails only while the thread is shutting down, when nothing is left to update.
         let _ = ROUTES.try_with(|routes| {
             let mut routes = routes.borrow_mut();
             if routes

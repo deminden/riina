@@ -27,8 +27,10 @@ impl Bindings {
         &self,
         owner: impl Fn() -> Option<slint::Weak<PlayerWindow>> + 'static,
     ) {
+        // The value is set once; a later attempt keeps the first value.
         #[cfg(target_os = "linux")]
         let _ = self.shortcuts.set(Rc::new(owner));
+        // Unused on this target.
         #[cfg(not(target_os = "linux"))]
         let _ = owner;
     }
@@ -43,8 +45,10 @@ impl Bindings {
             dialogs.bind_application_close(self.closed.clone());
             standalone.bind_application_close(self.closed.clone());
         }
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = dialogs;
+        // Unused on this target.
         #[cfg(not(any(target_os = "linux", target_os = "macos")))]
         let _ = standalone;
     }

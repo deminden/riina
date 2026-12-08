@@ -521,6 +521,7 @@ impl ObserverRegistration {
     }
 
     pub(super) fn retire_media_preparation(&self) {
+        // Fails only while the thread is shutting down, when nothing is left to update.
         let _ = OBSERVERS.try_with(|observers| {
             if let Some(observer) = observers.borrow_mut().get_mut(&self.id.0) {
                 observer.preparation.retire();
@@ -609,6 +610,7 @@ impl ObserverRegistration {
 
 impl Drop for ObserverRegistration {
     fn drop(&mut self) {
+        // Fails only while the thread is shutting down, when nothing is left to update.
         let _ = OBSERVERS.try_with(|observers| {
             observers.borrow_mut().remove(&self.id.0);
         });

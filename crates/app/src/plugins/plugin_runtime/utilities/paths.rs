@@ -69,6 +69,7 @@ pub(super) fn prepare_executable(
 ) -> Result<(), crate::plugin_runtime::PluginRuntimeError> {
     #[cfg(windows)]
     {
+        // Unused on this target.
         let _ = files;
         if !binary
             .extension()

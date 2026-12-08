@@ -78,6 +78,7 @@ pub(crate) fn disable_plugin_window_animation(window: &slint::Window) {
             }
         }
     });
+    // Unused on this target.
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
     let _ = window;
 }
@@ -130,6 +131,7 @@ pub(crate) fn resize_compact_content(
     {
         return;
     }
+    // Unused on this target.
     #[cfg(not(target_os = "windows"))]
     let _ = overlay;
 

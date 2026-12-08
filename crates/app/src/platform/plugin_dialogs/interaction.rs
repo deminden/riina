@@ -71,6 +71,7 @@ pub(super) async fn interact(
     } else {
         None
     };
+    // Unused on this target.
     #[cfg(not(windows))]
     let _ = native_host;
     window.invoke_focus_default();

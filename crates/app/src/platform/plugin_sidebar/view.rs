@@ -57,6 +57,7 @@ impl View {
                 _ => return Err("The Linux player window cannot host a plugin sidebar".into()),
             }
         }
+        // Unused on this target.
         #[cfg(not(target_os = "linux"))]
         let _ = viewport;
         builder

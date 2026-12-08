@@ -403,6 +403,7 @@ pub fn is_remote_volume(path: &Path) -> bool {
     else {
         return false;
     };
+    // The longest mount point picked the entry; only its file system kind is needed.
     let _ = mount;
     matches!(
         kind,

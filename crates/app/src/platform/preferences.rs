@@ -26,6 +26,7 @@ impl ControllerOptionsForm {
             crate::osc_preferences::install_form_controller_options(&form, options);
             form.invoke_controller_options_adopted();
         }
+        // Unused on this target.
         #[cfg(not(target_os = "macos"))]
         let _ = (path, options);
     }

@@ -25,6 +25,7 @@ impl Controller {
         {
             self.lease = native::Lease::new(mode);
         }
+        // Unused on this target.
         #[cfg(not(any(target_os = "windows", target_os = "macos")))]
         let _ = mode;
     }

@@ -159,6 +159,7 @@ impl Drop for GlobalHost {
         // The worker may already have stopped; the signal then has no recipient.
         let _ = self.handle.commands.send(Request::Shutdown);
         if let Some(worker) = self.worker.take() {
+            // Only waits for the worker to finish; its result is not needed.
             let _ = worker.join();
         }
     }

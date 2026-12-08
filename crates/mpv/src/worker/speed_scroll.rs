@@ -131,6 +131,7 @@ impl WorkerState {
             }
             Err(error) => {
                 if let Some(client) = client {
+                    // The requester may have stopped waiting; the reply then has no recipient.
                     let _ = client.reply.send(Err(error));
                 } else {
                     crate::record_notice(

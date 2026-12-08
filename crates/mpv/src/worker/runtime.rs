@@ -42,6 +42,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
         let _apartment = match crate::windows_apartment::Apartment::initialize() {
             Ok(apartment) => apartment,
             Err(error) => {
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = ready.send(Err(error));
                 return;
             }
@@ -49,6 +50,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
         let mut handle = match Handle::new(api) {
             Ok(handle) => handle,
             Err(error) => {
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = ready.send(Err(error));
                 return;
             }
@@ -66,6 +68,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
             Ok(ignored) => (!ignored.is_empty())
                 .then(|| format!("Some mpv options were ignored: {}", ignored.join("; "))),
             Err(error) => {
+                // The requester may have stopped waiting; the reply then has no recipient.
                 let _ = ready.send(Err(error));
                 return;
             }

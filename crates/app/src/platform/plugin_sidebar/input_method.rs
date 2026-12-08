@@ -33,6 +33,7 @@ impl Context {
         use glib::prelude::*;
 
         let context = glib::Object::new::<Self>();
+        // The value is set once; a later attempt keeps the first value.
         let _ = context.imp().owner.set(owner);
         context.imp().surface.set(surface);
         let browser_context = context
