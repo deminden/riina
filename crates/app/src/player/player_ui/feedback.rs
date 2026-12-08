@@ -196,38 +196,40 @@ fn install_screenshot_actions(
             return;
         }
         app.control_actions().invoke_activity();
-        let result = crate::screenshot_preferences::current(&app).and_then(|screenshot_settings| {
-            if !screenshot_settings.destinations.enabled() {
-                return Ok(());
-            }
-            let content = screenshot_settings.content();
-            let mut encoding = screenshot_settings.encoding;
-            let directory = if screenshot_settings.destinations.save_to_file {
-                platform::screenshot_directory(screenshot_settings.directory.as_deref())
-            } else {
-                // An absolute template can bypass mpv's destination directory.
-                encoding.template = "%n".into();
-                screenshot_scratch.directory()
-            }
-            .map_err(|error| error.to_string())?
-            .into_os_string()
-            .into_string()
-            .map_err(|_| "The screenshot directory path is not valid Unicode")?;
-            let command = match binding {
-                Some(binding) => Command::ScreenshotBinding {
-                    directory,
-                    default_content: content,
-                    encoding,
-                    binding,
-                },
-                None => Command::Screenshot {
-                    directory,
-                    content,
-                    encoding,
-                },
-            };
-            screenshot_player.send(command).map_err(String::from)
-        });
+        let result = crate::screenshot_preferences::current(&app)
+            .map_err(String::from)
+            .and_then(|screenshot_settings| {
+                if !screenshot_settings.destinations.enabled() {
+                    return Ok(());
+                }
+                let content = screenshot_settings.content();
+                let mut encoding = screenshot_settings.encoding;
+                let directory = if screenshot_settings.destinations.save_to_file {
+                    platform::screenshot_directory(screenshot_settings.directory.as_deref())
+                } else {
+                    // An absolute template can bypass mpv's destination directory.
+                    encoding.template = "%n".into();
+                    screenshot_scratch.directory()
+                }
+                .map_err(|error| error.to_string())?
+                .into_os_string()
+                .into_string()
+                .map_err(|_| "The screenshot directory path is not valid Unicode")?;
+                let command = match binding {
+                    Some(binding) => Command::ScreenshotBinding {
+                        directory,
+                        default_content: content,
+                        encoding,
+                        binding,
+                    },
+                    None => Command::Screenshot {
+                        directory,
+                        content,
+                        encoding,
+                    },
+                };
+                screenshot_player.send(command).map_err(String::from)
+            });
         if let Err(error) = result {
             crate::diagnostics::notice(&app, error);
         }
@@ -249,10 +251,13 @@ fn install_screenshot_actions(
             if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
                 return;
             }
-            if let Err(error) = crate::screenshot_preferences::current(&app).and_then(|settings| {
-                platform::open_screenshot_directory(settings.directory.as_deref())
-                    .map_err(|error| error.to_string())
-            }) {
+            if let Err(error) = crate::screenshot_preferences::current(&app)
+                .map_err(String::from)
+                .and_then(|settings| {
+                    platform::open_screenshot_directory(settings.directory.as_deref())
+                        .map_err(|error| error.to_string())
+                })
+            {
                 crate::diagnostics::notice(&app, error.to_string());
             }
         }

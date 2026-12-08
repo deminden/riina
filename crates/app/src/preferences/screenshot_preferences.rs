@@ -1,4 +1,5 @@
 //! Screenshot intent shared by capture and session persistence.
+use super::model::SectionError;
 use crate::{PlayerWindow, PreferencesWindow};
 use riina_core::screenshot::{Format, Settings};
 
@@ -46,7 +47,7 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
 pub(crate) fn read_window(
     window: &PreferencesWindow,
     previous: &Settings,
-) -> Result<Settings, String> {
+) -> Result<Settings, SectionError> {
     let general = window.general_settings();
     let mut settings = previous.clone();
     if let Ok(index) = usize::try_from(general.get_format_index())
@@ -61,11 +62,11 @@ pub(crate) fn read_window(
     settings.directory = window
         .get_custom_directory()
         .then(|| general.get_directory().to_string());
-    settings.validate()?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }
 
-pub(crate) fn current(app: &PlayerWindow) -> Result<Settings, String> {
+pub(crate) fn current(app: &PlayerWindow) -> Result<Settings, SectionError> {
     let player_preferences = app.player_preferences();
     let format = match player_preferences.get_screenshot_format().as_str() {
         "png" => Format::Png,
@@ -74,7 +75,7 @@ pub(crate) fn current(app: &PlayerWindow) -> Result<Settings, String> {
         "webp" => Format::Webp,
         "jxl" => Format::Jxl,
         "avif" => Format::Avif,
-        _ => return Err("Unknown screenshot format".into()),
+        _ => return Err(SectionError::Invalid("Unknown screenshot format")),
     };
     let settings = Settings {
         destinations: riina_core::screenshot::Destinations {
@@ -92,6 +93,6 @@ pub(crate) fn current(app: &PlayerWindow) -> Result<Settings, String> {
         show_preview: player_preferences.get_screenshot_show_preview(),
     };
     // An invalid draft must not replace saved preferences or reach libmpv.
-    settings.validate()?;
+    settings.validate().map_err(SectionError::rejected)?;
     Ok(settings)
 }

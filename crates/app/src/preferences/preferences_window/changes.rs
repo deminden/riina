@@ -174,7 +174,9 @@ fn connect_with_credentials(
         let tracks_applied = apply_tracks.is_ok();
         let result = apply_tracks
             .and_then(|()| playback.apply(&app, &decoder_player, &general, &mut playback_changes))
-            .and_then(|()| crate::screenshot_preferences::read_window(&window, &previous))
+            .and_then(|()| {
+                crate::screenshot_preferences::read_window(&window, &previous).map_err(String::from)
+            })
             .and_then(|screenshot| {
                 let mut preferences = capture_preferences(
                     &app,
