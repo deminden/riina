@@ -370,3 +370,20 @@ pub(in crate::player) fn exercise_scoped_playlist_edits(
     assert!(player.engine.commands.try_recv().is_err());
     Ok(())
 }
+
+#[test]
+fn playlist_edit_errors_keep_their_text() {
+    let mut queue = Queue::default();
+    for _ in 0..32 {
+        queue.reserve(None).unwrap();
+    }
+    assert_eq!(
+        queue.reserve(None).unwrap_err().to_string(),
+        "Too many playlist edits are pending"
+    );
+    let empty = prepare_command(Vec::new(), Insertion::Append, || false);
+    assert_eq!(
+        empty.unwrap_err().to_string(),
+        "No playable files were found for the playlist"
+    );
+}
