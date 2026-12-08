@@ -17,6 +17,9 @@ pub use builder::build_action;
 mod plugin_keys;
 pub use plugin_keys::normalize_mpv_key;
 
+mod key_names;
+pub use key_names::{NamedKey, normalized_key_name};
+
 use std::fmt;
 
 pub const SCRIPT_KEY_LIMIT: usize = 64;

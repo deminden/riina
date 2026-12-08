@@ -6,7 +6,13 @@ mod profile;
 pub(crate) mod tests;
 
 use crate::{PlaybackStore, PlayerWindow, SavedFilterMenuRow};
-use riina_core::{Preferences, crop::VideoFilter, sync::lock, video_filters};
+use riina_core::{
+    Preferences,
+    crop::VideoFilter,
+    key_bindings::{NamedKey, normalized_key_name},
+    sync::lock,
+    video_filters,
+};
 use riina_ui::PlayerMenuActions;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use std::{cell::RefCell, path::Path, rc::Rc};
@@ -225,17 +231,30 @@ fn saved_filter_menu_shortcut(key: &str, modifiers: u8) -> slint::Keys {
             parts.push(name.to_owned());
         }
     }
-    let mut key = match key.to_ascii_uppercase().as_str() {
-        "SPACE" => "Space".to_owned(),
-        "TAB" => "Tab".to_owned(),
-        "LEFT" | "LEFTARROW" => "LeftArrow".to_owned(),
-        "RIGHT" | "RIGHTARROW" => "RightArrow".to_owned(),
-        "UP" | "UPARROW" => "UpArrow".to_owned(),
-        "DOWN" | "DOWNARROW" => "DownArrow".to_owned(),
-        "ENTER" | "RETURN" => "Return".to_owned(),
-        "ESC" | "ESCAPE" => "Escape".to_owned(),
-        "BS" | "BACKSPACE" => "Backspace".to_owned(),
-        "DEL" | "DELETE" => "Delete".to_owned(),
+    let named = match normalized_key_name(key) {
+        Some(NamedKey::Space) => Some("Space"),
+        Some(NamedKey::Tab) => Some("Tab"),
+        Some(NamedKey::Left) => Some("LeftArrow"),
+        Some(NamedKey::Right) => Some("RightArrow"),
+        Some(NamedKey::Up) => Some("UpArrow"),
+        Some(NamedKey::Down) => Some("DownArrow"),
+        Some(NamedKey::Return) => Some("Return"),
+        Some(NamedKey::Escape) => Some("Escape"),
+        Some(NamedKey::Backspace) => Some("Backspace"),
+        Some(NamedKey::Delete) => Some("Delete"),
+        // Saved filter shortcuts keep page keys as written.
+        Some(NamedKey::PageUp | NamedKey::PageDown) | None => None,
+    };
+    let mut key = match named {
+        Some(name) => name.to_owned(),
+        None => punctuation_or_letter(key, modifiers, &mut parts),
+    };
+    parts.push(std::mem::take(&mut key));
+    slint::Keys::from_parts(parts.iter().map(String::as_str)).unwrap_or_default()
+}
+
+fn punctuation_or_letter(key: &str, modifiers: u8, parts: &mut Vec<String>) -> String {
+    match key {
         "-" => "HyphenMinus".to_owned(),
         "=" => "Equals".to_owned(),
         "[" => "OpenBracket".to_owned(),
@@ -258,9 +277,7 @@ fn saved_filter_menu_shortcut(key: &str, modifiers: u8) -> slint::Keys {
             key.to_lowercase()
         }
         _ => key.to_owned(),
-    };
-    parts.push(std::mem::take(&mut key));
-    slint::Keys::from_parts(parts.iter().map(String::as_str)).unwrap_or_default()
+    }
 }
 
 fn format_shortcut(key: &str, modifiers: u8) -> String {

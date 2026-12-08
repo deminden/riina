@@ -1,4 +1,5 @@
 //! Convert platform key events and profile spellings to one shortcut identity.
+use riina_core::key_bindings::{NamedKey, normalized_key_name};
 use slint::platform::Key;
 
 // Key events carry Slint's encoded scalar, not the human-readable enum name.
@@ -208,21 +209,23 @@ pub(super) fn normalize_profile_key(value: &str) -> String {
         }
         control = true;
     }
-    let key = match key.to_ascii_uppercase().as_str() {
-        "SPACE" => " ".to_owned(),
-        "LEFT" | "LEFTARROW" => "←".to_owned(),
-        "RIGHT" | "RIGHTARROW" => "→".to_owned(),
-        "UP" | "UPARROW" => "↑".to_owned(),
-        "DOWN" | "DOWNARROW" => "↓".to_owned(),
-        "ENTER" | "RETURN" => "Return".to_owned(),
-        "ESC" | "ESCAPE" => "Escape".to_owned(),
-        "PGUP" | "PAGEUP" => "PageUp".to_owned(),
-        "PGDWN" | "PAGEDOWN" => "PageDown".to_owned(),
-        _ if key.chars().count() == 1 && key.chars().next().is_some_and(char::is_uppercase) => {
+    let key = match normalized_key_name(key) {
+        Some(NamedKey::Space) => " ".to_owned(),
+        Some(NamedKey::Left) => "←".to_owned(),
+        Some(NamedKey::Right) => "→".to_owned(),
+        Some(NamedKey::Up) => "↑".to_owned(),
+        Some(NamedKey::Down) => "↓".to_owned(),
+        Some(NamedKey::Return) => "Return".to_owned(),
+        Some(NamedKey::Escape) => "Escape".to_owned(),
+        Some(NamedKey::PageUp) => "PageUp".to_owned(),
+        Some(NamedKey::PageDown) => "PageDown".to_owned(),
+        // Profiles keep Tab, Backspace and Delete as written.
+        Some(NamedKey::Tab | NamedKey::Backspace | NamedKey::Delete) => key.to_owned(),
+        None if key.chars().count() == 1 && key.chars().next().is_some_and(char::is_uppercase) => {
             shift = true;
             key.to_lowercase()
         }
-        _ => key.to_owned(),
+        None => key.to_owned(),
     };
     recorded_key(&key, control, alt, shift, meta).unwrap_or_default()
 }
