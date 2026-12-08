@@ -23,6 +23,9 @@ mod file_reveal;
 #[cfg(any(windows, target_os = "macos"))]
 pub(crate) mod font_picker_window;
 pub(crate) mod fullscreen_window;
+// The shared smoke protocol; only the Windows native-window path drives it so far.
+#[cfg(target_os = "windows")]
+mod gui_smoke;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod inactive_playback;
 #[cfg(target_os = "linux")]

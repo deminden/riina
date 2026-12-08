@@ -1,13 +1,10 @@
-//! Opt-in integration driver used only by the extracted-package release check.
+//! The Windows probe for the start-up smoke run: native window bounds, the
+//! window menu and the owner window that hosts mpv's video.
 use crate::platform::PlatformError;
-use crate::repeating_timer::RepeatingTimer;
+use crate::platform::gui_smoke::{Probe, failed};
 use crate::{NativeVideoHost, PlayerWindow};
 use slint::winit_030::winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use slint::{ComponentHandle, Model, winit_030::WinitWindowAccessor};
-use std::{
-    path::PathBuf,
-    time::{Duration, Instant},
-};
 use windows::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::ClientToScreen,
@@ -17,317 +14,61 @@ use windows::Win32::{
     },
 };
 
-const SERVICE: &str = "package smoke";
+pub(super) use crate::platform::gui_smoke::SmokeRun;
 
-fn failed(cause: impl std::fmt::Display) -> PlatformError {
-    PlatformError::failed(SERVICE, cause)
-}
-
-pub(super) struct SmokeRun {
-    _timer: RepeatingTimer,
-}
-
-#[derive(Clone, Copy)]
-enum Stage {
-    WaitForMedia,
-    WaitForVolume,
-    EnterFullscreen,
-    WaitForFullscreen,
-    RevealController,
-    WaitForController,
-    WaitForWindowed,
-    DispatchProfileReturn,
-    WaitForProfileFullscreen,
-    WaitForProfileWindowed,
-    WaitForMinimize,
-    WaitForRestore,
-}
-
-struct Runner {
-    stage: Stage,
-    started: Instant,
-    next: Instant,
-    initial: Option<Surfaces>,
-    volume: f32,
-    position: f32,
-    progressed: bool,
-    checks: Vec<&'static str>,
-    expect_recovery: bool,
-}
-
-impl Runner {
-    fn new() -> Self {
-        let started = Instant::now();
-        Self {
-            stage: Stage::WaitForMedia,
-            started,
-            next: started + Duration::from_secs(2),
-            initial: None,
-            volume: 0.0,
-            position: 0.0,
-            progressed: false,
-            checks: Vec::new(),
-            expect_recovery: std::env::var_os("RIINA_GUI_SMOKE_EXPECT_RECOVERY").is_some(),
-        }
-    }
-
-    fn tick(&mut self, app: &PlayerWindow, host: &NativeVideoHost) -> Result<bool, PlatformError> {
-        let controls = app.controls_state();
-        let actions = app.control_actions();
-        if self.started.elapsed() > Duration::from_secs(40) {
-            return Err(failed(format_args!(
-                "GUI smoke timed out at stage {}: {}",
-                self.stage as u8,
-                app.get_status()
-            )));
-        }
-        self.progressed |= !matches!(self.stage, Stage::WaitForMedia)
-            && (app.timeline_state().get_position() - self.position).abs() > 0.1;
-        let next = match self.stage {
-            Stage::WaitForMedia => return self.initial_playback(app, host),
-            Stage::WaitForVolume => {
-                if (app.playback_audio().get_volume() - (self.volume - 5.0).max(0.0)).abs() > 0.1 {
-                    return Ok(false);
-                }
-                if self.initial.as_ref() != Some(&surfaces(app, host)?) {
-                    return Err(failed(
-                        "Volume update changed client bounds or menu identity",
-                    ));
-                }
-                app.menu_actions().invoke_adjust_volume(5.0);
-                self.checks.push("volume_preserves_surfaces");
-                Stage::EnterFullscreen
-            }
-            Stage::EnterFullscreen => {
-                actions.invoke_double_click_action(
-                    riina_core::control_preferences::MouseAction::Fullscreen.index(),
-                );
-                Stage::WaitForFullscreen
-            }
-            Stage::WaitForFullscreen => {
-                if !app.get_fullscreen() {
-                    return Ok(false);
-                }
-                let snapshot = surfaces(app, host)?;
-                if snapshot.menu != 0
-                    || snapshot.controls[2] != snapshot.video[2]
-                    || snapshot.controls[3] + 1 != snapshot.video[3]
-                {
-                    return Err(failed(
-                        "Fullscreen overlay does not preserve the alpha workaround",
-                    ));
-                }
-                controls.set_controls_visible(false);
-                self.checks.push("double_click_fullscreen");
-                Stage::RevealController
-            }
-            Stage::RevealController => {
-                controls.set_controls_visible(true);
-                actions.invoke_activity();
-                app.window().request_redraw();
-                crate::diagnostics::warn!("riina-gui-smoke: fullscreen controller revealed");
-                Stage::WaitForController
-            }
-            Stage::WaitForController => {
-                if !controls.get_controls_visible() || !controls.get_controls_rendered() {
-                    return Err(failed("Controller did not reveal"));
-                }
-                surfaces(app, host)?;
-                self.checks.push("controller_reveal_keeps_native_surface");
-                app.menu_actions().invoke_toggle_fullscreen();
-                Stage::WaitForWindowed
-            }
-            Stage::WaitForWindowed => {
-                if app.get_fullscreen() {
-                    return Ok(false);
-                }
-                if self.initial.as_ref() != Some(&surfaces(app, host)?) {
-                    return Err(failed("Fullscreen exit did not restore bounds/menu"));
-                }
-                if !self.progressed {
-                    return Err(failed("Playback stopped progressing during GUI smoke"));
-                }
-                check_preferences()?;
-                self.checks.push("fullscreen_exit_and_playback_progress");
-                Stage::DispatchProfileReturn
-            }
-            Stage::DispatchProfileReturn => {
-                if !dispatch_key(app, slint::platform::Key::Return) {
-                    return Err(failed("Encoded Return did not dispatch the active profile"));
-                }
-                Stage::WaitForProfileFullscreen
-            }
-            Stage::WaitForProfileFullscreen => {
-                if !app.get_fullscreen() {
-                    return Ok(false);
-                }
-                self.checks
-                    .push("encoded_return_dispatches_profile_fullscreen");
-                if !dispatch_key(app, slint::platform::Key::Escape) {
-                    return Err(failed("Encoded Escape did not dispatch the active profile"));
-                }
-                Stage::WaitForProfileWindowed
-            }
-            Stage::WaitForProfileWindowed => {
-                if app.get_fullscreen() {
-                    return Ok(false);
-                }
-                if self.initial.as_ref() != Some(&surfaces(app, host)?) {
-                    return Err(failed("Profile fullscreen exit did not restore surfaces"));
-                }
-                self.checks
-                    .push("encoded_escape_dispatches_profile_fullscreen_exit");
-                app.player_preferences().set_pause_when_minimized(true);
-                host.window()
-                    .with_winit_window(|window| window.set_minimized(true));
-                Stage::WaitForMinimize
-            }
-            Stage::WaitForMinimize => {
-                if !host.window().is_minimized() || !app.get_paused() {
-                    return Ok(false);
-                }
-                self.checks.push("minimize_pauses_native_owner");
-                host.window()
-                    .with_winit_window(|window| window.set_minimized(false));
-                Stage::WaitForRestore
-            }
-            Stage::WaitForRestore => {
-                if host.window().is_minimized() || app.get_paused() {
-                    return Ok(false);
-                }
-                surfaces(app, host)?;
-                self.checks.push("restore_resumes_automatic_pause");
-                return Ok(true);
-            }
-        };
-        self.wait_for(next);
-        Ok(false)
-    }
-
-    fn initial_playback(
-        &mut self,
-        app: &PlayerWindow,
-        host: &NativeVideoHost,
-    ) -> Result<bool, PlatformError> {
-        if !app.get_loaded() || app.get_paused() || app.timeline_state().get_position() <= 0.1 {
-            return Ok(false);
-        }
-        if self.expect_recovery {
-            if !app.window().is_visible() {
-                return Ok(false);
-            }
-            if app.get_startup_status().is_empty() {
-                return Err(failed(
-                    "The settings recovery notice was unavailable during playback",
-                ));
-            }
-            self.checks.push("recovery_notice_during_playback");
-            return Ok(true);
-        }
-        self.initial = Some(surfaces(app, host)?);
-        check_audio_menu(host)?;
-        self.volume = app.playback_audio().get_volume();
-        self.position = app.timeline_state().get_position();
-        let path = crate::platform::preferences_path().map_err(failed)?;
-        crate::preference_store::update(&path, &riina_core::Preferences::default(), |prefs| {
-            prefs.video_threads = 7;
-            prefs.load_icc_profile = false;
-            prefs.audio.audio_threads = 3;
-            prefs.network.user_agent = "Riina GUI smoke".into();
-            prefs.hdr_tone_mapping.algorithm = riina_core::hdr_preferences::Algorithm::Hable;
-            Ok(())
-        })
-        .map_err(failed)?;
-        app.layout_state().set_control_bar_position_horizontal(0.45);
-        app.invoke_layout_settings_changed();
-        app.sidebar_state()
-            .set_trailing_sidebar_width(app.sidebar_state().get_trailing_sidebar_width() + 8.0);
-        app.invoke_sidebar_resize_finished();
-        check_preferences()?;
-        self.checks.push("preference_writers_preserve_settings");
-        app.menu_actions().invoke_adjust_volume(-5.0);
-        self.checks.push("playing_native_video_and_audio_menu");
-        self.wait_for(Stage::WaitForVolume);
-        Ok(false)
-    }
-
-    fn wait_for(&mut self, next: Stage) {
-        self.stage = next;
-        self.next = Instant::now() + Duration::from_millis(600);
-    }
-}
-
-#[expect(
-    clippy::unwrap_used,
-    reason = "Encoding an already constructed JSON value to memory is infallible"
-)]
 pub(super) fn start(app: &PlayerWindow, host: &NativeVideoHost) -> Option<SmokeRun> {
-    let output = PathBuf::from(std::env::var_os("RIINA_GUI_SMOKE_REPORT")?);
-    if !output.is_absolute() {
-        crate::diagnostics::warn!("GUI smoke report must be absolute");
-        // Shutdown may already have ended the event loop.
-        let _ = slint::quit_event_loop();
-        return None;
-    }
-    let weak = app.as_weak();
-    let owner = host.as_weak();
-    let timer = RepeatingTimer::default();
-    let mut run = Runner::new();
-    timer.start(
-        slint::TimerMode::Repeated,
-        Duration::from_millis(100),
-        move || {
-            let (Some(app), Some(host)) = (weak.upgrade(), owner.upgrade()) else {
-                return;
-            };
-            if Instant::now() < run.next {
-                return;
-            }
-            let result = match run.tick(&app, &host) {
-                Ok(false) => return,
-                Ok(true) => Ok(()),
-                Err(error) => Err(error.to_string()),
-            };
-            let report = serde_json::json!({
-                "success": result.is_ok(), "error": result.err(), "checks": run.checks,
-                "executable": std::env::current_exe().ok(), "pid": std::process::id(),
-                "title": app.get_window_title().as_str(), "physical_display_verified": false,
-                "elapsed_ms": run.started.elapsed().as_millis(),
-            });
-            if let Err(error) = std::fs::write(&output, serde_json::to_vec_pretty(&report).unwrap())
-            {
-                crate::diagnostics::warn!("Could not save GUI smoke evidence: {error}");
-            }
-            // The runner checks process exit separately: a stalled decoder shutdown
-            // must fail even when all playback and controls checks completed.
-            app.menu_actions().invoke_quit_riina();
-        },
-    );
-    Some(SmokeRun { _timer: timer })
+    crate::platform::gui_smoke::start(app, NativeProbe(host.as_weak()))
 }
 
-/// Press `key` without modifiers through the active key-binding profile.
-fn dispatch_key(app: &PlayerWindow, key: slint::platform::Key) -> bool {
-    app.control_actions()
-        .invoke_dispatch_key_binding(key.into(), false, false, false, false, false)
+struct NativeProbe(slint::Weak<NativeVideoHost>);
+
+impl NativeProbe {
+    fn host(&self) -> Result<NativeVideoHost, PlatformError> {
+        self.0
+            .upgrade()
+            .ok_or_else(|| failed("The native video host has closed"))
+    }
 }
 
-fn check_preferences() -> Result<(), PlatformError> {
-    let path = crate::platform::preferences_path().map_err(failed)?;
-    let saved = crate::preference_load::read_valid(&path)
-        .map_err(failed)?
-        .ok_or_else(|| failed("Preferences were not saved"))?;
-    if saved.video_threads != 7
-        || saved.load_icc_profile
-        || saved.audio.audio_threads != 3
-        || saved.network.user_agent != "Riina GUI smoke"
-        || saved.hdr_tone_mapping.algorithm != riina_core::hdr_preferences::Algorithm::Hable
-    {
-        return Err(failed(
-            "Layout or sidebar persistence overwrote other preferences",
-        ));
+impl Probe for NativeProbe {
+    type Surfaces = Surfaces;
+
+    fn is_live(&self) -> bool {
+        self.0.upgrade().is_some()
     }
-    Ok(())
+
+    fn surfaces(&self, app: &PlayerWindow) -> Result<Surfaces, PlatformError> {
+        surfaces(app, &self.host()?)
+    }
+
+    fn check_fullscreen(&self, snapshot: &Surfaces) -> Result<(), PlatformError> {
+        if snapshot.menu != 0
+            || snapshot.controls[2] != snapshot.video[2]
+            || snapshot.controls[3] + 1 != snapshot.video[3]
+        {
+            return Err(failed(
+                "Fullscreen overlay does not preserve the alpha workaround",
+            ));
+        }
+        Ok(())
+    }
+
+    fn check_playing_menus(&self) -> Result<(), PlatformError> {
+        check_audio_menu(&self.host()?)
+    }
+
+    fn set_owner_minimized(&self, minimized: bool) {
+        if let Some(host) = self.0.upgrade() {
+            host.window()
+                .with_winit_window(|window| window.set_minimized(minimized));
+        }
+    }
+
+    fn owner_minimized(&self) -> bool {
+        self.0
+            .upgrade()
+            .is_some_and(|host| host.window().is_minimized())
+    }
 }
 
 #[derive(Debug, PartialEq)]
