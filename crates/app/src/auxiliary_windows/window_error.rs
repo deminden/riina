@@ -77,6 +77,12 @@ impl From<crate::media_open::MediaOpenError> for WindowError {
     }
 }
 
+impl From<crate::playback_history_store::HistoryStoreError> for WindowError {
+    fn from(error: crate::playback_history_store::HistoryStoreError) -> Self {
+        Self::Message(error.to_string())
+    }
+}
+
 impl From<WindowError> for String {
     fn from(error: WindowError) -> Self {
         error.to_string()

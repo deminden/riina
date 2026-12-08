@@ -97,26 +97,71 @@ fn local_path_identifier(media_reference: &str, ignore_path: bool) -> Option<Cow
     }
 }
 
-pub(crate) fn load(path: &Path) -> Result<Vec<Entry>, String> {
+/// Why the playback history archive could not be read or written.
+#[derive(Debug)]
+pub(crate) enum HistoryStoreError {
+    Io(std::io::Error),
+    Json(serde_json::Error),
+    UnsupportedVersion(u32),
+    InvalidEntries,
+}
+
+impl std::fmt::Display for HistoryStoreError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Io(error) => error.fmt(formatter),
+            Self::Json(error) => error.fmt(formatter),
+            Self::UnsupportedVersion(version) => write!(
+                formatter,
+                "Unsupported playback history schema version {version}"
+            ),
+            Self::InvalidEntries => {
+                formatter.write_str("Playback history contains invalid entries")
+            }
+        }
+    }
+}
+
+impl std::error::Error for HistoryStoreError {}
+
+impl From<std::io::Error> for HistoryStoreError {
+    fn from(error: std::io::Error) -> Self {
+        Self::Io(error)
+    }
+}
+
+impl From<serde_json::Error> for HistoryStoreError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Json(error)
+    }
+}
+
+/// Temporary bridge for history callers that still report text.
+impl From<HistoryStoreError> for String {
+    fn from(error: HistoryStoreError) -> Self {
+        error.to_string()
+    }
+}
+
+pub(crate) fn load(path: &Path) -> Result<Vec<Entry>, HistoryStoreError> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error.to_string()),
+        Err(error) => return Err(error.into()),
     };
-    let archive: Archive = serde_json::from_str(&text).map_err(|error| error.to_string())?;
+    let archive: Archive = serde_json::from_str(&text)?;
     if archive.schema_version != SCHEMA_VERSION {
-        return Err(format!(
-            "Unsupported playback history schema version {}",
-            archive.schema_version
+        return Err(HistoryStoreError::UnsupportedVersion(
+            archive.schema_version,
         ));
     }
     if archive.entries.iter().any(|entry| !entry.is_valid()) {
-        return Err("Playback history contains invalid entries".into());
+        return Err(HistoryStoreError::InvalidEntries);
     }
     Ok(archive.entries.into_owned())
 }
 
-pub(super) fn clear(path: &Path) -> Result<usize, String> {
+pub(super) fn clear(path: &Path) -> Result<usize, HistoryStoreError> {
     let removed = load(path)?.len();
     if removed > 0 {
         save(path, &[])?;
@@ -124,16 +169,16 @@ pub(super) fn clear(path: &Path) -> Result<usize, String> {
     Ok(removed)
 }
 
-pub(crate) fn save(path: &Path, entries: &[Entry]) -> Result<(), String> {
+pub(crate) fn save(path: &Path, entries: &[Entry]) -> Result<(), HistoryStoreError> {
     if entries.iter().any(|entry| !entry.is_valid()) {
-        return Err("Playback history contains invalid entries".into());
+        return Err(HistoryStoreError::InvalidEntries);
     }
     let archive = Archive {
         schema_version: SCHEMA_VERSION,
         entries: Cow::Borrowed(entries),
     };
-    let text = serde_json::to_string_pretty(&archive).map_err(|error| error.to_string())?;
-    crate::platform::save_preferences(path, &text).map_err(|error| error.to_string())
+    let text = serde_json::to_string_pretty(&archive)?;
+    Ok(crate::platform::save_preferences(path, &text)?)
 }
 
 #[cfg(test)]

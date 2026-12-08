@@ -94,7 +94,10 @@ impl PlaybackHistoryState {
         self.revision = self.revision.wrapping_add(1);
     }
 
-    pub(crate) fn clear(&mut self, preferences_path: &Path) -> Result<usize, String> {
+    pub(crate) fn clear(
+        &mut self,
+        preferences_path: &Path,
+    ) -> Result<usize, playback_history_store::HistoryStoreError> {
         let path = playback_history_store::path_for_preferences(preferences_path);
         let removed = playback_history_store::clear(&path)?;
         self.entries.clear();
@@ -109,7 +112,7 @@ impl PlaybackHistoryState {
     pub(crate) fn remove_paths<'a>(
         &mut self,
         paths: impl IntoIterator<Item = &'a str>,
-    ) -> Result<usize, String> {
+    ) -> Result<usize, playback_history_store::HistoryStoreError> {
         let paths: HashSet<_> = paths.into_iter().collect();
         let mut retained = self.entries.clone();
         retained.retain(|entry| !paths.contains(entry.path.as_str()));
@@ -234,7 +237,7 @@ impl PlaybackHistoryState {
         if let Some(path) = &self.persistence_path
             && let Err(error) = playback_history_store::save(path, &self.entries)
         {
-            self.persistence_error = Some(error);
+            self.persistence_error = Some(error.into());
         }
     }
 }
