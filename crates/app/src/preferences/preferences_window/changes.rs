@@ -82,8 +82,8 @@ pub(super) fn connect(
 }
 
 struct CredentialStore {
-    open_subtitles: fn(&str) -> Result<(), String>,
-    assrt: fn(&str) -> Result<(), String>,
+    open_subtitles: fn(&str) -> Result<(), crate::online_subtitles_credentials::CredentialError>,
+    assrt: fn(&str) -> Result<(), crate::online_subtitles_credentials::CredentialError>,
 }
 
 impl CredentialStore {

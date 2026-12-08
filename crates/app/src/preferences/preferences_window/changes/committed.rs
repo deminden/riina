@@ -117,7 +117,7 @@ fn project_subtitle_providers(
                 window
                     .subtitle_settings()
                     .set_open_subtitles_api_key(retained.api_key.into());
-                crate::diagnostics::notice(app, error);
+                crate::diagnostics::notice(app, error.to_string());
             }
         }
     }
@@ -131,6 +131,6 @@ fn project_subtitle_providers(
         window
             .subtitle_settings()
             .set_assrt_token(retained.assrt_token.into());
-        crate::diagnostics::notice(app, error);
+        crate::diagnostics::notice(app, error.to_string());
     }
 }

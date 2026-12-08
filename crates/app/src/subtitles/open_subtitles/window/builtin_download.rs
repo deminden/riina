@@ -60,7 +60,7 @@ pub(super) fn install(
             if !request.active() {
                 return;
             }
-            let secret = credential.resolve(cached);
+            let secret = credential.resolve(cached).map_err(String::from);
             let mut paths = Vec::with_capacity(total);
             let mut completed = 0;
             let mut failure = None;

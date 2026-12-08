@@ -24,7 +24,7 @@ impl ApplicationServices {
         let status = loaded
             .recovery
             .map(|recovery| recovery.notice())
-            .or_else(|| subtitle_credentials.err());
+            .or_else(|| subtitle_credentials.err().map(String::from));
         let history = Rc::downgrade(&self.history);
         let recent = self.recents.for_profile(path, &saved, true);
         let history_path = path.to_owned();

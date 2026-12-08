@@ -52,7 +52,7 @@ struct Profile {
     credentials: Credentials,
 }
 
-type StoreCredential = fn(&str) -> Result<(), String>;
+type StoreCredential = fn(&str) -> Result<(), crate::online_subtitles_credentials::CredentialError>;
 
 struct Credentials {
     open_subtitles: StoreCredential,

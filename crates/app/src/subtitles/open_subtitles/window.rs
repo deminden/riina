@@ -432,7 +432,7 @@ fn install_search(window: &OnlineSubtitlesWindow, state: &SearchState, owner: Pl
             if !request.active() {
                 return;
             }
-            let secret = credential.resolve(cached);
+            let secret = credential.resolve(cached).map_err(String::from);
             if !request.active() {
                 return;
             }
