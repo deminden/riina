@@ -111,7 +111,7 @@ struct Geometry {
 
 struct ActiveSession {
     thumbnail: DwmThumbnail,
-    restore: Option<(Geometry, Geometry)>,
+    restore: Option<RestoreGeometry>,
     policy: WindowBehavior,
 }
 
@@ -590,14 +590,17 @@ fn exit(controller: Rc<RefCell<Controller>>) {
     }
     if let Some(host) = host_weak.upgrade() {
         host.set_picture_in_picture_active(false);
-        if !closing && let Some((geometry, _)) = restore {
+        if !closing && let Some(RestoreGeometry { host: geometry, .. }) = restore {
             host.window()
                 .with_winit_window(|window| restore_geometry(window, geometry));
         }
     }
     if let Some(player) = player_weak.upgrade() {
         if !closing {
-            if let Some((_, geometry)) = restore {
+            if let Some(RestoreGeometry {
+                player: geometry, ..
+            }) = restore
+            {
                 player.window().with_winit_window(|window| {
                     restore_geometry(window, geometry);
                     if policy == WindowBehavior::Minimize {
@@ -626,10 +629,17 @@ fn restore_geometry(window: &Window, geometry: Geometry) {
     window.set_outer_position(geometry.position);
 }
 
+/// Where the native video host and its player window were before Picture-in-Picture.
+#[derive(Clone, Copy)]
+struct RestoreGeometry {
+    host: Geometry,
+    player: Geometry,
+}
+
 fn capture_geometry(
     host: &NativeVideoHost,
     player: &PlayerWindow,
-) -> Result<(Geometry, Geometry), String> {
+) -> Result<RestoreGeometry, String> {
     fn capture(window: &slint::Window) -> Result<Geometry, String> {
         window
             .with_winit_window(|window| {
@@ -640,7 +650,10 @@ fn capture_geometry(
             })
             .ok_or_else(|| "A player window handle is unavailable".to_owned())?
     }
-    Ok((capture(host.window())?, capture(player.window())?))
+    Ok(RestoreGeometry {
+        host: capture(host.window())?,
+        player: capture(player.window())?,
+    })
 }
 
 fn raw_hwnd(window: &Window) -> Result<HWND, String> {

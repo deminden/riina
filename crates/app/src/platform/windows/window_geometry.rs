@@ -3,7 +3,7 @@
 use crate::platform::window_sizing::ResizeAnchor;
 use riina_core::{
     window_aspect::PixelSize,
-    window_resize::{ScreenRect, clamp_position_with_margin, initial_screen_position},
+    window_resize::{ScreenPoint, ScreenRect, clamp_position_with_margin, initial_screen_position},
 };
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
@@ -43,7 +43,7 @@ pub(crate) fn resize_content(
         .transpose()?;
     let area =
         super::window_position::work_area(window).ok_or("Could not read the window's work area")?;
-    let (outer, _) = rectangles(hwnd)?;
+    let WindowRects { outer, .. } = rectangles(hwnd)?;
     let origin = match anchor {
         ResizeAnchor::ScreenCenter => (
             i64::from(area.x) * 2 + i64::from(area.size.width),
@@ -67,13 +67,15 @@ pub(crate) fn resize_content(
     // One native resize establishes the new row count; a second bounded pass
     // uses its measured frame. Both passes retain the original anchor.
     for _ in 0..2 {
-        let (outer, client) = rectangles(hwnd)?;
-        let (frame, accepted_client) =
-            target_dimensions(size(outer), size(client), target, area, margin);
+        let WindowRects { outer, client } = rectangles(hwnd)?;
+        let FrameTarget {
+            frame,
+            client: accepted_client,
+        } = target_dimensions(size(outer), size(client), target, area, margin);
         let (x, y) = match anchor {
             ResizeAnchor::TopLeft { offset_y } => (origin.0, origin.1 + i64::from(offset_y)),
             ResizeAnchor::InitialPosition(position) => {
-                let (x, y) = initial_screen_position(frame, scale, area, position)
+                let ScreenPoint { x, y } = initial_screen_position(frame, scale, area, position)
                     .ok_or("The initial window position is out of range")?;
                 (i64::from(x), i64::from(y))
             }
@@ -84,7 +86,8 @@ pub(crate) fn resize_content(
         };
         let x = x.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
         let y = y.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32;
-        let (x, y) = clamp_position_with_margin(x, y, frame, area, margin);
+        let ScreenPoint { x, y } =
+            clamp_position_with_margin(ScreenPoint { x, y }, frame, area, margin);
         if outer.left == x && outer.top == y && size(outer) == frame {
             break;
         }
@@ -134,7 +137,10 @@ fn defer_resize_surfaces(
     }
     let host_frame_width = host_frame.width as i32;
     let host_frame_height = host_frame.height as i32;
-    let (overlay_outer, overlay_inner) = rectangles(overlay)?;
+    let WindowRects {
+        outer: overlay_outer,
+        client: overlay_inner,
+    } = rectangles(overlay)?;
     let overlay_width = overlay_client.width.saturating_add(
         size(overlay_outer)
             .width
@@ -163,8 +169,10 @@ fn defer_resize_surfaces(
         )
     }
     .map_err(|error| error.to_string())?;
-    let overlay_x = host_x.saturating_add(client_origin.x.saturating_sub(rectangles(host)?.0.left));
-    let overlay_y = host_y.saturating_add(client_origin.y.saturating_sub(rectangles(host)?.0.top));
+    let overlay_x =
+        host_x.saturating_add(client_origin.x.saturating_sub(rectangles(host)?.outer.left));
+    let overlay_y =
+        host_y.saturating_add(client_origin.y.saturating_sub(rectangles(host)?.outer.top));
     // SAFETY: the previous deferred operation returned this batch, and the
     // retained overlay has the same native parent as the host.
     let batch = unsafe {
@@ -282,7 +290,7 @@ pub(crate) fn native_video_surface_signature(window: &Window) -> Option<u64> {
     let expected = size(host_client);
     let mut surfaces = Vec::new();
     for video in visible_mpv_child_windows(host) {
-        let Ok((_, client)) = rectangles(video) else {
+        let Ok(WindowRects { client, .. }) = rectangles(video) else {
             return None;
         };
         let client_size = size(client);
@@ -383,7 +391,7 @@ pub(crate) fn align_surfaces(
         return Err("Overlay alignment requires a Windows surface".into());
     };
     let hwnd = HWND(handle.hwnd.get() as *mut _);
-    let (outer, client) = rectangles(hwnd)?;
+    let WindowRects { outer, client } = rectangles(hwnd)?;
     let frame_width = size(outer).width.saturating_sub(size(client).width);
     let frame_height = size(outer).height.saturating_sub(size(client).height);
     let width = overlay_client_size.width.saturating_add(frame_width);
@@ -446,7 +454,10 @@ pub(crate) fn align_surfaces(
     // DeferWindowPos can succeed while Windows is still reconciling an owned
     // popup after a cross-monitor move. Report incomplete alignment so the
     // caller can retry from the host's native client geometry on the next tick.
-    let (actual_outer, actual_client) = rectangles(hwnd)?;
+    let WindowRects {
+        outer: actual_outer,
+        client: actual_client,
+    } = rectangles(hwnd)?;
     if actual_outer.left != position.x
         || actual_outer.top != position.y
         || size(actual_outer).width != width
@@ -469,7 +480,7 @@ fn video_surface_is_aligned(
     host_client_origin: POINT,
     expected_size: PixelSize,
 ) -> bool {
-    rectangles(video).is_ok_and(|(outer, client)| {
+    rectangles(video).is_ok_and(|WindowRects { outer, client }| {
         outer.left == host_client_origin.x
             && outer.top == host_client_origin.y
             && size(client) == expected_size
@@ -491,7 +502,13 @@ fn controls_client_size(video: PixelSize, fullscreen: bool) -> PixelSize {
     }
 }
 
-fn rectangles(hwnd: HWND) -> Result<(RECT, RECT), String> {
+/// A window's outer frame in screen coordinates and its client area.
+struct WindowRects {
+    outer: RECT,
+    client: RECT,
+}
+
+fn rectangles(hwnd: HWND) -> Result<WindowRects, String> {
     let mut outer = RECT::default();
     let mut client = RECT::default();
     // SAFETY: both output rectangles are writable and hwnd belongs to this window.
@@ -499,7 +516,7 @@ fn rectangles(hwnd: HWND) -> Result<(RECT, RECT), String> {
         GetWindowRect(hwnd, &mut outer).map_err(|error| error.to_string())?;
         GetClientRect(hwnd, &mut client).map_err(|error| error.to_string())?;
     }
-    Ok((outer, client))
+    Ok(WindowRects { outer, client })
 }
 
 fn size(rect: RECT) -> PixelSize {
@@ -509,13 +526,20 @@ fn size(rect: RECT) -> PixelSize {
     }
 }
 
+/// The outer frame and client size a resize asks Windows for.
+#[derive(Debug, PartialEq, Eq)]
+struct FrameTarget {
+    frame: PixelSize,
+    client: PixelSize,
+}
+
 fn target_dimensions(
     outer: PixelSize,
     client: PixelSize,
     target: PixelSize,
     area: ScreenRect,
     margin: u32,
-) -> (PixelSize, PixelSize) {
+) -> FrameTarget {
     let frame_width = outer.width.saturating_sub(client.width);
     let frame_height = outer.height.saturating_sub(client.height);
     let frame = PixelSize {
@@ -533,7 +557,7 @@ fn target_dimensions(
         width: frame.width.saturating_sub(frame_width),
         height: frame.height.saturating_sub(frame_height),
     };
-    (frame, client)
+    FrameTarget { frame, client }
 }
 
 #[cfg(test)]
@@ -590,9 +614,9 @@ mod tests {
         };
         defer_resize_surfaces(host.0, overlay.0, -30000, -30000, frame, client, &[child.0])
             .unwrap();
-        assert_eq!(size(rectangles(host.0).unwrap().0), frame);
-        assert_eq!(size(rectangles(overlay.0).unwrap().1), client);
-        assert_eq!(size(rectangles(child.0).unwrap().1), client);
+        assert_eq!(size(rectangles(host.0).unwrap().outer), frame);
+        assert_eq!(size(rectangles(overlay.0).unwrap().client), client);
+        assert_eq!(size(rectangles(child.0).unwrap().client), client);
         // SAFETY: the test retains both windows on their owning thread for the queries.
         unsafe {
             assert!(!IsWindowVisible(host.0).as_bool());
@@ -657,13 +681,13 @@ mod tests {
         };
         assert_eq!(
             target_dimensions(outer, client, target, area, 72),
-            (
-                PixelSize {
+            FrameTarget {
+                frame: PixelSize {
                     width: 891,
                     height: 1738,
                 },
-                target,
-            ),
+                client: target
+            },
         );
     }
 
@@ -694,16 +718,16 @@ mod tests {
                 area,
                 72,
             ),
-            (
-                PixelSize {
+            FrameTarget {
+                frame: PixelSize {
                     width: 3696,
                     height: 1872,
                 },
-                PixelSize {
+                client: PixelSize {
                     width: 3660,
                     height: 1654,
-                },
-            ),
+                }
+            },
         );
     }
 }

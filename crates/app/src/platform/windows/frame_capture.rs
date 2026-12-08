@@ -250,7 +250,11 @@ fn capture_worker(
 }
 
 fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, String> {
-    let (device, context, winrt_device) = create_capture_device()?;
+    let CaptureDevice {
+        device,
+        context,
+        winrt_device,
+    } = create_capture_device()?;
     let interop: IGraphicsCaptureItemInterop =
         factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()
             .map_err(|error| format!("Could not load Windows Graphics Capture interop: {error}"))?;
@@ -293,7 +297,14 @@ fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, 
     })
 }
 
-fn create_capture_device() -> Result<(ID3D11Device, ID3D11DeviceContext, IDirect3DDevice), String> {
+/// The Direct3D device, its immediate context and the WinRT view of the same device.
+struct CaptureDevice {
+    device: ID3D11Device,
+    context: ID3D11DeviceContext,
+    winrt_device: IDirect3DDevice,
+}
+
+fn create_capture_device() -> Result<CaptureDevice, String> {
     let mut device = None;
     let mut immediate_context = None;
     let feature_levels = [D3D_FEATURE_LEVEL_11_0];
@@ -324,7 +335,11 @@ fn create_capture_device() -> Result<(ID3D11Device, ID3D11DeviceContext, IDirect
     let winrt_device: IDirect3DDevice = inspectable
         .cast()
         .map_err(|error| format!("Could not query the WinRT D3D11 device: {error}"))?;
-    Ok((device, context, winrt_device))
+    Ok(CaptureDevice {
+        device,
+        context,
+        winrt_device,
+    })
 }
 
 fn frame_handler(
@@ -514,7 +529,12 @@ fn readback_sample(
             description.Format
         ));
     }
-    let (left, top, width, height) = client_crop(hwnd, description.Width, description.Height)?;
+    let ClientCrop {
+        left,
+        top,
+        width,
+        height,
+    } = client_crop(hwnd, description.Width, description.Height)?;
     let staging = match &readback.staging {
         Some((staging_width, staging_height, texture))
             if *staging_width == width && *staging_height == height =>
@@ -670,11 +690,15 @@ fn downsample_mapped_bgra(
     })
 }
 
-fn client_crop(
-    hwnd: HWND,
-    source_width: u32,
-    source_height: u32,
-) -> Result<(u32, u32, u32, u32), String> {
+/// The video client's rectangle inside a captured window frame, in capture pixels.
+struct ClientCrop {
+    left: u32,
+    top: u32,
+    width: u32,
+    height: u32,
+}
+
+fn client_crop(hwnd: HWND, source_width: u32, source_height: u32) -> Result<ClientCrop, String> {
     let mut outer = RECT::default();
     let mut client = RECT::default();
     // SAFETY: both output rectangles belong to the live captured HWND.
@@ -688,7 +712,12 @@ fn client_crop(
         return Err("The native video client has no capturable area".into());
     }
     if source_width == client_width && source_height == client_height {
-        return Ok((0, 0, source_width, source_height));
+        return Ok(ClientCrop {
+            left: 0,
+            top: 0,
+            width: source_width,
+            height: source_height,
+        });
     }
     let mut origin = POINT {
         x: client.left,
@@ -717,5 +746,10 @@ fn client_crop(
     if width == 0 || height == 0 {
         return Err("The native video client is outside the captured window".into());
     }
-    Ok((left, top, width, height))
+    Ok(ClientCrop {
+        left,
+        top,
+        width,
+        height,
+    })
 }
