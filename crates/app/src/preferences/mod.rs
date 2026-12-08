@@ -1,3 +1,7 @@
+// Declared first: the section modules below use its `preference_fields!` macro.
+#[macro_use]
+pub(crate) mod section_fields;
+
 pub(crate) mod advanced_preferences;
 pub(crate) mod appearance_preferences;
 pub(crate) mod audio_preferences;

@@ -215,9 +215,9 @@ fn connect_with_credentials(
                     &model,
                     &credentials,
                     committed::PreviousValues {
-                        pause_when_open: general.previous.pause_when_open,
-                        resume_last_position: general.previous.resume_last_position,
-                        record_playback_history: general.previous.record_playback_history,
+                        pause_when_open: general.previous.flags.pause_when_open,
+                        resume_last_position: general.previous.flags.resume_last_position,
+                        record_playback_history: general.previous.flags.record_playback_history,
                         assrt_token: &previous_assrt_token,
                     },
                     restart_notice,

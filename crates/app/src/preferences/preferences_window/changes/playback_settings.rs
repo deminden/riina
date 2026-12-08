@@ -185,12 +185,14 @@ impl Draft {
             &self.previous_online_videos,
             &self.online_videos,
         )?;
-        if general.selected.keep_open_on_file_end != general.previous.keep_open_on_file_end
-            || general.selected.playlist_auto_play_next != general.previous.playlist_auto_play_next
+        if general.selected.flags.keep_open_on_file_end
+            != general.previous.flags.keep_open_on_file_end
+            || general.selected.flags.playlist_auto_play_next
+                != general.previous.flags.playlist_auto_play_next
         {
             sender.send(Command::SetPlaybackEndPolicy {
-                keep_open_on_file_end: general.selected.keep_open_on_file_end,
-                playlist_auto_play_next: general.selected.playlist_auto_play_next,
+                keep_open_on_file_end: general.selected.flags.keep_open_on_file_end,
+                playlist_auto_play_next: general.selected.flags.playlist_auto_play_next,
             })?;
             applied.end_policy = true;
         }
@@ -239,8 +241,8 @@ impl Draft {
             crate::preferences::restore_playback(
                 sender,
                 Command::SetPlaybackEndPolicy {
-                    keep_open_on_file_end: general.previous.keep_open_on_file_end,
-                    playlist_auto_play_next: general.previous.playlist_auto_play_next,
+                    keep_open_on_file_end: general.previous.flags.keep_open_on_file_end,
+                    playlist_auto_play_next: general.previous.flags.playlist_auto_play_next,
                 },
             );
         }
