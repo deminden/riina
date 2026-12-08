@@ -1,3 +1,4 @@
+//! Job objects and pipe peeking for helper processes on Windows.
 use super::windows_job::KillOnCloseJob;
 use super::*;
 use ::windows::Win32::{
