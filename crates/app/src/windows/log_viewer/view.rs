@@ -1,4 +1,5 @@
 use super::{LogViewerWindow, reader::LogFiles, selection::Selection};
+use crate::selection_keys::SelectionKeys;
 use riina_ui::{LogExportScope, LogNavigation, LogSubsystemChoice, LogViewerRow};
 use slint::{Model, ModelRc, VecModel};
 use std::{collections::BTreeSet, fmt::Write as _, path::Path, rc::Rc};
@@ -134,15 +135,9 @@ impl View {
         window.set_selected_subsystem_count(i32::try_from(self.filters.len()).unwrap_or(i32::MAX));
     }
 
-    pub(super) fn select(
-        &mut self,
-        window: &LogViewerWindow,
-        index: i32,
-        toggle: bool,
-        range: bool,
-    ) {
+    pub(super) fn select(&mut self, window: &LogViewerWindow, index: i32, keys: SelectionKeys) {
         if let Ok(index) = usize::try_from(index) {
-            self.selection.select(&self.ids, index, toggle, range);
+            self.selection.select(&self.ids, index, keys);
             self.project_selection(window);
         }
     }
@@ -168,7 +163,14 @@ impl View {
             LogNavigation::Previous => current.map_or(last, |index| index.saturating_sub(1)),
             LogNavigation::Next => current.map_or(0, |index| (index + 1).min(last)),
         };
-        self.selection.select(&self.ids, index, false, range);
+        self.selection.select(
+            &self.ids,
+            index,
+            SelectionKeys {
+                range,
+                ..SelectionKeys::PLAIN
+            },
+        );
         self.project_selection(window);
         if let Ok(index) = i32::try_from(index) {
             window.invoke_reveal_row(index);

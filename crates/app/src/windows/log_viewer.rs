@@ -6,6 +6,7 @@ mod selection;
 mod view;
 
 use super::close_observer::CloseObserver;
+use crate::selection_keys::SelectionKeys;
 use crate::{LogViewerWindow, PlayerWindow};
 use riina_core::advanced_preferences::LogLevel;
 use slint::{CloseRequestResponse, ComponentHandle, Timer, winit_030::WinitWindowAccessor};
@@ -200,7 +201,9 @@ fn bind_selection(window: &LogViewerWindow, view: &Rc<RefCell<View>>) {
     let state = view.clone();
     window.on_select_row(move |index, toggle, range| {
         if let Some(window) = weak.upgrade() {
-            state.borrow_mut().select(&window, index, toggle, range);
+            state
+                .borrow_mut()
+                .select(&window, index, SelectionKeys { add: toggle, range });
         }
     });
     let weak = window.as_weak();

@@ -1,6 +1,7 @@
 //! Keep the playlist range anchor on a native entry across model changes.
 use super::super::catalog::install_playlist_selection;
 use super::super::type_selection::{TypeSelection, TypeSelectionResult, TypeSelectionText};
+use crate::selection_keys::SelectionKeys;
 use crate::{CatalogRow, PlayerWindow};
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{cell::RefCell, collections::HashSet, rc::Rc, time::Instant};
@@ -30,20 +31,15 @@ impl Selection {
         actions.on_select_playlist_row(move |index, extend, range| {
             select.type_selection.borrow_mut().reset(Instant::now());
             weak.upgrade().map_or_else(ModelRc::default, |app| {
-                select.select(&app, index, extend, range)
+                select.select(&app, index, SelectionKeys { add: extend, range })
             })
         });
         install_type_selection(app, &selection);
         selection
     }
 
-    fn select(
-        &self,
-        app: &PlayerWindow,
-        index: i32,
-        extend: bool,
-        range: bool,
-    ) -> ModelRc<SharedString> {
+    fn select(&self, app: &PlayerWindow, index: i32, keys: SelectionKeys) -> ModelRc<SharedString> {
+        let SelectionKeys { add: extend, range } = keys;
         let rows = app.catalog_state().get_playlist();
         let selection = app.playlist_interaction().get_selected_playlist_tokens();
         let Some((index, clicked)) = usize::try_from(index)
@@ -157,7 +153,7 @@ fn install_type_selection(app: &PlayerWindow, selection: &Rc<Selection>) {
                 let Ok(row) = i32::try_from(row) else {
                     return -1;
                 };
-                let tokens = select.select(&app, row, false, false);
+                let tokens = select.select(&app, row, SelectionKeys::PLAIN);
                 app.playlist_interaction()
                     .set_selected_playlist_tokens(tokens);
                 row

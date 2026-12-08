@@ -1,5 +1,6 @@
 //! Route outline selection through stable history references.
 use super::{PlaybackHistoryRow, PlaybackHistoryWindow, read_selected_paths, write_selected_paths};
+use crate::selection_keys::SelectionKeys;
 use riina_ui::PlaybackHistoryNavigation as Navigation;
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::{cell::RefCell, collections::HashSet, rc::Rc};
@@ -19,7 +20,13 @@ pub(super) fn connect(window: &PlaybackHistoryWindow, anchor: &Anchor) {
                 .row_data(index)
                 .is_some_and(|row| !row.is_group && row.path == path)
         {
-            select(&window, &pointer_anchor, path, index, extend, range);
+            select(
+                &window,
+                &pointer_anchor,
+                path,
+                index,
+                SelectionKeys { add: extend, range },
+            );
         }
     });
 
@@ -57,9 +64,9 @@ fn select(
     anchor: &Anchor,
     path: SharedString,
     index: usize,
-    extend: bool,
-    range: bool,
+    keys: SelectionKeys,
 ) {
+    let SelectionKeys { add: extend, range } = keys;
     let rows = window.get_rows();
     let mut selected = if extend {
         read_selected_paths(window)
@@ -180,8 +187,10 @@ fn navigate(
                 anchor,
                 row.path,
                 index,
-                false,
-                range && focused.is_empty(),
+                SelectionKeys {
+                    range: range && focused.is_empty(),
+                    ..SelectionKeys::PLAIN
+                },
             );
             reveal(window, index);
         }
@@ -243,7 +252,7 @@ fn navigate_disclosure(
             && !child.is_group
             && child.group_key == row.group_key
         {
-            select(window, anchor, child.path, index + 1, false, false);
+            select(window, anchor, child.path, index + 1, SelectionKeys::PLAIN);
             reveal(window, index + 1);
         }
     } else if !expand

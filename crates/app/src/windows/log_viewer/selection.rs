@@ -1,4 +1,5 @@
 //! Track selected records by identity through filtered and rolling log views.
+use crate::selection_keys::SelectionKeys;
 use std::collections::BTreeSet;
 
 #[derive(Default)]
@@ -23,7 +24,8 @@ impl Selection {
         self.active = self.active.filter(|id| entries.binary_search(id).is_ok());
     }
 
-    pub(super) fn select(&mut self, entries: &[u64], index: usize, toggle: bool, range: bool) {
+    pub(super) fn select(&mut self, entries: &[u64], index: usize, keys: SelectionKeys) {
+        let SelectionKeys { add: toggle, range } = keys;
         let Some(&id) = entries.get(index) else {
             return;
         };

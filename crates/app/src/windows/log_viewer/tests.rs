@@ -1,4 +1,5 @@
 use super::*;
+use crate::selection_keys::SelectionKeys;
 use i_slint_backend_testing::ElementHandle;
 use riina_test_support::TempDir;
 use riina_ui::{LogExportScope, LogNavigation};
@@ -109,10 +110,17 @@ fn viewer_combines_filters_retains_selected_rows_and_snapshots_output() -> Resul
 
     window.set_level_index(0);
     view.render(&window);
-    view.select(&window, 0, false, false);
+    view.select(&window, 0, SelectionKeys::PLAIN);
     view.navigate(&window, LogNavigation::Next, true);
     assert_eq!(view.copy(-1), format!("{startup}\n{decoder}\n"));
-    view.select(&window, 0, true, false);
+    view.select(
+        &window,
+        0,
+        SelectionKeys {
+            add: true,
+            ..SelectionKeys::PLAIN
+        },
+    );
     assert_eq!(view.copy(-1), format!("{decoder}\n"));
     assert_eq!(view.copy(0), format!("{startup}\n"));
 

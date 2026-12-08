@@ -24,6 +24,7 @@ mod series_names;
 mod settings_search;
 mod startup_arguments;
 pub use cli::run_cli;
+mod selection_keys;
 mod subtitles;
 mod ui_dialogs;
 mod ui_models;
