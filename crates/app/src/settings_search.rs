@@ -10,7 +10,7 @@ use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod entries;
-use entries::Entry;
+use entries::{Availability, Entry};
 
 fn page_icon(page_index: i32) -> Image {
     let data: &[u8] = match page_index {
@@ -171,15 +171,16 @@ impl SearchCapabilities {
     }
 
     fn supports(self, entry: &Entry) -> bool {
-        match entry.title {
-            "Load ICC profile" | "Use legacy full screen" => self.platform_macos,
-            "Live Text" => self.live_text_available,
-            "Force dedicated GPU" => self.force_dedicated_gpu_available,
-            "Window becomes inactive/active" => self.inactive_pause_available,
-            "Pause when machine goes to sleep" => self.suspend_pause_available,
-            "OpenSubtitles API key" => self.subtitle_provider.is_none_or(|provider| provider == 0),
-            "Assrt.net token" => self.subtitle_provider.is_none_or(|provider| provider == 1),
-            _ => true,
+        match entry.availability {
+            Availability::Always => true,
+            Availability::MacOnly => self.platform_macos,
+            Availability::LiveText => self.live_text_available,
+            Availability::DedicatedGpu => self.force_dedicated_gpu_available,
+            Availability::InactivePause => self.inactive_pause_available,
+            Availability::SuspendPause => self.suspend_pause_available,
+            Availability::SubtitleProvider(position) => self
+                .subtitle_provider
+                .is_none_or(|provider| provider == position),
         }
     }
 }

@@ -12,6 +12,20 @@ pub(super) struct Entry {
     pub(super) section: &'static str,
     pub(super) title: &'static str,
     pub(super) terms: &'static str,
+    pub(super) availability: Availability,
+}
+
+/// When Settings shows a control, so search hides what the window hides.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Availability {
+    Always,
+    MacOnly,
+    LiveText,
+    DedicatedGpu,
+    InactivePause,
+    SuspendPause,
+    /// Shown while the online subtitle provider at this position is selected.
+    SubtitleProvider(i32),
 }
 
 impl Entry {
@@ -97,6 +111,7 @@ struct Control {
     section: &'static str,
     title: &'static str,
     terms: &'static str,
+    availability: Availability,
 }
 
 const fn control(section: &'static str, title: &'static str, terms: &'static str) -> Control {
@@ -104,6 +119,17 @@ const fn control(section: &'static str, title: &'static str, terms: &'static str
         section,
         title,
         terms,
+        availability: Availability::Always,
+    }
+}
+
+impl Control {
+    /// Show the control in search only when `availability` holds.
+    const fn shown(self, availability: Availability) -> Self {
+        Self {
+            availability,
+            ..self
+        }
     }
 }
 
@@ -141,6 +167,7 @@ pub(super) fn all() -> impl Iterator<Item = Entry> {
             section: control.section,
             title: control.title,
             terms: control.terms,
+            availability: control.availability,
         })
     })
 }

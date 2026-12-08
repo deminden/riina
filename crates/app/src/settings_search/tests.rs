@@ -266,17 +266,20 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
         .set_size(slint::LogicalSize::new(600.0, 480.0));
     window.show()?;
 
-    for (locale, suppression, peak, languages) in [
+    // One locale runs with the macOS-only controls and Live Text present and
+    // one without, so both availability paths are searched in translation.
+    for (locale, platform_controls, suppression, peak, languages) in [
         (
             "ru",
+            true,
             "сообщение о перемотке",
             "пиковую яркость",
             "предпочтительные языки",
         ),
-        ("ar", "رسائل التنقل", "ذروة السطوع", "اللغات المفضّلة"),
+        ("ar", false, "رسائل التنقل", "ذروة السطوع", "اللغات المفضّلة"),
     ] {
         slint::select_bundled_translation(locale)?;
-        window.set_platform_macos(locale == "ru");
+        window.set_platform_macos(platform_controls);
         window.set_live_text_available(false);
         connect(&window);
         window.invoke_search_query_changed("selectable frame text".into());
@@ -284,7 +287,7 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
         window.set_live_text_available(true);
         window.invoke_search_query_changed("selectable frame text".into());
         assert_eq!(window.get_search_results().row_count(), 2);
-        window.set_live_text_available(locale == "ru");
+        window.set_live_text_available(platform_controls);
         window.set_osd_suppression_expanded(false);
 
         for (query, page) in [(suppression, 1), (peak, 2), (languages, 3)] {

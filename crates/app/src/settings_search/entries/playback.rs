@@ -1,4 +1,4 @@
-use super::{Control, control};
+use super::{Availability, Control, control};
 
 pub(super) const VIDEO: &[Control] = &[
     control(
@@ -15,17 +15,20 @@ pub(super) const VIDEO: &[Control] = &[
         "Decoding",
         "Force dedicated GPU",
         "discrete graphics high performance adapter d3d11",
-    ),
+    )
+    .shown(Availability::DedicatedGpu),
     control(
         "Live Text",
         "Live Text",
         "recognize OCR selectable frame text accessibility",
-    ),
+    )
+    .shown(Availability::LiveText),
     control(
         "Color and HDR",
         "Load ICC profile",
         "color management display profile SDR",
-    ),
+    )
+    .shown(Availability::MacOnly),
     control(
         "Color and HDR",
         "Enable HDR mode",
@@ -211,12 +214,14 @@ pub(super) const SUBTITLES: &[Control] = &[
         "Online Subtitles",
         "Assrt.net token",
         "account API key credential",
-    ),
+    )
+    .shown(Availability::SubtitleProvider(1)),
     control(
         "Online Subtitles",
         "OpenSubtitles API key",
         "online subtitle search download provider account key",
-    ),
+    )
+    .shown(Availability::SubtitleProvider(0)),
     control(
         "Online Subtitles",
         "Automatic subtitle search",

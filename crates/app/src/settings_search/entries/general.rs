@@ -1,4 +1,4 @@
-use super::{Control, control};
+use super::{Availability, Control, control};
 
 pub(super) const GENERAL: &[Control] = &[
     control("", "General", "preferences"),
@@ -40,7 +40,8 @@ pub(super) const GENERAL: &[Control] = &[
         "Behavior",
         "Window becomes inactive/active",
         "pause window focus",
-    ),
+    )
+    .shown(Availability::InactivePause),
     control(
         "Behavior",
         "Minimized/un-minimized",
@@ -50,7 +51,8 @@ pub(super) const GENERAL: &[Control] = &[
         "Behavior",
         "Pause when machine goes to sleep",
         "sleep suspend power",
-    ),
+    )
+    .shown(Availability::SuspendPause),
     control(
         "Behavior",
         "Always open media in new window",
@@ -80,7 +82,8 @@ pub(super) const GENERAL: &[Control] = &[
         "Behavior",
         "Use legacy full screen",
         "fullscreen current space pre lion",
-    ),
+    )
+    .shown(Availability::MacOnly),
     control(
         "Behavior",
         "Black out other monitors while in full screen",
