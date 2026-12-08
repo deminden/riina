@@ -90,9 +90,9 @@ impl Owner {
         let (saved_tx, saved) = mpsc::channel();
         // Start serving requests before publishing the new owner to other apps.
         let worker = server.clone();
-        std::thread::Builder::new()
-            .name("riina-x11-clipboard".into())
-            .spawn(move || worker.serve(timestamp, saved_tx))?;
+        crate::background::spawn_named("riina-x11-clipboard", move || {
+            worker.serve(timestamp, saved_tx)
+        })?;
         let owner = Self { server, saved };
         owner.server.claim(timestamp)?;
         Ok(owner)

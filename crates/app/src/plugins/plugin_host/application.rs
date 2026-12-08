@@ -156,7 +156,7 @@ impl GlobalHost {
 impl Drop for GlobalHost {
     fn drop(&mut self) {
         self.handle.ui.dialogs.stop();
-        // The requester may have stopped waiting; the reply then has no recipient.
+        // The worker may already have stopped; the signal then has no recipient.
         let _ = self.handle.commands.send(Request::Shutdown);
         if let Some(worker) = self.worker.take() {
             let _ = worker.join();
