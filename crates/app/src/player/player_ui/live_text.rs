@@ -52,8 +52,8 @@ fn can_sample(state: &Playback) -> bool {
     state.phase == Phase::Paused && !state.seeking && state.display_video_parameters().is_some()
 }
 
-pub(super) fn initialize(app: &PlayerWindow, enabled: bool, use_system_services: bool) {
-    app.set_live_text_enabled(enabled);
+pub(super) fn initialize(app: &PlayerWindow, prefs: &Preferences, use_system_services: bool) {
+    app.set_live_text_enabled(prefs.live_text_enabled);
     app.rendered_video()
         .set_live_text_regions(riina_ui::row_model(Vec::new()));
     app.set_live_text_available(false);

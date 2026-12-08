@@ -578,7 +578,7 @@ pub(super) fn prepare(
         }
     };
     let plugin_host_handle = plugin_host.as_ref().map(PluginHost::handle);
-    live_text::initialize(app, prefs.live_text_enabled, use_system_services);
+    live_text::initialize(app, &prefs, use_system_services);
     hdr_output::initialize_display(app, &prefs, native);
     let recent = SessionRecents {
         resume_revision: Rc::new(Cell::new(resume_revision)),
