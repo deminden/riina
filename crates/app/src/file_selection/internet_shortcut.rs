@@ -10,7 +10,7 @@ pub(super) fn is_path(path: &str) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("url"))
 }
 
-pub(super) fn resolve(path: String) -> Result<String, String> {
+pub(super) fn resolve(path: String) -> Result<String, crate::media_open::MediaOpenError> {
     if path.contains('\0') || !is_path(&path) {
         return Ok(path);
     }
@@ -33,8 +33,8 @@ pub(super) fn resolve(path: String) -> Result<String, String> {
     Ok(url.into_owned())
 }
 
-fn read_error(error: std::io::Error) -> String {
-    format!("Could not read the internet shortcut: {error}")
+fn read_error(error: std::io::Error) -> crate::media_open::MediaOpenError {
+    crate::media_open::MediaOpenError::ShortcutRead(error)
 }
 
 fn decode(bytes: &[u8]) -> Option<Cow<'_, str>> {

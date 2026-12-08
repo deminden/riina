@@ -308,8 +308,10 @@ impl ApplicationHistory {
             return match intent {
                 Intent::DoubleClick { .. } => {
                     crate::media_open::history_entry(&app, &route.display, &paths[0], route.player)
+                        .map_err(String::from)
                 }
-                _ => crate::media_open::history_playlist(&app, &route.display, paths, route.player),
+                _ => crate::media_open::history_playlist(&app, &route.display, paths, route.player)
+                    .map_err(String::from),
             };
         }
 

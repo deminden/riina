@@ -195,6 +195,7 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
                     media_open::WelcomeDrop::prepare(paths, &prefs.unwrap_or_default(), || {
                         cancellation.load(Ordering::Relaxed)
                     })
+                    .map_err(String::from)
                 });
             let _ = crate::background::to_ui(player, move |app| {
                 let Some(welcome) = welcome.upgrade() else {

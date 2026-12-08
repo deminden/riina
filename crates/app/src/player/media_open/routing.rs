@@ -1,4 +1,5 @@
 //! Keep each selected reference intact until its destination window is chosen.
+use super::MediaOpenError;
 use super::same_media;
 use crate::file_selection;
 
@@ -12,7 +13,7 @@ pub(super) fn prepare_new_players(
     references: Vec<String>,
     preferences: &riina_core::Preferences,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<PlayerSelection>, String> {
+) -> Result<Vec<PlayerSelection>, MediaOpenError> {
     if preferences.group_simultaneous_opens_in_playlist && references.len() > 1 {
         let paths = file_selection::prepare_cancellable(references, true, &cancelled)?;
         return Ok((!paths.is_empty())
@@ -28,7 +29,7 @@ pub(super) fn prepare_new_players(
     let mut players: Vec<PlayerSelection> = Vec::new();
     for reference in file_selection::resolve_selection(references, &cancelled)? {
         if cancelled() {
-            return Err("Media selection was cancelled".into());
+            return Err(MediaOpenError::Cancelled);
         }
         if !preferences.allow_duplicate_players
             && players.iter().any(|player| {

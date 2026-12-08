@@ -139,7 +139,7 @@ impl PendingStream {
         if !matches!(self.mode, StreamMode::Browser(_))
             && let Err(error) = crate::media_open::apply_manual_open_repeat(app, sender)
         {
-            crate::diagnostics::notice(app, error);
+            crate::diagnostics::notice(app, error.to_string());
         }
         Ok(true)
     }

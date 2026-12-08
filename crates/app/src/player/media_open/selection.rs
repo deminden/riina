@@ -1,4 +1,5 @@
 //! Prepare media off the UI thread and deliver the result to its owning player.
+use super::MediaOpenError;
 use super::{
     ObserverId, PlayerDisplay, PlayerSelection, file_selection, invalidate, open_player,
     open_prepared_command, playlist_edits, preferences_for_open, prepare_new_players,
@@ -30,9 +31,7 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
     {
         report_selection_error(
             app,
-            "The media selection contains an invalid reference"
-                .to_owned()
-                .into(),
+            MediaOpenError::Rejected("The media selection contains an invalid reference").into(),
             file_dialog,
         );
         return;
@@ -68,14 +67,14 @@ fn new_player_selection(app: &PlayerWindow, paths: Vec<String>, source: NewPlaye
         });
     });
     if let Err(error) = started {
-        report_selection_error(app, error.to_string().into(), file_dialog);
+        report_selection_error(app, MediaOpenError::Worker(error).into(), file_dialog);
     }
 }
 
 pub(super) fn prepare_explicit_player(
     paths: Vec<String>,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<PlayerSelection>, String> {
+) -> Result<Vec<PlayerSelection>, MediaOpenError> {
     let paths = file_selection::prepare_cancellable(paths, true, cancelled)?;
     Ok((!paths.is_empty())
         .then_some(PlayerSelection {
@@ -90,12 +89,18 @@ pub(super) fn prepare_explicit_player(
 #[derive(Debug)]
 pub(in crate::player) enum SelectionFailure {
     Empty,
-    Other(String),
+    Other(MediaOpenError),
+}
+
+impl From<MediaOpenError> for SelectionFailure {
+    fn from(error: MediaOpenError) -> Self {
+        Self::Other(error)
+    }
 }
 
 impl From<String> for SelectionFailure {
     fn from(detail: String) -> Self {
-        Self::Other(detail)
+        Self::Other(MediaOpenError::Player(detail))
     }
 }
 
@@ -106,9 +111,12 @@ fn report_selection_error(app: &PlayerWindow, error: SelectionFailure, file_dial
         }
         SelectionFailure::Empty => crate::diagnostics::notice(app, "No playable files were found"),
         SelectionFailure::Other(detail) if file_dialog => {
-            app.invoke_file_selection_failed(riina_ui::FileSelectionError::Failed, detail.into());
+            app.invoke_file_selection_failed(
+                riina_ui::FileSelectionError::Failed,
+                detail.to_string().into(),
+            );
         }
-        SelectionFailure::Other(detail) => crate::diagnostics::notice(app, detail),
+        SelectionFailure::Other(detail) => crate::diagnostics::notice(app, detail.to_string()),
     }
 }
 
@@ -141,7 +149,7 @@ pub(in crate::player) fn prepare_application_documents(
 pub(super) fn open_new_players(
     app: &PlayerWindow,
     players: impl IntoIterator<Item = PlayerSelection>,
-) -> Result<(), String> {
+) -> Result<(), MediaOpenError> {
     for player in players {
         open_player(
             app,
@@ -239,10 +247,8 @@ impl SelectionDisplay {
         self
     }
 
-    fn reveal(self, app: &PlayerWindow) -> Result<(), String> {
-        self.display
-            .reveal(app)
-            .map_err(|error| error.to_string())?;
+    fn reveal(self, app: &PlayerWindow) -> Result<(), MediaOpenError> {
+        self.display.reveal(app)?;
         self.display.focus(app);
         #[cfg(target_os = "linux")]
         if let Some(token) = self.activation {
@@ -309,7 +315,7 @@ pub(super) fn selection_at(
             return;
         }
         let prepared = prepared
-            .unwrap_or_else(|_| Err(String::from("Could not prepare media").into()))
+            .unwrap_or_else(|_| Err(MediaOpenError::Rejected("Could not prepare media").into()))
             .and_then(|command| {
                 if let Some(display) = display {
                     display.reveal(&app)?;
@@ -335,7 +341,7 @@ pub(super) fn selection_at(
         if let Some(observer) = observer {
             observer.prepare_open(None);
         }
-        report_selection_error(app, error.to_string().into(), file_dialog);
+        report_selection_error(app, MediaOpenError::EventLoop(error).into(), file_dialog);
         playlist_edits::release_after_open(app, &sender);
         return;
     }
@@ -386,7 +392,7 @@ pub(in crate::player) fn prepared_documents(
     app: &PlayerWindow,
     paths: Vec<String>,
     sender: &CommandSender,
-) -> Result<(), String> {
+) -> Result<(), MediaOpenError> {
     let generation = invalidate(app);
     crate::diagnostics::notice(app, "Opening…");
     open_prepared_command(

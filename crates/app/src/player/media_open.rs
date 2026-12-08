@@ -1,11 +1,13 @@
 //! Filesystem preparation never runs inside a rendering callback or GUI event.
 mod desktop_drop;
+mod error;
 mod routing;
 mod selection;
 
 use super::{player_ui::ObserverId, playlist_edits, surface::PlayerDisplay};
 use crate::{PlayerWindow, file_selection};
 pub(crate) use desktop_drop::dropped;
+pub(crate) use error::MediaOpenError;
 use riina_core::Command;
 use riina_mpv::CommandSender;
 pub(in crate::player) use routing::PlayerSelection;
@@ -28,22 +30,26 @@ use std::ffi::OsString;
 pub(crate) fn apply_manual_open_repeat(
     app: &PlayerWindow,
     sender: &CommandSender,
-) -> Result<(), String> {
+) -> Result<(), MediaOpenError> {
     if let Some(command) = manual_open_repeat_command(
         app.player_preferences().get_auto_repeat(),
         app.player_preferences().get_default_repeat_mode_index(),
     )? {
-        sender.send(command).map_err(|error| error.to_string())?;
+        sender.send(command)?;
     }
     Ok(())
 }
 
-fn manual_open_repeat_command(enabled: bool, mode_index: i32) -> Result<Option<Command>, String> {
+fn manual_open_repeat_command(
+    enabled: bool,
+    mode_index: i32,
+) -> Result<Option<Command>, MediaOpenError> {
     if !enabled {
         return Ok(None);
     }
-    let mode = riina_core::DefaultRepeatMode::from_index(mode_index)
-        .ok_or_else(|| "The saved default repeat mode is invalid".to_owned())?;
+    let mode = riina_core::DefaultRepeatMode::from_index(mode_index).ok_or(
+        MediaOpenError::Rejected("The saved default repeat mode is invalid"),
+    )?;
     Ok(Some(Command::SetLoopMode(mode.loop_mode())))
 }
 
@@ -52,8 +58,8 @@ pub(crate) fn history_playlist(
     display: &PlayerDisplay,
     paths: Vec<String>,
     sender: CommandSender,
-) -> Result<(), String> {
-    display.reveal(app).map_err(|error| error.to_string())?;
+) -> Result<(), MediaOpenError> {
+    display.reveal(app)?;
     display.focus(app);
     selection_at(
         app,
@@ -72,16 +78,18 @@ pub(crate) fn history_entry(
     display: &PlayerDisplay,
     path: &str,
     sender: CommandSender,
-) -> Result<(), String> {
+) -> Result<(), MediaOpenError> {
     // The history row is a cached display. Load normally so mpv applies its
     // current saved position and resume preference for the destination player.
-    display.reveal(app).map_err(|error| error.to_string())?;
+    display.reveal(app)?;
     display.focus(app);
     let observer = ObserverId::for_window(app);
     if let Ok(address) = validate_url(path)
         && let Some(opening) = observer.and_then(ObserverId::open_url)
     {
-        return opening.open_initial_stream(app, &sender, address, None);
+        return opening
+            .open_initial_stream(app, &sender, address, None)
+            .map_err(MediaOpenError::OpenUrl);
     }
     selection_at(
         app,
@@ -101,7 +109,7 @@ fn open_player(
     duplicate_reference: Option<&str>,
     resume_position: Option<f64>,
     explicit_playlist: bool,
-) -> Result<(), String> {
+) -> Result<(), MediaOpenError> {
     if paths.is_empty() {
         return Ok(());
     }
@@ -155,19 +163,19 @@ pub(crate) fn has_playlist(app: &PlayerWindow) -> bool {
     app.catalog_state().get_playlist().row_count() > 0
 }
 
-fn preferences_for_open() -> Result<riina_core::Preferences, String> {
+fn preferences_for_open() -> Result<riina_core::Preferences, MediaOpenError> {
     let preferences_path =
-        crate::platform::preferences_path().map_err(|error| error.to_string())?;
+        crate::platform::preferences_path().map_err(MediaOpenError::Preferences)?;
     crate::preference_load::read_valid(&preferences_path)
         .map(Option::unwrap_or_default)
-        .map_err(|error| error.to_string())
+        .map_err(MediaOpenError::Preferences)
 }
 
 fn resume_in_separate_player(
     app: &PlayerWindow,
     path: &str,
     position: f64,
-) -> Result<bool, String> {
+) -> Result<bool, MediaOpenError> {
     if !has_playlist(app) || !preferences_for_open()?.allow_multiple_windows {
         return Ok(false);
     }
@@ -175,7 +183,10 @@ fn resume_in_separate_player(
     Ok(true)
 }
 
-pub(crate) fn stream_in_new_player(app: &PlayerWindow, alternative: bool) -> Result<bool, String> {
+pub(crate) fn stream_in_new_player(
+    app: &PlayerWindow,
+    alternative: bool,
+) -> Result<bool, MediaOpenError> {
     Ok(has_playlist(app) && (preferences_for_open()?.allow_multiple_windows != alternative))
 }
 
@@ -189,12 +200,12 @@ impl WelcomeDrop {
         paths: Vec<OsString>,
         preferences: &riina_core::Preferences,
         cancelled: impl Fn() -> bool,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, MediaOpenError> {
         let paths = paths
             .into_iter()
             .map(OsString::into_string)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|_| "A media path contains invalid Unicode".to_owned())?;
+            .map_err(|_| MediaOpenError::Rejected("A media path contains invalid Unicode"))?;
         if preferences.allow_multiple_windows {
             let mut players = prepare_new_players(paths, preferences, cancelled)?.into_iter();
             let first = players
@@ -272,7 +283,7 @@ pub fn resume(app: &PlayerWindow, media: riina_core::RecentMedia, sender: Comman
         Ok(true) => return,
         Ok(false) => {}
         Err(error) => {
-            crate::diagnostics::notice(app, error);
+            crate::diagnostics::notice(app, error.to_string());
             return;
         }
     }
@@ -284,7 +295,7 @@ pub fn resume(app: &PlayerWindow, media: riina_core::RecentMedia, sender: Comman
     }) {
         crate::diagnostics::report(app, error);
     } else if let Err(error) = apply_manual_open_repeat(app, &sender) {
-        crate::diagnostics::notice(app, error);
+        crate::diagnostics::notice(app, error.to_string());
     }
 }
 
@@ -347,7 +358,7 @@ fn open_prepared_command(
     command: Command,
     grouped_stream: Option<ObserverId>,
     generation: i32,
-) -> Result<(), String> {
+) -> Result<(), MediaOpenError> {
     if let Some(GroupedStream {
         address,
         following,
@@ -355,7 +366,9 @@ fn open_prepared_command(
     }) = grouped_stream_paths(&command)
         && let Some(opening) = grouped_stream.and_then(ObserverId::open_url)
     {
-        opening.open_initial_playlist(app, sender, address, following, explicit, generation)
+        opening
+            .open_initial_playlist(app, sender, address, following, explicit, generation)
+            .map_err(MediaOpenError::OpenUrl)
     } else {
         let observer = ObserverId::for_window(app);
         if let Some(observer) = observer {
@@ -373,7 +386,7 @@ fn open_prepared_command(
             if let Some(observer) = observer {
                 observer.prepare_open(None);
             }
-            return Err(error.to_string());
+            return Err(error.into());
         }
         apply_manual_open_repeat(app, sender)
     }
@@ -620,13 +633,17 @@ mod tests {
                 &prefs,
                 || calls.replace(calls.get() + 1) != 0,
             );
-            assert!(matches!(drop, Err(message) if message == "Media selection was cancelled"));
+            assert!(
+                matches!(drop, Err(message) if message.to_string() == "Media selection was cancelled")
+            );
         }
         let calls = Cell::new(0);
         let open = prepare_explicit_player(vec!["first.mkv".into(), "second.avi".into()], || {
             calls.replace(calls.get() + 1) != 0
         });
-        assert!(matches!(open, Err(message) if message == "Media selection was cancelled"));
+        assert!(
+            matches!(open, Err(message) if message.to_string() == "Media selection was cancelled")
+        );
     }
 
     #[test]
@@ -648,17 +665,20 @@ mod tests {
 
     #[test]
     fn manual_open_repeat_is_opt_in() {
-        assert_eq!(manual_open_repeat_command(false, 0), Ok(None));
+        assert_eq!(
+            manual_open_repeat_command(false, 0).map_err(|error| error.to_string()),
+            Ok(None)
+        );
     }
 
     #[test]
     fn manual_open_repeat_maps_the_selected_loop_mode() {
         assert_eq!(
-            manual_open_repeat_command(true, 0),
+            manual_open_repeat_command(true, 0).map_err(|error| error.to_string()),
             Ok(Some(Command::SetLoopMode(LoopMode::Playlist)))
         );
         assert_eq!(
-            manual_open_repeat_command(true, 1),
+            manual_open_repeat_command(true, 1).map_err(|error| error.to_string()),
             Ok(Some(Command::SetLoopMode(LoopMode::File)))
         );
     }

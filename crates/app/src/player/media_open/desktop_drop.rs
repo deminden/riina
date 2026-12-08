@@ -1,4 +1,5 @@
 //! Classify a drop before changing the receiving player's playback request.
+use super::MediaOpenError;
 use super::{ObserverId, open_prepared_command};
 use crate::{PlayerWindow, background, diagnostics, file_selection};
 use riina_core::{Command, media_reference::is_network_url_candidate};
@@ -23,8 +24,9 @@ pub(crate) fn dropped(
                 &sender,
                 Command::AddVideoFilter(filter),
             )
+            .map_err(MediaOpenError::Player)
         }) {
-            diagnostics::report(app, error);
+            diagnostics::report(app, error.to_string());
         }
         return;
     }
@@ -44,7 +46,7 @@ pub(crate) fn dropped(
             }
             let result = result.and_then(|drop| drop.apply(&app, &sender, media, observer));
             if let Err(error) = result {
-                diagnostics::report(&app, error);
+                diagnostics::report(&app, error.to_string());
             }
         });
     }) {
@@ -65,7 +67,7 @@ impl Drop {
         sender: &CommandSender,
         media: Option<u64>,
         observer: Option<ObserverId>,
-    ) -> Result<(), String> {
+    ) -> Result<(), MediaOpenError> {
         match self {
             Self::Play(paths) => {
                 let generation = super::invalidate(app);
@@ -79,13 +81,16 @@ impl Drop {
                         generation,
                         Command::AddSubtitlesForMedia { generation, paths },
                     )
-                    .map_err(|error| error.to_string())
+                    .map_err(MediaOpenError::Engine)
             }
         }
     }
 }
 
-fn prepare_drop(paths: Vec<OsString>, cancelled: impl Fn() -> bool) -> Result<Drop, String> {
+fn prepare_drop(
+    paths: Vec<OsString>,
+    cancelled: impl Fn() -> bool,
+) -> Result<Drop, MediaOpenError> {
     let paths = paths
         .into_iter()
         .map(OsString::into_string)
@@ -103,7 +108,7 @@ fn prepare_drop(paths: Vec<OsString>, cancelled: impl Fn() -> bool) -> Result<Dr
         .filter(|path| riina_core::file_selection::is_supported_subtitle(path))
         .collect::<Vec<_>>();
     if cancelled() {
-        return Err("Media selection was cancelled".into());
+        return Err(MediaOpenError::Cancelled);
     }
     if subtitles.is_empty() {
         return Err("No playable files were found".into());
@@ -111,7 +116,7 @@ fn prepare_drop(paths: Vec<OsString>, cancelled: impl Fn() -> bool) -> Result<Dr
     Ok(Drop::Subtitles(subtitles))
 }
 
-fn dropped_lut(paths: &[OsString]) -> Option<Result<String, String>> {
+fn dropped_lut(paths: &[OsString]) -> Option<Result<String, MediaOpenError>> {
     let [path] = paths else { return None };
     if path.to_str().is_some_and(is_network_url_candidate) {
         return None;
@@ -127,9 +132,11 @@ fn dropped_lut(paths: &[OsString]) -> Option<Result<String, String>> {
     }
     Some(
         path.to_str()
-            .ok_or_else(|| "The 3D LUT path contains invalid Unicode".into())
+            .ok_or(MediaOpenError::Rejected(
+                "The 3D LUT path contains invalid Unicode",
+            ))
             .and_then(|path| {
-                riina_core::video_filters::quick_lut_filter(path).map_err(|e| e.to_string())
+                riina_core::video_filters::quick_lut_filter(path).map_err(MediaOpenError::Lut)
             }),
     )
 }
@@ -151,7 +158,7 @@ mod tests {
                 .map(OsString::from)
                 .chain([OsString::from("captions.srt")]);
             assert_eq!(
-                prepare_drop(paths.collect(), || false),
+                prepare_drop(paths.collect(), || false).map_err(|error| error.to_string()),
                 Ok(Drop::Play(expected))
             );
         }
@@ -163,7 +170,8 @@ mod tests {
                     "second.ass".into(),
                 ],
                 || false,
-            ),
+            )
+            .map_err(|error| error.to_string()),
             Ok(Drop::Subtitles(vec![
                 "captions.srt".into(),
                 "second.ass".into()

@@ -234,7 +234,7 @@ impl PlayerManager {
             SelectionFailure::Empty => alerts.nothing_to_open(dark),
             SelectionFailure::Other(detail) => {
                 crate::diagnostics::warn!("Could not open the selected media: {detail}");
-                alerts.report(detail, dark);
+                alerts.report(detail.to_string(), dark);
             }
         }
     }

@@ -1,6 +1,7 @@
 //! Resolve selected references before shared media discovery.
 mod internet_shortcut;
 
+use crate::media_open::MediaOpenError;
 use riina_core::media_reference::{file_url_path, is_file_url_candidate};
 use std::path::Path;
 
@@ -8,7 +9,7 @@ pub(crate) fn prepare_cancellable(
     paths: Vec<String>,
     open_media: bool,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, MediaOpenError> {
     let paths = resolve_selection(paths, &cancelled)?;
     prepare_resolved(paths, open_media, cancelled)
 }
@@ -16,7 +17,7 @@ pub(crate) fn prepare_cancellable(
 pub(crate) fn prepare_plugin_sources(
     paths: Vec<String>,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, MediaOpenError> {
     // The plugin's reviewed file remains the playback reference.
     let paths = resolve_selection_with(paths, &cancelled, |path| Ok(resolve_alias(path)))?;
     prepare_resolved(paths, true, cancelled)
@@ -25,20 +26,20 @@ pub(crate) fn prepare_plugin_sources(
 pub(crate) fn resolve_selection(
     paths: Vec<String>,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, MediaOpenError> {
     resolve_selection_with(paths, cancelled, resolve_reference)
 }
 
 fn resolve_selection_with(
     paths: Vec<String>,
     cancelled: impl Fn() -> bool,
-    resolve: impl Fn(String) -> Result<String, String>,
-) -> Result<Vec<String>, String> {
+    resolve: impl Fn(String) -> Result<String, MediaOpenError>,
+) -> Result<Vec<String>, MediaOpenError> {
     let mut resolved = Vec::with_capacity(paths.len());
     let mut first_error = None;
     for path in paths {
         if cancelled() {
-            return Err("Media selection was cancelled".into());
+            return Err(MediaOpenError::Cancelled);
         }
         match resolve(path) {
             Ok(path) => resolved.push(path),
@@ -48,7 +49,7 @@ fn resolve_selection_with(
         }
     }
     if cancelled() {
-        return Err("Media selection was cancelled".into());
+        return Err(MediaOpenError::Cancelled);
     }
     // Keep an actionable error when none of the selected references resolve.
     if resolved.is_empty()
@@ -59,11 +60,11 @@ fn resolve_selection_with(
     Ok(resolved)
 }
 
-pub(crate) fn resolve_reference(path: String) -> Result<String, String> {
+pub(crate) fn resolve_reference(path: String) -> Result<String, MediaOpenError> {
     if riina_core::media_reference::is_network_url_candidate(&path) {
         return riina_core::stream_address::stream_address(&path)
             .map(|address| address.url.into_owned())
-            .map_err(|error| error.to_string());
+            .map_err(MediaOpenError::StreamAddress);
     }
     internet_shortcut::resolve(resolve_alias(decode_local_url(path)?))
 }
@@ -75,9 +76,9 @@ pub(crate) fn local_url_path(reference: &str) -> Option<String> {
     Path::new(&path).is_absolute().then_some(path)
 }
 
-fn decode_local_url(path: String) -> Result<String, String> {
+fn decode_local_url(path: String) -> Result<String, MediaOpenError> {
     if is_file_url_candidate(&path) {
-        local_url_path(&path).ok_or_else(|| "Enter a valid absolute file URL".into())
+        local_url_path(&path).ok_or(MediaOpenError::Rejected("Enter a valid absolute file URL"))
     } else {
         Ok(path)
     }
@@ -110,14 +111,14 @@ pub(crate) fn prepare_resolved(
     paths: Vec<String>,
     open_media: bool,
     cancelled: impl Fn() -> bool,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, MediaOpenError> {
     riina_core::file_selection::prepare_cancellable(
         paths,
         open_media,
         crate::platform::natural_compare,
         cancelled,
     )
-    .map_err(|error| error.to_string())
+    .map_err(MediaOpenError::Discovery)
 }
 
 #[cfg(test)]
@@ -157,7 +158,8 @@ mod tests {
             );
         }
         assert_eq!(
-            super::prepare_cancellable(vec![invalid.into(), "https://[".into()], true, || false),
+            super::prepare_cancellable(vec![invalid.into(), "https://[".into()], true, || false)
+                .map_err(|error| error.to_string()),
             Err("Enter a valid absolute file URL".into())
         );
         Ok(())
