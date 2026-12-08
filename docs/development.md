@@ -44,7 +44,7 @@ For macOS/Linux setup, see [port development](port-development.md).
 | `crates/app/src/plugins/` | Plugin installation, execution, permissions and event handling |
 | `crates/app/src/subtitles/` | Subtitle discovery, provider adapters and credentials |
 | `crates/app/src/player/` | Player composition, input, playback actions and presentation state |
-| `crates/app/src/windows/` | Auxiliary windows, including About, history, filters and pickers |
+| `crates/app/src/auxiliary_windows/` | Auxiliary windows, including About, history, filters and pickers |
 | `crates/app/src/platform/` | OS services, native windows and presentation |
 | `crates/ui/ui/` | Slint components and design tokens |
 | `crates/test-support/` | Test-only temporary directories, fixture paths and snapshot waits |
@@ -67,7 +67,7 @@ material sampling, plugin-window integration and audio/video/subtitle controls.
 The root still owns session resources and their teardown order. Plugin callbacks
 retain command senders rather than playback owners.
 Player input/focus, lifecycle and system-media adapters, OSD/controller feedback,
-LiveText capture, media discovery and GL rendering now have their own modules.
+LiveText capture, media discovery and GL rendering have their own modules.
 Both presentation paths construct `UiSession` in one place. Automatic resume is
 scoped to the generation the window paused; LiveText serializes frame captures
 and validates frame position, seek revision and capture revision before applying
@@ -374,9 +374,7 @@ take longer because dependencies are optimized.
 Run `cargo test -p riina-mpv --test snapshot_benchmark --locked -- --ignored --nocapture`
 to measure snapshot publication and UI retention without launching a player.
 The benchmark publishes 10,000 clock updates against 30 tracks, 500 playlist
-entries and 256 retained events. On the Windows development profile, replacing
-deep copies with shared snapshots and catalogs reduced allocations from
-27,000,000 to 20,000 and elapsed time from 1,785.792 ms to 4.769 ms. This measures
+entries and 256 retained events, and reports allocations and elapsed time for
 the handoff with unchanged collections. Decoder, plugin and rendering work is
 measured separately.
 
@@ -407,6 +405,12 @@ The interval is part of the behavior for playback presentation and hover
 feedback. Keep it when narrowing a timer's lifetime. The last column records
 when each repeating timer or one-shot delay is needed.
 
+Every production repeating timer is a `RepeatingTimer`
+(`crates/app/src/repeating_timer.rs`). Debug builds count the running ones; the
+debug dump shows the count, and the headless player glue test checks that it
+returns to its idle value after auxiliary windows close and after playback
+stops. Add a new repeating timer as a `RepeatingTimer` and add its row below.
+
 Pause on minimize follows the owning window's minimize and restore events.
 
 | Owner | Interval | Work | When needed |
@@ -434,10 +438,22 @@ Pause on minimize follows the owning window's minimize and restore events.
 | Subtitle discovery | 120 ms | Discover sibling media and select a matching subtitle track | One delayed pass at setup and after relevant playback or discovery settings change |
 | Windows picture-in-picture | 250 ms | Check automatic enter/exit on minimize or restore and refresh active preview | While PiP is active or the automatic minimize policy applies. Stops at shutdown |
 | macOS Now Playing | 50 ms | Sync media controls and drain system actions | Continues while the selected player publishes an item. Focus, playback readiness, the preference and native callbacks wake it for pending work |
-| Windows package smoke | 100 ms | Advance the package verification steps | For the lifetime of the smoke run |
+| Package smoke | 100 ms | Advance the package verification steps | For the lifetime of the smoke run |
 | Live Text | 300 ms | Request and project paused-frame recognition | While recognition is enabled and paused video is eligible, with one cleanup tick after eligibility ends |
 | Windows player material policy | 100 ms | Follow system material policy and accent colors | While the player displays Windows materials or controls |
 | Windows video material sampling | 16 ms | Capture and transform a video sample | While a visible material uses active native video, with one cleanup tick to clear retired samples |
+| Open URL progress | 60 ms | Show the progress of a stream being checked | While a stream check runs; stops when it finishes or the window closes |
+| Desktop media session | 250 ms | Refresh the system media controls on Windows and Linux | Woken by playback or focus changes; stops when nothing has changed |
+| Window menu catalog | 220 ms | Follow windows that the window manager hides or restores | While at least one player is registered |
+| Window mode confirmation | 100 ms (50 ms on Linux) | Confirm a fullscreen or windowed change before applying its effects | While a mode change waits for confirmation |
+| Playlist file-drag hover | 25 ms | Sample a native file drag over the playlist | While a native file drag is over the player |
+| Other-monitor blackout | 200 ms | Follow the focused fullscreen player's display | While other monitors are blacked out |
+| Plugin dialog | 50 ms | Check whether a plugin cancelled its open dialog | While a native plugin dialog is open |
+| Plugin Settings page | 25 ms | Deliver page work for a plugin's Settings page | While that page is open |
+| macOS windowless plugins | 50 ms | Deliver plugin web view work with no player window | While an application plugin view is visible without a player |
+| Linux playlist menu | 16 ms | Pump plugin web views while the X11 playlist menu is open | While that menu is open |
+| Wayland fullscreen geometry | 50 ms | Retry fullscreen when the compositor acknowledges windowed bounds | Up to 1.5 s after a fullscreen request |
+| Linux picture-in-picture | 16 ms frames, 160 ms owner watch | Draw preview frames and follow the owning player | While the Linux preview is open |
 | Plugin UI | 25 ms active, 125 ms idle | Drain plugin messages, update presenters and sample window properties | The host wakes the fast tick for new work. With no active sessions, retain the window-property tick for plugins enabled later |
 
 The Windows owner monitors native show-state changes and resumes surface
@@ -475,11 +491,9 @@ inspection. Keep unrelated private desktop content out of published evidence.
 
 ## Build storage
 
-Keep incremental compilation enabled. Review `target/debug` during repeated
-builds, but clean generated artifacts only above **50 GB**, after confirming no
-build, check or application is using them. Prefer the specific stale package or
-cache. Preserve logs, release evidence and reference files; do not routinely
-erase shared Cargo downloads. Keep references outside `target/`.
+Follow the [build storage rule](../AGENTS.md#build-storage-and-native-artifact-reuse)
+for both the default Cargo output directory and alternate build caches. Keep
+reference files outside `target/`.
 
 ## Release candidates
 
