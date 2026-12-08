@@ -67,6 +67,33 @@ pub(super) enum FileRemoval {
     Permanent,
 }
 
+/// Why one selected file could not be removed.
+#[derive(Debug)]
+enum FileRemovalError {
+    /// The file is gone or is not a regular file.
+    Unavailable(&'static str),
+    /// The system trash refused the file.
+    Trash(trash::Error),
+    /// The file could not be deleted.
+    Io(std::io::Error),
+}
+
+impl std::fmt::Display for FileRemovalError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Unavailable(message) => formatter.write_str(message),
+            Self::Trash(error) => error.fmt(formatter),
+            Self::Io(error) => error.fmt(formatter),
+        }
+    }
+}
+
+impl From<&'static str> for FileRemovalError {
+    fn from(message: &'static str) -> Self {
+        Self::Unavailable(message)
+    }
+}
+
 impl FileRemoval {
     fn label(self) -> String {
         match self {
@@ -75,13 +102,15 @@ impl FileRemoval {
         }
     }
 
-    fn remove(self, path: &Path) -> Result<(), String> {
+    fn remove(self, path: &Path) -> Result<(), FileRemovalError> {
         if !path.is_file() {
-            return Err("The file is no longer available".to_owned());
+            return Err(FileRemovalError::Unavailable(
+                "The file is no longer available",
+            ));
         }
         match self {
-            Self::Trash => trash::delete(path).map_err(|error| error.to_string()),
-            Self::Permanent => std::fs::remove_file(path).map_err(|error| error.to_string()),
+            Self::Trash => trash::delete(path).map_err(FileRemovalError::Trash),
+            Self::Permanent => std::fs::remove_file(path).map_err(FileRemovalError::Io),
         }
     }
 }
@@ -165,7 +194,7 @@ impl RemovalOutcome {
 
 fn remove_files(
     files: Vec<PlaylistFile>,
-    mut remove_one: impl FnMut(&Path) -> Result<(), String>,
+    mut remove_one: impl FnMut(&Path) -> Result<(), FileRemovalError>,
 ) -> RemovalOutcome {
     let mut outcome = RemovalOutcome::default();
     for (path, mut entries) in group_paths(files) {
