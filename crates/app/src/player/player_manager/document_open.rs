@@ -29,7 +29,8 @@ impl Drop for OpenGuard {
             let mut owner = owner.borrow_mut();
             let deferred = owner.lifecycle.finish_open(self.work);
             // The Linux application can start with a document and no windows yet.
-            let cold_open_finished = cfg!(target_os = "linux") && !owner.lifecycle.opening();
+            let cold_open_finished = crate::platform::application_lifecycle::WINDOWLESS_COLD_OPEN
+                && !owner.lifecycle.opening();
             !owner.quitting && (deferred || cold_open_finished)
         };
         if reconsider {

@@ -139,7 +139,7 @@ fn install_display(window: &PreferencesWindow, saved: &Preferences) {
     window.set_osc_position(i32::from(saved.osc_position));
     window.set_show_chapter_pos(saved.show_chapter_pos);
     window.set_disable_animations(saved.disable_animations);
-    window.set_platform_macos(cfg!(target_os = "macos"));
+    window.set_platform_macos(crate::platform::capabilities().macos_interface);
     window.set_system_reduce_motion(crate::platform::system_reduce_motion_enabled());
     window.set_live_text_enabled(saved.live_text_enabled);
     crate::osd_preferences::Settings::get(saved).write_window(window);

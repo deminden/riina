@@ -3,6 +3,9 @@ use crate::player_ui::{ApplicationServices, StopDisposition};
 use std::rc::Rc;
 
 pub(crate) const HAS_IDLE_MENU: bool = cfg!(target_os = "macos");
+/// The application can start with documents before any window exists.
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) const WINDOWLESS_COLD_OPEN: bool = cfg!(target_os = "linux");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum LastWindowAction {

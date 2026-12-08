@@ -8,6 +8,8 @@ pub(crate) mod application_lifecycle;
 pub(crate) mod application_settings;
 pub(crate) mod auxiliary_dialogs;
 pub(crate) mod browser_activation;
+mod capabilities;
+pub(crate) use capabilities::capabilities;
 pub(crate) mod clipboard;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(crate) mod desktop_drop;

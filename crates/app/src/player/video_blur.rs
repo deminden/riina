@@ -171,7 +171,7 @@ impl VideoBlurSurface {
                 gl.get_uniform_location(program, "grain_strength"),
             )
         };
-        let grain_strength = if cfg!(target_os = "windows") {
+        let grain_strength = if crate::platform::capabilities().sampled_video_material {
             0.05
         } else {
             0.0
@@ -273,7 +273,7 @@ impl VideoBlurSurface {
                     gl.uniform_1_i32(Some(uniform), 0);
                 }
                 if let Some(uniform) = &self.step_uniform {
-                    let sample_step = if cfg!(target_os = "windows") {
+                    let sample_step = if crate::platform::capabilities().sampled_video_material {
                         windows_shared_material_sample_step(width, height)
                     } else {
                         SampleStep {

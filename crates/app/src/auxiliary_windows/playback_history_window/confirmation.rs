@@ -82,7 +82,7 @@ pub(super) fn connect(
     context: &WindowConnection,
     selection_anchor: selection::Anchor,
 ) {
-    window.set_use_recycle_bin(cfg!(target_os = "windows"));
+    window.set_use_recycle_bin(crate::platform::capabilities().recycle_bin);
     let pending = context.confirmation.clone();
     bind!(window(window), window, on_clear_history, [], |window| {
         pending.request(

@@ -33,7 +33,7 @@ fn documentation(topic: PreferencesHelpTopic) -> &'static str {
         TargetPeak => "https://mpv.io/manual/stable/#options-target-peak",
         ToneMappingAlgorithm => "https://mpv.io/manual/stable/#options-tone-mapping",
         ToneMappingParameter => "https://mpv.io/manual/stable/#options-tone-mapping-param",
-        AudioDriver if cfg!(target_os = "macos") => {
+        AudioDriver if crate::platform::capabilities().core_audio => {
             "https://mpv.io/manual/stable/#audio-output-drivers-coreaudio"
         }
         AudioDriver => "https://mpv.io/manual/stable/#audio-output-drivers",

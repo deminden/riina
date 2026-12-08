@@ -9,7 +9,7 @@ use slint::SharedString;
 pub(super) fn display_row(mapping: &Mapping, raw: bool) -> KeyBindingRow {
     let key = if raw {
         mapping.key.clone()
-    } else if cfg!(target_os = "macos") {
+    } else if crate::platform::capabilities().shortcut_glyphs {
         match mapping.key.as_str() {
             "Shift+Meta+v" => "⇧⌘V".into(),
             "Shift+Meta+a" => "⇧⌘A".into(),

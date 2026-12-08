@@ -35,7 +35,9 @@ impl EngineStart {
 
     pub(super) fn captures_before_navigation(&self, native_window: bool) -> bool {
         match self {
-            Self::Native => cfg!(target_os = "windows") && native_window,
+            Self::Native => {
+                crate::platform::capabilities().native_video_presentation && native_window
+            }
             #[cfg(test)]
             Self::Recording {
                 capture_before_navigation,

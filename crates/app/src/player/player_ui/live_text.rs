@@ -207,7 +207,7 @@ mod tests {
         };
         let copy = || {
             hold(
-                if cfg!(target_os = "macos") {
+                if crate::platform::capabilities().primary_shortcut_is_meta {
                     Key::Meta
                 } else {
                     Key::Control

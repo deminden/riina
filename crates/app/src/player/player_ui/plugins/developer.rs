@@ -215,9 +215,10 @@ impl ToolWindow {
         let rows = Rc::new(VecModel::default());
         window.set_lines(ModelRc::from(Rc::clone(&rows)));
         window.set_realm_title(title.into());
-        window.set_primary_shortcut_is_meta(app.map_or(cfg!(target_os = "macos"), |app| {
-            app.get_primary_shortcut_is_meta()
-        }));
+        window.set_primary_shortcut_is_meta(app.map_or(
+            crate::platform::capabilities().primary_shortcut_is_meta,
+            |app| app.get_primary_shortcut_is_meta(),
+        ));
         let callback = Rc::downgrade(&console);
         let weak = window.as_weak();
         window.on_evaluate(move |source| {

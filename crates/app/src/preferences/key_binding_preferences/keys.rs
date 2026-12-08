@@ -118,7 +118,7 @@ impl Modifiers {
     // Slint uses its Control modifier for Command on macOS and Meta for Control.
     // The same conversion works in both directions at the Slint boundary.
     pub(crate) const fn slint(self) -> Self {
-        if cfg!(target_os = "macos") {
+        if crate::platform::capabilities().primary_shortcut_is_meta {
             Self {
                 control: self.meta,
                 meta: self.control,
@@ -206,7 +206,7 @@ pub(super) fn normalize_profile_key(value: &str) -> String {
     }
     // IINA's Meta modifier is the platform's primary shortcut; its additional
     // Control modifier maps to Alt on Windows and Linux, matching the UI layer.
-    if !cfg!(target_os = "macos") && meta {
+    if !crate::platform::capabilities().primary_shortcut_is_meta && meta {
         meta = false;
         if control {
             alt = true;
@@ -263,8 +263,10 @@ pub(crate) fn shortcut_keys(key: &str) -> Option<slint::Keys> {
             {
                 value.to_owned()
             }
-            "Ctrl" if cfg!(target_os = "macos") => "Meta".to_owned(),
-            "Meta" if cfg!(target_os = "macos") => "Control".to_owned(),
+            "Ctrl" if crate::platform::capabilities().primary_shortcut_is_meta => "Meta".to_owned(),
+            "Meta" if crate::platform::capabilities().primary_shortcut_is_meta => {
+                "Control".to_owned()
+            }
             "Ctrl" => "Control".to_owned(),
             " " | "SPACE" => "Space".to_owned(),
             "←" | "LEFT" => "LeftArrow".to_owned(),

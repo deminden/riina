@@ -174,16 +174,7 @@ fn install_layout(app: &PlayerWindow, prefs: &Preferences, prefs_path: &Path) ->
                 .map(slint::SharedString::from)
                 .to_vec(),
         ));
-    app.set_primary_shortcut_is_meta(cfg!(target_os = "macos"));
-    app.set_current_file_manager_name(
-        if cfg!(target_os = "macos") {
-            "Finder"
-        } else if cfg!(target_os = "windows") {
-            "Explorer"
-        } else {
-            "File Manager"
-        }
-        .into(),
-    );
+    app.set_primary_shortcut_is_meta(crate::platform::capabilities().primary_shortcut_is_meta);
+    app.set_current_file_manager_name(crate::platform::capabilities().file_manager_name.into());
     appearance_timer
 }

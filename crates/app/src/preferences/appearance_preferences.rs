@@ -96,14 +96,15 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<slint::Timer> {
             let previous_dark = app.appearance().get_dark_theme();
             app.window().with_winit_window(|window| {
                 if last_override.replace(Some(theme_override)) != Some(theme_override)
-                    || (mode == ThemeMaterial::System && !cfg!(target_os = "linux"))
+                    || (mode == ThemeMaterial::System
+                        && !crate::platform::capabilities().theme_from_portal)
                 {
                     window.set_theme(theme_override);
                 }
                 let system_is_dark = system_theme
                     .or_else(|| window.theme())
                     .map(|theme| theme == Theme::Dark)
-                    .unwrap_or(cfg!(target_os = "linux") || previous_dark);
+                    .unwrap_or(crate::platform::capabilities().theme_from_portal || previous_dark);
                 let effective_dark = mode.dark_for(system_is_dark);
                 if previous_dark != effective_dark {
                     app.appearance().set_dark_theme(effective_dark);

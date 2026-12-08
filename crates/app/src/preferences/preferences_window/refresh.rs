@@ -32,10 +32,12 @@ pub(super) fn refresh(window: &crate::PreferencesWindow, app: &PlayerWindow) {
     window.set_load_icc_profile(player_preferences.get_load_icc_profile());
     window.set_default_hdr_mode_enabled(player_preferences.get_default_hdr_mode_enabled());
     window.set_disable_animations(player_preferences.get_disable_animations());
-    window.set_platform_macos(cfg!(target_os = "macos"));
+    window.set_platform_macos(crate::platform::capabilities().macos_interface);
     window.set_system_reduce_motion(crate::platform::system_reduce_motion_enabled());
     window.set_live_text_available(app.get_live_text_available());
-    window.set_force_dedicated_gpu_available(cfg!(target_os = "windows") && app.get_native_video());
+    window.set_force_dedicated_gpu_available(
+        crate::platform::capabilities().native_video_presentation && app.get_native_video(),
+    );
     if let Ok(controls) = crate::control_preferences::current_player(app) {
         crate::control_preferences::install_window(window, &controls);
     }

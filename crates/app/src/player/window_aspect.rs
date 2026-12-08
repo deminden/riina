@@ -694,7 +694,7 @@ fn fitted_screen_position(
     content_size: PixelSize,
     usable_size: Option<PixelSize>,
 ) -> Option<PhysicalPosition> {
-    let (bounds, frame_size) = if cfg!(target_os = "macos") {
+    let (bounds, frame_size) = if crate::platform::capabilities().places_windows_in_work_area {
         (
             window_sizing::work_area(window)?,
             window_sizing::initial_frame_size(window, content_size).unwrap_or(content_size),
@@ -753,7 +753,7 @@ pub(crate) fn resize_centered(
         .flatten();
     let (position, current_frame, target_frame) =
         frame.unwrap_or((window.position(), current, target));
-    let bounds = if cfg!(target_os = "macos") {
+    let bounds = if crate::platform::capabilities().places_windows_in_work_area {
         window_sizing::work_area(window)
     } else {
         window_sizing::desktop_bounds(window)

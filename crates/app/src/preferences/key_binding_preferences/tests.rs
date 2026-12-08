@@ -13,7 +13,7 @@ use crate::platform::system_media_session::key_actions::preferred_system_skip_in
 use riina_core::key_bindings::{ActionKind, Mapping};
 
 fn shortcut(mac: &str, windows: &str) -> String {
-    if cfg!(target_os = "macos") {
+    if crate::platform::capabilities().primary_shortcut_is_meta {
         mac.to_owned()
     } else {
         windows.to_owned()
@@ -147,7 +147,7 @@ fn iina_default_profile_includes_keyboard_and_media_mute_shortcuts() {
     assert_eq!(mute_keys, ["Meta+/", "m", "MUTE"]);
     assert_eq!(
         normalize_profile_key("Meta+/"),
-        if cfg!(target_os = "macos") {
+        if crate::platform::capabilities().primary_shortcut_is_meta {
             "Meta+/"
         } else {
             "Ctrl+/"
@@ -222,7 +222,7 @@ fn iina_default_profile_routes_online_subtitle_search() {
     ));
     assert_eq!(
         normalize_profile_key(&mapping.key),
-        if cfg!(target_os = "macos") {
+        if crate::platform::capabilities().primary_shortcut_is_meta {
             "Shift+Meta+d"
         } else {
             "Ctrl+Shift+d"
@@ -387,7 +387,7 @@ fn recorded_shortcuts_use_mpv_names_and_preserve_modifier_order() {
 #[test]
 fn recorded_profile_keys_match_platform_primary_shortcuts() {
     let video_panel = normalize_profile_key("Shift+Meta+v");
-    if cfg!(target_os = "macos") {
+    if crate::platform::capabilities().primary_shortcut_is_meta {
         assert_eq!(video_panel, "Shift+Meta+v");
     } else {
         assert_eq!(video_panel, "Ctrl+Shift+v");
@@ -409,7 +409,7 @@ fn menu_shortcuts_follow_the_active_profile_for_both_player_surfaces() {
     );
     let video_panel_key = slint::Keys::from_parts(["Control", "Shift", "v"]).unwrap();
     assert_eq!(rows[18].shortcut, video_panel_key);
-    let cycle_video_key = if cfg!(target_os = "macos") {
+    let cycle_video_key = if crate::platform::capabilities().primary_shortcut_is_meta {
         slint::Keys::from_parts(["Control", "Meta", "v"]).unwrap()
     } else {
         slint::Keys::from_parts(["Control", "Alt", "v"]).unwrap()

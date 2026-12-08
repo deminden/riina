@@ -31,7 +31,7 @@ fn install_browser_extension_action(window: &PreferencesWindow) {
 
     window
         .global::<riina_ui::UtilitySettingsState>()
-        .set_utilities_safari_available(cfg!(target_os = "macos"));
+        .set_utilities_safari_available(crate::platform::capabilities().safari_extension);
     bind!(
         window(window),
         window,
@@ -60,7 +60,7 @@ fn browser_extension_guide(filename: &str) -> io::Result<PathBuf> {
     let directory = executable
         .parent()
         .ok_or_else(|| io::Error::other("The application folder is unavailable."))?;
-    let root = if cfg!(target_os = "macos") {
+    let root = if crate::platform::capabilities().bundle_resources {
         directory.join("../Resources")
     } else {
         directory.to_path_buf()

@@ -95,7 +95,7 @@ pub(super) fn options_for_session(
         &watch_later_directory,
         OptionsFlags {
             ytdl_plugin_active,
-            platform_manages_icc: cfg!(target_os = "macos"),
+            platform_manages_icc: crate::platform::capabilities().manages_icc_profiles,
         },
         advanced_options,
     )

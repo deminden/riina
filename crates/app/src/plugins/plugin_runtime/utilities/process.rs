@@ -49,11 +49,7 @@ impl Invocation {
             .env_clear()
             .env(
                 "LC_ALL",
-                if cfg!(target_os = "linux") {
-                    "C.UTF-8"
-                } else {
-                    "en_US.UTF-8"
-                },
+                crate::platform::capabilities().child_process_locale,
             );
         for name in ["PATH", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR"] {
             if let Some(value) = std::env::var_os(name) {

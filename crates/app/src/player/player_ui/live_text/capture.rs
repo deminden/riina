@@ -20,7 +20,7 @@ impl FrameKey {
             completed_seeks: state.completed_seeks,
             // The Windows GPU screenshot renders the rotation into the pixels.
             // Software and embedded GL snapshots retain the source orientation.
-            capture_rotation: if cfg!(target_os = "windows")
+            capture_rotation: if crate::platform::capabilities().gpu_screenshot_is_rotated
                 && state.video_output_driver.as_deref() == Some("gpu-next")
                 && !state.software_screenshots
             {

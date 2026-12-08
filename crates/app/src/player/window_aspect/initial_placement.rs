@@ -35,12 +35,13 @@ pub(super) fn apply(
     let scale = f64::from(window.scale_factor());
     // The full work area controls position. The smaller content limit used
     // for the video target would shift the center toward the top edge.
-    let screen = if cfg!(target_os = "macos") {
+    let screen = if crate::platform::capabilities().places_windows_in_work_area {
         window_sizing::work_area(window)
     } else {
         window_sizing::desktop_bounds(window)
     };
-    let client_limit = maximum.filter(|_| cfg!(target_os = "macos"));
+    let client_limit =
+        maximum.filter(|_| crate::platform::capabilities().places_windows_in_work_area);
     let Some((screen, placement)) = screen.and_then(|screen| {
         Some((
             screen,
