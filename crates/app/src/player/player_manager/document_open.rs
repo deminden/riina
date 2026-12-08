@@ -1,7 +1,6 @@
 //! Route file manager and application selections through the current player policy.
 use super::{
-    ManagerState, PlayerManager, existing_player, finish_after_auxiliary_close,
-    lifecycle::OpenWork, open_new_player, show_and_focus,
+    ManagerState, PlayerManager, finish_after_auxiliary_close, lifecycle::OpenWork, show_and_focus,
 };
 use crate::{PlayerWindow, media_open, media_open::SelectionFailure, preference_load};
 use slint::ComponentHandle;
@@ -285,7 +284,7 @@ impl PlayerManager {
         }
         for selection in players {
             if let Some(reference) = selection.duplicate_reference.as_deref()
-                && let Some(player) = existing_player(&self.state, reference, &loaded.preferences)
+                && let Some(player) = self.existing_player(reference, &loaded.preferences)
             {
                 show_and_focus(&player, &player);
                 origin.activate(&player);
@@ -299,7 +298,8 @@ impl PlayerManager {
                     .collect(),
                 ..Default::default()
             };
-            let _id = open_new_player::<PlayerWindow>(&self.state, None, media, loaded.clone())
+            let _id = self
+                .open_new_player::<PlayerWindow>(None, media, loaded.clone())
                 .map_err(String::from)?;
             #[cfg(target_os = "linux")]
             if let Some(token) = origin.take_activation()

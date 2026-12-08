@@ -48,6 +48,12 @@ impl ManagerState {
     }
 }
 
+/// Owns every player window for the application lifetime.
+///
+/// Re-entrancy rule: a `ManagerState` borrow lasts only for the statement that
+/// reads or changes the state. None is held across a Slint callback, a window
+/// show or hide, or a platform call, because each of these can re-enter the
+/// manager (a close request can arrive while a player is still opening).
 #[derive(Clone, Default)]
 pub(crate) struct PlayerManager {
     state: Rc<RefCell<ManagerState>>,
@@ -66,8 +72,7 @@ impl PlayerManager {
                     crate::platform::preferences_path().map_err(|error| error.to_string())?;
                 let loaded = crate::preference_load::load(&preferences)
                     .map_err(|error| error.to_string())?;
-                let id = open_new_player(
-                    &application,
+                let id = PlayerManager { state: application }.open_new_player(
                     owner,
                     InitialMedia::for_plugin(ticket),
                     loaded,
@@ -96,7 +101,8 @@ impl PlayerManager {
                 stream: Some(stream),
                 ..InitialMedia::default()
             };
-            open_new_player(&state, owner, media, loaded)
+            PlayerManager { state }
+                .open_new_player(owner, media, loaded)
                 .map(|_| ())
                 .map_err(String::from)
         });
@@ -111,7 +117,8 @@ impl PlayerManager {
                 if !loaded.preferences.resume_last_position {
                     media.resume_position = None;
                 }
-                open_new_player(&state, Some(window), media, loaded)
+                PlayerManager { state }
+                    .open_new_player(Some(window), media, loaded)
                     .map(|_| ())
                     .map_err(String::from)
             },
@@ -144,7 +151,7 @@ impl PlayerManager {
         loaded: &LoadedPreferences,
     ) -> Result<(), String> {
         for media in players {
-            open_new_player(&self.state, Some(first), media, loaded.clone())?;
+            self.open_new_player(Some(first), media, loaded.clone())?;
         }
         Ok(())
     }
@@ -160,7 +167,7 @@ impl PlayerManager {
             let Some(state) = state.upgrade() else { return };
             match activation {
                 Delivery::Link(link) => {
-                    if let Err(error) = open_browser_link(&state, link) {
+                    if let Err(error) = (PlayerManager { state }).open_browser_link(link) {
                         crate::diagnostics::warn!("Could not open browser link: {error}");
                     }
                 }
@@ -215,7 +222,9 @@ impl PlayerManager {
                 return;
             }
             let media = InitialMedia::for_window_selection(&paths, position, explicit_playlist);
-            if let Err(error) = open_player(&state, &owner, media, reference.as_str()) {
+            if let Err(error) =
+                (PlayerManager { state }).open_player(&owner, media, reference.as_str())
+            {
                 crate::diagnostics::notice(&owner, error.to_string());
             }
         });
@@ -242,7 +251,7 @@ impl PlayerManager {
             let (Some(state), Some(owner)) = (state.upgrade(), owner.upgrade()) else {
                 return;
             };
-            bring_all_to_front(&state, &owner);
+            PlayerManager { state }.bring_all_to_front(&owner);
         });
         if let Some(welcome) = welcome {
             let state = Rc::downgrade(&self.state);
@@ -270,54 +279,148 @@ impl PlayerManager {
     }
 }
 
-fn open_browser_link(
-    state: &Rc<RefCell<ManagerState>>,
-    link: crate::browser_links::Link,
-) -> Result<(), PlayerOpenError> {
-    if state.borrow().quitting {
-        return Err("Riina is closing".into());
+impl PlayerManager {
+    fn open_browser_link(&self, link: crate::browser_links::Link) -> Result<(), PlayerOpenError> {
+        if self.state.borrow().quitting {
+            return Err("Riina is closing".into());
+        }
+        let active = self.state.borrow().services.history.browser_destination();
+        if let Some((app, display)) = &active
+            && link.reuse_window(app)
+            && let Some(target) = self
+                .state
+                .borrow()
+                .players
+                .iter()
+                .find(|player| std::ptr::eq(player.app.window(), app.window()))
+        {
+            display.reveal(app)?;
+            display.focus(app);
+            return Ok(target.session.open_browser_link(app, link)?);
+        }
+        let path = crate::platform::preferences_path()?;
+        let loaded = crate::preference_load::load(&path)?;
+        let owner = active.as_ref().map(|(app, _)| app);
+        self.open_new_player(owner, link.initial_media(), loaded)?;
+        Ok(())
     }
-    let active = state.borrow().services.history.browser_destination();
-    if let Some((app, display)) = &active
-        && link.reuse_window(app)
-        && let Some(target) = state
+
+    fn bring_all_to_front(&self, owner: &PlayerWindow) {
+        let mut windows = self
+            .state
             .borrow()
             .players
             .iter()
-            .find(|player| std::ptr::eq(player.app.window(), app.window()))
-    {
-        display.reveal(app)?;
-        display.focus(app);
-        return Ok(target.session.open_browser_link(app, link)?);
+            .filter_map(|player| {
+                let is_owner = std::ptr::eq(player.app.window(), owner.window());
+                let display = super::surface::PlayerDisplay {
+                    welcome: player.welcome.as_ref().map(ComponentHandle::as_weak),
+                    host: None,
+                };
+                display
+                    .switchable(&player.app)
+                    .map(|window| (is_owner, window))
+            })
+            .collect::<Vec<_>>();
+        // Bringing other players forward should leave the initiating player on top
+        // without showing the hidden playback frame behind a Welcome window.
+        windows.sort_by_key(|(is_owner, _)| *is_owner);
+        for (_, window) in windows {
+            window.focus();
+        }
     }
-    let path = crate::platform::preferences_path()?;
-    let loaded = crate::preference_load::load(&path)?;
-    let owner = active.as_ref().map(|(app, _)| app);
-    open_new_player(state, owner, link.initial_media(), loaded)?;
-    Ok(())
-}
 
-fn bring_all_to_front(state: &Rc<RefCell<ManagerState>>, owner: &PlayerWindow) {
-    let mut windows = state
-        .borrow()
-        .players
-        .iter()
-        .filter_map(|player| {
-            let is_owner = std::ptr::eq(player.app.window(), owner.window());
-            let display = super::surface::PlayerDisplay {
-                welcome: player.welcome.as_ref().map(ComponentHandle::as_weak),
-                host: None,
-            };
-            display
-                .switchable(&player.app)
-                .map(|window| (is_owner, window))
-        })
-        .collect::<Vec<_>>();
-    // Bringing other players forward should leave the initiating player on top
-    // without showing the hidden playback frame behind a Welcome window.
-    windows.sort_by_key(|(is_owner, _)| *is_owner);
-    for (_, window) in windows {
-        window.focus();
+    fn open_player(
+        &self,
+        owner: &PlayerWindow,
+        media: InitialMedia,
+        reference: &str,
+    ) -> Result<(), PlayerOpenError> {
+        if media.files.is_empty() {
+            return Err("No media was selected for the new player".into());
+        }
+        let preferences_path = crate::platform::preferences_path()?;
+        let loaded = crate::preference_load::load(&preferences_path)?;
+        if let Some(player) = self.existing_player(reference, &loaded.preferences) {
+            show_and_focus(&player, owner);
+            crate::diagnostics::notice(owner, "The selected media is already open.");
+            return Ok(());
+        }
+        self.open_new_player(Some(owner), media, loaded)?;
+        Ok(())
+    }
+
+    fn existing_player(
+        &self,
+        reference: &str,
+        preferences: &riina_core::Preferences,
+    ) -> Option<PlayerWindow> {
+        let state = self.state.borrow();
+        let index = crate::media_open::duplicate_player(
+            reference,
+            preferences.allow_duplicate_players,
+            state
+                .players
+                .iter()
+                .map(|player| crate::media_open::current_media(&player.app)),
+        )?;
+        Some(state.players[index].app.clone_strong())
+    }
+
+    fn open_new_player<Owner: ComponentHandle + 'static>(
+        &self,
+        owner: Option<&Owner>,
+        media: InitialMedia,
+        loaded: LoadedPreferences,
+    ) -> Result<u64, PlayerOpenError> {
+        if self.state.borrow().quitting {
+            return Err("Riina is closing".into());
+        }
+        if media.can_use_open_engine() {
+            let idle = self
+                .state
+                .borrow()
+                .players
+                .iter()
+                .filter_map(|player| {
+                    let display = super::surface::PlayerDisplay {
+                        welcome: player.welcome.as_ref().map(ComponentHandle::as_weak),
+                        host: None,
+                    };
+                    let target = player.session.idle_media_target(&player.app, display)?;
+                    Some((player.id, target, player.session.is_parked()))
+                })
+                .min_by_key(|(_, _, parked)| *parked);
+            if let Some((id, target, _)) = idle {
+                target.open(media)?;
+                self.state.borrow_mut().lifecycle.player_attached();
+                return Ok(id);
+            }
+        }
+        let hidden = media.managed.is_some() && media.files.is_empty();
+        let disable_animation = media
+            .managed
+            .as_ref()
+            .is_some_and(|ticket| ticket.options.disable_window_animation);
+        let app = crate::platform::startup::new_shared_player()?;
+        let media_geometry = crate::window_aspect::MediaGeometry::default();
+        let services = self.state.borrow().services.clone();
+        let session = crate::player_ui::configure_player(
+            &app,
+            None,
+            media,
+            None,
+            loaded,
+            media_geometry,
+            services,
+        )
+        .map_err(|error| error.to_string())?;
+        let id = self.attach(&app, None, session);
+        if !hidden && let Err(error) = show_opened_player(&app, owner, disable_animation) {
+            close_player(&self.state, id, PlayerClose::Player { was_visible: false });
+            return Err(error);
+        }
+        Ok(id)
     }
 }
 
@@ -330,101 +433,6 @@ fn show_and_focus(window: &(impl ComponentHandle + 'static), owner: &PlayerWindo
         window.set_minimized(false);
         window.focus_window();
     });
-}
-
-fn open_player(
-    state: &Rc<RefCell<ManagerState>>,
-    owner: &PlayerWindow,
-    media: InitialMedia,
-    reference: &str,
-) -> Result<(), PlayerOpenError> {
-    if media.files.is_empty() {
-        return Err("No media was selected for the new player".into());
-    }
-    let preferences_path = crate::platform::preferences_path()?;
-    let loaded = crate::preference_load::load(&preferences_path)?;
-    if let Some(player) = existing_player(state, reference, &loaded.preferences) {
-        show_and_focus(&player, owner);
-        crate::diagnostics::notice(owner, "The selected media is already open.");
-        return Ok(());
-    }
-    open_new_player(state, Some(owner), media, loaded)?;
-    Ok(())
-}
-
-fn existing_player(
-    state: &Rc<RefCell<ManagerState>>,
-    reference: &str,
-    preferences: &riina_core::Preferences,
-) -> Option<PlayerWindow> {
-    let state = state.borrow();
-    let index = crate::media_open::duplicate_player(
-        reference,
-        preferences.allow_duplicate_players,
-        state
-            .players
-            .iter()
-            .map(|player| crate::media_open::current_media(&player.app)),
-    )?;
-    Some(state.players[index].app.clone_strong())
-}
-
-fn open_new_player<Owner: ComponentHandle + 'static>(
-    state: &Rc<RefCell<ManagerState>>,
-    owner: Option<&Owner>,
-    media: InitialMedia,
-    loaded: LoadedPreferences,
-) -> Result<u64, PlayerOpenError> {
-    if state.borrow().quitting {
-        return Err("Riina is closing".into());
-    }
-    if media.can_use_open_engine() {
-        let idle = state
-            .borrow()
-            .players
-            .iter()
-            .filter_map(|player| {
-                let display = super::surface::PlayerDisplay {
-                    welcome: player.welcome.as_ref().map(ComponentHandle::as_weak),
-                    host: None,
-                };
-                let target = player.session.idle_media_target(&player.app, display)?;
-                Some((player.id, target, player.session.is_parked()))
-            })
-            .min_by_key(|(_, _, parked)| *parked);
-        if let Some((id, target, _)) = idle {
-            target.open(media)?;
-            state.borrow_mut().lifecycle.player_attached();
-            return Ok(id);
-        }
-    }
-    let hidden = media.managed.is_some() && media.files.is_empty();
-    let disable_animation = media
-        .managed
-        .as_ref()
-        .is_some_and(|ticket| ticket.options.disable_window_animation);
-    let app = crate::platform::startup::new_shared_player()?;
-    let media_geometry = crate::window_aspect::MediaGeometry::default();
-    let services = state.borrow().services.clone();
-    let session = crate::player_ui::configure_player(
-        &app,
-        None,
-        media,
-        None,
-        loaded,
-        media_geometry,
-        services,
-    )
-    .map_err(|error| error.to_string())?;
-    let manager = PlayerManager {
-        state: state.clone(),
-    };
-    let id = manager.attach(&app, None, session);
-    if !hidden && let Err(error) = show_opened_player(&app, owner, disable_animation) {
-        close_player(state, id, PlayerClose::Player { was_visible: false });
-        return Err(error);
-    }
-    Ok(id)
 }
 
 fn show_opened_player(
