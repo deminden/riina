@@ -1,0 +1,36 @@
+//! X11 and Wayland window bookkeeping; placement follows the remembered display.
+use crate::platform::unix::visibility;
+
+pub(super) fn track_shown_window(window: &(impl slint::ComponentHandle + 'static)) {
+    visibility::track(window);
+    visibility::request_wayland_first_frame(window.window());
+}
+
+pub(crate) fn hide_application() -> Result<(), String> {
+    visibility::minimize_all();
+    Ok(())
+}
+
+/// Auxiliary windows keep the position the window system gives them here.
+pub(crate) fn center_auxiliary_window(
+    _window: &(impl slint::ComponentHandle + 'static),
+    _owner: &(impl slint::ComponentHandle + 'static),
+) {
+}
+
+/// Place a new player on the remembered display when it is still connected.
+pub(super) fn center_player_window(window: &(impl slint::ComponentHandle + 'static)) {
+    crate::platform::player_screen::prefer_saved_display(window);
+}
+
+/// Monitor work areas are not read on this platform.
+pub(crate) fn window_work_area(
+    _window: &slint::Window,
+) -> Option<riina_core::window_resize::ScreenRect> {
+    None
+}
+
+/// No embedded native video surface exists on this platform.
+pub(crate) fn native_video_surface_signature(_window: &slint::Window) -> Option<u64> {
+    None
+}

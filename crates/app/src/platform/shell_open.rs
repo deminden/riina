@@ -1,12 +1,10 @@
 //! Hand URLs, folders and files to the system shell.
-
-pub(crate) fn system_trash_name() -> &'static str {
-    if cfg!(target_os = "windows") {
-        "Recycle Bin"
-    } else {
-        "Trash"
-    }
-}
+#[cfg_attr(target_os = "windows", path = "shell_open/windows.rs")]
+#[cfg_attr(target_os = "macos", path = "shell_open/macos.rs")]
+#[cfg_attr(target_os = "linux", path = "shell_open/linux.rs")]
+mod native;
+use native::open_shell_url;
+pub(crate) use native::{open_associated_path, system_trash_name};
 
 pub fn is_http_url(value: &str) -> bool {
     validate_browser_url(value).is_ok()
@@ -41,59 +39,6 @@ pub(crate) fn open_plugin_contact_email(value: &str) -> std::io::Result<()> {
         )
     })?;
     open_shell_url(&url)
-}
-
-fn open_shell_url(url: &url::Url) -> std::io::Result<()> {
-    #[cfg(target_os = "windows")]
-    {
-        use ::windows::{
-            Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
-            core::{PCWSTR, w},
-        };
-        use std::os::windows::ffi::OsStrExt;
-        let url: Vec<u16> = std::ffi::OsStr::new(url.as_str())
-            .encode_wide()
-            .chain(Some(0))
-            .collect();
-        // SAFETY: the normalized URL is valid UTF-16 and remains live through
-        // this call; one URL argument avoids shell interpretation.
-        let result = unsafe {
-            ShellExecuteW(
-                None,
-                w!("open"),
-                PCWSTR(url.as_ptr()),
-                None,
-                None,
-                SW_SHOWNORMAL,
-            )
-        };
-        if result.0 as isize <= 32 {
-            return Err(std::io::Error::other(
-                "Could not open the URL with its system handler",
-            ));
-        }
-    }
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(url.as_str())
-            .spawn()?;
-    }
-    #[cfg(target_os = "linux")]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(url.as_str())
-            .spawn()?;
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        let _ = url;
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::Unsupported,
-            "Opening browser URLs is unsupported on this platform",
-        ));
-    }
-    Ok(())
 }
 
 fn validate_browser_url(value: &str) -> std::io::Result<url::Url> {
@@ -158,44 +103,6 @@ pub(crate) fn open_screenshot_directory(configured: Option<&str>) -> std::io::Re
 
 pub fn open_directory(path: &std::path::Path) -> std::io::Result<()> {
     open_associated_path(path)
-}
-
-pub(crate) fn open_associated_path(path: &std::path::Path) -> std::io::Result<()> {
-    #[cfg(target_os = "windows")]
-    {
-        use ::windows::{
-            Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL},
-            core::{PCWSTR, w},
-        };
-        use std::os::windows::ffi::OsStrExt;
-        let path: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
-        // SAFETY: the owned path is NUL-terminated and live through the call.
-        let result = unsafe {
-            ShellExecuteW(
-                None,
-                w!("open"),
-                PCWSTR(path.as_ptr()),
-                None,
-                None,
-                SW_SHOWNORMAL,
-            )
-        };
-        if result.0 as isize <= 32 {
-            return Err(std::io::Error::other(
-                "Could not open the associated application",
-            ));
-        }
-    }
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        let program = if cfg!(target_os = "macos") {
-            "open"
-        } else {
-            "xdg-open"
-        };
-        std::process::Command::new(program).arg(path).spawn()?;
-    }
-    Ok(())
 }
 
 pub fn reveal_file(path: &std::path::Path) -> std::io::Result<()> {
