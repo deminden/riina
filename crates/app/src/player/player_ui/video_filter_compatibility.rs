@@ -1,6 +1,7 @@
 //! Keep the decoder choice and pending filter edit attached to one player.
 use super::{ObserverId, context::PlayerContext, profile_playback::ProfilePlayback};
 use crate::PlayerWindow;
+use crate::auxiliary_windows::WindowError;
 use riina_core::{Command, Playback, sync::lock, video_controls::HardwareDecoder};
 use riina_ui::{VideoFilterDecoderChoice, VideoFilterDecoderWindow};
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
@@ -9,13 +10,13 @@ use std::{
     rc::{Rc, Weak},
 };
 
-type Apply = Box<dyn FnOnce(&PlayerWindow, bool) -> Result<(), String>>;
+type Apply = Box<dyn FnOnce(&PlayerWindow, bool) -> Result<(), WindowError>>;
 
 pub(crate) fn send(
     app: &PlayerWindow,
     sender: &riina_mpv::CommandSender,
     command: Command,
-) -> Result<(), String> {
+) -> Result<(), WindowError> {
     let sender = sender.clone();
     let generation = for_window(app).map(|owner| lock(owner.context.playback()).generation);
     submit(app, command, move |_, command| {
@@ -64,8 +65,8 @@ impl Media {
 pub(crate) fn submit(
     app: &PlayerWindow,
     command: Command,
-    apply: impl FnOnce(&PlayerWindow, Option<Command>) -> Result<(), String> + 'static,
-) -> Result<(), String> {
+    apply: impl FnOnce(&PlayerWindow, Option<Command>) -> Result<(), WindowError> + 'static,
+) -> Result<(), WindowError> {
     let Some(compatibility) = for_window(app) else {
         return apply(app, Some(command));
     };
@@ -100,12 +101,12 @@ impl Compatibility {
         app: &PlayerWindow,
         media: Media,
         apply: Apply,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         let dialogs = app.dialog_state();
         if dialogs.get_dialog_open() {
             return Err("Close the current dialog before changing video filters".into());
         }
-        let window = VideoFilterDecoderWindow::new().map_err(|error| error.to_string())?;
+        let window = VideoFilterDecoderWindow::new()?;
         crate::appearance_preferences::install_system_typography(&window);
         window.set_dark_theme(app.appearance().get_dark_theme());
         crate::platform::center_auxiliary_window(&window, app);
@@ -122,7 +123,7 @@ impl Compatibility {
             }
             CloseRequestResponse::HideWindow
         });
-        crate::platform::show_window(&window).map_err(|error| error.to_string())?;
+        crate::platform::show_window(&window)?;
         window.invoke_focus_default();
         window
             .window()
@@ -180,7 +181,7 @@ impl Compatibility {
         app: &PlayerWindow,
         generation: u64,
         mode: HardwareDecoder,
-    ) -> Result<(), String> {
+    ) -> Result<(), WindowError> {
         self.context
             .commands()
             .send_for_media(generation, Command::HardwareDecoding(mode))?;

@@ -59,6 +59,12 @@ impl From<crate::preference_store::PreferenceStoreError> for UserMessage {
     }
 }
 
+impl From<crate::auxiliary_windows::WindowError> for UserMessage {
+    fn from(error: crate::auxiliary_windows::WindowError) -> Self {
+        error.to_string().into()
+    }
+}
+
 impl From<riina_mpv::EngineError> for UserMessage {
     fn from(error: riina_mpv::EngineError) -> Self {
         use riina_mpv::EngineError;

@@ -290,7 +290,6 @@ impl Editor {
             }
             Ok(())
         })
-        .map_err(WindowError::from)
     }
 
     fn action(

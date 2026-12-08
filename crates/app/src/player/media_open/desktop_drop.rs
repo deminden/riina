@@ -24,7 +24,7 @@ pub(crate) fn dropped(
                 &sender,
                 Command::AddVideoFilter(filter),
             )
-            .map_err(MediaOpenError::Player)
+            .map_err(|error| MediaOpenError::Player(error.to_string()))
         }) {
             diagnostics::report(app, error.to_string());
         }

@@ -281,11 +281,8 @@ impl Editor {
         let editor = self.clone();
         let sender = sender.clone();
         crate::player_ui::video_filter_compatibility::submit(app, command, move |app, command| {
-            editor
-                .finish(app, &sender, confirm && command.is_some())
-                .map_err(String::from)
+            editor.finish(app, &sender, confirm && command.is_some())
         })
-        .map_err(WindowError::from)
     }
 
     pub fn install(

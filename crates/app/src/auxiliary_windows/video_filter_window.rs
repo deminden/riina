@@ -80,7 +80,6 @@ impl Target {
             }
             Ok(())
         })
-        .map_err(WindowError::from)
     }
 }
 
