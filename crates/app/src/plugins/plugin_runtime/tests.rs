@@ -1218,3 +1218,112 @@ fn package_entry_must_resolve_inside_its_installed_root() {
     let traversal_entry = PathBuf::from("..").join("sibling.js");
     assert!(execute_package_entry(&root, &manifest(traversal_entry), &[]).is_err());
 }
+
+#[test]
+fn plugin_visible_host_api_errors_keep_their_text() {
+    let granted = [
+        "network-request",
+        "file-system",
+        "video-overlay",
+        "show-alert",
+    ]
+    .map(str::to_owned);
+    let events = execute_entry(
+        r#"const record = (label, action) => {
+            try { action(); iina.log(`${label}: no error`); }
+            catch (error) { iina.log(`${label}: ${String(error)}`); }
+        };
+        record('core', () => iina.core.osd('not declared'));
+        record('core track', () => iina.core.audio.loadTrack(''));
+        record('mpv', () => iina.mpv.command('', []));
+        record('mpv hook', () => iina.mpv.addHook('', 0, () => {}));
+        record('file', () => iina.file.read('@data/missing.txt'));
+        record('timer', () => setTimeout(() => {}, 1e12));
+        record('preferences', () => iina.preferences.set('key', () => {}));
+        record('ws', () => iina.ws.createServer({ port: -1 }));
+        record('menu', () => iina.menu.addItem(null));
+        record('sidebar', () => iina.sidebar.loadFile('../outside.html'));
+        record('overlay', () => iina.overlay.loadFile('../outside.html'));
+        record('standalone', () => iina.standaloneWindow.loadFile('../outside.html'));
+        record('event', () => iina.event.on('not.an.event', () => {}));
+        const recordAsync = (label, action) => Promise.resolve()
+            .then(action)
+            .then(() => iina.log(`${label}: no error`), (error) => iina.log(`${label}: ${String(error)}`));
+        recordAsync('http', () => iina.http.get('https://not-allowed.example/'));"#,
+        "org.example.error-text",
+        &granted,
+        &granted,
+    )
+    .unwrap();
+    let logs = events
+        .iter()
+        .filter_map(|event| match event {
+            HostEvent::Ui(UiEffect::Log(text)) => Some(text.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(
+        logs,
+        [
+            concat!(
+                "core: TypeError: Error converting from js 'iina.core'",
+                " into type 'a valid permitted player command': ",
+                "core.osd requires the show-osd permission",
+            ),
+            concat!(
+                "core track: TypeError: Error converting from js 'iina.core'",
+                " into type 'a valid permitted player command': ",
+                "File paths must be absolute or use @data/ and @tmp/",
+            ),
+            concat!(
+                "mpv: TypeError: Error converting from js 'iina.mpv' into type 'valid player operation': ",
+                "This native command is outside the plugin playback capability",
+            ),
+            concat!(
+                "mpv hook: TypeError: Error converting from js 'iina.mpv.addHook' into type 'mpv hook': ",
+                "The player engine is unavailable",
+            ),
+            concat!(
+                "file: TypeError: Error converting from js 'plugin file'",
+                " into type 'an allowed plugin path': ",
+                "File does not exist",
+            ),
+            concat!(
+                "timer: TypeError: Error converting from js 'timer delay'",
+                " into type 'finite delay up to one day': ",
+                "Plugin timer delay must be between 0 and 86400000 milliseconds",
+            ),
+            concat!(
+                "preferences: TypeError: Error converting from js 'iina.preferences'",
+                " into type 'an available plugin preference': ",
+                "Plugin preferences require JSON values",
+            ),
+            concat!(
+                "ws: TypeError: Error converting from js 'iina.ws' into type 'WebSocket operation': ",
+                "The network-listener permission is required",
+            ),
+            "menu: TypeError: item must be a plugin menu item",
+            concat!(
+                "sidebar: TypeError: Error converting from js 'sidebar request'",
+                " into type 'valid sidebar effect': ",
+                "Overlay files must use a safe relative plugin path",
+            ),
+            concat!(
+                "overlay: TypeError: Error converting from js 'overlay request'",
+                " into type 'valid overlay effect': ",
+                "Overlay files must use a safe relative plugin path",
+            ),
+            concat!(
+                "standalone: TypeError: Error converting from js 'iina.standaloneWindow'",
+                " into type 'window': ",
+                "Expected a safe relative plugin path",
+            ),
+            "event: Error: Incorrect event name syntax: not.an.event",
+            concat!(
+                "http: TypeError: Error converting from js 'HTTP request'",
+                " into type 'valid allowed request': ",
+                "Plugin is not allowed to access this URL",
+            ),
+        ]
+    );
+}
