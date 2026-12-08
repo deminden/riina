@@ -357,10 +357,12 @@ fn interlaced_fields_decode_and_deinterlace_at_field_cadence() {
                 if verify_fields {
                     verify_woven_pixels(
                         &path,
-                        name,
-                        captured.position.unwrap(),
-                        top_first,
-                        enabled,
+                        WovenCapture {
+                            fixture: name,
+                            position: captured.position.unwrap(),
+                            top_first,
+                            deinterlace: enabled,
+                        },
                     )
                     .unwrap();
                 }
@@ -382,13 +384,24 @@ fn interlaced_fields_decode_and_deinterlace_at_field_cadence() {
     println!("Native field captures: {}", manifest.display());
 }
 
-fn verify_woven_pixels(
-    path: &std::path::Path,
-    fixture: &str,
+/// A paused interlaced frame and the field order and filter state it was captured with.
+struct WovenCapture<'a> {
+    fixture: &'a str,
     position: f64,
     top_first: bool,
     deinterlace: bool,
+}
+
+fn verify_woven_pixels(
+    path: &std::path::Path,
+    capture: WovenCapture<'_>,
 ) -> image::ImageResult<()> {
+    let WovenCapture {
+        fixture,
+        position,
+        top_first,
+        deinterlace,
+    } = capture;
     let image = image::open(path)?.into_rgb8();
     assert_eq!(image.dimensions(), (96, 64));
     // The synthetic bar moves two pixels per field and wraps every 32 fields.

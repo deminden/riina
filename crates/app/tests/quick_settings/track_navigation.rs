@@ -402,15 +402,31 @@ fn page_navigation_and_a_shorter_model_keep_the_cursor_in_bounds() {
 #[test]
 fn keyboard_reveals_track_rows_inside_a_sidebar_shorter_than_the_card() -> Result<(), &'static str>
 {
-    short_sidebar_track_navigation(false, false)
+    short_sidebar_track_navigation(SidebarLayout {
+        in_window_menu: false,
+        leading: false,
+    })
 }
 
 #[test]
 fn keyboard_reveals_track_rows_below_the_in_window_menu() -> Result<(), &'static str> {
-    short_sidebar_track_navigation(true, true)
+    short_sidebar_track_navigation(SidebarLayout {
+        in_window_menu: true,
+        leading: true,
+    })
 }
 
-fn short_sidebar_track_navigation(in_window_menu: bool, leading: bool) -> Result<(), &'static str> {
+/// Where the sidebar sits and whether the player draws its own menu bar.
+struct SidebarLayout {
+    in_window_menu: bool,
+    leading: bool,
+}
+
+fn short_sidebar_track_navigation(layout: SidebarLayout) -> Result<(), &'static str> {
+    let SidebarLayout {
+        in_window_menu,
+        leading,
+    } = layout;
     let app = player(0);
     let sidebar = app.sidebar_state();
     sidebar.set_settings_at_leading(leading);

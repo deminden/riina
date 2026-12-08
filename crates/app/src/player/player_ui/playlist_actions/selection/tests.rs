@@ -1,6 +1,6 @@
 use super::{super::super::catalog::playlist, *};
 use crate::player_ui::catalog_ime::commit;
-use riina_core::{Playback, PlaylistEntry};
+use riina_core::{Playback, PlaylistEntry, SelectionKeys};
 use riina_ui::{CatalogImeTarget, CatalogInputOwner, CatalogTypeSelect};
 
 fn publish(app: &PlayerWindow, ids: &[i64]) {
@@ -21,9 +21,9 @@ fn publish(app: &PlayerWindow, ids: &[i64]) {
     );
 }
 
-fn select(app: &PlayerWindow, index: i32, extend: bool, range: bool) {
+fn select(app: &PlayerWindow, index: i32, keys: SelectionKeys) {
     app.playlist_interaction()
-        .invoke_select_row(index, extend, range);
+        .invoke_select_row(index, keys.add, keys.range);
 }
 
 fn assert_selection(app: &PlayerWindow, expected: &[&str]) {
@@ -95,22 +95,50 @@ fn range_rebases_to_a_surviving_selected_row_after_a_playlist_refresh()
     let app = PlayerWindow::new()?;
     Selection::install(&app);
     publish(&app, &[10, 20, 30, 40, 50, 60]);
-    select(&app, 1, false, false);
-    select(&app, 3, false, true);
+    select(&app, 1, SelectionKeys::PLAIN);
+    select(
+        &app,
+        3,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
     assert_selection(&app, &["20", "30", "40"]);
 
     publish(&app, &[10, 30, 35, 40, 50, 60]);
     assert_selection(&app, &["30", "40"]);
-    select(&app, 4, false, true);
+    select(
+        &app,
+        4,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
     assert_selection(&app, &["40", "50"]);
-    select(&app, 1, false, true);
+    select(
+        &app,
+        1,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
     assert_selection(&app, &["30", "35", "40"]);
 
     // Another insertion can shift the saved anchor's index without changing its identity.
     publish(&app, &[10, 25, 30, 35, 40, 50, 60]);
-    select(&app, 6, false, true);
-    select(&app, -1, false, false);
-    select(&app, 7, false, false);
+    select(
+        &app,
+        6,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
+    select(&app, -1, SelectionKeys::PLAIN);
+    select(&app, 7, SelectionKeys::PLAIN);
     assert_selection(&app, &["40", "50", "60"]);
     Ok(())
 }
@@ -122,22 +150,71 @@ fn shift_sets_a_new_anchor_and_select_all_reuses_the_focused_entry()
     let app = PlayerWindow::new()?;
     let selection = Selection::install(&app);
     publish(&app, &[10, 20, 30, 40, 50]);
-    select(&app, 2, false, true);
-    select(&app, 4, false, true);
+    select(
+        &app,
+        2,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
+    select(
+        &app,
+        4,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
     assert_selection(&app, &["30", "40", "50"]);
-    select(&app, 2, true, false);
+    select(
+        &app,
+        2,
+        SelectionKeys {
+            add: true,
+            range: false,
+        },
+    );
     assert_selection(&app, &["40", "50"]);
-    select(&app, 0, true, true);
+    select(
+        &app,
+        0,
+        SelectionKeys {
+            add: true,
+            range: true,
+        },
+    );
     assert_selection(&app, &["10", "20", "30", "40", "50"]);
 
     let rows = app.catalog_state().get_playlist();
     selection.select_all(&app, &rows, "30".into());
-    select(&app, 4, false, true);
+    select(
+        &app,
+        4,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
     assert_selection(&app, &["30", "40", "50"]);
     app.playlist_interaction().invoke_clear_selection();
     assert_selection(&app, &[]);
-    select(&app, 1, false, true);
-    select(&app, 3, false, true);
+    select(
+        &app,
+        1,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
+    select(
+        &app,
+        3,
+        SelectionKeys {
+            add: false,
+            range: true,
+        },
+    );
     assert_selection(&app, &["20", "30", "40"]);
     Ok(())
 }
