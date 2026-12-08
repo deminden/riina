@@ -4,7 +4,6 @@ use super::interface::{Operation, WindowAction};
 use crate::{PlaybackStore, PlayerWindow, player::playlist_edits};
 use riina_core::{Command, playlist::Direction, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::{PlayerControlActions, PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 
 pub(super) fn apply_window(app: &PlayerWindow, action: WindowAction) {

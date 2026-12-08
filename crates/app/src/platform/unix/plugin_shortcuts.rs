@@ -2,8 +2,6 @@
 
 use crate::{PlayerWindow, plugin_runtime::standalone::Endpoint};
 use gtk::{gdk::ModifierType, glib::Propagation, prelude::WidgetExt};
-use riina_ui::{PlayerCropState, PlayerDialogState, PlayerMenuActions, PlayerPreferences};
-use slint::ComponentHandle;
 use std::sync::Weak;
 use wry::{WebView, WebViewExtUnix};
 

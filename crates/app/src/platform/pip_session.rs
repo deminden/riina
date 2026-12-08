@@ -1,4 +1,5 @@
 //! Platform Picture-in-Picture setup and delivery lifetime for the shared player.
+#[cfg(not(target_os = "linux"))]
 use crate::{PlaybackStore, PlayerWindow};
 #[cfg(not(target_os = "linux"))]
 use riina_mpv::CommandSender;

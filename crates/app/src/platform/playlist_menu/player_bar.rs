@@ -2,7 +2,7 @@ use super::{Entry, Target, client};
 use crate::PlayerWindow;
 use crate::ui_binding::bind;
 use riina_ui::{PlayerMenuCatalog, PlayerMenuItem};
-use slint::{ComponentHandle, LogicalPosition, PlatformError, SharedString};
+use slint::{LogicalPosition, PlatformError, SharedString};
 use std::rc::Rc;
 
 #[cfg(test)]
@@ -68,7 +68,7 @@ mod tests {
     use super::*;
     use riina_ui::{PlaylistPluginPopupState, PlaylistPopupInput, PlaylistPopupPanel};
     use slint::{
-        LogicalSize, Model,
+        ComponentHandle, LogicalSize, Model,
         platform::{Key, PointerEventButton, WindowEvent},
     };
     use std::cell::Cell;

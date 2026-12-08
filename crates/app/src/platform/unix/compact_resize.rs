@@ -6,7 +6,6 @@ use crate::{
     window_aspect::defer_window_update,
 };
 use riina_core::window_aspect::PixelSize;
-use riina_ui::PlayerMusicModeState;
 use slint::ComponentHandle;
 use std::{cell::Cell, rc::Rc, time::Duration};
 

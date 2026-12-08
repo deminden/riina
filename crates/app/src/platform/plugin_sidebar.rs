@@ -305,8 +305,6 @@ impl PluginSidebarPresenter {
 
 #[cfg(target_os = "linux")]
 fn sidebar_can_show(app: &PlayerWindow) -> bool {
-    use slint::ComponentHandle;
-
     let dialog = app.dialog_state();
     !dialog.get_dialog_open()
         && !dialog.get_jump_time_dialog_visible()

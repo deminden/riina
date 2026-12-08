@@ -17,7 +17,6 @@ use artwork::Artwork;
 use interface::{Operation, Request};
 use projection::Snapshot;
 use riina_core::sync::lock;
-use riina_ui::{PlayerMenuActions, PlayerPreferences};
 use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},

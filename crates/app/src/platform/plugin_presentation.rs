@@ -19,7 +19,6 @@ impl PluginPresenters {
         PluginSidebarPresenter::bind_composited(app, &sidebar);
         #[cfg(target_os = "linux")]
         let overlay = {
-            use slint::ComponentHandle;
             let presenter: Rc<RefCell<super::plugin_overlay::Presenter>> = Rc::default();
             let overlay = Rc::downgrade(&presenter);
             app.control_actions()
@@ -183,7 +182,6 @@ impl PluginOverlayDelivery {
         }
         #[cfg(target_os = "linux")]
         if let Some(frames) = presenter.frames() {
-            use slint::ComponentHandle;
             app.rendered_video()
                 .set_plugin_overlays(riina_ui::row_model(frames));
         }
