@@ -20,7 +20,7 @@ pub(crate) use editor::{
 };
 pub(crate) use keys::{
     plugin_event_key, plugin_key_binding, recorded_key, shortcut_keys, slint_control_and_meta,
-    slint_recorded_key,
+    slint_punctuation_name, slint_recorded_key,
 };
 #[cfg(any(target_os = "macos", test))]
 pub(crate) use menus::menu_shortcut_rows;

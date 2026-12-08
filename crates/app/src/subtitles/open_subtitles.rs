@@ -1,6 +1,7 @@
 //! Bounded client for the OpenSubtitles REST endpoints used by the player.
 
 use crate::http::{self, format_api_error};
+use crate::online_subtitles_preferences::{provider as provider_from_index, provider_index};
 use riina_core::online_subtitles::Provider;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -218,22 +219,6 @@ fn provider_name(provider: Provider) -> &'static str {
         Provider::OpenSubtitles => "OpenSubtitles",
         Provider::Assrt => "Assrt.net",
         Provider::Shooter => "Shooter.cn",
-    }
-}
-
-fn provider_from_index(index: i32) -> Provider {
-    match index {
-        1 => Provider::Assrt,
-        2 => Provider::Shooter,
-        _ => Provider::OpenSubtitles,
-    }
-}
-
-fn provider_index(provider: Provider) -> i32 {
-    match provider {
-        Provider::OpenSubtitles => 0,
-        Provider::Assrt => 1,
-        Provider::Shooter => 2,
     }
 }
 

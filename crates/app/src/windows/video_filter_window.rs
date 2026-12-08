@@ -254,30 +254,16 @@ fn saved_filter_menu_shortcut(key: &str, modifiers: u8) -> slint::Keys {
 }
 
 fn punctuation_or_letter(key: &str, modifiers: u8, parts: &mut Vec<String>) -> String {
-    match key {
-        "-" => "HyphenMinus".to_owned(),
-        "=" => "Equals".to_owned(),
-        "[" => "OpenBracket".to_owned(),
-        "]" => "CloseBracket".to_owned(),
-        "\\" => "BackSlash".to_owned(),
-        "`" => "BackQuote".to_owned(),
-        "," => "Comma".to_owned(),
-        "." => "Period".to_owned(),
-        "/" => "Slash".to_owned(),
-        "<" => "LessThan".to_owned(),
-        ">" => "GreaterThan".to_owned(),
-        "(" => "OpenParen".to_owned(),
-        ")" => "CloseParen".to_owned(),
-        "+" => "Plus".to_owned(),
-        "_" => "Underscore".to_owned(),
-        _ if key.chars().count() == 1 && key.chars().next().is_some_and(char::is_uppercase) => {
-            if modifiers & video_filters::SHORTCUT_SHIFT == 0 {
-                parts.push("Shift".to_owned());
-            }
-            key.to_lowercase()
-        }
-        _ => key.to_owned(),
+    if let Some(name) = crate::key_binding_preferences::slint_punctuation_name(key) {
+        return name.to_owned();
     }
+    if key.chars().count() == 1 && key.chars().next().is_some_and(char::is_uppercase) {
+        if modifiers & video_filters::SHORTCUT_SHIFT == 0 {
+            parts.push("Shift".to_owned());
+        }
+        return key.to_lowercase();
+    }
+    key.to_owned()
 }
 
 fn format_shortcut(key: &str, modifiers: u8) -> String {

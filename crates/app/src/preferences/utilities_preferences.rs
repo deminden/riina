@@ -191,19 +191,8 @@ fn clear_watch_later(directory: &Path) -> io::Result<u64> {
             "the progress directory must be named watch-later",
         ));
     }
-    let metadata = match fs::symlink_metadata(directory) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            fs::create_dir_all(directory)?;
-            return Ok(0);
-        }
-        Err(error) => return Err(error),
-    };
-    if metadata.file_type().is_symlink() || !metadata.is_dir() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "the progress path is not a regular directory",
-        ));
+    if !existing_cache_directory(directory, "the progress path is not a regular directory")? {
+        return Ok(0);
     }
 
     let mut removed_bytes = 0;
@@ -225,6 +214,23 @@ fn clear_watch_later(directory: &Path) -> io::Result<u64> {
     Ok(removed_bytes)
 }
 
+/// Create a missing cache directory, or confirm that an existing one is a
+/// real directory rather than a link. Returns false when it was just created.
+fn existing_cache_directory(directory: &Path, not_a_directory: &'static str) -> io::Result<bool> {
+    let metadata = match fs::symlink_metadata(directory) {
+        Ok(metadata) => metadata,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            fs::create_dir_all(directory)?;
+            return Ok(false);
+        }
+        Err(error) => return Err(error),
+    };
+    if metadata.file_type().is_symlink() || !metadata.is_dir() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, not_a_directory));
+    }
+    Ok(true)
+}
+
 fn clear_thumbnail_cache(directory: &Path) -> io::Result<u64> {
     if directory
         .file_name()
@@ -239,19 +245,11 @@ fn clear_thumbnail_cache(directory: &Path) -> io::Result<u64> {
             "the thumbnail cache must be inside the Riina cache directory",
         ));
     }
-    let metadata = match fs::symlink_metadata(directory) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {
-            fs::create_dir_all(directory)?;
-            return Ok(0);
-        }
-        Err(error) => return Err(error),
-    };
-    if metadata.file_type().is_symlink() || !metadata.is_dir() {
-        return Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "the thumbnail cache path is not a regular directory",
-        ));
+    if !existing_cache_directory(
+        directory,
+        "the thumbnail cache path is not a regular directory",
+    )? {
+        return Ok(0);
     }
 
     let mut removed_bytes = 0u64;

@@ -57,16 +57,13 @@ const fn integer(
     maximum: f64,
     step: f64,
 ) -> ParameterSpec {
-    ParameterSpec {
+    numeric(
+        ParameterKind::Integer,
         name,
         label,
         default,
-        kind: ParameterKind::Integer,
-        minimum,
-        maximum,
-        step,
-        choices: &[],
-    }
+        [minimum, maximum, step],
+    )
 }
 const fn float(
     name: &'static str,
@@ -76,11 +73,27 @@ const fn float(
     maximum: f64,
     step: f64,
 ) -> ParameterSpec {
+    numeric(
+        ParameterKind::Float,
+        name,
+        label,
+        default,
+        [minimum, maximum, step],
+    )
+}
+/// A numeric parameter with its `[minimum, maximum, step]` range.
+const fn numeric(
+    kind: ParameterKind,
+    name: &'static str,
+    label: &'static str,
+    default: &'static str,
+    [minimum, maximum, step]: [f64; 3],
+) -> ParameterSpec {
     ParameterSpec {
         name,
         label,
         default,
-        kind: ParameterKind::Float,
+        kind,
         minimum,
         maximum,
         step,

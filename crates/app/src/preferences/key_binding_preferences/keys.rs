@@ -267,23 +267,30 @@ pub(crate) fn shortcut_keys(key: &str) -> Option<slint::Keys> {
             "END" => "End".to_owned(),
             "BS" => "Backspace".to_owned(),
             "DEL" => "Delete".to_owned(),
-            "-" => "HyphenMinus".to_owned(),
-            "=" => "Equals".to_owned(),
-            "[" => "OpenBracket".to_owned(),
-            "]" => "CloseBracket".to_owned(),
-            "\\" => "BackSlash".to_owned(),
-            "`" => "BackQuote".to_owned(),
-            "," => "Comma".to_owned(),
-            "." => "Period".to_owned(),
-            "/" => "Slash".to_owned(),
-            "<" => "LessThan".to_owned(),
-            ">" => "GreaterThan".to_owned(),
-            "(" => "OpenParen".to_owned(),
-            ")" => "CloseParen".to_owned(),
-            "+" => "Plus".to_owned(),
-            "_" => "Underscore".to_owned(),
-            value => value.to_owned(),
+            value => slint_punctuation_name(value).map_or_else(|| value.to_owned(), str::to_owned),
         })
         .collect::<Vec<_>>();
     slint::Keys::from_parts(parts.iter().map(String::as_str)).ok()
+}
+
+/// Slint's key name for punctuation that shortcuts spell as a character.
+pub(crate) fn slint_punctuation_name(key: &str) -> Option<&'static str> {
+    Some(match key {
+        "-" => "HyphenMinus",
+        "=" => "Equals",
+        "[" => "OpenBracket",
+        "]" => "CloseBracket",
+        "\\" => "BackSlash",
+        "`" => "BackQuote",
+        "," => "Comma",
+        "." => "Period",
+        "/" => "Slash",
+        "<" => "LessThan",
+        ">" => "GreaterThan",
+        "(" => "OpenParen",
+        ")" => "CloseParen",
+        "+" => "Plus",
+        "_" => "Underscore",
+        _ => return None,
+    })
 }

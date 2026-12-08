@@ -27,20 +27,13 @@ impl PreferenceSection for Preferences {
     }
 }
 
-fn provider(index: i32) -> Provider {
-    match index {
-        1 => Provider::Assrt,
-        2 => Provider::Shooter,
-        _ => Provider::OpenSubtitles,
-    }
+/// Unknown positions select the default provider.
+pub(crate) fn provider(index: i32) -> Provider {
+    Provider::from_index(index).unwrap_or_default()
 }
 
-fn provider_index(provider: Provider) -> i32 {
-    match provider {
-        Provider::OpenSubtitles => 0,
-        Provider::Assrt => 1,
-        Provider::Shooter => 2,
-    }
+pub(crate) fn provider_index(provider: Provider) -> i32 {
+    provider.index()
 }
 
 pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, String> {
@@ -51,16 +44,11 @@ pub(crate) fn current_player(app: &crate::PlayerWindow) -> Result<Preferences, S
         api_key: player_preferences.get_open_subtitles_api_key().to_string(),
         assrt_token: player_preferences.get_assrt_token().to_string(),
         auto_search: player_preferences.get_open_subtitles_auto_search(),
-        auto_search_threshold_minutes: player_preferences
-            .get_open_subtitles_threshold_text()
-            .trim()
-            .parse()
-            .map_err(|_| {
-                "Online subtitle threshold must be a whole number of minutes".to_owned()
-            })?,
+        auto_search_threshold_minutes: threshold_minutes(
+            &player_preferences.get_open_subtitles_threshold_text(),
+        )?,
     };
-    preferences.validate().map_err(|error| error.to_string())?;
-    Ok(preferences)
+    validated(preferences)
 }
 
 pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Preferences, String> {
@@ -69,26 +57,23 @@ pub(crate) fn current_window(window: &crate::PreferencesWindow) -> Result<Prefer
     let preferences = Preferences {
         provider: provider(index),
         plugin_provider: selected_plugin(&settings, index),
-        api_key: window
-            .global::<crate::SubtitleSettingsState>()
-            .get_open_subtitles_api_key()
-            .to_string(),
-        assrt_token: window
-            .global::<crate::SubtitleSettingsState>()
-            .get_assrt_token()
-            .to_string(),
-        auto_search: window
-            .global::<crate::SubtitleSettingsState>()
-            .get_open_subtitles_auto_search(),
-        auto_search_threshold_minutes: window
-            .global::<crate::SubtitleSettingsState>()
-            .get_open_subtitles_threshold_text()
-            .trim()
-            .parse()
-            .map_err(|_| {
-                "Online subtitle threshold must be a whole number of minutes".to_owned()
-            })?,
+        api_key: settings.get_open_subtitles_api_key().to_string(),
+        assrt_token: settings.get_assrt_token().to_string(),
+        auto_search: settings.get_open_subtitles_auto_search(),
+        auto_search_threshold_minutes: threshold_minutes(
+            &settings.get_open_subtitles_threshold_text(),
+        )?,
     };
+    validated(preferences)
+}
+
+fn threshold_minutes(text: &str) -> Result<u16, String> {
+    text.trim()
+        .parse()
+        .map_err(|_| "Online subtitle threshold must be a whole number of minutes".to_owned())
+}
+
+fn validated(preferences: Preferences) -> Result<Preferences, String> {
     preferences.validate().map_err(|error| error.to_string())?;
     Ok(preferences)
 }

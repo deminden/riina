@@ -6,6 +6,7 @@ use slint::winit_030::winit::{
 };
 use std::{
     cell::RefCell,
+    thread::LocalKey,
     time::{Duration, Instant},
 };
 use windows::UI::ViewManagement::{UIColorType, UISettings};
@@ -32,21 +33,31 @@ thread_local! {
     static ACCENT_COLOR_CACHE: RefCell<Option<(Instant, [u8; 4])>> = const { RefCell::new(None) };
 }
 
-/// Read the user's Windows accent color as ARGB for selected controls.
-pub(crate) fn native_accent_color() -> Option<[u8; 4]> {
-    ACCENT_COLOR_CACHE.with(|cache| {
+/// Return the cached value while it is fresh; otherwise compute it and cache
+/// a successful result.
+fn cached<T: Copy + 'static>(
+    cache: &'static LocalKey<RefCell<Option<(Instant, T)>>>,
+    compute: impl FnOnce() -> Option<T>,
+) -> Option<T> {
+    cache.with(|cache| {
         let mut cached = cache.borrow_mut();
-        if let Some((updated_at, color)) = *cached
+        if let Some((updated_at, value)) = *cached
             && updated_at.elapsed() < MATERIAL_POLICY_CACHE_TTL
         {
-            return Some(color);
+            return Some(value);
         }
+        let value = compute()?;
+        *cached = Some((Instant::now(), value));
+        Some(value)
+    })
+}
 
+/// Read the user's Windows accent color as ARGB for selected controls.
+pub(crate) fn native_accent_color() -> Option<[u8; 4]> {
+    cached(&ACCENT_COLOR_CACHE, || {
         let settings = UISettings::new().ok()?;
         let color = settings.GetColorValue(UIColorType::Accent).ok()?;
-        let color = [color.A, color.R, color.G, color.B];
-        *cached = Some((Instant::now(), color));
-        Some(color)
+        Some([color.A, color.R, color.G, color.B])
     })
 }
 
@@ -54,48 +65,32 @@ pub(crate) fn native_accent_color() -> Option<[u8; 4]> {
 /// video-backed materials. DWM also applies its own policy to native backdrops;
 /// this keeps the renderer overlays from bypassing the same user choice.
 pub(crate) fn native_materials_enabled() -> bool {
-    MATERIAL_POLICY_CACHE.with(|cache| {
-        let mut cached = cache.borrow_mut();
-        if let Some((updated_at, enabled)) = *cached
-            && updated_at.elapsed() < MATERIAL_POLICY_CACHE_TTL
-        {
-            return enabled;
-        }
-
-        let transparency_enabled = UISettings::new()
-            .and_then(|settings| settings.AdvancedEffectsEnabled())
-            .ok();
-        let battery_saver_enabled = battery_saver_enabled();
-        let high_contrast_enabled = high_contrast_enabled();
-        let enabled = materials_allowed(
-            transparency_enabled,
-            battery_saver_enabled,
-            high_contrast_enabled,
-        );
-        *cached = Some((Instant::now(), enabled));
-        enabled
+    cached(&MATERIAL_POLICY_CACHE, || {
+        Some(materials_allowed(
+            transparency_enabled(),
+            battery_saver_enabled(),
+            high_contrast_enabled(),
+        ))
     })
+    .unwrap_or_default()
 }
 
 /// Mica is a static wallpaper-backed base layer and remains enabled during
 /// Battery Saver; unlike Acrylic, it does not keep sampling live content.
 pub(crate) fn native_mica_enabled() -> bool {
-    MICA_POLICY_CACHE.with(|cache| {
-        let mut cached = cache.borrow_mut();
-        if let Some((updated_at, enabled)) = *cached
-            && updated_at.elapsed() < MATERIAL_POLICY_CACHE_TTL
-        {
-            return enabled;
-        }
-
-        let transparency_enabled = UISettings::new()
-            .and_then(|settings| settings.AdvancedEffectsEnabled())
-            .ok();
-        let high_contrast_enabled = high_contrast_enabled();
-        let enabled = mica_allowed(transparency_enabled, high_contrast_enabled);
-        *cached = Some((Instant::now(), enabled));
-        enabled
+    cached(&MICA_POLICY_CACHE, || {
+        Some(mica_allowed(
+            transparency_enabled(),
+            high_contrast_enabled(),
+        ))
     })
+    .unwrap_or_default()
+}
+
+fn transparency_enabled() -> Option<bool> {
+    UISettings::new()
+        .and_then(|settings| settings.AdvancedEffectsEnabled())
+        .ok()
 }
 
 fn materials_allowed(

@@ -13,6 +13,8 @@ pub enum Provider {
     Shooter,
 }
 
+crate::indexed_enum!(Provider, provider_positions: OpenSubtitles, Assrt, Shooter);
+
 /// Stable multi-selection behavior for the online subtitle result list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ResultSelection {
