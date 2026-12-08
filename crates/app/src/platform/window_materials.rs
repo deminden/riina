@@ -233,19 +233,24 @@ impl Backdrop {
                     }
                 }
             }
-            self.watch(&window, identity, policy_enabled, ready);
+            self.watch(
+                &window,
+                identity,
+                AppliedMaterial {
+                    policy: policy_enabled,
+                    ready,
+                },
+            );
         }) {
             crate::diagnostics::warn!("Could not schedule the Windows {title} material: {error}");
         }
     }
 
-    fn watch<W: MaterialSurface>(
-        self,
-        window: &W,
-        identity: isize,
-        mut policy: bool,
-        mut ready: bool,
-    ) {
+    fn watch<W: MaterialSurface>(self, window: &W, identity: isize, applied: AppliedMaterial) {
+        let AppliedMaterial {
+            mut policy,
+            mut ready,
+        } = applied;
         let weak = window.as_weak();
         let mut last_theme = self.theme.for_window(window);
         let mut retry_delay = POLICY_POLL;
@@ -302,6 +307,13 @@ impl Backdrop {
         });
         register_monitor(identity, self.kind, monitor);
     }
+}
+
+/// The backdrop policy last applied to a window and whether applying it worked.
+#[cfg(target_os = "windows")]
+struct AppliedMaterial {
+    policy: bool,
+    ready: bool,
 }
 
 #[cfg(target_os = "windows")]

@@ -68,9 +68,12 @@ impl Route {
                 .is_some_and(|owner| matches(owner.window()))
     }
 
-    fn focus_changed(&self, focused: bool, outside: bool) {
+    fn focus_changed(&self, change: FocusChange) {
+        let focused = matches!(change, FocusChange::Gained);
         if let Some(app) = self.app.upgrade() {
-            if !focused && outside && app.dialog_state().get_dialog_open() {
+            if change == (FocusChange::Lost { outside: true })
+                && app.dialog_state().get_dialog_open()
+            {
                 // A host file chooser may own focus outside the Winit event loop.
                 return;
             }
@@ -184,6 +187,13 @@ pub(super) fn window_event(id: WindowId, event: &WindowEvent) {
     });
 }
 
+/// A route's focus change and, when it lost focus, whether focus left the application.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FocusChange {
+    Gained,
+    Lost { outside: bool },
+}
+
 fn settle_focus() {
     let (losing, gaining, outside) = FOCUS.with_borrow_mut(|focus| {
         let target = focus.target();
@@ -192,10 +202,10 @@ fn settle_focus() {
         (get(losing), get(gaining), target == Target::Outside)
     });
     if let Some(route) = losing {
-        route.focus_changed(false, outside);
+        route.focus_changed(FocusChange::Lost { outside });
     }
     if let Some(route) = gaining {
-        route.focus_changed(true, false);
+        route.focus_changed(FocusChange::Gained);
     }
 }
 
