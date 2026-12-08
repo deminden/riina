@@ -1,5 +1,7 @@
 use super::*;
 
+type TestResult = Result<(), Box<dyn std::error::Error>>;
+
 #[test]
 #[ignore = "requires provisioned libmpv; verifies zero-size crop behavior with explicit offsets"]
 fn zero_size_crop_offsets_preserve_requested_parameters() {
@@ -112,38 +114,44 @@ fn zero_size_crop_uses_native_full_source_dimensions() {
 
 #[test]
 #[ignore = "requires provisioned libmpv; verifies managed crop replacement and source geometry"]
-#[expect(
-    clippy::too_many_lines,
-    reason = "decomposition tracked in docs/review"
-)]
-fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
-    use riina_core::crop::{FILTER_LABEL, Preset};
+fn crop_presets_replace_the_managed_crop_and_restore_source_output() -> TestResult {
     let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start(&root)?;
+    start_paused_catalog(&harness, &root)?;
+    menu_presets_replace_the_managed_crop(&harness)?;
+    clearing_the_crop_restores_source_output(&harness)?;
+    rotated_display_keeps_source_crop_coordinates(&harness)?;
+    custom_rectangles_crop_and_full_frame_clears(&harness)
+}
+
+/// Load the catalogue fixture, pause it and set a recognisable volume.
+fn start_paused_catalog(harness: &Harness, root: &std::path::Path) -> TestResult {
+    harness.send(Command::Load(
+        root.join("tests/fixtures/catalog.mkv")
+            .to_string_lossy()
+            .into_owned(),
+    ))?;
     harness.wait(|state| {
         state.phase == Phase::Playing
             && state.video_filters.is_some()
             && state.video_output.is_some()
     });
-    harness.send(Command::TogglePause).unwrap();
+    harness.send(Command::TogglePause)?;
     harness.wait(|state| state.paused);
-    harness.send(Command::Volume(37.0)).unwrap();
+    harness.send(Command::Volume(37.0))?;
     harness.wait(|state| state.volume == 37.0);
+    Ok(())
+}
+
+fn menu_presets_replace_the_managed_crop(harness: &Harness) -> TestResult {
+    use riina_core::crop::{FILTER_LABEL, Preset};
     for preset in Preset::MENU_ALL.into_iter().chain([Preset::TwentyOneNine]) {
-        let riina_core::window_aspect::PixelSize { width, height } =
-            preset.dimensions(320, 180).unwrap();
+        let riina_core::window_aspect::PixelSize { width, height } = preset.dimensions(320, 180)?;
         // This fixture decodes to YUV420: libavfilter aligns odd dimensions
         // down to chroma boundaries, while vf retains the requested dimensions.
         let output_width = width & !1;
         let output_height = height & !1;
-        harness.send(Command::VideoCrop(Some(preset))).unwrap();
+        harness.send(Command::VideoCrop(Some(preset)))?;
         let changed = harness.wait(|state| {
             state
                 .video_output
@@ -163,10 +171,10 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
         let crop = changed
             .video_filters
             .as_ref()
-            .unwrap()
+            .ok_or("No video filters were observed")?
             .iter()
             .find(|filter| filter.label.as_deref() == Some(FILTER_LABEL))
-            .unwrap();
+            .ok_or("The managed crop filter is missing")?;
         assert_eq!(crop.params.get("@0"), Some(&width.to_string()));
         assert_eq!(crop.params.get("@1"), Some(&height.to_string()));
         assert_eq!(
@@ -191,7 +199,12 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
                 .map(|index| index + 1)
         );
     }
-    harness.send(Command::VideoCrop(None)).unwrap();
+    Ok(())
+}
+
+fn clearing_the_crop_restores_source_output(harness: &Harness) -> TestResult {
+    use riina_core::crop::FILTER_LABEL;
+    harness.send(Command::VideoCrop(None))?;
     let reset = harness.wait(|state| {
         state
             .video_output
@@ -206,25 +219,27 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
     assert!(reset.paused);
     assert_eq!(reset.volume, 37.0);
     assert_eq!(reset.error(), None);
+    Ok(())
+}
+
+fn rotated_display_keeps_source_crop_coordinates(harness: &Harness) -> TestResult {
+    use riina_core::crop::{FILTER_LABEL, Preset};
     // Display overrides must not become the coordinate system for later crop
     // requests: every quarter turn still crops the original 320×180 pixels.
-    harness
-        .send(Command::VideoAspect(
-            riina_core::video_controls::AspectRatio::from_text("1:1"),
-        ))
-        .unwrap();
+    harness.send(Command::VideoAspect(
+        riina_core::video_controls::AspectRatio::from_text("1:1"),
+    ))?;
     harness.wait(|state| state.video_aspect_override == Some(1.0));
     for rotation in [90, 180, 270, 0] {
-        harness
-            .send(Command::VideoRotation(
-                riina_core::video_controls::Rotation::from_degrees(rotation).unwrap(),
-            ))
-            .unwrap();
+        harness.send(Command::VideoRotation(
+            riina_core::video_controls::Rotation::from_degrees(rotation)
+                .ok_or("Unsupported rotation")?,
+        ))?;
         harness.wait(|state| state.video_rotation == Some(rotation));
         for preset in Preset::ALL {
             let riina_core::window_aspect::PixelSize { width, height } =
-                preset.dimensions(320, 180).unwrap();
-            harness.send(Command::VideoCrop(Some(preset))).unwrap();
+                preset.dimensions(320, 180)?;
+            harness.send(Command::VideoCrop(Some(preset)))?;
             let changed = harness.wait(|state| {
                 state.video_filters.as_ref().is_some_and(|filters| {
                     filters.iter().any(|filter| {
@@ -244,7 +259,7 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
             assert_eq!(changed.volume, 37.0);
             assert_eq!(changed.error(), None);
         }
-        harness.send(Command::VideoCrop(None)).unwrap();
+        harness.send(Command::VideoCrop(None))?;
         let cleared = harness.wait(|state| {
             state.video_filters.as_ref().is_some_and(|filters| {
                 !filters
@@ -256,15 +271,18 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
         assert_eq!(cleared.video_rotation, Some(rotation));
         assert_eq!(cleared.error(), None);
     }
+    Ok(())
+}
+
+fn custom_rectangles_crop_and_full_frame_clears(harness: &Harness) -> TestResult {
+    use riina_core::crop::FILTER_LABEL;
     let rectangle = riina_core::crop::Rectangle {
         x: 10,
         y: 12,
         width: 300,
         height: 160,
     };
-    harness
-        .send(Command::VideoCropRectangle(rectangle))
-        .unwrap();
+    harness.send(Command::VideoCropRectangle(rectangle))?;
     let custom = harness.wait(|state| {
         state
             .video_output
@@ -283,14 +301,12 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
     assert_eq!(custom.video_aspect_override, Some(1.0));
     assert_eq!(custom.error(), None);
     assert_eq!(riina_core::crop::observed_index(&custom), Some(6));
-    harness
-        .send(Command::VideoCropRectangle(riina_core::crop::Rectangle {
-            x: 0,
-            y: 0,
-            width: 320,
-            height: 180,
-        }))
-        .unwrap();
+    harness.send(Command::VideoCropRectangle(riina_core::crop::Rectangle {
+        x: 0,
+        y: 0,
+        width: 320,
+        height: 180,
+    }))?;
     harness.wait(|state| {
         state
             .video_output
@@ -302,9 +318,10 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() {
                     .any(|filter| filter.label.as_deref() == Some(FILTER_LABEL))
             })
     });
-    harness.send(Command::VideoCrop(None)).unwrap();
-    harness.send(Command::Volume(38.0)).unwrap();
+    harness.send(Command::VideoCrop(None))?;
+    harness.send(Command::Volume(38.0))?;
     assert_eq!(harness.wait(|state| state.volume == 38.0).error(), None);
+    Ok(())
 }
 
 #[test]

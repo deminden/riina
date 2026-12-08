@@ -87,10 +87,6 @@ fn screenshot_content_respects_active_subtitle_visibility() {
 
 #[test]
 #[ignore = "requires provisioned libmpv; writes native PNG captures to ignored tools"]
-#[expect(
-    clippy::too_many_lines,
-    reason = "decomposition tracked in docs/review"
-)]
 fn screenshots_complete_only_after_native_success() {
     let root = fixture_root();
     let output_dir = CaptureOutput::new("screenshot-test").unwrap();
@@ -148,36 +144,14 @@ fn screenshots_complete_only_after_native_success() {
         assert_eq!(saved.latest_screenshot.unwrap().path, path);
         assert!(saved.paused);
         assert_eq!(saved.position, paused.position);
-        let bytes = std::fs::read(&path).unwrap();
-        assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
-        assert_eq!(u32::from_be_bytes(bytes[16..20].try_into().unwrap()), 96);
-        assert_eq!(u32::from_be_bytes(bytes[20..24].try_into().unwrap()), 64);
-        assert_eq!(&bytes[bytes.len() - 12..bytes.len() - 8], &[0, 0, 0, 0]);
-        assert_eq!(&bytes[bytes.len() - 8..bytes.len() - 4], b"IEND");
+        assert_complete_96_by_64_png(&std::fs::read(&path).unwrap()).unwrap();
     }
     println!("Native completed PNGs: {}", output.display());
     let directory = output.join("Снимки 字");
     std::fs::create_dir(&directory).unwrap();
     let existing = directory.join("interlaced-tff-0001.png");
     std::fs::write(&existing, b"existing image must survive").unwrap();
-    for (index, number) in ["0002", "0003"].into_iter().enumerate() {
-        harness
-            .send(Command::Screenshot {
-                directory: directory.to_string_lossy().into_owned(),
-                content: riina_core::screenshot::Content::default(),
-                encoding: riina_core::screenshot::Encoding::default(),
-            })
-            .unwrap();
-        let saved = harness.wait(|state| {
-            state.completed_screenshots == index as u64 + 3 || state.error().is_some()
-        });
-        assert_eq!(saved.error(), None);
-        let path = PathBuf::from(saved.latest_screenshot.unwrap().path);
-        assert_eq!(path, directory.join(format!("interlaced-tff-{number}.png")));
-        assert_eq!(&std::fs::read(&path).unwrap()[..8], b"\x89PNG\r\n\x1a\n");
-        assert!(saved.paused);
-        assert_eq!(saved.position, paused.position);
-    }
+    numbered_captures_follow_existing_files(&harness, &directory, &paused).unwrap();
     assert_eq!(
         std::fs::read(existing).unwrap(),
         b"existing image must survive"
@@ -250,58 +224,100 @@ fn screenshots_complete_only_after_native_success() {
         assert!(saved.paused);
         assert_eq!(saved.position, format_paused.position);
         println!("{format:?}: {}", path.display());
-        if matches!(
-            format,
-            riina_core::screenshot::Format::Jxl | riina_core::screenshot::Format::Avif
-        ) {
-            let preview = riina_mpv::decode_screenshot(&test_library(&root), &path)
-                .unwrap_or_else(|| panic!("Screenshot preview could not decode {format:?}"));
-            assert_eq!((preview.width, preview.height), (96, 64));
-            assert_eq!(preview.rgba.len(), 96 * 64 * 4);
-            let (pixels, remainder) = preview.rgba.as_chunks::<4>();
-            assert!(remainder.is_empty());
-            assert!(pixels.iter().all(|pixel| pixel[3] == 255));
-            assert!(pixels.iter().any(|pixel| pixel[0] > 180));
-            assert!(pixels.iter().any(|pixel| pixel[0] < 70));
-        }
-        let (decode_sender, decode_receiver) = mpsc::channel();
-        let decoder = start_test_player(&test_library(&root), true, move |state| {
-            let _ = decode_sender.send(state);
-        })
-        .unwrap();
-        decoder
-            .send(Command::Load(path.to_string_lossy().into_owned()))
-            .unwrap();
-        let decoded = wait_for(&decode_receiver, |state| {
-            (state.video.is_some()
-                && state.position.is_some()
-                && matches!(state.phase, Phase::Playing | Phase::Ended))
-                || state.phase == Phase::Failed
-        });
-        assert_eq!(decoded.error(), None, "decode {format:?}");
-        assert_eq!(
-            decoded.video.as_ref().map(|video| (video.w, video.h)),
-            Some((96, 64))
-        );
-        let round_trip = output.join(format!("decoded-{}.png", format.native_value()));
-        decoder
-            .send(Command::ScreenshotToFile {
-                path: round_trip.to_string_lossy().into_owned(),
-                content: riina_core::screenshot::Content::Video,
-            })
-            .unwrap();
-        let captured = wait_for(&decode_receiver, |state| {
-            state.completed_screenshots == 1 || state.error().is_some()
-        });
-        assert_eq!(captured.error(), None, "decoded frame capture {format:?}");
-        assert_eq!(
-            &std::fs::read(&round_trip).unwrap()[..8],
-            b"\x89PNG\r\n\x1a\n"
-        );
-        formats.push(serde_json::json!({"format": format.native_value(),
-            "path": path, "decoded_png": round_trip, "position": format_paused.position}));
+        formats.push(decode_saved_format(&root, &output, format, &path, &format_paused).unwrap());
     }
     let manifest = output.join("formats.json");
     std::fs::write(&manifest, serde_json::to_vec_pretty(&formats).unwrap()).unwrap();
     println!("Native screenshot formats: {}", manifest.display());
+}
+
+/// Decode a saved screenshot in a second player and capture it again as PNG.
+fn decode_saved_format(
+    root: &std::path::Path,
+    output: &std::path::Path,
+    format: riina_core::screenshot::Format,
+    path: &std::path::Path,
+    format_paused: &riina_core::Playback,
+) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+    if matches!(
+        format,
+        riina_core::screenshot::Format::Jxl | riina_core::screenshot::Format::Avif
+    ) {
+        let preview = riina_mpv::decode_screenshot(&test_library(root), path)
+            .ok_or_else(|| format!("Screenshot preview could not decode {format:?}"))?;
+        assert_eq!((preview.width, preview.height), (96, 64));
+        assert_eq!(preview.rgba.len(), 96 * 64 * 4);
+        let (pixels, remainder) = preview.rgba.as_chunks::<4>();
+        assert!(remainder.is_empty());
+        assert!(pixels.iter().all(|pixel| pixel[3] == 255));
+        assert!(pixels.iter().any(|pixel| pixel[0] > 180));
+        assert!(pixels.iter().any(|pixel| pixel[0] < 70));
+    }
+    let (decode_sender, decode_receiver) = mpsc::channel();
+    let decoder = start_test_player(&test_library(root), true, move |state| {
+        let _ = decode_sender.send(state);
+    })?;
+    decoder.send(Command::Load(path.to_string_lossy().into_owned()))?;
+    let decoded = wait_for(&decode_receiver, |state| {
+        (state.video.is_some()
+            && state.position.is_some()
+            && matches!(state.phase, Phase::Playing | Phase::Ended))
+            || state.phase == Phase::Failed
+    });
+    assert_eq!(decoded.error(), None, "decode {format:?}");
+    assert_eq!(
+        decoded.video.as_ref().map(|video| (video.w, video.h)),
+        Some((96, 64))
+    );
+    let round_trip = output.join(format!("decoded-{}.png", format.native_value()));
+    decoder.send(Command::ScreenshotToFile {
+        path: round_trip.to_string_lossy().into_owned(),
+        content: riina_core::screenshot::Content::Video,
+    })?;
+    let captured = wait_for(&decode_receiver, |state| {
+        state.completed_screenshots == 1 || state.error().is_some()
+    });
+    assert_eq!(captured.error(), None, "decoded frame capture {format:?}");
+    assert_eq!(&std::fs::read(&round_trip)?[..8], b"\x89PNG\r\n\x1a\n");
+    Ok(serde_json::json!({"format": format.native_value(),
+        "path": path, "decoded_png": round_trip, "position": format_paused.position}))
+}
+
+fn assert_complete_96_by_64_png(bytes: &[u8]) -> Result<(), std::array::TryFromSliceError> {
+    assert_eq!(&bytes[..8], b"\x89PNG\r\n\x1a\n");
+    assert_eq!(u32::from_be_bytes(bytes[16..20].try_into()?), 96);
+    assert_eq!(u32::from_be_bytes(bytes[20..24].try_into()?), 64);
+    assert_eq!(&bytes[bytes.len() - 12..bytes.len() - 8], &[0, 0, 0, 0]);
+    assert_eq!(&bytes[bytes.len() - 8..bytes.len() - 4], b"IEND");
+    Ok(())
+}
+
+/// Default captures take the next free number in an existing folder.
+fn numbered_captures_follow_existing_files(
+    harness: &Harness,
+    directory: &std::path::Path,
+    paused: &riina_core::Playback,
+) -> Result<(), Box<dyn std::error::Error>> {
+    for (index, number) in ["0002", "0003"].into_iter().enumerate() {
+        harness.send(Command::Screenshot {
+            directory: directory.to_string_lossy().into_owned(),
+            content: riina_core::screenshot::Content::default(),
+            encoding: riina_core::screenshot::Encoding::default(),
+        })?;
+        let saved = harness.wait(|state| {
+            state.completed_screenshots == index as u64 + 3 || state.error().is_some()
+        });
+        assert_eq!(saved.error(), None);
+        let path = PathBuf::from(
+            saved
+                .latest_screenshot
+                .ok_or("No screenshot was reported")?
+                .path,
+        );
+        assert_eq!(path, directory.join(format!("interlaced-tff-{number}.png")));
+        assert_eq!(&std::fs::read(&path)?[..8], b"\x89PNG\r\n\x1a\n");
+        assert!(saved.paused);
+        assert_eq!(saved.position, paused.position);
+    }
+    Ok(())
 }
