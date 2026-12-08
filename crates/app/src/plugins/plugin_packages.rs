@@ -1,7 +1,9 @@
 //! Safe staging for local IINA-compatible plugin archives.
 
 mod catalog;
+mod error;
 pub(crate) use catalog::{InstalledPlugin, discover};
+pub(crate) use error::PluginPackageError;
 
 use riina_core::plugin::Manifest;
 use std::{
@@ -73,8 +75,8 @@ impl StagedPackage {
         self,
         plugins_directory: &Path,
         expected: Option<&InstalledPlugin>,
-    ) -> Result<PackagePlan, String> {
-        fs::create_dir_all(plugins_directory).map_err(|error| error.to_string())?;
+    ) -> Result<PackagePlan, PluginPackageError> {
+        fs::create_dir_all(plugins_directory).map_err(PluginPackageError::io)?;
         let lock = lock_packages(plugins_directory)?;
         let destination =
             plugins_directory.join(format!("{}.iinaplugin", self.manifest.identifier));
@@ -100,7 +102,7 @@ impl PackagePlan {
         &self.staged.manifest
     }
 
-    pub(crate) fn place(self) -> Result<PackageReplacement, String> {
+    pub(crate) fn place(self) -> Result<PackageReplacement, PluginPackageError> {
         let destination = self.destination;
         verify_destination(
             &destination,
@@ -108,12 +110,12 @@ impl PackagePlan {
             &self.staged.manifest.identifier,
         )?;
         let backup = if self.previous.is_some() {
-            let root = destination
-                .parent()
-                .ok_or("The plugin installation directory is unavailable")?;
+            let root = destination.parent().ok_or(PluginPackageError::Rejected(
+                "The plugin installation directory is unavailable",
+            ))?;
             let backup = root.join(unique_directory_name(BACKUP_PREFIX));
             fs::rename(&destination, &backup)
-                .map_err(|error| format!("Could not preserve the installed plugin: {error}"))?;
+                .map_err(PluginPackageError::failed("preserve the installed plugin"))?;
             Some(backup)
         } else {
             None
@@ -122,12 +124,16 @@ impl PackagePlan {
             if let Some(backup) = &backup
                 && let Err(restore_error) = fs::rename(backup, &destination)
             {
-                return Err(format!(
-                    "Could not install the plugin: {error}. The previous package remains at {}. Restore failed: {restore_error}",
-                    backup.display()
-                ));
+                return Err(PluginPackageError::RestoreAfterInstall {
+                    install: error.to_string(),
+                    backup: backup.clone(),
+                    restore: restore_error.to_string(),
+                });
             }
-            return Err(format!("Could not install the plugin package: {error}"));
+            return Err(PluginPackageError::Failed {
+                operation: "install the plugin package",
+                detail: error.to_string(),
+            });
         }
         Ok(PackageReplacement {
             destination,
@@ -142,29 +148,34 @@ fn verify_destination(
     destination: &Path,
     previous: Option<&InstalledPlugin>,
     identifier: &str,
-) -> Result<(), String> {
+) -> Result<(), PluginPackageError> {
     let Some(previous) = previous else {
         return match fs::symlink_metadata(destination) {
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
-            Err(error) => Err(error.to_string()),
-            Ok(_) => Err(format!(
-                "A plugin with identifier {identifier} is already installed"
-            )),
+            Err(error) => Err(PluginPackageError::io(error)),
+            Ok(_) => Err(PluginPackageError::AlreadyInstalled(identifier.to_string())),
         };
     };
     if !previous.can_update() || previous.directory != destination {
-        return Err("The installed plugin is managed outside the package installer.".into());
+        return Err(PluginPackageError::Rejected(
+            "The installed plugin is managed outside the package installer.",
+        ));
     }
     let metadata = fs::symlink_metadata(destination)
-        .map_err(|error| format!("Could not locate the installed plugin: {error}"))?;
+        .map_err(PluginPackageError::failed("locate the installed plugin"))?;
     if metadata.file_type().is_symlink() || !metadata.is_dir() {
-        return Err("The installed plugin path is not a regular directory".into());
+        return Err(PluginPackageError::Rejected(
+            "The installed plugin path is not a regular directory",
+        ));
     }
-    let current = Manifest::load_from_directory(destination).map_err(|error| error.to_string())?;
+    let current =
+        Manifest::load_from_directory(destination).map_err(PluginPackageError::manifest)?;
     if current.identifier != previous.declared_identifier
         || current.version != previous.manifest.version
     {
-        return Err("The installed plugin changed during review. Open the package again.".into());
+        return Err(PluginPackageError::Rejected(
+            "The installed plugin changed during review. Open the package again.",
+        ));
     }
     Ok(())
 }
@@ -183,13 +194,13 @@ pub(crate) struct PackageRemoval {
 }
 
 impl PackageRemoval {
-    pub(crate) fn stage(root: &Path, plugin: &InstalledPlugin) -> Result<Self, String> {
-        let root = root.canonicalize().map_err(|error| error.to_string())?;
+    pub(crate) fn stage(root: &Path, plugin: &InstalledPlugin) -> Result<Self, PluginPackageError> {
+        let root = root.canonicalize().map_err(PluginPackageError::io)?;
         let lock = lock_packages(&root)?;
         let source = plugin
             .directory
             .canonicalize()
-            .map_err(|error| error.to_string())?;
+            .map_err(PluginPackageError::io)?;
         let expected = root.join(plugin.directory.file_name().unwrap_or_default());
         if plugin.is_development()
             || source != expected
@@ -197,18 +208,23 @@ impl PackageRemoval {
             || source.extension().and_then(|entry| entry.to_str()) != Some("iinaplugin")
             || !source.is_dir()
         {
-            return Err("Uninstall is available for installed plugin packages.".into());
+            return Err(PluginPackageError::Rejected(
+                "Uninstall is available for installed plugin packages.",
+            ));
         }
-        let current = Manifest::load_from_directory(&source).map_err(|error| error.to_string())?;
+        let current =
+            Manifest::load_from_directory(&source).map_err(PluginPackageError::manifest)?;
         if current.identifier != plugin.declared_identifier
             || current.version != plugin.manifest.version
         {
-            return Err("The package changed. Refresh Plugins and select it again.".into());
+            return Err(PluginPackageError::Rejected(
+                "The package changed. Refresh Plugins and select it again.",
+            ));
         }
         let parked = root.join(unique_directory_name(REMOVAL_PREFIX));
-        fs::rename(&source, &parked).map_err(|error| {
-            format!("Could not move the plugin out of the installed list: {error}")
-        })?;
+        fs::rename(&source, &parked).map_err(PluginPackageError::failed(
+            "move the plugin out of the installed list",
+        ))?;
         Ok(Self {
             source,
             parked,
@@ -216,48 +232,40 @@ impl PackageRemoval {
         })
     }
 
-    pub(crate) fn restore(self) -> Result<(), String> {
+    pub(crate) fn restore(self) -> Result<(), PluginPackageError> {
         if !matches!(fs::symlink_metadata(&self.source), Err(error) if error.kind() == io::ErrorKind::NotFound)
         {
-            return Err(format!(
-                "The original location is occupied. Package saved at {}",
-                self.parked.display()
-            ));
+            return Err(PluginPackageError::Occupied(self.parked.clone()));
         }
-        fs::rename(&self.parked, &self.source).map_err(|error| {
-            format!(
-                "Could not restore the plugin from {}: {error}",
-                self.parked.display()
-            )
-        })
+        fs::rename(&self.parked, &self.source).map_err(PluginPackageError::failed_at(
+            "restore the plugin from",
+            &self.parked,
+        ))
     }
 
-    pub(crate) fn finish(self) -> Result<(), String> {
+    pub(crate) fn finish(self) -> Result<(), PluginPackageError> {
         if self.parked.canonicalize().as_ref().ok() != Some(&self.parked) {
-            return Err(format!(
-                "The removal folder changed: {}",
-                self.parked.display()
+            return Err(PluginPackageError::RemovalFolderChanged(
+                self.parked.clone(),
             ));
         }
-        fs::remove_dir_all(&self.parked).map_err(|error| {
-            format!(
-                "Could not clean up the removed package at {}: {error}",
-                self.parked.display()
-            )
-        })
+        fs::remove_dir_all(&self.parked).map_err(PluginPackageError::failed_at(
+            "clean up the removed package at",
+            &self.parked,
+        ))
     }
 }
 
-fn lock_packages(root: &Path) -> Result<File, String> {
+fn lock_packages(root: &Path) -> Result<File, PluginPackageError> {
     let lock = OpenOptions::new()
         .read(true)
         .write(true)
         .create(true)
         .truncate(false)
         .open(root.join(".plugin-packages.lock"))
-        .map_err(|error| format!("Could not open the plugin package lock: {error}"))?;
+        .map_err(PluginPackageError::failed("open the plugin package lock"))?;
     lock.try_lock()
-        .map_err(|error| format!("Another plugin package change is in progress: {error}"))?;
+        .map_err(|error| PluginPackageError::Busy(error.to_string()))?;
     Ok(lock)
 }
 
@@ -266,35 +274,34 @@ impl PackageReplacement {
         &self.destination
     }
 
-    pub fn commit(mut self) -> Result<(), String> {
+    pub fn commit(mut self) -> Result<(), PluginPackageError> {
         self.pending = false;
         let Some(backup) = self.backup.take() else {
             return Ok(());
         };
-        fs::remove_dir_all(&backup)
-            .map_err(|error| format!("Could not remove the previous plugin version: {error}"))?;
+        fs::remove_dir_all(&backup).map_err(PluginPackageError::failed(
+            "remove the previous plugin version",
+        ))?;
         Ok(())
     }
 
-    pub fn rollback(&mut self) -> Result<(), String> {
+    pub fn rollback(&mut self) -> Result<(), PluginPackageError> {
         self.restore()
     }
 
-    fn restore(&mut self) -> Result<(), String> {
+    fn restore(&mut self) -> Result<(), PluginPackageError> {
         if let Err(error) = fs::remove_dir_all(&self.destination)
             && error.kind() != io::ErrorKind::NotFound
         {
-            return Err(format!(
-                "Could not remove the incomplete plugin package: {error}"
-            ));
+            return Err(PluginPackageError::failed(
+                "remove the incomplete plugin package",
+            )(error));
         }
         if let Some(backup) = &self.backup {
-            fs::rename(backup, &self.destination).map_err(|error| {
-                format!(
-                    "Could not restore the previous plugin from {}: {error}",
-                    backup.display()
-                )
-            })?;
+            fs::rename(backup, &self.destination).map_err(PluginPackageError::failed_at(
+                "restore the previous plugin from",
+                backup,
+            ))?;
         }
         self.pending = false;
         Ok(())
@@ -325,28 +332,32 @@ impl Drop for StagedPackage {
 pub(crate) fn stage_archive(
     path: &Path,
     plugins_directory: &Path,
-) -> Result<StagedPackage, String> {
-    let metadata =
-        fs::metadata(path).map_err(|error| format!("Could not read package: {error}"))?;
+) -> Result<StagedPackage, PluginPackageError> {
+    let metadata = fs::metadata(path).map_err(PluginPackageError::failed("read package"))?;
     if !metadata.is_file() {
-        return Err("The plugin package must be a file".into());
+        return Err(PluginPackageError::Rejected(
+            "The plugin package must be a file",
+        ));
     }
-    let archive = File::open(path).map_err(|error| format!("Could not read package: {error}"))?;
+    let archive = File::open(path).map_err(PluginPackageError::failed("read package"))?;
     stage(archive, plugins_directory)
 }
 
 pub(crate) fn stage_archive_bytes(
     bytes: Vec<u8>,
     plugins_directory: &Path,
-) -> Result<StagedPackage, String> {
+) -> Result<StagedPackage, PluginPackageError> {
     stage(io::Cursor::new(bytes), plugins_directory)
 }
 
-fn stage(source: impl Read + Seek, plugins_directory: &Path) -> Result<StagedPackage, String> {
+fn stage(
+    source: impl Read + Seek,
+    plugins_directory: &Path,
+) -> Result<StagedPackage, PluginPackageError> {
     let locale = crate::platform::language::current_locale_identifier();
-    fs::create_dir_all(plugins_directory).map_err(|error| error.to_string())?;
+    fs::create_dir_all(plugins_directory).map_err(PluginPackageError::io)?;
     let stage_directory = plugins_directory.join(unique_directory_name(STAGE_PREFIX));
-    fs::create_dir(&stage_directory).map_err(|error| error.to_string())?;
+    fs::create_dir(&stage_directory).map_err(PluginPackageError::io)?;
     let lease = match StageLease::acquire(&stage_directory) {
         Ok(lease) => lease,
         Err(error) => {
@@ -355,13 +366,13 @@ fn stage(source: impl Read + Seek, plugins_directory: &Path) -> Result<StagedPac
                     "Could not discard an unclaimed plugin stage: {cleanup_error}"
                 );
             }
-            return Err(error.to_string());
+            return Err(PluginPackageError::io(error));
         }
     };
     let result = extract_validate(source, &stage_directory).and_then(|package_directory| {
         Manifest::load_from_directory_with_locale(&package_directory, locale.as_deref())
             .map(|manifest| (package_directory, manifest))
-            .map_err(|error| error.to_string())
+            .map_err(PluginPackageError::manifest)
     });
     match result {
         Ok((package_directory, manifest)) => Ok(StagedPackage {
@@ -479,61 +490,68 @@ fn generated_directory_name(name: &str, prefix: &str) -> bool {
     })
 }
 
-fn extract_validate<R: Read + Seek>(source: R, stage: &Path) -> Result<PathBuf, String> {
-    let mut archive =
-        ZipArchive::new(source).map_err(|error| format!("Invalid plugin archive: {error}"))?;
+fn extract_validate<R: Read + Seek>(
+    source: R,
+    stage: &Path,
+) -> Result<PathBuf, PluginPackageError> {
+    let mut archive = ZipArchive::new(source)
+        .map_err(|error| PluginPackageError::InvalidArchive(error.to_string()))?;
     if archive.is_empty() || archive.len() > MAX_ENTRIES {
-        return Err("Plugin archive has an invalid number of entries".into());
+        return Err(PluginPackageError::Rejected(
+            "Plugin archive has an invalid number of entries",
+        ));
     }
     let mut declared_total = 0_u64;
     let mut written_total = 0_u64;
     for index in 0..archive.len() {
         let mut entry = archive
             .by_index(index)
-            .map_err(|error| format!("Could not read plugin archive entry: {error}"))?;
+            .map_err(PluginPackageError::failed("read plugin archive entry"))?;
         let name = entry
             .name()
-            .map_err(|error| format!("Could not read plugin archive entry name: {error}"))?
+            .map_err(PluginPackageError::failed("read plugin archive entry name"))?
             .into_owned();
         let enclosed = entry
             .enclosed_name()
-            .ok_or_else(|| format!("Unsafe path in plugin archive: {name}"))?;
+            .ok_or_else(|| PluginPackageError::UnsafePath(name.to_string()))?;
         if enclosed
             .components()
             .any(|part| !matches!(part, Component::Normal(_)))
         {
-            return Err(format!("Unsafe path in plugin archive: {name}"));
+            return Err(PluginPackageError::UnsafePath(name.to_string()));
         }
         if entry
             .unix_mode()
             .is_some_and(|mode| mode & 0o170000 == 0o120000)
         {
-            return Err(format!("Plugin archive may not contain symlinks: {name}"));
+            return Err(PluginPackageError::Symlink(name.to_string()));
         }
         let declared = entry.size();
         declared_total = declared_total
             .checked_add(declared)
             .filter(|size| *size <= MAX_UNPACKED_BYTES)
-            .ok_or_else(|| "Plugin archive expands beyond the 512 MiB limit".to_owned())?;
+            .ok_or(PluginPackageError::Rejected(
+                "Plugin archive expands beyond the 512 MiB limit",
+            ))?;
         let destination = stage.join(enclosed);
         if entry.is_dir() {
-            fs::create_dir_all(&destination).map_err(|error| error.to_string())?;
+            fs::create_dir_all(&destination).map_err(PluginPackageError::io)?;
             continue;
         }
-        let parent = destination
-            .parent()
-            .ok_or_else(|| "Plugin archive entry has no parent directory".to_owned())?;
-        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+        let parent = destination.parent().ok_or(PluginPackageError::Rejected(
+            "Plugin archive entry has no parent directory",
+        ))?;
+        fs::create_dir_all(parent).map_err(PluginPackageError::io)?;
         let mut output = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&destination)
-            .map_err(|error| format!("Duplicate or unwritable plugin entry: {error}"))?;
+            .map_err(|error| PluginPackageError::Unwritable(error.to_string()))?;
         let remaining = MAX_UNPACKED_BYTES - written_total;
         let written = copy_with_budget(&mut entry, &mut output, remaining)?;
-        output.flush().map_err(|error| error.to_string())?;
+        output.flush().map_err(PluginPackageError::io)?;
         if written != declared {
-            return Err(format!("Plugin archive entry {name} was truncated"));
+            return Err(PluginPackageError::Truncated(name.to_string()));
         }
         written_total += written;
     }
@@ -544,29 +562,33 @@ fn copy_with_budget(
     input: &mut impl Read,
     output: &mut impl Write,
     remaining: u64,
-) -> Result<u64, String> {
+) -> Result<u64, PluginPackageError> {
     let written =
-        io::copy(&mut input.take(remaining + 1), output).map_err(|error| error.to_string())?;
+        io::copy(&mut input.take(remaining + 1), output).map_err(PluginPackageError::io)?;
     if written > remaining {
-        return Err("Plugin archive expands beyond the 512 MiB limit".into());
+        return Err(PluginPackageError::Rejected(
+            "Plugin archive expands beyond the 512 MiB limit",
+        ));
     }
     Ok(written)
 }
 
-fn find_manifest_root(stage: &Path) -> Result<PathBuf, String> {
+fn find_manifest_root(stage: &Path) -> Result<PathBuf, PluginPackageError> {
     if stage.join("Info.json").is_file() {
         return Ok(stage.to_owned());
     }
     let mut candidates = fs::read_dir(stage)
-        .map_err(|error| error.to_string())?
+        .map_err(PluginPackageError::io)?
         .filter_map(Result::ok)
         .map(|entry| entry.path())
         .filter(|path| path.is_dir() && path.join("Info.json").is_file());
-    let root = candidates
-        .next()
-        .ok_or_else(|| "Plugin archive does not contain Info.json".to_owned())?;
+    let root = candidates.next().ok_or(PluginPackageError::Rejected(
+        "Plugin archive does not contain Info.json",
+    ))?;
     if candidates.next().is_some() {
-        return Err("Plugin archive contains multiple package manifests".into());
+        return Err(PluginPackageError::Rejected(
+            "Plugin archive contains multiple package manifests",
+        ));
     }
     Ok(root)
 }
@@ -725,6 +747,7 @@ mod tests {
             rejected
                 .err()
                 .unwrap()
+                .to_string()
                 .contains("Another plugin package change")
         );
 

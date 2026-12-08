@@ -74,7 +74,7 @@ impl Profile {
 
         let mut placed = plan
             .place()
-            .map_err(|error| self.restart_previous(running, error))?;
+            .map_err(|error| self.restart_previous(running, error.into()))?;
         let mut activated = false;
         let committed = (|| {
             save_granted_permissions(&self.preferences, &manifest)?;
@@ -91,7 +91,7 @@ impl Profile {
                 observe(host.suspend_for_update(identifier.clone()), &mut recovery);
             }
             observe(set_enabled(&self.enabled, identifier, false), &mut recovery);
-            observe(placed.rollback(), &mut recovery);
+            observe(placed.rollback().map_err(String::from), &mut recovery);
             observe(
                 restore_plugin_grants(&self.preferences, identifier, grants.as_deref()),
                 &mut recovery,

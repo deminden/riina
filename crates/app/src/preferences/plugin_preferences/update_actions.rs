@@ -262,6 +262,7 @@ pub(super) fn register_information_update(
         window.set_plugin_update_status(format!("Downloading update for {}…", plugin.manifest.name).into());
         if let Err(error) = crate::background::spawn_named("plugin-update-download", move || {
             let result = crate::plugin_github::stage_repository(&repository, &plugins)
+                .map_err(String::from)
                 .and_then(|staged| {
                     if staged.manifest.identifier != plugin.manifest.identifier {
                         return Err("The downloaded package identifier does not match the installed plugin.".into());
@@ -307,7 +308,7 @@ fn check_selected_update(
                     format!("Version {version} is available.")
                 }
                 Ok(None) => "This plugin is up to date.".into(),
-                Err(error) => error,
+                Err(error) => error.into(),
             };
             window.set_plugin_information_status(message.into());
         });

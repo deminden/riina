@@ -138,7 +138,7 @@ pub(super) fn apply_plugin_update(
             {
                 recovery.push(format!("previous plugin restart failed: {restart_error}"));
             }
-            return Err(append_recovery(error, recovery));
+            return Err(append_recovery(error.into(), recovery));
         }
     };
     let mut activating = false;

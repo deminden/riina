@@ -3,6 +3,7 @@
 pub(crate) mod catalog;
 
 use crate::http::agent;
+use crate::plugin_packages::PluginPackageError;
 use std::time::Duration;
 use ureq::Agent;
 use url::Url;
@@ -32,7 +33,7 @@ struct PluginMetadata {
 pub(crate) fn stage_repository(
     source: &str,
     plugins_directory: &std::path::Path,
-) -> Result<crate::plugin_packages::StagedPackage, String> {
+) -> Result<crate::plugin_packages::StagedPackage, PluginPackageError> {
     let (owner, repository) = standardize_repository(source)?;
     let agent = agent(Duration::from_secs(45));
     let release_url = format!("https://api.github.com/repos/{owner}/{repository}/releases/latest");
@@ -59,13 +60,19 @@ pub(crate) fn stage_repository(
                     crate::plugin_packages::stage_archive_bytes(bytes, plugins_directory)
                 })
             } else {
-                Err("The latest GitHub release has no plugin package asset.".into())
+                Err(PluginPackageError::Rejected(
+                    "The latest GitHub release has no plugin package asset.",
+                ))
             }
         } else {
-            Err("Could not read the latest GitHub release metadata.".into())
+            Err(PluginPackageError::Rejected(
+                "Could not read the latest GitHub release metadata.",
+            ))
         }
     } else {
-        Err("Could not reach the latest GitHub release.".into())
+        Err(PluginPackageError::Rejected(
+            "Could not reach the latest GitHub release.",
+        ))
     };
     if let Ok(staged) = release_package {
         return Ok(staged);
@@ -75,49 +82,48 @@ pub(crate) fn stage_repository(
         format!("https://codeload.github.com/{owner}/{repository}/zip/refs/heads/main");
     let source_result = download(&agent, &source_url)
         .and_then(|bytes| crate::plugin_packages::stage_archive_bytes(bytes, plugins_directory));
-    source_result.map_err(|source_error| {
-        format!("GitHub release package failed and source archive was unavailable: {source_error}")
-    })
+    source_result
+        .map_err(|source_error| PluginPackageError::SourceUnavailable(Box::new(source_error)))
 }
 
 pub(crate) fn check_new_version(
     repository: &str,
     installed_github_version: u64,
-) -> Result<Option<String>, String> {
+) -> Result<Option<String>, PluginPackageError> {
     let (owner, repository) = standardize_repository(repository)?;
     let url = format!("https://raw.githubusercontent.com/{owner}/{repository}/main/Info.json");
     let mut response = agent(Duration::from_secs(15))
         .get(&url)
         .call()
-        .map_err(|error| format!("Could not check plugin version: {error}"))?;
+        .map_err(PluginPackageError::failed("check plugin version"))?;
     let bytes = response
         .body_mut()
         .with_config()
         .limit(MAX_UPDATE_METADATA)
         .read_to_vec()
-        .map_err(|error| format!("Could not read plugin version: {error}"))?;
+        .map_err(PluginPackageError::failed("read plugin version"))?;
     let current: PluginMetadata = serde_json::from_slice(&bytes)
-        .map_err(|error| format!("Invalid plugin version metadata: {error}"))?;
+        .map_err(|error| PluginPackageError::InvalidVersionMetadata(error.to_string()))?;
     Ok((current.github_version > installed_github_version).then_some(current.version))
 }
 
-fn download(agent: &Agent, url: &str) -> Result<Vec<u8>, String> {
+fn download(agent: &Agent, url: &str) -> Result<Vec<u8>, PluginPackageError> {
     let mut response = agent
         .get(url)
         .call()
-        .map_err(|error| format!("GitHub download failed: {error}"))?;
+        .map_err(|error| PluginPackageError::DownloadFailed(error.to_string()))?;
     response
         .body_mut()
         .with_config()
         .limit(MAX_DOWNLOAD_BYTES)
         .read_to_vec()
-        .map_err(|error| format!("Could not read GitHub plugin archive: {error}"))
+        .map_err(PluginPackageError::failed("read GitHub plugin archive"))
 }
 
-pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), String> {
+pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), PluginPackageError> {
     let source = source.trim();
     let path = if source.starts_with("https://") {
-        let url = Url::parse(source).map_err(|_| invalid_repository())?;
+        let url = Url::parse(source).map_err(|_| PluginPackageError::InvalidRepository)?;
         if url.scheme() != "https"
             || url.host_str() != Some("github.com")
             || url.port().is_some()
@@ -126,7 +132,7 @@ pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), S
             || url.query().is_some()
             || url.fragment().is_some()
         {
-            return Err(invalid_repository());
+            return Err(PluginPackageError::InvalidRepository);
         }
         url.path().trim_matches('/').to_owned()
     } else {
@@ -142,7 +148,7 @@ pub(crate) fn standardize_repository(source: &str) -> Result<(String, String), S
             .bytes()
             .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.'))
     {
-        return Err(invalid_repository());
+        return Err(PluginPackageError::InvalidRepository);
     }
     Ok((owner.to_owned(), repository.to_owned()))
 }
@@ -162,8 +168,4 @@ fn is_github_download(value: &str) -> bool {
             && url.username().is_empty()
             && url.password().is_none()
     })
-}
-
-fn invalid_repository() -> String {
-    "Enter a GitHub repository as owner/repo or https://github.com/owner/repo.".into()
 }

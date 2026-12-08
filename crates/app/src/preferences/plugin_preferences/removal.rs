@@ -153,11 +153,11 @@ fn uninstall(
                 recovery.push(format!("permission restore failed: {error}"));
             }
             if let Err(error) = package.restore() {
-                recovery.push(error);
+                recovery.push(error.into());
             }
             return Err(append_recovery(error, recovery));
         }
-        Ok(package.finish().err())
+        Ok(package.finish().err().map(String::from))
     })();
     if let Some(host) = host {
         let restart = result.is_err() && was_enabled && plugin.directory.is_dir();
