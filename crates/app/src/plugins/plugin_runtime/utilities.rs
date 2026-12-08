@@ -3,7 +3,6 @@ use super::js_errors::JsContext;
 mod dialogs;
 mod paths;
 mod process;
-mod process_platform;
 #[cfg(test)]
 mod tests;
 

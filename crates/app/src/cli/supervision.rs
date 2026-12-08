@@ -12,7 +12,7 @@ const CHECK_INTERVAL: Duration = Duration::from_millis(50);
 
 pub(super) struct Supervisor {
     #[cfg(windows)]
-    job: crate::platform::windows_job::KillOnCloseJob,
+    job: crate::platform::child_process::windows_job::KillOnCloseJob,
 }
 
 impl Supervisor {
@@ -20,7 +20,7 @@ impl Supervisor {
         install_interrupt_handlers()?;
         Ok(Self {
             #[cfg(windows)]
-            job: crate::platform::windows_job::KillOnCloseJob::new()?,
+            job: crate::platform::child_process::windows_job::KillOnCloseJob::new()?,
         })
     }
 

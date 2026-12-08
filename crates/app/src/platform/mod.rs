@@ -9,6 +9,7 @@ pub(crate) mod application_settings;
 pub(crate) mod auxiliary_dialogs;
 pub(crate) mod browser_activation;
 mod capabilities;
+pub(crate) mod child_process;
 pub(crate) use capabilities::capabilities;
 pub(crate) mod clipboard;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
@@ -129,8 +130,6 @@ pub(crate) use wayland_text_input::set_catalog_ime;
 #[cfg(target_os = "linux")]
 pub(crate) type CatalogImeCommit = dyn Fn(&str);
 pub(crate) mod window_sizing;
-#[cfg(windows)]
-pub(crate) mod windows_job;
 
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 mod plugin_sidebar;

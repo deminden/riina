@@ -1,23 +1,21 @@
+use super::windows_job::KillOnCloseJob;
 use super::*;
-use crate::platform::windows_job::KillOnCloseJob;
-use std::os::windows::{io::AsRawHandle, process::CommandExt};
-use windows::Win32::{
+use ::windows::Win32::{
     Foundation::{ERROR_BROKEN_PIPE, HANDLE},
     System::{Pipes::PeekNamedPipe, Threading::CREATE_NO_WINDOW},
 };
+use std::os::windows::{io::AsRawHandle, process::CommandExt};
 
-pub(in crate::plugins::plugin_runtime::utilities) struct ProcessGroup(KillOnCloseJob);
+pub(crate) struct ProcessGroup(KillOnCloseJob);
 
 impl ProcessGroup {
-    pub(in crate::plugins::plugin_runtime::utilities) fn spawn(
-        command: &mut Command,
-    ) -> io::Result<(Child, Self)> {
+    pub(crate) fn spawn(command: &mut Command) -> io::Result<(Child, Self)> {
         let job = KillOnCloseJob::new()?;
         let child = job.spawn(command.creation_flags(CREATE_NO_WINDOW.0))?;
         Ok((child, Self(job)))
     }
 
-    pub(in crate::plugins::plugin_runtime::utilities) fn terminate(&self, _child: &mut Child) {
+    pub(crate) fn terminate(&self, _child: &mut Child) {
         self.0.terminate();
     }
 }

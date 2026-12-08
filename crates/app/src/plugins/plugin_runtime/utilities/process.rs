@@ -1,5 +1,5 @@
 //! A supervisor drains both pipes while the realm and the player remain responsive.
-use super::process_platform::{OutputPipe, ProcessGroup};
+use crate::platform::child_process::{OutputPipe, ProcessGroup};
 use encoding_rs::{Decoder, UTF_8};
 use serde::Serialize;
 use std::{

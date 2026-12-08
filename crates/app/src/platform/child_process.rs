@@ -4,22 +4,22 @@ use std::{
     process::{Child, Command},
 };
 
-pub(super) trait OutputPipe: Read {
+pub(crate) trait OutputPipe: Read {
     fn prepare(&self) -> io::Result<()>;
     fn read_available(&mut self, buffer: &mut [u8]) -> io::Result<usize>;
 }
 
 #[cfg(unix)]
-pub(super) struct ProcessGroup;
+pub(crate) struct ProcessGroup;
 
 #[cfg(unix)]
 impl ProcessGroup {
-    pub(super) fn spawn(command: &mut Command) -> io::Result<(Child, Self)> {
+    pub(crate) fn spawn(command: &mut Command) -> io::Result<(Child, Self)> {
         use std::os::unix::process::CommandExt;
         Ok((command.process_group(0).spawn()?, Self))
     }
 
-    pub(super) fn terminate(&self, child: &mut Child) {
+    pub(crate) fn terminate(&self, child: &mut Child) {
         if let Ok(pid) = i32::try_from(child.id()) {
             // SAFETY: an unreaped child reserves this PID. The negative PID
             // selects the private group created by process_group(0).
@@ -52,6 +52,8 @@ impl<T: Read + std::os::fd::AsFd> OutputPipe for T {
 }
 
 #[cfg(windows)]
-mod windows_process;
+mod windows;
 #[cfg(windows)]
-pub(super) use windows_process::ProcessGroup;
+pub(crate) use windows::ProcessGroup;
+#[cfg(windows)]
+pub(crate) mod windows_job;
