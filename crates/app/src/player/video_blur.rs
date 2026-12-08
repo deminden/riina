@@ -6,10 +6,13 @@
 //! All GL objects belong to the player window's render context. Methods and
 //! destruction must run only while Slint has that same context current.
 
+mod error;
+
 use crate::platform::video_materials::{
     WINDOWS_NATIVE_MATERIAL_BLUR_SIGMA, WINDOWS_NATIVE_MATERIAL_SAMPLE_HEIGHT,
     WINDOWS_NATIVE_MATERIAL_SAMPLE_WIDTH,
 };
+pub(crate) use error::VideoBlurError;
 use glow::HasContext;
 use riina_mpv::gl_support::{FramebufferBindings, allocate_rgba8_texture, attach_texture};
 use std::{ffi::CStr, num::NonZeroU32, rc::Rc};
@@ -107,7 +110,7 @@ impl VideoBlurSurface {
     /// `RenderingTeardown`, before the renderer releases the context.
     pub(crate) unsafe fn new(
         loader: &dyn Fn(&CStr) -> *const std::ffi::c_void,
-    ) -> Result<Self, String> {
+    ) -> Result<Self, VideoBlurError> {
         // SAFETY: the caller supplies the loader for the current Slint GL context.
         let gl = Rc::new(unsafe { glow::Context::from_loader_function_cstr(|name| loader(name)) });
         // SAFETY: the setup callback keeps the context current while the shaders link.
@@ -118,7 +121,7 @@ impl VideoBlurSurface {
             Err(error) => {
                 // SAFETY: setup owns the linked program and has not exposed it.
                 unsafe { gl.delete_program(program) };
-                return Err(error);
+                return Err(VideoBlurError::Gl(error));
             }
         };
         // SAFETY: the host GL context is still current for framebuffer allocation.
@@ -130,7 +133,7 @@ impl VideoBlurSurface {
                     gl.delete_texture(texture);
                     gl.delete_program(program);
                 }
-                return Err(error);
+                return Err(VideoBlurError::Gl(error));
             }
         };
         // SAFETY: the current host context owns the vertex array namespace.
@@ -143,7 +146,7 @@ impl VideoBlurSurface {
                     gl.delete_texture(texture);
                     gl.delete_program(program);
                 }
-                return Err(error);
+                return Err(VideoBlurError::Gl(error));
             }
         };
         // SAFETY: the current host context owns the buffer namespace.
@@ -157,7 +160,7 @@ impl VideoBlurSurface {
                     gl.delete_texture(texture);
                     gl.delete_program(program);
                 }
-                return Err(error);
+                return Err(VideoBlurError::Gl(error));
             }
         };
         // SAFETY: the program has linked successfully in this current GL context.
@@ -216,7 +219,7 @@ impl VideoBlurSurface {
         source: glow::NativeTexture,
         width: u32,
         height: u32,
-    ) -> Result<(), String> {
+    ) -> Result<(), VideoBlurError> {
         let width = width.clamp(1, 8192).div_ceil(4).max(1);
         let height = height.clamp(1, 8192).div_ceil(4).max(1);
         let gl = &self.gl;
@@ -254,7 +257,7 @@ impl VideoBlurSurface {
                 }
                 gl.bind_framebuffer(glow::FRAMEBUFFER, Some(self.framebuffer));
                 if !attach_texture(gl, self.texture) {
-                    return Err("The video-blur framebuffer is incomplete".to_owned());
+                    return Err(VideoBlurError::IncompleteFramebuffer);
                 }
                 gl.viewport(0, 0, width as i32, height as i32);
                 gl.disable(glow::BLEND);
@@ -343,7 +346,7 @@ impl Drop for VideoBlurSurface {
     }
 }
 
-unsafe fn create_program(gl: &glow::Context) -> Result<glow::NativeProgram, String> {
+unsafe fn create_program(gl: &glow::Context) -> Result<glow::NativeProgram, VideoBlurError> {
     // SAFETY: the caller supplies the current context for this vertex shader.
     let vertex = unsafe { compile_shader(gl, glow::VERTEX_SHADER, VERTEX_SHADER)? };
     // SAFETY: the same context is current for fragment shader compilation.
@@ -356,7 +359,7 @@ unsafe fn create_program(gl: &glow::Context) -> Result<glow::NativeProgram, Stri
         }
     };
     // SAFETY: this call is still on the thread with the context current.
-    let program = unsafe { gl.create_program() }.map_err(|error| error.to_string())?;
+    let program = unsafe { gl.create_program() }.map_err(VideoBlurError::Gl)?;
     // SAFETY: all three handles were created here and remain exclusively owned
     // while linking in the current context.
     unsafe {
@@ -378,7 +381,7 @@ unsafe fn create_program(gl: &glow::Context) -> Result<glow::NativeProgram, Stri
         let log = unsafe { gl.get_program_info_log(program) };
         // SAFETY: the failed program is owned here and has not been returned.
         unsafe { gl.delete_program(program) };
-        return Err(format!("Could not link video-blur shader: {log}"));
+        return Err(VideoBlurError::Link(log));
     }
     Ok(program)
 }
@@ -387,9 +390,9 @@ unsafe fn compile_shader(
     gl: &glow::Context,
     kind: u32,
     source: &str,
-) -> Result<glow::NativeShader, String> {
+) -> Result<glow::NativeShader, VideoBlurError> {
     // SAFETY: the caller supplies the current context and an OpenGL shader stage.
-    let shader = unsafe { gl.create_shader(kind) }.map_err(|error| error.to_string())?;
+    let shader = unsafe { gl.create_shader(kind) }.map_err(VideoBlurError::Gl)?;
     // FemtoVG can create an OpenGL ES context on Linux. Use the same
     // shader body with the version and precision declarations it requires.
     let preamble = if gl.version().is_embedded {
@@ -409,7 +412,7 @@ unsafe fn compile_shader(
         let log = unsafe { gl.get_shader_info_log(shader) };
         // SAFETY: this call owns the failed shader and has not attached it to a program.
         unsafe { gl.delete_shader(shader) };
-        return Err(format!("Could not compile video-blur shader: {log}"));
+        return Err(VideoBlurError::Compile(log));
     }
     Ok(shader)
 }
