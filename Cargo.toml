@@ -14,7 +14,7 @@ slint-build = "=1.19.1"
 libloading = "=0.9.1"
 glow = "=0.18.0"
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 url = "=2.5.9"
 icu_normalizer = { version = "=2.4.0", default-features = false, features = ["compiled_data"] }
 windows = { version = "=0.62.2", features = ["Win32_System_Com", "Win32_System_Power", "Win32_System_Registry", "Win32_System_WinRT", "Win32_System_WinRT_Direct3D11", "Win32_System_WinRT_Graphics_Capture", "Win32_System_SystemServices", "Win32_System_Threading", "Win32_System_WindowsProgramming", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Storage_FileSystem", "Win32_Globalization", "Win32_Graphics_Dwm", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Gdi", "UI_ViewManagement", "Globalization", "Graphics_Capture", "Graphics_DirectX", "Graphics_DirectX_Direct3D11", "Graphics_Imaging", "Media_Ocr", "Storage_Streams"] }

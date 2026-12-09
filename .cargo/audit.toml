@@ -1,0 +1,5 @@
+# cargo-audit configuration for the locked workspace dependencies.
+[advisories]
+# nix 0.19.1 comes only through battery 0.7.8, which has no newer release. It is
+# built on macOS and Linux only; Riina never calls nix::unistd::getgrouplist.
+ignore = ["RUSTSEC-2021-0119"]
