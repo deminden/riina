@@ -127,6 +127,16 @@ class CiGraphicsTests(unittest.TestCase):
             self.assertEqual({p.name for p in app.iterdir()}, {"riina.exe", *graphics.FILES})
             for name in graphics.FILES:
                 self.assertEqual((app / name).read_bytes(), name.encode())
+            tests = root / "deps"
+            tests.mkdir()
+            with patch.object(graphics, "ARCHIVE_SHA256", digest):
+                graphics.prepare_tests(archive, tests)
+                # A restored cache that already holds the same files is accepted.
+                graphics.prepare_tests(archive, tests)
+                (tests / graphics.FILES[0]).write_bytes(b"other driver")
+                with self.assertRaisesRegex(ValueError, "replace"):
+                    graphics.prepare_tests(archive, tests)
+            self.assertEqual({p.name for p in tests.iterdir()}, set(graphics.FILES))
 
 
 class ReverificationWorkflowTests(unittest.TestCase):

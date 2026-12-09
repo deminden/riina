@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # verified v7.0.1
       - name: Pinned Rust toolchain with lint targets
-        run: rustup toolchain install 1.99.0 --profile minimal --component clippy --target aarch64-apple-darwin,x86_64-apple-darwin,x86_64-pc-windows-msvc
+        run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy --target aarch64-apple-darwin,x86_64-apple-darwin,x86_64-pc-windows-msvc
       - name: Pinned Zig C compiler for foreign build scripts
         run: |
           python3 -m venv "$RUNNER_TEMP/zig"

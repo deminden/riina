@@ -53,7 +53,13 @@ jobs:
           exit $LASTEXITCODE
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Supply software OpenGL to the test executables
+        # Hosted runners expose only OpenGL 1.1; native-window tests need 2.0.
+        shell: pwsh
+        run: python scripts/prepare-windows-ci-graphics.py --test-directory target/debug/deps --archive "${{ runner.temp }}/mesa-ci.7z"
       - name: Domain tests
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: cargo test --workspace --locked
       - name: Actual Windows application compilation
         run: cargo build --release --locked --target x86_64-pc-windows-msvc
