@@ -65,13 +65,15 @@ fn saved_filter_key_aliases_keep_their_menu_shortcuts() {
     };
     assert_eq!(
         recorded(video_filters::SHORTCUT_SHIFT),
-        shift("SPACE=Shift+Space space=Shift+Space TAB=Shift+Tab tab=Shift+Tab \
+        shift(
+            "SPACE=Shift+Space space=Shift+Space TAB=Shift+Tab tab=Shift+Tab \
          LEFT=Shift+LeftArrow LEFTARROW=Shift+LeftArrow left=Shift+LeftArrow \
          RIGHT=Shift+RightArrow RIGHTARROW=Shift+RightArrow UP=Shift+UpArrow \
          UPARROW=Shift+UpArrow DOWN=Shift+DownArrow DOWNARROW=Shift+DownArrow \
          ENTER=Shift+Return enter=Shift+Return RETURN=Shift+Return Return=Shift+Return \
          ESC=Shift+Escape esc=Shift+Escape ESCAPE=Shift+Escape Escape=Shift+Escape PGUP= \
          PAGEUP= pageup= PGDWN= PAGEDOWN= BS=Shift+Backspace BACKSPACE=Shift+Backspace \
-         DEL=Shift+Delete DELETE=Shift+Delete delete=Shift+Delete")
+         DEL=Shift+Delete DELETE=Shift+Delete delete=Shift+Delete"
+        )
     );
 }

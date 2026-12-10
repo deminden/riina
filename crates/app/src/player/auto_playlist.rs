@@ -112,14 +112,15 @@ fn read_media_files(folder: &Path) -> Option<Vec<String>> {
         if !kind.is_file() && !kind.is_symlink() {
             continue;
         }
-        let Some(path) = entry
-            .path()
-            .into_os_string()
-            .into_string()
-            .ok()
-            .map(|path| crate::platform::resolve_alias_path(&path))
-        else {
+        let Some(path) = entry.path().into_os_string().into_string().ok() else {
             continue;
+        };
+        // A symbolic link keeps its own name and place, as on every desktop.
+        // Foundation's alias resolution would also follow it to its target.
+        let path = if kind.is_symlink() {
+            path
+        } else {
+            crate::platform::resolve_alias_path(&path)
         };
         if !Path::new(&path).is_file() || !file_selection::is_supported_media(&path) {
             continue;

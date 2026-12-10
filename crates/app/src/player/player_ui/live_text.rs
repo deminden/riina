@@ -205,16 +205,9 @@ mod tests {
                 .next()
                 .expect("recognized line")
         };
-        let copy = || {
-            hold(
-                if crate::platform::capabilities().primary_shortcut_is_meta {
-                    Key::Meta
-                } else {
-                    Key::Control
-                },
-                &|| press("c".into()),
-            );
-        };
+        // Slint's Control modifier is the Command key on macOS, and text
+        // copy checks it on every platform.
+        let copy = || hold(Key::Control, &|| press("c".into()));
         let select_word = || {
             recognized_line().mock_single_click(PointerEventButton::Left);
             press(Key::Home.into());
