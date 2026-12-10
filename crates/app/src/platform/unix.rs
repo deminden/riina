@@ -20,6 +20,8 @@ pub(crate) mod plugin_shortcuts;
 pub(super) mod recent_documents;
 pub(crate) mod services;
 #[cfg(target_os = "linux")]
+pub(super) mod startup_smoke;
+#[cfg(target_os = "linux")]
 pub(super) mod text_recognition;
 #[cfg(target_os = "linux")]
 pub(crate) mod visibility;

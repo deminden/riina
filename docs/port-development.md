@@ -265,6 +265,15 @@ It also verifies that typing a title prefix selects a row while the original
 clip stays paused.
 Run this scenario separately from `--accessibility`.
 
+Use `--startup-smoke` to let the player run its own start-up checks, as the
+Windows package smoke does. Riina reads `RIINA_GUI_SMOKE_REPORT` from the
+environment, plays the fixture, and checks volume, fullscreen, the controller,
+profile keys, the Audio menu and minimize and restore. It then writes the report
+and quits. The runner validates the report with `scripts/check-gui-smoke.py`. Minimize and
+restore need the X11 window manager, so this scenario does not run on Wayland.
+The `linux-startup-smoke` job in the application-port workflow runs it on
+Ubuntu 26.04, whose libmpv has client API 2.5.
+
 Use `--window-pause` with `xmessage` on `PATH` and the Python D-Bus and AT-SPI
 bindings. The check verifies
 that focusing Settings lets playback continue, focusing another application

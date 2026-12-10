@@ -62,6 +62,21 @@ class ApplicationPortsTests(unittest.TestCase):
         self.assertIn('sips -s format png "$RUNNER_TEMP/Riina.app/Contents/Resources/Riina.icns"', bundle["run"])
         self.assertIn('-verify_arch "$(uname -m)"', bundle["run"])
 
+    def test_linux_player_runs_its_start_up_smoke_from_the_built_application(self):
+        keep = named_step(workflow("application-ports.yml")["jobs"]["application"],
+                          "Keep the Linux application for the start-up smoke")
+        self.assertEqual(keep["if"], "runner.os == 'Linux'")
+        self.assertEqual(keep["with"]["path"], "target/debug/riina")
+        job = workflow("application-ports.yml")["jobs"]["linux-startup-smoke"]
+        self.assertEqual(job["needs"], "application")
+        self.assertRegex(job["container"]["image"], r"^ubuntu@sha256:[0-9a-f]{64}( # 26\.04)?$")
+        smoke = named_step(job, "Player start-up smoke on X11")["run"]
+        self.assertIn("runuser -u smoke --", smoke)
+        self.assertIn("--startup-smoke", smoke)
+        self.assertIn("libmpv2", named_step(job, "Start-up smoke prerequisites")["run"])
+        evidence = named_step(job, "Preserve start-up smoke evidence")
+        self.assertEqual(evidence["if"], "always()")
+
     def test_apple_targets_are_linted_from_linux_and_windows_on_its_own_runner(self):
         job = workflow("application-ports.yml")["jobs"]["cross-target-lint"]
         self.assertEqual(job["runs-on"], "ubuntu-24.04")

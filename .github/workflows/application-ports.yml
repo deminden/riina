@@ -41,6 +41,14 @@ jobs:
         run: cargo test --workspace --locked --no-fail-fast
       - name: Full application build
         run: cargo build -p riina --locked
+      - name: Keep the Linux application for the start-up smoke
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # verified v7.0.2
+        with:
+          name: linux-riina
+          path: target/debug/riina
+          if-no-files-found: error
+          retention-days: 3
       - name: Assemble and validate the macOS app bundle
         if: runner.os == 'macOS'
         run: |
@@ -61,6 +69,42 @@ jobs:
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
       # A linked application is necessary but insufficient: native dialogs,
       # playback, fullscreen, accessibility and rendering require runtime evidence.
+  linux-startup-smoke:
+    # The player drives its own start-up checks on an isolated X11 display with
+    # software GL. Ubuntu 26.04 supplies libmpv 0.41, which has client API 2.5.
+    needs: application
+    runs-on: ubuntu-24.04
+    container:
+      image: ubuntu@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd # 26.04
+    steps:
+      - name: Start-up smoke prerequisites
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates git python3 libmpv2 xvfb xauth openbox x11-utils xdotool dbus \
+            gcc libc6-dev libx11-dev pkg-config libgl1-mesa-dri libegl1 libgtk-3-0t64 \
+            libwebkit2gtk-4.1-0 libxkbcommon-x11-0 libfontconfig1 fonts-dejavu-core
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # verified v7.0.1
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # verified v8.0.1
+        with:
+          name: linux-riina
+          path: smoke-app
+      - name: Player start-up smoke on X11
+        # The smoke runs as an ordinary user, as it would on a desktop.
+        run: |
+          useradd --create-home smoke
+          chmod +x smoke-app/riina
+          chown -R smoke "$GITHUB_WORKSPACE"
+          runuser -u smoke -- python3 scripts/smoke-linux-x11.py smoke-app/riina \
+            /usr/lib/x86_64-linux-gnu/libmpv.so.2 /tmp/riina-startup-smoke --startup-smoke
+      - name: Preserve start-up smoke evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # verified v7.0.2
+        with:
+          name: linux-startup-smoke
+          path: /tmp/riina-startup-smoke
+          if-no-files-found: warn
+          retention-days: 7
   cross-target-lint:
     # Source check only: strict Clippy for the Apple targets from Linux, so
     # shared refactors learn quickly when another port stops compiling. The

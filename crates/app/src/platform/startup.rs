@@ -111,6 +111,30 @@ pub(crate) fn prepare_application(manager: &PlayerManager, preferences: &Prefere
     let _ = (manager, preferences);
 }
 
+/// Keeps an opt-in start-up smoke run of the shared-GL player alive while the
+/// application runs. Only Linux drives it from this path.
+pub(crate) struct StartupSmoke {
+    #[cfg(target_os = "linux")]
+    _run: Option<super::gui_smoke::SmokeRun>,
+}
+
+impl StartupSmoke {
+    pub(crate) fn start(app: &crate::PlayerWindow) -> Self {
+        #[cfg(target_os = "linux")]
+        {
+            Self {
+                _run: super::unix::startup_smoke::start(app),
+            }
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            // Unused on this target.
+            let _ = app;
+            Self {}
+        }
+    }
+}
+
 pub(crate) struct ApplicationRegistration {
     #[cfg(target_os = "macos")]
     _events: Option<super::browser_activation::ApplicationEvents>,

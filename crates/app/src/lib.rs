@@ -151,11 +151,20 @@ fn run_shared_player(
         (!requests_playback).then_some(loaded.preferences.action_after_launch),
         &loaded.preferences,
     );
-    if !desktop_documents
+    // The smoke run reports on the first player while the application runs.
+    let _startup_smoke = if !desktop_documents
         && platform::startup::ApplicationRegistration::needs_initial_player(requests_playback)
     {
-        start_shared_player(&player_manager, &application_menu, media, players, loaded)?;
-    }
+        Some(start_shared_player(
+            &player_manager,
+            &application_menu,
+            media,
+            players,
+            loaded,
+        )?)
+    } else {
+        None
+    };
     application.run()?;
     player_manager.save_all()
 }
@@ -166,7 +175,7 @@ fn start_shared_player(
     media: InitialMedia,
     players: impl Iterator<Item = InitialMedia>,
     loaded: preference_load::LoadedPreferences,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<platform::startup::StartupSmoke, Box<dyn std::error::Error>> {
     let supplied_media_argument = media.requests_playback();
     let action_after_launch = loaded.preferences.action_after_launch;
     let app = platform::startup::new_shared_player()?;
@@ -212,7 +221,7 @@ fn start_shared_player(
     player_manager
         .services()
         .present_release_highlights(&app, welcome.as_ref());
-    Ok(())
+    Ok(platform::startup::StartupSmoke::start(&app))
 }
 
 unsafe fn prepare_online_video_path(

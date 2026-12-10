@@ -149,6 +149,10 @@ def run_on_private_display(binary, library, evidence, workspace, scenario_name, 
             from x11_window_pause import WindowPauseCheck
 
             scenario = WindowPauseCheck(workspace, fixture)
+        elif scenario_name == "startup-smoke":
+            from linux_smoke_startup import StartupSmokeCheck
+
+            scenario = StartupSmokeCheck(workspace, fixture, env)
         elif playlist_end:
             from linux_smoke_playlist_end import PlaylistEndCheck
 
@@ -214,6 +218,8 @@ def main():
                            help="compare painted and accessible timeline bounds across client resizing")
     scenarios.add_argument("--window-pause", action="store_const", const="window-pause", dest="scenario",
                            help="check focus, minimize, and media replacement while automatically paused")
+    scenarios.add_argument("--startup-smoke", action="store_const", const="startup-smoke", dest="scenario",
+                           help="run the player's own start-up smoke and validate its report")
     scenarios.add_argument("--playlist-end", choices=("advance", "hold", "close"),
                            help="verify the final frame, Play restart and playlist end policy")
     parser.add_argument("--private-display", type=Path, help=argparse.SUPPRESS)
@@ -224,7 +230,7 @@ def main():
             smoke(binary, library, evidence, args.scenario, args.playlist_end)
         else:
             run_on_private_display(binary, library, evidence, args.private_display, args.scenario, args.playlist_end)
-    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f"X11 smoke check failed: {error}\n")
 
 
