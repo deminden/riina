@@ -507,8 +507,10 @@ invalid_values! {
     invalid_pip_behavior_leaves_settings_untouched =>
         get_pip_window_behavior_index, set_pip_window_behavior_index, -1;
     invalid_resize_timing_leaves_settings_untouched =>
+        [crate::WindowSizingSettings]
         get_window_resize_timing_index, set_window_resize_timing_index, -1;
     invalid_resize_option_leaves_settings_untouched =>
+        [crate::WindowSizingSettings]
         get_window_resize_option_index, set_window_resize_option_index, -1;
     invalid_decoder_leaves_settings_untouched =>
         get_hardware_decoder_index, set_hardware_decoder_index, -1;

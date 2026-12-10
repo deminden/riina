@@ -444,9 +444,7 @@ fn show_opened_player(
     if disable_animation {
         crate::platform::window_sizing::disable_plugin_window_animation(app.window());
     }
-    let initial_position = app
-        .player_preferences()
-        .get_initial_window_position_enabled();
+    let initial_position = app.window_sizing().get_initial_window_position_enabled();
     if let Some(owner) = owner {
         crate::platform::center_player_window_for_owner(app, owner, initial_position);
     } else {

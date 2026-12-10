@@ -1,7 +1,7 @@
 //! Translate editable controller settings into the shared validated policy.
 use super::model::{PreferenceSection, SectionError};
 use crate::ui_binding::bind;
-use crate::{PlayerWindow, PreferencesWindow};
+use crate::{PlayerWindow, PreferencesWindow, ToolbarSettings};
 use riina_core::Preferences;
 use riina_core::osc_preferences::{ArrowAction, ControllerOptions, Settings, TimePrecision};
 use slint::{Model, ModelRc};
@@ -38,40 +38,20 @@ pub(crate) fn current_player(window: &PlayerWindow) -> Settings {
                 .player_preferences()
                 .get_control_auto_hide_timeout_secs(),
         ),
-        toolbar_buttons: toolbar_mask([
-            window.controls_state().get_toolbar_show_plugins(),
-            window.controls_state().get_toolbar_show_pip(),
-            window.controls_state().get_toolbar_show_playlist(),
-            window.controls_state().get_toolbar_show_quick_settings(),
-            window.controls_state().get_toolbar_show_fullscreen(),
-            window.controls_state().get_toolbar_show_music_mode(),
-            window.controls_state().get_toolbar_show_subtitle_track(),
-            window.controls_state().get_toolbar_show_screenshot(),
-            window.controls_state().get_toolbar_show_live_text(),
-        ]),
-        toolbar_order: read_order(window.controls_state().get_toolbar_order())
+        toolbar_buttons: toolbar_mask(&window.toolbar_settings()),
+        toolbar_order: read_order(window.toolbar_settings().get_toolbar_order())
             .unwrap_or(defaults.toolbar_order),
     }
 }
 
 pub(crate) fn current_preferences(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let timeout_secs = parse_timeout(window.get_control_auto_hide_timeout_text().as_str())?;
-    let toolbar_order = read_order(window.get_toolbar_order())?;
+    let toolbar_order = read_order(window.toolbar_settings().get_toolbar_order())?;
     Settings {
         controller: form_controller_options(window)?,
         auto_hide_enabled: window.get_control_auto_hide_enabled(),
         auto_hide_timeout_secs: timeout_secs,
-        toolbar_buttons: toolbar_mask([
-            window.get_toolbar_show_plugins(),
-            window.get_toolbar_show_pip(),
-            window.get_toolbar_show_playlist(),
-            window.get_toolbar_show_quick_settings(),
-            window.get_toolbar_show_fullscreen(),
-            window.get_toolbar_show_music_mode(),
-            window.get_toolbar_show_subtitle_track(),
-            window.get_toolbar_show_screenshot(),
-            window.get_toolbar_show_live_text(),
-        ]),
+        toolbar_buttons: toolbar_mask(&window.toolbar_settings()),
         toolbar_order,
     }
     .validate()
@@ -87,7 +67,7 @@ pub(crate) fn install_player(window: &PlayerWindow, settings: Settings) {
         .player_preferences()
         .set_control_auto_hide_timeout_secs(settings.auto_hide_timeout_secs as f32);
     refresh_visible_order_for(window, settings);
-    install_toolbar(window, settings);
+    install_toolbar(&window.toolbar_settings(), settings);
 }
 
 pub(crate) fn refresh_visible_order(window: &PlayerWindow) {
@@ -113,7 +93,7 @@ pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings
     window.set_control_auto_hide_enabled(settings.auto_hide_enabled);
     window
         .set_control_auto_hide_timeout_text(format_timeout(settings.auto_hide_timeout_secs).into());
-    install_toolbar(window, settings);
+    install_toolbar(&window.toolbar_settings(), settings);
 }
 
 pub(crate) fn player_controller_options(window: &PlayerWindow) -> ControllerOptions {
@@ -170,10 +150,10 @@ pub(crate) fn connect_preferences(window: &PreferencesWindow) {
         on_toolbar_move,
         [],
         |window, position, destination| {
-            let model = window.get_toolbar_order();
-            let order: Vec<i32> = model.iter().collect();
+            let toolbar = window.toolbar_settings();
+            let order: Vec<i32> = toolbar.get_toolbar_order().iter().collect();
             if let Some(order) = reordered_toolbar_order(&order, position, destination) {
-                window.set_toolbar_order(riina_ui::row_model(order));
+                toolbar.set_toolbar_order(riina_ui::row_model(order));
                 window.invoke_settings_changed();
             }
         }
@@ -191,7 +171,7 @@ pub(crate) fn connect_preferences(window: &PreferencesWindow) {
         }
     );
     bind!(window(window), window, on_toolbar_reset, [], |window| {
-        install_toolbar(&window, Settings::default());
+        install_toolbar(&window.toolbar_settings(), Settings::default());
         window.invoke_settings_changed();
     });
 }
@@ -217,8 +197,19 @@ fn reordered_toolbar_order(order: &[i32], from: i32, to: i32) -> Option<Vec<i32>
     Some(reordered)
 }
 
-fn toolbar_mask(visible: [bool; 9]) -> u16 {
+fn toolbar_mask(toolbar: &ToolbarSettings<'_>) -> u16 {
     use riina_core::osc_preferences::Settings;
+    let visible = [
+        toolbar.get_toolbar_show_plugins(),
+        toolbar.get_toolbar_show_pip(),
+        toolbar.get_toolbar_show_playlist(),
+        toolbar.get_toolbar_show_quick_settings(),
+        toolbar.get_toolbar_show_fullscreen(),
+        toolbar.get_toolbar_show_music_mode(),
+        toolbar.get_toolbar_show_subtitle_track(),
+        toolbar.get_toolbar_show_screenshot(),
+        toolbar.get_toolbar_show_live_text(),
+    ];
     const BITS: [u16; 9] = [
         Settings::TOOLBAR_PLUGINS,
         Settings::TOOLBAR_PIP,
@@ -255,19 +246,25 @@ fn toolbar_action_visible(action: u8, mask: u16) -> bool {
     mask & bit != 0
 }
 
-fn install_toolbar(window: &impl ToolbarVisibility, settings: Settings) {
+fn install_toolbar(toolbar: &ToolbarSettings<'_>, settings: Settings) {
     use riina_core::osc_preferences::Settings;
     let mask = settings.toolbar_buttons;
-    window.set_toolbar_show_plugins(mask & Settings::TOOLBAR_PLUGINS != 0);
-    window.set_toolbar_show_pip(mask & Settings::TOOLBAR_PIP != 0);
-    window.set_toolbar_show_playlist(mask & Settings::TOOLBAR_PLAYLIST != 0);
-    window.set_toolbar_show_quick_settings(mask & Settings::TOOLBAR_QUICK_SETTINGS != 0);
-    window.set_toolbar_show_fullscreen(mask & Settings::TOOLBAR_FULLSCREEN != 0);
-    window.set_toolbar_show_music_mode(mask & Settings::TOOLBAR_MUSIC_MODE != 0);
-    window.set_toolbar_show_subtitle_track(mask & Settings::TOOLBAR_SUBTITLE_TRACK != 0);
-    window.set_toolbar_show_screenshot(mask & Settings::TOOLBAR_SCREENSHOT != 0);
-    window.set_toolbar_show_live_text(mask & Settings::TOOLBAR_LIVE_TEXT != 0);
-    window.install_toolbar_order(settings.toolbar_order);
+    toolbar.set_toolbar_show_plugins(mask & Settings::TOOLBAR_PLUGINS != 0);
+    toolbar.set_toolbar_show_pip(mask & Settings::TOOLBAR_PIP != 0);
+    toolbar.set_toolbar_show_playlist(mask & Settings::TOOLBAR_PLAYLIST != 0);
+    toolbar.set_toolbar_show_quick_settings(mask & Settings::TOOLBAR_QUICK_SETTINGS != 0);
+    toolbar.set_toolbar_show_fullscreen(mask & Settings::TOOLBAR_FULLSCREEN != 0);
+    toolbar.set_toolbar_show_music_mode(mask & Settings::TOOLBAR_MUSIC_MODE != 0);
+    toolbar.set_toolbar_show_subtitle_track(mask & Settings::TOOLBAR_SUBTITLE_TRACK != 0);
+    toolbar.set_toolbar_show_screenshot(mask & Settings::TOOLBAR_SCREENSHOT != 0);
+    toolbar.set_toolbar_show_live_text(mask & Settings::TOOLBAR_LIVE_TEXT != 0);
+    toolbar.set_toolbar_order(riina_ui::row_model(
+        settings
+            .toolbar_order
+            .into_iter()
+            .map(i32::from)
+            .collect::<Vec<_>>(),
+    ));
 }
 
 fn read_order(model: ModelRc<i32>) -> Result<[u8; 9], SectionError> {
@@ -282,89 +279,6 @@ fn read_order(model: ModelRc<i32>) -> Result<[u8; 9], SectionError> {
             .ok_or("Choose all nine toolbar actions in a valid order")?;
     }
     Ok(order)
-}
-
-trait ToolbarVisibility {
-    fn set_toolbar_show_plugins(&self, value: bool);
-    fn set_toolbar_show_pip(&self, value: bool);
-    fn set_toolbar_show_playlist(&self, value: bool);
-    fn set_toolbar_show_quick_settings(&self, value: bool);
-    fn set_toolbar_show_fullscreen(&self, value: bool);
-    fn set_toolbar_show_music_mode(&self, value: bool);
-    fn set_toolbar_show_subtitle_track(&self, value: bool);
-    fn set_toolbar_show_screenshot(&self, value: bool);
-    fn set_toolbar_show_live_text(&self, value: bool);
-    fn install_toolbar_order(&self, order: [u8; 9]);
-}
-
-impl ToolbarVisibility for crate::PlayerWindow {
-    fn set_toolbar_show_plugins(&self, value: bool) {
-        self.controls_state().set_toolbar_show_plugins(value);
-    }
-    fn set_toolbar_show_pip(&self, value: bool) {
-        self.controls_state().set_toolbar_show_pip(value);
-    }
-    fn set_toolbar_show_playlist(&self, value: bool) {
-        self.controls_state().set_toolbar_show_playlist(value);
-    }
-    fn set_toolbar_show_quick_settings(&self, value: bool) {
-        self.controls_state().set_toolbar_show_quick_settings(value);
-    }
-    fn set_toolbar_show_fullscreen(&self, value: bool) {
-        self.controls_state().set_toolbar_show_fullscreen(value);
-    }
-    fn set_toolbar_show_music_mode(&self, value: bool) {
-        self.controls_state().set_toolbar_show_music_mode(value);
-    }
-    fn set_toolbar_show_subtitle_track(&self, value: bool) {
-        self.controls_state().set_toolbar_show_subtitle_track(value);
-    }
-    fn set_toolbar_show_screenshot(&self, value: bool) {
-        self.controls_state().set_toolbar_show_screenshot(value);
-    }
-    fn set_toolbar_show_live_text(&self, value: bool) {
-        self.controls_state().set_toolbar_show_live_text(value);
-    }
-    fn install_toolbar_order(&self, order: [u8; 9]) {
-        self.controls_state().set_toolbar_order(riina_ui::row_model(
-            order.into_iter().map(i32::from).collect::<Vec<_>>(),
-        ));
-    }
-}
-
-impl ToolbarVisibility for crate::PreferencesWindow {
-    fn set_toolbar_show_plugins(&self, value: bool) {
-        self.set_toolbar_show_plugins(value);
-    }
-    fn set_toolbar_show_pip(&self, value: bool) {
-        self.set_toolbar_show_pip(value);
-    }
-    fn set_toolbar_show_playlist(&self, value: bool) {
-        self.set_toolbar_show_playlist(value);
-    }
-    fn set_toolbar_show_quick_settings(&self, value: bool) {
-        self.set_toolbar_show_quick_settings(value);
-    }
-    fn set_toolbar_show_fullscreen(&self, value: bool) {
-        self.set_toolbar_show_fullscreen(value);
-    }
-    fn set_toolbar_show_music_mode(&self, value: bool) {
-        self.set_toolbar_show_music_mode(value);
-    }
-    fn set_toolbar_show_subtitle_track(&self, value: bool) {
-        self.set_toolbar_show_subtitle_track(value);
-    }
-    fn set_toolbar_show_screenshot(&self, value: bool) {
-        self.set_toolbar_show_screenshot(value);
-    }
-    fn set_toolbar_show_live_text(&self, value: bool) {
-        self.set_toolbar_show_live_text(value);
-    }
-    fn install_toolbar_order(&self, order: [u8; 9]) {
-        self.set_toolbar_order(riina_ui::row_model(
-            order.into_iter().map(i32::from).collect::<Vec<_>>(),
-        ));
-    }
 }
 
 fn format_timeout(value: f64) -> String {

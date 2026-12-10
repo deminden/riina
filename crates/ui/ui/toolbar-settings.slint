@@ -1,0 +1,15 @@
+// Which controller toolbar actions are shown, and in what order, declared once
+// for the player and Settings windows. Each window holds its own copy, kept
+// in step from Rust.
+export global ToolbarSettings {
+    in-out property <bool> toolbar-show-plugins: true;
+    in-out property <bool> toolbar-show-pip: true;
+    in-out property <bool> toolbar-show-playlist: true;
+    in-out property <bool> toolbar-show-quick-settings: true;
+    in-out property <bool> toolbar-show-fullscreen: false;
+    in-out property <bool> toolbar-show-music-mode: false;
+    in-out property <bool> toolbar-show-subtitle-track: false;
+    in-out property <bool> toolbar-show-screenshot: false;
+    in-out property <bool> toolbar-show-live-text: false;
+    in-out property <[int]> toolbar-order: [7, 2, 1, 0, 3, 4, 5, 6, 8];
+}

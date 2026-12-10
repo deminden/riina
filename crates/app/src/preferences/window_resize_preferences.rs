@@ -1,6 +1,6 @@
 //! Keep the Interface > Window controls and shared resize policy in one mapping.
 use super::model::{FieldReason, PreferenceSection, SectionError};
-use crate::{PlayerWindow, PreferencesWindow};
+use crate::{PlayerWindow, PreferencesWindow, WindowSizingSettings};
 use riina_core::Preferences;
 use riina_core::window_resize::{
     GeometryUnit, HorizontalAnchor, InitialGeometry, InitialPosition, InitialSize, ResizeOption,
@@ -30,129 +30,73 @@ impl PreferenceSection for Settings {
 }
 
 pub(crate) fn from_player(app: &PlayerWindow) -> Result<Settings, SectionError> {
-    let player_preferences = app.player_preferences();
-    Ok(Settings {
-        option: ResizeOption::from_index(player_preferences.get_window_resize_option_index())
-            .ok_or("Choose a valid window resize option")?,
-        timing: ResizeTiming::from_index(player_preferences.get_window_resize_timing_index())
-            .ok_or("Choose a valid window resize timing")?,
-        use_physical_resolution: player_preferences.get_use_physical_resolution(),
-        initial_geometry: geometry_from_player(app)?,
-    })
+    read(&app.window_sizing())
 }
 
 pub(crate) fn from_preferences(window: &PreferencesWindow) -> Result<Settings, SectionError> {
-    Ok(Settings {
-        option: ResizeOption::from_index(window.get_window_resize_option_index())
-            .ok_or("Choose a valid window resize option")?,
-        timing: ResizeTiming::from_index(window.get_window_resize_timing_index())
-            .ok_or("Choose a valid window resize timing")?,
-        use_physical_resolution: window.get_use_physical_resolution(),
-        initial_geometry: geometry_from_preferences(window)?,
-    })
+    read(&window.window_sizing())
 }
 
 pub(crate) fn install_player(app: &PlayerWindow, settings: Settings) {
-    let player_preferences = app.player_preferences();
-    player_preferences.set_window_resize_option_index(settings.option.index());
-    player_preferences.set_window_resize_timing_index(settings.timing.index());
-    player_preferences.set_use_physical_resolution(settings.use_physical_resolution);
-    player_preferences.set_initial_window_size_enabled(settings.initial_geometry.size.is_some());
-    player_preferences
-        .set_initial_window_position_enabled(settings.initial_geometry.position.is_some());
-    if let Some(size) = settings.initial_geometry.size {
-        player_preferences.set_initial_window_size_axis_index(match size.axis {
-            SizeAxis::Width => 0,
-            SizeAxis::Height => 1,
-        });
-        player_preferences.set_initial_window_size_value_text(size.value.to_string().into());
-        player_preferences.set_initial_window_size_unit_index(unit_index(size.unit));
-    }
-    if let Some(position) = settings.initial_geometry.position {
-        player_preferences.set_initial_window_x_anchor_index(match position.horizontal_anchor {
-            HorizontalAnchor::Left => 0,
-            HorizontalAnchor::Right => 1,
-        });
-        player_preferences
-            .set_initial_window_x_offset_text(position.horizontal_offset.to_string().into());
-        player_preferences.set_initial_window_x_unit_index(unit_index(position.horizontal_unit));
-        player_preferences.set_initial_window_y_anchor_index(match position.vertical_anchor {
-            VerticalAnchor::Bottom => 0,
-            VerticalAnchor::Top => 1,
-        });
-        player_preferences
-            .set_initial_window_y_offset_text(position.vertical_offset.to_string().into());
-        player_preferences.set_initial_window_y_unit_index(unit_index(position.vertical_unit));
-    }
+    install(&app.window_sizing(), settings);
 }
 
 pub(crate) fn install_preferences(window: &PreferencesWindow, settings: Settings) {
-    window.set_window_resize_option_index(settings.option.index());
-    window.set_window_resize_timing_index(settings.timing.index());
-    window.set_use_physical_resolution(settings.use_physical_resolution);
-    window.set_initial_window_size_enabled(settings.initial_geometry.size.is_some());
-    window.set_initial_window_position_enabled(settings.initial_geometry.position.is_some());
+    install(&window.window_sizing(), settings);
+}
+
+/// Read the policy from either window's copy of the shared sizing global.
+fn read(sizing: &WindowSizingSettings<'_>) -> Result<Settings, SectionError> {
+    Ok(Settings {
+        option: ResizeOption::from_index(sizing.get_window_resize_option_index())
+            .ok_or("Choose a valid window resize option")?,
+        timing: ResizeTiming::from_index(sizing.get_window_resize_timing_index())
+            .ok_or("Choose a valid window resize timing")?,
+        use_physical_resolution: sizing.get_use_physical_resolution(),
+        initial_geometry: geometry(GeometryForm {
+            size_enabled: sizing.get_initial_window_size_enabled(),
+            size_axis: sizing.get_initial_window_size_axis_index(),
+            size_value: sizing.get_initial_window_size_value_text().as_str(),
+            size_unit: sizing.get_initial_window_size_unit_index(),
+            position_enabled: sizing.get_initial_window_position_enabled(),
+            x_anchor: sizing.get_initial_window_x_anchor_index(),
+            x_offset: sizing.get_initial_window_x_offset_text().as_str(),
+            x_unit: sizing.get_initial_window_x_unit_index(),
+            y_anchor: sizing.get_initial_window_y_anchor_index(),
+            y_offset: sizing.get_initial_window_y_offset_text().as_str(),
+            y_unit: sizing.get_initial_window_y_unit_index(),
+        })?,
+    })
+}
+
+fn install(sizing: &WindowSizingSettings<'_>, settings: Settings) {
+    sizing.set_window_resize_option_index(settings.option.index());
+    sizing.set_window_resize_timing_index(settings.timing.index());
+    sizing.set_use_physical_resolution(settings.use_physical_resolution);
+    sizing.set_initial_window_size_enabled(settings.initial_geometry.size.is_some());
+    sizing.set_initial_window_position_enabled(settings.initial_geometry.position.is_some());
     if let Some(size) = settings.initial_geometry.size {
-        window.set_initial_window_size_axis_index(match size.axis {
+        sizing.set_initial_window_size_axis_index(match size.axis {
             SizeAxis::Width => 0,
             SizeAxis::Height => 1,
         });
-        window.set_initial_window_size_value_text(size.value.to_string().into());
-        window.set_initial_window_size_unit_index(unit_index(size.unit));
+        sizing.set_initial_window_size_value_text(size.value.to_string().into());
+        sizing.set_initial_window_size_unit_index(unit_index(size.unit));
     }
     if let Some(position) = settings.initial_geometry.position {
-        window.set_initial_window_x_anchor_index(match position.horizontal_anchor {
+        sizing.set_initial_window_x_anchor_index(match position.horizontal_anchor {
             HorizontalAnchor::Left => 0,
             HorizontalAnchor::Right => 1,
         });
-        window.set_initial_window_x_offset_text(position.horizontal_offset.to_string().into());
-        window.set_initial_window_x_unit_index(unit_index(position.horizontal_unit));
-        window.set_initial_window_y_anchor_index(match position.vertical_anchor {
+        sizing.set_initial_window_x_offset_text(position.horizontal_offset.to_string().into());
+        sizing.set_initial_window_x_unit_index(unit_index(position.horizontal_unit));
+        sizing.set_initial_window_y_anchor_index(match position.vertical_anchor {
             VerticalAnchor::Bottom => 0,
             VerticalAnchor::Top => 1,
         });
-        window.set_initial_window_y_offset_text(position.vertical_offset.to_string().into());
-        window.set_initial_window_y_unit_index(unit_index(position.vertical_unit));
+        sizing.set_initial_window_y_offset_text(position.vertical_offset.to_string().into());
+        sizing.set_initial_window_y_unit_index(unit_index(position.vertical_unit));
     }
-}
-
-fn geometry_from_player(app: &PlayerWindow) -> Result<InitialGeometry, SectionError> {
-    let player_preferences = app.player_preferences();
-    geometry(GeometryForm {
-        size_enabled: player_preferences.get_initial_window_size_enabled(),
-        size_axis: player_preferences.get_initial_window_size_axis_index(),
-        size_value: player_preferences
-            .get_initial_window_size_value_text()
-            .as_str(),
-        size_unit: player_preferences.get_initial_window_size_unit_index(),
-        position_enabled: player_preferences.get_initial_window_position_enabled(),
-        x_anchor: player_preferences.get_initial_window_x_anchor_index(),
-        x_offset: player_preferences
-            .get_initial_window_x_offset_text()
-            .as_str(),
-        x_unit: player_preferences.get_initial_window_x_unit_index(),
-        y_anchor: player_preferences.get_initial_window_y_anchor_index(),
-        y_offset: player_preferences
-            .get_initial_window_y_offset_text()
-            .as_str(),
-        y_unit: player_preferences.get_initial_window_y_unit_index(),
-    })
-}
-
-fn geometry_from_preferences(window: &PreferencesWindow) -> Result<InitialGeometry, SectionError> {
-    geometry(GeometryForm {
-        size_enabled: window.get_initial_window_size_enabled(),
-        size_axis: window.get_initial_window_size_axis_index(),
-        size_value: window.get_initial_window_size_value_text().as_str(),
-        size_unit: window.get_initial_window_size_unit_index(),
-        position_enabled: window.get_initial_window_position_enabled(),
-        x_anchor: window.get_initial_window_x_anchor_index(),
-        x_offset: window.get_initial_window_x_offset_text().as_str(),
-        x_unit: window.get_initial_window_x_unit_index(),
-        y_anchor: window.get_initial_window_y_anchor_index(),
-        y_offset: window.get_initial_window_y_offset_text().as_str(),
-        y_unit: window.get_initial_window_y_unit_index(),
-    })
 }
 
 /// The initial size and position controls as the window holds them.

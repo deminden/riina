@@ -82,7 +82,7 @@ fn section_read_errors_keep_their_text() -> Result<(), slint::PlatformError> {
         "Choose a valid PiP window behavior"
     );
 
-    window.set_window_resize_option_index(99);
+    window.window_sizing().set_window_resize_option_index(99);
     assert_eq!(
         message(super::window_resize_preferences::from_preferences(&window)),
         "Choose a valid window resize option"

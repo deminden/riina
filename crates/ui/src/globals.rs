@@ -61,4 +61,6 @@ global_accessors! {
             playback_subtitles: PlaybackSubtitleState;
             playback_video: PlaybackVideoState;
             network_settings: NetworkSettingsState;
+            window_sizing: WindowSizingSettings;
+            toolbar_settings: ToolbarSettings;
 }

@@ -213,8 +213,7 @@ fn start_shared_player(
         }
         platform::center_player_window(
             &app,
-            app.player_preferences()
-                .get_initial_window_position_enabled(),
+            app.window_sizing().get_initial_window_position_enabled(),
         );
     }
     player_manager.open_startup_players(&app, players, &loaded)?;

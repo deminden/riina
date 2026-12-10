@@ -1,0 +1,19 @@
+// Window resize policy and initial window geometry, declared once for the
+// player and Settings windows. Each window holds its own copy, kept in step
+// from Rust.
+export global WindowSizingSettings {
+    in-out property <int> window-resize-option-index: 2;
+    in-out property <int> window-resize-timing-index: 1;
+    in-out property <bool> use-physical-resolution: true;
+    in-out property <bool> initial-window-size-enabled: false;
+    in-out property <int> initial-window-size-axis-index: 0;
+    in-out property <string> initial-window-size-value-text: "1280";
+    in-out property <int> initial-window-size-unit-index: 0;
+    in-out property <bool> initial-window-position-enabled: false;
+    in-out property <int> initial-window-x-anchor-index: 0;
+    in-out property <string> initial-window-x-offset-text: "20";
+    in-out property <int> initial-window-x-unit-index: 0;
+    in-out property <int> initial-window-y-anchor-index: 1;
+    in-out property <string> initial-window-y-offset-text: "20";
+    in-out property <int> initial-window-y-unit-index: 0;
+}

@@ -52,8 +52,7 @@ pub(super) fn show_initial_playback(
     if host.is_none() {
         crate::platform::center_player_window(
             app,
-            app.player_preferences()
-                .get_initial_window_position_enabled(),
+            app.window_sizing().get_initial_window_position_enabled(),
         );
     }
     Ok(())

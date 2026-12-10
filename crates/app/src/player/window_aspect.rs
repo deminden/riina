@@ -61,10 +61,7 @@ impl MediaGeometry {
             .get()
             .or(self.0.engine_geometry.get())
             .map_or_else(
-                || {
-                    app.player_preferences()
-                        .get_initial_window_position_enabled()
-                },
+                || app.window_sizing().get_initial_window_position_enabled(),
                 |geometry| geometry.position.is_some(),
             )
     }
@@ -510,7 +507,7 @@ fn manual_size_context(
         video_height: f64::from(app.get_video_window_height()),
         rotation: Some(i64::from(app.get_video_window_rotation())),
         display_scale: scale,
-        use_physical_resolution: app.player_preferences().get_use_physical_resolution(),
+        use_physical_resolution: app.window_sizing().get_use_physical_resolution(),
         maximum,
         minimum: minimum_content_size(window),
     }
