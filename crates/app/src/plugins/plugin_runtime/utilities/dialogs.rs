@@ -289,6 +289,7 @@ impl FileRequest {
         if let Err(TrySendError::Full(RuntimeCommand::DeliverUtility(delivery))) =
             commands.try_send(RuntimeCommand::DeliverUtility(delivery))
         {
+            // If no thread starts, the result is lost as with a closed queue.
             let _ = crate::background::spawn_named("riina-plugin-file-result", move || {
                 send(&commands, &execution, delivery, None);
             });

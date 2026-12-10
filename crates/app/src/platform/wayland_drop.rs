@@ -162,6 +162,7 @@ impl CustomApplicationHandler for Handler {
                     .state
                     .activation
                     .activate_requested(&receiver.connection, &receiver.queue.handle());
+                // A failed flush surfaces as a connection error on the next dispatch.
                 let _ = receiver.queue.flush();
             }
         }

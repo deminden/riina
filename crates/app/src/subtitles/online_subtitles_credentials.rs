@@ -165,6 +165,7 @@ mod tests {
         struct Cleanup(Entry);
         impl Drop for Cleanup {
             fn drop(&mut self) {
+                // The test credential may already be gone.
                 let _ = self.0.delete_credential();
             }
         }

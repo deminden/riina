@@ -130,6 +130,7 @@ impl Owner {
 
 impl Drop for Owner {
     fn drop(&mut self) {
+        // Handing the contents to a clipboard manager is best effort at exit.
         let _ = self.save();
         // Best-effort teardown; the X server frees the resource when the connection closes.
         let _ = self.server.conn.destroy_window(self.server.window);
@@ -186,6 +187,7 @@ impl Server {
         while let Ok(event) = self.conn.wait_for_event() {
             match event {
                 Event::SelectionRequest(request) if request.selection == self.atoms.CLIPBOARD => {
+                    // A requester that has gone needs no reply; serving continues.
                     let _ = selection::reply(self, &self.contents, timestamp, request);
                 }
                 Event::SelectionNotify(event)

@@ -8,7 +8,9 @@ use std::{
 };
 
 pub(super) fn send(fd: OwnedFd, bytes: Arc<[u8]>) {
+    // Without a writer thread the pipe closes and the target reads no data.
     let _ = crate::background::spawn_named("wayland-drag-source", move || {
+        // The target may close its end early, which ends the transfer.
         let _ = write_payload(fd, &bytes, Duration::from_secs(4));
     });
 }

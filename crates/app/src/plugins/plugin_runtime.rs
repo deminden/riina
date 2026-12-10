@@ -480,6 +480,7 @@ impl PluginRuntimeSession {
     }
 
     pub(crate) fn activate_playlist_menu_item(&self, request: u64, id: String) {
+        // A full or closed runtime queue drops the activation.
         let _ = self
             .commands
             .try_send(RuntimeCommand::ActivatePlaylistMenuItem(request, id));

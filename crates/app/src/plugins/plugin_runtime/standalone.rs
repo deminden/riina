@@ -139,12 +139,14 @@ impl Endpoint {
     }
 
     pub(crate) fn user_closed(&self) {
+        // A stopped runtime has no window left to close.
         let _ = self.apply(Intent::Close);
     }
 
     pub(crate) fn presentation_failed(&self, revision: u64) {
         let mut state = riina_core::sync::lock(&self.state);
         if state.presentation().revision == revision {
+            // Closing a window state cannot fail.
             let _ = state.apply(Intent::Close);
             drop(state);
             self.record_change();
@@ -157,6 +159,7 @@ impl Endpoint {
             && self.document.load(Ordering::Acquire) == document
             && validate_message(&name, &data).is_ok()
         {
+            // A full or closed runtime queue drops the message.
             let _ = self
                 .commands
                 .try_send(RuntimeCommand::DeliverStandaloneMessage(

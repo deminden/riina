@@ -795,6 +795,7 @@ mod tests {
             SendMessageW(host.0, WM_SETREDRAW, Some(WPARAM(1)), None);
             assert!(IsWindowVisible(child.0).as_bool());
 
+            // ShowWindow returns the previous visibility, not an error.
             let _ = ShowWindow(host.0, SW_HIDE);
             SendMessageW(host.0, WM_SETREDRAW, Some(WPARAM(1)), None);
             assert!(!IsWindowVisible(host.0).as_bool());

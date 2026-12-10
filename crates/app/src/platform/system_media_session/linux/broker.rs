@@ -70,6 +70,7 @@ async fn serve(
         tokio::select! {
             valid = snapshots.changed() => {
                 if valid.is_err() {
+                    // The bus releases the name with the connection anyway.
                     if published.is_some() { let _ = connection.release_name(name.as_str()).await; }
                     return Ok(());
                 }

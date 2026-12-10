@@ -300,6 +300,7 @@ impl Worker<'_> {
             Ok(())
         };
         if result.is_err() {
+            // The drop already failed; telling the source is best effort.
             let _ = self.retire();
         }
     }
@@ -406,10 +407,12 @@ impl Worker<'_> {
         };
         match transfer.receive(&self.server.atoms, event) {
             Ok(Some(files)) => {
+                // A source that has gone cannot be told the drop finished.
                 let _ = self.resolve(files);
             }
             Ok(None) => {}
             Err(_) => {
+                // Unreadable data ends the drop as refused, best effort as above.
                 let _ = self.resolve(Vec::new());
             }
         }

@@ -9,6 +9,7 @@ use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 pub(super) fn apply_window(app: &PlayerWindow, action: WindowAction) {
     match action {
         WindowAction::Raise => {
+            // Restoring and focusing below still apply if showing fails.
             let _ = crate::platform::show_window(app);
             app.window().with_winit_window(|window| {
                 window.set_minimized(false);

@@ -81,6 +81,7 @@ impl Session {
     pub(super) fn run(self, cancel: &AtomicBool) -> Result<()> {
         let mut drag = Negotiation::new(self.offer.owner, self.offer.time);
         let result = self.track(&mut drag, cancel);
+        // Leaving informs the last target; the drag's own result decides.
         let _ = drag.leave(&self.conn, &self.atoms);
         result
     }

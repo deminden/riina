@@ -314,6 +314,7 @@ impl Workers {
         // A host filesystem call may be stalled. Such a worker checks
         // cancellation again before launching a process when it resumes.
         for worker in workers.drain(..).filter(JoinHandle::is_finished) {
+            // A finished worker returns nothing; joining only releases its thread.
             let _ = worker.join();
         }
     }

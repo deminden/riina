@@ -338,6 +338,7 @@ fn flush_messages(entry: &mut SidebarEntry) {
         return;
     }
     for (name, data) in std::mem::take(&mut entry.messages) {
+        // A page that cannot take a message keeps running; it is not retried.
         let _ = page::deliver(entry.view.browser(), entry.document, &name, &data);
     }
     entry.message_bytes = 0;

@@ -164,6 +164,7 @@ impl Window {
                     let Some(window) = weak.upgrade() else { return };
                     if let Err(error) = window.tick() {
                         window.timer.stop();
+                        // The page failed; hiding it is best effort before reporting.
                         let _ = window.shell.set_visible(false);
                         if let Some(owner) = window.owner.upgrade() {
                             report(&owner, window.page.label(), &error);
