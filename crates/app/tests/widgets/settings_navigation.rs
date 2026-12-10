@@ -570,3 +570,34 @@ fn video_form_changes_are_scoped_to_one_settings_window() -> Result<(), Box<dyn 
     assert_eq!(second_video.get_video_scroll_position(), 0.0);
     Ok(())
 }
+
+#[test]
+fn interface_scroll_wheel_switches_edit_the_saved_control_settings() -> Result<(), Box<dyn Error>> {
+    i_slint_backend_testing::init_no_event_loop();
+    let settings = PreferencesWindow::new()?;
+    settings.set_disable_animations(true);
+    // Tall enough for the Interface page to build its controller card.
+    settings.window().set_size(LogicalSize::new(750.0, 2000.0));
+    let controls = settings.global::<riina_ui::ControlSettingsState>();
+    controls.set_control_disable_play_slider_scrolling(true);
+    controls.set_control_disable_volume_slider_scrolling(false);
+    settings.show()?;
+    super::flush();
+    select(&settings, "Interface")?;
+    let switch = |label: &str| {
+        ElementHandle::find_by_accessible_label(&settings, label)
+            .find(|element| element.accessible_checkable() == Some(true))
+            .ok_or_else(|| format!("Missing Interface switch {label}"))
+    };
+    let playback = switch("Prevent scroll wheel from changing playback position")?;
+    let volume = switch("Prevent scroll wheel from changing volume")?;
+    assert_eq!(playback.accessible_checked(), Some(true));
+    assert_eq!(volume.accessible_checked(), Some(false));
+    playback.invoke_accessible_default_action();
+    volume.invoke_accessible_default_action();
+    super::flush();
+    assert!(!controls.get_control_disable_play_slider_scrolling());
+    assert!(controls.get_control_disable_volume_slider_scrolling());
+    settings.hide()?;
+    Ok(())
+}

@@ -1,6 +1,7 @@
 import { Platform } from "platform.slint";
 import { WindowSizingSettings } from "window-sizing-settings.slint";
 import { ToolbarSettings } from "toolbar-settings.slint";
+import { ControlSettingsState } from "preferences-control.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
 import { KeyBindingDialogs } from "preferences-key-binding-dialogs.slint";
@@ -595,6 +596,8 @@ export component PreferencesWindow inherits Window {
         show-chapter-pos <=> root.show-chapter-pos;
         control-auto-hide-enabled <=> root.control-auto-hide-enabled;
         control-auto-hide-timeout-text <=> root.control-auto-hide-timeout-text;
+        control-disable-play-slider-scrolling <=> ControlSettingsState.control-disable-play-slider-scrolling;
+        control-disable-volume-slider-scrolling <=> ControlSettingsState.control-disable-volume-slider-scrolling;
         control-stick-to-center <=> root.control-stick-to-center;
         control-arrow-action <=> root.control-arrow-action;
         control-show-remaining-time <=> root.control-show-remaining-time;
