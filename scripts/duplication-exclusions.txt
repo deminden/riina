@@ -6,3 +6,4 @@ crates/app/src/settings_search/entries/general.rs	Settings search catalogue rows
 crates/app/src/settings_search/entries/interface.rs	Settings search catalogue rows for the Interface page
 crates/app/src/settings_search/entries/playback.rs	Settings search catalogue rows for the Video, Audio and Subtitles pages
 crates/app/src/settings_search/entries/other.rs	Settings search catalogue rows for the remaining pages
+crates/ui/ui/preferences-key-binding-builder.slint	Key-binding builder menus: Slint cannot join or slice arrays, so each command list writes out its property codes and labels
