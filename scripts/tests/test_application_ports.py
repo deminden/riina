@@ -62,12 +62,21 @@ class ApplicationPortsTests(unittest.TestCase):
         self.assertIn('sips -s format png "$RUNNER_TEMP/Riina.app/Contents/Resources/Riina.icns"', bundle["run"])
         self.assertIn('-verify_arch "$(uname -m)"', bundle["run"])
 
-    def test_linux_job_lints_the_other_targets_with_a_pinned_compiler(self):
+    def test_apple_targets_are_linted_from_linux_and_windows_on_its_own_runner(self):
         job = workflow("application-ports.yml")["jobs"]["cross-target-lint"]
         self.assertEqual(job["runs-on"], "ubuntu-24.04")
         toolchain = named_step(job, "Pinned Rust toolchain with lint targets")["run"]
-        for target in ("aarch64-apple-darwin", "x86_64-apple-darwin", "x86_64-pc-windows-msvc"):
+        for target in ("aarch64-apple-darwin", "x86_64-apple-darwin"):
             self.assertIn(target, toolchain)
+        # Windows is linted on its own runner: its resource compiler and
+        # MSVC-only C build flags do not run on Linux.
+        self.assertNotIn("x86_64-pc-windows-msvc", toolchain)
+        windows = workflow("windows.yml")["jobs"]["windows"]
+        self.assertIn("windows", windows["runs-on"])
+        self.assertTrue(any(
+            step.get("run") == "cargo clippy --workspace --all-targets --locked -- -D warnings"
+            for step in windows["steps"]
+        ))
         self.assertIn("--component clippy", toolchain)
         zig = named_step(job, "Pinned Zig C compiler for foreign build scripts")["run"]
         self.assertIn("ziglang==0.15.2 --hash=sha256:", zig)
