@@ -86,7 +86,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
         // Match IINA's 12/10-point container inset and its
         // title-to-slider and slider-to-tick-mark spacing.
         height: root.compact-ui ? 88px : 92px;
-        border-radius: 8px; border-width: 1px;
+        border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         VerticalLayout {
@@ -186,7 +186,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
         height: PlaybackVideoState.hdr-source-detected && PlaybackVideoState.hdr-display-active
         ? (root.compact-ui ? 66px : 74px)
         : (root.compact-ui ? 40px : 44px);
-        border-radius: 8px; border-width: 1px;
+        border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         VerticalLayout {
@@ -220,7 +220,7 @@ export component VideoQuickSettingsPage inherits VerticalLayout {
         // Match IINA's small slider rows, source-spaced
         // gaps, card padding, and 2-point inner inset.
         height: root.compact-ui ? 126px : 146px;
-        border-radius: 8px; border-width: 1px;
+        border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         equalizer-caption-measure := VerticalLayout {

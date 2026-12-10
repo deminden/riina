@@ -114,7 +114,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
     }
     Rectangle {
         width: root.sidebar-width - (root.compact-ui ? 30px : 36px);
-        height: 48px; border-radius: 8px; border-width: 1px;
+        height: 48px; border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         HorizontalLayout { padding: 8px; spacing: 8px;
@@ -170,7 +170,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
     }
     Rectangle {
         width: root.sidebar-width - (root.compact-ui ? 28px : 32px);
-        height: 190px; border-radius: 8px; border-width: 1px;
+        height: 190px; border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         VerticalLayout { padding: 8px; spacing: 8px;
@@ -270,7 +270,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
     }
     if PlaybackSubtitleState.subtitle-text-style-available : Rectangle {
         width: root.sidebar-width - (root.compact-ui ? 28px : 32px);
-        height: 200px; border-radius: 8px; border-width: 1px;
+        height: 200px; border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         VerticalLayout { padding: 8px; spacing: 8px;

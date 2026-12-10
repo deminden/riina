@@ -33,7 +33,7 @@ export component QuickSettingsTrackList inherits Rectangle {
     private property <bool> available: root.enabled && !PlayerDialogState.dialog-open && root.tracks.length > 0;
     private property <length> row-step: Theme.quick-settings-track-row-height + 1px;
     height: 98px;
-    border-radius: 8px; border-width: 1px; border-color: card-edge;
+    border-radius: Theme.quick-settings-card-corner; border-width: 1px; border-color: card-edge;
     background: card-fill; clip: true;
     forward-focus: keys;
     accessible-role: list;

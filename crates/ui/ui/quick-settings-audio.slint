@@ -67,7 +67,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     }
     Rectangle {
         width: root.card-width;
-        height: 48px; border-radius: 8px; border-width: 1px;
+        height: 48px; border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         HorizontalLayout { padding-left: 12px; padding-right: 12px;
@@ -92,7 +92,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     }
     Rectangle {
         width: root.card-width;
-        height: 92px; border-radius: 8px; border-width: 1px;
+        height: 92px; border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         VerticalLayout { padding: 8px; spacing: 4px;
@@ -191,7 +191,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
     }
     Rectangle {
         width: root.card-width;
-        height: 246px + (equalizer-scroll.content-width > equalizer-scroll.visible-width ? 16px : 0px); border-radius: 8px; border-width: 1px;
+        height: 246px + (equalizer-scroll.content-width > equalizer-scroll.visible-width ? 16px : 0px); border-radius: Theme.quick-settings-card-corner; border-width: 1px;
         border-color: Theme.sidebar-card-border(root.dark-theme);
         background: root.sidebar-card-material-fill;
         VerticalLayout {
