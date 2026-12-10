@@ -210,7 +210,10 @@ mod tests {
         let copy = || hold(Key::Control, &|| press("c".into()));
         let select_word = || {
             recognized_line().mock_single_click(PointerEventButton::Left);
-            press(Key::Home.into());
+            // Home does not move a macOS text caret, so walk to the start.
+            for _ in 0.."Riina media playback".len() {
+                press(Key::LeftArrow.into());
+            }
             hold(Key::Shift, &|| {
                 for _ in 0..5 {
                     press(Key::RightArrow.into());

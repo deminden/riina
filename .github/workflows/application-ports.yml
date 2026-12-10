@@ -62,15 +62,17 @@ jobs:
       # A linked application is necessary but insufficient: native dialogs,
       # playback, fullscreen, accessibility and rendering require runtime evidence.
   cross-target-lint:
-    # Source check only: strict Clippy for the Apple and Windows targets from
-    # Linux, so shared refactors learn quickly when another port stops compiling.
+    # Source check only: strict Clippy for the Apple targets from Linux, so
+    # shared refactors learn quickly when another port stops compiling. The
+    # Windows job lints the Windows target natively: its resource compiler and
+    # MSVC-only C build flags do not run on a Linux host.
     runs-on: ubuntu-24.04
     env:
       CARGO_INCREMENTAL: '0'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # verified v7.0.1
       - name: Pinned Rust toolchain with lint targets
-        run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy --target aarch64-apple-darwin,x86_64-apple-darwin,x86_64-pc-windows-msvc
+        run: rustup toolchain install 1.99.0 --profile minimal --component rustfmt --component clippy --target aarch64-apple-darwin,x86_64-apple-darwin
       - name: Pinned Zig C compiler for foreign build scripts
         run: |
           python3 -m venv "$RUNNER_TEMP/zig"

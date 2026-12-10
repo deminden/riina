@@ -158,7 +158,10 @@ fn item_references(
         items
             .iter()
             .filter_map(|item| {
-                [file_url, url]
+                // macOS 26 derives a file-URL entry from each name in the
+                // legacy filename array, a stream address included, so an
+                // item's own URL comes first.
+                [url, file_url]
                     .into_iter()
                     .filter_map(|kind| item.stringForType(kind))
                     .find_map(|value| parse_reference(&value.to_string(), false))
@@ -175,6 +178,9 @@ mod tests {
     #[test]
     fn mixed_pasteboard_items_and_legacy_file_arrays_keep_their_order() {
         let board = NSPasteboard::pasteboardWithUniqueName();
+        // A fresh board's change count is zero, which `addTypes` would
+        // return below even on success.
+        board.clearContents();
         let [file_url, filenames, url, ..] = types();
         let link = "https://example.test/片 one.mkv?sig=A%2fb+Z";
         let encoded = "https://example.test/%E7%89%87%20one.mkv?sig=A%2fb+Z";
