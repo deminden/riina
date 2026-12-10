@@ -502,7 +502,7 @@ export component PreferencesWindow inherits Window {
     in-out property <bool> custom-directory: false;
     navigation := PreferencesNavigation {
         sidebar-label: root.title;
-        x: 0; y: 0; width: 200px; height: parent.height;
+        x: 0; y: 0; width: SettingsTheme.navigation-width; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         search-query <=> root.search-query;
         search-results-open: root.search-results-open;
@@ -539,7 +539,7 @@ export component PreferencesWindow inherits Window {
         reveal-control-section(section) => { root.reveal-control-section(section); }
     }
     if root.selected-pane == 0 : GeneralPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         general-content-height: root.general-content-height;
         general-scroll-position <=> root.general-scroll-position;
         general-history-target: root.general-history-target;
@@ -558,12 +558,12 @@ export component PreferencesWindow inherits Window {
     }
 
     interface-header := InterfacePreferencesHeader {
-        x: 200px; y: 0; width: parent.width - 200px; height: root.interface-header-height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: root.interface-header-height;
         visible: root.selected-pane == 1;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
     }
     if root.selected-pane == 1 : InterfacePreferencesPage {
-        x: 200px; y: root.interface-header-height; width: parent.width - 200px;
+        x: SettingsTheme.navigation-width; y: root.interface-header-height; width: parent.width - SettingsTheme.navigation-width;
         height: parent.height - self.y;
         interface-content-height: root.interface-content-height;
         interface-scroll-position <=> root.interface-scroll-position;
@@ -666,7 +666,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 2 : VideoPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         live-text-available: root.live-text-available;
         force-dedicated-gpu-available: root.force-dedicated-gpu-available;
         decoding-height: root.video-decoding-height;
@@ -681,7 +681,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 4 : SubtitlesPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         subtitle-scroll-position <=> root.subtitle-scroll-position;
         subtitle-content-height: root.subtitle-content-height;
         subtitle-ass-y: root.subtitle-ass-y;
@@ -702,7 +702,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 3 : AudioPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         audio-content-height: root.audio-content-height;
         audio-scroll-position <=> root.audio-scroll-position;
         selected-audio-section <=> root.selected-audio-section;
@@ -716,7 +716,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 5 : NetworkPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         network-cache-height <=> root.network-cache-height;
         network-content-height: root.network-content-height;
         network-scroll-position <=> root.network-scroll-position;
@@ -730,7 +730,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 6 : ControlPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         control-content-height: root.control-content-height;
         control-scroll-position <=> root.control-scroll-position;
         control-mouse-y: root.control-mouse-y;
@@ -741,7 +741,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 7 : KeyBindingsPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         window-height: root.height;
         scroll-position <=> root.key-binding-scroll-position;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
@@ -758,7 +758,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 8 : AdvancedPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         scroll-position <=> root.advanced-scroll-position;
         advanced-settings-changed => { root.advanced-settings-changed(); }
@@ -772,7 +772,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 9 : PluginsPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         scroll-position <=> root.plugin-scroll-position;
         store-open: root.plugin-github-sheet-open;
@@ -792,7 +792,7 @@ export component PreferencesWindow inherits Window {
     }
 
     if root.selected-pane == 10 : UtilitiesPreferencesPage {
-        x: 200px; y: 0; width: parent.width - 200px; height: parent.height;
+        x: SettingsTheme.navigation-width; y: 0; width: parent.width - SettingsTheme.navigation-width; height: parent.height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         scroll-position <=> root.utilities-scroll-position;
         utilities-open-default-apps => { root.utilities-open-default-apps(); }
