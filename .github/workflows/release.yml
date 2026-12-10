@@ -324,8 +324,17 @@ jobs:
             native-fault/
           if-no-files-found: warn
           retention-days: 7
+      - name: Supply software OpenGL to the unit test executables
+        # Hosted runners expose only OpenGL 1.1; native-window tests need 2.0.
+        # The DLLs stay in the debug test directory, away from the release build.
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/debug/deps | Out-Null
+          python scripts/prepare-windows-ci-graphics.py --test-directory target/debug/deps --archive "${{ runner.temp }}/mesa-ci.7z"
       - name: Lint and unit tests
         shell: pwsh
+        env:
+          GALLIUM_DRIVER: llvmpipe
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           cargo clippy --workspace --all-targets --locked -- -D warnings

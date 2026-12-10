@@ -53,6 +53,15 @@ class PackageWorkflowTests(unittest.TestCase):
             "cargo test --workspace --locked",
         ])
 
+    def test_release_unit_tests_get_software_opengl_in_their_debug_directory(self):
+        graphics = named_step(self.package, "Supply software OpenGL to the unit test executables")
+        self.assertIn("--test-directory target/debug/deps", graphics["run"])
+        self.assertNotIn("release", graphics["run"].replace('"${{ runner.temp }}/mesa-ci.7z"', ""))
+        tests = named_step(self.package, "Lint and unit tests")
+        self.assertEqual(tests["env"]["GALLIUM_DRIVER"], "llvmpipe")
+        steps = self.package["steps"]
+        self.assertLess(steps.index(graphics), steps.index(tests))
+
     def test_failed_gui_candidates_retain_output_without_enabling_publication(self):
         evidence = named_step(self.package, "Preserve application smoke evidence")
         self.assertEqual(evidence["if"], "always()")
