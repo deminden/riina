@@ -63,4 +63,5 @@ global_accessors! {
             network_settings: NetworkSettingsState;
             window_sizing: WindowSizingSettings;
             toolbar_settings: ToolbarSettings;
+            input_controls: InputControlSettings;
 }

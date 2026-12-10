@@ -578,7 +578,7 @@ fn interface_scroll_wheel_switches_edit_the_saved_control_settings() -> Result<(
     settings.set_disable_animations(true);
     // Tall enough for the Interface page to build its controller card.
     settings.window().set_size(LogicalSize::new(750.0, 2000.0));
-    let controls = settings.global::<riina_ui::ControlSettingsState>();
+    let controls = settings.global::<riina_ui::InputControlSettings>();
     controls.set_control_disable_play_slider_scrolling(true);
     controls.set_control_disable_volume_slider_scrolling(false);
     settings.show()?;

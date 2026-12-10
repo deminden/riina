@@ -1,3 +1,4 @@
+import { InputControlSettings } from "input-control-settings.slint";
 import { PlaybackAudioState } from "playback-audio-state.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerControlActions } from "player-control-actions.slint";
@@ -50,7 +51,7 @@ export component MusicModeVolumeControl inherits Rectangle {
         dark-theme: PlayerAppearance.dark-theme;
         minimum: 0; maximum: root.volume-limit; value: PlaybackAudioState.volume;
         hint: @tr("Volume");
-        scroll-disabled: PlayerPreferences.control-disable-volume-slider-scrolling;
+        scroll-disabled: InputControlSettings.control-disable-volume-slider-scrolling;
         changed is-dragging => {
             if self.is-dragging { PlayerMusicModeState.music-mode-volume-panel = MusicModeVolumePanel.manual; }
             PlayerControlsState.control-bar-dragging = self.is-dragging;

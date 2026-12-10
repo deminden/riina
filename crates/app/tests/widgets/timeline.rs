@@ -179,7 +179,7 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
     };
 
     let check_timeline = || {
-        let prefs = app.player_preferences();
+        let prefs = app.input_controls();
         prefs.set_control_disable_play_slider_scrolling(false);
         flush();
         assert_eq!(
@@ -191,7 +191,7 @@ fn wheel_preferences_apply_to_the_sliders_and_leave_the_compact_volume_button_ac
         assert!(scroll("Playback position", AccessibleRole::Slider).is_empty());
     };
     let check_volume_slider = || {
-        let prefs = app.player_preferences();
+        let prefs = app.input_controls();
         prefs.set_control_disable_volume_slider_scrolling(false);
         flush();
         assert_eq!(scroll("Volume", AccessibleRole::Slider), ["volume"]);

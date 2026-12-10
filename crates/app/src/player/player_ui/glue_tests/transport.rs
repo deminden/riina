@@ -173,7 +173,7 @@ pub(super) fn exercise_dialogs_and_relative_controls(harness: &Harness) {
 
     app.menu_actions().invoke_speed(1.5);
     harness.expect(Command::MultiplySpeed(1.5));
-    let controls = app.player_preferences();
+    let controls = app.input_controls();
     controls.set_control_vertical_scroll_index(
         riina_core::control_preferences::ScrollAction::PlaybackSpeed.index(),
     );

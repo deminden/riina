@@ -1,3 +1,4 @@
+import { InputControlSettings } from "input-control-settings.slint";
 import { ControllerTimeLabel } from "controller-time-label.slint";
 import { PlayerAppearance } from "player-appearance.slint";
 import { PlayerControlActions, TimelineGesture } from "player-control-actions.slint";
@@ -62,8 +63,8 @@ export component ControllerTimeline inherits HorizontalLayout {
         track-color: root.music-mode ? Theme.controller-time-text(PlayerAppearance.dark-theme).with-alpha(0.45)
             : Theme.slider-track(PlayerAppearance.dark-theme);
         progress-color: root.music-mode ? transparent : Theme.timeline-range-marker(self.enabled);
-        scroll-override-enabled: self.enabled && !PlayerPreferences.control-disable-play-slider-scrolling;
-        scroll-disabled: PlayerPreferences.control-disable-play-slider-scrolling;
+        scroll-override-enabled: self.enabled && !InputControlSettings.control-disable-play-slider-scrolling;
+        scroll-disabled: InputControlSettings.control-disable-play-slider-scrolling;
         scroll-request(dx, dy) => { return PlayerControlActions.seek-scroll-action-request(dx, dy); }
         loop-a-visible: root.has-range && PlaybackTimelineState.ab-loop-a-known;
         loop-a-value: PlaybackTimelineState.ab-loop-a;

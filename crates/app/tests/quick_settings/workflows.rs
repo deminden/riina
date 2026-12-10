@@ -860,7 +860,7 @@ fn main_title_and_controller_keep_wheel_input_off_the_video() {
     wheel(center(&slider));
     assert_eq!(seeks.get(), 1);
     assert_eq!(generic.get(), 0);
-    app.player_preferences()
+    app.input_controls()
         .set_control_disable_play_slider_scrolling(true);
     wheel(center(&slider));
     assert_eq!(seeks.get(), 1);
@@ -920,7 +920,7 @@ fn compact_timeline_survives_idle_and_keeps_wheel_input_with_its_surface() {
     assert_eq!(generic_wheels.get(), 0);
     wheel(seek_y);
     assert_eq!(seeks.get(), 1);
-    app.player_preferences()
+    app.input_controls()
         .set_control_disable_play_slider_scrolling(true);
     wheel(seek_y);
     assert_eq!(seeks.get(), 1);

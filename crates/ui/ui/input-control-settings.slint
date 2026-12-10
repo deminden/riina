@@ -1,0 +1,15 @@
+// Pointer, scroll-wheel and seek settings that the player and the Settings
+// window both hold, declared once. Each window keeps its own copy, kept in
+// step from Rust.
+export global InputControlSettings {
+    in-out property <int> control-pinch-index: 0;
+    in-out property <bool> control-accepts-first-mouse: false;
+    in-out property <int> control-vertical-scroll-index: 0;
+    in-out property <int> control-horizontal-scroll-index: 1;
+    in-out property <bool> control-disable-play-slider-scrolling: false;
+    in-out property <bool> control-disable-volume-slider-scrolling: false;
+    in-out property <int> control-seek-type-index: 0;
+    in-out property <int> control-relative-seek-amount: 3;
+    in-out property <int> control-volume-sensitivity: 3;
+    in-out property <int> control-speed-sensitivity: 3;
+}

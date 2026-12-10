@@ -114,7 +114,7 @@ fn settings_changes_before_playback_merge_with_an_independent_save() {
     network.set_network_cache_pause_wait_text("2.5".into());
     network.set_network_show_buffering_throbber(false);
     window
-        .global::<riina_ui::ControlSettingsState>()
+        .global::<riina_ui::InputControlSettings>()
         .set_control_relative_seek_amount(4);
     window.set_appearance_index(ThemeMaterial::Dark.index());
     let subtitles = window.subtitle_settings();

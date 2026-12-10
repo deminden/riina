@@ -69,7 +69,7 @@ fn section_read_errors_keep_their_text() -> Result<(), slint::PlatformError> {
     );
 
     window
-        .global::<crate::ControlSettingsState>()
+        .global::<crate::InputControlSettings>()
         .set_control_pinch_index(99);
     assert_eq!(
         message(super::control_preferences::current_window(&window)),

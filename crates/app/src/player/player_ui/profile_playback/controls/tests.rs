@@ -1,7 +1,7 @@
 use super::*;
 use crate::player_ui::profile_playback::tests::attach;
 use riina_core::control_preferences::{MouseAction, SeekType};
-use riina_ui::ControlSettingsState;
+use riina_ui::InputControlSettings;
 use slint::ComponentHandle;
 
 #[test]
@@ -16,7 +16,7 @@ fn saved_control_edits_reach_open_players_and_preserve_unrelated_form_values()
     let (peer, peer_worker, peer_model, _peer_binding, form) = attach(&profiles, &path)?;
     let (other, _, other_model, _other_binding, _) = attach(&profiles, &other_path)?;
 
-    form.global::<ControlSettingsState>()
+    form.global::<InputControlSettings>()
         .set_control_speed_sensitivity(4);
     let initial = source_model.snapshot();
     let mut edited = initial.clone();

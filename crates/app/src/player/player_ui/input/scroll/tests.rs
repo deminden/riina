@@ -383,7 +383,7 @@ fn gesture_discards_input_and_momentum_for_replacement() -> Result<(), slint::Pl
     player.event(TouchPhase::Ended, 0.0, 0.0);
     player
         .app
-        .player_preferences()
+        .input_controls()
         .set_control_vertical_scroll_index(ScrollAction::Seek.index());
     player.input.native.set(ScrollInputState {
         momentum: true,
@@ -486,7 +486,7 @@ fn compact_volume_uses_the_finger_lifetime_after_a_zero_start() -> Result<(), sl
 
     player
         .app
-        .player_preferences()
+        .input_controls()
         .set_control_horizontal_scroll_index(ScrollAction::Volume.index());
     player.event(TouchPhase::Started, 0.0, 0.0);
     player.video(0.0, 0.0);

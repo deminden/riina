@@ -1,6 +1,7 @@
 export { Platform, PlatformKind } from "platform.slint";
 export { WindowSizingSettings } from "window-sizing-settings.slint";
 export { ToolbarSettings } from "toolbar-settings.slint";
+export { InputControlSettings } from "input-control-settings.slint";
 export { SettingsHelpText, SettingsHelpEntry } from "settings-help-text.slint";
 export { TouchBarText } from "touch-bar-text.slint";
 export { MediaSettingsText } from "media-settings-text.slint";
@@ -41,6 +42,7 @@ export { CaptionText } from "player-tooltip.slint";
 import { PlayerSidebarActions } from "player-sidebar-actions.slint";
 import { PlayerSidebarPage } from "player-sidebar-page.slint";
 import { PlayerPreferences } from "player-preferences.slint";
+import { InputControlSettings } from "input-control-settings.slint";
 export { PlayerPreferences } from "player-preferences.slint";
 import { PlayerKeyScope } from "player-key-scope.slint";
 import { PlayerMenuActions } from "player-menu-actions.slint";
@@ -750,7 +752,7 @@ export component PlayerWindow inherits PlayerMenuWindow {
             };
             audio: {
                 volume-limit: root.volume-limit,
-                control-disable-volume-slider-scrolling: PlayerPreferences.control-disable-volume-slider-scrolling,
+                control-disable-volume-slider-scrolling: InputControlSettings.control-disable-volume-slider-scrolling,
             };
             preview-anchor-changed(anchor) => { root.track-timeline-preview(anchor); }
             toolbar: {

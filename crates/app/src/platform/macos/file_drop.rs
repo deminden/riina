@@ -195,7 +195,7 @@ impl Route {
             .invoke_is_video_first_click_target(point.x, point.y)
             .then(|| {
                 player
-                    .global::<riina_ui::PlayerPreferences>()
+                    .global::<riina_ui::InputControlSettings>()
                     .get_control_accepts_first_mouse()
             })
     }

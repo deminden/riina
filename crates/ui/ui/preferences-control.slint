@@ -1,3 +1,4 @@
+import { InputControlSettings } from "input-control-settings.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { PreferenceSwitch, PreferenceChoiceRow, PreferenceSensitivityRow } from "preferences-controls.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
@@ -21,21 +22,11 @@ export global ControlSettingsState {
     ];
     out property <[string]> wheel-choices: [@tr("Adjust volume"), @tr("Seek"), @tr("None"), @tr("Adjust playback speed")];
     out property <[string]> seek-choices: [@tr("Keyframe seek"), @tr("Exact seek"), @tr("Auto")];
-    in-out property <int> control-pinch-index: 0;
     in-out property <int> control-force-touch-choice: 0;
     in-out property <int> control-single-click-choice: 2;
     in-out property <int> control-double-click-choice: 1;
     in-out property <int> control-right-click-choice: 1;
     in-out property <int> control-middle-click-choice: 0;
-    in-out property <bool> control-accepts-first-mouse: false;
-    in-out property <int> control-vertical-scroll-index: 0;
-    in-out property <int> control-horizontal-scroll-index: 1;
-    in-out property <bool> control-disable-play-slider-scrolling: false;
-    in-out property <bool> control-disable-volume-slider-scrolling: false;
-    in-out property <int> control-seek-type-index: 0;
-    in-out property <int> control-relative-seek-amount: 3;
-    in-out property <int> control-volume-sensitivity: 3;
-    in-out property <int> control-speed-sensitivity: 3;
 }
 
 component ControlCard inherits Rectangle {
@@ -79,7 +70,7 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
             mica-backdrop-enabled: root.mica-backdrop-enabled;
             VerticalLayout { spacing: 0px;
                 ControlChoiceRow { label: @tr("Pinch to"); options: ControlSettingsState.pinch-choices;
-                    selected-index <=> ControlSettingsState.control-pinch-index;
+                    selected-index <=> InputControlSettings.control-pinch-index;
                     selected => { root.settings-changed(); }
                 }
                 ControlDivider {}
@@ -117,7 +108,7 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
                 Rectangle { height: 40px;
                     PreferenceSwitch { x: 36px; y: 6px; width: parent.width - 48px; wrap-label: true;
                         label: @tr("Accepts first mouse click when not focused");
-                        checked <=> ControlSettingsState.control-accepts-first-mouse;
+                        checked <=> InputControlSettings.control-accepts-first-mouse;
                         toggled => { root.settings-changed(); }
                     }
                 }
@@ -128,12 +119,12 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
             mica-backdrop-enabled: root.mica-backdrop-enabled;
             VerticalLayout { spacing: 0px;
                 ControlChoiceRow { label: @tr("Scroll vertically to"); options: ControlSettingsState.wheel-choices;
-                    selected-index <=> ControlSettingsState.control-vertical-scroll-index;
+                    selected-index <=> InputControlSettings.control-vertical-scroll-index;
                     selected => { root.settings-changed(); }
                 }
                 ControlDivider {}
                 ControlChoiceRow { label: @tr("Scroll horizontally to"); options: ControlSettingsState.wheel-choices;
-                    selected-index <=> ControlSettingsState.control-horizontal-scroll-index;
+                    selected-index <=> InputControlSettings.control-horizontal-scroll-index;
                     selected => { root.settings-changed(); }
                 }
             }
@@ -144,7 +135,7 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
             VerticalLayout { spacing: 0px;
                 ControlChoiceRow { label: @tr("Seek type"); options: ControlSettingsState.seek-choices;
                     preferred-choice-width: 150px;
-                    selected-index <=> ControlSettingsState.control-seek-type-index;
+                    selected-index <=> InputControlSettings.control-seek-type-index;
                     selected => { root.settings-changed(); }
                 }
                 Rectangle { height: 30px;
@@ -155,15 +146,15 @@ export component ControlPreferencesPage inherits SettingsSearchScrollView {
                     }
                 }
                 ControlDivider {}
-                PreferenceSensitivityRow { label: @tr("Sensitivity for normal seek"); value <=> ControlSettingsState.control-relative-seek-amount;
+                PreferenceSensitivityRow { label: @tr("Sensitivity for normal seek"); value <=> InputControlSettings.control-relative-seek-amount;
                     changed => { root.settings-changed(); }
                 }
                 ControlDivider {}
-                PreferenceSensitivityRow { label: @tr("Sensitivity for speed"); value <=> ControlSettingsState.control-speed-sensitivity;
+                PreferenceSensitivityRow { label: @tr("Sensitivity for speed"); value <=> InputControlSettings.control-speed-sensitivity;
                     changed => { root.settings-changed(); }
                 }
                 ControlDivider {}
-                PreferenceSensitivityRow { label: @tr("Sensitivity for volume"); value <=> ControlSettingsState.control-volume-sensitivity;
+                PreferenceSensitivityRow { label: @tr("Sensitivity for volume"); value <=> InputControlSettings.control-volume-sensitivity;
                     changed => { root.settings-changed(); }
                 }
             }

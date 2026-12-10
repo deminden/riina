@@ -1,5 +1,5 @@
 use super::model::{FieldReason, PreferenceSection, SectionError};
-use crate::{ControlSettingsState, PlayerWindow, PreferencesWindow};
+use crate::{ControlSettingsState, InputControlSettings, PlayerWindow, PreferencesWindow};
 use riina_core::Preferences;
 use riina_core::control_preferences::{MouseAction, PinchAction, ScrollAction, SeekType, Settings};
 use slint::ComponentHandle;
@@ -113,80 +113,44 @@ fn choice(
 
 pub(crate) fn install_player(app: &PlayerWindow, settings: &Settings) {
     let player_preferences = app.player_preferences();
-    player_preferences.set_control_pinch_index(settings.pinch_action.index());
     player_preferences.set_control_force_touch_index(settings.force_touch_action.index());
     player_preferences.set_control_single_click_index(settings.single_click_action.index());
     player_preferences.set_control_double_click_index(settings.double_click_action.index());
     player_preferences.set_control_right_click_index(settings.right_click_action.index());
     player_preferences.set_control_middle_click_index(settings.middle_click_action.index());
-    player_preferences.set_control_accepts_first_mouse(settings.accepts_first_mouse);
-    player_preferences.set_control_vertical_scroll_index(settings.vertical_scroll_action.index());
-    player_preferences
-        .set_control_horizontal_scroll_index(settings.horizontal_scroll_action.index());
-    player_preferences
-        .set_control_disable_play_slider_scrolling(settings.disable_play_slider_scrolling);
-    player_preferences
-        .set_control_disable_volume_slider_scrolling(settings.disable_volume_slider_scrolling);
-    player_preferences.set_control_seek_type_index(settings.seek_type.index());
-    player_preferences.set_control_relative_seek_amount(i32::from(settings.relative_seek_amount));
-    player_preferences.set_control_volume_sensitivity(i32::from(settings.volume_sensitivity));
-    player_preferences.set_control_speed_sensitivity(i32::from(settings.speed_sensitivity));
+    install_input(&app.input_controls(), settings);
 }
 
 pub(crate) fn current_player(app: &PlayerWindow) -> Result<Settings, SectionError> {
     let player_preferences = app.player_preferences();
-    let settings = Settings {
-        pinch_action: PinchAction::from_index(player_preferences.get_control_pinch_index())
-            .ok_or("Invalid pinch action")?,
-        force_touch_action: MouseAction::from_index(
-            player_preferences.get_control_force_touch_index(),
-        )
-        .ok_or("Invalid Force Touch action")?,
-        single_click_action: MouseAction::from_index(
-            player_preferences.get_control_single_click_index(),
-        )
-        .ok_or("Invalid single-click action")?,
-        double_click_action: MouseAction::from_index(
-            player_preferences.get_control_double_click_index(),
-        )
-        .ok_or("Invalid double-click action")?,
-        right_click_action: MouseAction::from_index(
-            player_preferences.get_control_right_click_index(),
-        )
-        .ok_or("Invalid right-click action")?,
-        middle_click_action: MouseAction::from_index(
-            player_preferences.get_control_middle_click_index(),
-        )
-        .ok_or("Invalid middle-click action")?,
-        accepts_first_mouse: player_preferences.get_control_accepts_first_mouse(),
-        vertical_scroll_action: ScrollAction::from_index(
-            player_preferences.get_control_vertical_scroll_index(),
-        )
-        .ok_or("Invalid vertical-scroll action")?,
-        horizontal_scroll_action: ScrollAction::from_index(
-            player_preferences.get_control_horizontal_scroll_index(),
-        )
-        .ok_or("Invalid horizontal-scroll action")?,
-        disable_play_slider_scrolling: player_preferences
-            .get_control_disable_play_slider_scrolling(),
-        disable_volume_slider_scrolling: player_preferences
-            .get_control_disable_volume_slider_scrolling(),
-        seek_type: SeekType::from_index(player_preferences.get_control_seek_type_index())
-            .ok_or("Invalid seek type")?,
-        relative_seek_amount: u8::try_from(player_preferences.get_control_relative_seek_amount())
-            .map_err(|_| "Invalid relative seek amount")?,
-        volume_sensitivity: u8::try_from(player_preferences.get_control_volume_sensitivity())
-            .map_err(|_| "Invalid volume sensitivity")?,
-        speed_sensitivity: u8::try_from(player_preferences.get_control_speed_sensitivity())
-            .map_err(|_| "Invalid speed sensitivity")?,
-    };
-    settings.validate().map_err(SectionError::rejected)?;
-    Ok(settings)
+    read_input(&app.input_controls(), || {
+        Ok(MouseActions {
+            force_touch: MouseAction::from_index(
+                player_preferences.get_control_force_touch_index(),
+            )
+            .ok_or("Invalid Force Touch action")?,
+            single_click: MouseAction::from_index(
+                player_preferences.get_control_single_click_index(),
+            )
+            .ok_or("Invalid single-click action")?,
+            double_click: MouseAction::from_index(
+                player_preferences.get_control_double_click_index(),
+            )
+            .ok_or("Invalid double-click action")?,
+            right_click: MouseAction::from_index(
+                player_preferences.get_control_right_click_index(),
+            )
+            .ok_or("Invalid right-click action")?,
+            middle_click: MouseAction::from_index(
+                player_preferences.get_control_middle_click_index(),
+            )
+            .ok_or("Invalid middle-click action")?,
+        })
+    })
 }
 
 pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
     let controls = window.global::<ControlSettingsState>();
-    controls.set_control_pinch_index(settings.pinch_action.index());
     controls.set_control_force_touch_choice(choice_index(
         settings.force_touch_action,
         &FORCE_TOUCH_CHOICES,
@@ -204,62 +168,93 @@ pub(crate) fn install_window(window: &PreferencesWindow, settings: &Settings) {
         &RIGHT_CLICK_CHOICES,
     ));
     controls.set_control_middle_click_choice(settings.middle_click_action.index());
-    controls.set_control_accepts_first_mouse(settings.accepts_first_mouse);
-    controls.set_control_vertical_scroll_index(settings.vertical_scroll_action.index());
-    controls.set_control_horizontal_scroll_index(settings.horizontal_scroll_action.index());
-    controls.set_control_disable_play_slider_scrolling(settings.disable_play_slider_scrolling);
-    controls.set_control_disable_volume_slider_scrolling(settings.disable_volume_slider_scrolling);
-    controls.set_control_seek_type_index(settings.seek_type.index());
-    controls.set_control_relative_seek_amount(i32::from(settings.relative_seek_amount));
-    controls.set_control_volume_sensitivity(i32::from(settings.volume_sensitivity));
-    controls.set_control_speed_sensitivity(i32::from(settings.speed_sensitivity));
+    install_input(&window.input_controls(), settings);
 }
 
 pub(crate) fn current_window(window: &PreferencesWindow) -> Result<Settings, SectionError> {
     let controls = window.global::<ControlSettingsState>();
+    read_input(&window.input_controls(), || {
+        Ok(MouseActions {
+            force_touch: choice(
+                controls.get_control_force_touch_choice(),
+                &FORCE_TOUCH_CHOICES,
+                "Force Touch",
+            )?,
+            single_click: choice(
+                controls.get_control_single_click_choice(),
+                &SINGLE_CLICK_CHOICES,
+                "single-click",
+            )?,
+            double_click: choice(
+                controls.get_control_double_click_choice(),
+                &DOUBLE_CLICK_CHOICES,
+                "double-click",
+            )?,
+            right_click: choice(
+                controls.get_control_right_click_choice(),
+                &RIGHT_CLICK_CHOICES,
+                "right-click",
+            )?,
+            middle_click: MouseAction::from_index(controls.get_control_middle_click_choice())
+                .ok_or("Invalid middle-click action")?,
+        })
+    })
+}
+
+/// The click actions, which each window encodes in its own way.
+struct MouseActions {
+    force_touch: MouseAction,
+    single_click: MouseAction,
+    double_click: MouseAction,
+    right_click: MouseAction,
+    middle_click: MouseAction,
+}
+
+fn install_input(input: &InputControlSettings<'_>, settings: &Settings) {
+    input.set_control_pinch_index(settings.pinch_action.index());
+    input.set_control_accepts_first_mouse(settings.accepts_first_mouse);
+    input.set_control_vertical_scroll_index(settings.vertical_scroll_action.index());
+    input.set_control_horizontal_scroll_index(settings.horizontal_scroll_action.index());
+    input.set_control_disable_play_slider_scrolling(settings.disable_play_slider_scrolling);
+    input.set_control_disable_volume_slider_scrolling(settings.disable_volume_slider_scrolling);
+    input.set_control_seek_type_index(settings.seek_type.index());
+    input.set_control_relative_seek_amount(i32::from(settings.relative_seek_amount));
+    input.set_control_volume_sensitivity(i32::from(settings.volume_sensitivity));
+    input.set_control_speed_sensitivity(i32::from(settings.speed_sensitivity));
+}
+
+/// Combine the click actions with the settings both windows store alike,
+/// checking each value in the order the Settings form lists them.
+fn read_input(
+    input: &InputControlSettings<'_>,
+    clicks: impl FnOnce() -> Result<MouseActions, SectionError>,
+) -> Result<Settings, SectionError> {
+    let pinch_action =
+        PinchAction::from_index(input.get_control_pinch_index()).ok_or("Invalid pinch action")?;
+    let clicks = clicks()?;
     let settings = Settings {
-        pinch_action: PinchAction::from_index(controls.get_control_pinch_index())
-            .ok_or("Invalid pinch action")?,
-        force_touch_action: choice(
-            controls.get_control_force_touch_choice(),
-            &FORCE_TOUCH_CHOICES,
-            "Force Touch",
-        )?,
-        single_click_action: choice(
-            controls.get_control_single_click_choice(),
-            &SINGLE_CLICK_CHOICES,
-            "single-click",
-        )?,
-        double_click_action: choice(
-            controls.get_control_double_click_choice(),
-            &DOUBLE_CLICK_CHOICES,
-            "double-click",
-        )?,
-        right_click_action: choice(
-            controls.get_control_right_click_choice(),
-            &RIGHT_CLICK_CHOICES,
-            "right-click",
-        )?,
-        middle_click_action: MouseAction::from_index(controls.get_control_middle_click_choice())
-            .ok_or("Invalid middle-click action")?,
-        accepts_first_mouse: controls.get_control_accepts_first_mouse(),
-        vertical_scroll_action: ScrollAction::from_index(
-            controls.get_control_vertical_scroll_index(),
-        )
-        .ok_or("Invalid vertical-scroll action")?,
+        pinch_action,
+        force_touch_action: clicks.force_touch,
+        single_click_action: clicks.single_click,
+        double_click_action: clicks.double_click,
+        right_click_action: clicks.right_click,
+        middle_click_action: clicks.middle_click,
+        accepts_first_mouse: input.get_control_accepts_first_mouse(),
+        vertical_scroll_action: ScrollAction::from_index(input.get_control_vertical_scroll_index())
+            .ok_or("Invalid vertical-scroll action")?,
         horizontal_scroll_action: ScrollAction::from_index(
-            controls.get_control_horizontal_scroll_index(),
+            input.get_control_horizontal_scroll_index(),
         )
         .ok_or("Invalid horizontal-scroll action")?,
-        disable_play_slider_scrolling: controls.get_control_disable_play_slider_scrolling(),
-        disable_volume_slider_scrolling: controls.get_control_disable_volume_slider_scrolling(),
-        seek_type: SeekType::from_index(controls.get_control_seek_type_index())
+        disable_play_slider_scrolling: input.get_control_disable_play_slider_scrolling(),
+        disable_volume_slider_scrolling: input.get_control_disable_volume_slider_scrolling(),
+        seek_type: SeekType::from_index(input.get_control_seek_type_index())
             .ok_or("Invalid seek type")?,
-        relative_seek_amount: u8::try_from(controls.get_control_relative_seek_amount())
+        relative_seek_amount: u8::try_from(input.get_control_relative_seek_amount())
             .map_err(|_| "Invalid relative seek amount")?,
-        volume_sensitivity: u8::try_from(controls.get_control_volume_sensitivity())
+        volume_sensitivity: u8::try_from(input.get_control_volume_sensitivity())
             .map_err(|_| "Invalid volume sensitivity")?,
-        speed_sensitivity: u8::try_from(controls.get_control_speed_sensitivity())
+        speed_sensitivity: u8::try_from(input.get_control_speed_sensitivity())
             .map_err(|_| "Invalid speed sensitivity")?,
     };
     settings.validate().map_err(SectionError::rejected)?;
