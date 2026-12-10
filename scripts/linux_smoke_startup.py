@@ -31,3 +31,4 @@ class StartupSmokeCheck:
         report = json.loads(self.report.read_text(encoding="utf-8"))
         (check.evidence / "gui-smoke.json").write_text(json.dumps(report, indent=2))
         validate(report, self.player, check.process.pid, self.fixture)
+        print(f"Linux start-up smoke accepted: {len(report['checks'])} checks in {report['elapsed_ms']} ms")
