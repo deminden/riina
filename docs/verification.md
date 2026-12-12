@@ -194,24 +194,25 @@ client size and display scale for a matched comparison.
 
 ## Current Windows release
 
-### 0.6.0 Windows release (2026-12-10)
+### 0.6.1 Windows release (2026-12-12)
 
 The published Windows installer and portable ZIP use source
-`bbf9ff3184b6787f87d1986c822967d4e04b918c`. The release workflow passed readiness,
+`62ae7966f95c4b930263d3563493fb830819ae2d`. The release workflow passed readiness,
 packaging and exact extracted package verification. It reused the verified
-native engine from 0.5.1. All 101 native playback and lifecycle tests passed with
-`RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's unit tests passed. The installer
-verification confirmed that the installed payload matches the portable payload.
-The hosted software-graphics smoke passed, along with same-version reinstall,
-profile preservation, shortcuts and uninstall. [Release workflow](https://github.com/deminden/riina/actions/runs/48450036287)
-[Package audit](https://github.com/deminden/riina/releases/download/v0.6.0/RELEASE-VERIFICATION.json)
-[Installer smoke](https://github.com/deminden/riina/releases/download/v0.6.0/INSTALLER-SMOKE.json)
+native engine from 0.6.0, first built for 0.5.1. All 101 native playback and
+lifecycle tests passed with `RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's
+unit tests passed. The installer verification confirmed that the installed
+payload matches the portable payload. The hosted software-graphics smoke passed,
+along with same-version reinstall, profile preservation, shortcuts and uninstall.
+[Release workflow](https://github.com/deminden/riina/actions/runs/48992072353)
+[Package audit](https://github.com/deminden/riina/releases/download/v0.6.1/RELEASE-VERIFICATION.json)
+[Installer smoke](https://github.com/deminden/riina/releases/download/v0.6.1/INSTALLER-SMOKE.json)
 
 The published checksum file matches the asset digests reported by GitHub.
-[Published checksums](https://github.com/deminden/riina/releases/download/v0.6.0/SHA256SUMS.txt)
+[Published checksums](https://github.com/deminden/riina/releases/download/v0.6.1/SHA256SUMS.txt)
 
-- Installer SHA-256 `7a62d504ce425190cbc9051b1573054e6ab298a4fbbfe057ae840e8e63bbd571`
-- Portable ZIP SHA-256 `e199b3feb8b07a836e2eba04a0ff49a97481ebdb4a6073efe2f3a89652d7649d`
+- Installer SHA-256 `2496de7d0a859da5162c937f3f8b5471a3b4c000b1ae08a182af5cea7f7e2182`
+- Portable ZIP SHA-256 `40a403d058ffb95d1cadbe5fbab0d0c343c628ecc2059427ce1e0e4cff67b625`
 - Packaged libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
 
 The release installer smoke checked the installed Start menu shortcut target
