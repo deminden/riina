@@ -54,7 +54,7 @@ tools as contributors.
 Keep incremental development and commits local. Publish public GitHub updates
 only at substantial verified milestones or when the user explicitly requests it.
 Use semantic versioning: advance the patch digit for noticeable milestones and
-the minor digit for major milestones. The current source version is 0.6.0, selected explicitly for this release.
+the minor digit for major milestones. The current source version is 0.6.1, selected explicitly for this release.
 
 ## Builds and verification
 
@@ -119,17 +119,22 @@ incremental compilation enabled and preserve reusable native engines, current
 release packages, logs, test evidence, and the shared Cargo download caches.
 
 After large build batches and at release wrap-up, delete superseded development
-and test binaries larger than **50 MiB** per file, even below the 50 GiB
-directory limit. Include executables without a filename extension and shared
-libraries built by the project. Treat a binary as superseded only when it has
-a successful replacement for the same component or test suite, platform
-target, profile, and feature set, or its configuration has been retired.
-Apply the same size limit to disposable binary copies in dedicated Riina test
-directories once their checks finish. Before deleting, verify that each path
+and test binaries above **50 MiB per file**, largest first, in every Riina output
+directory listed above. Apply this cutoff even when the directory is under
+50 GiB. If the directory exceeds 50 GiB, prune smaller stale outputs as needed
+to reach the 35 GiB target. The per-file cutoff covers large debug and UI test
+executables while keeping smaller test binaries available for routine reuse.
+Include executables without a filename extension and shared libraries built by
+the project. Treat a binary as superseded only when it has a successful
+replacement for the same component or test suite, platform target, profile,
+and feature set, or its configuration has been retired.
+Delete disposable binary copies above the same threshold from dedicated Riina
+test directories once their checks finish. Before deleting, verify that each path
 resolves inside the intended Riina output or test directory and that no build,
 check, or application is using the file. Keep the latest successful binaries
 for each active configuration and any retained for release verification or
 test evidence. Report the space reclaimed on each affected drive or filesystem.
+Deleting one of several hard links to a binary does not reclaim its file data.
 
 For release workflows, reuse a successful native-engine artifact from an earlier
 run when the workflow supports it, to avoid repeating multi-hour native builds.

@@ -5224,7 +5224,7 @@ dependencies = [
 
 [[package]]
 name = "riina"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "arboard",
  "base64",
@@ -5314,7 +5314,7 @@ dependencies = [
 
 [[package]]
 name = "riina-core"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "icu_normalizer",
  "proptest",
@@ -5327,7 +5327,7 @@ dependencies = [
 
 [[package]]
 name = "riina-mpv"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "glow",
  "image",
@@ -5340,11 +5340,11 @@ dependencies = [
 
 [[package]]
 name = "riina-test-support"
-version = "0.6.0"
+version = "0.6.1"
 
 [[package]]
 name = "riina-ui"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "i-slint-core",
  "i-slint-renderer-software",
@@ -8071,7 +8071,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.6.0"
+version = "0.6.1"
 dependencies = [
  "serde",
  "serde_json",

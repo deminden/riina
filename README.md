@@ -11,7 +11,7 @@ Riina uses libmpv for playback and Slint for its interface. It targets the
 behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in development.
 
 [**Download Riina for Windows**](https://github.com/deminden/riina/releases/latest) ·
-[What's new in 0.6.0](docs/release-notes/0.6.0.md) ·
+[What's new in 0.6.1](docs/release-notes/0.6.1.md) ·
 [Project status](docs/status.md) ·
 [Build from source](#build-from-source) ·
 [Documentation](docs/README.md)
@@ -47,7 +47,7 @@ for individual requirements and limitations.
 ## Download and run
 
 1. Choose the **Windows installer** or **portable ZIP** on the
-   [0.6.0 release page](https://github.com/deminden/riina/releases/tag/v0.6.0).
+   [0.6.1 release page](https://github.com/deminden/riina/releases/tag/v0.6.1).
 2. Run Setup and open Riina from Start, or extract the whole ZIP and run `riina.exe`.
 3. Open a media file through the player or drag it onto the window.
 
@@ -60,7 +60,7 @@ Start menu shortcut and offers an optional desktop shortcut. Uninstall through
 Windows Settings → Apps. Your preferences, history and media files are preserved.
 
 The release page includes checksums and verification reports. Read the
-[0.6.0 release notes](docs/release-notes/0.6.0.md) for what changed.
+[0.6.1 release notes](docs/release-notes/0.6.1.md) for what changed.
 
 Settings, playback history and plugins are kept in your profile at
 `%LOCALAPPDATA%\riina`. After the first launch, Riina asks whether it may
