@@ -84,13 +84,34 @@ def build(package, output, compiler, version):
     print(json.dumps({key: value for key, value in report.items() if key != "payload_files"}, indent=2))
 
 
+def record_signed(installer, output):
+    """Signing changes only the installer file, so only its checksum is replaced."""
+    inventory = output / "INSTALLER-VERIFICATION.json"
+    report = json.loads(inventory.read_text(encoding="utf-8"))
+    if installer.name != report["installer"]:
+        raise ValueError("Signed installer has a different name")
+    checksum = digest(installer)
+    if checksum == report["installer_sha256"]:
+        raise ValueError("Installer is unchanged by signing")
+    report["unsigned_installer_sha256"] = report["installer_sha256"]
+    report["installer_sha256"] = checksum
+    inventory.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--package", type=Path, required=True)
+    parser.add_argument("--package", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--compiler", type=Path, required=True)
-    parser.add_argument("--version", required=True)
+    parser.add_argument("--compiler", type=Path)
+    parser.add_argument("--version")
+    parser.add_argument("--record-signed", type=Path, metavar="INSTALLER",
+                        help="record an installer that was signed after its build")
     args = parser.parse_args()
+    if args.record_signed:
+        record_signed(args.record_signed, args.output)
+        return
+    if not (args.package and args.compiler and args.version):
+        parser.error("--package, --compiler and --version are required to build an installer")
     build(args.package, args.output, args.compiler.resolve(), args.version)
 
 

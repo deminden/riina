@@ -99,6 +99,32 @@ class PackageWorkflowTests(unittest.TestCase):
         for name in ("INSTALLER-VERIFICATION.json", "INSTALLER-SMOKE.json", "windows-x86_64-setup.exe"):
             self.assertIn(name, publish["run"])
 
+    def test_signing_is_opt_in_and_precedes_every_recorded_hash(self):
+        steps = self.package["steps"]
+        names = [step.get("name") for step in steps]
+        order = [names.index(name) for name in (
+            "Compile Windows application for the release",
+            "Sign the application",
+            "Use the signed application",
+            "Build and assemble portable package",
+            "Build installer from the same portable payload",
+            "Sign the installer",
+            "Use the signed installer",
+            "Record the installer checksum",
+            "Verify installed application, reinstall and uninstall",
+        )]
+        self.assertEqual(order, sorted(order))
+        for name in names:
+            if name and "sign" in name.lower().split():
+                self.assertIn("SIGNPATH_ORGANIZATION_ID != ''", named_step(self.package, name)["if"])
+        for name in ("Submit the application for signing", "Use the signed application",
+                     "Submit the installer for signing", "Use the signed installer"):
+            self.assertEqual(named_step(self.package, name)["if"], "vars.SIGNPATH_ORGANIZATION_ID != ''")
+        for name in ("Use the signed application", "Use the signed installer"):
+            self.assertIn("check-windows-signature.ps1", named_step(self.package, name)["run"])
+        for name in ("Build and assemble portable package", "Record the installer checksum"):
+            self.assertNotIn("if", named_step(self.package, name))
+
 
 if __name__ == "__main__":
     unittest.main()

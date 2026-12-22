@@ -55,6 +55,25 @@ class InstallerTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "Unsafe or test-only"):
                     builder.payload_files(package)
 
+    def test_signing_replaces_only_the_installer_checksum(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary)
+            installer = output / "riina-1.2.3-windows-x86_64-setup.exe"
+            installer.write_bytes(b"unsigned")
+            inventory = output / "INSTALLER-VERIFICATION.json"
+            unsigned = hashlib.sha256(b"unsigned").hexdigest()
+            report = {"installer": installer.name, "installer_sha256": unsigned, "payload_files": {"riina.exe": "a"}}
+            inventory.write_text(json.dumps(report), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "unchanged"):
+                builder.record_signed(installer, output)
+            installer.write_bytes(b"signed")
+            builder.record_signed(installer, output)
+            self.assertEqual(json.loads(inventory.read_text(encoding="utf-8")), {
+                **report,
+                "installer_sha256": hashlib.sha256(b"signed").hexdigest(),
+                "unsigned_installer_sha256": unsigned,
+            })
+
     def inputs(self, root):
         package = self.package(root)
         inventory = builder.payload_files(package)

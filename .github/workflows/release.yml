@@ -164,7 +164,8 @@ jobs:
     if: always() && needs.release-readiness.result == 'success' && inputs.build_release_candidate && (needs.native-engine.result == 'success' || (needs.native-engine.result == 'skipped' && (needs.release-readiness.outputs.native_run_id != '' || needs.release-readiness.outputs.native_release_tag != '' || needs.release-readiness.outputs.native_asset_id != '')))
     runs-on: windows-latest
     needs: [release-readiness, native-engine]
-    timeout-minutes: 90
+    # Includes up to an hour of waiting for the two signing approvals.
+    timeout-minutes: 150
     env:
       CARGO_INCREMENTAL: '0'
       RIINA_BUILD_NUMBER: ${{ github.run_number }}
@@ -347,6 +348,37 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           cargo build -p riina --release --locked --target x86_64-pc-windows-msvc
+      # Signing runs only after the owner sets the SignPath repository variables.
+      # Each request also waits for a manual approval. See docs/code-signing.md.
+      - name: Submit the application for signing
+        id: unsigned-application
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # verified v7.0.2
+        with:
+          name: unsigned-application
+          path: |
+            target/x86_64-pc-windows-msvc/release/riina.exe
+            target/x86_64-pc-windows-msvc/release/riina-cli.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Sign the application
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # verified v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: application
+          github-artifact-id: ${{ steps.unsigned-application.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signed-application
+      - name: Use the signed application
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          ./scripts/check-windows-signature.ps1 signed-application/riina.exe, signed-application/riina-cli.exe
+          Copy-Item signed-application/riina.exe, signed-application/riina-cli.exe target/x86_64-pc-windows-msvc/release -Force
       - name: Build and assemble portable package
         id: package-build
         shell: pwsh
@@ -398,6 +430,41 @@ jobs:
           ./scripts/prepare-windows-installer.ps1 -Destination "${{ runner.temp }}/inno-setup"
           $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
           python scripts/build-windows-installer.py --package "dist/riina-$version-windows-x86_64" --output dist --compiler "${{ runner.temp }}/inno-setup/ISCC.exe" --version $version
+      - name: Submit the installer for signing
+        id: unsigned-installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # verified v7.0.2
+        with:
+          name: unsigned-installer
+          path: dist/riina-*-windows-x86_64-setup.exe
+          if-no-files-found: error
+          retention-days: 1
+      - name: Sign the installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # verified v3.3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.unsigned-installer.outputs.artifact-id }}
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: signed-installer
+      - name: Use the signed installer
+        if: vars.SIGNPATH_ORGANIZATION_ID != ''
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          $name = "riina-$version-windows-x86_64-setup.exe"
+          ./scripts/check-windows-signature.ps1 "signed-installer/$name"
+          Copy-Item "signed-installer/$name" dist -Force
+          python scripts/build-windows-installer.py --record-signed "dist/$name" --output dist
+          if ($LASTEXITCODE -ne 0) { throw 'Could not record the signed installer.' }
+      - name: Record the installer checksum
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "([^"]+)"' | Select-Object -First 1).Matches.Groups[1].Value
           Get-FileHash "dist/riina-$version-windows-x86_64-setup.exe" -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  riina-$version-windows-x86_64-setup.exe" } | Add-Content -Encoding ascii dist/SHA256SUMS.txt
       - name: Verify installed application, reinstall and uninstall
         timeout-minutes: 5
