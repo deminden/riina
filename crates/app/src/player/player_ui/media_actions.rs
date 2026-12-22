@@ -193,10 +193,10 @@ fn install_welcome_drop(app: &PlayerWindow, context: &Context<'_>, pending: &Wel
             prefs_path.clone(),
         );
         let started = crate::background::spawn_named("welcome-drop", move || {
-            let result = crate::preference_load::read_valid(&prefs_path)
+            let result = crate::preference_load::read_usable(&prefs_path)
                 .map_err(|error| error.to_string())
                 .and_then(|prefs| {
-                    media_open::WelcomeDrop::prepare(paths, &prefs.unwrap_or_default(), || {
+                    media_open::WelcomeDrop::prepare(paths, &prefs, || {
                         cancellation.load(Ordering::Relaxed)
                     })
                     .map_err(String::from)

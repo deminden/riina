@@ -82,13 +82,12 @@ async fn show_alert(error: &OpenError, _dark: bool) -> Result<(), slint::Platfor
     let title = window.get_alert_title();
     let detail = window.get_alert_detail();
     drop(window);
-    rfd::AsyncMessageDialog::new()
+    let alert = rfd::AsyncMessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
         .set_title(title.as_str())
         .set_description(detail.as_str())
-        .set_buttons(rfd::MessageButtons::Ok)
-        .show()
-        .await;
+        .set_buttons(rfd::MessageButtons::Ok);
+    crate::platform::own_alert(alert).show().await;
     Ok(())
 }
 

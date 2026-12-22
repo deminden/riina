@@ -5,8 +5,16 @@ use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit},
 };
-use std::{path::PathBuf, sync::Arc};
-use winit::{platform::windows::WindowExtWindows, window::Window};
+use std::{num::NonZeroIsize, path::PathBuf, sync::Arc};
+use windows::Win32::UI::Input::KeyboardAndMouse::GetActiveWindow;
+use winit::{
+    platform::windows::WindowExtWindows,
+    raw_window_handle::{
+        DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, Win32WindowHandle,
+        WindowHandle,
+    },
+    window::Window,
+};
 
 use crate::ui_dialogs::{OpenFiles, SaveFile, picker_window};
 
@@ -178,4 +186,32 @@ async fn prepare(
             disabled: Some(disabled),
         },
     ))
+}
+
+/// Give an alert the active Riina window as its owner. Without one, closing a
+/// file picker brings that window forward and can leave the alert behind it.
+/// Must be called on the event thread, which owns every Riina window.
+pub(crate) fn own_alert(alert: rfd::AsyncMessageDialog) -> rfd::AsyncMessageDialog {
+    // SAFETY: this only reads the calling thread's active window.
+    match NonZeroIsize::new(unsafe { GetActiveWindow() }.0 as isize) {
+        Some(handle) => alert.set_parent(&AlertOwner(handle)),
+        None => alert,
+    }
+}
+
+struct AlertOwner(NonZeroIsize);
+
+impl HasWindowHandle for AlertOwner {
+    fn window_handle(&self) -> Result<WindowHandle<'_>, HandleError> {
+        let handle = Win32WindowHandle::new(self.0);
+        // SAFETY: the dialog copies the handle on the event thread before any
+        // window can close. Windows treats a closed owner as an error.
+        Ok(unsafe { WindowHandle::borrow_raw(handle.into()) })
+    }
+}
+
+impl HasDisplayHandle for AlertOwner {
+    fn display_handle(&self) -> Result<DisplayHandle<'_>, HandleError> {
+        Ok(DisplayHandle::windows())
+    }
 }

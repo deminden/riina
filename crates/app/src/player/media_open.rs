@@ -164,9 +164,7 @@ pub(crate) fn has_playlist(app: &PlayerWindow) -> bool {
 fn preferences_for_open() -> Result<riina_core::Preferences, MediaOpenError> {
     let preferences_path =
         crate::platform::preferences_path().map_err(MediaOpenError::Preferences)?;
-    crate::preference_load::read_valid(&preferences_path)
-        .map(Option::unwrap_or_default)
-        .map_err(MediaOpenError::Preferences)
+    crate::preference_load::read_usable(&preferences_path).map_err(MediaOpenError::Preferences)
 }
 
 fn resume_in_separate_player(

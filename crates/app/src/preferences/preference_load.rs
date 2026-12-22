@@ -86,6 +86,21 @@ pub(crate) fn read_valid(path: &Path) -> io::Result<Option<Preferences>> {
     }
 }
 
+/// Reads the saved values that decide how media opens. Startup already reported
+/// settings that could not be read, so they must not also block playback.
+pub(crate) fn read_usable(path: &Path) -> io::Result<Preferences> {
+    match fs::read(path) {
+        Ok(bytes) => {
+            let text = std::str::from_utf8(&bytes).ok();
+            Ok(text
+                .and_then(|text| Preferences::parse(text).ok())
+                .unwrap_or_else(|| recover(text).0))
+        }
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(Preferences::default()),
+        Err(error) => Err(error),
+    }
+}
+
 pub(crate) fn load(path: &Path) -> io::Result<LoadedPreferences> {
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
@@ -117,7 +132,11 @@ pub(crate) fn load(path: &Path) -> io::Result<LoadedPreferences> {
         // keeps the last of each repeated key for recovery.
         reasons.push("Expected one value per known preference".into());
     }
-    let quarantined_as = match quarantine(path, &bytes, chrono::Utc::now()) {
+    // The file stays in place until a setting changes, so later reads find the
+    // same damage. One copy of it is enough.
+    let backup = matching_backup(path, &bytes)
+        .map_or_else(|| quarantine(path, &bytes, chrono::Utc::now()), Ok);
+    let quarantined_as = match backup {
         Ok(backup) => Some(backup),
         Err(error) => {
             reasons.push(format!("Could not preserve a backup ({:?})", error.kind()));
@@ -148,24 +167,23 @@ pub(crate) fn recover(text: Option<&str>) -> (Preferences, Vec<Rejection>) {
 }
 
 pub(crate) fn has_matching_backup(path: &Path, original: &[u8]) -> bool {
-    let Some(parent) = path.parent() else {
-        return false;
-    };
-    let Ok(entries) = fs::read_dir(parent) else {
-        return false;
-    };
+    matching_backup(path, original).is_some()
+}
+
+fn matching_backup(path: &Path, original: &[u8]) -> Option<PathBuf> {
+    let entries = fs::read_dir(path.parent()?).ok()?;
     // An older backup cannot authorize overwriting damage from a later write.
-    entries.filter_map(Result::ok).any(|entry| {
-        entry
-            .file_name()
-            .to_str()
-            .is_some_and(|name| name.starts_with("preferences.invalid-") && name.ends_with(".json"))
-            && entry.file_type().is_ok_and(|kind| kind.is_file())
-            && entry
-                .metadata()
-                .is_ok_and(|metadata| metadata.len() == original.len() as u64)
-            && fs::read(entry.path()).is_ok_and(|backup| backup == original)
-    })
+    let backup =
+        entries.filter_map(Result::ok).find(|entry| {
+            entry.file_name().to_str().is_some_and(|name| {
+                name.starts_with("preferences.invalid-") && name.ends_with(".json")
+            }) && entry.file_type().is_ok_and(|kind| kind.is_file())
+                && entry
+                    .metadata()
+                    .is_ok_and(|metadata| metadata.len() == original.len() as u64)
+                && fs::read(entry.path()).is_ok_and(|backup| backup == original)
+        })?;
+    Some(backup.path())
 }
 
 fn quarantine(
@@ -236,6 +254,23 @@ mod tests {
             assert_eq!(loaded.preferences.theme_material, theme);
             assert_eq!(loaded.preferences.volume, Preferences::default().volume);
         }
+    }
+
+    #[test]
+    fn unreadable_sections_do_not_block_opening_or_repeat_the_backup() {
+        // Riina 4.x saved the equalizer profile as a plain name.
+        let original = br#"{"allow_multiple_windows":false,
+            "audio_equalizer":{"selected_profile":"custom","selected_profile_is_user":false}}"#;
+        let profile = Profile::new();
+        let path = profile.preferences();
+        assert!(read_usable(&path).unwrap().allow_multiple_windows);
+        fs::write(&path, original).unwrap();
+        assert!(read_valid(&path).is_err());
+        assert!(!read_usable(&path).unwrap().allow_multiple_windows);
+        let backups = [(); 2].map(|()| load(&path).unwrap().recovery.unwrap().quarantined_as);
+        assert!(backups[0].is_some());
+        assert_eq!(backups[0], backups[1]);
+        assert_eq!(fs::read_dir(profile.0.path()).unwrap().count(), 2);
     }
 
     #[test]

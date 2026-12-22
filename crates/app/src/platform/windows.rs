@@ -28,4 +28,4 @@ pub(crate) mod text_recognition;
 mod ui_dialogs;
 pub(super) mod update_installer;
 pub(crate) mod update_setup;
-pub(crate) use ui_dialogs::{save_file_dialog, select_files};
+pub(crate) use ui_dialogs::{own_alert, save_file_dialog, select_files};

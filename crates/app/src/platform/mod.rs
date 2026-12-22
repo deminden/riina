@@ -167,8 +167,8 @@ mod session_extras;
 pub(crate) use session_extras::SessionExtras;
 #[cfg(target_os = "windows")]
 pub(crate) use windows::{
-    NativePresentation, NativeVideoMaterialCapture, file_dialog, save_file_dialog, select_files,
-    services::*, window_sizing::WindowSizing,
+    NativePresentation, NativeVideoMaterialCapture, file_dialog, own_alert, save_file_dialog,
+    select_files, services::*, window_sizing::WindowSizing,
 };
 
 #[cfg(target_os = "macos")]
@@ -182,6 +182,12 @@ pub(crate) use macos::{
 };
 #[cfg(target_os = "macos")]
 use macos::{MediaEvent, SystemActivity};
+
+/// macOS alerts are application modal and always open in front.
+#[cfg(target_os = "macos")]
+pub(crate) fn own_alert(alert: rfd::AsyncMessageDialog) -> rfd::AsyncMessageDialog {
+    alert
+}
 
 #[cfg(target_os = "macos")]
 pub(crate) use macos::system_font_family_name;

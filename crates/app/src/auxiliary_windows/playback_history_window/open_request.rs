@@ -13,9 +13,8 @@ impl Intent {
     pub(super) fn reuse_current_player(&self) -> Result<bool, WindowError> {
         match self {
             Self::DoubleClick { preferences_path } => {
-                let preferences = crate::preference_load::read_valid(preferences_path)
-                    .map_err(WindowError::message)?
-                    .unwrap_or_default();
+                let preferences = crate::preference_load::read_usable(preferences_path)
+                    .map_err(WindowError::message)?;
                 Ok(!preferences.allow_multiple_windows)
             }
             Self::Play => Ok(true),
