@@ -111,7 +111,10 @@ On Windows, the optional `--shared-gl` flag selects the shared SDR renderer.
 
 [Report a bug or request a feature](https://github.com/deminden/riina/issues).
 For a playback or interface problem, include the Riina version, Windows version,
-steps to reproduce and the expected result. Screenshots are useful for layout
+steps to reproduce and the expected result. If Riina closed unexpectedly, look for
+a file from that time in `%LOCALAPPDATA%\riina\crashes`. Crash files stay on your
+computer, and can include file names and other private data, so attach one only if
+you are happy to share it. Screenshots are useful for layout
 issues. Check them for private information before sharing.
 
 Contributions are welcome. Start with the [development guide](docs/development.md)

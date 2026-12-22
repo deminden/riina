@@ -111,6 +111,9 @@ unsafe fn run() -> Result<(), Box<dyn std::error::Error>> {
     {
         diagnostics::warn!("Could not open the profile log: {error}");
     }
+    if let Some(profile) = preferences_path.parent() {
+        platform::crash_reports::install(profile);
+    }
     platform::initialize_recent_documents();
     let loaded = preference_load::load(&preferences_path)?;
     // SAFETY: the application is still in single-threaded process startup.

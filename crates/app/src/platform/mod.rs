@@ -12,6 +12,7 @@ mod capabilities;
 pub(crate) mod child_process;
 pub(crate) use capabilities::capabilities;
 pub(crate) mod clipboard;
+pub(crate) mod crash_reports;
 #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
 pub(crate) mod desktop_drop;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
