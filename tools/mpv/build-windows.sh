@@ -4,7 +4,7 @@ set -Eeuo pipefail
 # Build from a fixed recipe revision and record exact source references for the
 # binary. Source remains available from the pinned public repositories.
 readonly BUILDER_REVISION='b2856ee6deed6957380b32465f359e67f67fafd8'
-readonly BUILD_IMAGE='ghcr.io/shinchiro/archlinux@sha256:eb6fa66bafe02c19ce52a3464342130b1210176ac6aff49265d9aef1772994eb'
+readonly BUILD_IMAGE='ghcr.io/shinchiro/archlinux@sha256:b490cdaa1dacca4ce02a76226940decfd9d393e028c011a02e4b3491d185f095'
 readonly MPV_REVISION='b0841e8c4d156b8403dc1876c4cbd9011eb583f3' # mpv 0.42.0
 readonly FFMPEG_REVISION='ec9f725bd4cca8df985ee93288e91cff09b330d5'
 # This libvpl revision includes the MinGW string fix required by the builder.
