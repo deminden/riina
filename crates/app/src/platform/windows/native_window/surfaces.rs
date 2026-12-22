@@ -2,7 +2,7 @@
 #[cfg(test)]
 mod tests;
 use super::super::window_geometry;
-use crate::{NativeVideoHost, PlayerWindow};
+use crate::{NativeVideoHost, PlayerWindow, repeating_timer::RepeatingTimer};
 use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit},
@@ -10,6 +10,7 @@ use slint::{
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
+    time::Duration,
 };
 #[cfg(debug_assertions)]
 use windows::Win32::{Foundation::RECT, UI::WindowsAndMessaging::GetWindowRect};
@@ -36,7 +37,7 @@ use windows::core::BOOL;
 use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 
 thread_local! {
-    // Surface alignment retries run every 16 ms. Report each new failure once
+    // Surface alignment retries run every frame. Report each new failure once
     // so a persistent native-window mismatch stays diagnosable without flooding logs.
     static LAST_OVERLAY_ALIGNMENT_ERROR: RefCell<Option<String>> = const { RefCell::new(None) };
     #[cfg(debug_assertions)]
@@ -300,10 +301,41 @@ pub(super) fn sync_native_theme(
     last_native_theme.set(Some(dark_theme));
 }
 
+const ALIGNMENT_RETRY: Duration = Duration::from_millis(16);
+// mpv can still resize its child without telling the host, so a settled player
+// keeps checking at a rate that costs little while nothing moves.
+const ALIGNMENT_SETTLED: Duration = Duration::from_millis(100);
+const TICKS_UNTIL_SETTLED: u32 = 60;
+
+/// Follow a change closely, then slow down once the surfaces have stayed put.
+#[derive(Default)]
+struct AlignmentCadence(Cell<u32>);
+
+impl AlignmentCadence {
+    fn next(&self, steady: bool) -> Duration {
+        let ticks = if steady {
+            self.0.get().saturating_add(1)
+        } else {
+            0
+        };
+        self.0.set(ticks);
+        if ticks < TICKS_UNTIL_SETTLED {
+            ALIGNMENT_RETRY
+        } else {
+            ALIGNMENT_SETTLED
+        }
+    }
+}
+
+/// Retry at once after an event left the surfaces apart.
+pub(super) fn retry_alignment(timer: &slint::Timer) {
+    timer.set_interval(ALIGNMENT_RETRY);
+}
+
 pub(super) fn watch_alignment(
     host: &NativeVideoHost,
     chrome: &PlayerWindow,
-    timer: &slint::Timer,
+    timer: &Rc<RepeatingTimer>,
     overlay_hidden: &Rc<Cell<bool>>,
 ) {
     let alignment_host = host.as_weak();
@@ -311,36 +343,39 @@ pub(super) fn watch_alignment(
     let timer_overlay_hidden = overlay_hidden.clone();
     let last_native_theme = Rc::new(Cell::new(None));
     let alignment_native_theme = last_native_theme.clone();
-    timer.start(
-        slint::TimerMode::Repeated,
-        std::time::Duration::from_millis(16),
-        move || {
-            if let (Some(host), Some(chrome)) =
-                (alignment_host.upgrade(), alignment_chrome.upgrade())
-            {
-                host.window().with_winit_window(|window| {
-                    sync_native_theme(
-                        window,
-                        chrome.appearance().get_dark_theme(),
-                        &alignment_native_theme,
-                    );
-                });
-                // mpv can resize or hide its child HWND during a
-                // playlist handoff without resizing the host. Repair
-                // that transient independently of host WM_SIZE events.
-                let aligned = align(host.window(), &chrome);
-                if aligned && timer_overlay_hidden.get() {
-                    set_overlay_visibility(&chrome, true);
-                    timer_overlay_hidden.set(false);
-                } else if !aligned && !timer_overlay_hidden.get() {
-                    // The retry loop is also the fallback when Winit
-                    // misses a host move notification. Never leave a
-                    // detached transparent surface visible at its old
-                    // desktop coordinates while geometry catches up.
-                    set_overlay_visibility(&chrome, false);
-                    timer_overlay_hidden.set(true);
-                }
+    let cadence = AlignmentCadence::default();
+    let alignment_timer = Rc::downgrade(timer);
+    timer.start(slint::TimerMode::Repeated, ALIGNMENT_RETRY, move || {
+        if let (Some(host), Some(chrome)) = (alignment_host.upgrade(), alignment_chrome.upgrade()) {
+            host.window().with_winit_window(|window| {
+                sync_native_theme(
+                    window,
+                    chrome.appearance().get_dark_theme(),
+                    &alignment_native_theme,
+                );
+            });
+            // mpv can resize or hide its child HWND during a
+            // playlist handoff without resizing the host. Repair
+            // that transient independently of host WM_SIZE events.
+            let aligned = align(host.window(), &chrome);
+            if aligned && timer_overlay_hidden.get() {
+                set_overlay_visibility(&chrome, true);
+                timer_overlay_hidden.set(false);
+            } else if !aligned && !timer_overlay_hidden.get() {
+                // The retry loop is also the fallback when Winit
+                // misses a host move notification. Never leave a
+                // detached transparent surface visible at its old
+                // desktop coordinates while geometry catches up.
+                set_overlay_visibility(&chrome, false);
+                timer_overlay_hidden.set(true);
             }
-        },
-    );
+            let steady = aligned && !chrome.rendered_video().get_native_transition_frame();
+            let interval = cadence.next(steady);
+            if let Some(timer) = alignment_timer.upgrade()
+                && timer.interval() != interval
+            {
+                timer.set_interval(interval);
+            }
+        }
+    });
 }

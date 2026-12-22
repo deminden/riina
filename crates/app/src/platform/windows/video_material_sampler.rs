@@ -20,6 +20,8 @@ const NATIVE_MATERIAL_SAMPLE_INTERVAL: Duration = Duration::from_millis(100);
 // Material-frame replies arrive asynchronously. Poll them at the UI cadence so
 // a completed capture does not wait another full sampling interval to display.
 const NATIVE_MATERIAL_UPDATE_INTERVAL: Duration = Duration::from_millis(16);
+// Reading the policy more often than its cache expires cannot see a change sooner.
+const SYSTEM_POLICY_INTERVAL: Duration = Duration::from_millis(500);
 const NATIVE_MATERIAL_SAMPLE_TIMEOUT: Duration = Duration::from_millis(750);
 const NATIVE_MATERIAL_CAPTURE_STARTUP_GRACE: Duration = Duration::from_millis(500);
 
@@ -125,7 +127,7 @@ pub(crate) fn install_windows_material_policy_monitor(app: &PlayerWindow) -> Rc<
     let weak = app.as_weak();
     timer.start(
         slint::TimerMode::Repeated,
-        Duration::from_millis(100),
+        SYSTEM_POLICY_INTERVAL,
         move || {
             let Some(app) = weak.upgrade() else { return };
             let enabled = crate::platform::native_materials_enabled();
@@ -296,6 +298,8 @@ impl MaterialSampler {
         self.displayed_position.set(None);
         self.submitted.set(None);
         self.last_request.set(None);
+        // The next reveal may have to start a capture session again.
+        self.capture_generation_started.set(None);
     }
 
     fn publish_transform(
@@ -349,6 +353,12 @@ impl MaterialSampler {
     fn poll_native_capture(&self, state: &riina_core::Playback) -> bool {
         if let Some(capture) = &self.capture {
             capture.set_enabled(true);
+            if !capture.available() {
+                return false;
+            }
+            if self.capture_generation_started.get().is_none() {
+                self.capture_generation_started.set(Some(Instant::now()));
+            }
             let sample = capture
                 .latest()
                 .filter(|sample| sample.captured_at.elapsed() <= NATIVE_MATERIAL_SAMPLE_TIMEOUT);
@@ -430,6 +440,21 @@ impl MaterialSampler {
             set_video_material_sample(app, slint::Image::default(), false);
         }
 
+        // Windows reports another frame if a paused picture changes. Until then
+        // the displayed sample stays correct and needs no engine capture.
+        if paused_frame_still_matches
+            && self
+                .displayed
+                .get()
+                .is_some_and(|key| key.generation == state.generation)
+            && self
+                .capture
+                .as_ref()
+                .is_some_and(platform::NativeVideoMaterialCapture::available)
+        {
+            self.last_request.set(None);
+            return;
+        }
         let paused_sample_current = state.paused
             && state.material_frame.generation == Some(state.generation)
             && state.material_frame.position == state.position

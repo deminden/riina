@@ -51,7 +51,7 @@ impl NativePresentation {
             _ => return Err(failed("Native video requires a Windows HWND")),
         };
         let wid = u32::try_from(hwnd as usize).map_err(failed)?;
-        let material_capture = match FrameCapture::start(HWND(hwnd as *mut _)) {
+        let material_capture = match FrameCapture::new(HWND(hwnd as *mut _)) {
             Ok(capture) => Some(capture),
             Err(error) => {
                 crate::diagnostics::warn!(

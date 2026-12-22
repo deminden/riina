@@ -18,3 +18,14 @@ fn unverified_alignment_discards_an_opaque_transition_cover() {
     let _ = align(host.window(), &app);
     assert!(!app.rendered_video().get_native_transition_frame());
 }
+
+#[test]
+fn alignment_slows_only_after_a_steady_second_and_speeds_up_on_any_mismatch() {
+    let cadence = AlignmentCadence::default();
+    for _ in 1..TICKS_UNTIL_SETTLED {
+        assert_eq!(cadence.next(true), ALIGNMENT_RETRY);
+    }
+    assert_eq!(cadence.next(true), ALIGNMENT_SETTLED);
+    assert_eq!(cadence.next(false), ALIGNMENT_RETRY);
+    assert_eq!(cadence.next(true), ALIGNMENT_RETRY);
+}

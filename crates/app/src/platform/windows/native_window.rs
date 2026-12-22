@@ -266,6 +266,7 @@ impl NativePlayer {
                 event_placement: self.placement.clone(),
                 event_center_host: self.host.as_weak(),
                 owner_center,
+                alignment: self.surface_alignment_timer.clone(),
                 resize_filter: self.resize_filter.clone(),
             },
         );

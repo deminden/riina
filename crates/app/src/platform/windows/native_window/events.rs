@@ -1,10 +1,12 @@
 //! Event routing and geometry updates for the framed Win32 owner.
 use super::{
     placement::StartupCenter,
-    surfaces::{align, dismiss_unaligned_transition_cover, set_overlay_visibility},
+    surfaces::{
+        align, dismiss_unaligned_transition_cover, retry_alignment, set_overlay_visibility,
+    },
     visibility::window_is_drawable,
 };
-use crate::{NativeVideoHost, PlayerWindow};
+use crate::{NativeVideoHost, PlayerWindow, repeating_timer::RepeatingTimer};
 use slint::{
     ComponentHandle,
     winit_030::{EventResult, WinitWindowAccessor, winit},
@@ -20,6 +22,7 @@ pub(super) struct FilterInputs {
     pub(super) event_placement: StartupCenter,
     pub(super) event_center_host: slint::Weak<NativeVideoHost>,
     pub(super) owner_center: Option<riina_core::window_resize::ScreenPoint>,
+    pub(super) alignment: Rc<RepeatingTimer>,
     pub(super) resize_filter: Rc<RefCell<Option<crate::window_aspect::WindowEventFilter>>>,
 }
 
@@ -30,6 +33,7 @@ pub(super) fn install_filter(host: &NativeVideoHost, inputs: FilterInputs) {
         event_placement,
         event_center_host,
         owner_center,
+        alignment,
         resize_filter,
     } = inputs;
     let event_scroll_transition = Rc::new(Cell::new(0_u64));
@@ -104,6 +108,7 @@ pub(super) fn install_filter(host: &NativeVideoHost, inputs: FilterInputs) {
             }
             let aligned = align(host, app);
             if !aligned {
+                retry_alignment(&alignment);
                 // Hide only a proven mismatch; the retry loop restores it once
                 // Win32 confirms matching host, child and popup client bounds.
                 if !event_overlay_hidden.replace(true) {

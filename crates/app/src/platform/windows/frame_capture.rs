@@ -5,8 +5,8 @@ use riina_core::CapturedFrame;
 use std::{
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc::{self, Receiver, Sender},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -26,10 +26,11 @@ use windows::{
         Graphics::{
             Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_FEATURE_LEVEL_11_0},
             Direct3D11::{
-                D3D11_BOX, D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAP_READ,
-                D3D11_MAPPED_SUBRESOURCE, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC,
-                D3D11_USAGE_STAGING, D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext,
-                ID3D11Texture2D,
+                D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE, D3D11_BOX,
+                D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAP_READ,
+                D3D11_MAPPED_SUBRESOURCE, D3D11_RESOURCE_MISC_GENERATE_MIPS, D3D11_SDK_VERSION,
+                D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING, D3D11CreateDevice, ID3D11Device,
+                ID3D11DeviceContext, ID3D11ShaderResourceView, ID3D11Texture2D,
             },
             Dxgi::{Common::DXGI_FORMAT_B8G8R8A8_UNORM, IDXGIAdapter, IDXGIDevice},
             Gdi::ClientToScreen,
@@ -56,6 +57,12 @@ fn failed(cause: impl std::fmt::Display) -> PlatformError {
 const CAPTURE_INTERVAL: Duration = Duration::from_millis(33);
 const MAX_CAPTURE_DIMENSION: u32 = 16_384;
 const MATERIAL_SAMPLE_SIZE: (u32, u32) = (320, 180);
+// Starting a session takes a few frames. Keep one through brief gaps between
+// controller reveals, then stop copying composed frames that nothing displays.
+// A window can refuse capture while Windows is still placing it. Try again on
+// later reveals, but not for as long as the player runs.
+const MAX_START_FAILURES: u32 = 3;
+const SESSION_LINGER: Duration = Duration::from_secs(2);
 
 #[derive(Clone)]
 pub(crate) struct MaterialFrameSample {
@@ -67,6 +74,8 @@ pub(crate) struct MaterialFrameSample {
 
 struct CaptureState {
     enabled: AtomicBool,
+    failed: AtomicBool,
+    start_failures: AtomicU32,
     epoch: AtomicU64,
     sequence: AtomicU64,
     last_capture: Mutex<Instant>,
@@ -78,6 +87,8 @@ impl CaptureState {
     fn new() -> Self {
         Self {
             enabled: AtomicBool::new(false),
+            failed: AtomicBool::new(false),
+            start_failures: AtomicU32::new(0),
             epoch: AtomicU64::new(0),
             sequence: AtomicU64::new(0),
             last_capture: Mutex::new(Instant::now() - CAPTURE_INTERVAL),
@@ -89,16 +100,14 @@ impl CaptureState {
 
 struct CaptureOwner {
     state: Arc<CaptureState>,
-    shutdown: Mutex<Option<Sender<()>>>,
+    /// Wakes the worker after `enabled` changes. Dropping it stops the worker.
+    wake: Mutex<Option<Sender<()>>>,
     worker: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Drop for CaptureOwner {
     fn drop(&mut self) {
-        if let Some(shutdown) = riina_core::sync::lock(&self.shutdown).take() {
-            // The receiver can already be gone after a capture failure.
-            let _ = shutdown.send(());
-        }
+        drop(riina_core::sync::lock(&self.wake).take());
         if let Some(worker) = riina_core::sync::lock(&self.worker).take() {
             // The named worker reports panics before returning.
             let _ = worker.join();
@@ -106,63 +115,52 @@ impl Drop for CaptureOwner {
     }
 }
 
+/// On-demand samples of one native video window. The capture session, which
+/// makes Windows copy every composed frame, exists only while they are needed.
 #[derive(Clone)]
 pub(crate) struct FrameCapture(Arc<CaptureOwner>);
 
 impl FrameCapture {
-    pub(crate) fn start(hwnd: HWND) -> Result<Self, PlatformError> {
+    pub(crate) fn new(hwnd: HWND) -> Result<Self, PlatformError> {
         let state = Arc::new(CaptureState::new());
-        let (shutdown_sender, shutdown_receiver) = mpsc::channel();
-        let (ready_sender, ready_receiver) = mpsc::sync_channel(1);
+        let (wake, requests) = mpsc::channel();
         let worker_state = state.clone();
         let hwnd = hwnd.0 as isize;
         let worker = crate::background::spawn_named("riina-wgc-material", move || {
-            capture_worker(
-                HWND(hwnd as *mut _),
-                worker_state,
-                shutdown_receiver,
-                ready_sender,
-            )
+            capture_worker(HWND(hwnd as *mut _), &worker_state, &requests);
         })
         .map_err(|error| {
             failed(format_args!(
                 "Could not start Windows video capture: {error}"
             ))
         })?;
+        Ok(Self(Arc::new(CaptureOwner {
+            state,
+            wake: Mutex::new(Some(wake)),
+            worker: Mutex::new(Some(worker)),
+        })))
+    }
 
-        match ready_receiver.recv_timeout(Duration::from_secs(8)) {
-            Ok(Ok(())) => Ok(Self(Arc::new(CaptureOwner {
-                state,
-                shutdown: Mutex::new(Some(shutdown_sender)),
-                worker: Mutex::new(Some(worker)),
-            }))),
-            Ok(Err(error)) => {
-                // Failed initialization can close the receiver before shutdown.
-                let _ = shutdown_sender.send(());
-                // Preserve the reported initialization error after joining.
-                let _ = worker.join();
-                Err(error)
-            }
-            Err(error) => {
-                // A stopped worker has already dropped its receiver.
-                let _ = shutdown_sender.send(());
-                // The named worker reports panics before returning.
-                let _ = worker.join();
-                Err(failed(format_args!(
-                    "Windows video capture did not initialize: {error}"
-                )))
-            }
-        }
+    /// Whether native capture can provide samples during this reveal.
+    pub(crate) fn available(&self) -> bool {
+        !self.0.state.failed.load(Ordering::Acquire)
     }
 
     pub(crate) fn set_enabled(&self, enabled: bool) {
         let previous = self.0.state.enabled.swap(enabled, Ordering::AcqRel);
         if previous != enabled {
+            if enabled && self.0.state.start_failures.load(Ordering::Acquire) < MAX_START_FAILURES {
+                self.0.state.failed.store(false, Ordering::Release);
+            }
             // A readback may be in flight while the surface is hidden or
             // re-enabled. Give each visibility period its own publish epoch.
             self.0.state.epoch.fetch_add(1, Ordering::AcqRel);
             if !enabled {
                 *riina_core::sync::lock(&self.0.state.latest) = None;
+            }
+            if let Some(wake) = riina_core::sync::lock(&self.0.wake).as_ref() {
+                // The worker stops if Windows Runtime is unavailable; mpv samples replace it.
+                let _ = wake.send(());
             }
         }
     }
@@ -182,7 +180,16 @@ impl FrameCapture {
 struct ReadbackContext {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
+    reduced: Option<ReducedVideo>,
     staging: Option<(u32, u32, ID3D11Texture2D)>,
+}
+
+/// A GPU copy of the video client with a mip chain down to the sample size.
+struct ReducedVideo {
+    width: u32,
+    height: u32,
+    texture: ID3D11Texture2D,
+    view: ID3D11ShaderResourceView,
 }
 
 // SAFETY: the device supports multithreaded use, and the shared mutex
@@ -228,46 +235,94 @@ impl ActiveCapture {
     }
 }
 
-fn capture_worker(
-    hwnd: HWND,
-    state: Arc<CaptureState>,
-    shutdown: Receiver<()>,
-    ready: mpsc::SyncSender<Result<(), PlatformError>>,
-) {
+fn capture_worker(hwnd: HWND, state: &Arc<CaptureState>, requests: &Receiver<()>) {
     // The frame-pool callback is free-threaded, so its initialization and WinRT
     // object lifetime belong to a dedicated MTA thread rather than Slint's UI.
     // SAFETY: this worker initializes its own apartment and balances success below.
     if let Err(error) = unsafe { RoInitialize(RO_INIT_MULTITHREADED) } {
-        // The starter may have stopped waiting for the initialization result.
-        let _ = ready.send(Err(failed(format_args!(
-            "Could not initialize Windows Runtime: {error}"
-        ))));
+        state
+            .start_failures
+            .store(MAX_START_FAILURES, Ordering::Release);
+        report_unavailable(state, &failed(error));
         return;
     }
-
-    match start_capture(hwnd, state) {
-        Ok(capture) => {
-            // The starter may already have requested shutdown after a timeout.
-            let _ = ready.send(Ok(()));
-            // Dropping the last sender is also a shutdown request.
-            let _ = shutdown.recv();
-            capture.close();
-        }
-        Err(error) => {
-            // The starter may have timed out before the result was ready.
-            let _ = ready.send(Err(error));
-        }
-    }
+    run_sessions(hwnd, state, requests);
     // SAFETY: RoInitialize succeeded on this thread and capture objects are now dropped.
     unsafe { RoUninitialize() };
 }
 
-fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, PlatformError> {
-    let CaptureDevice {
-        device,
-        context,
-        winrt_device,
-    } = create_capture_device()?;
+fn report_unavailable(state: &CaptureState, error: &PlatformError) {
+    state.failed.store(true, Ordering::Release);
+    crate::diagnostics::warn!(
+        "Windows video material capture unavailable; using mpv sampling: {error}"
+    );
+}
+
+/// Keep a capture session only while samples are wanted, until the owner drops.
+fn run_sessions(hwnd: HWND, state: &Arc<CaptureState>, requests: &Receiver<()>) {
+    let mut device = None;
+    while requests.recv().is_ok() {
+        if !state.enabled.load(Ordering::Acquire) || state.failed.load(Ordering::Acquire) {
+            continue;
+        }
+        let capture = match start_session(hwnd, state, &mut device) {
+            Ok(capture) => capture,
+            Err(error) => {
+                state.start_failures.fetch_add(1, Ordering::AcqRel);
+                report_unavailable(state, &error);
+                continue;
+            }
+        };
+        state.start_failures.store(0, Ordering::Release);
+        let stopped = wait_until_idle(&state.enabled, requests, SESSION_LINGER);
+        capture.close();
+        if stopped == Wait::OwnerClosed {
+            break;
+        }
+    }
+}
+
+fn start_session(
+    hwnd: HWND,
+    state: &Arc<CaptureState>,
+    device: &mut Option<CaptureDevice>,
+) -> Result<ActiveCapture, PlatformError> {
+    if let Some(device) = device.as_ref()
+        && let Ok(capture) = start_capture(hwnd, state.clone(), device)
+    {
+        return Ok(capture);
+    }
+    // A driver reset removes the device kept from an earlier session.
+    let device = device.insert(create_capture_device()?);
+    start_capture(hwnd, state.clone(), device)
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum Wait {
+    Idle,
+    OwnerClosed,
+}
+
+fn wait_until_idle(enabled: &AtomicBool, requests: &Receiver<()>, linger: Duration) -> Wait {
+    loop {
+        let request = if enabled.load(Ordering::Acquire) {
+            requests.recv().map_err(|_| RecvTimeoutError::Disconnected)
+        } else {
+            requests.recv_timeout(linger)
+        };
+        match request {
+            Ok(()) => {}
+            Err(RecvTimeoutError::Timeout) => return Wait::Idle,
+            Err(RecvTimeoutError::Disconnected) => return Wait::OwnerClosed,
+        }
+    }
+}
+
+fn start_capture(
+    hwnd: HWND,
+    state: Arc<CaptureState>,
+    device: &CaptureDevice,
+) -> Result<ActiveCapture, PlatformError> {
     let interop: IGraphicsCaptureItemInterop =
         factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>().map_err(|error| {
             failed(format_args!(
@@ -287,12 +342,13 @@ fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, 
     })?;
     validate_size(size)?;
     let pixel_format = DirectXPixelFormat::B8G8R8A8UIntNormalized;
-    let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(&winrt_device, pixel_format, 2, size)
-        .map_err(|error| {
-            failed(format_args!(
-                "Could not create a free-threaded video frame pool: {error}"
-            ))
-        })?;
+    let pool =
+        Direct3D11CaptureFramePool::CreateFreeThreaded(&device.winrt_device, pixel_format, 2, size)
+            .map_err(|error| {
+                failed(format_args!(
+                    "Could not create a free-threaded video frame pool: {error}"
+                ))
+            })?;
     let session = pool.CreateCaptureSession(&item).map_err(|error| {
         failed(format_args!(
             "Could not create the native video capture session: {error}"
@@ -302,15 +358,7 @@ fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, 
     // border where the platform supports doing so.
     let _ = session.SetIsBorderRequired(false);
 
-    let frame_arrived = frame_handler(
-        hwnd,
-        state,
-        device,
-        context,
-        winrt_device,
-        size,
-        pixel_format,
-    );
+    let frame_arrived = frame_handler(hwnd, state, device.clone(), size, pixel_format);
     let frame_arrived_token = pool
         .FrameArrived(&frame_arrived)
         .map_err(|error| failed(format_args!("Could not subscribe to video frames: {error}")))?;
@@ -327,6 +375,7 @@ fn start_capture(hwnd: HWND, state: Arc<CaptureState>) -> Result<ActiveCapture, 
 }
 
 /// The Direct3D device, its immediate context and the WinRT view of the same device.
+#[derive(Clone)]
 struct CaptureDevice {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
@@ -387,16 +436,20 @@ fn create_capture_device() -> Result<CaptureDevice, PlatformError> {
 fn frame_handler(
     hwnd: HWND,
     state: Arc<CaptureState>,
-    device: ID3D11Device,
-    context: ID3D11DeviceContext,
-    winrt_device: IDirect3DDevice,
+    device: CaptureDevice,
     size: SizeInt32,
     pixel_format: DirectXPixelFormat,
 ) -> TypedEventHandler<Direct3D11CaptureFramePool, IInspectable> {
+    let CaptureDevice {
+        device,
+        context,
+        winrt_device,
+    } = device;
     let pool_size = Arc::new(Mutex::new((size.Width, size.Height)));
     let readback = Arc::new(Mutex::new(ReadbackContext {
         device,
         context,
+        reduced: None,
         staging: None,
     }));
     let callback_state = state;
@@ -567,54 +620,33 @@ fn readback_sample(
             description.Format
         )));
     }
-    let ClientCrop {
+    let crop = client_crop(hwnd, description.Width, description.Height)?;
+    sample_region(source, &crop, readback)
+}
+
+/// The mip level that is the smallest still covering the material sample.
+fn reduction_level(width: u32, height: u32) -> u32 {
+    (0..u32::BITS)
+        .take_while(|level| {
+            width >> level >= MATERIAL_SAMPLE_SIZE.0 && height >> level >= MATERIAL_SAMPLE_SIZE.1
+        })
+        .last()
+        .unwrap_or(0)
+}
+
+/// Shrink the client on the GPU, so only a small image crosses to the CPU.
+fn sample_region(
+    source: &ID3D11Texture2D,
+    crop: &ClientCrop,
+    readback: &mut ReadbackContext,
+) -> Result<CapturedFrame, PlatformError> {
+    let &ClientCrop {
         left,
         top,
         width,
         height,
-    } = client_crop(hwnd, description.Width, description.Height)?;
-    let staging = match &readback.staging {
-        Some((staging_width, staging_height, texture))
-            if *staging_width == width && *staging_height == height =>
-        {
-            texture.clone()
-        }
-        _ => {
-            let description = D3D11_TEXTURE2D_DESC {
-                Width: width,
-                Height: height,
-                MipLevels: 1,
-                ArraySize: 1,
-                Format: DXGI_FORMAT_B8G8R8A8_UNORM,
-                SampleDesc: windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC {
-                    Count: 1,
-                    Quality: 0,
-                },
-                Usage: D3D11_USAGE_STAGING,
-                BindFlags: 0,
-                CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
-                MiscFlags: 0,
-            };
-            let mut texture = None;
-            // SAFETY: the staging texture is CPU-readable, has no bind flags,
-            // and exactly matches the source crop format and dimensions.
-            unsafe {
-                readback
-                    .device
-                    .CreateTexture2D(&description, None, Some(&mut texture))
-            }
-            .map_err(|error| {
-                failed(format_args!(
-                    "Could not allocate video sample readback: {error}"
-                ))
-            })?;
-            let texture =
-                texture.ok_or_else(|| failed("D3D11 did not return a staging texture"))?;
-            readback.staging = Some((width, height, texture.clone()));
-            texture
-        }
-    };
-    let crop = D3D11_BOX {
+    } = crop;
+    let region = D3D11_BOX {
         left,
         top,
         front: 0,
@@ -622,12 +654,26 @@ fn readback_sample(
         bottom: top + height,
         back: 1,
     };
-    // SAFETY: crop is within the live source texture and staging dimensions
-    // match the selected source rectangle.
-    unsafe {
-        readback
-            .context
-            .CopySubresourceRegion(&staging, 0, 0, 0, 0, source, 0, Some(&crop));
+    let level = reduction_level(width, height);
+    let (staged_width, staged_height) = (width >> level, height >> level);
+    let staging = readback.staging(staged_width, staged_height)?;
+    if level == 0 {
+        // SAFETY: the region lies within the live source, and staging matches its size.
+        unsafe {
+            readback
+                .context
+                .CopySubresourceRegion(&staging, 0, 0, 0, 0, source, 0, Some(&region));
+        }
+    } else {
+        let (texture, view) = readback.reduced(width, height, level)?;
+        // SAFETY: the region lies within the live source and fills mip 0. The view
+        // covers the whole chain, and staging has the size of the copied level.
+        unsafe {
+            let context = &readback.context;
+            context.CopySubresourceRegion(&texture, 0, 0, 0, 0, source, 0, Some(&region));
+            context.GenerateMips(&view);
+            context.CopySubresourceRegion(&staging, 0, 0, 0, 0, &texture, level, None);
+        }
     }
     let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
     // SAFETY: staging was created for CPU readback and no other callback maps it.
@@ -642,8 +688,8 @@ fn readback_sample(
         ))
     })?;
     let sampled = downsample_mapped_bgra(
-        width,
-        height,
+        staged_width,
+        staged_height,
         mapped,
         MATERIAL_SAMPLE_SIZE.0,
         MATERIAL_SAMPLE_SIZE.1,
@@ -651,6 +697,87 @@ fn readback_sample(
     // SAFETY: this callback mapped the same staging subresource above.
     unsafe { readback.context.Unmap(&staging, 0) };
     sampled
+}
+
+fn bgra_texture(width: u32, height: u32) -> D3D11_TEXTURE2D_DESC {
+    D3D11_TEXTURE2D_DESC {
+        Width: width,
+        Height: height,
+        MipLevels: 1,
+        ArraySize: 1,
+        Format: DXGI_FORMAT_B8G8R8A8_UNORM,
+        SampleDesc: windows::Win32::Graphics::Dxgi::Common::DXGI_SAMPLE_DESC {
+            Count: 1,
+            Quality: 0,
+        },
+        ..Default::default()
+    }
+}
+
+impl ReadbackContext {
+    fn create(&self, description: &D3D11_TEXTURE2D_DESC) -> Result<ID3D11Texture2D, PlatformError> {
+        let mut texture = None;
+        // SAFETY: the initialized description outlives the call, which writes one texture slot.
+        unsafe {
+            self.device
+                .CreateTexture2D(description, None, Some(&mut texture))
+        }
+        .map_err(|error| {
+            failed(format_args!(
+                "Could not allocate a video sample texture: {error}"
+            ))
+        })?;
+        texture.ok_or_else(|| failed("D3D11 did not return a video sample texture"))
+    }
+
+    fn staging(&mut self, width: u32, height: u32) -> Result<ID3D11Texture2D, PlatformError> {
+        if let Some((staged_width, staged_height, texture)) = &self.staging
+            && (*staged_width, *staged_height) == (width, height)
+        {
+            return Ok(texture.clone());
+        }
+        let texture = self.create(&D3D11_TEXTURE2D_DESC {
+            Usage: D3D11_USAGE_STAGING,
+            CPUAccessFlags: D3D11_CPU_ACCESS_READ.0 as u32,
+            ..bgra_texture(width, height)
+        })?;
+        self.staging = Some((width, height, texture.clone()));
+        Ok(texture)
+    }
+
+    fn reduced(
+        &mut self,
+        width: u32,
+        height: u32,
+        level: u32,
+    ) -> Result<(ID3D11Texture2D, ID3D11ShaderResourceView), PlatformError> {
+        if let Some(reduced) = &self.reduced
+            && (reduced.width, reduced.height) == (width, height)
+        {
+            return Ok((reduced.texture.clone(), reduced.view.clone()));
+        }
+        let texture = self.create(&D3D11_TEXTURE2D_DESC {
+            MipLevels: level + 1,
+            BindFlags: (D3D11_BIND_SHADER_RESOURCE.0 | D3D11_BIND_RENDER_TARGET.0) as u32,
+            MiscFlags: D3D11_RESOURCE_MISC_GENERATE_MIPS.0 as u32,
+            ..bgra_texture(width, height)
+        })?;
+        let mut view = None;
+        // SAFETY: the texture allows shader access; a null description selects its whole chain.
+        unsafe {
+            self.device
+                .CreateShaderResourceView(&texture, None, Some(&mut view))
+        }
+        .map_err(failed)?;
+        let view = view.ok_or_else(|| failed("D3D11 did not return a video sample view"))?;
+        self.reduced = Some(ReducedVideo {
+            width,
+            height,
+            texture: texture.clone(),
+            view: view.clone(),
+        });
+        Ok((texture, view))
+    }
 }
 
 fn downsample_mapped_bgra(
@@ -808,3 +935,6 @@ fn client_crop(
         height,
     })
 }
+
+#[cfg(test)]
+mod tests;
