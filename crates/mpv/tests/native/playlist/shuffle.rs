@@ -226,3 +226,39 @@ fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
     let replaced = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 1);
     assert!(!replaced.playlist_shuffled);
 }
+
+#[test]
+#[ignore = "requires provisioned libmpv; undoes shuffles before libmpv reports them"]
+fn undoing_a_shuffle_at_once_restores_the_displayed_order() {
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let paths = [
+        "catalog.mkv",
+        "moving-square.avi",
+        "external-tone.wav",
+        "track-languages.mkv",
+    ]
+    .map(|name| {
+        root.join("tests/fixtures")
+            .join(name)
+            .to_string_lossy()
+            .into_owned()
+    });
+    harness.send(Command::SetPauseWhenOpen(true)).unwrap();
+    harness.send(Command::OpenFiles(paths.to_vec())).unwrap();
+    let opened =
+        harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == paths.len());
+    let original = entry_ids(&opened).collect::<Vec<_>>();
+    // Most shuffles change the order, so repeats cover the unreported change.
+    for step in 1..=20 {
+        let delay = f64::from(step) / 10.0;
+        harness.send(Command::TogglePlaylistShuffle).unwrap();
+        harness.send(Command::TogglePlaylistShuffle).unwrap();
+        harness.send(Command::SubtitleDelay(delay)).unwrap();
+        harness.wait(|state| {
+            (state.subtitle_delay - delay).abs() < 0.001
+                && !state.playlist_shuffled
+                && entry_ids(state).eq(original.iter().copied())
+        });
+    }
+}

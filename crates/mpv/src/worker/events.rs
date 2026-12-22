@@ -312,6 +312,9 @@ impl WorkerState {
 
         let console_open = self.playback.mpv_console_open;
         event.apply_property(&mut self.playback);
+        if event.is_property(c"playlist") {
+            self.playlist_order.observed();
+        }
         if self.playback.idle_active && self.playback.phase == Phase::Failed {
             self.load_resume.became_idle();
         }

@@ -317,6 +317,12 @@ impl EventRef<'_> {
         unsafe { apply_property(state, property) };
     }
 
+    pub(super) fn is_property(&self, name: &CStr) -> bool {
+        self.payload::<Property>(event_id::PROPERTY_CHANGE)
+            // SAFETY: a live property event names its property with a C string.
+            .is_some_and(|property| unsafe { CStr::from_ptr(property.name) } == name)
+    }
+
     pub(super) fn plugin_property(&self) -> Option<(serde_json::Value, usize)> {
         let property = self.payload::<Property>(event_id::PROPERTY_CHANGE)?;
         // SAFETY: the event owns this property and all node data during the copy.

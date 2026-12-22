@@ -12,6 +12,9 @@ pub(super) struct Order {
     read: Option<u64>,
     snapshot: Option<PlaylistSnapshot>,
     dirty: bool,
+    /// A direct read replaced the observed order. libmpv stays silent if a
+    /// later edit restores the last order it reported.
+    unobserved: bool,
 }
 
 impl Order {
@@ -36,6 +39,10 @@ impl Order {
         self.pending.remove(&id);
     }
 
+    pub(super) fn observed(&mut self) {
+        self.unobserved = false;
+    }
+
     pub(super) fn recover(&mut self) {
         self.pending.clear();
         self.read = None;
@@ -50,6 +57,7 @@ impl WorkerState {
             && self.playback.playlist != snapshot
         {
             self.playback.playlist = snapshot;
+            self.playlist_order.unobserved = true;
             self.mark_changed();
         }
     }
@@ -58,14 +66,16 @@ impl WorkerState {
         if self.playlist_submission.is_some() {
             return;
         }
+        if self.deferred_intents.is_empty() {
+            self.apply_playlist_order();
+        }
         let order = &mut self.playlist_order;
-        if !self
-            .deferred_intents
-            .front()
-            .is_some_and(|next| order.needs_snapshot(next))
-            || !order.pending.is_empty()
-            || order.read.is_some()
-        {
+        let needed = order.dirty && order.unobserved
+            || self
+                .deferred_intents
+                .front()
+                .is_some_and(|next| order.needs_snapshot(next));
+        if !needed || !order.pending.is_empty() || order.read.is_some() {
             return;
         }
         self.next_id += 1;
@@ -96,6 +106,7 @@ impl WorkerState {
     }
 
     fn reject_playlist_read(&mut self, error: String) {
+        self.playlist_order.unobserved = false;
         self.deferred_intents.retain(|message| {
             if !depends_on_order(message) {
                 return true;
