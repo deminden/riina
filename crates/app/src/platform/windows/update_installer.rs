@@ -140,9 +140,13 @@ impl Installation {
         window.set_detail("Downloading and verifying the Windows installer…".into());
 
         let (send, response) = oneshot::channel();
+        let progress_window = window.as_weak();
         if let Err(error) = crate::background::spawn_named("update-download", move || {
+            let result = package.download(&flag, |percent| {
+                show_progress(progress_window.clone(), flag.clone(), percent);
+            });
             // The requester may have stopped waiting; the reply then has no recipient.
-            let _ = send.send(package.download(&flag));
+            let _ = send.send(result);
         }) {
             self.finish_download(window, &cancelled, Err(failed(error)));
             return;
@@ -252,6 +256,16 @@ impl Installation {
         self.set(window, Stage::Offered(offer));
         window.set_detail(format!("Could not open Windows Setup. {error}").into());
     }
+}
+
+fn show_progress(window: slint::Weak<UpdateWindow>, cancelled: Arc<AtomicBool>, percent: u64) {
+    // Fails only after the event loop has closed, when the update has no recipient.
+    let _ = crate::background::to_ui(window, move |window| {
+        // The final percentage arrives before the completion message replaces it.
+        if !cancelled.load(Ordering::Relaxed) {
+            window.set_detail(format!("Downloading the Windows installer… {percent}%").into());
+        }
+    });
 }
 
 fn launch_installer(installer: &Downloaded, destination: PathBuf) -> Result<Setup, PlatformError> {

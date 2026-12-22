@@ -1,7 +1,7 @@
 //! Select and verify the exact Windows Setup asset for a release.
 use crate::platform::PlatformError;
 use crate::{
-    http::{RequestPolicy, agent_config},
+    http::{RequestPolicy, transfer_config},
     platform::windows::update_setup,
 };
 use semver::Version;
@@ -13,7 +13,7 @@ use std::{
     io::{self, Read, Write},
     path::{Path, PathBuf},
     sync::atomic::{AtomicBool, Ordering},
-    time::{Duration, Instant},
+    time::Duration,
 };
 use url::Url;
 use windows::Win32::Storage::FileSystem::FILE_SHARE_READ;
@@ -25,7 +25,8 @@ fn failed(cause: impl std::fmt::Display) -> PlatformError {
 }
 
 const MAX_BYTES: u64 = 512 * 1024 * 1024;
-const DOWNLOAD_TIME: Duration = Duration::from_secs(120);
+// A slow connection may need many minutes. Only a silent one has failed.
+const STALLED: Duration = Duration::from_secs(30);
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -73,16 +74,16 @@ impl Package {
         })
     }
 
-    pub(crate) fn download(self, cancelled: &AtomicBool) -> Result<Downloaded, PlatformError> {
-        let deadline = Instant::now() + DOWNLOAD_TIME;
+    /// Download and verify the installer, reporting each new whole percentage.
+    pub(crate) fn download(
+        self,
+        cancelled: &AtomicBool,
+        progress: impl FnMut(u64),
+    ) -> Result<Downloaded, PlatformError> {
+        let agent = transfer_config(STALLED, RequestPolicy::ManualRedirects).new_agent();
         let mut address = Url::parse(&self.address).map_err(failed)?;
         for _ in 0..=3 {
             check_cancelled(cancelled).map_err(failed)?;
-            let remaining = deadline.saturating_duration_since(Instant::now());
-            if remaining.is_zero() {
-                return Err(failed("The installer download timed out."));
-            }
-            let agent = agent_config(remaining, RequestPolicy::ManualRedirects).new_agent();
             let mut response = agent
                 .get(address.as_str())
                 .call()
@@ -90,7 +91,7 @@ impl Package {
             match response.status().as_u16() {
                 200 => {
                     return self
-                        .stage(response.body_mut().as_reader(), cancelled)
+                        .stage(response.body_mut().as_reader(), cancelled, progress)
                         .map_err(failed);
                 }
                 301 | 302 | 303 | 307 | 308 => {
@@ -115,14 +116,19 @@ impl Package {
         ))
     }
 
-    fn stage(self, reader: impl Read, cancelled: &AtomicBool) -> io::Result<Downloaded> {
+    fn stage(
+        self,
+        reader: impl Read,
+        cancelled: &AtomicBool,
+        progress: impl FnMut(u64),
+    ) -> io::Result<Downloaded> {
         let directory = tempfile::Builder::new().prefix("riina-update-").tempdir()?;
         let pending = directory.path().join("installer.download");
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&pending)?;
-        self.copy_verified(reader, &mut file, cancelled)?;
+        self.copy_verified(reader, &mut file, cancelled, progress)?;
         file.sync_all()?;
         drop(file);
         check_cancelled(cancelled)?;
@@ -142,10 +148,12 @@ impl Package {
         reader: impl Read,
         mut target: impl Write,
         cancelled: &AtomicBool,
+        mut progress: impl FnMut(u64),
     ) -> io::Result<()> {
         let mut reader = reader.take(self.size + 1);
         let mut hash = Sha256::new();
         let mut received = 0;
+        let mut reported = 0;
         let mut buffer = [0; 32 * 1024];
         loop {
             check_cancelled(cancelled)?;
@@ -161,6 +169,11 @@ impl Package {
             }
             hash.update(&buffer[..count]);
             target.write_all(&buffer[..count])?;
+            let percent = received * 100 / self.size;
+            if percent > reported {
+                reported = percent;
+                progress(percent);
+            }
         }
         if received != self.size {
             return Err(io::Error::other(
@@ -189,7 +202,7 @@ impl Downloaded {
             .share_mode(FILE_SHARE_READ.0)
             .open(&self.path)?;
         self.package
-            .copy_verified(&mut file, io::sink(), &AtomicBool::new(false))?;
+            .copy_verified(&mut file, io::sink(), &AtomicBool::new(false), |_| {})?;
         Ok(file)
     }
 }
@@ -259,7 +272,7 @@ mod tests {
                 .address
                 .ends_with("/v5.0.0-beta.2/riina-5.0.0-beta.2-windows-x86_64-setup.exe")
         );
-        let installer = package.stage(&data[..], &AtomicBool::new(false))?;
+        let installer = package.stage(&data[..], &AtomicBool::new(false), |_| {})?;
         let stream = format!("{}:Zone.Identifier", installer.path().display());
         assert!(fs::read_to_string(stream)?.contains("ZoneId=3"));
         let lock = installer.lock_verified()?;
@@ -278,11 +291,29 @@ mod tests {
         let package = fixture(b"correct");
         let active = AtomicBool::new(false);
         for data in [b"short".as_slice(), b"corrupt", b"correct with extra data"] {
-            assert!(package.copy_verified(data, io::sink(), &active).is_err());
+            assert!(
+                package
+                    .copy_verified(data, io::sink(), &active, |_| {})
+                    .is_err()
+            );
         }
         active.store(true, Ordering::Relaxed);
-        let cancelled = package.copy_verified(b"correct".as_slice(), io::sink(), &active);
+        let cancelled = package.copy_verified(b"correct".as_slice(), io::sink(), &active, |_| {});
         assert_eq!(cancelled.unwrap_err().kind(), io::ErrorKind::Interrupted);
+    }
+
+    #[test]
+    fn a_transfer_reports_each_percentage_once() {
+        let data = vec![7; 200 * 1024];
+        let package = fixture(&data);
+        let mut reported = Vec::new();
+        package
+            .copy_verified(&data[..], io::sink(), &AtomicBool::new(false), |percent| {
+                reported.push(percent);
+            })
+            .unwrap();
+        assert!(reported.is_sorted_by(|left, right| left < right));
+        assert_eq!(reported.last(), Some(&100));
     }
 
     #[test]

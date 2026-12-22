@@ -132,7 +132,7 @@ mod tests {
         let downloaded = release
             .installer
             .expect("Published release has no verified installer offer")
-            .download(&std::sync::atomic::AtomicBool::new(false))
+            .download(&std::sync::atomic::AtomicBool::new(false), |_| {})
             .unwrap();
         downloaded.lock_verified().unwrap();
     }

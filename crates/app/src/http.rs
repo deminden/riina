@@ -1,7 +1,11 @@
 //! Application identity and defaults for bounded HTTP requests.
 
 use std::time::Duration;
-use ureq::{Agent, config::Config};
+use ureq::{
+    Agent,
+    config::{Config, ConfigBuilder},
+    typestate::AgentScope,
+};
 
 pub(crate) const USER_AGENT: &str = concat!("Riina/", env!("CARGO_PKG_VERSION"));
 
@@ -16,9 +20,28 @@ pub(crate) enum RequestPolicy {
 }
 
 pub(crate) fn agent_config(timeout: Duration, policy: RequestPolicy) -> Config {
-    let builder = Agent::config_builder()
-        .timeout_global(Some(timeout))
-        .user_agent(USER_AGENT);
+    with_policy(
+        Agent::config_builder().timeout_global(Some(timeout)),
+        policy,
+    )
+}
+
+/// Let a large transfer take as long as it needs, but give up once the server
+/// sends nothing for `stall`.
+#[cfg(windows)]
+pub(crate) fn transfer_config(stall: Duration, policy: RequestPolicy) -> Config {
+    with_policy(
+        Agent::config_builder()
+            .timeout_resolve(Some(stall))
+            .timeout_connect(Some(stall))
+            .timeout_recv_response(Some(stall))
+            .timeout_per_read(Some(stall)),
+        policy,
+    )
+}
+
+fn with_policy(builder: ConfigBuilder<AgentScope>, policy: RequestPolicy) -> Config {
+    let builder = builder.user_agent(USER_AGENT);
     match policy {
         RequestPolicy::Default => builder,
         RequestPolicy::HttpsWithoutRedirects => builder.https_only(true).max_redirects(0),
