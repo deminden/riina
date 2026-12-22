@@ -520,6 +520,8 @@ reference files outside `target/`.
    `smoke-windows-installer.ps1` verifies install/reinstall, all payload hashes,
    Start menu and uninstall registration, installed playback and uninstall.
    The installer test refuses to replace an existing installed Riina.
+   If SignPath is configured, the application and the installer are
+   [signed](code-signing.md) before their hashes are recorded.
 5. Record physical-display, audible-output and HDR checks separately. Publish only
    the verified candidate when a public milestone or explicit request authorizes it.
 

@@ -9,6 +9,7 @@ application ports are in development.
 |---|---|
 | Install the current Windows release | [Riina 0.6.1](release-notes/0.6.1.md) |
 | Build and run from source | [Development](development.md) |
+| See what Riina sends, or how releases are signed | [Privacy](privacy.md) · [Code signing](code-signing.md) |
 | Check platform support, verified workflows and open work | [Current status](status.md) |
 | Choose the next implementation task | [Implementation plan](implementation-plan.md) |
 | Understand the acceptance requirements | [Product contract](product-spec.md) |

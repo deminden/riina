@@ -118,6 +118,13 @@ Contributions are welcome. Start with the [development guide](docs/development.m
 and [project instructions](AGENTS.md). Record reproducible behavior and visual
 comparisons against the pinned IINA 1.5.0 baseline.
 
+## Privacy, security and code signing
+
+Riina has no accounts or telemetry and connects only for features you use or
+allow. Read the [privacy page](docs/privacy.md), the
+[code signing policy](docs/code-signing.md) and how to
+[report a security problem](SECURITY.md).
+
 ## License and credits
 
 Riina's independently written source is [MIT licensed](LICENSE). The combined
