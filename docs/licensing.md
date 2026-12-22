@@ -155,4 +155,4 @@ Primary references:
 - [OpenSSL license](https://openssl-library.org/source/license/index.html)
 - [GNU license compatibility](https://www.gnu.org/licenses/license-compatibility.en.html)
 - [Slint Royalty-free 2.0](https://slint.dev/agreements/slint-royalty-free-license.pdf)
-- Pinned mpv Copyright, commit 36abaa32d00a7229ee206aae12dc0e97e7962dca
+- Pinned mpv Copyright, commit b0841e8c4d156b8403dc1876c4cbd9011eb583f3

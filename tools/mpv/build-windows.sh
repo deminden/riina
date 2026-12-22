@@ -5,8 +5,8 @@ set -Eeuo pipefail
 # binary. Source remains available from the pinned public repositories.
 readonly BUILDER_REVISION='b2856ee6deed6957380b32465f359e67f67fafd8'
 readonly BUILD_IMAGE='ghcr.io/shinchiro/archlinux@sha256:eb6fa66bafe02c19ce52a3464342130b1210176ac6aff49265d9aef1772994eb'
-readonly MPV_REVISION='36abaa32d00a7229ee206aae12dc0e97e7962dca'
-readonly FFMPEG_REVISION='64b26fdb5570c8bec3dfe6a84df79362113a3c5e'
+readonly MPV_REVISION='b0841e8c4d156b8403dc1876c4cbd9011eb583f3' # mpv 0.42.0
+readonly FFMPEG_REVISION='ec9f725bd4cca8df985ee93288e91cff09b330d5'
 # This libvpl revision includes the MinGW string fix required by the builder.
 readonly LIBVPL_REVISION='ec718e8ede859f16d29c3cdeba3a3025031bc83d'
 readonly FONTCONFIG_REVISION='9564f0d1d00c46dc32bbbe4abcd6d71200786173'
