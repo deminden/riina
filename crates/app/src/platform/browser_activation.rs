@@ -1,8 +1,10 @@
 //! Deliver browser links and desktop file selections to the running application.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 mod documents;
 #[cfg(target_os = "linux")]
-pub(crate) use documents::{DesktopToken, Documents};
+pub(crate) use documents::DesktopToken;
+#[cfg(any(target_os = "linux", windows))]
+pub(crate) use documents::Documents;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
@@ -35,16 +37,16 @@ use tokio::{
 };
 
 const DEADLINE: Duration = Duration::from_secs(2);
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 const MAX_DOCUMENT_BYTES: usize = 256 * 1024;
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", windows))]
 const MAX_PACKET_BYTES: usize = MAX_DOCUMENT_BYTES;
-#[cfg(not(target_os = "linux"))]
+#[cfg(target_os = "macos")]
 const MAX_PACKET_BYTES: usize = MAX_LINK_BYTES;
 
 pub(crate) enum Request {
     Browser(String),
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     Documents(Documents),
 }
 
@@ -59,11 +61,41 @@ impl Request {
         Documents::from_arguments(args).map(|documents| documents.map(Self::Documents))
     }
 
+    /// The request a launch without switches makes of a running application.
+    #[cfg(windows)]
+    pub(crate) fn for_launch(args: &[std::ffi::OsString]) -> Option<Self> {
+        Documents::from_launch(args).map(Self::Documents)
+    }
+
+    /// Other platforms deliver files through their own launcher protocol.
+    #[cfg(not(windows))]
+    pub(crate) fn for_launch(_args: &[std::ffi::OsString]) -> Option<Self> {
+        None
+    }
+
+    /// Whether this process can carry out the request itself when no running
+    /// application accepts it.
+    pub(crate) fn can_open_here(&self) -> bool {
+        match self {
+            Self::Browser(_) => false,
+            #[cfg(target_os = "linux")]
+            Self::Documents(_) => false,
+            #[cfg(windows)]
+            Self::Documents(_) => true,
+        }
+    }
+
+    /// Whether the receiver must be the same executable. A different copy, such
+    /// as a new build beside the installed one, opens the files itself.
+    fn needs_same_executable(&self) -> bool {
+        self.can_open_here()
+    }
+
     fn packet(&self) -> io::Result<Cow<'_, [u8]>> {
         match self {
             Self::Browser(link) if link.len() <= MAX_LINK_BYTES => Ok(link.as_bytes().into()),
             Self::Browser(_) => Err(invalid_packet("The browser link is too large")),
-            #[cfg(target_os = "linux")]
+            #[cfg(any(target_os = "linux", windows))]
             Self::Documents(documents) => {
                 documents.validate()?;
                 let bytes = serde_json::to_vec(documents)?;
@@ -81,7 +113,7 @@ fn invalid_packet(message: &str) -> io::Error {
 }
 
 fn delivery(bytes: &[u8]) -> Option<Delivery> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(target_os = "linux", windows))]
     if bytes.first() == Some(&b'{') {
         let documents: Documents = serde_json::from_slice(bytes).ok()?;
         documents.validate().ok()?;
@@ -133,15 +165,21 @@ impl Activation {
                 }
             }
             Err(error) if transport::occupied(&error) => {
-                if let Some(packet) = packet {
-                    runtime.block_on(async {
+                if let (Some(request), Some(packet)) = (&request, packet) {
+                    let sent = runtime.block_on(async {
                         timeout(DEADLINE, async {
-                            let stream = endpoint.connect().await?;
+                            let stream = endpoint.connect(request.needs_same_executable()).await?;
                             submit(stream, &packet).await
                         })
                         .await?
-                    })?;
-                    return Ok(None);
+                    });
+                    match sent {
+                        Ok(()) => return Ok(None),
+                        Err(error) if request.can_open_here() => {
+                            crate::diagnostics::warn!("Opening in a separate application: {error}");
+                        }
+                        Err(error) => return Err(error),
+                    }
                 }
             }
             Err(error) => return Err(error),
@@ -209,6 +247,66 @@ mod tests {
                 .unwrap()
                 .is_some()
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_second_launch_hands_its_files_to_the_running_application() {
+        let dir = riina_test_support::TempDir::new("explorer-listener").unwrap();
+        let profile = dir.path().join("preferences.json");
+        let launch =
+            |args: &[&str]| Request::for_launch(&args.iter().map(Into::into).collect::<Vec<_>>());
+        let files = [r"C:\media\second file.avi", r"C:\media\日本語.avi"];
+
+        // The first launch opens its own files and keeps nothing queued.
+        let running = Activation::prepare(&profile, launch(&files[..1]))
+            .unwrap()
+            .unwrap();
+        for file in files {
+            assert!(
+                Activation::prepare(&profile, launch(&[file]))
+                    .unwrap()
+                    .is_none()
+            );
+        }
+        assert_eq!(
+            running.inbox.gather_documents(Duration::from_millis(50)),
+            files
+        );
+        // A launch without files only asks the application to come forward.
+        assert!(
+            Activation::prepare(&profile, launch(&[]))
+                .unwrap()
+                .is_none()
+        );
+
+        drop(running);
+        assert!(
+            Activation::prepare(&profile, launch(&files))
+                .unwrap()
+                .is_some()
+        );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn only_plain_file_launches_are_handed_over() {
+        let launch =
+            |args: &[&str]| Request::for_launch(&args.iter().map(Into::into).collect::<Vec<_>>());
+        for args in [
+            &["--separate-windows", r"C:\media\clip.avi"][..],
+            &["--no-stdin", r"C:\media\clip.avi"],
+            &["https://example.test/clip.avi"],
+            &["-"],
+            &[""],
+        ] {
+            assert!(launch(args).is_none(), "{args:?}");
+        }
+        // The running application has another working directory.
+        let Some(Request::Documents(documents)) = launch(&["clip.avi"]) else {
+            panic!("A relative path should be handed over");
+        };
+        assert!(Path::new(&documents.paths[0]).is_absolute());
     }
 
     #[cfg(target_os = "linux")]

@@ -12,6 +12,7 @@ pub(super) enum Origin {
     History(slint::Weak<crate::PlaybackHistoryWindow>),
     CommandLine,
     BrowserLink,
+    Documents,
     ReturnToWelcome,
 }
 
@@ -182,6 +183,7 @@ impl WindowActions {
             Some(Origin::BrowserLink) => {
                 crate::diagnostics::warn!("Could not initialize the browser-link player: {error}");
             }
+            Some(Origin::Documents) => application.report_document_error(error.to_string()),
             Some(Origin::ReturnToWelcome) => {
                 crate::diagnostics::warn!("Could not reopen the welcome window: {error}");
             }

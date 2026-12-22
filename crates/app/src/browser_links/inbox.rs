@@ -13,7 +13,7 @@ use std::{
 
 pub(crate) enum Delivery {
     Link(Link),
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     Documents(crate::platform::browser_activation::Documents),
 }
 
@@ -34,7 +34,8 @@ impl Inbox {
     pub(crate) fn push(&self, delivery: Delivery) -> bool {
         {
             let mut pending = lock(&self.pending);
-            if pending.len() >= 16 {
+            // Explorer starts one process for each selected file.
+            if pending.len() >= 64 {
                 return false;
             }
             pending.push_back(delivery);
@@ -43,6 +44,29 @@ impl Inbox {
             self.schedule();
         }
         true
+    }
+
+    /// Gather files other launches deliver before this application runs its event
+    /// loop. Return once none has arrived for `quiet`. Links stay queued.
+    #[cfg(windows)]
+    pub(crate) fn gather_documents(&self, quiet: std::time::Duration) -> Vec<String> {
+        const STEP: std::time::Duration = std::time::Duration::from_millis(25);
+        let mut paths = Vec::new();
+        let mut last = std::time::Instant::now();
+        while last.elapsed() < quiet {
+            std::thread::sleep(STEP);
+            let mut pending = lock(&self.pending);
+            for delivery in std::mem::take(&mut *pending) {
+                match delivery {
+                    Delivery::Documents(documents) => {
+                        paths.extend(documents.paths);
+                        last = std::time::Instant::now();
+                    }
+                    link @ Delivery::Link(_) => pending.push_back(link),
+                }
+            }
+        }
+        paths
     }
 
     pub(crate) fn register(&self, handler: impl Fn(Delivery) + 'static) -> Registration {

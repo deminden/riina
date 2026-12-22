@@ -83,7 +83,7 @@ impl Endpoint {
         })
     }
 
-    pub(super) async fn connect(&self) -> io::Result<UnixStream> {
+    pub(super) async fn connect(&self, _same_executable: bool) -> io::Result<UnixStream> {
         let stream = loop {
             match UnixStream::connect(&self.socket).await {
                 Ok(stream) => break stream,

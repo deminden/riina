@@ -10,17 +10,15 @@ pub(crate) use desktop_drop::dropped;
 pub(crate) use error::MediaOpenError;
 use riina_core::Command;
 use riina_mpv::CommandSender;
-pub(in crate::player) use routing::PlayerSelection;
+pub(crate) use routing::PlayerSelection;
 pub(crate) use routing::duplicate_player;
 use routing::prepare_new_players;
 #[cfg(target_os = "macos")]
 pub(crate) use selection::open_in_current_player;
 pub(super) use selection::playlist_in_new_player;
-#[cfg(all(test, not(any(target_os = "linux", target_os = "macos"))))]
-use selection::prepare_application_documents;
+pub(super) use selection::prepared_documents;
 pub(crate) use selection::{SelectionDisplay, file_dialog_selection};
-#[cfg(any(target_os = "linux", target_os = "macos"))]
-pub(super) use selection::{SelectionFailure, prepare_application_documents, prepared_documents};
+pub(crate) use selection::{SelectionFailure, prepare_application_documents};
 use selection::{SelectionSource, open_new_players, selection_at, startup_selection};
 #[cfg(test)]
 use selection::{prepare_explicit_player, prepare_selection};

@@ -118,7 +118,9 @@ unsafe fn run() -> Result<(), Box<dyn std::error::Error>> {
     let loaded = preference_load::load(&preferences_path)?;
     // SAFETY: the application is still in single-threaded process startup.
     unsafe { prepare_online_video_path(&loaded.preferences) }?;
-    let interactive_launch = request.is_none();
+    let interactive_launch = request
+        .as_ref()
+        .is_none_or(platform::browser_activation::Request::can_open_here);
     let activation =
         match platform::browser_activation::Activation::prepare(&preferences_path, request) {
             Ok(Some(activation)) => activation,

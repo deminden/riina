@@ -103,6 +103,18 @@ fullscreen/controller reveal, surface alignment and restoration. It invokes the
 same deferred action as double-click fullscreen; it does not inject a physical
 OS double-click. Captures and geometry cannot certify physical-display pixels.
 
+Check opens from Explorer with one process for each selected file:
+
+```powershell
+python scripts/smoke-windows-documents.py C:\package\riina.exe tests/fixtures/moving-square.avi
+```
+
+The check runs the executable on a private desktop with a disposable profile. It
+covers separate windows, a selection that starts the application, grouping, a
+single shared window, repeated files and a launch without files. Pass `--cpu 20`
+to measure one player's CPU time instead. Private desktops do not provide
+Graphics Capture or foreground changes, so check those on the active desktop.
+
 For manual testing, follow [the GUI session procedure](development.md#gui-sessions)
 and [the regression sweep](implementation-plan.md#regression-gates). Verify the
 actual display, sound and HDR separately. Close the test instance and confirm
@@ -496,6 +508,26 @@ a macOS 13 minimum. Native macOS playback and window lifecycle remain open.
 - Reused Windows libmpv SHA-256 `a3708b0be3d3b5d8f1fb4c2e2a43346356471a78060e598dab774d00e8cc05f3`
 - [Isolated Wayland procedure](port-development.md#isolated-wayland-playback-check)
 - [Isolated Labwc procedure](port-development.md#isolated-labwc-desktop-activation-check)
+
+### Files opened from Explorer on Windows (2026-12-22)
+
+The [Explorer open check](#extracted-application-and-desktop-checks) ran an
+optimized Windows build on a private desktop. Three files launched one process
+each, both beside a running player and as a cold start, and ended in one
+process with three windows. Grouping gave one window for the selection. With
+separate players off, the second file replaced the first. Opening a file again
+and launching without files added no window. The 0.6.1 executable failed the
+separate-window and cold-start scenarios with three processes.
+
+The built-in smoke run accepted playback, fullscreen, controls and shutdown for
+the same executable. Windows Clippy, 1,494 workspace tests and the 101 native
+engine tests passed. Clippy also passed for Linux and Apple Silicon.
+
+CPU time on the private desktop did not separate this build from 0.6.1. Medians
+were 1.6% and 1.3% of one core while paused, and 10.6% and 11.6% while playing
+a short looped clip. Private desktops cannot run Graphics Capture, so its cost,
+on-demand start and appearance need the active desktop. Foreground activation
+from Explorer needs it too.
 
 ### Linux filename ordering
 

@@ -62,7 +62,6 @@ impl WindowLifecycle {
     }
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos", test))]
 #[derive(Clone, Copy)]
 pub(super) enum OpenWork {
     Documents,
@@ -70,7 +69,6 @@ pub(super) enum OpenWork {
     FilePicker,
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos", test))]
 impl WindowLifecycle {
     pub(super) fn begin_open(&mut self, work: OpenWork) -> bool {
         match work {

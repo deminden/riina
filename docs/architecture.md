@@ -963,8 +963,28 @@ On Windows, one application owns the event loop and all native players opened
 from its windows. Each player owns its framed window, controls, timers and
 playback session. Each new frame receives its own controls owner handle. Close
 releases one player. Quit releases all remaining players before ending the
-Windows event loop. A separately launched Riina process has its own application
-owner.
+Windows event loop.
+
+Explorer and the Jump List start a process for each selected file. A launch
+that names only files, or nothing, passes its absolute paths over the profile's
+named pipe to the application already running and exits. It also passes on its
+right to take the foreground. The receiver applies the saved window, grouping
+and duplicate rules to the files. If those rules send the whole selection to one
+player, it waits for a quarter of a second without another file first. A launch
+without files brings the last active player forward. Launches with switches,
+network addresses, `riina-cli` and a different copy of the executable open in
+their own process with its own application owner.
+[Foreground rights](https://learn.microsoft.com/windows/win32/api/winuser/nf-winuser-allowsetforegroundwindow)
+
+The video-backed material uses a Windows Graphics Capture session only while a
+surface displays it. The session ends two seconds after the last such surface
+hides. HDR playback and the opaque fallback start none. The GPU shrinks each
+frame before the CPU reads it. The surface alignment check runs every frame
+while the windows move and ten times a second once they have stayed aligned.
+
+Native failures write a small dump to `crashes` in the profile from a thread
+that waits for them. The profile keeps the five newest dumps and Riina never
+sends them. Rust panics are recorded in `riina.log`.
 
 Software Update is an application service shared by its players. Either menu
 opens the same window and joins an in-flight scheduled check. On macOS the
@@ -976,7 +996,8 @@ only when a newer release is available. The window can open the project's
 release page. The Windows update adapter owns the installer offer, cancellation
 and Setup actions. For a registered installation, its download worker stages
 the exact installer named by the release and verifies the published size and
-SHA-256. Opening Setup requires a second user action. The adapter reinspects
+SHA-256. The download has no total time limit. It stops when the connection
+delivers nothing for 30 seconds. Opening Setup requires a second user action. The adapter reinspects
 the installation and keeps the verified file read-locked through the handoff
 to the shell.
 

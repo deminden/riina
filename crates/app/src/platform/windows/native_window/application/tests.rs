@@ -48,3 +48,69 @@ fn exercise_pending_duplicate() -> Result<(), Box<dyn std::error::Error>> {
     application.finish();
     Ok(())
 }
+
+#[test]
+fn delivered_files_open_once_in_separate_windows() -> Result<(), Box<dyn std::error::Error>> {
+    const WORKER: &str = "RIINA_TEST_DELIVERED_DOCUMENTS";
+    if std::env::var_os(WORKER).is_some() {
+        return exercise_delivered_documents();
+    }
+    let profile = TempDir::new("delivered-documents")?;
+    run_isolated_test(
+        module_path!(),
+        "delivered_files_open_once_in_separate_windows",
+        Duration::from_secs(8),
+        |command| {
+            command.env(WORKER, "1").env("LOCALAPPDATA", profile.path());
+        },
+    )?;
+    Ok(())
+}
+
+fn exercise_delivered_documents() -> Result<(), Box<dyn std::error::Error>> {
+    let application = Rc::new(Application::new()?);
+    let references = [
+        "https://example.test/first.avi",
+        "https://example.test/second.avi",
+    ];
+    let selections = media_open::prepare_application_documents(
+        references.map(str::to_owned).to_vec(),
+        &Preferences::default(),
+        true,
+    )
+    .map_err(|_| "The selection was rejected")?;
+    assert_eq!(selections.len(), 2);
+    for selection in selections {
+        application.open_selection(selection)?;
+    }
+    // Opening a file again brings its window forward once Windows creates it.
+    application.players.borrow()[0]
+        .focus_on_realization
+        .set(false);
+    for selection in media_open::prepare_application_documents(
+        vec![references[0].to_owned()],
+        &Preferences::default(),
+        true,
+    )
+    .map_err(|_| "The selection was rejected")?
+    {
+        application.open_selection(selection)?;
+    }
+    let players = application.players.borrow();
+    let opened = players
+        .iter()
+        .map(|player| player.current_media())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        opened,
+        references.map(|reference| Some(reference.to_owned()))
+    );
+    assert!(
+        players
+            .iter()
+            .all(|player| player.focus_on_realization.get())
+    );
+    drop(players);
+    application.finish();
+    Ok(())
+}

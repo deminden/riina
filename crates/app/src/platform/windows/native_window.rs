@@ -15,6 +15,7 @@ use crate::{
     player_ui::{ApplicationServices, InitialMedia, UiSession, configure_player},
     preference_load::LoadedPreferences,
 };
+pub(crate) use application::gather_selection;
 use application::{Backend, WindowActions};
 use placement::{StartupCenter, center_host_in_work_area};
 use slint::{
@@ -99,7 +100,8 @@ impl NativePlayer {
         })
     }
 
-    fn focus_for_duplicate_open(&self) {
+    /// Bring the frame forward now, or as soon as Windows has created it.
+    fn bring_forward(&self) {
         if self.host.window().with_winit_window(focus_host).is_none() {
             self.focus_on_realization.set(true);
         }

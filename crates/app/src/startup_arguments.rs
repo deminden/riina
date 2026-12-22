@@ -41,7 +41,6 @@ pub(crate) struct StartupArguments {
     separate_windows: bool,
     keep_running: bool,
     launch: LaunchOptions,
-    #[cfg(target_os = "linux")]
     desktop_open: bool,
 }
 
@@ -88,7 +87,20 @@ impl StartupArguments {
             };
             return Ok((arguments, Some(Request::Browser(raw))));
         }
-        Self::parse(args, crate::platform::startup_input::buffered).map(|args| (args, None))
+        let args = args.collect::<Vec<_>>();
+        let request = Request::for_launch(&args);
+        let parsed = Self::parse(args.into_iter(), crate::platform::startup_input::buffered)?;
+        if parsed.reads_stdin() {
+            return Ok((parsed, None));
+        }
+        let desktop_open = request.is_some();
+        Ok((
+            Self {
+                desktop_open,
+                ..parsed
+            },
+            request,
+        ))
     }
 
     fn parse(
@@ -153,10 +165,19 @@ impl StartupArguments {
     }
 
     pub(crate) fn starts_with_desktop_documents(&self) -> bool {
-        #[cfg(target_os = "linux")]
-        return self.desktop_open;
-        #[cfg(not(target_os = "linux"))]
-        false
+        self.desktop_open
+    }
+
+    /// Add files that other processes were started for in the same selection.
+    #[cfg(windows)]
+    pub(crate) fn add_documents(&mut self, paths: Vec<String>) {
+        self.media.extend(paths.into_iter().map(OsString::from));
+    }
+
+    /// Give each selected file its own window, as a delivered selection gets.
+    #[cfg(windows)]
+    pub(crate) fn separate_documents(&mut self) {
+        self.separate_windows = true;
     }
 
     pub(crate) fn waits_for_player(&self) -> bool {

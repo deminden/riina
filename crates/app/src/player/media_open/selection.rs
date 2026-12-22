@@ -88,7 +88,7 @@ pub(super) fn prepare_explicit_player(
 }
 
 #[derive(Debug)]
-pub(in crate::player) enum SelectionFailure {
+pub(crate) enum SelectionFailure {
     Empty,
     Other(MediaOpenError),
 }
@@ -121,8 +121,7 @@ fn report_selection_error(app: &PlayerWindow, error: SelectionFailure, file_dial
     }
 }
 
-#[cfg(any(test, target_os = "linux", target_os = "macos"))]
-pub(in crate::player) fn prepare_application_documents(
+pub(crate) fn prepare_application_documents(
     paths: Vec<String>,
     preferences: &riina_core::Preferences,
     new_player: bool,
@@ -389,7 +388,6 @@ pub(super) fn prepare_selection(
     Ok(command)
 }
 
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(in crate::player) fn prepared_documents(
     app: &PlayerWindow,
     paths: Vec<String>,

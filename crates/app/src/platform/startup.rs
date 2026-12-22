@@ -33,6 +33,14 @@ pub(crate) fn run_player(
     // Native D3D11 preserves the Windows HDR presentation path. Its control
     // overlay restores compositor alpha after Slint realizes the window.
     if renderer != RendererRequest::SharedGl {
+        let mut arguments = arguments;
+        if arguments.starts_with_desktop_documents() {
+            super::windows::native_window::gather_selection(
+                &mut arguments,
+                &loaded.preferences,
+                browser,
+            );
+        }
         return super::windows::native_window::run(arguments.players(), loaded, browser);
     }
     #[cfg(not(target_os = "windows"))]

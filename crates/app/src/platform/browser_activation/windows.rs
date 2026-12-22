@@ -20,9 +20,11 @@ use windows::{
         System::{
             Pipes::GetNamedPipeServerProcessId,
             Threading::{
-                GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+                GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_NAME_WIN32,
+                PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
             },
         },
+        UI::WindowsAndMessaging::AllowSetForegroundWindow,
     },
     core::{BOOL, PCWSTR, PWSTR},
 };
@@ -75,7 +77,7 @@ impl Endpoint {
         result.map(Listener)
     }
 
-    pub(super) async fn connect(&self) -> io::Result<NamedPipeClient> {
+    pub(super) async fn connect(&self, same_executable: bool) -> io::Result<NamedPipeClient> {
         let stream = loop {
             match ClientOptions::new()
                 .security_qos_flags(SECURITY_IDENTIFICATION.0)
@@ -106,6 +108,20 @@ impl Endpoint {
                 "The browser-link server belongs to a different logon session",
             ));
         }
+        if same_executable
+            && process_image(HANDLE(server.as_raw_handle()))?
+                // SAFETY: the pseudo-handle refers to the current process.
+                != process_image(unsafe { GetCurrentProcess() })?
+        {
+            return Err(io::Error::other(
+                "A different copy of Riina is running with this profile",
+            ));
+        }
+        // Explorer lets the process it starts take the foreground. Pass that on,
+        // so the receiving window can come forward instead of flashing. Without
+        // the right to grant it, the window still opens.
+        // SAFETY: the call takes the server's process id by value.
+        let _ = unsafe { AllowSetForegroundWindow(pid) };
         Ok(stream)
     }
 }
@@ -114,6 +130,22 @@ pub(super) fn occupied(error: &io::Error) -> bool {
     error.raw_os_error().is_some_and(|code| {
         code == ERROR_ACCESS_DENIED.0 as i32 || code == ERROR_PIPE_BUSY.0 as i32
     })
+}
+
+fn process_image(process: HANDLE) -> io::Result<String> {
+    let mut path = vec![0_u16; 32_768];
+    let mut length = path.len() as u32;
+    // SAFETY: the process handle is live and length records the buffer's capacity.
+    unsafe {
+        QueryFullProcessImageNameW(
+            process,
+            PROCESS_NAME_WIN32,
+            PWSTR(path.as_mut_ptr()),
+            &mut length,
+        )
+    }
+    .map_err(io::Error::from)?;
+    Ok(String::from_utf16_lossy(&path[..length as usize]).to_lowercase())
 }
 
 fn process_logon_sid(process: HANDLE) -> io::Result<String> {

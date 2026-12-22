@@ -3,10 +3,10 @@ use super::MediaOpenError;
 use super::same_media;
 use crate::file_selection;
 
-pub(in crate::player) struct PlayerSelection {
-    pub(in crate::player) paths: Vec<String>,
-    pub(in crate::player) duplicate_reference: Option<String>,
-    pub(in crate::player) explicit_playlist: bool,
+pub(crate) struct PlayerSelection {
+    pub(crate) paths: Vec<String>,
+    pub(crate) duplicate_reference: Option<String>,
+    pub(crate) explicit_playlist: bool,
 }
 
 pub(super) fn prepare_new_players(

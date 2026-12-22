@@ -1,6 +1,5 @@
 //! Own independent shared-renderer player windows for the application lifetime.
 mod closing;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
 pub(crate) mod document_open;
 mod error;
 #[cfg(target_os = "macos")]
@@ -171,11 +170,12 @@ impl PlayerManager {
                         crate::diagnostics::warn!("Could not open browser link: {error}");
                     }
                 }
-                #[cfg(target_os = "linux")]
+                #[cfg(not(target_os = "macos"))]
                 Delivery::Documents(documents) => PlayerManager { state }
                     .open_application_selection(
                         documents.paths,
                         document_open::ApplicationOpen::Desktop {
+                            #[cfg(not(any(windows, target_os = "macos")))]
                             activation: documents.activation,
                         },
                     ),

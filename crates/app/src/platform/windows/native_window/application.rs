@@ -1,14 +1,17 @@
 //! One Windows event loop owns the native player frames in this application.
+mod documents;
 #[cfg(test)]
 mod tests;
 mod window_actions;
 
 use super::{NativeLaunch, NativePlayer};
+use crate::browser_links::Delivery;
 use crate::platform::application_lifecycle::{
     self, ClosedWindow, IdleMenu, LastWindowAction, last_window_action,
 };
 use crate::player_ui::InitialMedia;
 use crate::{PlayerWindow, media_open, preference_load};
+pub(crate) use documents::gather_selection;
 use riina_core::{Preferences, ThemeMaterial, sync::lock};
 use slint::{ComponentHandle, PlatformError, winit_030::winit};
 use std::{
@@ -167,11 +170,17 @@ pub(super) fn run(
         }
     }
     let owner = Rc::downgrade(&application);
-    let _browser = browser.register(move |crate::browser_links::Delivery::Link(link)| {
-        if let Some(application) = owner.upgrade()
-            && let Err(error) = application.open_browser_link(link)
-        {
-            crate::diagnostics::warn!("Could not open browser link: {error}");
+    let _browser = browser.register(move |delivery| {
+        let Some(application) = owner.upgrade() else {
+            return;
+        };
+        match delivery {
+            Delivery::Link(link) => {
+                if let Err(error) = application.open_browser_link(link) {
+                    crate::diagnostics::warn!("Could not open browser link: {error}");
+                }
+            }
+            Delivery::Documents(documents) => application.receive_documents(documents.paths),
         }
     });
     let result = slint::run_event_loop_until_quit();
@@ -189,6 +198,7 @@ struct Application {
     initial_error: RefCell<Option<Box<dyn std::error::Error>>>,
     quitting: Cell<bool>,
     pending_close: Cell<Option<LastWindowAction>>,
+    documents: documents::Pending,
 }
 
 impl Application {
@@ -200,6 +210,7 @@ impl Application {
             initial_error: RefCell::default(),
             quitting: Cell::default(),
             pending_close: Cell::default(),
+            documents: Default::default(),
         })
     }
 
@@ -293,14 +304,8 @@ impl Application {
             return Ok(());
         }
         let loaded = preference_load::load(&crate::platform::preferences_path()?)?;
-        let existing = self.players.borrow().clone();
-        let duplicate = media_open::duplicate_player(
-            reference,
-            loaded.preferences.allow_duplicate_players,
-            existing.iter().map(|player| player.current_media()),
-        );
-        if let Some(player) = duplicate.and_then(|index| existing.get(index)) {
-            player.focus_for_duplicate_open();
+        if let Some(player) = self.player_with(reference, &loaded.preferences) {
+            player.bring_forward();
             crate::diagnostics::notice(owner, "The selected media is already open.");
             return Ok(());
         }
@@ -313,6 +318,16 @@ impl Application {
             Some(Origin::Player(owner.as_weak())),
         )
         .map(|_| ())
+    }
+
+    fn player_with(&self, reference: &str, preferences: &Preferences) -> Option<Rc<NativePlayer>> {
+        let players = self.players.borrow();
+        let index = media_open::duplicate_player(
+            reference,
+            preferences.allow_duplicate_players,
+            players.iter().map(|player| player.current_media()),
+        )?;
+        players.get(index).cloned()
     }
 
     fn open_welcome(
@@ -419,6 +434,7 @@ impl Application {
     fn finish_when_empty(self: &Rc<Self>) {
         if self.quitting.get()
             || self.has_open_players()
+            || self.documents_pending()
             || application_lifecycle::auxiliary_is_visible(&self.services)
         {
             return;

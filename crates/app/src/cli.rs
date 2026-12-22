@@ -1,7 +1,7 @@
 //! Console entry point for launching the adjacent windowed player.
 mod supervision;
 
-use crate::startup_arguments::StartupArguments;
+use crate::{platform::browser_activation::Request, startup_arguments::StartupArguments};
 use std::{
     ffi::{OsStr, OsString},
     io::{self, Write},
@@ -48,10 +48,10 @@ fn run(args: Vec<OsString>) -> Result<ExitCode, String> {
         return Ok(ExitCode::SUCCESS);
     }
 
-    let (startup, browser) = StartupArguments::invocation(args.iter().cloned())?;
+    let (startup, request) = StartupArguments::invocation(args.iter().cloned())?;
     let player = adjacent_player().map_err(|error| error.to_string())?;
     let mut command = Command::new(&player);
-    if browser.is_none() {
+    if !matches!(request, Some(Request::Browser(_))) {
         // Keep the choice made in the terminal even if stdin changes before the GUI starts.
         command.arg(if startup.reads_stdin() {
             "--stdin"
