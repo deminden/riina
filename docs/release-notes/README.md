@@ -1,3 +1,3 @@
 # Current release notes
 
-[Riina 0.7.0 for Windows](0.7.0.md) · [Development status](../status.md)
+[Riina 0.7.1 for Windows](0.7.1.md) · [Development status](../status.md)
