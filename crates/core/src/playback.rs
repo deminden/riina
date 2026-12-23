@@ -222,8 +222,6 @@ pub struct Playback {
     pub incoming_transition_started_at: Option<Instant>,
     /// First decoded frame from the incoming video, used to bridge native-surface startup.
     pub incoming_transition_frame: FrameSlot,
-    /// Latest optional video sample used only as the D3D11 material backdrop.
-    pub material_frame: FrameSlot,
     /// Properties requested by active player-scoped plugin event listeners.
     pub observed_mpv_properties: Arc<BTreeMap<String, serde_json::Value>>,
     /// Ordered native signals and requested property values retained across UI
@@ -640,7 +638,6 @@ impl Playback {
             self.transition_frame.clear();
         }
         self.incoming_transition_frame.clear();
-        self.material_frame.clear();
     }
 
     pub fn reconcile(&mut self) {

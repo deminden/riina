@@ -197,15 +197,6 @@ fn transition_frame_capture_requires_an_active_video() {
             .plan(&Playback::default())
             .is_err()
     );
-    assert_eq!(
-        Command::CaptureMaterialFrame.plan(&state).unwrap().commands,
-        [["screenshot-raw", "video", "rgba"]]
-    );
-    assert!(
-        Command::CaptureMaterialFrame
-            .plan(&Playback::default())
-            .is_err()
-    );
 }
 
 #[test]

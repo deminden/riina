@@ -119,7 +119,6 @@ pub enum Command {
     CaptureTransitionFrame,
     CaptureIncomingTransitionFrame,
     /// Sample the live video without presenting a second render surface.
-    CaptureMaterialFrame,
     /// Observe an arbitrary, validated libmpv property for plugin events.
     ObserveMpvProperty(String),
     Screenshot {

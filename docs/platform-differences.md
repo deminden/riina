@@ -26,7 +26,7 @@ The same-frame movie comparison and PQ/HLG/SDR file transitions are recorded in
 | macOS video | The Apple Silicon app and launcher cross-link. The player uses shared Slint/OpenGL rendering | Playback, dialogs, fullscreen and shutdown in a native bundle |
 | Linux video | The shared Slint/OpenGL app runs on isolated X11 and Wayland desktops | Wider compositor, desktop service and hardware coverage |
 | Windows window materials | Mica on persistent windows; Desktop Acrylic on selected auxiliary/transient windows | Visible pixels and policy transitions across windows; DWM attribute acceptance alone is insufficient |
-| Playback materials | In-app video-backed blur/tint; native Windows sampling prefers window-scoped Graphics Capture with an mpv fallback. Capture runs only while a material is visible | Motion synchronization, readback/GPU cost, nonuniform video, light appearance and matched reference pixels |
+| Playback materials | In-app video-backed blur/tint; native Windows sampling uses window-scoped Graphics Capture and keeps the plain tint where capture is unavailable. Capture runs only while a material is visible | Motion synchronization, readback/GPU cost, nonuniform video, light appearance and matched reference pixels |
 | macOS materials | Video-backed playback materials follow the system Reduce Transparency setting | Live setting changes, AppKit Liquid Glass rendering and matched macOS captures |
 | Linux materials | Video-backed playback materials use solid fills when the desktop reports higher contrast | Behavior across desktop portal backends and matched reference pixels |
 

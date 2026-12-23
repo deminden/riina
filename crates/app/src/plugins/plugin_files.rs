@@ -195,14 +195,14 @@ impl PluginFiles {
     pub(crate) fn core_recent_documents(&self) -> Result<Vec<serde_json::Value>, PluginFileError> {
         self.player_context
             .lock()
-            .map(|context| context.recent_documents.clone())
+            .map(|context| context.recent_documents.to_vec())
             .map_err(|_| PluginFileError::ContextPoisoned)
     }
 
     pub(crate) fn core_playback_history(&self) -> Result<Vec<serde_json::Value>, PluginFileError> {
         self.player_context
             .lock()
-            .map(|context| context.playback_history.clone())
+            .map(|context| context.playback_history.to_vec())
             .map_err(|_| PluginFileError::ContextPoisoned)
     }
 

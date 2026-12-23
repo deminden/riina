@@ -32,7 +32,9 @@ fn failed(cause: impl std::fmt::Display) -> PlatformError {
     PlatformError::failed(SERVICE, cause)
 }
 
-const MATERIAL_POLICY_CACHE_TTL: Duration = Duration::from_millis(500);
+/// How often the windows look for a changed Windows transparency policy.
+pub(super) const MATERIAL_POLICY_INTERVAL: Duration = Duration::from_secs(2);
+const MATERIAL_POLICY_CACHE_TTL: Duration = Duration::from_secs(1);
 
 thread_local! {
     static MATERIAL_POLICY_CACHE: RefCell<Option<(Instant, bool)>> = const { RefCell::new(None) };

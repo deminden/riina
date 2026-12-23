@@ -43,7 +43,7 @@ pub(super) fn install(host: &NativeVideoHost, window: &Window, timer: &Timer) {
     let timer_material_last_error = material_last_error.clone();
     timer.start(
         slint::TimerMode::Repeated,
-        Duration::from_millis(500),
+        materials::MATERIAL_POLICY_INTERVAL,
         move || {
             let policy_enabled = materials::native_mica_enabled();
             let policy_changed = timer_last_material_policy.get() != policy_enabled;

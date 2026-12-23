@@ -37,7 +37,7 @@ fn playback_observation_releases_history_before_waiting_for_recent_media() {
             ObservedSession {
                 session_id: 1,
                 record_history: true,
-                needs_plugin_context: true,
+                plugin_lists: Some(&PluginLists::default()),
             },
             &TrackLabels::default(),
         )
@@ -63,6 +63,64 @@ fn playback_observation_releases_history_before_waiting_for_recent_media() {
     let files = PluginFiles::temporary("org.example.observed-history");
     files.set_player_context(context.unwrap());
     assert_eq!(files.core_playback_history().unwrap().len(), 1);
+}
+
+#[test]
+fn plugin_lists_are_rebuilt_only_after_they_change() {
+    let recent = Mutex::new(vec![riina_core::RecentMedia {
+        path: "https://media.example/recent.mkv".into(),
+        title: "Recent".into(),
+        position: 0.0,
+    }]);
+    let history = Arc::new(Mutex::new(PlaybackHistoryState::default()));
+    let lists = PluginLists::default();
+    let mut playback = Playback {
+        generation: 1,
+        phase: Phase::Playing,
+        playlist: vec![PlaylistEntry {
+            id: 1,
+            filename: "https://media.example/first.mkv".into(),
+            title: None,
+            current: true,
+            playing: true,
+        }]
+        .into(),
+        ..Playback::default()
+    };
+    let observe = |playback: &Playback| {
+        let session = ObservedSession {
+            session_id: 1,
+            record_history: true,
+            plugin_lists: Some(&lists),
+        };
+        observe_playback(
+            playback,
+            &recent,
+            &history,
+            session,
+            &TrackLabels::default(),
+        );
+        let values = lists.0.lock().unwrap();
+        (values.recent.clone(), values.history.clone())
+    };
+    let first = observe(&playback);
+    assert_eq!((first.0.len(), first.1.len()), (1, 1));
+    playback.position = Some(1.0);
+    let moved = observe(&playback);
+    assert!(Arc::ptr_eq(&first.0, &moved.0) && Arc::ptr_eq(&first.1, &moved.1));
+
+    recent.lock().unwrap().clear();
+    playback.generation = 2;
+    playback.playlist = vec![PlaylistEntry {
+        id: 2,
+        filename: "https://media.example/second.mkv".into(),
+        title: None,
+        current: true,
+        playing: true,
+    }]
+    .into();
+    let next = observe(&playback);
+    assert_eq!((next.0.len(), next.1.len()), (0, 2));
 }
 
 #[test]

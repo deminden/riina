@@ -16,22 +16,33 @@ fn reduction_keeps_at_least_the_material_sample() {
 }
 
 #[test]
-fn a_session_outlives_short_gaps_and_ends_after_a_quiet_one() {
-    let enabled = AtomicBool::new(false);
-    let (wake, requests) = mpsc::channel();
-    assert_eq!(
-        wait_until_idle(&enabled, &requests, Duration::from_millis(1)),
-        Wait::Idle
-    );
+fn a_still_picture_is_blurred_once_and_sampled_less_often() {
+    let sample = |level| CapturedFrame::new(4, 4, 16, &[level; 64]).unwrap();
+    let mut picture = Picture::default();
+    assert!(picture.update(sample(40)).unwrap());
+    for _ in 0..SAMPLES_UNTIL_STILL {
+        assert_eq!(picture.interval(), SAMPLE_INTERVAL);
+        assert!(!picture.update(sample(40)).unwrap());
+    }
+    assert_eq!(picture.interval(), STILL_INTERVAL);
 
-    // The controller returns within the gap. Only the owner closing ends the wait.
-    enabled.store(true, Ordering::Release);
-    wake.send(()).unwrap();
-    drop(wake);
-    assert_eq!(
-        wait_until_idle(&enabled, &requests, Duration::from_secs(60)),
-        Wait::OwnerClosed
-    );
+    // The next change returns to the full rate at once.
+    assert!(picture.update(sample(90)).unwrap());
+    assert_eq!(picture.interval(), SAMPLE_INTERVAL);
+}
+
+#[test]
+fn waiting_ends_at_a_request_a_deadline_or_a_closed_owner() {
+    let (requests, received) = mpsc::channel();
+    let now = Instant::now();
+    assert!(matches!(receive(&received, Some(now)), Received::Deadline));
+    requests.send(Request::Frame).unwrap();
+    assert!(matches!(
+        receive(&received, Some(now)),
+        Received::Request(Request::Frame)
+    ));
+    drop(requests);
+    assert!(matches!(receive(&received, None), Received::Closed));
 }
 
 /// The software device runs the same copies and reductions on every machine.

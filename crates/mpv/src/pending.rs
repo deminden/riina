@@ -20,7 +20,6 @@ pub(super) enum CaptureReply {
     Snapshot,
     OutgoingTransition,
     IncomingTransition,
-    Material,
 }
 
 impl CaptureReply {
@@ -29,7 +28,6 @@ impl CaptureReply {
             Command::CaptureFrame | Command::CaptureThumbnailFrame => Some(Self::Snapshot),
             Command::CaptureTransitionFrame => Some(Self::OutgoingTransition),
             Command::CaptureIncomingTransitionFrame => Some(Self::IncomingTransition),
-            Command::CaptureMaterialFrame => Some(Self::Material),
             _ => None,
         }
     }

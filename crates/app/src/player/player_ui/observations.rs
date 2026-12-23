@@ -9,7 +9,7 @@ use crate::{
     seek_osd::{self, Change},
 };
 use riina_core::{Phase, Playback, TrackKind};
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use std::{
     path::PathBuf,
     sync::{
@@ -522,15 +522,14 @@ fn update_video_and_artwork(
     video.set_video_crop_menu_index(
         riina_core::crop::observed_menu_index(state).map_or(-1, |index| index as i32),
     );
-    video.set_video_equalizer_values(riina_ui::row_model(
-        state
-            .video_equalizer
-            .map(|value| value.unwrap_or(0) as i32)
-            .to_vec(),
-    ));
-    video.set_video_equalizer_known(riina_ui::row_model(
-        state.video_equalizer.map(|value| value.is_some()).to_vec(),
-    ));
+    let equalizer = state.video_equalizer.map(|value| value.unwrap_or(0) as i32);
+    if !video.get_video_equalizer_values().iter().eq(equalizer) {
+        video.set_video_equalizer_values(riina_ui::row_model(equalizer.to_vec()));
+    }
+    let known = state.video_equalizer.map(|value| value.is_some());
+    if !video.get_video_equalizer_known().iter().eq(known) {
+        video.set_video_equalizer_known(riina_ui::row_model(known.to_vec()));
+    }
     video.set_hardware_decoding_known(state.hardware_decoding.is_some());
     video.set_hardware_decoding_enabled(
         state

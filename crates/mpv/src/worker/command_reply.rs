@@ -216,12 +216,6 @@ impl WorkerState {
                     diagnostic!("mpv {}: {error}", pending.label);
                 }
             }
-            ReplyKind::Capture(CaptureReply::Material) => {
-                let reason = event
-                    .error()
-                    .unwrap_or_else(|| format!("mpv error {}", event.error_code()));
-                diagnostic!("Could not capture the Windows video material frame: {reason}");
-            }
             ReplyKind::Capture(_) => {}
             ReplyKind::Plain
             | ReplyKind::AudioEqualizer(_)
@@ -248,32 +242,12 @@ impl WorkerState {
     }
 
     fn on_capture_reply(&mut self, event: &EventRef<'_>, kind: CaptureReply, generation: u64) {
-        let material = kind == CaptureReply::Material;
         match event.frame() {
-            None if material => {
-                diagnostic!("mpv returned no result data for the Windows video material frame")
-            }
             None => diagnostic!("mpv returned no frame for an asynchronous frame capture"),
-            Some(Err(error)) if material => {
-                diagnostic!("Could not decode the Windows video material frame: {error}")
-            }
             Some(Err(error)) => {
                 diagnostic!("Could not copy an asynchronous frame capture: {error}")
             }
-            Some(Ok(frame)) => {
-                let frame = if material {
-                    match frame.downsample_to_fit(320, 180) {
-                        Ok(frame) => frame,
-                        Err(error) => {
-                            diagnostic!("Could not reduce an asynchronous material frame: {error}");
-                            return;
-                        }
-                    }
-                } else {
-                    frame
-                };
-                self.store_capture(kind, frame, generation);
-            }
+            Some(Ok(frame)) => self.store_capture(kind, frame, generation),
         }
     }
 
@@ -291,7 +265,6 @@ impl WorkerState {
                 return;
             }
             CaptureReply::IncomingTransition => &mut state.incoming_transition_frame,
-            CaptureReply::Material => &mut state.material_frame,
         };
         slot.store(
             frame,

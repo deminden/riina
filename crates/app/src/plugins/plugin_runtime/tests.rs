@@ -595,17 +595,23 @@ fn core_status_chapter_recent_document_and_version_reads_follow_playback_context
                 "build": "1234",
                 "mpv": "mpv 0.41.0-git"
             }))
-            .with_recent_documents(vec![serde_json::json!({
-                "name": "sample.mp4",
-                "url": "file:///Media/sample.mp4"
-            })])
-            .with_playback_history(vec![serde_json::json!({
-                "name": "sample.mp4",
-                "url": "file:///Media/sample.mp4",
-                "date": 1_750_000_000_000_u64,
-                "progress": 12.5,
-                "duration": 80.0
-            })]),
+            .with_recent_documents(
+                vec![serde_json::json!({
+                    "name": "sample.mp4",
+                    "url": "file:///Media/sample.mp4"
+                })]
+                .into(),
+            )
+            .with_playback_history(
+                vec![serde_json::json!({
+                    "name": "sample.mp4",
+                    "url": "file:///Media/sample.mp4",
+                    "date": 1_750_000_000_000_u64,
+                    "progress": 12.5,
+                    "duration": 80.0
+                })]
+                .into(),
+            ),
     );
     let script = r#"
         if (iina.core.status.paused !== true) throw new Error('pause status mismatch');

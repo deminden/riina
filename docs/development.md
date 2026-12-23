@@ -431,7 +431,7 @@ Pause on minimize follows the owning window's minimize and restore events.
 | macOS picture-in-picture | 100 ms on-screen, 33 ms offscreen | Sync AVKit playback and supply offscreen frames | A presentation request wakes it. It stops when the transition, presentation and sample cleanup finish |
 | Timeline thumbnails | 80 ms | Drain bounded batches of thumbnail frames | One initial pass and a pass on media or settings changes. The timer repeats while extraction runs. Pointer callbacks update hover previews directly |
 | Native video transition | 80 ms | Capture outgoing and incoming frames and settle the handoff | While a playlist request waits for its frame, playback approaches a pending outgoing capture, or the incoming surface is settling |
-| Windows startup material policy | 500 ms | Reapply native backdrop settings | While the framed owner is visible and restored |
+| Windows startup material policy | 2 s | Reapply native backdrop settings | While the framed owner is visible and restored |
 | Windows surface alignment | 16 ms | Align owner, native video and controls | While the framed owner is visible and restored, including mpv child-window handoffs |
 | Playlist metadata | 300 ms | Refresh visible playlist rows | One delayed pass after a lookup completes or the display policy changes |
 | Automatic Music Mode | 300 ms | Settle a pending automatic mode switch | One deadline per candidate track catalog while media is loaded, including paused playback |
@@ -440,8 +440,7 @@ Pause on minimize follows the owning window's minimize and restore events.
 | macOS Now Playing | 50 ms | Sync media controls and drain system actions | Continues while the selected player publishes an item. Focus, playback readiness, the preference and native callbacks wake it for pending work |
 | Package smoke | 100 ms | Advance the package verification steps | For the lifetime of the smoke run |
 | Live Text | 300 ms | Request and project paused-frame recognition | While recognition is enabled and paused video is eligible, with one cleanup tick after eligibility ends |
-| Windows player material policy | 100 ms | Follow system material policy and accent colors | While the player displays Windows materials or controls |
-| Windows video material sampling | 16 ms | Capture and transform a video sample | While a visible material uses active native video, with one cleanup tick to clear retired samples |
+| Windows player material policy | 2 s | Follow system material policy and accent colors | While the player displays Windows materials or controls |
 | Open URL progress | 60 ms | Show the progress of a stream being checked | While a stream check runs; stops when it finishes or the window closes |
 | Desktop media session | 250 ms | Refresh the system media controls on Windows and Linux | Woken by playback or focus changes; stops when nothing has changed |
 | Window menu catalog | 220 ms | Follow windows that the window manager hides or restores | While at least one player is registered |
@@ -454,7 +453,7 @@ Pause on minimize follows the owning window's minimize and restore events.
 | Linux playlist menu | 16 ms | Pump plugin web views while the X11 playlist menu is open | While that menu is open |
 | Wayland fullscreen geometry | 50 ms | Retry fullscreen when the compositor acknowledges windowed bounds | Up to 1.5 s after a fullscreen request |
 | Linux picture-in-picture | 16 ms frames, 160 ms owner watch | Draw preview frames and follow the owning player | While the Linux preview is open |
-| Plugin UI | 25 ms active, 125 ms idle | Drain plugin messages, update presenters and sample window properties | The host wakes the fast tick for new work. With no active sessions, retain the window-property tick for plugins enabled later |
+| Plugin UI | 25 ms active, 500 ms idle | Drain plugin messages, update presenters and sample window properties | The host wakes the fast tick for new work. With no active sessions, retain the window-property tick for plugins enabled later |
 
 The Windows owner monitors native show-state changes and resumes surface
 alignment, material policy, and HDR polling at their existing intervals. Winit

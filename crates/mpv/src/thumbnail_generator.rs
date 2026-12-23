@@ -185,7 +185,12 @@ fn extract(
     let player = Player::start_with_options(
         library,
         true,
-        vec![("audio".into(), "no".into()), ("hwdec".into(), "no".into())],
+        vec![
+            ("audio".into(), "no".into()),
+            // Frames return to memory for scaling. mpv decodes in software when
+            // the hardware does not support the video.
+            ("hwdec".into(), "auto-copy-safe".into()),
+        ],
         move |state| {
             // The requester may have stopped waiting; the reply then has no recipient.
             let _ = state_sender.send(state);

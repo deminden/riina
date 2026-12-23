@@ -8,8 +8,7 @@ impl Command {
             Self::CaptureFrame
             | Self::CaptureThumbnailFrame
             | Self::CaptureTransitionFrame
-            | Self::CaptureIncomingTransitionFrame
-            | Self::CaptureMaterialFrame => cmd(["screenshot-raw", "video", "rgba"]),
+            | Self::CaptureIncomingTransitionFrame => cmd(["screenshot-raw", "video", "rgba"]),
             Self::ScreenshotToFile { path, content } if valid_path(path) => vec![
                 "screenshot-to-file".into(),
                 path.clone(),
@@ -44,9 +43,7 @@ impl Command {
         }
         if matches!(
             self,
-            Self::CaptureTransitionFrame
-                | Self::CaptureIncomingTransitionFrame
-                | Self::CaptureMaterialFrame
+            Self::CaptureTransitionFrame | Self::CaptureIncomingTransitionFrame
         ) && (state.video.is_none()
             || matches!(state.phase, Phase::Loading | Phase::Stopped | Phase::Failed))
         {

@@ -4,7 +4,6 @@ use riina_core::{
     Playback,
     color_output::{ColorOutput, DisplayColor, Surface},
 };
-use riina_mpv::CommandSender;
 
 #[cfg(any(target_os = "windows", test))]
 pub(super) mod native_blur;
@@ -48,7 +47,7 @@ pub(crate) fn color_output(app: &PlayerWindow, hdr_requested: bool) -> ColorOutp
 
 pub(crate) struct Monitor {
     #[cfg(target_os = "windows")]
-    sample: Option<super::windows::video_material_sampler::MaterialTimer>,
+    sample: Option<super::windows::video_material_sampler::MaterialSampler>,
     #[cfg(target_os = "windows")]
     _policy: std::rc::Rc<crate::repeating_timer::RepeatingTimer>,
     #[cfg(target_os = "macos")]
@@ -60,19 +59,13 @@ impl Monitor {
     pub(crate) fn install(
         app: &PlayerWindow,
         native: Option<&NativePresentation>,
-        commands: &CommandSender,
         playback: &PlaybackStore,
     ) -> Self {
         use super::windows::video_material_sampler::{
-            install_native_video_material_sampler, install_windows_material_policy_monitor,
+            MaterialSampler, install_windows_material_policy_monitor,
         };
         let sample = native.map(|native| {
-            install_native_video_material_sampler(
-                app,
-                commands.clone(),
-                playback.clone(),
-                native.material_capture(),
-            )
+            MaterialSampler::install(app, playback.clone(), native.material_capture())
         });
         let policy = install_windows_material_policy_monitor(app);
         Self {
@@ -85,7 +78,6 @@ impl Monitor {
     pub(crate) fn install(
         app: &PlayerWindow,
         _: Option<&NativePresentation>,
-        _: &CommandSender,
         _: &PlaybackStore,
     ) -> Self {
         Self {
@@ -97,7 +89,6 @@ impl Monitor {
     pub(crate) fn install(
         _: &PlayerWindow,
         _: Option<&NativePresentation>,
-        _: &CommandSender,
         _: &PlaybackStore,
     ) -> Self {
         Self {}

@@ -273,10 +273,6 @@ impl EventRef<'_> {
             .map(String::from)
     }
 
-    pub(super) fn error_code(&self) -> c_int {
-        self.event.error
-    }
-
     pub(super) fn name(&self) -> Option<&CStr> {
         // SAFETY: mpv accepts any event ID and returns a static C string or null.
         let name = unsafe { (self.api.event_name)(self.id()) };

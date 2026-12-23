@@ -130,6 +130,7 @@ fn playback_history_is_saved_when_a_media_generation_is_first_observed() {
 
     state.observe(1, &playback, true);
 
+    state.save_now();
     let saved = crate::playback_history_store::load(&path).unwrap();
     assert_eq!(saved, state.entries());
     assert_eq!(saved.len(), 1);
@@ -169,6 +170,7 @@ fn playback_history_fills_late_metadata_without_resetting_visit_or_progress() {
     assert_eq!(history.entries()[0].progress, Some(30.0));
     assert_eq!(history.entries()[0].date_ms, date);
     assert_eq!(history.revision(), revision + 1);
+    history.save_now();
     let saved = crate::playback_history_store::load(&path).unwrap();
     assert_eq!(
         saved,
@@ -256,6 +258,7 @@ fn history_uses_the_native_key_to_match_moved_files_only_when_mpv_does() {
             url::Url::from_file_path(&moved).unwrap().as_str()
         );
         assert_eq!(newest.watch_later_key == original_key, ignore_path);
+        history.save_now();
         let entries = playback_history_store::load(&archive).unwrap();
         assert_eq!(entries, history.entries());
     }

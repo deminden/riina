@@ -124,6 +124,7 @@ fn blur_native_windows_sample_with_steps(
 }
 
 #[cfg(target_os = "windows")]
+#[derive(Clone)]
 pub(crate) struct SampledFramePixels {
     pub(crate) width: u32,
     pub(crate) height: u32,
@@ -131,8 +132,7 @@ pub(crate) struct SampledFramePixels {
 }
 
 /// Turn a throttled native D3D11 frame sample into the low-resolution material
-/// texture used by the shared OpenGL path. Raw mpv samples may be 4K or larger;
-/// only the small, blurred image crosses into Slint's renderer. The native
+/// texture used by the shared OpenGL path. The native
 /// Windows surface scales this sample back to video bounds, so use a wider
 /// low-resolution blur to preserve Acrylic's broad diffusion at display size.
 #[cfg(target_os = "windows")]
@@ -227,7 +227,8 @@ fn resize_native_windows_material_sample(
                     + f32::from(source[top_right + channel]) * fx;
                 let lower = f32::from(source[bottom_left + channel]) * (1.0 - fx)
                     + f32::from(source[bottom_right + channel]) * fx;
-                output[destination + channel] = (upper * (1.0 - fy) + lower * fy).round() as u8;
+                // The blend is never negative, so this rounds without a library call.
+                output[destination + channel] = (upper * (1.0 - fy) + lower * fy + 0.5) as u8;
             }
         }
     }

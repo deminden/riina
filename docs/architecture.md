@@ -401,7 +401,8 @@ power notification registration stays available independently of media controls.
 Windows and Linux share background preparation for local attached covers and
 the matching timeline thumbnail fallback. Each player owns the result and
 cancels work for superseded media. The independent libmpv thumbnail decoder
-waits for the first native playback restart before capturing. Its geometry
+decodes in hardware where the video allows it and copies frames back to memory.
+It waits for the first native playback restart before capturing. Its geometry
 observations can arrive after the frame is available.
 The desktop adapters try album-art tracks in catalog order until an
 image can be decoded. A local cover can accompany a stream. The timeline
@@ -979,7 +980,10 @@ their own process with its own application owner.
 The video-backed material uses a Windows Graphics Capture session only while a
 surface displays it. The session ends two seconds after the last such surface
 hides. HDR playback and the opaque fallback start none. The GPU shrinks each
-frame before the CPU reads it. The surface alignment check runs every frame
+frame before the CPU reads it. One worker compares it with the previous
+sample, then blurs and delivers only a changed picture. A picture that stands
+still is checked five times a second. Controls keep a plain tint when capture
+is unavailable. The surface alignment check runs every frame
 while the windows move and ten times a second once they have stayed aligned.
 
 Native failures write a small dump to `crashes` in the profile from a thread
@@ -1058,6 +1062,10 @@ application's player manager, which can reuse an idle engine. A player already
 showing the same file stays open alongside it.
 mpv applies the saved position at load time. The History window reads saved
 positions for display.
+History changes are written on a background thread, which combines changes made
+during a write. Exit waits for it. Clearing or removing entries writes at once.
+Plugins receive recent files and history as shared lists that are rebuilt only
+after they change.
 Play in New Window in the playlist menu uses
 the same explicit playlist open. The engine retains the selection policy through
 navigation and appends. Same-folder media discovery skips it until a regular

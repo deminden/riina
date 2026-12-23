@@ -25,6 +25,8 @@ use std::{
 
 const PLUGIN_UI_INTERVAL: Duration = Duration::from_millis(25);
 const WINDOW_PROPERTIES_INTERVAL: Duration = Duration::from_millis(125);
+// A starting plugin wakes the timer, so nothing waits for this one.
+const IDLE_INTERVAL: Duration = Duration::from_millis(500);
 
 pub(super) struct InstalledPluginUi {
     presenters: platform::PluginPresenters,
@@ -200,7 +202,7 @@ pub(super) fn install(
                 }
             });
             messages.flush_window_modes(&mut pending_modes.borrow_mut());
-            window_events.observe(&app, timer.interval() == WINDOW_PROPERTIES_INTERVAL);
+            window_events.observe(&app, timer.interval() == IDLE_INTERVAL);
             let Ok(batch) = messages.drain_messages() else {
                 return;
             };
@@ -286,7 +288,7 @@ fn update_timer_interval(timer: &slint::Timer, busy: bool) {
     let interval = if busy {
         PLUGIN_UI_INTERVAL
     } else {
-        WINDOW_PROPERTIES_INTERVAL
+        IDLE_INTERVAL
     };
     if timer.interval() != interval {
         timer.set_interval(interval);
@@ -470,10 +472,10 @@ mod tests {
         let timer = installed.plugin_host_timer.as_ref().unwrap();
         assert_eq!(timer.interval(), PLUGIN_UI_INTERVAL);
         i_slint_backend_testing::mock_elapsed_time(PLUGIN_UI_INTERVAL);
-        assert_eq!(timer.interval(), WINDOW_PROPERTIES_INTERVAL);
+        assert_eq!(timer.interval(), IDLE_INTERVAL);
         app.invoke_plugin_host_wake();
         assert_eq!(timer.interval(), PLUGIN_UI_INTERVAL);
         i_slint_backend_testing::mock_elapsed_time(PLUGIN_UI_INTERVAL);
-        assert_eq!(timer.interval(), WINDOW_PROPERTIES_INTERVAL);
+        assert_eq!(timer.interval(), IDLE_INTERVAL);
     }
 }

@@ -394,12 +394,8 @@ fn restore_recreated_chrome(
 ) -> Result<(), std::io::Error> {
     let recreated_app = app.as_weak();
     let recreated_host = host.as_weak();
-    let mut alpha_trace = super::overlay_trace::OverlayTrace::new();
     app.window()
-        .set_rendering_notifier(move |state, graphics_api| {
-            if let Some(app) = recreated_app.upgrade() {
-                alpha_trace.observe(&state, graphics_api, &app);
-            }
+        .set_rendering_notifier(move |state, _| {
             if matches!(state, slint::RenderingState::RenderingSetup) {
                 let weak_app = recreated_app.clone();
                 let weak_host = recreated_host.clone();

@@ -170,6 +170,7 @@ pub(super) struct HistoryObservation {
     pub(super) record_history: Arc<AtomicBool>,
     pub(super) session_id: u64,
     pub(super) plugin: Option<PluginHostHandle>,
+    pub(super) plugin_lists: crate::plugin_snapshot::PluginLists,
     pub(super) last_plugin_context: Mutex<PluginPlayerFileContext>,
     pub(super) watch_later_directory: PathBuf,
     pub(super) watch_later_revision: AtomicU64,
@@ -185,7 +186,7 @@ impl HistoryObservation {
             crate::plugin_snapshot::ObservedSession {
                 session_id: self.session_id,
                 record_history: self.record_history.load(Ordering::Acquire),
-                needs_plugin_context: self.plugin.is_some(),
+                plugin_lists: self.plugin.as_ref().map(|_| &self.plugin_lists),
             },
             &self.track_labels,
         );

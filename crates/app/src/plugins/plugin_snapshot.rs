@@ -4,52 +4,78 @@ use crate::{
     playback_history::{PlaybackHistoryState, playback_media_url},
     plugin_files::PluginPlayerFileContext,
 };
-use riina_core::{Phase, Playback, Track, TrackKind};
+use riina_core::{Phase, Playback, Track, TrackKind, sync::lock};
 use std::{
     cell::OnceCell,
     collections::BTreeMap,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
 };
 
 /// The player session a playback snapshot belongs to and what it needs.
-pub(crate) struct ObservedSession {
+pub(crate) struct ObservedSession<'a> {
     pub(crate) session_id: u64,
     pub(crate) record_history: bool,
-    pub(crate) needs_plugin_context: bool,
+    /// Present when the player has a plugin host.
+    pub(crate) plugin_lists: Option<&'a PluginLists>,
+}
+
+/// The recent files and history last given to plugins. Playback updates arrive
+/// many times a second, while these lists change only when media opens.
+#[derive(Default)]
+pub(crate) struct PluginLists(Mutex<ListValues>);
+
+#[derive(Default)]
+struct ListValues {
+    recent_source: Vec<riina_core::RecentMedia>,
+    recent: Arc<Vec<serde_json::Value>>,
+    history_revision: Option<u64>,
+    history: Arc<Vec<serde_json::Value>>,
 }
 
 pub(crate) fn observe_playback(
     playback: &Playback,
     recent_documents: &Mutex<Vec<riina_core::RecentMedia>>,
-    history: &Mutex<PlaybackHistoryState>,
-    session: ObservedSession,
+    history: &Arc<Mutex<PlaybackHistoryState>>,
+    session: ObservedSession<'_>,
     track_labels: &TrackLabels,
 ) -> (Option<PluginPlayerFileContext>, Option<String>) {
     let ObservedSession {
         session_id,
         record_history,
-        needs_plugin_context,
+        plugin_lists,
     } = session;
+    let mut lists = plugin_lists.map(|lists| lock(&lists.0));
     // History actions also refresh plugin snapshots. Release history before
     // acquiring recent media so those two paths cannot invert their locks.
     let (entries, error) = {
-        let mut history = history
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut history = lock(history);
         history.observe(session_id, playback, record_history);
-        (
-            needs_plugin_context.then(|| history.entries().to_vec()),
-            history.take_persistence_error(),
-        )
+        let revision = Some(history.revision());
+        let entries = lists
+            .as_mut()
+            .filter(|lists| lists.history_revision != revision)
+            .map(|lists| {
+                lists.history_revision = revision;
+                history.entries().to_vec()
+            });
+        (entries, history.take_persistence_error())
     };
-    let context = entries.map(|entries| {
-        player_file_context(
+    crate::playback_history::save_in_background(history);
+    let context = lists.map(|mut lists| {
+        if let Some(entries) = entries {
+            lists.history = playback_history_values(&entries).into();
+        }
+        let recent = lock(recent_documents);
+        if lists.recent_source != *recent {
+            lists.recent_source.clone_from(&recent);
+            lists.recent = recent_document_values(&recent).into();
+        }
+        drop(recent);
+        playback_context(
             playback,
-            &recent_documents
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-            &entries,
+            lists.recent.clone(),
+            lists.history.clone(),
             track_labels,
         )
     });
@@ -231,14 +257,28 @@ pub(crate) fn player_file_context(
     history: &[riina_core::playback_history::Entry],
     track_labels: &TrackLabels,
 ) -> PluginPlayerFileContext {
+    playback_context(
+        playback,
+        recent_document_values(recent_documents).into(),
+        playback_history_values(history).into(),
+        track_labels,
+    )
+}
+
+fn playback_context(
+    playback: &Playback,
+    recent_documents: Arc<Vec<serde_json::Value>>,
+    history: Arc<Vec<serde_json::Value>>,
+    track_labels: &TrackLabels,
+) -> PluginPlayerFileContext {
     PluginPlayerFileContext::from_playback(playback, track_labels)
         .with_playlist(playback)
         .with_media_generation(playback.generation)
         .with_media_phase(playback.phase)
         .with_mpv_events(playback.mpv_events.clone())
         .with_core_version(version_snapshot(playback.mpv_version.as_deref()))
-        .with_recent_documents(recent_document_values(recent_documents))
-        .with_playback_history(playback_history_values(history))
+        .with_recent_documents(recent_documents)
+        .with_playback_history(history)
 }
 
 pub(crate) fn version_snapshot(mpv_version: Option<&str>) -> serde_json::Value {

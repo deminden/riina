@@ -94,6 +94,7 @@ impl Tracking {
             record_history: self.recording.clone(),
             session_id: self.session_id,
             plugin,
+            plugin_lists: Default::default(),
             last_plugin_context: Default::default(),
             watch_later_directory: self.watch_later_directory.clone(),
             watch_later_revision: Default::default(),

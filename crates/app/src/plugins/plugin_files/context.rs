@@ -122,8 +122,8 @@ pub(crate) struct PluginPlayerFileContext {
     pub(super) core_version: serde_json::Value,
     pub(super) core_window_properties: WindowProperties,
     pub(super) window_modes: WindowModes,
-    pub(super) recent_documents: Vec<serde_json::Value>,
-    pub(super) playback_history: Vec<serde_json::Value>,
+    pub(super) recent_documents: Arc<Vec<serde_json::Value>>,
+    pub(super) playback_history: Arc<Vec<serde_json::Value>>,
 }
 
 impl Default for PluginPlayerFileContext {
@@ -153,8 +153,8 @@ impl PluginPlayerFileContext {
                 pip: None,
                 music_mode: false,
             },
-            recent_documents: Vec::new(),
-            playback_history: Vec::new(),
+            recent_documents: Arc::default(),
+            playback_history: Arc::default(),
         }
     }
 
@@ -338,7 +338,7 @@ impl PluginPlayerFileContext {
 
     pub(crate) fn with_recent_documents(
         mut self,
-        recent_documents: Vec<serde_json::Value>,
+        recent_documents: Arc<Vec<serde_json::Value>>,
     ) -> Self {
         self.recent_documents = recent_documents;
         self
@@ -346,7 +346,7 @@ impl PluginPlayerFileContext {
 
     pub(crate) fn with_playback_history(
         mut self,
-        playback_history: Vec<serde_json::Value>,
+        playback_history: Arc<Vec<serde_json::Value>>,
     ) -> Self {
         self.playback_history = playback_history;
         self

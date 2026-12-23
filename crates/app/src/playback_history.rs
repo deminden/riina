@@ -1,8 +1,10 @@
 //! Application-owned playback history, shared across player windows.
 pub(crate) mod progress;
+mod saving;
 
 use crate::playback_history_store;
 use riina_core::{Phase, Playback, playback_history::Entry};
+pub(crate) use saving::{finish_saves, save_in_background};
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
@@ -54,6 +56,7 @@ pub(crate) struct PlaybackHistoryState {
     watch_later_directory: Option<PathBuf>,
     progress: progress::Refresh,
     persistence_error: Option<String>,
+    saving: saving::Progress,
 }
 
 #[derive(Debug)]
@@ -79,6 +82,7 @@ impl PlaybackHistoryState {
             watch_later_directory,
             progress: progress::Refresh::default(),
             persistence_error: None,
+            saving: saving::Progress::default(),
         }
     }
 
@@ -99,8 +103,10 @@ impl PlaybackHistoryState {
         preferences_path: &Path,
     ) -> Result<usize, playback_history_store::HistoryStoreError> {
         let path = playback_history_store::path_for_preferences(preferences_path);
-        let removed = playback_history_store::clear(&path)?;
+        // The newest entries can still be waiting for their background save.
+        let removed = playback_history_store::clear(&path)?.max(self.entries.len());
         self.entries.clear();
+        self.saving.written_directly();
         for visit in self.observed_sessions.values_mut() {
             visit.recorded_path = None;
         }
@@ -122,6 +128,7 @@ impl PlaybackHistoryState {
         }
         if let Some(persistence_path) = &self.persistence_path {
             playback_history_store::save(persistence_path, &retained)?;
+            self.saving.written_directly();
         }
         self.entries = retained;
         self.revision = self.revision.wrapping_add(1);
@@ -234,11 +241,7 @@ impl PlaybackHistoryState {
 
     fn save_change(&mut self) {
         self.revision = self.revision.wrapping_add(1);
-        if let Some(path) = &self.persistence_path
-            && let Err(error) = playback_history_store::save(path, &self.entries)
-        {
-            self.persistence_error = Some(error.into());
-        }
+        self.saving.request();
     }
 }
 

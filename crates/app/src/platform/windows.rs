@@ -11,7 +11,6 @@ mod menu_focus;
 mod menu_modifiers;
 mod menu_proxy;
 pub(crate) mod native_window;
-mod overlay_trace;
 mod package_smoke;
 pub(crate) mod pip;
 pub(super) mod playlist_menu;

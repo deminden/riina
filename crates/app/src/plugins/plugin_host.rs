@@ -349,8 +349,8 @@ impl PluginHost {
         let worker_ui = ui.clone();
         let initial_player_context = PluginPlayerFileContext::default()
             .with_core_version(version_snapshot(None))
-            .with_recent_documents(recent_document_values(recent_media))
-            .with_playback_history(playback_history_values(playback_history));
+            .with_recent_documents(recent_document_values(recent_media).into())
+            .with_playback_history(playback_history_values(playback_history).into());
         let worker = crate::background::spawn_named("riina-plugin-host", move || {
             let Ok(player_mpv) = player_ready.recv() else {
                 return;

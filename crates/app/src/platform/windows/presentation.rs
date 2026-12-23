@@ -43,7 +43,7 @@ impl NativePresentation {
             Ok(capture) => Some(capture),
             Err(error) => {
                 crate::diagnostics::warn!(
-                    "Windows video material capture unavailable; using mpv sampling: {error}"
+                    "Windows video capture unavailable; controls use a plain background: {error}"
                 );
                 None
             }

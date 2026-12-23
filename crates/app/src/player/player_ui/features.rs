@@ -192,8 +192,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
     if let Some(capture) = navigation_capture {
         crate::player::playlist_edits::install_capture(app, capture);
     }
-    let video_materials =
-        platform::video_materials::Monitor::install(app, native, commands, playback);
+    let video_materials = platform::video_materials::Monitor::install(app, native, playback);
     system_media.bind(commands);
     live_text::install_actions(app, prefs_path);
     super::startup::install_toolbar_order(app);

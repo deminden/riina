@@ -1,11 +1,12 @@
-//! Timestamped Windows Graphics Capture samples for playback-backed materials.
+//! Blurred samples of the native video window, taken only when its picture changes.
 
-use crate::platform::PlatformError;
-use riina_core::CapturedFrame;
+use crate::platform::{PlatformError, video_materials::native_blur};
+use native_blur::SampledFramePixels;
+use riina_core::{CapturedFrame, sync::lock};
 use std::{
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
+        atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, RecvTimeoutError, Sender},
     },
     thread::JoinHandle,
@@ -51,64 +52,49 @@ fn failed(cause: impl std::fmt::Display) -> PlatformError {
     PlatformError::failed(SERVICE, cause)
 }
 
-// Read back at up to 30 Hz while the Windows video-backed material is visible.
-// The bounded 320×180 WGC sample follows compositor updates without increasing
-// the separate, more expensive mpv screenshot fallback cadence.
-const CAPTURE_INTERVAL: Duration = Duration::from_millis(33);
+// Read back at up to 30 Hz while the video-backed material is visible.
+const SAMPLE_INTERVAL: Duration = Duration::from_millis(33);
+// Windows can keep reporting frames for a window whose picture stands still.
+const STILL_INTERVAL: Duration = Duration::from_millis(200);
+const SAMPLES_UNTIL_STILL: u32 = 8;
+const PIXEL_FORMAT: DirectXPixelFormat = DirectXPixelFormat::B8G8R8A8UIntNormalized;
 const MAX_CAPTURE_DIMENSION: u32 = 16_384;
 const MATERIAL_SAMPLE_SIZE: (u32, u32) = (320, 180);
+// The worker holds one frame until its sample is due, and two more can arrive.
+const POOL_FRAMES: i32 = 3;
+// A window can refuse capture while Windows is still placing it.
+const START_RETRY: Duration = Duration::from_secs(1);
+const MAX_STARTS_PER_REVEAL: u32 = 3;
 // Starting a session takes a few frames. Keep one through brief gaps between
 // controller reveals, then stop copying composed frames that nothing displays.
-// A window can refuse capture while Windows is still placing it. Try again on
-// later reveals, but not for as long as the player runs.
-const MAX_START_FAILURES: u32 = 3;
 const SESSION_LINGER: Duration = Duration::from_secs(2);
 
-#[derive(Clone)]
-pub(crate) struct MaterialFrameSample {
-    pub(crate) sequence: u64,
-    pub(crate) frame: Arc<CapturedFrame>,
-    pub(crate) captured_at: Instant,
-    compositor_time: Option<i64>,
+type Publish = Box<dyn Fn(SampledFramePixels) + Send>;
+
+enum Request {
+    /// `enabled` changed.
+    Visibility,
+    /// Windows composed another frame.
+    Frame,
+    Stop,
 }
 
-struct CaptureState {
+struct Shared {
     enabled: AtomicBool,
-    failed: AtomicBool,
-    start_failures: AtomicU32,
-    epoch: AtomicU64,
-    sequence: AtomicU64,
-    last_capture: Mutex<Instant>,
-    latest: Mutex<Option<MaterialFrameSample>>,
-    failed_readback_logged: AtomicBool,
-}
-
-impl CaptureState {
-    fn new() -> Self {
-        Self {
-            enabled: AtomicBool::new(false),
-            failed: AtomicBool::new(false),
-            start_failures: AtomicU32::new(0),
-            epoch: AtomicU64::new(0),
-            sequence: AtomicU64::new(0),
-            last_capture: Mutex::new(Instant::now() - CAPTURE_INTERVAL),
-            latest: Mutex::new(None),
-            failed_readback_logged: AtomicBool::new(false),
-        }
-    }
+    publish: Mutex<Option<Publish>>,
 }
 
 struct CaptureOwner {
-    state: Arc<CaptureState>,
-    /// Wakes the worker after `enabled` changes. Dropping it stops the worker.
-    wake: Mutex<Option<Sender<()>>>,
+    shared: Arc<Shared>,
+    requests: Sender<Request>,
     worker: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl Drop for CaptureOwner {
     fn drop(&mut self) {
-        drop(riina_core::sync::lock(&self.wake).take());
-        if let Some(worker) = riina_core::sync::lock(&self.worker).take() {
+        // The worker has already stopped if nothing receives this.
+        let _ = self.requests.send(Request::Stop);
+        if let Some(worker) = lock(&self.worker).take() {
             // The named worker reports panics before returning.
             let _ = worker.join();
         }
@@ -122,12 +108,16 @@ pub(crate) struct FrameCapture(Arc<CaptureOwner>);
 
 impl FrameCapture {
     pub(crate) fn new(hwnd: HWND) -> Result<Self, PlatformError> {
-        let state = Arc::new(CaptureState::new());
-        let (wake, requests) = mpsc::channel();
-        let worker_state = state.clone();
+        let shared = Arc::new(Shared {
+            enabled: AtomicBool::new(false),
+            publish: Mutex::new(None),
+        });
+        let (requests, received) = mpsc::channel();
+        let worker_shared = shared.clone();
+        let frames = requests.clone();
         let hwnd = hwnd.0 as isize;
         let worker = crate::background::spawn_named("riina-wgc-material", move || {
-            capture_worker(HWND(hwnd as *mut _), &worker_state, &requests);
+            capture_worker(HWND(hwnd as *mut _), &worker_shared, &received, &frames);
         })
         .map_err(|error| {
             failed(format_args!(
@@ -135,45 +125,22 @@ impl FrameCapture {
             ))
         })?;
         Ok(Self(Arc::new(CaptureOwner {
-            state,
-            wake: Mutex::new(Some(wake)),
+            shared,
+            requests,
             worker: Mutex::new(Some(worker)),
         })))
     }
 
-    /// Whether native capture can provide samples during this reveal.
-    pub(crate) fn available(&self) -> bool {
-        !self.0.state.failed.load(Ordering::Acquire)
+    /// Receive each changed sample on the capture thread.
+    pub(crate) fn connect(&self, publish: impl Fn(SampledFramePixels) + Send + 'static) {
+        *lock(&self.0.shared.publish) = Some(Box::new(publish));
     }
 
     pub(crate) fn set_enabled(&self, enabled: bool) {
-        let previous = self.0.state.enabled.swap(enabled, Ordering::AcqRel);
-        if previous != enabled {
-            if enabled && self.0.state.start_failures.load(Ordering::Acquire) < MAX_START_FAILURES {
-                self.0.state.failed.store(false, Ordering::Release);
-            }
-            // A readback may be in flight while the surface is hidden or
-            // re-enabled. Give each visibility period its own publish epoch.
-            self.0.state.epoch.fetch_add(1, Ordering::AcqRel);
-            if !enabled {
-                *riina_core::sync::lock(&self.0.state.latest) = None;
-            }
-            if let Some(wake) = riina_core::sync::lock(&self.0.wake).as_ref() {
-                // The worker stops if Windows Runtime is unavailable; mpv samples replace it.
-                let _ = wake.send(());
-            }
+        if self.0.shared.enabled.swap(enabled, Ordering::AcqRel) != enabled {
+            // The worker stops if Windows Runtime is unavailable.
+            let _ = self.0.requests.send(Request::Visibility);
         }
-    }
-
-    pub(crate) fn clear_latest(&self) {
-        // Prevent a frame from the previous media generation being published
-        // after this clear while its GPU readback is still in progress.
-        self.0.state.epoch.fetch_add(1, Ordering::AcqRel);
-        *riina_core::sync::lock(&self.0.state.latest) = None;
-    }
-
-    pub(crate) fn latest(&self) -> Option<MaterialFrameSample> {
-        riina_core::sync::lock(&self.0.state.latest).clone()
     }
 }
 
@@ -192,34 +159,38 @@ struct ReducedVideo {
     view: ID3D11ShaderResourceView,
 }
 
-// SAFETY: the device supports multithreaded use, and the shared mutex
-// serializes every use of its immediate context.
-unsafe impl Send for ReadbackContext {}
-
-struct AgileCaptureDevice(IDirect3DDevice);
-
-// SAFETY: the WinRT Direct3D device is agile and may be used by the free-threaded
-// frame-pool callback on another thread.
-unsafe impl Send for AgileCaptureDevice {}
-
-impl AgileCaptureDevice {
-    fn recreate(
-        &self,
-        pool: &Direct3D11CaptureFramePool,
-        format: DirectXPixelFormat,
-        size: SizeInt32,
-    ) -> windows::core::Result<()> {
-        pool.Recreate(&self.0, format, 2, size)
-    }
-}
-
 struct ActiveCapture {
     pool: Direct3D11CaptureFramePool,
     session: GraphicsCaptureSession,
     frame_arrived_token: i64,
+    size: SizeInt32,
+    device: CaptureDevice,
 }
 
 impl ActiveCapture {
+    /// Drain the pool and return the latest frame of the pool's size.
+    fn newest_frame(&mut self) -> Option<Direct3D11CaptureFrame> {
+        let mut newest = None;
+        while let Ok(frame) = self.pool.TryGetNextFrame() {
+            replace_frame(&mut newest, Some(frame));
+        }
+        let size = newest.as_ref()?.ContentSize().ok()?;
+        if size == self.size {
+            return newest;
+        }
+        // The window changed size. A pool that fits it delivers the picture again.
+        replace_frame(&mut newest, None);
+        if validate_size(size).is_ok()
+            && self
+                .pool
+                .Recreate(&self.device.winrt_device, PIXEL_FORMAT, POOL_FRAMES, size)
+                .is_ok()
+        {
+            self.size = size;
+        }
+        None
+    }
+
     fn close(self) {
         if let Err(error) = self.pool.RemoveFrameArrived(self.frame_arrived_token) {
             crate::diagnostics::warn!(
@@ -235,92 +206,227 @@ impl ActiveCapture {
     }
 }
 
-fn capture_worker(hwnd: HWND, state: &Arc<CaptureState>, requests: &Receiver<()>) {
+fn capture_worker(
+    hwnd: HWND,
+    shared: &Shared,
+    requests: &Receiver<Request>,
+    frames: &Sender<Request>,
+) {
     // The frame-pool callback is free-threaded, so its initialization and WinRT
     // object lifetime belong to a dedicated MTA thread rather than Slint's UI.
     // SAFETY: this worker initializes its own apartment and balances success below.
     if let Err(error) = unsafe { RoInitialize(RO_INIT_MULTITHREADED) } {
-        state
-            .start_failures
-            .store(MAX_START_FAILURES, Ordering::Release);
-        report_unavailable(state, &failed(error));
+        report_unavailable(&failed(error));
         return;
     }
-    run_sessions(hwnd, state, requests);
+    run_sessions(hwnd, shared, requests, frames);
     // SAFETY: RoInitialize succeeded on this thread and capture objects are now dropped.
     unsafe { RoUninitialize() };
 }
 
-fn report_unavailable(state: &CaptureState, error: &PlatformError) {
-    state.failed.store(true, Ordering::Release);
+fn report_unavailable(error: &PlatformError) {
     crate::diagnostics::warn!(
-        "Windows video material capture unavailable; using mpv sampling: {error}"
+        "Windows video capture unavailable; controls use a plain background: {error}"
     );
 }
 
 /// Keep a capture session only while samples are wanted, until the owner drops.
-fn run_sessions(hwnd: HWND, state: &Arc<CaptureState>, requests: &Receiver<()>) {
+fn run_sessions(
+    hwnd: HWND,
+    shared: &Shared,
+    requests: &Receiver<Request>,
+    frames: &Sender<Request>,
+) {
     let mut device = None;
-    while requests.recv().is_ok() {
-        if !state.enabled.load(Ordering::Acquire) || state.failed.load(Ordering::Acquire) {
+    let mut failed_starts = 0;
+    loop {
+        let retry = if !shared.enabled.load(Ordering::Acquire) {
+            failed_starts = 0;
+            None
+        } else if failed_starts == 0 {
+            Some(Instant::now())
+        } else {
+            (failed_starts < MAX_STARTS_PER_REVEAL).then(|| Instant::now() + START_RETRY)
+        };
+        // Frames from an ended session carry nothing for the next one.
+        loop {
+            match receive(requests, retry) {
+                Received::Request(Request::Frame) => {}
+                Received::Request(Request::Visibility) | Received::Deadline => break,
+                Received::Request(Request::Stop) | Received::Closed => return,
+            }
+        }
+        if !shared.enabled.load(Ordering::Acquire) {
             continue;
         }
-        let capture = match start_session(hwnd, state, &mut device) {
-            Ok(capture) => capture,
-            Err(error) => {
-                state.start_failures.fetch_add(1, Ordering::AcqRel);
-                report_unavailable(state, &error);
-                continue;
+        match start_session(hwnd, frames, &mut device) {
+            Ok(mut capture) => {
+                failed_starts = 0;
+                let ended = sample_session(hwnd, shared, requests, &mut capture);
+                capture.close();
+                if ended == SessionEnd::OwnerClosed {
+                    return;
+                }
             }
+            Err(error) => {
+                if failed_starts == 0 {
+                    report_unavailable(&error);
+                }
+                failed_starts += 1;
+            }
+        }
+    }
+}
+
+enum Received {
+    Request(Request),
+    Deadline,
+    Closed,
+}
+
+fn receive(requests: &Receiver<Request>, deadline: Option<Instant>) -> Received {
+    let received = match deadline {
+        Some(deadline) => requests.recv_timeout(deadline.saturating_duration_since(Instant::now())),
+        None => requests.recv().map_err(|_| RecvTimeoutError::Disconnected),
+    };
+    match received {
+        Ok(request) => Received::Request(request),
+        Err(RecvTimeoutError::Timeout) => Received::Deadline,
+        Err(RecvTimeoutError::Disconnected) => Received::Closed,
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum SessionEnd {
+    Idle,
+    OwnerClosed,
+}
+
+/// Publish the window's picture whenever it changes while samples are wanted.
+fn sample_session(
+    hwnd: HWND,
+    shared: &Shared,
+    requests: &Receiver<Request>,
+    capture: &mut ActiveCapture,
+) -> SessionEnd {
+    let mut readback = ReadbackContext {
+        device: capture.device.device.clone(),
+        context: capture.device.context.clone(),
+        reduced: None,
+        staging: None,
+    };
+    let mut picture = Picture::default();
+    let mut held = None;
+    let mut last_sample = None::<Instant>;
+    let mut failure_logged = false;
+    let mut enabled = true;
+    let mut hidden_at = Instant::now();
+    let end = loop {
+        let now = Instant::now();
+        let deadline = if enabled {
+            held.is_some()
+                .then(|| last_sample.map_or(now, |time| time + picture.interval()))
+        } else {
+            Some(hidden_at + SESSION_LINGER)
         };
-        state.start_failures.store(0, Ordering::Release);
-        let stopped = wait_until_idle(&state.enabled, requests, SESSION_LINGER);
-        capture.close();
-        if stopped == Wait::OwnerClosed {
-            break;
+        match receive(requests, deadline) {
+            // Hold the newest frame, so the last one before a pause is never lost.
+            Received::Request(Request::Frame) => {
+                if let Some(frame) = capture.newest_frame() {
+                    replace_frame(&mut held, Some(frame));
+                }
+            }
+            Received::Request(Request::Visibility) => {
+                let wanted = shared.enabled.load(Ordering::Acquire);
+                if wanted && !enabled && held.is_none() {
+                    // Nothing changed while the material was hidden.
+                    publish(shared, picture.blurred.clone());
+                }
+                if !wanted && enabled {
+                    hidden_at = Instant::now();
+                }
+                enabled = wanted;
+            }
+            Received::Deadline if enabled => {
+                last_sample = Some(Instant::now());
+                let Some(frame) = held.take() else { continue };
+                let sample = read_frame(hwnd, &frame, &mut readback)
+                    .and_then(|sample| picture.update(sample));
+                close_frame(&frame);
+                match sample {
+                    Ok(true) => publish(shared, picture.blurred.clone()),
+                    Ok(false) => {}
+                    Err(error) => {
+                        if !std::mem::replace(&mut failure_logged, true) {
+                            crate::diagnostics::warn!(
+                                "Could not sample the Windows video picture: {error}"
+                            );
+                        }
+                    }
+                }
+            }
+            Received::Deadline => break SessionEnd::Idle,
+            Received::Request(Request::Stop) | Received::Closed => break SessionEnd::OwnerClosed,
+        }
+    };
+    replace_frame(&mut held, None);
+    end
+}
+
+fn publish(shared: &Shared, pixels: Option<SampledFramePixels>) {
+    if let (Some(publish), Some(pixels)) = (&*lock(&shared.publish), pixels) {
+        publish(pixels);
+    }
+}
+
+/// The last sampled picture and its blurred form.
+#[derive(Default)]
+struct Picture {
+    sample: Option<CapturedFrame>,
+    blurred: Option<SampledFramePixels>,
+    unchanged: u32,
+}
+
+impl Picture {
+    /// Blur a sample that differs from the last one. Returns whether it did.
+    fn update(&mut self, sample: CapturedFrame) -> Result<bool, PlatformError> {
+        if self.sample.as_ref() == Some(&sample) {
+            self.unchanged = self.unchanged.saturating_add(1);
+            return Ok(false);
+        }
+        self.unchanged = 0;
+        self.blurred = Some(native_blur::sampled_frame_pixels(&sample).map_err(failed)?);
+        self.sample = Some(sample);
+        Ok(true)
+    }
+
+    fn interval(&self) -> Duration {
+        if self.unchanged < SAMPLES_UNTIL_STILL {
+            SAMPLE_INTERVAL
+        } else {
+            STILL_INTERVAL
         }
     }
 }
 
 fn start_session(
     hwnd: HWND,
-    state: &Arc<CaptureState>,
+    frames: &Sender<Request>,
     device: &mut Option<CaptureDevice>,
 ) -> Result<ActiveCapture, PlatformError> {
     if let Some(device) = device.as_ref()
-        && let Ok(capture) = start_capture(hwnd, state.clone(), device)
+        && let Ok(capture) = start_capture(hwnd, frames, device)
     {
         return Ok(capture);
     }
     // A driver reset removes the device kept from an earlier session.
     let device = device.insert(create_capture_device()?);
-    start_capture(hwnd, state.clone(), device)
-}
-
-#[derive(Debug, PartialEq, Eq)]
-enum Wait {
-    Idle,
-    OwnerClosed,
-}
-
-fn wait_until_idle(enabled: &AtomicBool, requests: &Receiver<()>, linger: Duration) -> Wait {
-    loop {
-        let request = if enabled.load(Ordering::Acquire) {
-            requests.recv().map_err(|_| RecvTimeoutError::Disconnected)
-        } else {
-            requests.recv_timeout(linger)
-        };
-        match request {
-            Ok(()) => {}
-            Err(RecvTimeoutError::Timeout) => return Wait::Idle,
-            Err(RecvTimeoutError::Disconnected) => return Wait::OwnerClosed,
-        }
-    }
+    start_capture(hwnd, frames, device)
 }
 
 fn start_capture(
     hwnd: HWND,
-    state: Arc<CaptureState>,
+    frames: &Sender<Request>,
     device: &CaptureDevice,
 ) -> Result<ActiveCapture, PlatformError> {
     let interop: IGraphicsCaptureItemInterop =
@@ -341,14 +447,17 @@ fn start_capture(
         ))
     })?;
     validate_size(size)?;
-    let pixel_format = DirectXPixelFormat::B8G8R8A8UIntNormalized;
-    let pool =
-        Direct3D11CaptureFramePool::CreateFreeThreaded(&device.winrt_device, pixel_format, 2, size)
-            .map_err(|error| {
-                failed(format_args!(
-                    "Could not create a free-threaded video frame pool: {error}"
-                ))
-            })?;
+    let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
+        &device.winrt_device,
+        PIXEL_FORMAT,
+        POOL_FRAMES,
+        size,
+    )
+    .map_err(|error| {
+        failed(format_args!(
+            "Could not create a free-threaded video frame pool: {error}"
+        ))
+    })?;
     let session = pool.CreateCaptureSession(&item).map_err(|error| {
         failed(format_args!(
             "Could not create the native video capture session: {error}"
@@ -358,7 +467,13 @@ fn start_capture(
     // border where the platform supports doing so.
     let _ = session.SetIsBorderRequired(false);
 
-    let frame_arrived = frame_handler(hwnd, state, device.clone(), size, pixel_format);
+    let frames = frames.clone();
+    let frame_arrived =
+        TypedEventHandler::<Direct3D11CaptureFramePool, IInspectable>::new(move |_, _| {
+            // The worker ends its session before it stops receiving.
+            let _ = frames.send(Request::Frame);
+            Ok(())
+        });
     let frame_arrived_token = pool
         .FrameArrived(&frame_arrived)
         .map_err(|error| failed(format_args!("Could not subscribe to video frames: {error}")))?;
@@ -371,6 +486,8 @@ fn start_capture(
         pool,
         session,
         frame_arrived_token,
+        size,
+        device: device.clone(),
     })
 }
 
@@ -433,147 +550,16 @@ fn create_capture_device() -> Result<CaptureDevice, PlatformError> {
     })
 }
 
-fn frame_handler(
+fn read_frame(
     hwnd: HWND,
-    state: Arc<CaptureState>,
-    device: CaptureDevice,
-    size: SizeInt32,
-    pixel_format: DirectXPixelFormat,
-) -> TypedEventHandler<Direct3D11CaptureFramePool, IInspectable> {
-    let CaptureDevice {
-        device,
-        context,
-        winrt_device,
-    } = device;
-    let pool_size = Arc::new(Mutex::new((size.Width, size.Height)));
-    let readback = Arc::new(Mutex::new(ReadbackContext {
-        device,
-        context,
-        reduced: None,
-        staging: None,
-    }));
-    let callback_state = state;
-    let callback_readback = readback;
-    let callback_pool_size = pool_size;
-    let callback_hwnd = hwnd.0 as isize;
-    let callback_device = AgileCaptureDevice(winrt_device);
-    TypedEventHandler::<Direct3D11CaptureFramePool, IInspectable>::new(move |sender, _| {
-        let Some(pool) = sender.as_ref() else {
-            return Ok(());
-        };
-        let Some(frame) = newest_frame(pool) else {
-            return Ok(());
-        };
-        let content_size = match frame.ContentSize() {
-            Ok(size) if size.Width > 0 && size.Height > 0 => size,
-            _ => {
-                close_frame(&frame);
-                return Ok(());
-            }
-        };
-        // The native pool might have been resized mid-update. A poisoned
-        // size record cannot establish matching dimensions for a readback.
-        let Ok(mut pool_size) = callback_pool_size.lock() else {
-            close_frame(&frame);
-            return Ok(());
-        };
-        if *pool_size != (content_size.Width, content_size.Height) {
-            let size = SizeInt32 {
-                Width: content_size.Width,
-                Height: content_size.Height,
-            };
-            if validate_size(size).is_ok()
-                && callback_device.recreate(pool, pixel_format, size).is_ok()
-            {
-                *pool_size = (content_size.Width, content_size.Height);
-            }
-            close_frame(&frame);
-            return Ok(());
-        }
-        drop(pool_size);
-
-        if !callback_state.enabled.load(Ordering::Acquire) {
-            close_frame(&frame);
-            return Ok(());
-        }
-        let capture_epoch = callback_state.epoch.load(Ordering::Acquire);
-        let mut last_capture = match callback_state.last_capture.lock() {
-            Ok(last_capture) => last_capture,
-            Err(_) => {
-                close_frame(&frame);
-                return Ok(());
-            }
-        };
-        if last_capture.elapsed() < CAPTURE_INTERVAL {
-            close_frame(&frame);
-            return Ok(());
-        }
-        *last_capture = Instant::now();
-        drop(last_capture);
-
-        let captured_at = Instant::now();
-        let compositor_time = frame.SystemRelativeTime().ok().map(|time| time.Duration);
-        let readback_started = Instant::now();
-        let capture_result = frame.Surface().map_err(failed).and_then(|surface| {
-            let access: IDirect3DDxgiInterfaceAccess = surface.cast().map_err(failed)?;
-            // SAFETY: the live WinRT frame is backed by this D3D11 surface.
-            let source: ID3D11Texture2D = unsafe { access.GetInterface() }.map_err(failed)?;
-            let mut readback = callback_readback
-                .lock()
-                .map_err(|_| failed("Capture readback state was poisoned"))?;
-            readback_sample(HWND(callback_hwnd as *mut _), &source, &mut readback)
-        });
-        if std::env::var_os("RIINA_TRACE_MATERIAL").is_some() {
-            crate::diagnostics::warn!(
-                "Windows material WGC readback_ms={}",
-                readback_started.elapsed().as_millis(),
-            );
-        }
-        close_frame(&frame);
-        match capture_result {
-            Ok(frame) => {
-                if !callback_state.enabled.load(Ordering::Acquire)
-                    || callback_state.epoch.load(Ordering::Acquire) != capture_epoch
-                {
-                    return Ok(());
-                }
-                {
-                    let mut latest = riina_core::sync::lock(&callback_state.latest);
-                    let newer_than_published = latest.as_ref().is_none_or(|previous| {
-                        match (compositor_time, previous.compositor_time) {
-                            (Some(current), Some(previous)) => current > previous,
-                            (Some(_), None) => true,
-                            (None, Some(_)) => false,
-                            (None, None) => captured_at > previous.captured_at,
-                        }
-                    });
-                    if newer_than_published
-                        && callback_state.enabled.load(Ordering::Acquire)
-                        && callback_state.epoch.load(Ordering::Acquire) == capture_epoch
-                    {
-                        let sequence = callback_state.sequence.fetch_add(1, Ordering::AcqRel) + 1;
-                        *latest = Some(MaterialFrameSample {
-                            sequence,
-                            frame: Arc::new(frame),
-                            captured_at,
-                            compositor_time,
-                        });
-                    }
-                }
-            }
-            Err(error) => {
-                if !callback_state
-                    .failed_readback_logged
-                    .swap(true, Ordering::AcqRel)
-                {
-                    crate::diagnostics::warn!(
-                        "Windows video material capture fell back to mpv: {error}"
-                    );
-                }
-            }
-        }
-        Ok(())
-    })
+    frame: &Direct3D11CaptureFrame,
+    readback: &mut ReadbackContext,
+) -> Result<CapturedFrame, PlatformError> {
+    let surface = frame.Surface().map_err(failed)?;
+    let access: IDirect3DDxgiInterfaceAccess = surface.cast().map_err(failed)?;
+    // SAFETY: the live WinRT frame is backed by this D3D11 surface.
+    let source: ID3D11Texture2D = unsafe { access.GetInterface() }.map_err(failed)?;
+    readback_sample(hwnd, &source, readback)
 }
 
 fn close_frame(frame: &Direct3D11CaptureFrame) {
@@ -582,14 +568,11 @@ fn close_frame(frame: &Direct3D11CaptureFrame) {
     let _ = frame.Close();
 }
 
-fn newest_frame(pool: &Direct3D11CaptureFramePool) -> Option<Direct3D11CaptureFrame> {
-    let mut newest = None;
-    while let Ok(frame) = pool.TryGetNextFrame() {
-        if let Some(previous) = newest.replace(frame) {
-            close_frame(&previous);
-        }
+/// Return the replaced frame's buffer to the pool at once.
+fn replace_frame(held: &mut Option<Direct3D11CaptureFrame>, frame: Option<Direct3D11CaptureFrame>) {
+    if let Some(previous) = std::mem::replace(held, frame) {
+        close_frame(&previous);
     }
-    newest
 }
 
 fn validate_size(size: SizeInt32) -> Result<(), PlatformError> {
@@ -827,33 +810,20 @@ fn downsample_mapped_bgra(
         return Err(failed("The captured video sample is too large"));
     }
     let mut rgba = vec![0_u8; output_len];
-    let channel_offsets = [2, 1, 0, 3];
-    for y in 0..sample_height {
-        let source_y = ((f64::from(y) + 0.5) * f64::from(height) / f64::from(sample_height) - 0.5)
-            .clamp(0.0, f64::from(height - 1));
-        let y0 = source_y.floor() as usize;
-        let y1 = (y0 + 1).min(height as usize - 1);
-        let fy = source_y - y0 as f64;
-        for x in 0..sample_width {
-            let source_x = ((f64::from(x) + 0.5) * f64::from(width) / f64::from(sample_width)
-                - 0.5)
-                .clamp(0.0, f64::from(width - 1));
-            let x0 = source_x.floor() as usize;
-            let x1 = (x0 + 1).min(width as usize - 1);
-            let fx = source_x - x0 as f64;
-            let indices = [
-                y0 * stride + x0 * 4,
-                y0 * stride + x1 * 4,
-                y1 * stride + x0 * 4,
-                y1 * stride + x1 * 4,
-            ];
-            let destination = (y as usize * sample_width as usize + x as usize) * 4;
-            for (channel, source_channel) in channel_offsets.iter().copied().enumerate() {
-                let top = f64::from(source[indices[0] + source_channel]) * (1.0 - fx)
-                    + f64::from(source[indices[1] + source_channel]) * fx;
-                let bottom = f64::from(source[indices[2] + source_channel]) * (1.0 - fx)
-                    + f64::from(source[indices[3] + source_channel]) * fx;
-                rgba[destination + channel] = (top * (1.0 - fy) + bottom * fy).round() as u8;
+    let columns = bilinear_taps(width, sample_width);
+    let rows = bilinear_taps(height, sample_height);
+    for (output, row) in rgba.chunks_exact_mut(output_stride).zip(rows) {
+        let top = &source[row.first * stride..][..row_bytes];
+        let bottom = &source[row.second * stride..][..row_bytes];
+        for (pixel, column) in output.as_chunks_mut::<4>().0.iter_mut().zip(&columns) {
+            let (left, right) = (column.first * 4, column.second * 4);
+            for (channel, value) in pixel.iter_mut().zip([2, 1, 0, 3]) {
+                let blend = |line: &[u8]| {
+                    u32::from(line[left + value]) * (256 - column.weight)
+                        + u32::from(line[right + value]) * column.weight
+                };
+                let sum = blend(top) * (256 - row.weight) + blend(bottom) * row.weight;
+                *channel = ((sum + (1 << 15)) >> 16) as u8;
             }
         }
     }
@@ -862,6 +832,28 @@ fn downsample_mapped_bgra(
         height: sample_height,
         rgba: rgba.into(),
     })
+}
+
+/// Two source positions and the second one's weight in 256ths.
+struct BilinearTap {
+    first: usize,
+    second: usize,
+    weight: u32,
+}
+
+fn bilinear_taps(source: u32, output: u32) -> Vec<BilinearTap> {
+    (0..output)
+        .map(|index| {
+            let position = ((f64::from(index) + 0.5) * f64::from(source) / f64::from(output) - 0.5)
+                .clamp(0.0, f64::from(source - 1));
+            let first = position.floor();
+            BilinearTap {
+                first: first as usize,
+                second: (first as usize + 1).min(source as usize - 1),
+                weight: ((position - first) * 256.0).round() as u32,
+            }
+        })
+        .collect()
 }
 
 /// The video client's rectangle inside a captured window frame, in capture pixels.

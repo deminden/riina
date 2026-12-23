@@ -135,12 +135,8 @@ impl WorkerState {
         }
         let playlist_edit = playlist_edit.or_else(|| Edit::for_open(&command));
         if let Err(error) = self.issue_plan(handle, command, plan, stream, playlist_edit) {
-            if capture == Some(CaptureReply::Material) {
-                diagnostic!("Could not request a Windows video material frame: {error}");
-            } else {
-                record_notice(&mut self.playback, NoticeSeverity::Error, error);
-                self.mark_changed();
-            }
+            record_notice(&mut self.playback, NoticeSeverity::Error, error);
+            self.mark_changed();
             if capture == Some(CaptureReply::Snapshot) {
                 self.finish_frame_request();
             }
