@@ -618,6 +618,12 @@ jobs:
           1. Download the Windows ZIP above.
           2. Extract it to a folder of your choice.
           3. Open riina.exe and choose a video or audio file.
+
+          **Code signing policy:** releases are signed only where the notes say so.
+          For signed releases: Free code signing provided by
+          [SignPath.io](https://about.signpath.io), certificate by
+          [SignPath Foundation](https://signpath.org).
+          [Roles and signed files]($repo/blob/$tag/docs/code-signing.md) · [Privacy]($repo/blob/$tag/docs/privacy.md)
           EOF
           feature_notes="docs/release-notes/$version.md"
           if [[ -f "$feature_notes" ]]; then

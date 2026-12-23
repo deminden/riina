@@ -1,8 +1,9 @@
 # Code signing policy
 
 Windows releases are not signed yet, so Windows can warn before opening them.
-Riina plans to apply to the SignPath Foundation. Once a release is signed, this
-applies: free code signing provided by [SignPath.io](https://signpath.io),
+Riina is applying to the SignPath Foundation. For signed releases:
+
+Free code signing provided by [SignPath.io](https://about.signpath.io),
 certificate by [SignPath Foundation](https://signpath.org).
 
 ## Roles
@@ -20,6 +21,8 @@ Everyone in these roles uses multi-factor authentication on GitHub and SignPath.
 repository by the [release workflow](../.github/workflows/release.yml). The
 playback engine and other bundled libraries belong to their own projects and are
 not signed as Riina.
+
+## Privacy
 
 Riina's [privacy page](privacy.md) lists every connection it makes.
 

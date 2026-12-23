@@ -14,6 +14,8 @@ fn main() {
         println!("cargo:rerun-if-changed={}", icon.display());
         println!("cargo:rerun-if-changed={}", manifest.display());
         winresource::WindowsResource::new()
+            .set("ProductName", "Riina")
+            .set("FileDescription", "Riina")
             .set_icon(icon.to_str().expect("ICO path must be valid UTF-8"))
             .set_manifest_file(
                 manifest
