@@ -1,6 +1,6 @@
 //! The listener owns its sockets on one I/O thread. The realm owns the listener.
 mod connection;
-mod listener;
+pub(super) mod listener;
 
 use super::super::RuntimeCommand;
 use std::{

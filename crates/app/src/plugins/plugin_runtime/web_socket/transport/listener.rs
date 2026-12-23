@@ -4,19 +4,33 @@ use std::{
     net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener},
 };
 
-pub(super) fn bind(port: u16) -> io::Result<TcpListener> {
-    let (socket, address) = match dual_stack_socket() {
-        Ok(socket) => (socket, SocketAddr::from((Ipv6Addr::UNSPECIFIED, port))),
-        Err(_) => (
+pub(in super::super) fn bind(port: u16) -> io::Result<TcpListener> {
+    let (socket, address) = if stays_on_this_computer() {
+        (
             Socket::new(Domain::IPV4, Type::STREAM, None)?,
-            SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)),
-        ),
+            SocketAddr::from((Ipv4Addr::LOCALHOST, port)),
+        )
+    } else {
+        match dual_stack_socket() {
+            Ok(socket) => (socket, SocketAddr::from((Ipv6Addr::UNSPECIFIED, port))),
+            Err(_) => (
+                Socket::new(Domain::IPV4, Type::STREAM, None)?,
+                SocketAddr::from((Ipv4Addr::UNSPECIFIED, port)),
+            ),
+        }
     };
     configure_endpoint(&socket)?;
     socket.bind(&address.into())?;
     socket.listen(16)?;
     socket.set_nonblocking(true)?;
     Ok(socket.into())
+}
+
+/// Windows Firewall asks about every new program that listens on the network,
+/// and each test build has a new name. Only hosted checks listen as widely as
+/// the application does.
+fn stays_on_this_computer() -> bool {
+    cfg!(test) && std::env::var_os("CI").is_none()
 }
 
 fn dual_stack_socket() -> io::Result<Socket> {

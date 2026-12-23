@@ -1,7 +1,7 @@
 use super::super::{HostEvent, PluginRuntimeSession, UiEffect};
 use std::{
     io::ErrorKind,
-    net::{Ipv4Addr, Ipv6Addr, SocketAddr, TcpListener, TcpStream},
+    net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream},
     time::{Duration, Instant},
 };
 use tokio_tungstenite::tungstenite::{Message, WebSocket, client};
@@ -105,11 +105,9 @@ fn realm_server_reports_states_and_exchanges_text_and_binary() {
 
 #[test]
 fn replacing_the_server_reports_bind_errors_and_shuts_down_live_sockets() {
-    // Reserve the wildcard endpoint the listener will bind. Winsock allows a
-    // specific interface and wildcard listeners to coexist in some cases.
-    let occupied = TcpListener::bind((Ipv6Addr::UNSPECIFIED, 0))
-        .or_else(|_| TcpListener::bind((Ipv4Addr::UNSPECIFIED, 0)))
-        .unwrap();
+    // Reserve the same kind of endpoint as the server. Winsock allows a specific
+    // interface and wildcard listeners to coexist in some cases.
+    let occupied = super::transport::listener::bind(0).unwrap();
     let occupied_port = occupied.local_addr().unwrap().port();
     let reserved = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     let port = reserved.local_addr().unwrap().port();
