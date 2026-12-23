@@ -16,7 +16,7 @@
   },
   "release_candidate_policy": {
     "native_contract": "tools/mpv/",
-    "native_build_contract_tree": "b2468166f49e3a7bfef890761ff8b2d79d88a1d5",
+    "native_build_contract_tree": "98c983f912e01c31443a51879b6186b43cd50bfa",
     "reuse": "Verify the source and build identity, target, manifest hashes and notices when reusing an engine from a successful CI artifact or published package.",
     "source_access": "Use the exact application tag and Cargo.lock with the packaged SOURCE-MANIFEST.tsv and its pinned public native sources.",
     "verification": "Check the exact portable archive, source access, and playback and lifecycle in both the extracted and installed applications."
