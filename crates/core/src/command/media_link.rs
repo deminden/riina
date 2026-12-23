@@ -1,5 +1,5 @@
 use super::{Command, CommandError, flag, playback, set};
-use crate::valid_path;
+use crate::{Playback, valid_path};
 
 /// Only playback controls that can be represented as typed values cross the
 /// browser boundary. In particular, links cannot supply arbitrary mpv options.
@@ -14,7 +14,7 @@ pub struct MediaLink {
     pub mute: Option<bool>,
 }
 
-pub(super) fn plan(link: &MediaLink) -> Result<Vec<Vec<String>>, CommandError> {
+pub(super) fn plan(state: &Playback, link: &MediaLink) -> Result<Vec<Vec<String>>, CommandError> {
     if !valid_path(&link.path)
         || link
             .start
@@ -45,7 +45,7 @@ pub(super) fn plan(link: &MediaLink) -> Result<Vec<Vec<String>>, CommandError> {
         } else {
             Command::Load(link.path.clone())
         };
-        playback::load(&load)?
+        playback::load(state, &load)?
     };
     if link.append
         && let Some(pause) = link.pause

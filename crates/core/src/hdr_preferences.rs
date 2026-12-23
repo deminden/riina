@@ -144,6 +144,14 @@ impl IccProfile {
     }
 }
 
+/// Clear the previous source's HDR target before another source loads.
+pub(crate) fn source_reset(
+    state: &crate::Playback,
+) -> Result<Vec<Vec<String>>, crate::CommandError> {
+    let icc = IccProfile::from_preference(!state.skip_icc_profile);
+    output_commands_with_icc(false, None, icc)
+}
+
 pub fn output_commands_with_icc(
     enabled: bool,
     source_primaries: Option<&str>,

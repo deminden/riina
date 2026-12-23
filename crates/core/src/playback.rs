@@ -117,6 +117,9 @@ pub struct PlaybackCache {
 pub struct Playback {
     /// File-opening policy is intent; `paused` remains native observed state.
     pub pause_when_open: bool,
+    /// SDR output leaves out the display's ICC profile. Replacing a source must
+    /// not turn the profile on again.
+    pub skip_icc_profile: bool,
     /// Playback History and other explicit playlists own their complete selection.
     pub explicit_playlist: bool,
     /// The current entry is the initial result of opening one local media file.

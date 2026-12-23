@@ -291,6 +291,8 @@ unsafe extern "C" fn wakeup(context: *mut c_void) {
 pub struct StartupOptions {
     pub mpv: Vec<(String, String)>,
     pub preferred_audio_device: Option<String>,
+    /// Open sources without the display's ICC profile.
+    pub skip_icc_profile: bool,
 }
 
 impl From<Vec<(String, String)>> for StartupOptions {
@@ -298,6 +300,7 @@ impl From<Vec<(String, String)>> for StartupOptions {
         Self {
             mpv,
             preferred_audio_device: None,
+            skip_icc_profile: false,
         }
     }
 }

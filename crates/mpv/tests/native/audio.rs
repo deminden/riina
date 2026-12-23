@@ -124,6 +124,7 @@ fn missing_preferred_device_keeps_automatic_audio_before_first_playback() {
         riina_mpv::StartupOptions {
             mpv: vec![("ao".into(), "null".into())],
             preferred_audio_device: Some("unavailable/riina-test-endpoint".into()),
+            ..Default::default()
         },
     )
     .unwrap();
@@ -311,6 +312,7 @@ fn audio_device_selection_updates_the_live_engine() {
             riina_mpv::StartupOptions {
                 mpv: vec![("ao".into(), "null".into())],
                 preferred_audio_device: Some(alternative.name.clone()),
+                ..Default::default()
             },
         )
         .unwrap();

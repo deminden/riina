@@ -432,3 +432,36 @@ fn hooks_release_loading_in_priority_and_registration_order() -> Result<(), Engi
     harness.wait(|state| state.generation > first.generation && state.phase == Phase::Playing);
     Ok(())
 }
+
+#[test]
+#[ignore = "requires provisioned libmpv; opens media without the display profile"]
+fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
+    let root = fixture_root();
+    let harness = Harness::with_options(
+        &root,
+        riina_mpv::StartupOptions {
+            mpv: vec![("ao".into(), "null".into())],
+            skip_icc_profile: true,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let commands = harness.player.command_sender();
+    harness.send(Command::SetPauseWhenOpen(true))?;
+    for (load_icc_profile, name) in [(false, "moving-square.avi"), (true, "catalog.mkv")] {
+        if load_icc_profile {
+            harness.send(Command::SetHdrEnabledWithIcc {
+                enabled: false,
+                load_icc_profile,
+            })?;
+        }
+        let path = root.join("tests/fixtures").join(name);
+        harness.send(Command::Load(path.to_string_lossy().into_owned()))?;
+        harness.wait(|state| state.phase == Phase::Paused && state.title == name);
+        assert_eq!(
+            read(&commands, "icc-profile-auto", MpvPropertyFormat::Flag)?,
+            load_icc_profile
+        );
+    }
+    Ok(())
+}

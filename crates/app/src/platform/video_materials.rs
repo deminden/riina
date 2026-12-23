@@ -15,13 +15,11 @@ pub(crate) const WINDOWS_NATIVE_MATERIAL_SAMPLE_HEIGHT: f32 = 180.0;
 /// Whether mpv should load the display's ICC profile for this player.
 pub(crate) fn use_display_icc_profile(app: &PlayerWindow) -> bool {
     let requested = app.player_preferences().get_load_icc_profile();
-    let hdr_source = app.playback_video().get_hdr_source_detected();
-    let native = app.get_native_video();
-    // The native Windows swap chain is linear scRGB. An automatic ICC 3DLUT
-    // replaces mpv's target with the profile's SDR transfer/white level during
-    // HDR conversion, flattening shadows on an SDR desktop. Keep HDR conversion
-    // in the swap chain's color space; Windows presents that tagged surface.
-    requested && !(cfg!(target_os = "windows") && hdr_source && native)
+    // The native Windows swap chain is linear scRGB. An ICC 3DLUT writes values
+    // encoded with the profile's transfer into it, and Windows encodes them a
+    // second time, which washes out every source. Keep the output in the swap
+    // chain's color space; Windows converts that tagged surface for the display.
+    requested && !(cfg!(target_os = "windows") && app.get_native_video())
 }
 
 pub(crate) struct Monitor {

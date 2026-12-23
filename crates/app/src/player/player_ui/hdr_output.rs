@@ -90,7 +90,7 @@ mod tests {
 
     #[test]
     #[cfg(target_os = "windows")]
-    fn native_windows_hdr_conversion_keeps_the_swapchain_target_instead_of_an_sdr_profile() {
+    fn native_windows_output_keeps_the_swapchain_target_instead_of_a_display_profile() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
         app.player_preferences().set_load_icc_profile(true);
@@ -103,8 +103,8 @@ mod tests {
             observed.borrow_mut().push(command);
             Ok(())
         });
-        // HDR-to-SDR conversion uses the native output target. Opening SDR
-        // media restores the user's profile; shared rendering also retains it.
+        // Native output is already in the swap chain's color space, for HDR and
+        // SDR media alike. Shared rendering applies the user's profile.
         app.invoke_reset_hdr_output();
         video.set_hdr_source_detected(false);
         app.invoke_reset_hdr_output();
@@ -125,7 +125,7 @@ mod tests {
                 _ => panic!("Unexpected output command"),
             })
             .collect();
-        assert_eq!(profiles, [false, true, true]);
+        assert_eq!(profiles, [false, false, true]);
         assert!(
             app.player_preferences().get_load_icc_profile(),
             "The saved preference is retained"

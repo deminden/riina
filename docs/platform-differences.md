@@ -7,10 +7,11 @@ unverified boundaries; [status](status.md) summarizes overall progress.
 ## Rendering and materials
 
 On Windows native video, HDR sources use mpv's linear scRGB output target for
-both HDR presentation and HDR-to-SDR conversion. Automatic display ICC processing
-is excluded from that HDR path: with the pinned engine and the standard sRGB
-profile, it replaced the native target transfer/white level and flattened dark
-scenes. The ICC preference remains effective for SDR sources and shared rendering.
+both HDR presentation and HDR-to-SDR conversion. SDR sources use the same target.
+The display's ICC profile is left out of native output: its 3DLUT writes encoded
+values into the linear swap chain, and Windows encodes them again, which washes
+out the picture. Windows converts the tagged surface for the display when its
+color management is on. The ICC preference applies to shared rendering.
 The same-frame movie comparison and PQ/HLG/SDR file transitions are recorded in
 [the contrast review](../tests/visual/windows-hdr-contrast-review-2026-11-09.json).
 

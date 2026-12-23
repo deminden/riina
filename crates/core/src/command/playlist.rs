@@ -208,6 +208,7 @@ pub(super) fn shuffle_command(enabled: bool) -> Vec<String> {
 }
 
 pub(super) fn open_files(
+    state: &Playback,
     command: &Command,
     paths: &[String],
 ) -> Result<Vec<Vec<String>>, CommandError> {
@@ -221,7 +222,7 @@ pub(super) fn open_files(
         .map(|path| vec!["loadfile".into(), path.clone(), "append".into()])
         .collect();
     if matches!(command, Command::OpenShuffledPlaylist(_)) {
-        let mut start = hdr_preferences::output_commands(false, None)?;
+        let mut start = hdr_preferences::source_reset(state)?;
         // Populate the idle playlist before choosing its first file. No decoder
         // can briefly start the original first entry while the shuffle runs.
         start.extend([cmd(["stop"]), set("pause", "yes")]);
@@ -236,7 +237,7 @@ pub(super) fn open_files(
         commands.insert(0, set("pause", "yes"));
         // HDR overrides target the current source's primaries. Clear
         // them before replacement so the next source inherits auto/ICC.
-        let hdr_reset = hdr_preferences::output_commands(false, None)?;
+        let hdr_reset = hdr_preferences::source_reset(state)?;
         commands.splice(0..0, hdr_reset);
     }
     Ok(commands)

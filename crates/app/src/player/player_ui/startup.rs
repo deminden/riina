@@ -84,6 +84,7 @@ pub(super) fn options_for_session(
             options.extend(launch_options);
             options
         });
+    let skip_icc_profile = !crate::platform::video_materials::use_display_icc_profile(app);
     let configured_device = advanced_options.as_ref().is_ok_and(|options| {
         options
             .iter()
@@ -94,7 +95,7 @@ pub(super) fn options_for_session(
         &watch_later_directory,
         OptionsFlags {
             ytdl_plugin_active,
-            platform_manages_icc: crate::platform::capabilities().manages_icc_profiles,
+            leave_out_icc: crate::platform::capabilities().manages_icc_profiles || skip_icc_profile,
         },
         advanced_options,
     )
@@ -116,12 +117,13 @@ pub(super) fn options_for_session(
     Ok(StartupOptions {
         mpv,
         preferred_audio_device,
+        skip_icc_profile,
     })
 }
 
 pub(super) struct OptionsFlags {
     pub(super) ytdl_plugin_active: bool,
-    pub(super) platform_manages_icc: bool,
+    pub(super) leave_out_icc: bool,
 }
 
 /// Why the startup options for the playback engine could not be built.
@@ -194,7 +196,7 @@ pub(super) fn engine_options(
     if !prefs.hdr_enabled {
         engine_options.extend(riina_core::hdr_preferences::disabled_output_options());
     }
-    if flags.platform_manages_icc {
+    if flags.leave_out_icc {
         engine_options.retain(|(name, _)| name != "icc-profile-auto");
         engine_options.push(("icc-profile-auto".into(), "no".into()));
     }

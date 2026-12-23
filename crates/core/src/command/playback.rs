@@ -87,8 +87,8 @@ pub(super) fn stop(state: &Playback) -> Vec<Vec<String>> {
     commands
 }
 
-pub(super) fn load(intent: &Command) -> Result<Vec<Vec<String>>, CommandError> {
-    let mut commands = hdr_preferences::output_commands(false, None)?;
+pub(super) fn load(state: &Playback, intent: &Command) -> Result<Vec<Vec<String>>, CommandError> {
+    let mut commands = hdr_preferences::source_reset(state)?;
     commands.extend([set("pause", "yes"), intent.mpv_args()?]);
     Ok(commands)
 }

@@ -563,10 +563,18 @@ fn source_replacement_clears_current_hdr_target_before_loading() {
         &["loadfile", "next.mkv", "replace"]
     );
 
-    let batch = Command::OpenFiles(vec!["first.mkv".into(), "second.mkv".into()])
-        .plan(&Playback::default())
-        .unwrap();
+    let open = Command::OpenFiles(vec!["first.mkv".into(), "second.mkv".into()]);
+    let batch = open.plan(&Playback::default()).unwrap();
     assert_eq!(&batch.commands[..4], &load.commands[..4]);
+    let without_profile = Playback {
+        skip_icc_profile: true,
+        ..Playback::default()
+    };
+    for command in [&open, &Command::Load("next.mkv".into())] {
+        let plan = command.plan(&without_profile).unwrap();
+        assert_eq!(plan.commands[0], ["set", "icc-profile-auto", "no"]);
+        assert_eq!(plan.commands[1..4], load.commands[1..4]);
+    }
     assert_eq!(batch.commands[5], ["loadfile", "first.mkv", "replace"]);
     assert_eq!(batch.commands[6], ["loadfile", "second.mkv", "append"]);
 }
