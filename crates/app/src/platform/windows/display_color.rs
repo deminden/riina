@@ -7,7 +7,6 @@ use slint::winit_030::{
         window::Window,
     },
 };
-use std::cell::RefCell;
 use windows::{
     Win32::{
         Devices::Display::{
@@ -61,29 +60,11 @@ fn monitor_of(window: &Window) -> Option<HMONITOR> {
     (!monitor.is_invalid()).then_some(monitor)
 }
 
-/// Creating a factory loads every graphics driver. DXGI marks one as outdated
-/// when a display changes, so keep it until then.
-fn current_factory() -> Option<IDXGIFactory1> {
-    thread_local! {
-        static FACTORY: RefCell<Option<IDXGIFactory1>> = const { RefCell::new(None) };
-    }
-    FACTORY.with_borrow_mut(|factory| {
-        let current = factory.as_ref().is_some_and(|factory| {
-            // SAFETY: the retained factory is live for this query.
-            unsafe { factory.IsCurrent() }.as_bool()
-        });
-        if !current {
-            // SAFETY: IDXGIFactory1 is a supported factory interface and the binding owns its output.
-            *factory = unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }.ok();
-        }
-        factory.clone()
-    })
-}
-
 /// DXGI reports the active output color space. Matching the monitor avoids
 /// enabling HDR controls for another attached screen.
 fn presents_hdr(monitor: HMONITOR) -> bool {
-    let Some(factory) = current_factory() else {
+    // SAFETY: IDXGIFactory1 is a supported factory interface and the binding owns its output.
+    let Ok(factory) = (unsafe { CreateDXGIFactory1::<IDXGIFactory1>() }) else {
         return false;
     };
     // SAFETY: the factory stays live and returns an error when the index is exhausted.
