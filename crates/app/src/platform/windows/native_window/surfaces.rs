@@ -15,7 +15,7 @@ use std::{
 #[cfg(debug_assertions)]
 use windows::Win32::{Foundation::RECT, UI::WindowsAndMessaging::GetWindowRect};
 use windows::Win32::{
-    Foundation::{HWND, LPARAM},
+    Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     Graphics::{
         Dwm::{
             DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BB_TRANSITIONONMAXIMIZED, DWM_BLURBEHIND,
@@ -25,11 +25,13 @@ use windows::Win32::{
     },
     UI::{
         Controls::MARGINS,
+        Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
         WindowsAndMessaging::{
-            GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-            SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageW,
-            SetWindowLongPtrW, SetWindowPos, WS_CAPTION, WS_EX_LAYERED, WS_EX_TRANSPARENT,
-            WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
+            GWL_EXSTYLE, GWL_STYLE, GetWindowLongPtrW, STYLESTRUCT, SWP_FRAMECHANGED,
+            SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageW,
+            SetWindowLongPtrW, SetWindowPos, WINDOW_STYLE, WM_NCDESTROY, WM_STYLECHANGING,
+            WS_CAPTION, WS_EX_LAYERED, WS_EX_TRANSPARENT, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
+            WS_SYSMENU, WS_THICKFRAME,
         },
     },
 };
@@ -55,6 +57,46 @@ pub(super) async fn align_realized_overlay(
     Ok(())
 }
 
+/// The parts of a window that only the framed owner may have.
+const OVERLAY_FRAME: WINDOW_STYLE = WINDOW_STYLE(
+    WS_CAPTION.0 | WS_THICKFRAME.0 | WS_SYSMENU.0 | WS_MINIMIZEBOX.0 | WS_MAXIMIZEBOX.0,
+);
+
+/// Winit writes its standard frame styles again whenever it shows, hides or
+/// otherwise changes the popup. DWM then outlines the popup, rounds its corners
+/// and paints caption buttons over the video, even in fullscreen.
+fn refuse_frame(hwnd: HWND) -> Result<(), String> {
+    // SAFETY: the callback keeps no reference data and removes itself with its live window.
+    if unsafe { SetWindowSubclass(hwnd, Some(frameless_proc), FRAMELESS_SUBCLASS, 0) }.as_bool() {
+        Ok(())
+    } else {
+        Err("Could not keep the native video overlay frameless".into())
+    }
+}
+
+const FRAMELESS_SUBCLASS: usize = 1;
+
+unsafe extern "system" fn frameless_proc(
+    hwnd: HWND,
+    message: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _refdata: usize,
+) -> LRESULT {
+    if message == WM_STYLECHANGING && wparam.0 as i32 == GWL_STYLE.0 {
+        // SAFETY: Windows supplies a writable STYLESTRUCT for the length of this message.
+        let styles = unsafe { &mut *(lparam.0 as *mut STYLESTRUCT) };
+        styles.styleNew &= !OVERLAY_FRAME.0;
+    } else if message == WM_NCDESTROY {
+        // SAFETY: this is the last message for the window that owns the subclass.
+        // A failed removal has no further effect.
+        let _ = unsafe { RemoveWindowSubclass(hwnd, Some(frameless_proc), FRAMELESS_SUBCLASS) };
+    }
+    // SAFETY: every message continues through the original subclass chain.
+    unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
+}
+
 // Slint can change the popup's native styles while creating its shared menu.
 // Preserve Winit's layered composition surface, but restore interactive hit
 // testing after the shared menu has made the popup click-through.
@@ -64,6 +106,7 @@ pub(super) fn enable_video_transparency(window: &winit::window::Window) -> Resul
         return Err("Native video transparency requires a Windows window".into());
     };
     let hwnd = HWND(handle.hwnd.get() as *mut _);
+    refuse_frame(hwnd)?;
     // Winit may provide WS_EX_LAYERED for per-pixel alpha composition. Preserve
     // its style and remove only the click-through flag that blocks control input.
     // SAFETY: the borrowed controls HWND is live and GWL_EXSTYLE reads style bits by value.
@@ -74,8 +117,7 @@ pub(super) fn enable_video_transparency(window: &winit::window::Window) -> Resul
     // Slint's popup can retain caption flags despite its frameless attributes.
     // A fully extended DWM frame would paint a second set of caption buttons
     // over the video. Only the framed owner provides these window controls.
-    let frame = WS_CAPTION | WS_THICKFRAME | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
-    let frameless_style = style & !(frame.0 as isize);
+    let frameless_style = style & !(OVERLAY_FRAME.0 as isize);
     if interactive_style != extended_style || frameless_style != style {
         // SAFETY: hwnd is the retained, realized Slint chrome window. The style
         // change leaves its owner and taskbar attributes intact.
@@ -108,7 +150,7 @@ pub(super) fn enable_video_transparency(window: &winit::window::Window) -> Resul
         return Err("The native video overlay lost its layered composition style".into());
     }
     // SAFETY: the controls window remains live while the applied frame bits are checked.
-    if unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } & (frame.0 as isize) != 0 {
+    if unsafe { GetWindowLongPtrW(hwnd, GWL_STYLE) } & (OVERLAY_FRAME.0 as isize) != 0 {
         return Err("The native video overlay still has a non-client frame".into());
     }
     // An empty blur region enables pixel alpha without requesting an opaque
