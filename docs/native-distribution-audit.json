@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-12",
-  "scope": "Current Windows distribution inputs and verification of the published 0.6.1 packages.",
+  "updated": "2026-12-23",
+  "scope": "Current Windows distribution inputs and verification of the published 0.7.0 packages.",
   "distribution_license": "GPL-3.0-only",
   "license_decision": {
     "status": "settled",
@@ -22,51 +22,51 @@
     "verification": "Check the exact portable archive, source access, and playback and lifecycle in both the extracted and installed applications."
   },
   "release_engine": {
-    "reusable_release_tag": "v0.6.1",
-    "libmpv_sha256": "08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934",
-    "source_manifest_sha256": "59b785cac471de6f3fcc3bb8ee3856b33dd5982f4aad3773ad992c0366a30408",
-    "native_source_files_indexed": 102558,
+    "reusable_release_tag": "v0.7.0",
+    "libmpv_sha256": "65db7d9919fb9de2bc46d9b7fac9d0c0922de6a0065249956eceb669ffcaaa1a",
+    "source_manifest_sha256": "f249d73afb976391a05063f4c144b114c1cd8ee56f835f1e2de9b6eedd02be2c",
+    "native_source_files_indexed": 103344,
     "native_repositories_indexed": 88,
     "native_tests": {
-      "passed": 101,
-      "scope": "Windows native suite on the same engine in the 0.6.1 release workflow, with Matroska field order required.",
-      "evidence": "docs/verification.md#061-windows-release-2026-12-12"
+      "passed": 104,
+      "scope": "Windows native suite on the same engine in the 0.7.0 release workflow, with Matroska field order required.",
+      "evidence": "docs/verification.md#070-windows-release-2026-12-23"
     }
   },
   "published_release": {
-    "tag": "v0.6.1",
-    "title": "Riina 0.6.1",
+    "tag": "v0.7.0",
+    "title": "Riina 0.7.0",
     "edition": "Windows 11 x64 installer and portable ZIP",
-    "url": "https://github.com/deminden/riina/releases/tag/v0.6.1",
-    "published_at": "2026-12-12T16:05:59Z",
-    "application_source_sha": "62ae7966f95c4b930263d3563493fb830819ae2d",
-    "cargo_lock_sha256": "2b3c31c8ff54e2ec212747d8120bebfb393485a78445c3160a5b498aac34e194",
-    "verification_workflow": "https://github.com/deminden/riina/actions/runs/48992072353",
+    "url": "https://github.com/deminden/riina/releases/tag/v0.7.0",
+    "published_at": "2026-12-23T12:57:50Z",
+    "application_source_sha": "0983eb4ae6fe3c71abb1d93bb0f7d81656bdf384",
+    "cargo_lock_sha256": "8809ef0a259c6af2c20d25bfa13895b7962db34d7e2b2b4790ab55df785bd110",
+    "verification_workflow": "https://github.com/deminden/riina/actions/runs/51328439203",
     "release_artifacts_verified": true,
     "assets": {
       "INSTALLER-SMOKE.json": {
         "size": 550,
-        "sha256": "1b29f9565ccbbd175f436f4f78b8c9eaf5fdcfdbc0f0169f8d15239005a8e355"
+        "sha256": "71f50b3942fddc5b6448fa829b8e33b91762ddff82494ecce47ff36bf588ab66"
       },
       "INSTALLER-VERIFICATION.json": {
         "size": 221690,
-        "sha256": "475f58dacd40a13dc85cc8698488a586816c4548da20ca9058ebb1e93e6d71c4"
+        "sha256": "4b4ae0a6fc3c6a7effa01a3d62e70f026f8a74f68ac9a9e91cefb6ece2a63348"
       },
       "RELEASE-VERIFICATION.json": {
         "size": 581,
-        "sha256": "8cacdf13ab8474192de775a02befd8740a3c1dbd84105ef181b0fe53f0e84cc2"
+        "sha256": "9f943888d6bc31ed5aded624d3da43a9801d932cdc03710e0a7dc2fc78a92787"
       },
-      "riina-0.6.1-windows-x86_64-setup.exe": {
-        "size": 56789599,
-        "sha256": "2496de7d0a859da5162c937f3f8b5471a3b4c000b1ae08a182af5cea7f7e2182"
+      "riina-0.7.0-windows-x86_64-setup.exe": {
+        "size": 57506298,
+        "sha256": "5c318005792e56360659d92a1266fd74c496102eeb523f6e19e04ef22b971c66"
       },
-      "riina-0.6.1-windows-x86_64.zip": {
-        "size": 82588449,
-        "sha256": "40a403d058ffb95d1cadbe5fbab0d0c343c628ecc2059427ce1e0e4cff67b625"
+      "riina-0.7.0-windows-x86_64.zip": {
+        "size": 83540439,
+        "sha256": "82dd52487ebd4674403b0b4ed075780faae948783b8e9b63e627176c3ba506be"
       },
       "SHA256SUMS.txt": {
         "size": 202,
-        "sha256": "55487c44443b30d80ba180c621da882b77d5ef467e3329e52e1ac57831a572c4"
+        "sha256": "25ebc90faa416b6fc9e95038cd0c382cb60aa28929b71f0480e318bcaaa22957"
       }
     }
   }

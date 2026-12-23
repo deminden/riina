@@ -206,26 +206,33 @@ client size and display scale for a matched comparison.
 
 ## Current Windows release
 
-### 0.6.1 Windows release (2026-12-12)
+### 0.7.0 Windows release (2026-12-23)
 
 The published Windows installer and portable ZIP use source
-`62ae7966f95c4b930263d3563493fb830819ae2d`. The release workflow passed readiness,
-packaging and exact extracted package verification. It reused the verified
-native engine from 0.6.0, first built for 0.5.1. All 101 native playback and
-lifecycle tests passed with `RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's
-unit tests passed. The installer verification confirmed that the installed
-payload matches the portable payload. The hosted software-graphics smoke passed,
-along with same-version reinstall, profile preservation, shortcuts and uninstall.
-[Release workflow](https://github.com/deminden/riina/actions/runs/48992072353)
-[Package audit](https://github.com/deminden/riina/releases/download/v0.6.1/RELEASE-VERIFICATION.json)
-[Installer smoke](https://github.com/deminden/riina/releases/download/v0.6.1/INSTALLER-SMOKE.json)
+`0983eb4ae6fe3c71abb1d93bb0f7d81656bdf384`. The release workflow passed readiness,
+packaging and exact extracted package verification. It reused the mpv 0.42.0
+engine from [run 51094674548](https://github.com/deminden/riina/actions/runs/51094674548),
+built from the same `tools/mpv` tree. All 104 native playback and lifecycle
+tests passed with `RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's unit tests
+passed. The installer verification confirmed that the installed payload matches
+the portable payload. The hosted software-graphics smoke passed, along with
+same-version reinstall, profile preservation, shortcuts and uninstall.
+[Release workflow](https://github.com/deminden/riina/actions/runs/51328439203)
+[Package audit](https://github.com/deminden/riina/releases/download/v0.7.0/RELEASE-VERIFICATION.json)
+[Installer smoke](https://github.com/deminden/riina/releases/download/v0.7.0/INSTALLER-SMOKE.json)
 
 The published checksum file matches the asset digests reported by GitHub.
-[Published checksums](https://github.com/deminden/riina/releases/download/v0.6.1/SHA256SUMS.txt)
+[Published checksums](https://github.com/deminden/riina/releases/download/v0.7.0/SHA256SUMS.txt)
 
-- Installer SHA-256 `2496de7d0a859da5162c937f3f8b5471a3b4c000b1ae08a182af5cea7f7e2182`
-- Portable ZIP SHA-256 `40a403d058ffb95d1cadbe5fbab0d0c343c628ecc2059427ce1e0e4cff67b625`
-- Packaged libmpv SHA-256 `08b95b3edfa98b1f95a1d3eeebadb4d59ea2f4236464b480eb2235775cb0d934`
+- Installer SHA-256 `5c318005792e56360659d92a1266fd74c496102eeb523f6e19e04ef22b971c66`
+- Portable ZIP SHA-256 `82dd52487ebd4674403b0b4ed075780faae948783b8e9b63e627176c3ba506be`
+- Packaged libmpv SHA-256 `65db7d9919fb9de2bc46d9b7fac9d0c0922de6a0065249956eceb669ffcaaa1a`
+
+A Windows 11 display in SDR with automatic color management showed SDR test
+colors within one level of the source, in a playlist that also held wide-gamut
+and HDR files. This used a build of the same application code with the same
+engine. Output with Windows HDR on and a custom profile on a plain SDR display
+remain unchecked.
 
 The release installer smoke checked the installed Start menu shortcut target
 and opt-in desktop shortcut. The development smoke also reads both shortcut
@@ -233,7 +240,7 @@ targets and their Jump List app ID. Pass `-PrivateDesktop` to run its applicatio
 replay on a separate Windows desktop.
 
 The packaged engine passed runtime inventory, imports, license and
-source-manifest checks. It indexes 102,558 native source files from 88
+source-manifest checks. It indexes 103,344 native source files from 88
 repositories.
 
 ## Application and desktop integration
