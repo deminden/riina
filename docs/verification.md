@@ -206,10 +206,10 @@ client size and display scale for a matched comparison.
 
 ## Current Windows release
 
-### 0.7.0 Windows release (2026-12-23)
+### 0.7.2 Windows release (2026-12-23)
 
 The published Windows installer and portable ZIP use source
-`0983eb4ae6fe3c71abb1d93bb0f7d81656bdf384`. The release workflow passed readiness,
+`0989a60713fb9b3d2f28af471137fdc08fbe17fc`. The release workflow passed readiness,
 packaging and exact extracted package verification. It reused the mpv 0.42.0
 engine from [run 51094674548](https://github.com/deminden/riina/actions/runs/51094674548),
 built from the same `tools/mpv` tree. All 104 native playback and lifecycle
@@ -217,20 +217,26 @@ tests passed with `RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's unit tests
 passed. The installer verification confirmed that the installed payload matches
 the portable payload. The hosted software-graphics smoke passed, along with
 same-version reinstall, profile preservation, shortcuts and uninstall.
-[Release workflow](https://github.com/deminden/riina/actions/runs/51328439203)
-[Package audit](https://github.com/deminden/riina/releases/download/v0.7.0/RELEASE-VERIFICATION.json)
-[Installer smoke](https://github.com/deminden/riina/releases/download/v0.7.0/INSTALLER-SMOKE.json)
+[Release workflow](https://github.com/deminden/riina/actions/runs/51436911920)
+[Package audit](https://github.com/deminden/riina/releases/download/v0.7.2/RELEASE-VERIFICATION.json)
+[Installer smoke](https://github.com/deminden/riina/releases/download/v0.7.2/INSTALLER-SMOKE.json)
 
 The published checksum file matches the asset digests reported by GitHub.
-[Published checksums](https://github.com/deminden/riina/releases/download/v0.7.0/SHA256SUMS.txt)
+[Published checksums](https://github.com/deminden/riina/releases/download/v0.7.2/SHA256SUMS.txt)
 
-- Installer SHA-256 `5c318005792e56360659d92a1266fd74c496102eeb523f6e19e04ef22b971c66`
-- Portable ZIP SHA-256 `82dd52487ebd4674403b0b4ed075780faae948783b8e9b63e627176c3ba506be`
+- Installer SHA-256 `5f1e31891f696699a78261d656285924a8cfd16eaabc06c85aab03369f6a62a6`
+- Portable ZIP SHA-256 `cab244244dd5c0b12e4addb7247d653c36d9d32f5bcd9d860e84ac22c5af89fb`
 - Packaged libmpv SHA-256 `65db7d9919fb9de2bc46d9b7fac9d0c0922de6a0065249956eceb669ffcaaa1a`
+
+The published portable application ran on a private Windows desktop. Frame
+styles were written to its controls window from outside, before and after two
+fullscreen changes. The window stayed frameless each time. The 0.7.1 code kept
+the frame in the same check. The visible result in fullscreen on a physical
+display was not captured.
 
 A Windows 11 display in SDR with automatic color management showed SDR test
 colors within one level of the source, in a playlist that also held wide-gamut
-and HDR files. This used a build of the same application code with the same
+and HDR files. This used the 0.7.0 application code with the same
 engine. Output with Windows HDR on and a custom profile on a plain SDR display
 remain unchecked.
 
