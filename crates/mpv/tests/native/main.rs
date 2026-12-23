@@ -1,5 +1,8 @@
 //! Run explicitly: cargo test -p riina-mpv --test native --locked -- --ignored --nocapture
-use riina_core::{Command, Phase, Playback, TrackKind};
+use riina_core::{
+    ColorOutput, Command, Phase, Playback, TrackKind,
+    color_output::{DisplayColor, Surface},
+};
 use riina_mpv::Player;
 use std::{
     fs::File,

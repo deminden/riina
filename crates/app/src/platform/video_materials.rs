@@ -1,6 +1,9 @@
 //! Own native video-material refresh for the player's presentation lifetime.
 use crate::{PlaybackStore, PlayerWindow, platform::NativePresentation};
-use riina_core::Playback;
+use riina_core::{
+    Playback,
+    color_output::{ColorOutput, DisplayColor, Surface},
+};
 use riina_mpv::CommandSender;
 
 #[cfg(any(target_os = "windows", test))]
@@ -12,14 +15,35 @@ pub(crate) const WINDOWS_NATIVE_MATERIAL_BLUR_SIGMA: f32 = 10.0;
 pub(crate) const WINDOWS_NATIVE_MATERIAL_SAMPLE_WIDTH: f32 = 320.0;
 pub(crate) const WINDOWS_NATIVE_MATERIAL_SAMPLE_HEIGHT: f32 = 180.0;
 
-/// Whether mpv should load the display's ICC profile for this player.
-pub(crate) fn use_display_icc_profile(app: &PlayerWindow) -> bool {
-    let requested = app.player_preferences().get_load_icc_profile();
-    // The native Windows swap chain is linear scRGB. An ICC 3DLUT writes values
-    // encoded with the profile's transfer into it, and Windows encodes them a
-    // second time, which washes out every source. Keep the output in the swap
-    // chain's color space; Windows converts that tagged surface for the display.
-    requested && !(cfg!(target_os = "windows") && app.get_native_video())
+/// The display mode that the player last observed.
+pub(crate) fn display_color(app: &PlayerWindow) -> DisplayColor {
+    let video = app.playback_video();
+    if video.get_hdr_display_active() {
+        DisplayColor::Hdr
+    } else if video.get_display_color_managed() {
+        DisplayColor::Managed
+    } else {
+        DisplayColor::Unmanaged
+    }
+}
+
+pub(crate) fn set_display_color(app: &PlayerWindow, color: DisplayColor) {
+    let video = app.playback_video();
+    video.set_hdr_display_active(color == DisplayColor::Hdr);
+    video.set_display_color_managed(color == DisplayColor::Managed);
+}
+
+/// Combine the player's surface, its display and the saved profile preference.
+pub(crate) fn color_output(app: &PlayerWindow, hdr_requested: bool) -> ColorOutput {
+    ColorOutput {
+        surface: if app.get_native_video() {
+            Surface::Native(display_color(app))
+        } else {
+            Surface::Shared
+        },
+        load_icc_profile: app.player_preferences().get_load_icc_profile(),
+        hdr: hdr_requested && app.playback_video().get_hdr_display_active(),
+    }
 }
 
 pub(crate) struct Monitor {

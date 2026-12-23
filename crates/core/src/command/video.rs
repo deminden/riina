@@ -111,21 +111,3 @@ pub(super) fn crop_preset(
     };
     Ok(commands)
 }
-
-pub(super) fn hdr_primaries(state: &Playback, enabled: bool) -> Result<Option<&str>, CommandError> {
-    let primaries = if enabled {
-        let source = state
-            .video
-            .as_ref()
-            .or(state.video_target.as_ref())
-            .or(state.video_output.as_ref())
-            .filter(|video| video.is_hdr())
-            .ok_or(CommandError::Unavailable {
-                what: "HDR output is available only for a recognized HDR source",
-            })?;
-        source.primaries.as_deref()
-    } else {
-        None
-    };
-    Ok(primaries)
-}

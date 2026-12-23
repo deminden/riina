@@ -6,12 +6,17 @@ unverified boundaries; [status](status.md) summarizes overall progress.
 
 ## Rendering and materials
 
-On Windows native video, HDR sources use mpv's linear scRGB output target for
-both HDR presentation and HDR-to-SDR conversion. SDR sources use the same target.
-The display's ICC profile is left out of native output: its 3DLUT writes encoded
-values into the linear swap chain, and Windows encodes them again, which washes
-out the picture. Windows converts the tagged surface for the display when its
-color management is on. The ICC preference applies to shared rendering.
+Exactly one stage converts Windows native video for the display. The player
+checks the display's mode when its window moves and every two seconds.
+
+| Display mode | SDR source | Wide-gamut SDR source | HDR source | ICC preference |
+|---|---|---|---|---|
+| Plain SDR | sRGB surface | sRGB surface | Tone-mapped to SDR | libmpv applies the display's profile |
+| SDR with automatic color management | sRGB surface, values unchanged | BT.2020 surface | Tone-mapped to linear scRGB, which keeps wide colors | No effect; Windows applies the profile |
+| HDR | sRGB surface at the Windows SDR brightness | Chosen by libmpv | HDR10 (PQ), or SDR when HDR is off for the player | No effect; Windows manages the display |
+
+The [color policy](../crates/core/src/color_output.rs) holds these choices.
+Shared rendering presents SDR and follows the ICC preference.
 The same-frame movie comparison and PQ/HLG/SDR file transitions are recorded in
 [the contrast review](../tests/visual/windows-hdr-contrast-review-2026-11-09.json).
 

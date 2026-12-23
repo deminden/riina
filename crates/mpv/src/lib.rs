@@ -24,7 +24,7 @@ mod windows_apartment;
 use ffi::Api;
 #[cfg(feature = "test-support")]
 pub use recording::RecordingEngine;
-use riina_core::{Command, Playback};
+use riina_core::{ColorOutput, Command, Playback};
 use std::{
     ffi::c_void,
     path::Path,
@@ -291,8 +291,8 @@ unsafe extern "C" fn wakeup(context: *mut c_void) {
 pub struct StartupOptions {
     pub mpv: Vec<(String, String)>,
     pub preferred_audio_device: Option<String>,
-    /// Open sources without the display's ICC profile.
-    pub skip_icc_profile: bool,
+    /// The color conversion that sources open with.
+    pub color_output: ColorOutput,
 }
 
 impl From<Vec<(String, String)>> for StartupOptions {
@@ -300,7 +300,7 @@ impl From<Vec<(String, String)>> for StartupOptions {
         Self {
             mpv,
             preferred_audio_device: None,
-            skip_icc_profile: false,
+            color_output: ColorOutput::default(),
         }
     }
 }
@@ -348,8 +348,6 @@ impl Player {
             ("wid".into(), window.to_string()),
             ("gpu-api".into(), "d3d11".into()),
             ("gpu-context".into(), "d3d11".into()),
-            ("d3d11-output-format".into(), "rgba16f".into()),
-            ("target-colorspace-hint".into(), "auto".into()),
             // Riina owns video-size policy and synchronizes its host and mpv
             // child surface. Letting mpv resize the embedded window itself
             // races that geometry update during playlist handoffs.

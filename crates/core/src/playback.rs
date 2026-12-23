@@ -117,9 +117,8 @@ pub struct PlaybackCache {
 pub struct Playback {
     /// File-opening policy is intent; `paused` remains native observed state.
     pub pause_when_open: bool,
-    /// SDR output leaves out the display's ICC profile. Replacing a source must
-    /// not turn the profile on again.
-    pub skip_icc_profile: bool,
+    /// The requested color conversion, which outlives the current source.
+    pub color_output: crate::color_output::ColorOutput,
     /// Playback History and other explicit playlists own their complete selection.
     pub explicit_playlist: bool,
     /// The current entry is the initial result of opening one local media file.
@@ -337,6 +336,14 @@ pub struct MpvEventRecord {
 }
 
 impl Playback {
+    /// The clearest description of the source that libmpv has published so far.
+    pub fn color_source(&self) -> Option<&VideoParameters> {
+        self.video
+            .as_ref()
+            .or(self.video_target.as_ref())
+            .or(self.video_output.as_ref())
+    }
+
     /// Prefer the file announced by START_FILE until the playlist flags settle.
     pub fn active_playlist_item(&self) -> Option<&PlaylistEntry> {
         match self.active_playlist_entry {
@@ -693,17 +700,32 @@ impl VideoParameters {
         matches!(self.gamma.as_deref(), Some("pq" | "hlg"))
             && matches!(self.primaries.as_deref(), Some("bt.2020" | "display-p3"))
     }
-}
 
-#[cfg(test)]
-mod display_video_parameters_tests {
-    use super::{Playback, VideoParameters};
+    /// Primaries that reach outside sRGB, as libmpv names them.
+    pub fn is_wide_gamut(&self) -> bool {
+        matches!(
+            self.primaries.as_deref(),
+            Some(
+                "bt.2020"
+                    | "display-p3"
+                    | "dci-p3"
+                    | "adobe"
+                    | "prophoto"
+                    | "cie1931"
+                    | "v-gamut"
+                    | "s-gamut"
+                    | "aces-ap0"
+                    | "aces-ap1"
+            )
+        )
+    }
 
-    fn video(width: u32, height: u32) -> VideoParameters {
-        VideoParameters {
+    #[cfg(test)]
+    pub(crate) fn with_size(w: u32, h: u32) -> Self {
+        Self {
             pixelformat: None,
-            w: width,
-            h: height,
+            w,
+            h,
             dw: None,
             dh: None,
             rotate: None,
@@ -715,6 +737,15 @@ mod display_video_parameters_tests {
             min_luma: None,
             signal_peak: None,
         }
+    }
+}
+
+#[cfg(test)]
+mod display_video_parameters_tests {
+    use super::{Playback, VideoParameters};
+
+    fn video(width: u32, height: u32) -> VideoParameters {
+        VideoParameters::with_size(width, height)
     }
 
     #[test]

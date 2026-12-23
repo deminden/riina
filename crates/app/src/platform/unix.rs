@@ -36,8 +36,8 @@ pub(crate) use dialogs::{save_file_dialog, select_files};
 pub(crate) struct NativePresentation;
 
 impl NativePresentation {
-    pub(crate) fn hdr_display_active(&self) -> bool {
-        false
+    pub(crate) fn display_color(&self) -> riina_core::color_output::DisplayColor {
+        riina_core::color_output::DisplayColor::Unmanaged
     }
 
     pub(crate) fn host(&self) -> slint::Weak<crate::NativeVideoHost> {

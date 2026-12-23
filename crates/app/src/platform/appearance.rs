@@ -1,5 +1,7 @@
 //! System appearance, accessibility and accent colours read for the player.
 use crate::PlayerWindow;
+#[cfg(any(target_os = "windows", test))]
+use riina_core::color_output::DisplayColor;
 use slint::ComponentHandle;
 
 #[cfg_attr(target_os = "windows", path = "appearance/windows.rs")]
@@ -15,10 +17,9 @@ pub(crate) use native::{surface_material_title, system_reduce_motion_enabled};
 pub(crate) use native::{windows_accent_color, windows_accent_foreground};
 
 #[cfg(any(target_os = "windows", test))]
-pub(crate) fn update_hdr_display(app: &PlayerWindow, active: bool) {
-    let video = app.playback_video();
-    if video.get_hdr_display_active() != active {
-        video.set_hdr_display_active(active);
+pub(crate) fn update_display_color(app: &PlayerWindow, color: DisplayColor) {
+    if super::video_materials::display_color(app) != color {
+        super::video_materials::set_display_color(app, color);
         // Display observations arrive independently of playback snapshots,
         // including while paused or after switching Windows HDR off.
         app.invoke_refresh_hdr_output();

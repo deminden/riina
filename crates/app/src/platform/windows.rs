@@ -1,6 +1,7 @@
 pub(crate) mod accessibility;
 pub(crate) mod bring_to_front;
 pub(super) mod display_blackout;
+mod display_color;
 pub(crate) mod file_dialog;
 pub(crate) mod file_drop;
 mod frame_capture;

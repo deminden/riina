@@ -3,6 +3,7 @@
 pub mod advanced_preferences;
 pub mod audio_equalizer;
 pub mod audio_preferences;
+pub mod color_output;
 pub mod control_preferences;
 pub mod crop;
 pub mod crop_drag;
@@ -57,6 +58,7 @@ mod playback;
 mod preferences;
 
 pub use captured_frame::{CapturedFrame, FrameError};
+pub use color_output::ColorOutput;
 pub use command::{
     AbLoopPoint, Command, CommandError, CommandPlan, LoadResume, MAX_PLUGIN_MPV_ARGUMENT_BYTES,
     MAX_PLUGIN_MPV_ARGUMENTS, MediaLink, PluginMpvCommand, validate_plugin_mpv_arguments,

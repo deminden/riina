@@ -175,10 +175,7 @@ pub enum Command {
     VideoThreads(u32),
     SetToneMapping(hdr_preferences::Settings),
     SetIccProfileAuto(bool),
-    SetHdrEnabledWithIcc {
-        enabled: bool,
-        load_icc_profile: bool,
-    },
+    SetColorOutput(crate::ColorOutput),
     SubtitleAssOverride {
         lane: subtitle_controls::SubtitleLane,
         level: subtitle_controls::AssOverrideLevel,

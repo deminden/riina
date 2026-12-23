@@ -113,11 +113,8 @@ impl WorkerState {
             }
             self.mark_changed();
         }
-        if let Command::SetHdrEnabledWithIcc {
-            load_icc_profile, ..
-        } = &command
-        {
-            self.playback.skip_icc_profile = !load_icc_profile;
+        if let Command::SetColorOutput(output) = &command {
+            self.playback.color_output = *output;
         }
         if let Command::VideoAspect(aspect) = &command {
             // The requested aspect remains visible across failure and source replacement.

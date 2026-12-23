@@ -1,7 +1,7 @@
 //! Source identity, user intent and display capability jointly own HDR output.
 use crate::PlayerWindow;
 use crate::ui_binding::bind;
-use riina_core::Command;
+use riina_core::{Command, color_output::DisplayColor};
 use std::{cell::Cell, rc::Rc};
 
 pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), String> + 'static) {
@@ -48,10 +48,8 @@ fn apply(
 ) -> bool {
     let video = app.playback_video();
     let enabled = requested && video.get_hdr_source_detected() && video.get_hdr_display_active();
-    match send(Command::SetHdrEnabledWithIcc {
-        enabled,
-        load_icc_profile: crate::platform::video_materials::use_display_icc_profile(app),
-    }) {
+    let output = crate::platform::video_materials::color_output(app, requested);
+    match send(Command::SetColorOutput(output)) {
         Ok(()) => {
             video.set_hdr_enabled(enabled);
             true
@@ -77,59 +75,56 @@ pub(super) fn initialize_display(
         .set_default_hdr_mode_enabled(prefs.hdr_enabled);
     app.player_preferences()
         .set_load_icc_profile(prefs.load_icc_profile);
-    video.set_hdr_display_active(
-        native.is_some_and(|presentation| presentation.hdr_display_active()),
+    crate::platform::video_materials::set_display_color(
+        app,
+        native.map_or(DisplayColor::Unmanaged, |presentation| {
+            presentation.display_color()
+        }),
     );
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::platform::update_hdr_display;
+    use crate::platform::update_display_color;
+    use riina_core::{ColorOutput, color_output::Surface};
     use std::cell::RefCell;
 
     #[test]
-    #[cfg(target_os = "windows")]
-    fn native_windows_output_keeps_the_swapchain_target_instead_of_a_display_profile() {
+    fn display_changes_choose_who_converts_colors() {
         i_slint_backend_testing::init_no_event_loop();
         let app = PlayerWindow::new().unwrap();
         app.player_preferences().set_load_icc_profile(true);
         app.set_native_video(true);
-        let video = app.playback_video();
-        video.set_hdr_source_detected(true);
         let commands = Rc::new(RefCell::new(Vec::new()));
         let observed = commands.clone();
         install(&app, move |command| {
             observed.borrow_mut().push(command);
             Ok(())
         });
-        // Native output is already in the swap chain's color space, for HDR and
-        // SDR media alike. Shared rendering applies the user's profile.
-        app.invoke_reset_hdr_output();
-        video.set_hdr_source_detected(false);
-        app.invoke_reset_hdr_output();
-        video.set_hdr_source_detected(true);
+        let displays = [
+            DisplayColor::Managed,
+            DisplayColor::Hdr,
+            DisplayColor::Unmanaged,
+        ];
+        for color in displays {
+            update_display_color(&app, color);
+            update_display_color(&app, color);
+        }
         app.set_native_video(false);
-        app.invoke_reset_hdr_output();
-        let profiles: Vec<_> = commands
-            .borrow()
-            .iter()
-            .map(|command| match command {
-                Command::SetHdrEnabledWithIcc {
-                    enabled,
-                    load_icc_profile,
-                } => {
-                    assert!(!enabled, "SDR desktop cannot enable HDR output");
-                    *load_icc_profile
-                }
-                _ => panic!("Unexpected output command"),
-            })
-            .collect();
-        assert_eq!(profiles, [false, false, true]);
-        assert!(
-            app.player_preferences().get_load_icc_profile(),
-            "The saved preference is retained"
-        );
+        app.invoke_refresh_hdr_output();
+        let expected = displays
+            .map(Surface::Native)
+            .into_iter()
+            .chain([Surface::Shared])
+            .map(|surface| {
+                Command::SetColorOutput(ColorOutput {
+                    surface,
+                    load_icc_profile: true,
+                    hdr: surface == Surface::Native(DisplayColor::Hdr),
+                })
+            });
+        assert!(commands.borrow().iter().cloned().eq(expected));
     }
 
     #[test]
@@ -147,22 +142,19 @@ mod tests {
             observed.borrow_mut().push(command);
             Ok(())
         });
-        update_hdr_display(&app, true);
+        update_display_color(&app, DisplayColor::Hdr);
         assert!(video.get_hdr_enabled());
-        update_hdr_display(&app, false);
+        update_display_color(&app, DisplayColor::Unmanaged);
         assert!(!video.get_hdr_enabled());
-        update_hdr_display(&app, false);
-        update_hdr_display(&app, true);
+        update_display_color(&app, DisplayColor::Unmanaged);
+        update_display_color(&app, DisplayColor::Hdr);
         let modes: Vec<_> = commands
             .borrow()
             .iter()
             .map(|command| match command {
-                Command::SetHdrEnabledWithIcc {
-                    enabled,
-                    load_icc_profile,
-                } => {
-                    assert!(!load_icc_profile);
-                    *enabled
+                Command::SetColorOutput(output) => {
+                    assert!(!output.load_icc_profile);
+                    output.hdr
                 }
                 _ => panic!("Unexpected command"),
             })
@@ -178,10 +170,10 @@ mod tests {
         let video = app.playback_video();
         video.set_hdr_source_detected(true);
         install(&app, |_| Ok(()));
-        update_hdr_display(&app, true);
+        update_display_color(&app, DisplayColor::Hdr);
         app.sidebar_actions().invoke_set_hdr_enabled(false);
-        update_hdr_display(&app, false);
-        update_hdr_display(&app, true);
+        update_display_color(&app, DisplayColor::Unmanaged);
+        update_display_color(&app, DisplayColor::Hdr);
         assert!(!video.get_hdr_enabled());
         app.invoke_reset_hdr_output();
         assert!(video.get_hdr_enabled());
@@ -201,7 +193,7 @@ mod tests {
         install(&app, |_| Err("engine closed".into()));
         app.sidebar_actions().invoke_set_hdr_enabled(true);
         assert!(!video.get_hdr_enabled());
-        update_hdr_display(&app, true);
+        update_display_color(&app, DisplayColor::Hdr);
         assert!(!video.get_hdr_enabled());
         assert!(app.get_status().contains("engine closed"));
     }

@@ -207,10 +207,7 @@ pub(super) fn exercise_observation_and_volume(
         title: "Headless fixture".into(),
         ..Playback::default()
     })?;
-    harness.expect(Command::SetHdrEnabledWithIcc {
-        enabled: false,
-        load_icc_profile: true,
-    });
+    harness.expect(Command::SetColorOutput(riina_core::ColorOutput::default()));
     assert!(app.get_loaded());
     assert!(app.get_paused());
     assert_eq!(app.timeline_state().get_position(), 1.25);

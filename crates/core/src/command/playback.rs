@@ -1,5 +1,5 @@
 use super::{Command, CommandError, LoadResume, MediaLink, cmd, flag, set};
-use crate::{LoopMode, Phase, Playback, hdr_preferences};
+use crate::{LoopMode, Phase, Playback};
 use crate::{playlist_end_policy, valid_path};
 
 impl Command {
@@ -88,7 +88,7 @@ pub(super) fn stop(state: &Playback) -> Vec<Vec<String>> {
 }
 
 pub(super) fn load(state: &Playback, intent: &Command) -> Result<Vec<Vec<String>>, CommandError> {
-    let mut commands = hdr_preferences::source_reset(state)?;
+    let mut commands = state.color_output.source_reset();
     commands.extend([set("pause", "yes"), intent.mpv_args()?]);
     Ok(commands)
 }

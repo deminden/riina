@@ -68,7 +68,7 @@
 {"command":"VideoThreads","mpv":[["set","vd-lavc-threads","8"]],"resume_on_load":false}
 {"command":"SetToneMapping","mpv":[["set","target-peak","auto"],["set","tone-mapping","auto"],["set","tone-mapping-param","default"]],"resume_on_load":false}
 {"command":"SetIccProfileAuto","mpv":[["set","icc-profile-auto","yes"]],"resume_on_load":false}
-{"command":"SetHdrEnabledWithIcc","error":"HDR output is available only for a recognized HDR source"}
+{"command":"SetColorOutput","mpv":[["set","icc-profile-auto","yes"],["set","target-prim","auto"],["set","target-trc","auto"],["set","screenshot-tag-colorspace","no"]],"resume_on_load":false}
 {"command":"SubtitleAssOverride","mpv":[["set","secondary-sub-ass-override","force"]],"resume_on_load":false}
 {"command":"SubtitleAlignX","mpv":[["set","sub-align-x","left"]],"resume_on_load":false}
 {"command":"SubtitleAlignY","mpv":[["set","sub-align-y","top"]],"resume_on_load":false}

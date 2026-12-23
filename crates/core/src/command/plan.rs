@@ -2,7 +2,7 @@ use super::{
     Command, CommandError, CommandPlan, audio, filters, flag, network, playback, playlist,
     screenshot_plan, seek, set, subtitles, video,
 };
-use crate::{Phase, Playback, hdr_preferences, key_bindings, video_viewport};
+use crate::{Phase, Playback, key_bindings, video_viewport};
 
 impl Command {
     pub fn plan(&self, state: &Playback) -> Result<CommandPlan, CommandError> {
@@ -71,14 +71,7 @@ impl Command {
                 .engine_commands()
                 .map_err(CommandError::Preference)?,
             Self::SetIccProfileAuto(enabled) => vec![set("icc-profile-auto", flag(*enabled))],
-            Self::SetHdrEnabledWithIcc {
-                enabled,
-                load_icc_profile,
-            } => hdr_preferences::output_commands_with_icc(
-                *enabled,
-                video::hdr_primaries(state, *enabled)?,
-                hdr_preferences::IccProfile::from_preference(*load_icc_profile),
-            )?,
+            Self::SetColorOutput(output) => output.commands(state.color_source()),
             Self::VideoThreads(threads) if *threads <= i32::MAX as u32 => {
                 vec![set("vd-lavc-threads", threads.to_string())]
             }

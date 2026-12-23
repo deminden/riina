@@ -23,9 +23,10 @@ actions, controls and coalesced state updates.
 
 ## HDR verification
 
-The native route uses linear scRGB for HDR sources. The pinned engine's
-decoded source, target color and output format are recorded for PQ, HLG and
-SDR transitions. Physical luminance, color accuracy, and the full DPI and
+libmpv chooses the swap-chain format for each source and display mode, as
+[platform differences](../platform-differences.md#rendering-and-materials)
+describes. A fixed linear format cannot carry a display profile's encoded values.
+The linked evidence covers PQ, HLG and SDR transitions with a linear scRGB target. Physical luminance, color accuracy, and the full DPI and
 display matrix remain open.
 [HDR evidence](../../tests/visual/hdr-lifecycle-evidence.json) ·
 [Platform gaps](../platform-differences.md)

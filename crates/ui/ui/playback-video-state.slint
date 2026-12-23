@@ -23,6 +23,8 @@ export global PlaybackVideoState {
     in-out property <[int]> video-equalizer-values;
     in-out property <[bool]> video-equalizer-known;
     in-out property <bool> hdr-display-active: false;
+    // The system converts window colors for an SDR display.
+    in-out property <bool> display-color-managed: false;
     in-out property <bool> hdr-source-detected: false;
     in-out property <bool> hdr-enabled: true;
 

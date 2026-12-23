@@ -22,10 +22,7 @@ pub(super) fn exercise_live_timeline(profile: &Path) -> Result<(), Box<dyn std::
         ..Playback::default()
     };
     harness.publish(state.clone())?;
-    harness.expect(Command::SetHdrEnabledWithIcc {
-        enabled: false,
-        load_icc_profile: true,
-    });
+    harness.expect(Command::SetColorOutput(riina_core::ColorOutput::default()));
     slint::platform::update_timers_and_animations();
     let slider = || {
         ElementHandle::find_by_accessible_label(app, "Playback position")
@@ -110,10 +107,7 @@ pub(super) fn exercise_timeline_generation(
         duration: Some(8.0),
         ..Playback::default()
     };
-    let hdr = Command::SetHdrEnabledWithIcc {
-        enabled: false,
-        load_icc_profile: true,
-    };
+    let hdr = Command::SetColorOutput(riina_core::ColorOutput::default());
     let actions = harness.app.control_actions();
     harness.publish(snapshots(1, false))?;
     harness.expect(hdr.clone());
@@ -276,10 +270,7 @@ pub(super) fn exercise_chapter_metadata_and_hover(
     playback.generation += 1;
     std::sync::Arc::make_mut(&mut playback.chapters)[1].time = 3661.0;
     harness.publish(playback)?;
-    harness.expect(Command::SetHdrEnabledWithIcc {
-        enabled: false,
-        load_icc_profile: true,
-    });
+    harness.expect(Command::SetColorOutput(riina_core::ColorOutput::default()));
     assert_eq!(sidebar.get_chapter_cursor(), -1);
     assert_eq!(
         catalog.get_chapter_menu_rows().row_data(0).unwrap().label,

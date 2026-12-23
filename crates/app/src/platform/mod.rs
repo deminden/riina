@@ -93,7 +93,7 @@ mod window_placement;
 #[cfg(not(target_os = "macos"))]
 pub(crate) use appearance::system_font_family_name;
 #[cfg(any(target_os = "windows", test))]
-pub(crate) use appearance::update_hdr_display;
+pub(crate) use appearance::update_display_color;
 pub(crate) use appearance::{
     configure_player_appearance, surface_material_title, system_reduce_motion_enabled,
 };

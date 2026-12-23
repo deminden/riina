@@ -151,7 +151,7 @@ impl Command {
                 | Self::SetAbLoopPoint { .. }
                 | Self::SetToneMapping(_)
                 | Self::SetIccProfileAuto(_)
-                | Self::SetHdrEnabledWithIcc { .. }
+                | Self::SetColorOutput(_)
                 | Self::VideoThreads(_)
                 | Self::SelectPlaylistId(_)
                 | Self::StepPlaylistPreservingPause(_)

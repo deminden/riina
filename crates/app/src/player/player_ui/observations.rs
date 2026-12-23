@@ -611,10 +611,7 @@ fn update_delays_and_subtitle_style(app: &PlayerWindow, state: &Playback) {
 
 fn update_hdr_source(app: &PlayerWindow, state: &Playback, first_loaded: bool) {
     let hdr_source_detected = state
-        .video
-        .as_ref()
-        .or(state.video_target.as_ref())
-        .or(state.video_output.as_ref())
+        .color_source()
         .is_some_and(riina_core::VideoParameters::is_hdr);
     let video = app.playback_video();
     let hdr_source_changed = video.get_hdr_source_detected() != hdr_source_detected;

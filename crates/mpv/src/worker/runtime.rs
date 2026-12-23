@@ -60,7 +60,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
                 .mpv
                 .iter()
                 .any(|(name, _)| matches!(name.as_str(), "force-window" | "wid"));
-        let skip_icc_profile = options.skip_icc_profile;
+        let color_output = options.color_output;
         let clears_initial_geometry = options
             .mpv
             .iter()
@@ -84,7 +84,7 @@ impl<N: Fn(Arc<Playback>)> Start<N> {
             playback: Playback {
                 volume: 100.0,
                 speed: 1.0,
-                skip_icc_profile,
+                color_output,
                 initial_window_geometry: clears_initial_geometry.then(Default::default),
                 ..Default::default()
             },

@@ -63,7 +63,7 @@ struct NativePlayer {
     welcome_window: Slot<crate::WelcomeWindow>,
     visibility_monitor: Slot<visibility::VisibilityMonitor>,
     material_policy_timer: Rc<RepeatingTimer>,
-    hdr_display_timer: Rc<RepeatingTimer>,
+    display_color_timer: Rc<RepeatingTimer>,
     overlay_hidden_for_alignment: Rc<Cell<bool>>,
     surface_alignment_timer: Rc<RepeatingTimer>,
     chrome: Slot<PlayerWindow>,
@@ -88,7 +88,7 @@ impl NativePlayer {
             surface_alignment_timer: Default::default(),
             overlay_hidden_for_alignment: Default::default(),
             material_policy_timer: Default::default(),
-            hdr_display_timer: Default::default(),
+            display_color_timer: Default::default(),
             menu_lifecycle: Default::default(),
             menu_focus: Default::default(),
             placement: Default::default(),
@@ -138,7 +138,7 @@ impl NativePlayer {
         let startup_surface_alignment_timer = self.surface_alignment_timer.clone();
         let startup_overlay_hidden = self.overlay_hidden_for_alignment.clone();
         let startup_material_policy_timer = self.material_policy_timer.clone();
-        let startup_hdr_display_timer = self.hdr_display_timer.clone();
+        let startup_display_color_timer = self.display_color_timer.clone();
         let startup_visibility_monitor = self.visibility_monitor.clone();
         let startup_menu_lifecycle = self.menu_lifecycle.clone();
         let startup_menu_focus = self.menu_focus.clone();
@@ -175,7 +175,7 @@ impl NativePlayer {
                     [
                         &startup_surface_alignment_timer,
                         &startup_material_policy_timer,
-                        &startup_hdr_display_timer,
+                        &startup_display_color_timer,
                     ],
                     &startup_overlay_hidden,
                     &startup_visibility_monitor,
@@ -296,7 +296,7 @@ impl NativePlayer {
         drop(self.visibility_monitor.borrow_mut().take());
         self.surface_alignment_timer.stop();
         self.material_policy_timer.stop();
-        self.hdr_display_timer.stop();
+        self.display_color_timer.stop();
         drop(self.menu_lifecycle.borrow_mut().take());
         let app = self.chrome.borrow_mut().take();
         if let Some(app) = &app {
@@ -478,9 +478,9 @@ fn connect_video_surfaces(
     overlay_hidden: &Rc<Cell<bool>>,
     monitor: &Slot<visibility::VisibilityMonitor>,
 ) {
-    let [alignment, _, hdr_display] = timers;
+    let [alignment, _, display_color] = timers;
     surfaces::watch_alignment(host, app, alignment, overlay_hidden);
-    super::presentation::watch_hdr_display(host, app, hdr_display);
+    super::presentation::watch_display_color(host, app, display_color);
     match visibility::VisibilityMonitor::install(video_hwnd, timers) {
         Ok(watcher) => *monitor.borrow_mut() = Some(watcher),
         Err(error) => crate::diagnostics::warn!("{error}"),

@@ -107,7 +107,7 @@ command_samples! {
     VideoThreads[8];
     SetToneMapping[hdr_preferences::Settings::default()];
     SetIccProfileAuto[true];
-    SetHdrEnabledWithIcc { enabled: true, load_icc_profile: false };
+    SetColorOutput[color_output::ColorOutput { hdr: true, ..Default::default() }];
     SubtitleAssOverride {
         lane: subtitle_controls::SubtitleLane::Secondary,
         level: subtitle_controls::AssOverrideLevel::Force,

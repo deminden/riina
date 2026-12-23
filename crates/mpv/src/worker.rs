@@ -91,6 +91,8 @@ struct WorkerState {
     deferred_intents: VecDeque<Message>,
     playlist_submission: Option<submission::Plan>,
     playlist_shuffle: playlist_shuffle::PlaylistShuffle,
+    /// The colors of the source whose conversion was last requested.
+    converted_source: Option<(String, String)>,
     playlist_insertion: Option<PlaylistInsertion>,
     seek_pending: bool,
     event_names: HashMap<c_int, Option<Arc<str>>>,

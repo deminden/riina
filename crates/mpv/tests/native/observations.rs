@@ -436,12 +436,16 @@ fn hooks_release_loading_in_priority_and_registration_order() -> Result<(), Engi
 #[test]
 #[ignore = "requires provisioned libmpv; opens media without the display profile"]
 fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
+    let icc = |load_icc_profile| ColorOutput {
+        load_icc_profile,
+        ..ColorOutput::default()
+    };
     let root = fixture_root();
     let harness = Harness::with_options(
         &root,
         riina_mpv::StartupOptions {
             mpv: vec![("ao".into(), "null".into())],
-            skip_icc_profile: true,
+            color_output: icc(false),
             ..Default::default()
         },
     )
@@ -450,10 +454,7 @@ fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
     harness.send(Command::SetPauseWhenOpen(true))?;
     for (load_icc_profile, name) in [(false, "moving-square.avi"), (true, "catalog.mkv")] {
         if load_icc_profile {
-            harness.send(Command::SetHdrEnabledWithIcc {
-                enabled: false,
-                load_icc_profile,
-            })?;
+            harness.send(Command::SetColorOutput(icc(true)))?;
         }
         let path = root.join("tests/fixtures").join(name);
         harness.send(Command::Load(path.to_string_lossy().into_owned()))?;
@@ -461,6 +462,59 @@ fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
         assert_eq!(
             read(&commands, "icc-profile-auto", MpvPropertyFormat::Flag)?,
             load_icc_profile
+        );
+    }
+    Ok(())
+}
+
+#[test]
+#[ignore = "requires provisioned libmpv; follows the colors of each playlist entry"]
+fn a_native_surface_takes_its_target_from_each_source() -> Result<(), EngineError> {
+    let root = fixture_root();
+    let harness = Harness::with_options(
+        &root,
+        riina_mpv::StartupOptions {
+            mpv: vec![("ao".into(), "null".into())],
+            color_output: ColorOutput {
+                surface: Surface::Native(DisplayColor::Managed),
+                ..ColorOutput::default()
+            },
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let commands = harness.player.command_sender();
+    harness.send(Command::SetPauseWhenOpen(true))?;
+    let sources = [
+        ("moving-square.avi", "auto"),
+        ("hdr-pq.mkv", "scrgb"),
+        ("catalog.mkv", "auto"),
+        ("hdr-hlg.mkv", "scrgb"),
+    ];
+    let paths = sources.map(|(name, _)| {
+        let path = root.join("tests/fixtures").join(name);
+        path.to_string_lossy().into_owned()
+    });
+    harness.send(Command::OpenFiles(paths.into()))?;
+    for (index, (name, transfer)) in sources.into_iter().enumerate() {
+        if index > 0 {
+            harness.send(Command::PlaylistNext)?;
+        }
+        harness.wait(|state| {
+            state.title == name
+                && state
+                    .video
+                    .as_ref()
+                    .is_some_and(|video| video.gamma.is_some())
+        });
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while read(&commands, "target-trc", MpvPropertyFormat::Text)? != transfer {
+            assert!(Instant::now() < deadline, "{name}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(
+            read(&commands, "icc-profile-auto", MpvPropertyFormat::Flag)?,
+            false
         );
     }
     Ok(())

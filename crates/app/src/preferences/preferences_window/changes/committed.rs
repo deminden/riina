@@ -62,7 +62,11 @@ pub(super) fn project(
     model.retain_subtitle_credentials(app);
     model.write_player::<PictureInPicture>(app);
     app.set_live_text_enabled(saved.live_text_enabled);
+    let icc_changed = player_preferences.get_load_icc_profile() != saved.load_icc_profile;
     player_preferences.set_load_icc_profile(saved.load_icc_profile);
+    if icc_changed {
+        app.invoke_refresh_hdr_output();
+    }
     player_preferences.set_default_hdr_mode_enabled(saved.hdr_enabled);
     player_preferences.set_disable_animations(saved.disable_animations);
     app.appearance()

@@ -99,9 +99,9 @@ pub(super) fn install_filter(host: &NativeVideoHost, inputs: FilterInputs) {
                 // strand its compositor image even while UI state advances.
                 dismiss_unaligned_transition_cover(app);
             }
-            crate::platform::update_hdr_display(
+            crate::platform::update_display_color(
                 app,
-                super::super::presentation::hdr_display_active_for_slint(host),
+                super::super::display_color::of_slint_window(host),
             );
             if !host.with_winit_window(window_is_drawable).unwrap_or(false) {
                 return result;

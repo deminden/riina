@@ -18,10 +18,7 @@ pub(super) fn exercise_playlist_feedback(profile: &Path) -> Result<(), Box<dyn s
         ..Default::default()
     };
     harness.publish(state.clone())?;
-    harness.expect(Command::SetHdrEnabledWithIcc {
-        enabled: false,
-        load_icc_profile: true,
-    });
+    harness.expect(Command::SetColorOutput(riina_core::ColorOutput::default()));
     let dialog = app.dialog_state();
     assert!(dialog.invoke_append_playlist_url("https://example.com/episode.avi".into()));
     harness.expect(Command::AppendFiles(vec![
@@ -207,10 +204,7 @@ pub(super) fn exercise_playlist_footer_selection(
             .into(),
         ..Playback::default()
     })?;
-    harness.expect(Command::SetHdrEnabledWithIcc {
-        enabled: false,
-        load_icc_profile: true,
-    });
+    harness.expect(Command::SetColorOutput(riina_core::ColorOutput::default()));
     slint::platform::update_timers_and_animations();
     let control = |label| {
         ElementHandle::find_by_accessible_label(app, label)

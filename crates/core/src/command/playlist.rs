@@ -1,8 +1,6 @@
 use super::{Command, CommandError, cmd};
 use super::{CommandPlan, LoadResume, set};
-use crate::{
-    Playback, PlaylistEntry, PlaylistFileReference, hdr_preferences, playlist, valid_path,
-};
+use crate::{Playback, PlaylistEntry, PlaylistFileReference, playlist, valid_path};
 use std::{collections::HashSet, path::Path};
 
 impl Command {
@@ -222,7 +220,7 @@ pub(super) fn open_files(
         .map(|path| vec!["loadfile".into(), path.clone(), "append".into()])
         .collect();
     if matches!(command, Command::OpenShuffledPlaylist(_)) {
-        let mut start = hdr_preferences::source_reset(state)?;
+        let mut start = state.color_output.source_reset();
         // Populate the idle playlist before choosing its first file. No decoder
         // can briefly start the original first entry while the shuffle runs.
         start.extend([cmd(["stop"]), set("pause", "yes")]);
@@ -237,7 +235,7 @@ pub(super) fn open_files(
         commands.insert(0, set("pause", "yes"));
         // HDR overrides target the current source's primaries. Clear
         // them before replacement so the next source inherits auto/ICC.
-        let hdr_reset = hdr_preferences::source_reset(state)?;
+        let hdr_reset = state.color_output.source_reset();
         commands.splice(0..0, hdr_reset);
     }
     Ok(commands)

@@ -524,9 +524,12 @@ fn hdr_output_intent_requires_recognized_hdr_metadata() {
         video: Some(source),
         ..Playback::default()
     };
-    let hdr = |enabled| Command::SetHdrEnabledWithIcc {
-        enabled,
-        load_icc_profile: false,
+    let hdr = |enabled| {
+        Command::SetColorOutput(ColorOutput {
+            load_icc_profile: false,
+            hdr: enabled,
+            ..ColorOutput::default()
+        })
     };
     let plan = hdr(true).plan(&state).unwrap();
     assert_eq!(plan.commands[2], ["set", "target-prim", "bt.2020"]);
@@ -539,9 +542,9 @@ fn hdr_output_intent_requires_recognized_hdr_metadata() {
         }),
         ..Playback::default()
     };
-    assert!(hdr(true).plan(&sdr_state).is_err());
-    let reset = hdr(false).plan(&sdr_state).unwrap();
-    assert_eq!(reset.commands[0], ["set", "icc-profile-auto", "no"]);
+    let sdr = hdr(false).plan(&sdr_state).unwrap();
+    assert_eq!(hdr(true).plan(&sdr_state).unwrap().commands, sdr.commands);
+    assert_eq!(sdr.commands[0], ["set", "icc-profile-auto", "no"]);
 }
 
 #[test]
@@ -567,7 +570,10 @@ fn source_replacement_clears_current_hdr_target_before_loading() {
     let batch = open.plan(&Playback::default()).unwrap();
     assert_eq!(&batch.commands[..4], &load.commands[..4]);
     let without_profile = Playback {
-        skip_icc_profile: true,
+        color_output: ColorOutput {
+            load_icc_profile: false,
+            ..ColorOutput::default()
+        },
         ..Playback::default()
     };
     for command in [&open, &Command::Load("next.mkv".into())] {

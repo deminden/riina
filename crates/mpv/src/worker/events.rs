@@ -8,11 +8,16 @@ use crate::{
     MpvPropertyFormat,
     ffi::{end_reason, event_id},
 };
-use riina_core::{NoticeSeverity, Phase, RememberedVolume};
+use riina_core::{NoticeSeverity, Phase, RememberedVolume, VideoParameters, color_output::Surface};
 use std::{
     sync::{Arc, mpsc::SyncSender},
     time::Instant,
 };
+
+/// Primaries and transfer, once libmpv has read both.
+fn source_colors(video: &VideoParameters) -> Option<(String, String)> {
+    video.primaries.clone().zip(video.gamma.clone())
+}
 
 impl WorkerState {
     pub(super) fn drain_events(&mut self, handle: &mut Handle, wake: &SyncSender<Message>) -> bool {
@@ -141,12 +146,29 @@ impl WorkerState {
             self.playlist_insertion = None;
             self.handle_intent(handle, Command::SelectPlaylistId(id));
         }
+        self.convert_new_source(handle);
         self.advance_filter_edits(handle);
         self.advance_subtitle_reload(handle);
         self.advance_matched_subtitle(handle);
         self.read_settled_audio_equalizer(handle);
         self.read_settled_window_properties(handle);
         true
+    }
+
+    /// Give a native surface the source's target as soon as its colors are known,
+    /// so that the first picture rarely shows with the previous target.
+    fn convert_new_source(&mut self, handle: &mut Handle) {
+        let output = self.playback.color_output;
+        if !matches!(output.surface, Surface::Native(_)) {
+            return;
+        }
+        let Some(source) = self.playback.color_source().and_then(source_colors) else {
+            return;
+        };
+        if self.converted_source.as_ref() != Some(&source) {
+            self.converted_source = Some(source);
+            self.handle_intent(handle, Command::SetColorOutput(output));
+        }
     }
 
     fn subtitle_catalog_reply(
@@ -235,6 +257,7 @@ impl WorkerState {
                 self.seek_feedback.clear();
                 self.auto_seek = AutoSeek::default();
                 self.playback.begin_load();
+                self.converted_source = None;
                 self.playback.active_playlist_entry = self.active_entry;
                 self.playlist_insertion = None;
                 self.playback.folder_discovery_allowed =
