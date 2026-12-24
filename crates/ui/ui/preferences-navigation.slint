@@ -3,6 +3,7 @@ import { SettingsTheme } from "settings-theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { PreferenceSearchField } from "preferences-search.slint";
 import { UtilitySettingsState } from "preferences-utilities.slint";
+import { PressArea } from "press-area.slint";
 
 
 export component PreferenceNavItem inherits Rectangle {
@@ -45,10 +46,11 @@ export component PreferenceSubNavItem inherits Rectangle {
     in property <string> label;
     in property <bool> selected: false;
     callback activated();
+    forward-focus: press;
     height: 24px;
     horizontal-stretch: 1;
     border-radius: 4px;
-    background: selected ? SettingsTheme.nav-selection : touch.has-hover ? SettingsTheme.nav-hover : transparent;
+    background: selected ? SettingsTheme.nav-selection : press.has-hover ? SettingsTheme.nav-hover : transparent;
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: !UtilitySettingsState.utilities-modal-active;
@@ -63,15 +65,7 @@ export component PreferenceSubNavItem inherits Rectangle {
     Text { x: 20px; width: parent.width - 24px; height: parent.height;
         text: root.label; font-size: 11px; font-weight: root.selected ? 600 : 400;
         color: SettingsTheme.nav-subsection-text; vertical-alignment: center; overflow: elide; }
-    touch := TouchArea { clicked => { focus.focus(); root.activate(); } }
-    focus := FocusScope {
-        width: parent.width; height: parent.height;
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activate(); return accept; }
-            return reject;
-        }
-    }
+    press := PressArea { activated => { root.activate(); } }
 }
 
 // IINA v1.5.0 enables its newer settings window by default; preserve its

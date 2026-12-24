@@ -1,5 +1,5 @@
 import { SettingsTheme } from "settings-theme.slint";
-import { SettingsPressArea } from "settings-press-area.slint";
+import { PressArea } from "press-area.slint";
 import { MotionSettings } from "preferences-controls.slint";
 
 export struct PluginPreferencesRow {
@@ -39,7 +39,7 @@ component PluginEnabledSwitch inherits Rectangle {
         drop-shadow-color: SettingsTheme.plugin-toggle-shadow; drop-shadow-blur: 2px; drop-shadow-offset-y: 1px;
         animate x { duration: MotionSettings.animations-disabled ? 0ms : 120ms; }
     }
-    press := SettingsPressArea {
+    press := PressArea {
         enabled: root.switch-enabled; focus-radius: 11px;
         activated => { root.checked = !root.checked; root.toggled(root.checked); }
     }
@@ -76,7 +76,7 @@ export component PluginPageIconButton inherits Rectangle {
         source: @image-url("../../../assets/icons/resume-history.svg");
         colorize: SettingsTheme.plugin-action-glyph; image-fit: contain;
     }
-    press := SettingsPressArea { focus-radius: 7px; activated => { root.activated(); } }
+    press := PressArea { focus-radius: 7px; activated => { root.activated(); } }
 }
 
 export component PluginPageActionButton inherits Rectangle {
@@ -100,7 +100,7 @@ export component PluginPageActionButton inherits Rectangle {
         font-size: 11px; color: SettingsTheme.control-label; horizontal-alignment: center;
         vertical-alignment: center;
     }
-    press := SettingsPressArea { enabled: root.enabled; focus-radius: 8px; activated => { root.activated(); } }
+    press := PressArea { enabled: root.enabled; focus-radius: 8px; activated => { root.activated(); } }
 }
 
 export component PluginPreferencesRowView inherits Rectangle {

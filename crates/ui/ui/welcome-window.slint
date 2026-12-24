@@ -3,6 +3,7 @@ import { ScrollView } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { ApplicationMenuText } from "application-menu-text.slint";
 import { MiddleElidedLabel } from "player-tooltip.slint";
+import { PressArea } from "press-area.slint";
 
 export struct RecentMediaRow { token: string, title: string, position-label: string }
 
@@ -11,30 +12,16 @@ component WelcomeAction inherits Rectangle {
     in property <string> hint;
     in property <bool> enabled: true;
     callback activated();
+    forward-focus: press;
     width: 112px; height: 36px; border-radius: 5px;
-    background: Theme.welcome-button-surface(enabled, touch.has-hover);
-    border-width: focus.has-focus ? 1px : 0px;
-    border-color: Theme.welcome-outline-focus;
+    background: Theme.welcome-button-surface(enabled, press.has-hover);
     accessible-role: button;
     accessible-label: hint;
     accessible-enabled: enabled;
     accessible-action-default => { if enabled { activated(); } }
     Text { text: root.label; color: Theme.welcome-button-text(root.enabled);
         font-size: 12px; horizontal-alignment: center; vertical-alignment: center; overflow: elide; }
-    touch := TouchArea {
-        enabled: root.enabled;
-        clicked => { focus.focus(); root.activated(); }
-    }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width;
-        height: parent.height;
-        enabled: root.enabled;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := PressArea { enabled: root.enabled; focus-radius: 5px; focus-color: Theme.welcome-outline-focus; activated => { root.activated(); } }
 }
 
 component RecentMediaEntry inherits Rectangle {
@@ -42,10 +29,11 @@ component RecentMediaEntry inherits Rectangle {
     in property <bool> prominent: false;
     in property <bool> selected: false;
     callback activated();
+    forward-focus: press;
     height: 28px;
     horizontal-stretch: 1;
     border-radius: 4px;
-    background: Theme.welcome-history-surface(touch.has-hover, selected, prominent);
+    background: Theme.welcome-history-surface(press.has-hover, selected, prominent);
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { activated(); }
@@ -58,15 +46,7 @@ component RecentMediaEntry inherits Rectangle {
             show-tooltip: false;
         }
     }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := PressArea { focus-color: Theme.welcome-outline-focus; activated => { root.activated(); } }
 }
 
 // The reference gives Resume its own action row above the document table.
@@ -77,10 +57,11 @@ component ResumeMediaEntry inherits Rectangle {
     in property <string> position-label;
     in property <bool> selected: false;
     callback activated();
+    forward-focus: press;
     height: 32px;
     horizontal-stretch: 1;
     border-radius: 4px;
-    background: Theme.welcome-resume-surface(selected, touch.has-hover);
+    background: Theme.welcome-resume-surface(selected, press.has-hover);
     accessible-role: button;
     accessible-label: @tr("Resume {0}, {1}", root.media-title, root.position-label);
     accessible-action-default => { root.activated(); }
@@ -102,15 +83,7 @@ component ResumeMediaEntry inherits Rectangle {
         Text { text: root.position-label; color: Theme.welcome-history-detail; font-size: 11px;
             vertical-alignment: center; }
     }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := PressArea { focus-color: Theme.welcome-outline-focus; activated => { root.activated(); } }
 }
 
 export component WelcomeWindow inherits Window {

@@ -1,10 +1,11 @@
 import { SettingsTheme } from "settings-theme.slint";
 
-// A click, Enter or Space activates the settings control under this area.
+// A click, Enter or Space activates the control under this area.
 // The area is the control's only Tab stop and marks keyboard focus.
-export component SettingsPressArea inherits FocusScope {
+export component PressArea inherits FocusScope {
     in property <bool> show-focus: true;
     in property <length> focus-radius: 4px;
+    in property <color> focus-color: SettingsTheme.accent;
     out property <bool> pressed: touch.pressed;
     out property <bool> has-hover: touch.has-hover;
     out property <bool> keyboard-focused: self.has-focus && !self.clicked;
@@ -28,7 +29,7 @@ export component SettingsPressArea inherits FocusScope {
         }
     }
     if root.show-focus && root.keyboard-focused : Rectangle {
-        border-width: 1px; border-color: SettingsTheme.accent;
+        border-width: 1px; border-color: root.focus-color;
         border-radius: root.focus-radius; background: transparent;
     }
 }

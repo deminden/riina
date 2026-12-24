@@ -1,4 +1,5 @@
 import { SettingsTheme } from "settings-theme.slint";
+import { PressArea } from "press-area.slint";
 
 export component InterfacePreferencesHeader inherits Rectangle {
     in property <bool> mica-backdrop-enabled;
@@ -17,38 +18,32 @@ export component InterfacePreferencesHeader inherits Rectangle {
         color: SettingsTheme.page-heading;
     }
 
-    trigger := FocusScope {
+    trigger := Rectangle {
         x: parent.width - self.width - 20px;
         y: 8px;
         width: 30px;
         height: 30px;
-        enabled: root.visible;
         accessible-role: button;
         accessible-label: @tr("More interface settings");
         accessible-expanded: info.is-open;
 
         function open-info() {
             if !info.is-open {
-                self.focus();
+                press.focus();
                 info.show();
             }
         }
 
         accessible-action-default => { self.open-info(); }
-        key-pressed(event) => {
-            if event.text != Key.Return && event.text != " " { return reject; }
-            if !event.repeat { self.open-info(); }
-            return accept;
-        }
 
         Rectangle {
             width: parent.width;
             height: parent.height;
             border-radius: 6px;
-            border-width: trigger.has-focus ? 2px : 0px;
+            border-width: press.keyboard-focused ? 2px : 0px;
             border-color: SettingsTheme.accent;
-            background: touch.pressed || info.is-open ? SettingsTheme.action-surface(true, true)
-                : touch.has-hover ? SettingsTheme.nav-hover : transparent;
+            background: press.pressed || info.is-open ? SettingsTheme.action-surface(true, true)
+                : press.has-hover ? SettingsTheme.nav-hover : transparent;
 
             Rectangle {
                 x: (parent.width - self.width) / 2;
@@ -70,10 +65,7 @@ export component InterfacePreferencesHeader inherits Rectangle {
             }
         }
 
-        touch := TouchArea {
-            enabled: trigger.enabled;
-            clicked => { trigger.open-info(); }
-        }
+        press := PressArea { enabled: root.visible; show-focus: false; activated => { trigger.open-info(); } }
     }
 
     info := PopupWindow {

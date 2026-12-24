@@ -1,5 +1,6 @@
 import { Theme } from "theme.slint";
 import { Tool } from "player-tool.slint";
+import { PressArea } from "press-area.slint";
 
 export component ToolbarAction inherits Rectangle {
     in property <int> kind;
@@ -29,11 +30,13 @@ export component ToolbarAction inherits Rectangle {
     }
 }
 
-export component JumpDialogButton inherits FocusScope {
+export component JumpDialogButton inherits Rectangle {
     in property <string> label;
     in property <bool> dark-theme: true;
     out property <length> preferred-label-width: caption.preferred-width;
+    out property <bool> has-focus: press.has-focus;
     callback activated();
+    forward-focus: press;
     width: 68px; height: 26px;
     accessible-role: button;
     accessible-label: label;
@@ -46,11 +49,7 @@ export component JumpDialogButton inherits FocusScope {
             color: Theme.player-dialog-button-text(root.dark-theme); font-size: 12px;
             horizontal-alignment: center; vertical-alignment: center; }
     }
-    TouchArea { clicked => { root.focus(); root.activated(); } }
-    key-pressed(event) => {
-        if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-        return reject;
-    }
+    press := PressArea { show-focus: false; activated => { root.activated(); } }
 }
 
 export component TopmostPin inherits Rectangle {

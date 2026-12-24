@@ -2,6 +2,7 @@ import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { ConfirmationSheet } from "confirmation-sheet.slint";
+import { PressArea } from "press-area.slint";
 import { CheckBox } from "std-widgets.slint";
 import { PreferenceActionButton } from "preferences-controls.slint";
 
@@ -85,7 +86,7 @@ component UtilitiesActionRow inherits Rectangle {
     private property <length> title-top: root.description.is-empty ? (root.height - 20px) / 2 : 11px;
     private property <length> title-center: root.title-top + 10px;
     callback activated();
-    forward-focus: action-button;
+    forward-focus: press;
     height: description.is-empty ? 48px : 70px;
     background: transparent;
     accessible-role: list-item;
@@ -107,14 +108,13 @@ component UtilitiesActionRow inherits Rectangle {
         text: root.description; font-size: 10px; color: SettingsTheme.card-description;
         vertical-alignment: top; wrap: word-wrap; overflow: elide;
     }
-    action-button := FocusScope {
+    action-button := Rectangle {
         x: parent.width - 48px; y: root.title-center - self.height / 2; width: 39px; height: 24px;
-        enabled: root.action-available;
         accessible-role: button; accessible-label: root.title;
         accessible-enabled: root.action-available;
         accessible-action-default => { if root.action-available { root.activated(); } }
         Rectangle { width: parent.width; height: parent.height; border-radius: 7px;
-            background: touch.has-hover || action-button.has-focus ? SettingsTheme.utility-hover : SettingsTheme.utility-action-surface; }
+            background: press.has-hover || press.keyboard-focused ? SettingsTheme.utility-hover : SettingsTheme.utility-action-surface; }
         Text { x: -58px; y: 0; width: 56px; height: parent.height;
             text: root.metric; font-size: 10px; color: SettingsTheme.utility-metric;
             horizontal-alignment: right; vertical-alignment: center; }
@@ -128,20 +128,7 @@ component UtilitiesActionRow inherits Rectangle {
         if !root.trash : Text { width: parent.width; height: parent.height; text: "\u{2192}"; font-size: 14px;
             color: SettingsTheme.utility-action-glyph;
             horizontal-alignment: center; vertical-alignment: center; }
-        if self.has-focus : Rectangle { x: -2px; y: (parent.height - 30px) / 2;
-            width: parent.width + 4px; height: 30px; border-width: 1px; border-color: SettingsTheme.accent;
-            border-radius: 8px; background: transparent; }
-        touch := TouchArea {
-            enabled: root.action-available;
-            clicked => { action-button.focus(); root.activated(); }
-        }
-        key-pressed(event) => {
-            if root.action-available && (event.text == Key.Return || event.text == " ") {
-                if !event.repeat { root.activated(); }
-                return accept;
-            }
-            return reject;
-        }
+        press := PressArea { enabled: root.action-available; focus-radius: 7px; activated => { root.activated(); } }
     }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }

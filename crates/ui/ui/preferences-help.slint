@@ -1,4 +1,5 @@
 import { SettingsTheme } from "settings-theme.slint";
+import { PressArea } from "press-area.slint";
 
 export enum PreferencesHelpTopic {
     animations, tone-mapping, target-peak, tone-mapping-algorithm, tone-mapping-parameter,
@@ -13,31 +14,26 @@ export global PreferencesHelp {
     out property <string> open-error: @tr("Could not open help");
 }
 
-export component PreferenceHelpButton inherits FocusScope {
+export component PreferenceHelpButton inherits Rectangle {
     in property <PreferencesHelpTopic> topic;
     in property <string> subject;
     width: 24px;
     height: 24px;
-    focus-on-click: false;
+    forward-focus: press;
     accessible-role: button;
     accessible-label: @tr("Help with {0}", root.subject);
     accessible-description: @tr("Opens documentation in your browser");
     accessible-action-default => { PreferencesHelp.open(root.topic); }
-    key-pressed(event) => {
-        if event.text != Key.Return && event.text != " " { return reject; }
-        if !event.repeat { PreferencesHelp.open(root.topic); }
-        return accept;
-    }
     Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         width: 16px;
         height: 16px;
         border-radius: 8px;
-        border-width: root.has-focus ? 2px : 0px;
+        border-width: press.keyboard-focused ? 2px : 0px;
         border-color: SettingsTheme.accent;
-        background: touch.pressed ? SettingsTheme.action-surface(true, true)
-            : touch.has-hover ? SettingsTheme.nav-hover : SettingsTheme.switch-track(false);
+        background: press.pressed ? SettingsTheme.action-surface(true, true)
+            : press.has-hover ? SettingsTheme.nav-hover : SettingsTheme.switch-track(false);
         Text {
             text: "?";
             font-size: 11px;
@@ -47,7 +43,5 @@ export component PreferenceHelpButton inherits FocusScope {
             vertical-alignment: center;
         }
     }
-    touch := TouchArea {
-        clicked => { root.focus(); PreferencesHelp.open(root.topic); }
-    }
+    press := PressArea { show-focus: false; activated => { PreferencesHelp.open(root.topic); } }
 }

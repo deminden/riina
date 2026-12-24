@@ -1,24 +1,18 @@
 import { Theme } from "theme.slint";
+import { PressArea } from "press-area.slint";
 component CaptureAction inherits Rectangle {
     in property <string> label;
     callback activated();
+    forward-focus: press;
     out property <length> label-width: caption.preferred-width;
     height: 16px;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { root.activated(); }
-    background: touch.has-hover ? Theme.screenshot-action-hover : transparent;
+    background: press.has-hover ? Theme.screenshot-action-hover : transparent;
     caption := Text { text: root.label; width: root.width; overflow: elide; color: white; font-size: 13px; font-weight: 700;
         horizontal-alignment: center; vertical-alignment: center; }
-    if focus.has-focus : Rectangle { border-width: 1px; border-color: Theme.player-focus-accent; background: transparent; }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := PressArea { focus-radius: 0px; focus-color: Theme.player-focus-accent; activated => { root.activated(); } }
 }
 
 export component ScreenshotPreview inherits Rectangle {

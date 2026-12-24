@@ -2,7 +2,7 @@ import { SettingsTheme } from "settings-theme.slint";
 import { ComboBox } from "std-widgets.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
-import { SettingsPressArea } from "settings-press-area.slint";
+import { PressArea } from "press-area.slint";
 
 export global MotionSettings {
     in-out property <bool> animations-disabled: false;
@@ -27,7 +27,7 @@ export component FolderChooser inherits Rectangle {
     border-color: press.keyboard-focused ? SettingsTheme.accent : SettingsTheme.action-border;
     Text { text: "…"; font-size: 13px; color: SettingsTheme.folder-button-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
-    press := SettingsPressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
+    press := PressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceSwitch inherits Rectangle {
@@ -59,7 +59,7 @@ export component PreferenceSwitch inherits Rectangle {
             animate x { duration: MotionSettings.animations-disabled ? 0ms : 120ms; }
         }
     }
-    press := SettingsPressArea { enabled: root.enabled; activated => { root.checked = !root.checked; root.toggled(); } }
+    press := PressArea { enabled: root.enabled; activated => { root.checked = !root.checked; root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
@@ -83,7 +83,7 @@ export component OverrideLaneButton inherits Rectangle {
         Text { text: root.label; font-size: 11px; color: SettingsTheme.primary-label;
             horizontal-alignment: center; vertical-alignment: center; }
     }
-    press := SettingsPressArea { show-focus: false; activated => { root.activated(); } }
+    press := PressArea { show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceActionButton inherits Rectangle {
@@ -107,7 +107,7 @@ export component PreferenceActionButton inherits Rectangle {
     }
     Text { text: root.label; font-size: 11px; color: SettingsTheme.action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
-    press := SettingsPressArea { enabled: root.enabled && root.interactive; show-focus: false; activated => { root.activated(); } }
+    press := PressArea { enabled: root.enabled && root.interactive; show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceStepButtons inherits VerticalLayout {
@@ -140,7 +140,7 @@ component ToolbarOrderButton inherits Rectangle {
     accessible-action-default => { if root.enabled { root.activated(); } }
     Text { text: root.label; font-size: 12px; color: SettingsTheme.toolbar-action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
-    press := SettingsPressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
+    press := PressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
 }
 
 export component ToolbarPreferenceRow inherits HorizontalLayout {
@@ -273,7 +273,7 @@ export component PreferenceRadioRow inherits Rectangle {
     Text { x: 20px; y: 0; width: parent.width - 20px; height: parent.height;
         text: root.label; font-size: 11px; color: SettingsTheme.control-label;
         vertical-alignment: center; overflow: elide; }
-    press := SettingsPressArea { activated => { root.activated(); } }
+    press := PressArea { activated => { root.activated(); } }
 }
 
 export component GeneralDisclosureRow inherits Rectangle {
@@ -294,7 +294,7 @@ export component GeneralDisclosureRow inherits Rectangle {
     if root.show-indicator : Text { x: parent.width - 31px; y: 0; width: 16px; height: parent.height;
         text: root.expanded ? "⌄" : "›"; font-size: 18px; color: SettingsTheme.disclosure-indicator;
         horizontal-alignment: center; vertical-alignment: center; }
-    press := SettingsPressArea { activated => { root.activated(); } }
+    press := PressArea { activated => { root.activated(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
@@ -321,7 +321,7 @@ export component PreferenceToggle inherits Rectangle {
         Rectangle { x: root.checked ? 19px : 2px; y: 2px; width: 14px; height: 14px;
             border-radius: 7px; background: SettingsTheme.toggle-thumb; }
     }
-    press := SettingsPressArea { enabled: root.enabled; activated => { root.checked = !root.checked; root.toggled(); } }
+    press := PressArea { enabled: root.enabled; activated => { root.checked = !root.checked; root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
@@ -351,7 +351,7 @@ export component PreferenceOptionCard inherits Rectangle {
     Text { x: 12px; y: 22px; width: parent.width - 24px; height: 26px;
         text: root.description; font-size: 9px; color: SettingsTheme.option-description;
         vertical-alignment: top; wrap: word-wrap; }
-    press := SettingsPressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
+    press := PressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceSensitivityRow inherits Rectangle {
@@ -401,7 +401,7 @@ export component PreferenceDisclosure inherits Rectangle {
         text: root.label; font-size: 13px; color: SettingsTheme.page-heading;
         vertical-alignment: center;
     }
-    press := SettingsPressArea { focus-radius: 3px; activated => { root.toggled(); } }
+    press := PressArea { focus-radius: 3px; activated => { root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
@@ -423,6 +423,6 @@ export component PreferenceDetailRow inherits Rectangle {
         text: root.expanded ? "⌄" : "›"; font-size: 16px; color: SettingsTheme.disabled-description;
         horizontal-alignment: center; vertical-alignment: center;
     }
-    press := SettingsPressArea { focus-radius: 3px; activated => { root.toggled(); } }
+    press := PressArea { focus-radius: 3px; activated => { root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
