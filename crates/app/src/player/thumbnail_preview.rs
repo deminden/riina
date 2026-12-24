@@ -96,7 +96,8 @@ struct Identity {
 }
 
 /// Binds the independent decoder to the current loaded video and supplies the
-/// nearest generated frame as the timeline pointer moves.
+/// nearest generated frame as the timeline pointer moves. Playback does not need
+/// previews, so failures go to the log only.
 #[derive(Default)]
 pub(crate) struct Controller {
     identity: Option<Identity>,
@@ -144,10 +145,7 @@ impl Controller {
                 ) {
                     Ok(task) => self.task = Some(task),
                     Err(error) => {
-                        crate::diagnostics::report(
-                            app,
-                            format!("Thumbnail preview unavailable: {error}"),
-                        );
+                        crate::diagnostics::warn!("Thumbnail preview unavailable: {error}");
                     }
                 }
             }
@@ -201,10 +199,7 @@ impl Controller {
                     if let Err(error) = result
                         && !matches!(error, ThumbnailError::Cancelled)
                     {
-                        crate::diagnostics::report(
-                            app,
-                            format!("Thumbnail extraction failed: {error}"),
-                        );
+                        crate::diagnostics::warn!("Thumbnail extraction failed: {error}");
                     }
                 }
             }
@@ -286,7 +281,7 @@ impl Controller {
                 self.displayed_index = index;
                 app.timeline_state()
                     .set_timeline_thumbnail_image(Image::default());
-                crate::diagnostics::report(app, format!("Could not display a thumbnail: {error}"));
+                crate::diagnostics::warn!("Could not display a thumbnail: {error}");
             }
         }
     }
