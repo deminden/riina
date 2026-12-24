@@ -56,10 +56,6 @@ pub(super) fn refresh(window: &crate::PreferencesWindow, app: &PlayerWindow) {
         crate::subtitle_preferences::install_window_style(window, style);
     }
     Policy::from_player(app).install_window(window);
-    general.set_record_recent_files(player_preferences.get_record_recent_files());
-    general.set_track_all_files_in_recent_open_menu(
-        player_preferences.get_track_all_files_in_recent_open_menu(),
-    );
     general.set_auto_switch_to_music_mode(music_mode.get_auto_switch_to_music_mode());
     general.set_music_mode_show_playlist(music_mode.get_music_mode_playlist_preference());
     general.set_music_mode_show_album_art(music_mode.get_music_mode_show_album_art());

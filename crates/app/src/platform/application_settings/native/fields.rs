@@ -25,8 +25,6 @@ fn read_general(window: &PreferencesWindow, prefs: &mut Preferences) -> Result<(
     prefs.allow_multiple_windows = general.get_allow_multiple_windows();
     prefs.group_simultaneous_opens_in_playlist = general.get_group_simultaneous_opens_in_playlist();
     prefs.allow_duplicate_players = general.get_allow_duplicate_players();
-    prefs.record_recent_files = general.get_record_recent_files();
-    prefs.track_all_files_in_recent_open_menu = general.get_track_all_files_in_recent_open_menu();
     prefs.auto_switch_to_music_mode = general.get_auto_switch_to_music_mode();
     prefs.music_mode_show_playlist = general.get_music_mode_show_playlist();
     prefs.music_mode_show_album_art = general.get_music_mode_show_album_art();

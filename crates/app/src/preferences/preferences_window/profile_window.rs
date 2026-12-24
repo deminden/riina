@@ -125,8 +125,6 @@ fn install_general(window: &PreferencesWindow, saved: &Preferences) {
     Policy::from_profile(saved).install_window(window);
     super::general_policy::install_open_policy(window, saved);
     let general = window.general_settings();
-    general.set_record_recent_files(saved.record_recent_files);
-    general.set_track_all_files_in_recent_open_menu(saved.track_all_files_in_recent_open_menu);
     general.set_auto_switch_to_music_mode(saved.auto_switch_to_music_mode);
     general.set_music_mode_show_playlist(saved.music_mode_show_playlist);
     general.set_music_mode_show_album_art(saved.music_mode_show_album_art);

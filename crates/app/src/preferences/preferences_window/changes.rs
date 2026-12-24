@@ -301,10 +301,6 @@ fn capture_preferences(
         disable_animations: window.get_disable_animations(),
         always_float_on_top: window.get_always_float_on_top(),
         always_show_on_top_icon: window.get_always_show_on_top_icon(),
-        record_recent_files: window.general_settings().get_record_recent_files(),
-        track_all_files_in_recent_open_menu: window
-            .general_settings()
-            .get_track_all_files_in_recent_open_menu(),
         leading_sidebar_width: app.sidebar_state().get_leading_sidebar_width() as u32,
         trailing_sidebar_width: app.sidebar_state().get_trailing_sidebar_width() as u32,
         settings_at_leading: app.sidebar_state().get_settings_at_leading(),

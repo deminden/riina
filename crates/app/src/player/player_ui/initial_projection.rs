@@ -96,33 +96,10 @@ fn install_media(app: &PlayerWindow, prefs: &Preferences) {
                 .to_vec(),
         ));
     crate::screenshot_preferences::install(app, &prefs.screenshot);
-    player_preferences.set_pause_when_open(prefs.pause_when_open);
-    player_preferences.set_play_when_entering_fullscreen(prefs.play_when_entering_fullscreen);
-    player_preferences.set_pause_when_leaving_fullscreen(prefs.pause_when_leaving_fullscreen);
-    player_preferences.set_use_legacy_fullscreen(prefs.use_legacy_fullscreen);
-    player_preferences.set_black_out_other_monitors(prefs.black_out_other_monitors);
-    player_preferences.set_pause_when_inactive(prefs.pause_when_inactive);
-    player_preferences.set_pause_when_minimized(prefs.pause_when_minimized);
-    player_preferences.set_pause_when_goes_to_sleep(prefs.pause_when_goes_to_sleep);
-    player_preferences.set_quit_when_no_opened_window(prefs.quit_when_no_opened_window);
-    player_preferences.set_keep_open_on_file_end(prefs.keep_open_on_file_end);
-    player_preferences.set_playlist_auto_play_next(prefs.playlist_auto_play_next);
-    player_preferences.set_playlist_auto_add(prefs.playlist_auto_add);
-    player_preferences.set_playlist_show_metadata(prefs.playlist_show_metadata);
-    player_preferences
-        .set_playlist_show_metadata_in_music_mode(prefs.playlist_show_metadata_in_music_mode);
+    crate::preferences_window::general_policy::install_player(app, prefs);
     player_preferences.set_prefetch_playlist_video_duration(prefs.prefetch_playlist_video_duration);
-    player_preferences.set_auto_repeat(prefs.auto_repeat);
-    player_preferences.set_default_repeat_mode_index(prefs.default_repeat_mode.index());
-    player_preferences.set_fullscreen_when_open(prefs.fullscreen_when_open);
-    player_preferences.set_resume_last_position(prefs.resume_last_position);
-    player_preferences.set_record_playback_history(prefs.record_playback_history);
-    player_preferences.set_record_recent_files(prefs.record_recent_files);
     player_preferences.set_enable_new_window_shortcut(prefs.enable_new_window_shortcut);
     player_preferences.set_open_in_new_player(prefs.allow_multiple_windows);
-    player_preferences
-        .set_track_all_files_in_recent_open_menu(prefs.track_all_files_in_recent_open_menu);
-    player_preferences.set_launch_action_index(prefs.action_after_launch.index());
 }
 
 fn install_layout(

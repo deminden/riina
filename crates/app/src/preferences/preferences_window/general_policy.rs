@@ -14,6 +14,11 @@ pub(super) fn install_open_policy(window: &PreferencesWindow, saved: &Preference
     general.set_allow_duplicate_players(saved.allow_duplicate_players);
 }
 
+/// Apply the saved policy to a player.
+pub(crate) fn install_player(app: &PlayerWindow, saved: &Preferences) {
+    Policy::from_profile(saved).restore(app);
+}
+
 preference_fields! {
     /// General playback and opening switches with the same name in the profile,
     /// the Settings window and the player.
@@ -48,6 +53,10 @@ preference_fields! {
         fullscreen_when_open: bool => get_fullscreen_when_open, set_fullscreen_when_open;
         resume_last_position: bool => get_resume_last_position, set_resume_last_position;
         record_playback_history: bool => get_record_playback_history, set_record_playback_history;
+        record_recent_files: bool => get_record_recent_files, set_record_recent_files;
+        track_all_files_in_recent_open_menu: bool =>
+            get_track_all_files_in_recent_open_menu,
+            set_track_all_files_in_recent_open_menu;
     }
     globals: riina_ui::GeneralSettingsState<'_>, riina_ui::PlayerPreferences<'_>
 }

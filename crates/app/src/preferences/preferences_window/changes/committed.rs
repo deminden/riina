@@ -31,26 +31,8 @@ pub(super) fn project(
     let saved = model.snapshot();
     crate::screenshot_preferences::install(app, &saved.screenshot);
     player_preferences.set_show_chapter_pos(saved.show_chapter_pos);
-    player_preferences.set_play_when_entering_fullscreen(saved.play_when_entering_fullscreen);
-    player_preferences.set_pause_when_leaving_fullscreen(saved.pause_when_leaving_fullscreen);
-    player_preferences.set_use_legacy_fullscreen(saved.use_legacy_fullscreen);
-    player_preferences.set_black_out_other_monitors(saved.black_out_other_monitors);
-    player_preferences.set_pause_when_inactive(saved.pause_when_inactive);
-    player_preferences.set_pause_when_minimized(saved.pause_when_minimized);
-    player_preferences.set_pause_when_goes_to_sleep(saved.pause_when_goes_to_sleep);
-    player_preferences.set_quit_when_no_opened_window(saved.quit_when_no_opened_window);
-    player_preferences.set_keep_open_on_file_end(saved.keep_open_on_file_end);
-    player_preferences.set_record_recent_files(saved.record_recent_files);
+    super::super::general_policy::install_player(app, &saved);
     crate::player_ui::project_open_window_policy(app, saved.allow_multiple_windows);
-    player_preferences
-        .set_track_all_files_in_recent_open_menu(saved.track_all_files_in_recent_open_menu);
-    player_preferences.set_playlist_auto_play_next(saved.playlist_auto_play_next);
-    player_preferences.set_playlist_auto_add(saved.playlist_auto_add);
-    player_preferences.set_playlist_show_metadata(saved.playlist_show_metadata);
-    player_preferences
-        .set_playlist_show_metadata_in_music_mode(saved.playlist_show_metadata_in_music_mode);
-    player_preferences.set_auto_repeat(saved.auto_repeat);
-    player_preferences.set_default_repeat_mode_index(saved.default_repeat_mode.index());
     model.write_player::<ThumbnailPreview>(app);
     project_subtitle_providers(
         app,
