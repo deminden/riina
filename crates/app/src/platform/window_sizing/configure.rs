@@ -82,18 +82,9 @@ impl ResizeRequests {
 mod tests {
     use super::*;
 
-    const MANUAL: PixelSize = PixelSize {
-        width: 1280,
-        height: 720,
-    };
-    const CANVAS: PixelSize = PixelSize {
-        width: 960,
-        height: 540,
-    };
-    const VIDEO: PixelSize = PixelSize {
-        width: 800,
-        height: 450,
-    };
+    const MANUAL: PixelSize = PixelSize::new(1280, 720);
+    const CANVAS: PixelSize = PixelSize::new(960, 540);
+    const VIDEO: PixelSize = PixelSize::new(800, 450);
 
     #[test]
     fn superseded_configure_replays_the_latest_size_once() {

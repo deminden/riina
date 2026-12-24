@@ -137,18 +137,12 @@ mod tests {
         let external = ScreenRect {
             x: -2560,
             y: -240,
-            size: PixelSize {
-                width: 2560,
-                height: 1440,
-            },
+            size: PixelSize::new(2560, 1440),
         };
         let primary = ScreenRect {
             x: 0,
             y: 0,
-            size: PixelSize {
-                width: 1920,
-                height: 1080,
-            },
+            size: PixelSize::new(1920, 1080),
         };
         assert!(contains(
             external,

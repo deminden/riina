@@ -154,10 +154,7 @@ mod tests {
         let monitor = ScreenRect {
             x: -900,
             y: 0,
-            size: PixelSize {
-                width: 900,
-                height: 500,
-            },
+            size: PixelSize::new(900, 500),
         };
         let areas = [0, 28, 1280, 772, (-900_i32) as u32, 32, 900, 440];
         assert_eq!(
@@ -165,10 +162,7 @@ mod tests {
             Some(ScreenRect {
                 x: -900,
                 y: 32,
-                size: PixelSize {
-                    width: 900,
-                    height: 440
-                },
+                size: PixelSize::new(900, 440),
             })
         );
         assert_eq!(best_area(monitor, &areas[..4]), None);

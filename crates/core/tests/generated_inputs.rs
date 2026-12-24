@@ -145,7 +145,7 @@ proptest! {
             1.0,
             window_resize::Settings { option: ResizeOption::FitScreen, ..Default::default() },
             Some(display),
-            PixelSize { width: 1, height: 1 },
+            PixelSize::new(1, 1),
         ).unwrap();
         prop_assert!(target.width <= width && target.height <= height);
         let (w, h) = if rotated { (video_height, video_width) } else { (video_width, video_height) };

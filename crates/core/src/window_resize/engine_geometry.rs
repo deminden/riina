@@ -90,35 +90,20 @@ mod tests {
     fn engine_geometry_uses_one_dimension_and_signed_screen_edges() {
         let geometry = parse_engine_geometry("40%x444-0-20").unwrap();
         let placement = initial_placement(
-            PixelSize {
-                width: 320,
-                height: 180,
-            },
+            PixelSize::new(320, 180),
             16.0 / 9.0,
             2.0,
             ScreenRect {
                 x: -1600,
                 y: 30,
-                size: PixelSize {
-                    width: 1600,
-                    height: 900,
-                },
+                size: PixelSize::new(1600, 900),
             },
-            PixelSize {
-                width: 300,
-                height: 120,
-            },
+            PixelSize::new(300, 120),
             None,
             geometry,
         )
         .unwrap();
-        assert_eq!(
-            placement.size,
-            PixelSize {
-                width: 640,
-                height: 360
-            }
-        );
+        assert_eq!(placement.size, PixelSize::new(640, 360));
         assert_eq!((placement.x, placement.y), (-640, 70));
 
         let height = parse_engine_geometry("0x20%+0%+50%").unwrap();

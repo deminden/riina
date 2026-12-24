@@ -73,10 +73,7 @@ impl FrameTransfer {
             fbo,
             texture,
             buffer,
-            dimensions: PixelSize {
-                width: 0,
-                height: 0,
-            },
+            dimensions: PixelSize::new(0, 0),
             pending: None,
             last_submission: None,
         })
@@ -295,44 +292,20 @@ mod tests {
     #[test]
     fn preview_frames_preserve_orientation_and_bound_both_axes() {
         assert_eq!(
-            bounded_dimensions(PixelSize {
-                width: 1920,
-                height: 1080
-            }),
-            PixelSize {
-                width: 640,
-                height: 360
-            }
+            bounded_dimensions(PixelSize::new(1920, 1080)),
+            PixelSize::new(640, 360)
         );
         assert_eq!(
-            bounded_dimensions(PixelSize {
-                width: 1080,
-                height: 1920
-            }),
-            PixelSize {
-                width: 360,
-                height: 640
-            }
+            bounded_dimensions(PixelSize::new(1080, 1920)),
+            PixelSize::new(360, 640)
         );
         assert_eq!(
-            bounded_dimensions(PixelSize {
-                width: 1,
-                height: 4000
-            }),
-            PixelSize {
-                width: 1,
-                height: 640
-            }
+            bounded_dimensions(PixelSize::new(1, 4000)),
+            PixelSize::new(1, 640)
         );
         assert_eq!(
-            bounded_dimensions(PixelSize {
-                width: 320,
-                height: 240
-            }),
-            PixelSize {
-                width: 320,
-                height: 240
-            }
+            bounded_dimensions(PixelSize::new(320, 240)),
+            PixelSize::new(320, 240)
         );
     }
 }

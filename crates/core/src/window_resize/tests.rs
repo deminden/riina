@@ -37,14 +37,8 @@ fn defaults_and_interface_choices_match_iina() {
 
 #[test]
 fn initial_size_resolves_video_and_points_without_an_assigned_output() {
-    let video = PixelSize {
-        width: 640,
-        height: 360,
-    };
-    let minimum = PixelSize {
-        width: 570,
-        height: 240,
-    };
+    let video = PixelSize::new(640, 360);
+    let minimum = PixelSize::new(570, 240);
     let points = InitialSize {
         axis: SizeAxis::Height,
         value: 250,
@@ -60,26 +54,11 @@ fn initial_size_resolves_video_and_points_without_an_assigned_output() {
     };
 
     assert_eq!(size(None, None), Some(video));
-    assert_eq!(
-        size(None, Some(points)),
-        Some(PixelSize {
-            width: 889,
-            height: 500,
-        })
-    );
+    assert_eq!(size(None, Some(points)), Some(PixelSize::new(889, 500)));
     assert_eq!(size(None, Some(percent)), Some(video));
     assert_eq!(
-        size(
-            Some(PixelSize {
-                width: 1920,
-                height: 1080,
-            }),
-            Some(percent),
-        ),
-        Some(PixelSize {
-            width: 960,
-            height: 540,
-        })
+        size(Some(PixelSize::new(1920, 1080)), Some(percent),),
+        Some(PixelSize::new(960, 540))
     );
 }
 
@@ -93,54 +72,33 @@ fn video_size_modes_scale_physical_bounds_and_rotation() {
             scale,
             settings(option, ResizeTiming::Always, physical),
             None,
-            PixelSize {
-                width: 1,
-                height: 1,
-            },
+            PixelSize::new(1, 1),
         )
         .unwrap()
     };
     assert_eq!(
         target(ResizeOption::VideoSize10, 1.0, true, None),
-        PixelSize {
-            width: 1920,
-            height: 1080
-        }
+        PixelSize::new(1920, 1080)
     );
     assert_eq!(
         target(ResizeOption::VideoSize05, 1.0, true, None),
-        PixelSize {
-            width: 960,
-            height: 540
-        }
+        PixelSize::new(960, 540)
     );
     assert_eq!(
         target(ResizeOption::VideoSize15, 1.0, true, None),
-        PixelSize {
-            width: 2880,
-            height: 1620
-        }
+        PixelSize::new(2880, 1620)
     );
     assert_eq!(
         target(ResizeOption::VideoSize20, 1.0, true, None),
-        PixelSize {
-            width: 3840,
-            height: 2160
-        }
+        PixelSize::new(3840, 2160)
     );
     assert_eq!(
         target(ResizeOption::VideoSize10, 2.0, false, None),
-        PixelSize {
-            width: 3840,
-            height: 2160
-        }
+        PixelSize::new(3840, 2160)
     );
     assert_eq!(
         target(ResizeOption::VideoSize10, 1.0, true, Some(90)),
-        PixelSize {
-            width: 1080,
-            height: 1920
-        }
+        PixelSize::new(1080, 1920)
     );
 }
 
@@ -154,19 +112,10 @@ fn fit_screen_only_shrinks_and_preserves_ratio_and_minimum_size() {
             None,
             1.0,
             settings,
-            Some(PixelSize {
-                width: 1280,
-                height: 720
-            }),
-            PixelSize {
-                width: 520,
-                height: 300
-            },
+            Some(PixelSize::new(1280, 720)),
+            PixelSize::new(520, 300),
         ),
-        Some(PixelSize {
-            width: 1280,
-            height: 720
-        })
+        Some(PixelSize::new(1280, 720))
     );
     assert_eq!(
         target_size(
@@ -175,19 +124,10 @@ fn fit_screen_only_shrinks_and_preserves_ratio_and_minimum_size() {
             None,
             1.0,
             settings,
-            Some(PixelSize {
-                width: 1280,
-                height: 720
-            }),
-            PixelSize {
-                width: 520,
-                height: 300
-            },
+            Some(PixelSize::new(1280, 720)),
+            PixelSize::new(520, 300),
         ),
-        Some(PixelSize {
-            width: 533,
-            height: 300
-        })
+        Some(PixelSize::new(533, 300))
     );
 }
 
@@ -202,24 +142,15 @@ fn resize_timing_preserves_manual_open_semantics() {
 #[test]
 fn fit_sized_window_centers_against_full_monitor_bounds() {
     let placement = initial_placement(
-        PixelSize {
-            width: 1152,
-            height: 648,
-        },
+        PixelSize::new(1152, 648),
         16.0 / 9.0,
         1.0,
         ScreenRect {
             x: 0,
             y: 0,
-            size: PixelSize {
-                width: 1280,
-                height: 720,
-            },
+            size: PixelSize::new(1280, 720),
         },
-        PixelSize {
-            width: 520,
-            height: 300,
-        },
+        PixelSize::new(520, 300),
         None,
         InitialGeometry::default(),
     )
@@ -233,28 +164,16 @@ fn initial_geometry_reserves_chrome_without_reducing_the_percentage_basis() {
     let screen = ScreenRect {
         x: -2800,
         y: 30,
-        size: PixelSize {
-            width: 2800,
-            height: 1500,
-        },
+        size: PixelSize::new(2800, 1500),
     };
-    let client_limit = PixelSize {
-        width: 2800,
-        height: 1420,
-    };
+    let client_limit = PixelSize::new(2800, 1420);
     let place = |value| {
         initial_placement(
-            PixelSize {
-                width: 960,
-                height: 540,
-            },
+            PixelSize::new(960, 540),
             16.0 / 9.0,
             2.0,
             screen,
-            PixelSize {
-                width: 570,
-                height: 240,
-            },
+            PixelSize::new(570, 240),
             Some(client_limit),
             InitialGeometry {
                 size: Some(InitialSize {
@@ -268,21 +187,9 @@ fn initial_geometry_reserves_chrome_without_reducing_the_percentage_basis() {
         .unwrap()
     };
 
-    assert_eq!(
-        place(50).size,
-        PixelSize {
-            width: 1333,
-            height: 750
-        }
-    );
+    assert_eq!(place(50).size, PixelSize::new(1333, 750));
     let largest = place(100).size;
-    assert_eq!(
-        largest,
-        PixelSize {
-            width: 2524,
-            height: 1420
-        }
-    );
+    assert_eq!(largest, PixelSize::new(2524, 1420));
     let frame = PixelSize {
         height: largest.height + 80,
         ..largest
@@ -296,24 +203,15 @@ fn initial_geometry_reserves_chrome_without_reducing_the_percentage_basis() {
 #[test]
 fn initial_geometry_scales_points_and_centers_a_size_only_override() {
     let placement = initial_placement(
-        PixelSize {
-            width: 960,
-            height: 540,
-        },
+        PixelSize::new(960, 540),
         16.0 / 9.0,
         2.0,
         ScreenRect {
             x: 100,
             y: 50,
-            size: PixelSize {
-                width: 2000,
-                height: 1200,
-            },
+            size: PixelSize::new(2000, 1200),
         },
-        PixelSize {
-            width: 520,
-            height: 300,
-        },
+        PixelSize::new(520, 300),
         None,
         InitialGeometry {
             size: Some(InitialSize {
@@ -325,39 +223,24 @@ fn initial_geometry_scales_points_and_centers_a_size_only_override() {
         },
     )
     .unwrap();
-    assert_eq!(
-        placement.size,
-        PixelSize {
-            width: 1600,
-            height: 900
-        }
-    );
+    assert_eq!(placement.size, PixelSize::new(1600, 900));
     assert_eq!((placement.x, placement.y), (300, 200));
 }
 
 #[test]
 fn initial_geometry_positions_from_screen_edges_and_percent_centers() {
-    let base = PixelSize {
-        width: 800,
-        height: 450,
-    };
+    let base = PixelSize::new(800, 450);
     let screen = ScreenRect {
         x: -1920,
         y: 40,
-        size: PixelSize {
-            width: 1920,
-            height: 1080,
-        },
+        size: PixelSize::new(1920, 1080),
     };
     let point_position = initial_placement(
         base,
         16.0 / 9.0,
         1.0,
         screen,
-        PixelSize {
-            width: 520,
-            height: 300,
-        },
+        PixelSize::new(520, 300),
         None,
         InitialGeometry {
             size: None,
@@ -380,10 +263,7 @@ fn initial_geometry_positions_from_screen_edges_and_percent_centers() {
         16.0 / 9.0,
         1.0,
         screen,
-        PixelSize {
-            width: 520,
-            height: 300,
-        },
+        PixelSize::new(520, 300),
         None,
         InitialGeometry {
             size: None,
@@ -404,24 +284,15 @@ fn initial_geometry_positions_from_screen_edges_and_percent_centers() {
 #[test]
 fn initial_geometry_clamps_large_point_offsets_inside_negative_origin_display() {
     let placement = initial_placement(
-        PixelSize {
-            width: 800,
-            height: 450,
-        },
+        PixelSize::new(800, 450),
         16.0 / 9.0,
         1.0,
         ScreenRect {
             x: -1920,
             y: -200,
-            size: PixelSize {
-                width: 1920,
-                height: 1080,
-            },
+            size: PixelSize::new(1920, 1080),
         },
-        PixelSize {
-            width: 520,
-            height: 300,
-        },
+        PixelSize::new(520, 300),
         None,
         InitialGeometry {
             size: None,
@@ -445,15 +316,9 @@ fn resized_window_position_is_clamped_to_monitor_bounds() {
     let screen = ScreenRect {
         x: -1920,
         y: 40,
-        size: PixelSize {
-            width: 1920,
-            height: 1080,
-        },
+        size: PixelSize::new(1920, 1080),
     };
-    let size = PixelSize {
-        width: 800,
-        height: 450,
-    };
+    let size = PixelSize::new(800, 450);
 
     assert_eq!(
         clamp_position(ScreenPoint { x: -4000, y: -1000 }, size, screen),
@@ -470,15 +335,9 @@ fn resized_window_keeps_a_dpi_scaled_safe_inset_from_work_area_edges() {
     let screen = ScreenRect {
         x: -1920,
         y: 40,
-        size: PixelSize {
-            width: 1920,
-            height: 1000,
-        },
+        size: PixelSize::new(1920, 1000),
     };
-    let size = PixelSize {
-        width: 800,
-        height: 450,
-    };
+    let size = PixelSize::new(800, 450);
 
     assert_eq!(
         clamp_position_with_margin(ScreenPoint { x: -4000, y: -1000 }, size, screen, 24),
@@ -495,28 +354,11 @@ fn oversized_first_show_frame_is_fitted_and_centered_inside_work_area() {
     let work_area = ScreenRect {
         x: 0,
         y: 0,
-        size: PixelSize {
-            width: 1280,
-            height: 672,
-        },
+        size: PixelSize::new(1280, 672),
     };
-    let placement = centered_window_placement(
-        PixelSize {
-            width: 1280,
-            height: 720,
-        },
-        work_area,
-        24,
-    )
-    .unwrap();
+    let placement = centered_window_placement(PixelSize::new(1280, 720), work_area, 24).unwrap();
 
-    assert_eq!(
-        placement.size,
-        PixelSize {
-            width: 1109,
-            height: 624
-        }
-    );
+    assert_eq!(placement.size, PixelSize::new(1109, 624));
     assert_eq!((placement.x, placement.y), (85, 24));
     assert!(placement.x >= work_area.x);
     assert!(placement.y >= work_area.y);
@@ -529,28 +371,11 @@ fn fitted_frame_keeps_negative_origin_and_does_not_resize_a_small_window() {
     let work_area = ScreenRect {
         x: -1920,
         y: 40,
-        size: PixelSize {
-            width: 1920,
-            height: 1000,
-        },
+        size: PixelSize::new(1920, 1000),
     };
-    let placement = centered_window_placement(
-        PixelSize {
-            width: 800,
-            height: 450,
-        },
-        work_area,
-        24,
-    )
-    .unwrap();
+    let placement = centered_window_placement(PixelSize::new(800, 450), work_area, 24).unwrap();
 
-    assert_eq!(
-        placement.size,
-        PixelSize {
-            width: 800,
-            height: 450
-        }
-    );
+    assert_eq!(placement.size, PixelSize::new(800, 450));
     assert_eq!((placement.x, placement.y), (-1360, 315));
 }
 
@@ -559,10 +384,7 @@ fn auxiliary_fit_clamps_only_the_constrained_axis() {
     let bounds = ScreenRect {
         x: -1280,
         y: 40,
-        size: PixelSize {
-            width: 1280,
-            height: 672,
-        },
+        size: PixelSize::new(1280, 672),
     };
     for (requested, expected) in [
         ((600, 680), (600, 624)),
@@ -596,17 +418,10 @@ fn auxiliary_fit_clamps_only_the_constrained_axis() {
     }
     // Video windows still preserve their aspect ratio on the same display.
     assert_ne!(
-        centered_window_placement(
-            PixelSize {
-                width: 600,
-                height: 680
-            },
-            bounds,
-            24
-        )
-        .unwrap()
-        .size
-        .width,
+        centered_window_placement(PixelSize::new(600, 680), bounds, 24)
+            .unwrap()
+            .size
+            .width,
         600
     );
 }
@@ -616,25 +431,10 @@ fn auxiliary_fit_rejects_invalid_frames_and_bounds_and_bounds_extreme_margins() 
     let bounds = ScreenRect {
         x: -10,
         y: -20,
-        size: PixelSize {
-            width: 10,
-            height: 20,
-        },
+        size: PixelSize::new(10, 20),
     };
-    let valid = PixelSize {
-        width: 600,
-        height: 480,
-    };
-    for invalid in [
-        PixelSize {
-            width: 0,
-            height: 480,
-        },
-        PixelSize {
-            width: 600,
-            height: 0,
-        },
-    ] {
+    let valid = PixelSize::new(600, 480);
+    for invalid in [PixelSize::new(0, 480), PixelSize::new(600, 0)] {
         assert!(centered_auxiliary_placement(invalid, bounds, 24).is_none());
         assert!(
             centered_auxiliary_placement(
@@ -649,13 +449,7 @@ fn auxiliary_fit_rejects_invalid_frames_and_bounds_and_bounds_extreme_margins() 
         );
     }
     let tiny = centered_auxiliary_placement(valid, bounds, u32::MAX).unwrap();
-    assert_eq!(
-        tiny.size,
-        PixelSize {
-            width: 1,
-            height: 1
-        }
-    );
+    assert_eq!(tiny.size, PixelSize::new(1, 1));
     assert!((-10..0).contains(&tiny.x));
     assert!((-20..0).contains(&tiny.y));
 }
@@ -665,22 +459,13 @@ fn auxiliary_windows_center_over_owner_and_stay_in_work_area() {
     let work_area = ScreenRect {
         x: -1920,
         y: 40,
-        size: PixelSize {
-            width: 1920,
-            height: 1040,
-        },
+        size: PixelSize::new(1920, 1040),
     };
-    let auxiliary = PixelSize {
-        width: 500,
-        height: 300,
-    };
+    let auxiliary = PixelSize::new(500, 300);
     let owner = ScreenRect {
         x: -1800,
         y: 100,
-        size: PixelSize {
-            width: 900,
-            height: 800,
-        },
+        size: PixelSize::new(900, 800),
     };
     assert_eq!(
         centered_window_position(owner, auxiliary, work_area),
@@ -690,10 +475,7 @@ fn auxiliary_windows_center_over_owner_and_stay_in_work_area() {
     let offscreen_owner = ScreenRect {
         x: -4000,
         y: -1000,
-        size: PixelSize {
-            width: 700,
-            height: 500,
-        },
+        size: PixelSize::new(700, 500),
     };
     assert_eq!(
         centered_window_position(offscreen_owner, auxiliary, work_area),
@@ -706,20 +488,11 @@ fn initial_geometry_rejects_invalid_percentages_and_keeps_aspect_within_screen()
     let screen = ScreenRect {
         x: 0,
         y: 0,
-        size: PixelSize {
-            width: 1280,
-            height: 720,
-        },
+        size: PixelSize::new(1280, 720),
     };
-    let minimum = PixelSize {
-        width: 520,
-        height: 300,
-    };
+    let minimum = PixelSize::new(520, 300);
     let oversized = initial_placement(
-        PixelSize {
-            width: 640,
-            height: 360,
-        },
+        PixelSize::new(640, 360),
         16.0 / 9.0,
         1.0,
         screen,
@@ -735,13 +508,7 @@ fn initial_geometry_rejects_invalid_percentages_and_keeps_aspect_within_screen()
         },
     )
     .unwrap();
-    assert_eq!(
-        oversized.size,
-        PixelSize {
-            width: 1280,
-            height: 720
-        }
-    );
+    assert_eq!(oversized.size, PixelSize::new(1280, 720));
 
     let invalid = InitialGeometry {
         size: Some(InitialSize {
@@ -753,10 +520,7 @@ fn initial_geometry_rejects_invalid_percentages_and_keeps_aspect_within_screen()
     };
     assert!(
         initial_placement(
-            PixelSize {
-                width: 640,
-                height: 360,
-            },
+            PixelSize::new(640, 360),
             16.0 / 9.0,
             1.0,
             screen,

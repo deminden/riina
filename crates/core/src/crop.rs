@@ -183,10 +183,7 @@ impl Preset {
         if w == 0 || h == 0 {
             return Err(CropError::SourceTooSmall);
         }
-        Ok(crate::window_aspect::PixelSize {
-            width: w,
-            height: h,
-        })
+        Ok(crate::window_aspect::PixelSize::new(w, h))
     }
 
     pub fn filter(self, width: u32, height: u32) -> Result<String, CropError> {

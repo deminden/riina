@@ -7,6 +7,10 @@ pub struct PixelSize {
 }
 
 impl PixelSize {
+    pub const fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
+
     pub(crate) fn valid(self) -> bool {
         self.width > 0 && self.height > 0
     }
@@ -190,20 +194,9 @@ mod tests {
 
     #[test]
     fn autoplay_keeps_window_area_when_video_shape_changes() {
-        let current = PixelSize {
-            width: 960,
-            height: 540,
-        };
-        let target = area_preserving_size(
-            current,
-            4.0 / 3.0,
-            PixelSize {
-                width: 285,
-                height: 120,
-            },
-            None,
-        )
-        .unwrap();
+        let current = PixelSize::new(960, 540);
+        let target =
+            area_preserving_size(current, 4.0 / 3.0, PixelSize::new(285, 120), None).unwrap();
         let difference = (i64::from(target.width) * i64::from(target.height)
             - i64::from(current.width) * i64::from(current.height))
         .abs();
@@ -214,121 +207,50 @@ mod tests {
     #[test]
     fn portrait_windows_keep_usable_controls_at_three_hundred_percent_scale() {
         let size = area_preserving_size(
-            PixelSize {
-                width: 960,
-                height: 540,
-            },
+            PixelSize::new(960, 540),
             9.0 / 16.0,
-            PixelSize {
-                width: 855,
-                height: 360,
-            },
-            Some(PixelSize {
-                width: 3708,
-                height: 1797,
-            }),
+            PixelSize::new(855, 360),
+            Some(PixelSize::new(3708, 1797)),
         )
         .unwrap();
-        assert_eq!(
-            size,
-            PixelSize {
-                width: 855,
-                height: 1520
-            }
-        );
+        assert_eq!(size, PixelSize::new(855, 1520));
     }
 
     #[test]
     fn impossible_aspect_limits_leave_a_usable_bounded_letterboxed_window() {
         let size = area_preserving_size(
-            PixelSize {
-                width: 960,
-                height: 540,
-            },
+            PixelSize::new(960, 540),
             0.1,
-            PixelSize {
-                width: 855,
-                height: 360,
-            },
-            Some(PixelSize {
-                width: 3708,
-                height: 1797,
-            }),
+            PixelSize::new(855, 360),
+            Some(PixelSize::new(3708, 1797)),
         )
         .unwrap();
-        assert_eq!(
-            size,
-            PixelSize {
-                width: 855,
-                height: 1797
-            }
-        );
+        assert_eq!(size, PixelSize::new(855, 1797));
     }
 
     #[test]
     fn resize_follows_the_dominant_edge_and_keeps_the_video_ratio() {
-        let previous = PixelSize {
-            width: 960,
-            height: 540,
-        };
+        let previous = PixelSize::new(960, 540);
         assert_eq!(
-            constrain_resize(
-                previous,
-                PixelSize {
-                    width: 1200,
-                    height: 560,
-                },
-                16.0 / 9.0,
-                None,
-            ),
-            Some(PixelSize {
-                width: 1200,
-                height: 675,
-            })
+            constrain_resize(previous, PixelSize::new(1200, 560), 16.0 / 9.0, None,),
+            Some(PixelSize::new(1200, 675))
         );
         assert_eq!(
-            constrain_resize(
-                previous,
-                PixelSize {
-                    width: 980,
-                    height: 700,
-                },
-                16.0 / 9.0,
-                None,
-            ),
-            Some(PixelSize {
-                width: 1244,
-                height: 700,
-            })
+            constrain_resize(previous, PixelSize::new(980, 700), 16.0 / 9.0, None,),
+            Some(PixelSize::new(1244, 700))
         );
     }
 
     #[test]
     fn fitting_grows_the_short_dimension_and_respects_monitor_bounds() {
         assert_eq!(
-            fit_to_video(
-                PixelSize {
-                    width: 800,
-                    height: 600,
-                },
-                16.0 / 9.0,
-                None,
-            ),
-            Some(PixelSize {
-                width: 1067,
-                height: 600,
-            })
+            fit_to_video(PixelSize::new(800, 600), 16.0 / 9.0, None,),
+            Some(PixelSize::new(1067, 600))
         );
         let fitted = fit_to_video(
-            PixelSize {
-                width: 800,
-                height: 600,
-            },
+            PixelSize::new(800, 600),
             16.0 / 9.0,
-            Some(PixelSize {
-                width: 1000,
-                height: 700,
-            }),
+            Some(PixelSize::new(1000, 700)),
         )
         .unwrap();
         assert!(fitted.width <= 1000 && fitted.height <= 700);

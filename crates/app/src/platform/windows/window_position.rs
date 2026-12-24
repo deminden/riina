@@ -425,24 +425,12 @@ mod tests {
     fn content_limit_reserves_the_measured_native_frame() {
         assert_eq!(
             content_size_for_frame(
-                PixelSize {
-                    width: 1920,
-                    height: 1040,
-                },
-                PixelSize {
-                    width: 1936,
-                    height: 1079,
-                },
-                PixelSize {
-                    width: 1920,
-                    height: 1040,
-                },
+                PixelSize::new(1920, 1040),
+                PixelSize::new(1936, 1079),
+                PixelSize::new(1920, 1040),
                 24,
             ),
-            PixelSize {
-                width: 1856,
-                height: 953,
-            }
+            PixelSize::new(1856, 953)
         );
     }
 
@@ -450,24 +438,12 @@ mod tests {
     fn auto_size_margin_scales_with_high_dpi_work_area() {
         assert_eq!(
             content_size_for_frame(
-                PixelSize {
-                    width: 2560,
-                    height: 1344,
-                },
-                PixelSize {
-                    width: 2576,
-                    height: 1383,
-                },
-                PixelSize {
-                    width: 2560,
-                    height: 1344,
-                },
+                PixelSize::new(2560, 1344),
+                PixelSize::new(2576, 1383),
+                PixelSize::new(2560, 1344),
                 48,
             ),
-            PixelSize {
-                width: 2448,
-                height: 1209,
-            }
+            PixelSize::new(2448, 1209)
         );
     }
 
@@ -476,10 +452,7 @@ mod tests {
         let area = |x| riina_core::window_resize::ScreenRect {
             x,
             y: 0,
-            size: PixelSize {
-                width: 1920,
-                height: 1080,
-            },
+            size: PixelSize::new(1920, 1080),
         };
         assert_eq!(
             preferred_work_area(Some(area(-1920)), Some(area(1920))),

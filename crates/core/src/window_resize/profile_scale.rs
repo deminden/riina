@@ -94,30 +94,18 @@ mod tests {
         use super::super::engine_window_scale_target;
 
         let context = ManualSizeContext {
-            current: PixelSize {
-                width: 720,
-                height: 480,
-            },
+            current: PixelSize::new(720, 480),
             video_width: 480.0,
             video_height: 270.0,
             rotation: Some(90),
             display_scale: 2.0,
             use_physical_resolution: false,
-            maximum: Some(PixelSize {
-                width: 1440,
-                height: 1080,
-            }),
-            minimum: PixelSize {
-                width: 1,
-                height: 1,
-            },
+            maximum: Some(PixelSize::new(1440, 1080)),
+            minimum: PixelSize::new(1, 1),
         };
         assert_eq!(
             engine_window_scale_target(&context, 0.75),
-            Some(PixelSize {
-                width: 405,
-                height: 720
-            })
+            Some(PixelSize::new(405, 720))
         );
         assert_eq!(
             engine_window_scale_target(&context, 3.0),
@@ -129,23 +117,14 @@ mod tests {
     #[test]
     fn scale_actions_use_the_actual_frame_and_keep_the_result_inside_the_work_area() {
         let context = ManualSizeContext {
-            current: PixelSize {
-                width: 384,
-                height: 216,
-            },
+            current: PixelSize::new(384, 216),
             video_width: 768.0,
             video_height: 432.0,
             rotation: None,
             display_scale: 2.0,
             use_physical_resolution: true,
-            maximum: Some(PixelSize {
-                width: 1120,
-                height: 900,
-            }),
-            minimum: PixelSize {
-                width: 200,
-                height: 120,
-            },
+            maximum: Some(PixelSize::new(1120, 900)),
+            minimum: PixelSize::new(200, 120),
         };
         for (action, expected) in [
             ("cycle-values window-scale 0.25 0.5 1 2", (768, 432)),

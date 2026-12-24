@@ -351,13 +351,7 @@ fn video_region(client: PixelSize, layout: VideoLayout) -> (POINT, PixelSize) {
         ),
         // Keep the decoder-owned child alive and visible to mpv, but wholly
         // outside its parent's clipping rectangle while artwork is hidden.
-        VideoLayout::Artwork { .. } => (
-            POINT { x: -2, y: -2 },
-            PixelSize {
-                width: 1,
-                height: 1,
-            },
-        ),
+        VideoLayout::Artwork { .. } => (POINT { x: -2, y: -2 }, PixelSize::new(1, 1)),
     }
 }
 
@@ -615,14 +609,8 @@ mod tests {
         let host = geometry_test_window(WS_POPUP, None);
         let overlay = geometry_test_window(WS_POPUP, Some(host.0));
         let child = geometry_test_window(WS_CHILD, Some(host.0));
-        let client = PixelSize {
-            width: 400,
-            height: 260,
-        };
-        let frame = PixelSize {
-            width: 420,
-            height: 300,
-        };
+        let client = PixelSize::new(400, 260);
+        let frame = PixelSize::new(420, 300);
         defer_resize_surfaces(host.0, overlay.0, -30000, -30000, frame, client, &[child.0])
             .unwrap();
         assert_eq!(size(rectangles(host.0).unwrap().outer), frame);
@@ -637,16 +625,10 @@ mod tests {
 
     #[test]
     fn fullscreen_controls_avoid_monitor_sized_gl_surface_and_restore_windowed_bounds() {
-        let video = PixelSize {
-            width: 3840,
-            height: 2160,
-        };
+        let video = PixelSize::new(3840, 2160);
         assert_eq!(
             controls_client_size(video, true),
-            PixelSize {
-                width: 3840,
-                height: 2159
-            }
+            PixelSize::new(3840, 2159)
         );
         assert_eq!(controls_client_size(video, false), video);
     }
@@ -654,49 +636,25 @@ mod tests {
     #[test]
     fn fullscreen_controls_keep_a_valid_minimum_height() {
         assert_eq!(
-            controls_client_size(
-                PixelSize {
-                    width: 1,
-                    height: 1
-                },
-                true
-            ),
-            PixelSize {
-                width: 1,
-                height: 1
-            },
+            controls_client_size(PixelSize::new(1, 1), true),
+            PixelSize::new(1, 1),
         );
     }
 
     #[test]
     fn measured_wrapped_menu_height_is_reserved_without_growing_the_client() {
-        let outer = PixelSize {
-            width: 891,
-            height: 1695,
-        };
-        let client = PixelSize {
-            width: 855,
-            height: 1477,
-        };
-        let target = PixelSize {
-            width: 855,
-            height: 1520,
-        };
+        let outer = PixelSize::new(891, 1695);
+        let client = PixelSize::new(855, 1477);
+        let target = PixelSize::new(855, 1520);
         let area = ScreenRect {
             x: 0,
             y: 0,
-            size: PixelSize {
-                width: 3840,
-                height: 2016,
-            },
+            size: PixelSize::new(3840, 2016),
         };
         assert_eq!(
             target_dimensions(outer, client, target, area, 72),
             FrameTarget {
-                frame: PixelSize {
-                    width: 891,
-                    height: 1738,
-                },
+                frame: PixelSize::new(891, 1738),
                 client: target
             },
         );
@@ -707,37 +665,19 @@ mod tests {
         let area = ScreenRect {
             x: -3840,
             y: 0,
-            size: PixelSize {
-                width: 3840,
-                height: 2016,
-            },
+            size: PixelSize::new(3840, 2016),
         };
         assert_eq!(
             target_dimensions(
-                PixelSize {
-                    width: 891,
-                    height: 1738
-                },
-                PixelSize {
-                    width: 855,
-                    height: 1520
-                },
-                PixelSize {
-                    width: 4000,
-                    height: 2000
-                },
+                PixelSize::new(891, 1738),
+                PixelSize::new(855, 1520),
+                PixelSize::new(4000, 2000),
                 area,
                 72,
             ),
             FrameTarget {
-                frame: PixelSize {
-                    width: 3696,
-                    height: 1872,
-                },
-                client: PixelSize {
-                    width: 3660,
-                    height: 1654,
-                }
+                frame: PixelSize::new(3696, 1872),
+                client: PixelSize::new(3660, 1654)
             },
         );
     }

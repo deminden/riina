@@ -112,10 +112,7 @@ impl WindowMediaGeometry {
             rotation,
         } = self.dimensions();
         if rotation.rem_euclid(180) == 90 {
-            PixelSize {
-                width: height,
-                height: width,
-            }
+            PixelSize::new(height, width)
         } else {
             PixelSize { width, height }
         }

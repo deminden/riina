@@ -211,13 +211,7 @@ pub(crate) fn content_limit(window: &slint::Window) -> Option<Option<PixelSize>>
 #[cfg(not(target_os = "windows"))]
 pub(crate) fn compact_content_height_limit(window: &slint::Window) -> Option<u32> {
     let display = work_area(window)?;
-    let decorations = initial_frame_size(
-        window,
-        PixelSize {
-            width: 0,
-            height: 0,
-        },
-    )?;
+    let decorations = initial_frame_size(window, PixelSize::new(0, 0))?;
     Some(display.size.height.saturating_sub(decorations.height))
 }
 
