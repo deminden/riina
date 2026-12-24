@@ -6,6 +6,7 @@ import { JumpDialogButton } from "player-chrome-controls.slint";
 
 export component PluginInteractionWindow inherits Window {
     title: asks-for-text ? @tr("Plugin Prompt") : @tr("Plugin Confirmation");
+    icon: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
     default-font-family: NativeTypography.system-font-family;
     preferred-width: 410px;
     min-width: 310px;

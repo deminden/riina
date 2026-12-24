@@ -17,6 +17,7 @@ export enum UpdateInstallerAction { none, download, cancel, open-setup }
 
 export component UpdateWindow inherits Window {
     title: @tr("Software Update");
+    icon: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
     default-font-family: NativeTypography.system-font-family;
     preferred-width: 420px;
     min-width: 360px;

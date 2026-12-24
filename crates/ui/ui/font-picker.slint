@@ -7,6 +7,7 @@ import { NativeTypography } from "shared-controls.slint";
 export component FontPicker inherits Window {
     default-font-family: NativeTypography.system-font-family;
     title: @tr("Choose a Font");
+    icon: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
     width: 458px; height: 524px;
     in-out property <bool> acrylic-backdrop-enabled: false;
     in-out property <bool> dark-theme: true;
