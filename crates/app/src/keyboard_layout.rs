@@ -7,6 +7,7 @@ use slint::winit_030::{
     winit::{
         event::{ElementState, KeyEvent, WindowEvent},
         keyboard::{Key, KeyCode, ModifiersState, PhysicalKey},
+        platform::modifier_supplement::KeyEventExtModifierSupplement,
         window::WindowId,
     },
 };
@@ -18,6 +19,8 @@ use std::{
 
 thread_local! {
     static MODIFIERS: Cell<ModifiersState> = const { Cell::new(ModifiersState::empty()) };
+    /// The right Alt key types letters in layouts where it is AltGr.
+    static RIGHT_ALT: Cell<bool> = const { Cell::new(false) };
     /// What the key of the current event types on a US keyboard, when that differs.
     static US_KEY: Cell<Option<char>> = const { Cell::new(None) };
     /// Windows that offer a key to scripts and plugins before their own shortcuts.
@@ -32,7 +35,13 @@ pub(crate) fn window_event(
 ) -> EventResult {
     match event {
         WindowEvent::ModifiersChanged(modifiers) => MODIFIERS.set(modifiers.state()),
-        WindowEvent::KeyboardInput { event, .. } => US_KEY.set(us_key(event)),
+        WindowEvent::KeyboardInput { event, .. } => {
+            if event.physical_key == PhysicalKey::Code(KeyCode::AltRight) {
+                RIGHT_ALT.set(event.state == ElementState::Pressed);
+            }
+            US_KEY.set(us_key(event));
+        }
+        WindowEvent::Focused(false) => RIGHT_ALT.set(false),
         WindowEvent::Destroyed => {
             ROUTED.with_borrow_mut(|windows| windows.remove(&id));
         }
@@ -91,13 +100,29 @@ pub(crate) fn shortcut_text(text: &str) -> Cow<'_, str> {
     }
 }
 
+/// The key by which shortcuts know an event.
+///
+/// Many layouts give Ctrl+Alt no character because it equals AltGr.
+pub(crate) fn shortcut_key(event: &KeyEvent) -> Key {
+    let modifiers = MODIFIERS.get();
+    match &event.logical_key {
+        Key::Unidentified(_) | Key::Dead(_) if modifiers.control_key() && modifiers.alt_key() => {
+            event.key_without_modifiers()
+        }
+        key => key.clone(),
+    }
+}
+
 fn us_key(event: &KeyEvent) -> Option<char> {
-    let (Key::Character(text), PhysicalKey::Code(code)) = (&event.logical_key, event.physical_key)
+    let modifiers = MODIFIERS.get();
+    let (Key::Character(text), PhysicalKey::Code(code)) = (shortcut_key(event), event.physical_key)
     else {
         return None;
     };
-    types_another_script(text)
-        .then(|| us_character(code, MODIFIERS.get().shift_key()))
+    // winit reports AltGr without the Alt modifier. Its letters are typed text.
+    let alt_gr = RIGHT_ALT.get() && !modifiers.alt_key();
+    (!alt_gr && types_another_script(&text))
+        .then(|| us_character(code, modifiers.shift_key()))
         .flatten()
 }
 

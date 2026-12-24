@@ -32,7 +32,8 @@ impl HostInput {
                 if route_window_key(app, event, modifiers) {
                     return EventResult::PreventDefault;
                 }
-                let text = binding_text(&event.logical_key);
+                let key = crate::keyboard_layout::shortcut_key(event);
+                let text = binding_text(&key);
                 if controls.invoke_begin_plugin_key(
                     text.clone(),
                     modifiers.control_key(),
@@ -45,8 +46,7 @@ impl HostInput {
                     return EventResult::PreventDefault;
                 }
                 if !released {
-                    let mapped =
-                        framed_key_down(app, text, &event.logical_key, modifiers, event.repeat);
+                    let mapped = framed_key_down(app, text, &key, modifiers, event.repeat);
                     let handled = controls.invoke_finish_plugin_key();
                     if mapped || handled {
                         return EventResult::PreventDefault;
