@@ -32,7 +32,8 @@ behavior and interface of **IINA 1.5.0**. macOS and Linux ports are in developme
   to select it, reopen recent media from Welcome, the File menu or the taskbar
   Jump List, and drag files between players.
 - **Control playback from Windows.** Media keys and the Windows media controls
-  show artwork and handle play, pause, seeking, speed and repeat.
+  show artwork and handle play, pause, seeking, speed and repeat. The taskbar
+  preview has previous, play and next buttons.
 - **Make it fit your workflow.** Configure shortcuts, input profiles and sidebars
   in Settings. Volume defaults to 0–100%, with an optional boost up to 200%.
 - **Open from anywhere.** Use `riina-cli` from a terminal or the **Open in Riina**

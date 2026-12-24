@@ -160,6 +160,14 @@ the installed executable opens the exact file. Clear Open Recent and check
 that the entry disappears. Verify normal exit before uninstalling the test
 package. [Windows shortcut identity](https://learn.microsoft.com/en-us/windows/win32/properties/props-system-appusermodel-id)
 
+### Windows taskbar buttons
+
+Open two files and point at the player's taskbar button. Its preview has
+Previous, Pause and Next. Press each: playback follows, Pause becomes Play, and
+Previous and Next turn gray at the ends of the playlist. Stop the media or turn
+off **Use system media control**, and the buttons disappear. Restart Explorer
+with a file open and confirm they return. Repeat with a light and a dark taskbar.
+
 ### Native playlist composition
 
 On a desktop with an input method installed, pause a file and queue two files

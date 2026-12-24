@@ -3,6 +3,7 @@ mod actions;
 mod events;
 mod registration;
 mod suspend;
+mod taskbar;
 mod thumbnail;
 
 use super::{
@@ -38,6 +39,7 @@ struct Monitor {
     sender: RefCell<Option<CommandSender>>,
     registration: RefCell<Option<Registration>>,
     suspend: RefCell<Option<suspend::Registration>>,
+    taskbar: RefCell<Option<taskbar::Buttons>>,
     timeline: RefCell<Option<Samples>>,
     suspend_attempted: Cell<bool>,
     failed: Cell<bool>,
@@ -58,6 +60,7 @@ impl SystemMediaSession {
             sender: RefCell::default(),
             registration: RefCell::default(),
             suspend: RefCell::default(),
+            taskbar: RefCell::default(),
             timeline: RefCell::default(),
             suspend_attempted: Cell::default(),
             failed: Cell::default(),
@@ -87,6 +90,7 @@ impl SystemMediaSession {
         self.monitor.sender.take();
         self.monitor.registration.take();
         self.monitor.suspend.take();
+        self.monitor.taskbar.take();
         self.focus.take();
         self.monitor.timeline.take();
     }
@@ -120,6 +124,7 @@ impl Monitor {
         let mut registration = self.registration.borrow_mut();
         if !window.get_loaded() || !preferences.get_key_binding_use_system_media_controls() {
             registration.take();
+            self.show_taskbar_buttons(&window, None);
             self.failed.set(false);
             return false;
         }
@@ -134,7 +139,10 @@ impl Monitor {
                 return false;
             };
             match Registration::open(handle, self.app.clone(), self.latest.clone(), sender) {
-                Ok(open) => *registration = Some(open),
+                Ok(open) => {
+                    self.attach_taskbar_buttons(handle, &open);
+                    *registration = Some(open);
+                }
                 Err(error) => {
                     crate::diagnostics::warn!("Could not register Windows media controls: {error}");
                     self.failed.set(true);
@@ -154,10 +162,34 @@ impl Monitor {
         if let Err(error) = result {
             crate::diagnostics::warn!("Could not update Windows media controls: {error}");
             registration.take();
+            self.show_taskbar_buttons(&window, None);
             self.failed.set(true);
             return false;
         }
+        self.show_taskbar_buttons(&window, open.transport());
         true
+    }
+
+    fn attach_taskbar_buttons(&self, handle: HWND, registration: &Registration) {
+        let mut taskbar = self.taskbar.borrow_mut();
+        if taskbar.is_none() {
+            match taskbar::Buttons::attach(handle) {
+                Ok(buttons) => *taskbar = Some(buttons),
+                Err(error) => crate::diagnostics::warn!("Could not add taskbar buttons: {error}"),
+            }
+        }
+        if let Some(buttons) = taskbar.as_ref() {
+            let destination = registration.destination();
+            buttons.on_press(move |action| destination.post(action));
+        }
+    }
+
+    fn show_taskbar_buttons(&self, app: &PlayerWindow, transport: Option<taskbar::Transport>) {
+        let mut taskbar = self.taskbar.borrow_mut();
+        if let Some(Err(error)) = taskbar.as_ref().map(|buttons| buttons.show(app, transport)) {
+            crate::diagnostics::warn!("Could not update the taskbar buttons: {error}");
+            taskbar.take();
+        }
     }
 
     fn ensure_suspend_observer(&self, app: &PlayerWindow) -> bool {

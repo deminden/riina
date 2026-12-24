@@ -2,7 +2,7 @@
 use super::super::desktop_artwork::Artwork;
 use super::{
     CommandSender, PlaybackStore, PlayerWindow, actions::Destination, events::Events,
-    thumbnail::Thumbnail,
+    taskbar::Transport, thumbnail::Thumbnail,
 };
 use crate::platform::player_thumbnails::Samples;
 use ::windows::{
@@ -50,6 +50,7 @@ pub(super) struct Registration {
     generation: Arc<AtomicU64>,
     last: Option<Projection>,
     artwork: Artwork<Thumbnail>,
+    destination: Destination,
     _events: Events,
     _apartment: Apartment,
 }
@@ -69,7 +70,7 @@ impl Registration {
         let generation = Arc::new(AtomicU64::new(0));
         let destination =
             Destination::new(app, latest, sender, enabled.clone(), generation.clone());
-        let events = Events::open(&controls, destination)?;
+        let events = Events::open(&controls, destination.clone())?;
         controls.SetIsPlayEnabled(true)?;
         controls.SetIsPauseEnabled(true)?;
         controls.SetIsStopEnabled(true)?;
@@ -79,8 +80,21 @@ impl Registration {
             generation,
             last: None,
             artwork: Artwork::default(),
+            destination,
             _events: events,
             _apartment: apartment,
+        })
+    }
+
+    pub(super) fn destination(&self) -> Destination {
+        self.destination.clone()
+    }
+
+    pub(super) fn transport(&self) -> Option<Transport> {
+        self.last.as_ref().map(|now| Transport {
+            playing: now.status == MediaPlaybackStatus::Playing,
+            next: now.next,
+            previous: now.previous,
         })
     }
 

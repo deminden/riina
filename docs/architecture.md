@@ -397,6 +397,9 @@ current pause state. A remapped key still uses the active profile action.
 Disabling system media controls or closing the player withdraws the session
 and removes its callbacks before the native window goes away. The window's
 power notification registration stays available independently of media controls.
+The buttons under the taskbar preview send the same actions as the session and
+hide while it is withdrawn. Explorer keeps them for the life of its taskbar
+button, so they return after Explorer announces a new one.
 
 Windows and Linux share background preparation for local attached covers and
 the matching timeline thumbnail fallback. Each player owns the result and
