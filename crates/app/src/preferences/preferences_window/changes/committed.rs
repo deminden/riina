@@ -54,7 +54,7 @@ pub(super) fn project(
     app.appearance()
         .set_appearance_mode(saved.theme_material.index());
     let dark = crate::appearance_preferences::window_is_dark(app.window(), saved.theme_material);
-    app.appearance().set_dark_theme(dark);
+    crate::auxiliary_windows::appearance::set_player_theme(app, dark);
     model.write_player::<Osd>(app);
     let previous_controller = crate::osc_preferences::player_controller_options(app);
     model.write_player::<riina_core::osc_preferences::Settings>(app);

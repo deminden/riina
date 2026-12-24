@@ -1141,14 +1141,11 @@ fn first_pointer_press_opens_subtitle_color_and_changes_an_equalizer_band() {
 fn auxiliary_acrylic_fills_are_neutral_white_in_both_themes() {
     let _player = player(0);
     let history = PlaybackHistoryWindow::new().unwrap();
-    assert_eq!(
-        history
-            .global::<AuxiliaryPalette>()
-            .get_light_acrylic_fill(),
-        slint::Color::from_argb_u8(64, 255, 255, 255)
-    );
-    assert_eq!(
-        history.global::<AuxiliaryPalette>().get_dark_acrylic_fill(),
-        slint::Color::from_argb_u8(9, 255, 255, 255)
-    );
+    for (dark, alpha) in [(false, 64), (true, 9)] {
+        history.set_dark_theme(dark);
+        assert_eq!(
+            history.global::<AuxiliaryTheme>().get_acrylic_fill(),
+            slint::Color::from_argb_u8(alpha, 255, 255, 255)
+        );
+    }
 }

@@ -108,7 +108,7 @@ pub(crate) fn connect(app: &PlayerWindow) -> Rc<RepeatingTimer> {
                     .unwrap_or(crate::platform::capabilities().theme_from_portal || previous_dark);
                 let effective_dark = mode.dark_for(system_is_dark);
                 if previous_dark != effective_dark {
-                    app.appearance().set_dark_theme(effective_dark);
+                    crate::auxiliary_windows::appearance::set_player_theme(&app, effective_dark);
                 }
             });
         },

@@ -4227,3 +4227,6 @@ msgstr "Удалить файл безвозвратно"
 
 msgid "Toggle deinterlacing"
 msgstr "Деинтерлейсинг"
+
+msgid "Remove filter {}"
+msgstr "Удалить фильтр {}"

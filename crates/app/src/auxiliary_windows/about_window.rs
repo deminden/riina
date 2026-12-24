@@ -34,23 +34,15 @@ impl ApplicationAbout {
     ) -> Result<(), slint::PlatformError> {
         self.probe.use_player();
         let window = self.window_for(Some(app))?;
-        window.set_dark_theme(app.appearance().get_dark_theme());
         let mut versions_ready =
             refresh_engine_versions(&window, &riina_core::sync::lock(playback));
         reveal(&window)?;
-        let source = app.as_weak();
         let playback = playback.clone();
         super::visible_refresh::run(
             &window,
             &self.timer,
             Duration::from_millis(250),
             move |window| {
-                if let Some(app) = source.upgrade() {
-                    let dark_theme = app.appearance().get_dark_theme();
-                    if window.get_dark_theme() != dark_theme {
-                        window.set_dark_theme(dark_theme);
-                    }
-                }
                 if !versions_ready {
                     versions_ready =
                         refresh_engine_versions(window, &riina_core::sync::lock(&playback));
@@ -69,6 +61,7 @@ impl ApplicationAbout {
         }
         let window = AboutWindow::new()?;
         crate::appearance_preferences::install_system_typography(&window);
+        super::appearance::follow_player(&window);
         window.set_app_version(env!("CARGO_PKG_VERSION").into());
         connect_links(&window);
         if let Some(app) = app {

@@ -1,6 +1,7 @@
+import { AuxiliaryTheme, WidgetAppearance } from "auxiliary-theme.slint";
 import { Theme } from "theme.slint";
 import { Button } from "std-widgets.slint";
-import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
+import { NativeTypography } from "shared-controls.slint";
 
 import { OnlineSubtitleResults, OnlineSubtitleRow } from "online-subtitle-results.slint";
 export { OnlineSubtitleRow } from "online-subtitle-results.slint";
@@ -8,7 +9,7 @@ export { OnlineSubtitleRow } from "online-subtitle-results.slint";
 component SubtitleResultHeading inherits Text {
     font-size: 10px;
     font-weight: 600;
-    color: Theme.auxiliary-light-column-label;
+    color: AuxiliaryTheme.column-label;
     vertical-alignment: center;
     overflow: elide;
 }
@@ -21,7 +22,9 @@ export component OnlineSubtitlesWindow inherits Window {
     min-width: 620px;
     min-height: 320px;
     in-out property <bool> acrylic-backdrop-enabled: false;
-    background: acrylic-backdrop-enabled ? transparent : Theme.auxiliary-light-window-surface;
+    background: acrylic-backdrop-enabled ? transparent : AuxiliaryTheme.window-surface;
+    in-out property <bool> dark-theme <=> AuxiliaryTheme.dark;
+    WidgetAppearance { dark: root.dark-theme; }
 
     in-out property <string> query: "";
     in property <[OnlineSubtitleRow]> results: [];
@@ -86,10 +89,10 @@ export component OnlineSubtitlesWindow inherits Window {
     height: root.height;
     Rectangle {
         x: 18px; y: 16px; width: parent.width - 36px; height: 34px;
-        border-radius: 6px; border-width: 1px; border-color: Theme.subtitle-search-field-border; background: Theme.auxiliary-light-list-surface;
+        border-radius: 6px; border-width: 1px; border-color: AuxiliaryTheme.subtitle-search-field-border; background: AuxiliaryTheme.list-surface;
         search-title := TextInput {
             x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
-            text <=> root.query; font-size: 13px; color: Theme.auxiliary-light-content-text;
+            text <=> root.query; font-size: 13px; color: AuxiliaryTheme.content-text;
             visible: root.provider-index < 2;
             enabled: self.visible;
             read-only: root.searching || root.downloading;
@@ -99,7 +102,7 @@ export component OnlineSubtitlesWindow inherits Window {
         }
         if root.provider-index == 3 : Text {
             x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
-            text: root.query; font-size: 13px; color: Theme.auxiliary-light-content-text;
+            text: root.query; font-size: 13px; color: AuxiliaryTheme.content-text;
             vertical-alignment: center; overflow: elide;
         }
     }
@@ -114,17 +117,17 @@ export component OnlineSubtitlesWindow inherits Window {
     Text {
         x: 20px; y: 58px; height: 30px;
         width: search-button.visible ? search-button.x - self.x - 12px : parent.width - 40px;
-        text: root.status-text; font-size: 11px; color: Theme.subtitle-result-status;
+        text: root.status-text; font-size: 11px; color: AuxiliaryTheme.subtitle-result-status;
         accessible-role: text; accessible-label: root.status-text;
         vertical-alignment: center; wrap: word-wrap; overflow: elide;
     }
     Rectangle {
         x: 18px; y: 94px; width: parent.width - 36px; height: parent.height - 150px;
-        border-radius: 6px; border-width: 1px; border-color: Theme.subtitle-result-border;
-        background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
+        border-radius: 6px; border-width: 1px; border-color: AuxiliaryTheme.subtitle-result-border;
+        background: root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.list-surface;
         Rectangle {
             x: 0px; y: 0px; width: parent.width; height: 28px;
-            background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.subtitle-result-header;
+            background: root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.subtitle-result-header;
             SubtitleResultHeading {
                 x: 10px; width: 185px; height: parent.height; text: @tr("Subtitle");
             }
@@ -156,7 +159,7 @@ export component OnlineSubtitlesWindow inherits Window {
         }
         if root.results.length == 0 && !root.searching : Text {
             x: 12px; y: 38px; width: parent.width - 24px; height: 30px;
-            text: @tr("No subtitle results"); font-size: 12px; color: Theme.subtitle-result-empty;
+            text: @tr("No subtitle results"); font-size: 12px; color: AuxiliaryTheme.subtitle-result-empty;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }
@@ -173,7 +176,7 @@ export component OnlineSubtitlesWindow inherits Window {
         provider-label := Text {
             x: 4px; width: parent.width - 8px; height: parent.height;
             text: @tr("Subtitles provided by Assrt.net");
-            color: Theme.subtitle-provider-link;
+            color: AuxiliaryTheme.subtitle-provider-link;
             font-size: 11px;
             vertical-alignment: center;
             overflow: elide;
@@ -181,7 +184,7 @@ export component OnlineSubtitlesWindow inherits Window {
         }
         Rectangle {
             x: 4px; y: parent.height - 5px; width: provider-label.width; height: 1px;
-            background: Theme.subtitle-provider-link;
+            background: AuxiliaryTheme.subtitle-provider-link;
         }
         TouchArea {
             width: parent.width; height: parent.height; mouse-cursor: pointer;

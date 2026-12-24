@@ -1,6 +1,6 @@
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { ListView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { AuxiliaryPalette } from "shared-controls.slint";
 import { CatalogLabel, MiddleElidedLabel } from "player-tooltip.slint";
 import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.slint";
 
@@ -58,14 +58,14 @@ export component HistoryOutline inherits ListView {
 
     for row[index] in root.rows : Rectangle {
         width: root.visible-width; height: root.row-height;
-        background: row.selected ? Theme.auxiliary-light-row-selection : row.is-group
-            ? (root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.history-group-fill)
-            : root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill
-            : (Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface : Theme.auxiliary-light-list-alternate);
+        background: row.selected ? AuxiliaryTheme.row-selection : row.is-group
+            ? (root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.history-group-fill)
+            : root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill
+            : (Math.mod(index, 2) == 0 ? AuxiliaryTheme.list-surface : AuxiliaryTheme.list-alternate);
         if row.is-group : Text {
             x: 10px; y: 0; width: 12px; height: parent.height;
             text: row.collapsed ? "▸" : "▾";
-            color: Theme.history-group-text; font-size: 11px; vertical-alignment: center;
+            color: AuxiliaryTheme.history-group-text; font-size: 11px; vertical-alignment: center;
         }
         if row.is-group : TouchArea {
             enabled: root.interactive;
@@ -86,7 +86,7 @@ export component HistoryOutline inherits ListView {
         }
         if row.is-group : CatalogLabel {
             x: 24px; y: 0; width: parent.width - 36px; height: parent.height;
-            text: row.label; color: Theme.history-group-text; font-size: 11px; font-weight: 600;
+            text: row.label; color: AuxiliaryTheme.history-group-text; font-size: 11px; font-weight: 600;
             show-tooltip: self.preferred-width > self.width;
         }
         if !row.is-group : Rectangle {
@@ -101,29 +101,29 @@ export component HistoryOutline inherits ListView {
 
             Rectangle {
                 x: 10px; y: 11px; width: 22px; height: 22px;
-                border-radius: 4px; background: Theme.history-availability-surface(row.available);
+                border-radius: 4px; background: AuxiliaryTheme.history-availability-surface(row.available);
                 Text { width: parent.width; height: parent.height;
-                    text: row.available ? "▶" : "•"; color: Theme.history-availability-glyph; font-size: 11px;
+                    text: row.available ? "▶" : "•"; color: AuxiliaryTheme.history-availability-glyph; font-size: 11px;
                     horizontal-alignment: center; vertical-alignment: center; }
             }
             Text {
                 x: root.progress-left; y: 0; width: root.progress-width - 15px; height: parent.height;
-                text: row.progress; color: Theme.history-progress-text(row.available);
+                text: row.progress; color: AuxiliaryTheme.history-progress-text(row.available);
                 font-size: 11px; vertical-alignment: center; overflow: elide;
             }
             if row.progress != "" : Rectangle {
                 x: root.progress-left; y: parent.height - 8px;
                 width: root.progress-width - 33px; height: 3px;
-                border-radius: 2px; background: Theme.history-progress-track;
+                border-radius: 2px; background: AuxiliaryTheme.history-progress-track;
                 Rectangle {
                     x: 0; y: 0; width: parent.width * row.progress-ratio; height: parent.height;
-                    border-radius: 2px; background: Theme.history-progress-value;
+                    border-radius: 2px; background: AuxiliaryTheme.history-progress-value;
                 }
             }
             Text {
                 x: root.played-at-left; y: 0; width: root.played-at-width - 15px;
                 height: parent.height;
-                text: row.played-at; color: Theme.auxiliary-light-secondary-text; font-size: 11px;
+                text: row.played-at; color: AuxiliaryTheme.secondary-text; font-size: 11px;
                 vertical-alignment: center; overflow: elide;
             }
             media-target := TouchArea {
@@ -150,12 +150,12 @@ export component HistoryOutline inherits ListView {
                 x: 40px; y: 5px; width: root.progress-left - 50px; height: 36px; spacing: 1px;
                 MiddleElidedLabel {
                     text: row.label;
-                    text-color: Theme.history-media-title(row.available);
+                    text-color: AuxiliaryTheme.history-media-title(row.available);
                     tooltip-only-when-elided: true;
                 }
                 if row.detail != "" : MiddleElidedLabel {
                     text: row.detail;
-                    text-color: Theme.history-secondary-text;
+                    text-color: AuxiliaryTheme.history-secondary-text;
                     font-size: 10px;
                     tooltip-only-when-elided: true;
                 }

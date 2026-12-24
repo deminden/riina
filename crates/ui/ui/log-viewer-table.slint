@@ -1,6 +1,5 @@
-import { Theme } from "theme.slint";
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { ListView } from "std-widgets.slint";
-import { AuxiliaryPalette } from "shared-controls.slint";
 import { TableColumnHandle } from "table-column-handle.slint";
 
 export struct LogViewerRow {
@@ -8,7 +7,7 @@ export struct LogViewerRow {
     timestamp: string,
     subsystem: string,
     message: string,
-    level-color: color,
+    severity: int,
     selected: bool,
 }
 
@@ -17,7 +16,7 @@ export enum LogNavigation { previous, next, first, last }
 component ColumnLabel inherits Text {
     font-size: 10px;
     font-weight: 600;
-    color: Theme.auxiliary-light-column-label;
+    color: AuxiliaryTheme.column-label;
     vertical-alignment: center;
 }
 
@@ -69,7 +68,7 @@ export component LogViewerTable inherits Rectangle {
 
     Rectangle {
         x: 0px; y: 0px; width: parent.width; height: 24px;
-        background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.log-column-header;
+        background: root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.log-column-header;
         ColumnLabel { x: 6px; width: 72px; height: parent.height; text: @tr("Level"); }
         ColumnLabel { x: 78px; width: 86px; height: parent.height; text: @tr("Time"); }
         ColumnLabel { x: 166px; width: root.subsystem-width - 4px; height: parent.height; text: @tr("Subsystem"); }
@@ -110,7 +109,7 @@ export component LogViewerTable inherits Rectangle {
             width: parent.width;
             height: parent.height;
             background: root.acrylic-backdrop-enabled
-                ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
+                ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.list-surface;
         }
         scroll := ListView {
             width: parent.width;
@@ -126,13 +125,13 @@ export component LogViewerTable inherits Rectangle {
                 accessible-item-selectable: true;
                 accessible-item-selected: row.selected;
                 accessible-action-default => { root.select-row(index, false, false); }
-                background: row.selected ? Theme.auxiliary-light-row-selection
-                    : root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill
-                    : (Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface : Theme.auxiliary-light-list-alternate);
-                LogCell { x: 6px; width: 72px; text: row.level; color: row.level-color; }
-                LogCell { x: 78px; width: 86px; text: row.timestamp; color: Theme.log-timestamp; }
+                background: row.selected ? AuxiliaryTheme.row-selection
+                    : root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill
+                    : (Math.mod(index, 2) == 0 ? AuxiliaryTheme.list-surface : AuxiliaryTheme.list-alternate);
+                LogCell { x: 6px; width: 72px; text: row.level; color: AuxiliaryTheme.log-level(row.severity); }
+                LogCell { x: 78px; width: 86px; text: row.timestamp; color: AuxiliaryTheme.log-timestamp; }
                 LogCell { x: 166px; width: root.subsystem-width - 4px;
-                    text: row.subsystem; color: Theme.log-subsystem; }
+                    text: row.subsystem; color: AuxiliaryTheme.log-subsystem; }
                 message := Text {
                     x: root.message-left;
                     y: 4px;
@@ -140,7 +139,7 @@ export component LogViewerTable inherits Rectangle {
                     height: parent.height - 8px;
                     text: row.message;
                     wrap: word-wrap;
-                    color: Theme.auxiliary-light-content-text;
+                    color: AuxiliaryTheme.content-text;
                     font-family: "monospace";
                     font-size: 10px;
                 }
@@ -166,7 +165,7 @@ export component LogViewerTable inherits Rectangle {
         if root.rows.length == 0 : Text {
             x: 10px; y: 12px; width: parent.width - 20px; height: 28px;
             text: @tr("No matching log entries");
-            color: Theme.auxiliary-light-secondary-text; font-size: 12px;
+            color: AuxiliaryTheme.secondary-text; font-size: 12px;
             horizontal-alignment: center; vertical-alignment: center;
         }
     }

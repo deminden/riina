@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { NativeTypography } from "shared-controls.slint";
@@ -12,6 +13,7 @@ export component PluginInteractionWindow inherits Window {
     min-height: self.preferred-height;
     background: Theme.player-dialog-surface(dark-theme);
     in property <bool> dark-theme: true;
+    WidgetAppearance { dark: root.dark-theme; }
     in property <bool> asks-for-text;
     in property <string> message;
     in-out property <string> draft;

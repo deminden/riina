@@ -120,6 +120,7 @@ impl ApplicationInspector {
             || -> Result<_, slint::PlatformError> {
                 let window = MediaInspectorWindow::new()?;
                 crate::appearance_preferences::install_system_typography(&window);
+                super::appearance::follow_player(&window);
                 self.layout
                     .replace(Some(layout::Layout::load(preferences, &window)));
                 self.bind(&window, preferences);

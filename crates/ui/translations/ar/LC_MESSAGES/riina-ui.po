@@ -4266,3 +4266,6 @@ msgstr "حذف الملف الحالي نهائيًا"
 
 msgid "Toggle deinterlacing"
 msgstr "تبديل إزالة التشابك"
+
+msgid "Remove filter {}"
+msgstr "إزالة المرشّح {}"

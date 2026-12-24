@@ -93,6 +93,7 @@ impl SearchState {
                 }
             };
             install_window_callbacks(app, &window, self, sender, playback);
+            crate::auxiliary_windows::appearance::follow_player(&window);
             crate::platform::center_auxiliary_window(&window, app);
             *slot.borrow_mut() = Some(window.clone_strong());
             window

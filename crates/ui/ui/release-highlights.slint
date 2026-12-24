@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { Button, ScrollView } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Theme } from "theme.slint";
@@ -19,6 +20,7 @@ export component ReleaseHighlightsWindow inherits Window {
     background: Theme.about-content-surface(root.dark-theme);
 
     in property <bool> dark-theme;
+    WidgetAppearance { dark: root.dark-theme; }
     in property <string> release-name;
     in property <[ReleaseNoteRow]> notes;
     in property <string> message;

@@ -1,8 +1,24 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { Theme } from "theme.slint";
 import { Button } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 
 export enum EngineVersionStatus { checking, reading, unavailable }
+
+component AboutPage inherits VerticalLayout {
+    in property <string> title;
+    in property <string> body;
+    in property <string> link;
+    in property <bool> dark-theme;
+    callback opened();
+    spacing: 14px;
+    Text { text: root.title; font-size: 20px; font-weight: 600; color: Theme.about-title(root.dark-theme); }
+    Text { text: root.body; font-size: 13px; color: Theme.about-body(root.dark-theme); wrap: word-wrap; }
+    HorizontalLayout {
+        alignment: start;
+        Button { text: root.link; clicked => { root.opened(); } }
+    }
+}
 
 export component AboutWindow inherits Window {
     default-font-family: NativeTypography.system-font-family;
@@ -27,6 +43,7 @@ export component AboutWindow inherits Window {
         : root.engine-version-status == EngineVersionStatus.reading ? @tr("Reading FFmpeg version…")
         : @tr("Checking FFmpeg version…");
     in property <bool> dark-theme: false;
+    WidgetAppearance { dark: root.dark-theme; }
     in-out property <int> selected-tab: 0;
     in property <string> link-status;
     callback open-license();
@@ -49,9 +66,11 @@ export component AboutWindow inherits Window {
                 VerticalLayout {
                     alignment: center;
                     spacing: 5px;
+                    padding-left: 20px;
+                    padding-right: 20px;
+                    // Stretches to the column, which centers the icon in it.
                     Image {
                         source: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
-                        width: 80px;
                         height: 80px;
                         image-fit: contain;
                     }
@@ -64,9 +83,9 @@ export component AboutWindow inherits Window {
                     Text { text: root.ffmpeg-label; font-size: 10px;
                         color: Theme.about-summary-detail(root.dark-theme); horizontal-alignment: center; }
                     Rectangle { height: 12px; background: transparent; }
-                    Button { text: @tr("License"); clicked => { root.selected-tab = 0; } }
-                    Button { text: @tr("Contributors"); clicked => { root.selected-tab = 1; } }
-                    Button { text: @tr("Credits"); clicked => { root.selected-tab = 2; } }
+                    Button { text: @tr("License"); primary: root.selected-tab == 0; clicked => { root.selected-tab = 0; } }
+                    Button { text: @tr("Contributors"); primary: root.selected-tab == 1; clicked => { root.selected-tab = 1; } }
+                    Button { text: @tr("Credits"); primary: root.selected-tab == 2; clicked => { root.selected-tab = 2; } }
                 }
             }
             Rectangle {
@@ -76,35 +95,23 @@ export component AboutWindow inherits Window {
                 VerticalLayout {
                     padding: 28px;
                     spacing: 14px;
-                    if root.selected-tab == 0 : VerticalLayout {
-                        spacing: 14px;
-                        Text { text: @tr("License"); font-size: 20px; font-weight: 600;
-                            color: Theme.about-title(root.dark-theme); }
-                        Text {
-                            text: @tr("Original Riina source is MIT-licensed. The combined application package is distributed under GPLv3.");
-                            font-size: 13px; color: Theme.about-body(root.dark-theme); wrap: word-wrap;
+                    alignment: start;
+                    AboutPage {
+                        title: root.selected-tab == 0 ? @tr("License")
+                            : root.selected-tab == 1 ? @tr("Contributors") : @tr("Credits");
+                        body: root.selected-tab == 0
+                            ? @tr("Original Riina source is MIT-licensed. The combined application package is distributed under GPLv3.")
+                            : root.selected-tab == 1
+                            ? @tr("See the project contributor graph for the people and accounts that have contributed to Riina.")
+                            : @tr("Riina is an independent Rust media player built around libmpv, Slint, and other open-source dependencies.");
+                        link: root.selected-tab == 0 ? @tr("View License")
+                            : root.selected-tab == 1 ? @tr("View Contributors") : @tr("Project Website");
+                        dark-theme: root.dark-theme;
+                        opened => {
+                            if root.selected-tab == 0 { root.open-license(); }
+                            else if root.selected-tab == 1 { root.open-contributors(); }
+                            else { root.open-project(); }
                         }
-                        Button { text: @tr("View License"); clicked => { root.open-license(); } }
-                    }
-                    if root.selected-tab == 1 : VerticalLayout {
-                        spacing: 14px;
-                        Text { text: @tr("Contributors"); font-size: 20px; font-weight: 600;
-                            color: Theme.about-title(root.dark-theme); }
-                        Text {
-                            text: @tr("See the project contributor graph for the people and accounts that have contributed to Riina.");
-                            font-size: 13px; color: Theme.about-body(root.dark-theme); wrap: word-wrap;
-                        }
-                        Button { text: @tr("View Contributors"); clicked => { root.open-contributors(); } }
-                    }
-                    if root.selected-tab == 2 : VerticalLayout {
-                        spacing: 14px;
-                        Text { text: @tr("Credits"); font-size: 20px; font-weight: 600;
-                            color: Theme.about-title(root.dark-theme); }
-                        Text {
-                            text: @tr("Riina is an independent Rust media player built around libmpv, Slint, and other open-source dependencies.");
-                            font-size: 13px; color: Theme.about-body(root.dark-theme); wrap: word-wrap;
-                        }
-                        Button { text: @tr("Project Website"); clicked => { root.open-project(); } }
                     }
                     if !root.link-status.is-empty : Text {
                         text: root.link-status;

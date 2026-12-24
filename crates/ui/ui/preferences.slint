@@ -1,3 +1,4 @@
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { Platform } from "platform.slint";
 import { WindowSizingSettings } from "window-sizing-settings.slint";
 import { ToolbarSettings } from "toolbar-settings.slint";
@@ -64,6 +65,7 @@ export component PreferencesWindow inherits Window {
     init => { root.set-desktop-dark(false); }
     public function set-desktop-dark(dark: bool) {
         SettingsTheme.dark = dark;
+        AuxiliaryTheme.dark = dark;
         Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
     }
     in-out property <bool> mica-backdrop-enabled: false;

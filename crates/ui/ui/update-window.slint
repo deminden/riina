@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { Button } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Theme } from "theme.slint";
@@ -22,6 +23,7 @@ export component UpdateWindow inherits Window {
     background: Theme.about-content-surface(root.dark-theme);
 
     in property <bool> dark-theme;
+    WidgetAppearance { dark: root.dark-theme; }
     in property <UpdateStage> stage;
     in property <UpdateDetail> detail-kind;
     in property <string> detail-argument;
@@ -70,6 +72,7 @@ export component UpdateWindow inherits Window {
         VerticalLayout {
             padding: 24px;
             spacing: 12px;
+            alignment: space-between;
             Text {
                 text: root.headline;
                 font-weight: 600;

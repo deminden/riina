@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { Button } from "std-widgets.slint";
 
 export enum LogExportScope { complete, filtered }
@@ -16,11 +16,12 @@ export component LogSaveControl inherits Rectangle {
         spacing: 1px;
         Button {
             text: @tr("Save All");
+            height: 28px;
             enabled: root.available;
             clicked => { root.save(LogExportScope.complete); }
         }
         options := Button {
-            width: 28px;
+            width: 28px; height: 28px;
             icon: @image-url("../../../assets/icons/chevron-down.svg");
             icon-size: 10px;
             colorize-icon: true;
@@ -73,9 +74,9 @@ export component LogFilteredSaveMenu inherits FocusScope {
         x: clamp(root.anchor-x, 0px, max(0px, root.width - self.width - 8px));
         y: root.anchor-y;
         border-width: 1px;
-        border-color: Theme.history-column-header;
+        border-color: AuxiliaryTheme.history-column-header;
         border-radius: 6px;
-        background: Theme.auxiliary-light-window-surface;
+        background: AuxiliaryTheme.window-surface;
 
         Button {
             x: 5px; y: 5px; width: parent.width - 10px; height: 32px;
@@ -91,7 +92,8 @@ export component LogMoreActions inherits Rectangle {
     callback copy();
     callback open-folder();
 
-    Button {
+    preferred-width: actions.preferred-width;
+    actions := Button {
         width: parent.width;
         height: parent.height;
         text: @tr("Log Actions");

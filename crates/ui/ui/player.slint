@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 export { Platform, PlatformKind } from "platform.slint";
 export { WindowSizingSettings } from "window-sizing-settings.slint";
 export { ToolbarSettings } from "toolbar-settings.slint";
@@ -100,12 +101,12 @@ import { MusicModeWindowActions } from "music-mode-controls.slint";
 import { MusicModeControlBar } from "music-mode-control-bar.slint";
 import { CatalogRow, CatalogSelection } from "catalog-row.slint";
 export { CatalogRow, CatalogSelection } from "catalog-row.slint";
-import { Palette } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { CropEditor } from "crop-editor.slint";
 import { MenuCatalogRow, PluginMenuRow, SavedFilterMenuRow, MenuShortcutRow } from "native-video.slint";
 export { NativeVideoHost, MenuCatalogRow, PluginMenuRow, SavedFilterMenuRow, MenuShortcutRow } from "native-video.slint";
-export { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
+export { NativeTypography } from "shared-controls.slint";
+export { AuxiliaryTheme } from "auxiliary-theme.slint";
 export { PictureInPictureWindow } from "pip-window.slint";
 export { FontPicker } from "font-picker.slint";
 export { PreferredLanguageSuggestion, PreferredLanguageSuggestions } from "preferred-language-editor.slint";
@@ -966,6 +967,6 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback darken-secondary-displays-changed(bool);
     changed darken-secondary-displays => { root.darken-secondary-displays-changed(self.darken-secondary-displays); }
     private property <bool> dark-theme: PlayerAppearance.dark-theme;
-    changed dark-theme => { Palette.color-scheme = PlayerAppearance.dark-theme ? ColorScheme.dark : ColorScheme.light; }
-    init => { keys.focus(); Palette.color-scheme = PlayerAppearance.dark-theme ? ColorScheme.dark : ColorScheme.light; }
+    WidgetAppearance { dark: PlayerAppearance.dark-theme; }
+    init => { keys.focus(); }
 }

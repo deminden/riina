@@ -61,6 +61,7 @@ impl ApplicationLogViewer {
         } else {
             let window = Rc::new(LogViewerWindow::new()?);
             crate::appearance_preferences::install_system_typography(window.as_ref());
+            super::appearance::follow_player(window.as_ref());
             window.set_level_index(match level {
                 LogLevel::Verbose => 5,
                 LogLevel::Debug => 6,

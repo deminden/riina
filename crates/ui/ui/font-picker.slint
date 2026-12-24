@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { Theme } from "theme.slint";
 import { LineEdit, Button } from "std-widgets.slint";
 import { FontList } from "font-list.slint";
@@ -9,6 +10,7 @@ export component FontPicker inherits Window {
     width: 458px; height: 524px;
     in-out property <bool> acrylic-backdrop-enabled: false;
     in-out property <bool> dark-theme: true;
+    WidgetAppearance { dark: root.dark-theme; }
     // Keep text readable even when Acrylic samples a bright owner window.
     background: Theme.font-picker-window-surface(root.dark-theme, root.acrylic-backdrop-enabled);
     in property <[StandardListViewItem]> families;

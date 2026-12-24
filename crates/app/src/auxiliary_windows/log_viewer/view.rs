@@ -91,7 +91,7 @@ impl View {
                 timestamp: entry.timestamp.as_str().into(),
                 subsystem: entry.subsystem.as_str().into(),
                 message: entry.message.as_str().into(),
-                level_color: level_color(entry.rank),
+                severity: i32::from(entry.rank),
                 selected: self.selection.contains(entry.id),
             });
             if appended {
@@ -248,14 +248,5 @@ fn level_label(level: &str) -> &str {
         "vvvvv" => "verbose 5",
         "vvvvvv" => "verbose 6",
         other => other,
-    }
-}
-
-fn level_color(rank: u8) -> slint::Color {
-    match rank {
-        0 | 1 => slint::Color::from_rgb_u8(190, 44, 46),
-        2 => slint::Color::from_rgb_u8(182, 112, 0),
-        3 => slint::Color::from_rgb_u8(50, 106, 70),
-        _ => slint::Color::from_rgb_u8(96, 96, 105),
     }
 }

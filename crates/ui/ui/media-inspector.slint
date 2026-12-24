@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { AuxiliaryTheme, WidgetAppearance } from "auxiliary-theme.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
 import { InspectorField, InspectorWatchTable } from "inspector-watch-table.slint";
@@ -75,7 +75,7 @@ component InspectorFields inherits ScrollView {
                 text: field.label;
                 font-weight: field.heading ? 600 : 400;
                 vertical-alignment: center;
-                color: field.heading ? Theme.auxiliary-light-content-text : Theme.auxiliary-light-secondary-text;
+                color: field.heading ? AuxiliaryTheme.content-text : AuxiliaryTheme.secondary-text;
                 overflow: elide;
             }
             if field.available && !field.web-link : TextInput {
@@ -86,12 +86,12 @@ component InspectorFields inherits ScrollView {
                 min-width: 0px;
                 horizontal-stretch: 1;
                 vertical-alignment: center;
-                color: Theme.auxiliary-light-content-text;
+                color: AuxiliaryTheme.content-text;
             }
             if !field.available && !field.heading : Text {
                 text: field.value;
                 vertical-alignment: center;
-                color: Theme.auxiliary-light-secondary-text;
+                color: AuxiliaryTheme.secondary-text;
             }
             if field.web-link : Button {
                 text: field.value;
@@ -110,7 +110,9 @@ export component MediaInspectorWindow inherits Window {
     min-height: 450px;
     default-font-family: NativeTypography.system-font-family;
     default-font-size: 12px;
-    background: Theme.auxiliary-light-window-surface;
+    background: AuxiliaryTheme.window-surface;
+    in-out property <bool> dark-theme <=> AuxiliaryTheme.dark;
+    WidgetAppearance { dark: root.dark-theme; }
 
     in-out property <InspectorTab> selected-tab: InspectorTab.general;
     in-out property <int> selected-track: -1;
@@ -167,7 +169,7 @@ export component MediaInspectorWindow inherits Window {
             spacing: 6px;
             Text {
                 text: @tr("Watched Properties");
-                color: Theme.auxiliary-light-content-text;
+                color: AuxiliaryTheme.content-text;
                 font-weight: 600;
             }
             InspectorWatchTable {
@@ -198,7 +200,7 @@ export component MediaInspectorWindow inherits Window {
         }
         if !root.watch-prompt-open && !root.message.is-empty : Text {
             text: root.message;
-            color: Theme.auxiliary-light-secondary-text;
+            color: AuxiliaryTheme.secondary-text;
             wrap: word-wrap;
         }
     }
@@ -242,9 +244,9 @@ export component MediaInspectorWindow inherits Window {
             height: dialog.preferred-height + 24px;
             x: (parent.width - self.width) / 2;
             border-radius: 8px;
-            background: Theme.auxiliary-light-window-surface;
+            background: AuxiliaryTheme.window-surface;
             border-width: 1px;
-            border-color: Theme.history-column-header;
+            border-color: AuxiliaryTheme.history-column-header;
             dialog := VerticalLayout {
                 x: 12px;
                 y: 12px;
@@ -253,7 +255,7 @@ export component MediaInspectorWindow inherits Window {
                 spacing: 6px;
                 Text {
                     text: @tr("Watch an mpv Property");
-                    color: Theme.auxiliary-light-content-text;
+                    color: AuxiliaryTheme.content-text;
                     font-weight: 600;
                 }
                 watch-input := LineEdit {
@@ -264,7 +266,7 @@ export component MediaInspectorWindow inherits Window {
                 }
                 if !root.message.is-empty : Text {
                     text: root.message;
-                    color: Theme.auxiliary-light-secondary-text;
+                    color: AuxiliaryTheme.secondary-text;
                     wrap: word-wrap;
                 }
                 HorizontalLayout {

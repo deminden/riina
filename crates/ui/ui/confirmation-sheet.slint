@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { Button } from "std-widgets.slint";
 
 export component ConfirmationSheet inherits FocusScope {
@@ -27,8 +27,8 @@ export component ConfirmationSheet inherits FocusScope {
         y: 0px;
         height: content.preferred-height + 36px;
         border-radius: 9px;
-        background: Theme.auxiliary-light-window-surface;
-        border-color: Theme.history-column-header;
+        background: AuxiliaryTheme.window-surface;
+        border-color: AuxiliaryTheme.history-column-header;
         border-width: 1px;
 
         content := VerticalLayout {
@@ -39,13 +39,13 @@ export component ConfirmationSheet inherits FocusScope {
             spacing: 12px;
             Text {
                 text: root.title;
-                color: Theme.history-media-title(true);
+                color: AuxiliaryTheme.history-media-title(true);
                 font-size: 16px;
                 font-weight: 600;
             }
             Text {
                 text: root.description;
-                color: Theme.history-secondary-text;
+                color: AuxiliaryTheme.history-secondary-text;
                 font-size: 13px;
                 wrap: word-wrap;
                 max-height: 70px;

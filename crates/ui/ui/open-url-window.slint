@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { Button, CheckBox, LineEdit, Palette, ProgressIndicator } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Theme } from "theme.slint";
@@ -13,6 +14,7 @@ export component OpenUrlWindow inherits Window {
     background: Theme.about-content-surface(root.dark-theme);
 
     in property <bool> dark-theme;
+    WidgetAppearance { dark: root.dark-theme; }
     in property <bool> show-default-scheme;
     in property <bool> valid-address;
     in property <bool> loading;
@@ -29,9 +31,6 @@ export component OpenUrlWindow inherits Window {
     callback submit();
     callback cancel();
     callback stop();
-    changed dark-theme => {
-        Palette.color-scheme = root.dark-theme ? ColorScheme.dark : ColorScheme.light;
-    }
     changed address => { root.address-edited(); }
     public function focus-address() { stream.focus(); }
     public function focus-stop() { stop-button.focus(); }

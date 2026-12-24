@@ -91,9 +91,12 @@ material_surfaces! {
     crate::AboutWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
     crate::VideoFiltersWindow:
         get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
-    crate::PlaybackHistoryWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
-    crate::LogViewerWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
-    crate::OnlineSubtitlesWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
+    crate::PlaybackHistoryWindow:
+        get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
+    crate::LogViewerWindow:
+        get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
+    crate::OnlineSubtitlesWindow:
+        get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
     crate::FontPicker: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled, get_dark_theme;
     crate::PictureInPictureWindow: get_acrylic_backdrop_enabled, set_acrylic_backdrop_enabled;
 }
@@ -109,15 +112,15 @@ struct Material {
 #[cfg(target_os = "windows")]
 impl Material {
     const fn for_role(role: SurfaceRole) -> Self {
-        use MaterialTheme::{Dark, FollowWindow, Light, System};
+        use MaterialTheme::{Dark, FollowWindow, System};
         let (title, kind, theme, only_when_disabled) = match role {
             SurfaceRole::Welcome => ("Welcome", Kind::Mica, Dark, false),
             SurfaceRole::Preferences => ("Preferences", Kind::Mica, System, false),
             SurfaceRole::About => ("About", Kind::Acrylic, FollowWindow, false),
             SurfaceRole::VideoFilters => ("Video Filters", Kind::Acrylic, FollowWindow, true),
-            SurfaceRole::History => ("Playback History", Kind::Acrylic, Light, true),
-            SurfaceRole::LogViewer => ("Log Viewer", Kind::Acrylic, Light, true),
-            SurfaceRole::OnlineSubtitles => ("Online Subtitles", Kind::Acrylic, Light, true),
+            SurfaceRole::History => ("Playback History", Kind::Acrylic, FollowWindow, true),
+            SurfaceRole::LogViewer => ("Log Viewer", Kind::Acrylic, FollowWindow, true),
+            SurfaceRole::OnlineSubtitles => ("Online Subtitles", Kind::Acrylic, FollowWindow, true),
             SurfaceRole::FontPicker => ("Font Picker", Kind::Acrylic, FollowWindow, true),
             SurfaceRole::PictureInPicture => ("Picture in Picture", Kind::Acrylic, Dark, true),
         };
@@ -135,7 +138,6 @@ enum MaterialTheme {
     /// Leave the theme to the system.
     System,
     Dark,
-    Light,
     /// Follow the window's own dark appearance.
     FollowWindow,
 }
@@ -146,7 +148,6 @@ impl MaterialTheme {
         match self {
             Self::System => None,
             Self::Dark => Some(Theme::Dark),
-            Self::Light => Some(Theme::Light),
             Self::FollowWindow if window.dark_theme() => Some(Theme::Dark),
             Self::FollowWindow => Some(Theme::Light),
         }

@@ -132,11 +132,10 @@ fn install_layout(
     app.appearance().set_appearance_mode(appearance.index());
     app.appearance()
         .set_surface_material_title(crate::platform::surface_material_title().into());
-    app.appearance()
-        .set_dark_theme(crate::appearance_preferences::window_is_dark(
-            app.window(),
-            appearance,
-        ));
+    crate::auxiliary_windows::appearance::set_player_theme(
+        app,
+        crate::appearance_preferences::window_is_dark(app.window(), appearance),
+    );
     let appearance_timer = crate::appearance_preferences::connect(app);
     app.layout_state()
         .set_osc_position(i32::from(prefs.osc_position));

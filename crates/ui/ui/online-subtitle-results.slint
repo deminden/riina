@@ -1,5 +1,5 @@
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { Theme } from "theme.slint";
-import { AuxiliaryPalette } from "shared-controls.slint";
 
 export struct OnlineSubtitleRow {
     file-name: string,
@@ -14,7 +14,7 @@ export struct OnlineSubtitleRow {
 
 component SubtitleResultCell inherits Text {
     font-size: 11px;
-    color: Theme.subtitle-result-detail;
+    color: AuxiliaryTheme.subtitle-result-detail;
     vertical-alignment: center;
     overflow: elide;
     accessible-role: none;
@@ -100,10 +100,10 @@ export component OnlineSubtitleResults inherits Rectangle {
             y: index * root.row-height;
             width: parent.width;
             height: root.row-height;
-            background: row.selected ? Theme.subtitle-result-selection
-                : root.acrylic ? AuxiliaryPalette.light-acrylic-fill
-                : Math.mod(index, 2) == 0 ? Theme.auxiliary-light-list-surface
-                : Theme.auxiliary-light-list-alternate;
+            background: row.selected ? AuxiliaryTheme.subtitle-result-selection
+                : root.acrylic ? AuxiliaryTheme.acrylic-fill
+                : Math.mod(index, 2) == 0 ? AuxiliaryTheme.list-surface
+                : AuxiliaryTheme.list-alternate;
             border-width: keys.has-focus && root.cursor == index ? 1px : 0px;
             border-color: Theme.player-focus-accent;
             accessible-role: list-item;
@@ -125,7 +125,7 @@ export component OnlineSubtitleResults inherits Rectangle {
                 x: 10px;
                 width: 185px; height: parent.height;
                 text: row.file-name;
-                color: Theme.auxiliary-light-content-text;
+                color: AuxiliaryTheme.content-text;
             }
             SubtitleResultCell {
                 x: 204px;

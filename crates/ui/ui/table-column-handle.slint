@@ -1,3 +1,4 @@
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { Theme } from "theme.slint";
 
 export component TableColumnHandle inherits TouchArea {
@@ -67,7 +68,7 @@ export component TableColumnHandle inherits TouchArea {
     Rectangle {
         x: (root.width - self.width) / 2; width: handle-focus.has-focus ? 2px : 1px;
         y: 4px; height: root.height - 8px;
-        background: handle-focus.has-focus ? Theme.player-focus-accent : Theme.history-secondary-text;
+        background: handle-focus.has-focus ? Theme.player-focus-accent : AuxiliaryTheme.history-secondary-text;
         visible: handle-focus.has-focus || root.has-hover;
     }
 }

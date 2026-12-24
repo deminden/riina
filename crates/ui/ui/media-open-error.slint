@@ -1,3 +1,4 @@
+import { WidgetAppearance } from "auxiliary-theme.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Theme } from "theme.slint";
 import { JumpDialogButton } from "player-chrome-controls.slint";
@@ -11,6 +12,7 @@ export component MediaOpenErrorWindow inherits Window {
     min-height: 108px;
     background: Theme.player-dialog-surface(root.dark-theme);
     in property <bool> dark-theme;
+    WidgetAppearance { dark: root.dark-theme; }
     in property <bool> nothing-to-open;
     in property <string> detail;
     out property <string> alert-title: root.nothing-to-open ? @tr("Error") : @tr("Cannot open this file or stream.");

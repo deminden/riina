@@ -306,10 +306,6 @@ export global Theme {
 
     out property <color> subtitle-color-well-border: #888892;
 
-    out property <color> auxiliary-light-acrylic: #ffffff40;
-
-    out property <color> auxiliary-dark-acrylic: #ffffff09;
-
     out property <color> subtitle-color-checker-light: #dddddd;
 
     out property <color> subtitle-color-checker-dark: #777777;
@@ -415,8 +411,6 @@ export global Theme {
     out property <color> live-text-region-outline: #82b6ff;
 
     out property <color> live-text-selection: #3478f680;
-
-
 
     public pure function equalizer-profile-border(dark: bool) -> color {
         return dark ? #ffffff30 : #00000030;
@@ -557,72 +551,6 @@ export global Theme {
     public pure function sidebar-inline-button-surface(dark: bool) -> color {
         return dark ? #ffffff10 : #0000000a;
     }
-
-    out property <color> auxiliary-light-window-surface: #f5f5f7;
-
-    out property <color> auxiliary-light-list-surface: #ffffff;
-
-    out property <color> auxiliary-light-list-alternate: #fafafa;
-
-    out property <color> auxiliary-light-column-label: #55555b;
-
-    out property <color> auxiliary-light-secondary-text: #77777d;
-
-    out property <color> auxiliary-light-content-text: #242428;
-
-    out property <color> subtitle-search-field-border: #bcbcc2;
-
-    out property <color> subtitle-result-status: #6d6d73;
-
-    out property <color> subtitle-result-border: #d0d0d5;
-
-    out property <color> subtitle-result-header: #f1f1f3;
-
-    out property <color> subtitle-result-selection: #dceaff;
-
-    out property <color> subtitle-result-detail: #4f4f55;
-
-    out property <color> subtitle-result-empty: #818187;
-
-    out property <color> subtitle-provider-link: #2878cc;
-
-    out property <color> auxiliary-light-toolbar-surface: #ececf0;
-
-    out property <color> auxiliary-light-row-selection: #d8e8ff;
-
-    out property <color> history-column-header: #e9e9ed;
-
-    out property <color> history-group-fill: #f0f0f2;
-
-    out property <color> history-group-text: #66666c;
-
-    out property <color> history-availability-glyph: #65758c;
-
-    out property <color> history-secondary-text: #85858b;
-
-    out property <color> history-progress-track: #d8d8dc;
-
-    out property <color> history-progress-value: #4b83d5;
-
-    public pure function history-availability-surface(available: bool) -> color {
-        return available ? #d9e4f3 : #e4e4e7;
-    }
-
-    public pure function history-media-title(available: bool) -> color {
-        return available ? #202024 : #92929a;
-    }
-
-    public pure function history-progress-text(available: bool) -> color {
-        return available ? #56565c : #a0a0a5;
-    }
-
-    out property <color> log-column-header: #e5e5e9;
-
-    out property <color> log-timestamp: #707078;
-
-    out property <color> log-subsystem: #62626a;
-
-    out property <color> log-footer-text: #68686f;
 
     out property <color> welcome-outline-focus: #8ab7f0;
 

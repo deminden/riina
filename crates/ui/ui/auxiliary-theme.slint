@@ -1,0 +1,69 @@
+import { Palette } from "std-widgets.slint";
+
+// Colors of the windows around the player: history, logs, online subtitles,
+// the Inspector and their confirmations. They take the player's appearance.
+export global AuxiliaryTheme {
+    in-out property <bool> dark;
+
+    out property <color> window-surface: dark ? #242427 : #f5f5f7;
+    out property <color> toolbar-surface: dark ? #2b2b2f : #ececf0;
+    out property <color> list-surface: dark ? #1c1c1f : #ffffff;
+    out property <color> list-alternate: dark ? #222226 : #fafafa;
+    out property <color> column-label: dark ? #b7b7bf : #55555b;
+    out property <color> secondary-text: dark ? #a0a0a9 : #77777d;
+    out property <color> content-text: dark ? #eeeef0 : #242428;
+    out property <color> row-selection: dark ? #2f4a68 : #d8e8ff;
+    out property <color> acrylic-fill: dark ? #ffffff09 : #ffffff40;
+    out property <color> subtitle-search-field-border: dark ? #55555d : #bcbcc2;
+    out property <color> subtitle-result-status: dark ? #a6a6ae : #6d6d73;
+    out property <color> subtitle-result-border: dark ? #45454c : #d0d0d5;
+    out property <color> subtitle-result-header: dark ? #2b2b2f : #f1f1f3;
+    out property <color> subtitle-result-selection: dark ? #2f4a68 : #dceaff;
+    out property <color> subtitle-result-detail: dark ? #b7b7bf : #4f4f55;
+    out property <color> subtitle-result-empty: dark ? #8d8d95 : #818187;
+    out property <color> subtitle-provider-link: dark ? #6fb1f5 : #2878cc;
+    out property <color> history-column-header: dark ? #2f2f34 : #e9e9ed;
+    out property <color> history-group-fill: dark ? #2a2a2f : #f0f0f2;
+    out property <color> history-group-text: dark ? #b7b7bf : #66666c;
+    out property <color> history-availability-glyph: dark ? #9fb4d3 : #65758c;
+    out property <color> history-secondary-text: dark ? #9c9ca5 : #85858b;
+    out property <color> history-progress-track: dark ? #45454c : #d8d8dc;
+    out property <color> history-progress-value: dark ? #5b95ea : #4b83d5;
+    out property <color> log-column-header: dark ? #2f2f34 : #e5e5e9;
+    out property <color> log-timestamp: dark ? #a6a6ae : #707078;
+    out property <color> log-subsystem: dark ? #b3b3bb : #62626a;
+    out property <color> log-footer-text: dark ? #a6a6ae : #68686f;
+
+    // 1 is an error, 2 a warning, 3 information; higher numbers are more verbose.
+    public pure function log-level(severity: int) -> color {
+        if severity <= 1 { return root.dark ? #ff8a86 : #be2c2e; }
+        if severity == 2 { return root.dark ? #f0b35a : #b67000; }
+        if severity == 3 { return root.dark ? #86cf9e : #326a46; }
+        return root.dark ? #a6a6ae : #606069;
+    }
+
+    public pure function history-availability-surface(available: bool) -> color {
+        if root.dark { return available ? #2e3f57 : #36363c; }
+        return available ? #d9e4f3 : #e4e4e7;
+    }
+
+    public pure function history-media-title(available: bool) -> color {
+        if root.dark { return available ? #f0f0f2 : #85858d; }
+        return available ? #202024 : #92929a;
+    }
+
+    public pure function history-progress-text(available: bool) -> color {
+        if root.dark { return available ? #b7b7bf : #77777f; }
+        return available ? #56565c : #a0a0a5;
+    }
+}
+
+// Standard buttons, fields and lists otherwise follow whichever window the
+// desktop themed last, not the window they are in.
+export component WidgetAppearance inherits Rectangle {
+    in property <bool> dark;
+    width: 0; height: 0;
+    function apply() { Palette.color-scheme = root.dark ? ColorScheme.dark : ColorScheme.light; }
+    init => { root.apply(); }
+    changed dark => { root.apply(); }
+}

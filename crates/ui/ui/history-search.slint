@@ -1,3 +1,4 @@
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { Theme } from "theme.slint";
 
 export component HistorySearch inherits Rectangle {
@@ -18,7 +19,7 @@ export component HistorySearch inherits Rectangle {
     border-radius: 5px;
     border-width: 1px;
     border-color: input.has-focus || trigger.has-focus || clear.has-focus
-        ? Theme.player-focus-accent : Theme.history-column-header;
+        ? Theme.player-focus-accent : AuxiliaryTheme.history-column-header;
 
     public function focus-query() { input.focus(); }
     public function dismiss-menu() { choices.close(); }
@@ -54,19 +55,19 @@ export component HistorySearch inherits Rectangle {
         Rectangle {
             x: 1px; y: 3px; width: parent.width - 2px; height: parent.height - 6px;
             border-radius: 4px;
-            background: search-touch.has-hover || trigger.has-focus ? Theme.history-column-header : transparent;
+            background: search-touch.has-hover || trigger.has-focus ? AuxiliaryTheme.history-column-header : transparent;
         }
         Image {
             x: 5px; y: (parent.height - self.height) / 2;
             width: 12px; height: 12px;
             source: @image-url("../../../assets/icons/search.svg");
-            colorize: Theme.history-secondary-text;
+            colorize: AuxiliaryTheme.history-secondary-text;
         }
         Image {
             x: 20px; y: (parent.height - self.height) / 2;
             width: 6px; height: 6px;
             source: @image-url("../../../assets/icons/chevron-down.svg");
-            colorize: Theme.history-secondary-text;
+            colorize: AuxiliaryTheme.history-secondary-text;
         }
         search-touch := TouchArea { clicked => { trigger.open(); } }
     }
@@ -76,7 +77,7 @@ export component HistorySearch inherits Rectangle {
         visible: root.query == "";
         text: @tr("Search History");
         font-size: 12px;
-        color: Theme.history-secondary-text;
+        color: AuxiliaryTheme.history-secondary-text;
         overflow: elide;
         vertical-alignment: center;
     }
@@ -134,11 +135,11 @@ export component HistorySearch inherits Rectangle {
             y: (parent.height - self.height) / 2;
             border-radius: 7px;
             background: clear.has-focus || clear-touch.has-hover
-                ? Theme.player-focus-accent : Theme.history-column-header;
+                ? Theme.player-focus-accent : AuxiliaryTheme.history-column-header;
             Image {
                 x: 3px; y: 3px; width: 8px; height: 8px;
                 source: @image-url("../../../assets/icons/close.svg");
-                colorize: Theme.auxiliary-light-column-label;
+                colorize: AuxiliaryTheme.column-label;
             }
         }
         clear-touch := TouchArea { enabled: clear.enabled; clicked => { clear.clear-query(); } }

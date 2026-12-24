@@ -6,11 +6,6 @@ import { PlayerTooltip } from "player-tooltip.slint";
 import { SliderStepSequence } from "slider-step-sequence.slint";
 import { SidebarFocusReveal } from "sidebar-focus-reveal.slint";
 // Slint uses RRGGBBAA. These neutral fills must not use Windows ARGB order.
-export global AuxiliaryPalette {
-    out property <color> light-acrylic-fill: Theme.auxiliary-light-acrylic;
-    out property <color> dark-acrylic-fill: Theme.auxiliary-dark-acrylic;
-}
-
 // Shared Slint controls keep playback and Preferences behavior aligned across
 // the platform backends without tying widgets to a native window API.
 export global NativeTypography {

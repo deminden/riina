@@ -1,8 +1,8 @@
-import { Theme } from "theme.slint";
+import { AuxiliaryTheme, WidgetAppearance } from "auxiliary-theme.slint";
 import { TableColumnHandle } from "table-column-handle.slint";
 import { HistoryConfirmationSheet, PlaybackHistoryConfirmation } from "history-confirmation.slint";
 import { Button } from "std-widgets.slint";
-import { NativeTypography, AuxiliaryPalette } from "shared-controls.slint";
+import { NativeTypography } from "shared-controls.slint";
 import { HistoryActionMenu, PlaybackHistoryAction } from "history-action-menu.slint";
 import { HistorySearch } from "history-search.slint";
 
@@ -37,7 +37,9 @@ export component PlaybackHistoryWindow inherits Window {
     private property <length> header-top: root.toolbar-height + 8px;
     private property <length> outline-top: root.header-top + 28px;
     in-out property <bool> acrylic-backdrop-enabled: false;
-    background: acrylic-backdrop-enabled ? transparent : Theme.auxiliary-light-window-surface;
+    background: acrylic-backdrop-enabled ? transparent : AuxiliaryTheme.window-surface;
+    in-out property <bool> dark-theme <=> AuxiliaryTheme.dark;
+    WidgetAppearance { dark: root.dark-theme; }
 
     in property <[PlaybackHistoryRow]> rows: [];
     in-out property <string> search-text: "";
@@ -114,7 +116,7 @@ export component PlaybackHistoryWindow inherits Window {
     width: root.width; height: root.height;
     Rectangle {
         x: 0; y: 0; width: parent.width; height: root.toolbar-height;
-        background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-toolbar-surface;
+        background: root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.toolbar-surface;
         HorizontalLayout {
             x: 16px; y: 7px; width: parent.width - 32px; height: 32px; spacing: 6px;
             HistoryToolbarButton {
@@ -170,13 +172,13 @@ export component PlaybackHistoryWindow inherits Window {
 
     Rectangle {
         x: 16px; y: root.header-top; width: outline.visible-width; height: 28px;
-        background: root.acrylic-backdrop-enabled ? AuxiliaryPalette.light-acrylic-fill : Theme.history-column-header;
+        background: root.acrylic-backdrop-enabled ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.history-column-header;
         Text { x: 34px; y: 0; width: root.progress-left - 44px; height: parent.height;
-            text: @tr("Media"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
+            text: @tr("Media"); font-size: 11px; font-weight: 600; color: AuxiliaryTheme.column-label; vertical-alignment: center; }
         Text { x: root.progress-left; y: 0; width: root.progress-width - 15px; height: parent.height;
-            text: @tr("Progress"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
+            text: @tr("Progress"); font-size: 11px; font-weight: 600; color: AuxiliaryTheme.column-label; vertical-alignment: center; }
         Text { x: root.played-at-left; y: 0; width: root.played-at-width - 15px; height: parent.height;
-            text: @tr("Played At"); font-size: 11px; font-weight: 600; color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
+            text: @tr("Played At"); font-size: 11px; font-weight: 600; color: AuxiliaryTheme.column-label; vertical-alignment: center; }
         TableColumnHandle {
             enabled: !root.confirmation-visible;
             x: root.progress-left - self.width / 2; height: parent.height;
@@ -203,11 +205,11 @@ export component PlaybackHistoryWindow inherits Window {
     Rectangle {
         x: selection-menu.x; y: selection-menu.y; width: outline.visible-width; height: outline.visible-height;
         background: root.acrylic-backdrop-enabled
-            ? AuxiliaryPalette.light-acrylic-fill : Theme.auxiliary-light-list-surface;
+            ? AuxiliaryTheme.acrylic-fill : AuxiliaryTheme.list-surface;
         if root.rows.length == 0 : Text {
             x: 12px; y: 18px; width: parent.width - 24px; height: 30px;
             text: root.search-text == "" ? @tr("No playback history") : @tr("No matching history");
-            color: Theme.history-secondary-text; font-size: 12px; horizontal-alignment: center; vertical-alignment: center;
+            color: AuxiliaryTheme.history-secondary-text; font-size: 12px; horizontal-alignment: center; vertical-alignment: center;
         }
     }
 
@@ -244,7 +246,7 @@ export component PlaybackHistoryWindow inherits Window {
 
     if root.status-text != "" : Text {
         x: 16px; y: root.height - 32px; width: root.width - 32px; height: 24px;
-        text: root.status-text; color: Theme.history-secondary-text;
+        text: root.status-text; color: AuxiliaryTheme.history-secondary-text;
         font-size: 11px; vertical-alignment: center; overflow: elide;
     }
 

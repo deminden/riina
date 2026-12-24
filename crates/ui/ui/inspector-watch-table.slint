@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { AuxiliaryTheme } from "auxiliary-theme.slint";
 import { ScrollView, Button } from "std-widgets.slint";
 import { ScrollReveal } from "scroll-reveal.slint";
 import { TableColumnHandle } from "table-column-handle.slint";
@@ -40,15 +40,15 @@ export component InspectorWatchTable inherits VerticalLayout {
 
     Rectangle {
         height: 23px;
-        background: Theme.history-column-header;
+        background: AuxiliaryTheme.history-column-header;
         HorizontalLayout {
             x: 0px; y: 0px; width: parent.width; height: parent.height;
             padding-left: 4px;
             spacing: 8px;
             Text { width: root.name-width - 8px; text: @tr("Name"); font-weight: 600;
-                color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
+                color: AuxiliaryTheme.column-label; vertical-alignment: center; }
             Text { text: @tr("Value"); font-weight: 600;
-                color: Theme.auxiliary-light-column-label; vertical-alignment: center; }
+                color: AuxiliaryTheme.column-label; vertical-alignment: center; }
         }
         TableColumnHandle {
             x: root.name-width - self.width / 2; height: parent.height;
@@ -92,7 +92,7 @@ export component InspectorWatchTable inherits VerticalLayout {
                 for watch[index] in root.watches : Rectangle {
                     height: root.row-height;
                     background: root.selected-watch == index
-                        ? Theme.auxiliary-light-row-selection : Theme.auxiliary-light-list-surface;
+                        ? AuxiliaryTheme.row-selection : AuxiliaryTheme.list-surface;
                     accessible-role: list-item;
                     accessible-label: watch.label + " " + watch.value;
                     accessible-item-selectable: true;
@@ -104,8 +104,8 @@ export component InspectorWatchTable inherits VerticalLayout {
                         padding-left: 4px;
                         spacing: 8px;
                         Text { width: root.name-width - 8px; text: watch.label; overflow: elide; vertical-alignment: center;
-                            color: watch.available ? Theme.auxiliary-light-content-text
-                                : Theme.auxiliary-light-secondary-text; }
+                            color: watch.available ? AuxiliaryTheme.content-text
+                                : AuxiliaryTheme.secondary-text; }
                         if watch.web-link : Button {
                             text: watch.value;
                             clicked => { root.select(index); root.open-link(watch.value); }
@@ -113,13 +113,13 @@ export component InspectorWatchTable inherits VerticalLayout {
                         if watch.available && !watch.web-link : TextInput {
                             text: watch.value; read-only: true; single-line: true;
                             accessible-label: @tr("{} value", watch.label);
-                            color: Theme.auxiliary-light-content-text;
+                            color: AuxiliaryTheme.content-text;
                             vertical-alignment: center;
                             changed has-focus => { if self.has-focus { root.select(index); } }
                         }
                         if !watch.available : Text {
                             text: watch.value; overflow: elide; vertical-alignment: center;
-                            color: Theme.auxiliary-light-secondary-text;
+                            color: AuxiliaryTheme.secondary-text;
                         }
                     }
                 }

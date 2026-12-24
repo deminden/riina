@@ -155,6 +155,7 @@ impl Owner {
     fn bind(&self, app: &PlayerWindow, window: &OnlineSubtitlesWindow) {
         window.set_provider_index(3);
         crate::appearance_preferences::install_system_typography(window);
+        crate::auxiliary_windows::appearance::follow_player(window);
         crate::platform::center_auxiliary_window(window, app);
         let handle = window.as_weak();
         let active = self.active.clone();
