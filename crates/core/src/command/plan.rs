@@ -46,6 +46,12 @@ impl Command {
                 kind: TrackKind::Sub,
                 ..
             } => subtitles::select(state, 0, self.tracks_args()?),
+            Self::SelectTrack { kind, id: None } if is_last_output(state, *kind) => {
+                // mpv keeps this choice for later files, and none of them could open
+                // without picture and sound. Limit it to the current file.
+                let property = format!("file-local-options/{}", kind.property());
+                vec![set(&property, "no")]
+            }
             Self::SelectSecondarySubtitle(_) => subtitles::select(state, 1, self.tracks_args()?),
             Self::TogglePause | Self::SetPaused(false) if state.phase == Phase::Ended => {
                 playback::replay_from_eof()
@@ -163,4 +169,12 @@ fn valid_mpv_property_name(name: &str) -> bool {
         && name.len() <= 256
         && !name.contains('.')
         && !name.chars().any(char::is_control)
+}
+
+/// Whether this kind supplies the only selected picture or sound.
+fn is_last_output(state: &Playback, kind: TrackKind) -> bool {
+    let mut outputs = (state.tracks.iter())
+        .filter(|track| track.selected && track.kind != TrackKind::Sub)
+        .peekable();
+    outputs.peek().is_some() && outputs.all(|track| track.kind == kind)
 }

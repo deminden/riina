@@ -323,3 +323,32 @@ fn track_cycling_includes_disabled_and_external_tracks() {
         assert_eq!(selected_track(&cycled, TrackKind::Sub), Some(subtitle_id));
     }
 }
+
+#[test]
+#[ignore = "requires provisioned libmpv; turns off both tracks and opens the next file"]
+fn a_file_opens_after_every_track_was_switched_off() {
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let media = root.join("tests/fixtures/catalog.mkv");
+    let open = Command::Load(media.to_string_lossy().into_owned());
+    harness.send(open.clone()).unwrap();
+    let first = harness.wait(|state| state.phase == Phase::Playing);
+    let turn_off = |kind| {
+        harness
+            .send(Command::SelectTrack { kind, id: None })
+            .unwrap()
+    };
+    turn_off(TrackKind::Video);
+    let selected = |state: &Playback, kind| {
+        (state.tracks.iter()).any(|track| track.kind == kind && track.selected)
+    };
+    harness.wait(|state| !selected(state, TrackKind::Video));
+    turn_off(TrackKind::Audio);
+    harness.wait(|state| state.idle_for_finalization() || state.phase == Phase::Ended);
+    harness.send(open).unwrap();
+    let next =
+        harness.wait(|state| state.phase == Phase::Playing && state.generation > first.generation);
+    // The first choice still holds, and only the one that left nothing to play is over.
+    assert!(!selected(&next, TrackKind::Video));
+    assert!(selected(&next, TrackKind::Audio));
+}
