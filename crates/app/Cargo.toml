@@ -22,7 +22,7 @@ serde.workspace = true
 serde_json.workspace = true
 semver = "=1.0.28"
 unicode-segmentation = "=1.13.3"
-sha2 = "=0.11.2"
+sha2 = "=0.11.3"
 md-5 = "=0.11.0"
 url.workspace = true
 chrono = { version = "=0.4.45", default-features = false, features = ["clock"] }
@@ -45,7 +45,7 @@ riina-core = { path = "../core" }
 riina-mpv = { path = "../mpv" }
 riina-ui = { path = "../ui" }
 zip.workspace = true
-rquickjs = { version = "=0.14.0", default-features = false, features = ["std"] }
+rquickjs = { version = "=0.15.0", default-features = false, features = ["std"] }
 encoding_rs = "=0.8.44"
 ureq = { version = "=3.5.2", default-features = false, features = ["rustls"] }
 futures-util = { version = "=0.3.34", default-features = false, features = ["sink", "std"] }

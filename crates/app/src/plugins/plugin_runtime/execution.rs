@@ -1,7 +1,8 @@
 //! One execution budget covers a callback and all of its Promise continuations.
 
-use rquickjs::Runtime;
+use rquickjs::{Context, Ctx, qjs};
 use std::{
+    ptr::{self, NonNull},
     sync::{
         Mutex,
         atomic::{AtomicBool, Ordering},
@@ -79,28 +80,55 @@ impl ExecutionControl {
         })
     }
 
-    pub(super) fn drain_jobs(&self, runtime: &Runtime) -> Result<(), super::PluginRuntimeError> {
+    pub(super) fn drain_jobs(&self, context: &Context) -> Result<(), super::PluginRuntimeError> {
         let mut failure = None;
-        while runtime.is_job_pending() {
-            // A chain of tiny jobs can avoid QuickJS's bytecode interrupt check.
-            // Check between jobs as well, without renewing the callback budget.
-            if self.interrupted() {
-                return Err(super::PluginRuntimeError::Rejected(
-                    "Plugin execution was cancelled or exceeded its time limit",
-                ));
+        context.with(|ctx| {
+            while job_pending(&ctx) {
+                // A chain of tiny jobs can avoid QuickJS's bytecode interrupt check.
+                // Check between jobs as well, without renewing the callback budget.
+                if self.interrupted() {
+                    return Err(super::PluginRuntimeError::Rejected(
+                        "Plugin execution was cancelled or exceeded its time limit",
+                    ));
+                }
+                if !run_job(&ctx) {
+                    failure = Some(super::PluginRuntimeError::Rejected(
+                        "Plugin Promise callback failed",
+                    ));
+                }
             }
-            if let Err(error) = runtime.execute_pending_job() {
-                // JobException leaves an exception on the originating context.
-                error.0.with(|ctx| {
-                    ctx.catch();
-                });
-                failure = Some(super::PluginRuntimeError::Rejected(
-                    "Plugin Promise callback failed",
-                ));
-            }
-        }
-        failure.map_or(Ok(()), Err)
+            failure.map_or(Ok(()), Err)
+        })
     }
+}
+
+fn job_pending(ctx: &Ctx<'_>) -> bool {
+    // SAFETY: the context is live and its runtime lock is held for the lifetime of `ctx`.
+    unsafe { qjs::JS_IsJobPending(qjs::JS_GetRuntime(ctx.as_raw().as_ptr())) }
+}
+
+/// Runs one queued job. The safe wrapper only runs the whole queue, which leaves no
+/// chance to check the time limit in between. Returns whether the job succeeded.
+fn run_job(ctx: &Ctx<'_>) -> bool {
+    let mut job_context = ptr::null_mut();
+    // SAFETY: the context is live and its runtime lock is held for the lifetime of `ctx`.
+    // QuickJS stores the context of the job, which it borrows from the runtime.
+    let result = unsafe {
+        qjs::JS_ExecutePendingJob(
+            qjs::JS_GetRuntime(ctx.as_raw().as_ptr()),
+            &raw mut job_context,
+        )
+    };
+    if result >= 0 {
+        return true;
+    }
+    if let Some(job_context) = NonNull::new(job_context) {
+        // SAFETY: the same runtime lock covers this context. It does not outlive the call.
+        let job_context: Ctx<'_> = unsafe { Ctx::from_raw(job_context) };
+        // The exception stays on the context of the job until it is taken.
+        job_context.catch();
+    }
+    false
 }
 
 impl Timing {

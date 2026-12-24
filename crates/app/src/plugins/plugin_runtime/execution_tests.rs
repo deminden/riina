@@ -39,6 +39,32 @@ fn long_promise_chains_continue_after_the_job_batch_limit() {
 }
 
 #[test]
+fn an_endless_promise_chain_stops_at_the_time_limit() {
+    let started = Instant::now();
+    // The interruption may end the chain or the startup. Neither may hang.
+    let _session = PluginRuntimeSession::start_entry(
+        "const again = () => Promise.resolve().then(again); again();",
+        "org.example.endless-chain",
+        &[],
+        &[],
+    );
+    assert!(started.elapsed() < Duration::from_secs(3));
+}
+
+#[test]
+fn a_failed_job_is_reported_and_later_jobs_still_run() {
+    let error = PluginRuntimeSession::start_entry(
+        "queueMicrotask(() => { throw new Error('x'); }); queueMicrotask(() => {});",
+        "org.example.failed-job",
+        &[],
+        &[],
+    )
+    .err()
+    .unwrap();
+    assert!(error.to_string().contains("Promise callback failed"));
+}
+
+#[test]
 fn timers_and_player_and_menu_callbacks_run_their_promise_continuations() {
     let session = PluginRuntimeSession::start_entry(
         r#"

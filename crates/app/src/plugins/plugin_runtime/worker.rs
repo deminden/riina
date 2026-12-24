@@ -98,7 +98,7 @@ pub(super) fn run_entry_worker(
         }));
         return;
     }
-    if let Err(error) = execution.drain_jobs(&runtime) {
+    if let Err(error) = execution.drain_jobs(&context) {
         // The requester may have stopped waiting; the reply then has no recipient.
         let _ = ready.send(Err(super::error::PluginRuntimeError::Initialization {
             plugin: plugin_identifier.clone(),
@@ -112,7 +112,7 @@ pub(super) fn run_entry_worker(
     }
 
     run_callbacks(
-        &context, &runtime, commands, &execution, &events, &services, &developer,
+        &context, commands, &execution, &events, &services, &developer,
     );
 }
 
@@ -292,7 +292,6 @@ fn initialize_realm(
 
 fn run_callbacks(
     context: &Context,
-    runtime: &Runtime,
     commands: Receiver<RuntimeCommand>,
     execution: &super::execution::ExecutionControl,
     events: &Mutex<Vec<super::HostEvent>>,
@@ -317,7 +316,7 @@ fn run_callbacks(
             }
             Some(RuntimeCommand::Shutdown) => break,
             Some(RuntimeCommand::EvaluateDeveloper(request)) => {
-                developer.evaluate(context, runtime, execution, request);
+                developer.evaluate(context, execution, request);
                 if execution.interrupted() {
                     break;
                 }
@@ -340,8 +339,7 @@ fn run_callbacks(
             }) => {
                 if Instant::now() < deadline {
                     execution.begin();
-                    let result =
-                        build_playlist_turn(context, runtime, execution, request, &indices);
+                    let result = build_playlist_turn(context, execution, request, &indices);
                     match result {
                         Ok(items) => _ = response.send(items),
                         Err(error) => record(
@@ -420,7 +418,7 @@ fn run_callbacks(
                 execution.begin();
                 let (label, evaluated) = dispatch_typed_callback(context, services, command);
                 let interrupted =
-                    finish_turn(runtime, execution, events, developer, label, evaluated);
+                    finish_turn(context, execution, events, developer, label, evaluated);
                 EVENT_MEDIA_GENERATION.set(None);
                 super::core_api::EVENT_WINDOW_MODES.set(None);
                 if interrupted {
@@ -431,7 +429,7 @@ fn run_callbacks(
         };
         execution.begin();
         let evaluated = evaluate_callback(context, script);
-        if finish_turn(runtime, execution, events, developer, label, evaluated) {
+        if finish_turn(context, execution, events, developer, label, evaluated) {
             break;
         }
     }
@@ -502,13 +500,12 @@ fn receive_turn(
 
 fn build_playlist_turn(
     context: &Context,
-    runtime: &Runtime,
     execution: &super::execution::ExecutionControl,
     request: u64,
     indices: &[usize],
 ) -> Result<Vec<PluginMenuItem>, super::PluginRuntimeError> {
     let items = super::menu::build_playlist_menu(context, request, indices);
-    let pending = execution.drain_jobs(runtime);
+    let pending = execution.drain_jobs(context);
     items.and_then(|items| pending.map(|()| items))
 }
 
@@ -524,7 +521,7 @@ fn evaluate_callback(context: &Context, script: String) -> Result<(), super::Plu
 }
 
 fn finish_turn(
-    runtime: &Runtime,
+    context: &Context,
     execution: &super::execution::ExecutionControl,
     events: &Mutex<Vec<super::HostEvent>>,
     developer: &developer::Prepared,
@@ -532,7 +529,7 @@ fn finish_turn(
     evaluated: Result<(), super::PluginRuntimeError>,
 ) -> bool {
     // Jobs queued before a synchronous exception still use this turn's deadline.
-    let pending = execution.drain_jobs(runtime);
+    let pending = execution.drain_jobs(context);
     for error in evaluated.err().into_iter().chain(pending.err()) {
         let message = format!("Plugin {label} failed: {error}");
         developer.log(crate::diagnostics::Level::Error, &message);

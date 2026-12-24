@@ -2,7 +2,7 @@
 use super::{RuntimeCommand, execution::ExecutionControl};
 use crate::diagnostics::Level;
 use riina_core::sync::lock;
-use rquickjs::{CatchResultExt, Context, Runtime, Value};
+use rquickjs::{CatchResultExt, Context, Value};
 use std::{
     collections::{BTreeMap, VecDeque},
     sync::{Arc, Mutex, mpsc},
@@ -111,7 +111,6 @@ impl Prepared {
     pub(super) fn evaluate(
         &self,
         context: &Context,
-        runtime: &Runtime,
         execution: &ExecutionControl,
         request: Request,
     ) {
@@ -136,7 +135,7 @@ impl Prepared {
             };
             result.catch(&ctx).map_err(|error| error.to_string())
         });
-        let pending = execution.drain_jobs(runtime);
+        let pending = execution.drain_jobs(context);
         let mut output = lock(&self.realm.output);
         if output.attached && output.visit == visit {
             match result {
