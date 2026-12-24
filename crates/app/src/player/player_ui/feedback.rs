@@ -189,10 +189,7 @@ fn install_screenshot_actions(
     let weak = app.as_weak();
     let capture = move |binding: Option<riina_core::screenshot::Binding>| {
         let Some(app) = weak.upgrade() else { return };
-        if !app.get_screenshot_available()
-            || app.crop_state().get_crop_editing()
-            || app.dialog_state().get_dialog_open()
-        {
+        if !app.get_screenshot_available() || crate::player::is_editing_or_asking(&app) {
             return;
         }
         app.control_actions().invoke_activity();
@@ -248,7 +245,7 @@ fn install_screenshot_actions(
         on_open_screenshot_folder,
         [],
         |app| {
-            if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+            if crate::player::is_editing_or_asking(&app) {
                 return;
             }
             if let Err(error) = crate::screenshot_preferences::current(&app)
@@ -312,8 +309,7 @@ fn install_screenshot_preview(app: &PlayerWindow, screenshot_timer: Rc<slint::Ti
     app.on_screenshot_preview_action(move |action| {
         let Some(app) = weak.upgrade() else { return };
         if !app.osd_state().get_screenshot_preview_visible()
-            || app.crop_state().get_crop_editing()
-            || app.dialog_state().get_dialog_open()
+            || crate::player::is_editing_or_asking(&app)
         {
             return;
         }

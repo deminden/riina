@@ -2,9 +2,7 @@ use super::{PlayerContext, bind, chapters, playlist_subtitles::Assignments};
 use crate::{PlayerWindow, localized_number};
 use riina_core::speed_controls::{self, SpeedInputError};
 use riina_core::{Command, sync::lock};
-use riina_mpv::CommandSender;
 use riina_ui::QuickSettingsEdit;
-use slint::ComponentHandle;
 
 pub(super) fn install_seek(app: &PlayerWindow, context: &PlayerContext) {
     let actions = app.menu_actions();
@@ -30,26 +28,10 @@ fn seek(context: &PlayerContext, seconds: f32, absolute: bool) {
     }
 }
 
-pub(super) fn install_relative_speed(app: &PlayerWindow, command_sender: &CommandSender) {
-    let speed_player = command_sender.clone();
-    let weak = app.as_weak();
-    app.menu_actions().on_speed(move |factor| {
-        if let Some(app) = weak.upgrade() {
-            app.control_actions().invoke_activity();
-        }
-        if let Err(error) = speed_player.send(Command::MultiplySpeed(factor as f64))
-            && let Some(app) = weak.upgrade()
-        {
-            crate::diagnostics::report(&app, error);
-        }
-    });
-}
-
 pub(super) fn install_pause(app: &PlayerWindow, context: &PlayerContext) {
     // mpv owns the latest pause state, including transitions the UI has not observed yet.
     bind!(context, app.menu_actions(), on_toggle_pause, |ctx| {
-        let Some(app) = ctx.app() else { return };
-        app.control_actions().invoke_activity();
+        ctx.activity();
         if let Err(error) = ctx.commands().toggle_pause() {
             ctx.report(error);
         }
@@ -58,11 +40,7 @@ pub(super) fn install_pause(app: &PlayerWindow, context: &PlayerContext) {
         context,
         app.control_actions(),
         on_set_paused,
-        |ctx, paused| {
-            let Some(app) = ctx.app() else { return };
-            app.control_actions().invoke_activity();
-            ctx.send(Command::SetPaused(paused));
-        }
+        command(|paused| Command::SetPaused(paused))
     );
 }
 
@@ -100,14 +78,17 @@ pub(super) fn install_stop_and_steps(
         context,
         app.control_actions(),
         on_subtitle_seek,
-        |ctx, direction| {
-            ctx.activity();
-            ctx.send(Command::SubtitleSeek(direction));
-        }
+        command(|direction| Command::SubtitleSeek(direction))
     );
 }
 
 pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
+    bind!(
+        context,
+        app.menu_actions(),
+        on_speed,
+        command(|factor| Command::MultiplySpeed(factor.into()))
+    );
     bind!(
         context,
         app.menu_actions(),
@@ -119,12 +100,10 @@ pub(super) fn install_speed(app: &PlayerWindow, context: &PlayerContext) {
         app.sidebar_actions(),
         on_set_speed_slider,
         |ctx, position| {
-            if let Some(app) = ctx.app() {
-                app.control_actions().invoke_activity();
-                match speed_controls::from_slider(position.into()) {
-                    Ok(command) => ctx.send(command),
-                    Err(error) => ctx.report(error.to_string()),
-                }
+            ctx.activity();
+            match speed_controls::from_slider(position.into()) {
+                Ok(command) => ctx.send(command),
+                Err(error) => ctx.report(error.to_string()),
             }
         }
     );

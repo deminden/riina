@@ -70,9 +70,7 @@ pub(in crate::player::player_ui) fn install(
 }
 
 fn accepts_input(app: &PlayerWindow) -> bool {
-    app.get_loaded()
-        && !app.crop_state().get_crop_editing()
-        && !app.dialog_state().get_dialog_open()
+    app.get_loaded() && !crate::player::is_editing_or_asking(app)
 }
 
 fn send(ctx: &PlayerContext, gestures: &SeekGestures, command: Command) {

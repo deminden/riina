@@ -51,8 +51,7 @@ pub(crate) fn route_window_key(
     modifiers: ModifiersState,
 ) -> bool {
     if event.logical_key == Key::Named(NamedKey::F10)
-        || app.crop_state().get_crop_editing()
-        || app.dialog_state().get_dialog_open()
+        || crate::player::is_editing_or_asking(app)
         || app.global::<PlaylistPluginPopupState>().get_shown()
     {
         return false;

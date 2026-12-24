@@ -79,7 +79,7 @@ pub(super) fn install(app: &PlayerWindow, router: &Router) -> PointerInput {
         let Some(app) = player.upgrade() else {
             return false;
         };
-        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+        if crate::player::is_editing_or_asking(&app) {
             state.reset();
             return false;
         }

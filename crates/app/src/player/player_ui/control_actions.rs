@@ -31,9 +31,9 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     } = inputs;
     let command_sender = context.commands();
     crate::window_controls::install(app, native.map(platform::NativePresentation::host));
-    video_controls::install_reflection(app, command_sender);
+    video_controls::install_reflection(app, context);
     feedback::install(app, command_sender, screenshot_scratch, feedback_video_osd);
-    video_controls::install_deinterlace(app, command_sender);
+    video_controls::install_deinterlace(app, context);
     transport::install_pause(app, context);
     input::install_mpv_input_action(app, context);
     embedded_input::install(app, context);
@@ -49,7 +49,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     });
     transport::install_stop_and_steps(app, context, subtitle_assignments);
     transport::install_speed(app, context);
-    video_controls::install(app, command_sender);
+    video_controls::install(app, context);
     bind!(
         context,
         app.menu_actions(),
@@ -57,7 +57,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
         Command::SubtitleDelay(0.0)
     );
     audio_equalizer::install(app, command_sender, audio_equalizer);
-    subtitle_controls::install(app, command_sender);
+    subtitle_controls::install(app, context);
     bind!(
         context,
         app.menu_actions(),
@@ -72,16 +72,16 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
         Command::ToggleSecondarySubtitleVisibility
     );
     catalog::install_track_cycles(app, context);
-    audio_controls::install_audio_device(app, command_sender, context.playback());
+    audio_controls::install_audio_device(app, context);
     bind!(
         context,
         app.menu_actions(),
         on_toggle_subtitle_visibility,
         Command::ToggleSubtitleVisibility
     );
-    subtitle_controls::install_encoding(app, command_sender);
+    subtitle_controls::install_encoding(app, context);
     catalog::install_catalog_selection(app, context);
-    delays::install_sliders(app, command_sender);
+    delays::install_sliders(app, context);
     playlist_actions::install(app, command_sender);
     super::catalog_ime::install(app);
     dialogs::install_browse(app, context, native.map(platform::NativePresentation::host));
@@ -90,7 +90,5 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) {
     controller_arrows::install(app, context.clone());
     dialogs::install_jump_time(app, context);
     dialogs::install_playlist_url(app, command_sender);
-    audio_controls::install_volume(app, command_sender);
-    transport::install_relative_speed(app, command_sender);
-    audio_controls::install_volume_adjustment(app, command_sender);
+    audio_controls::install(app, context);
 }

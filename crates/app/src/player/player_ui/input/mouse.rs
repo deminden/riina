@@ -161,7 +161,7 @@ fn perform(
     action: MouseAction,
     media_generation: Option<u64>,
 ) {
-    if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+    if crate::player::is_editing_or_asking(app) {
         return;
     }
     let effect = action.effect(app.get_paused());

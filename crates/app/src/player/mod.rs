@@ -22,3 +22,8 @@ pub(crate) mod video_osd;
 pub(crate) mod window_aspect;
 pub(crate) mod window_controls;
 pub(crate) mod window_level;
+
+/// Whether the crop editor or a dialog owns the player's input.
+pub(crate) fn is_editing_or_asking(app: &crate::PlayerWindow) -> bool {
+    app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open()
+}

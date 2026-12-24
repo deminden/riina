@@ -67,7 +67,7 @@ pub(crate) fn connect(
         on_open_preferences,
         [],
         |app| {
-            if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+            if crate::player::is_editing_or_asking(&app) {
                 return;
             }
             if application_settings.redirect_to_visible(&app) {

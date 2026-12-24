@@ -1,61 +1,55 @@
 //! Route audio and subtitle delay editors through typed, lane-specific commands.
-use crate::ui_binding::bind;
+use super::{PlayerContext, bind};
 use crate::{DelayLane, PlayerWindow};
 use riina_core::Command;
-use riina_mpv::CommandSender;
 use riina_ui::QuickSettingsEdit;
-use slint::ComponentHandle;
 
-pub(super) fn install_sliders(app: &PlayerWindow, player: &CommandSender) {
-    let delay_player = player.clone();
-    app.sidebar_actions().on_format_delay_preview(|value| {
+pub(super) fn install_sliders(app: &PlayerWindow, context: &PlayerContext) {
+    let actions = app.sidebar_actions();
+    actions.on_format_delay_preview(|value| {
         crate::localized_number::format_delay(value.into()).into()
     });
     bind!(
-        window(app),
-        app.sidebar_actions(),
+        context,
+        actions,
         on_set_delay,
-        [],
-        |app, lane, value| {
-            app.control_actions().invoke_activity();
-            if let Err(error) = delay_player.send(delay_command(lane, f64::from(value))) {
-                crate::diagnostics::report(&app, error);
-            }
-        }
+        command(|lane, value| delay_command(lane, value.into()))
     );
 }
 
-pub(super) fn install_text(app: &PlayerWindow, player: &CommandSender) {
-    let text_delay_player = player.clone();
-    let weak = app.as_weak();
-    app.sidebar_actions().on_set_delay_text(move |lane, text| {
-        let Some(app) = weak.upgrade() else {
-            return QuickSettingsEdit::default();
-        };
-        app.control_actions().invoke_activity();
-        let result = crate::localized_number::normalize_delay_entry(&text)
-            .map_err(str::to_owned)
-            .and_then(|normalized| {
-                riina_core::timing_controls::parse_delay_seconds(&normalized)
-                    .map_err(|error| error.to_string())
-            })
-            .and_then(|delay| {
-                text_delay_player
-                    .send(delay_command(lane, delay))
-                    .map(|()| delay)
-                    .map_err(String::from)
-            });
-        match result {
-            Ok(delay) => QuickSettingsEdit {
-                accepted: true,
-                display_text: crate::localized_number::format_delay(delay).into(),
-            },
-            Err(error) => {
-                crate::diagnostics::notice(&app, error);
-                QuickSettingsEdit::default()
+pub(super) fn install_text(app: &PlayerWindow, context: &PlayerContext) {
+    bind!(
+        context,
+        app.sidebar_actions(),
+        on_set_delay_text,
+        |ctx, lane, text| {
+            ctx.activity();
+            let result = crate::localized_number::normalize_delay_entry(&text)
+                .map_err(str::to_owned)
+                .and_then(|normalized| {
+                    riina_core::timing_controls::parse_delay_seconds(&normalized)
+                        .map_err(|error| error.to_string())
+                })
+                .and_then(|delay| {
+                    ctx.commands()
+                        .send(delay_command(lane, delay))
+                        .map(|()| delay)
+                        .map_err(String::from)
+                });
+            match result {
+                Ok(delay) => QuickSettingsEdit {
+                    accepted: true,
+                    display_text: crate::localized_number::format_delay(delay).into(),
+                },
+                Err(error) => {
+                    if let Some(app) = ctx.app() {
+                        crate::diagnostics::notice(&app, error);
+                    }
+                    QuickSettingsEdit::default()
+                }
             }
         }
-    });
+    );
 }
 
 fn delay_command(lane: DelayLane, value: f64) -> Command {

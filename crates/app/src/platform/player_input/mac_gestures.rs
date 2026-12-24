@@ -96,7 +96,7 @@ pub(super) fn handler(
                 use platform::GesturePhase;
                 use riina_core::control_preferences::PinchAction;
 
-                if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+                if crate::player::is_editing_or_asking(&app) {
                     return;
                 }
                 let Ok(settings) = crate::control_preferences::current_player(&app) else {

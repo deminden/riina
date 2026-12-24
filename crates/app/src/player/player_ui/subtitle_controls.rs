@@ -1,191 +1,139 @@
 //! Subtitle appearance and timing callbacks dispatch portable player intents.
+use super::{PlayerContext, bind, delays};
 use crate::PlayerWindow;
-use crate::ui_binding::bind;
 use riina_core::Command;
-use riina_mpv::CommandSender;
 use riina_ui::SubtitleColorTarget;
-use slint::ComponentHandle;
 
-pub(super) fn install(app: &PlayerWindow, player: &CommandSender) {
+pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
     let menu = app.menu_actions();
-    let scale_player = player.clone();
-    install_appearance(app, player);
+    let controls = app.control_actions();
+    install_appearance(app, context);
     bind!(
-        window(app),
+        context,
         menu,
         on_set_subtitle_scale_slider,
-        [player],
-        |app, value| {
-            app.control_actions().invoke_activity();
-            // Each side advances in 0.05 scale units; the negative side is reciprocal.
-            let magnitude = ((1.0 + f64::from(value).abs()) * 20.0).round() / 20.0;
-            let scale = if value < 0.0 {
-                magnitude.recip()
-            } else {
-                magnitude
-            };
-            if let Err(error) = player.send(Command::SubtitleScale(scale)) {
-                crate::diagnostics::report(&app, error);
-            }
-        }
+        command(|value| Command::SubtitleScale(slider_scale(value)))
     );
-    let weak = app.as_weak();
-    app.control_actions()
-        .on_adjust_subtitle_scale(move |delta| {
-            if let Some(app) = weak.upgrade() {
-                app.control_actions().invoke_activity();
-            }
-            if let Err(error) = scale_player.send(Command::AdjustSubtitleScale(delta as f64))
-                && let Some(app) = weak.upgrade()
-            {
-                crate::diagnostics::report(&app, error);
-            }
-        });
-    let step_scale_player = player.clone();
-    let weak = app.as_weak();
-    menu.on_step_subtitle_scale(move |larger| {
-        if let Some(app) = weak.upgrade() {
-            app.control_actions().invoke_activity();
-        }
-        if let Err(error) = step_scale_player.send(Command::StepSubtitleScale(larger))
-            && let Some(app) = weak.upgrade()
-        {
-            crate::diagnostics::report(&app, error);
-        }
-    });
-    let position_player = player.clone();
-    let weak = app.as_weak();
-    app.control_actions()
-        .on_adjust_subtitle_position(move |delta| {
-            if let Some(app) = weak.upgrade() {
-                app.control_actions().invoke_activity();
-            }
-            if let Err(error) = position_player.send(Command::AdjustSubtitlePosition(delta as f64))
-                && let Some(app) = weak.upgrade()
-            {
-                crate::diagnostics::report(&app, error);
-            }
-        });
-    let audio_delay_player = player.clone();
-    let weak = app.as_weak();
-    menu.on_adjust_audio_delay(move |delta| {
-        if let Some(app) = weak.upgrade() {
-            app.control_actions().invoke_activity();
-        }
-        if let Err(error) = audio_delay_player.send(Command::AdjustAudioDelay(delta as f64))
-            && let Some(app) = weak.upgrade()
-        {
-            crate::diagnostics::report(&app, error);
-        }
-    });
-    let delay_player = player.clone();
-    super::delays::install_text(app, player);
     bind!(
-        window(app),
+        context,
+        controls,
+        on_adjust_subtitle_scale,
+        command(|delta| Command::AdjustSubtitleScale(delta.into()))
+    );
+    bind!(
+        context,
+        menu,
+        on_step_subtitle_scale,
+        command(|larger| Command::StepSubtitleScale(larger))
+    );
+    bind!(
+        context,
+        controls,
+        on_adjust_subtitle_position,
+        command(|delta| Command::AdjustSubtitlePosition(delta.into()))
+    );
+    bind!(
+        context,
+        menu,
+        on_adjust_audio_delay,
+        command(|delta| Command::AdjustAudioDelay(delta.into()))
+    );
+    delays::install_text(app, context);
+    bind!(
+        context,
         app.sidebar_actions(),
         on_set_subtitle_position,
-        [player],
-        |app, secondary, value| {
-            app.control_actions().invoke_activity();
-            if let Err(error) = player.send(if secondary {
-                Command::SecondarySubtitlePosition(value as f64)
-            } else {
-                Command::SubtitlePosition(value as f64)
-            }) {
-                crate::diagnostics::report(&app, error);
-            }
-        }
+        command(|secondary, value| if secondary {
+            Command::SecondarySubtitlePosition(value.into())
+        } else {
+            Command::SubtitlePosition(value.into())
+        })
     );
-    let weak = app.as_weak();
-    menu.on_adjust_subtitle_delay(move |delta| {
-        if let Some(app) = weak.upgrade() {
-            app.control_actions().invoke_activity();
-        }
-        if let Err(error) = delay_player.send(Command::AdjustSubtitleDelay(delta as f64))
-            && let Some(app) = weak.upgrade()
-        {
-            crate::diagnostics::report(&app, error);
-        }
-    });
+    bind!(
+        context,
+        menu,
+        on_adjust_subtitle_delay,
+        command(|delta| Command::AdjustSubtitleDelay(delta.into()))
+    );
 }
 
-fn install_appearance(app: &PlayerWindow, player: &CommandSender) {
+/// Each side of the slider advances in 0.05 scale units; the negative side is
+/// reciprocal.
+fn slider_scale(value: f32) -> f64 {
+    let magnitude = ((1.0 + f64::from(value).abs()) * 20.0).round() / 20.0;
+    if value < 0.0 {
+        magnitude.recip()
+    } else {
+        magnitude
+    }
+}
+
+fn install_appearance(app: &PlayerWindow, context: &PlayerContext) {
     crate::platform::subtitle_color_panel::connect_player(app);
+    let actions = app.sidebar_actions();
     bind!(
-        window(app),
-        app.sidebar_actions(),
+        context,
+        actions,
         on_set_subtitle_color,
-        [player],
-        |app, target, value| {
+        upgrade(|ctx, app, target, value| {
             let rgba = [value.red(), value.green(), value.blue(), value.alpha()]
                 .map(|channel| f64::from(channel) / 255.0);
             let Ok(color) = riina_core::subtitle_color::SubtitleColor::from_rgba(rgba) else {
                 return;
             };
-            let command = match target {
-                SubtitleColorTarget::Text => Command::SubtitleTextColor(color),
-                SubtitleColorTarget::Shadow => Command::SubtitleShadowColor(color),
-                SubtitleColorTarget::Outline => Command::SubtitleBorderColor(color),
-            };
             app.control_actions().invoke_activity();
-            if let Err(error) = player.send(command) {
-                crate::diagnostics::report(&app, error);
-            } else {
-                let preferences = app.player_preferences();
-                match target {
-                    SubtitleColorTarget::Text => {
-                        preferences.set_subtitle_text_preference_color(value)
+            let preferences = app.player_preferences();
+            match target {
+                SubtitleColorTarget::Text => {
+                    if ctx.try_send(Command::SubtitleTextColor(color)) {
+                        preferences.set_subtitle_text_preference_color(value);
                     }
-                    SubtitleColorTarget::Shadow => {
+                }
+                SubtitleColorTarget::Shadow => {
+                    if ctx.try_send(Command::SubtitleShadowColor(color)) {
                         preferences.set_subtitle_shadow_preference_color(value);
                     }
-                    SubtitleColorTarget::Outline => {
-                        preferences.set_subtitle_outline_preference_color(value)
+                }
+                SubtitleColorTarget::Outline => {
+                    if ctx.try_send(Command::SubtitleBorderColor(color)) {
+                        preferences.set_subtitle_outline_preference_color(value);
                     }
                 }
             }
-        }
+        })
     );
     bind!(
-        window(app),
-        app.sidebar_actions(),
+        context,
+        actions,
         on_set_subtitle_outline_size,
-        [player],
-        |app, value| {
+        upgrade(|ctx, app, value| {
             app.control_actions().invoke_activity();
-            if let Err(error) = player.send(Command::SubtitleOutlineSize(value as f64)) {
-                crate::diagnostics::report(&app, error);
-            } else {
+            if ctx.try_send(Command::SubtitleOutlineSize(value.into())) {
                 app.player_preferences()
                     .set_subtitle_outline_size_preference(value);
             }
-        }
+        })
     );
     bind!(
-        window(app),
-        app.sidebar_actions(),
+        context,
+        actions,
         on_set_subtitle_font_size,
-        [player],
-        |app, value| {
+        upgrade(|ctx, app, value| {
             app.control_actions().invoke_activity();
-            if let Err(error) = player.send(Command::SubtitleFontSize(value as f64)) {
-                crate::diagnostics::report(&app, error);
-            } else {
+            if ctx.try_send(Command::SubtitleFontSize(value.into())) {
                 app.player_preferences()
                     .set_subtitle_font_size_preference(value);
             }
-        }
+        })
     );
 }
 
-pub(super) fn install_encoding(app: &PlayerWindow, player: &CommandSender) {
+pub(super) fn install_encoding(app: &PlayerWindow, context: &PlayerContext) {
     bind!(
-        window(app),
+        context,
         app.menu_actions(),
         on_set_subtitle_encoding,
-        [player],
-        |app, encoding| {
-            let encoding = encoding.to_string();
+        upgrade(|ctx, app, encoding| {
             if !riina_core::subtitle_controls::SUBTITLE_ENCODING_CHOICES
                 .iter()
                 .any(|(_, code)| *code == encoding.as_str())
@@ -194,12 +142,9 @@ pub(super) fn install_encoding(app: &PlayerWindow, player: &CommandSender) {
                 return;
             }
             app.control_actions().invoke_activity();
-            match player.send(Command::SubtitleEncoding(encoding.clone())) {
-                Ok(()) => app
-                    .playback_subtitles()
-                    .set_subtitle_encoding(encoding.into()),
-                Err(error) => crate::diagnostics::report(&app, error),
+            if ctx.try_send(Command::SubtitleEncoding(encoding.to_string())) {
+                app.playback_subtitles().set_subtitle_encoding(encoding);
             }
-        }
+        })
     );
 }

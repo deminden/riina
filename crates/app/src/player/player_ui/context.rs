@@ -82,9 +82,17 @@ impl PlayerContext {
     }
 
     pub(super) fn send(&self, command: Command) {
-        if let Err(error) = self.0.commands.send(command) {
+        self.try_send(command);
+    }
+
+    /// Send `command`, report a failure and say whether it was accepted.
+    pub(super) fn try_send(&self, command: Command) -> bool {
+        let result = self.0.commands.send(command);
+        let accepted = result.is_ok();
+        if let Err(error) = result {
             self.report(error);
         }
+        accepted
     }
 
     pub(super) fn send_with_osd(

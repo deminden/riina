@@ -417,7 +417,7 @@ unsafe extern "system" fn menu_proc(
         let Some(app) = context.app.upgrade() else {
             return LRESULT(0);
         };
-        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+        if crate::player::is_editing_or_asking(&app) {
             return LRESULT(0);
         }
         context.active.set(true);
@@ -454,7 +454,7 @@ unsafe extern "system" fn menu_proc(
             context.active.set(false);
             return LRESULT(0);
         };
-        if app.crop_state().get_crop_editing() || app.dialog_state().get_dialog_open() {
+        if crate::player::is_editing_or_asking(&app) {
             context.active.set(false);
             // Editing may begin between activation and its queued system
             // command. Return input to the editor without disturbing a dialog.

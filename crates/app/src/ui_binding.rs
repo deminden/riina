@@ -9,6 +9,8 @@
 //!   context into the closure.
 //! - `bind!(context, target, on_x, command)` marks user activity and sends
 //!   `command` through the player context.
+//! - `bind!(context, target, on_x, command(|args…| command))` does the same
+//!   with a command made from the callback's arguments.
 //! - `bind!(context, target, on_x, upgrade(|ctx, app, args…| body))` also
 //!   upgrades the context's window and does nothing once it has closed.
 //! - `bind!(window(app), target, on_x, [handles…], |app, args…| body)` holds a
@@ -55,6 +57,15 @@ macro_rules! bind {
             $body
         });
     }};
+    (
+        $context:expr, $target:expr, $callback:ident,
+        command(|$($argument:ident),+| $command:expr) $(,)?
+    ) => {
+        $crate::ui_binding::bind!($context, $target, $callback, |ctx, $($argument),+| {
+            ctx.activity();
+            ctx.send($command);
+        })
+    };
     ($context:expr, $target:expr, $callback:ident, |$ctx:ident $(, $argument:ident)*| $body:expr $(,)?) => {{
         let $ctx = $context.clone();
         ($target).$callback(move |$($argument),*| $body);
