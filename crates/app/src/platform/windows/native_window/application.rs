@@ -4,7 +4,7 @@ mod documents;
 mod tests;
 mod window_actions;
 
-use super::{NativeLaunch, NativePlayer};
+use super::{NativeLaunch, NativePlayer, session_end::SessionEnd};
 use crate::browser_links::Delivery;
 use crate::platform::application_lifecycle::{
     self, ClosedWindow, IdleMenu, LastWindowAction, last_window_action,
@@ -182,6 +182,16 @@ pub(super) fn run(
             }
             Delivery::Documents(documents) => application.receive_documents(documents.paths),
         }
+    });
+    let ending = Rc::downgrade(&application);
+    let _session_end = SessionEnd::watch(move || {
+        if let Some(application) = ending.upgrade() {
+            application.quit();
+        }
+        crate::finish_pending_saves();
+    })
+    .inspect_err(|error| {
+        crate::diagnostics::warn!("Playback cannot be saved when Windows closes: {error}");
     });
     let result = slint::run_event_loop_until_quit();
     application.finish();

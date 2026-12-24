@@ -7,6 +7,7 @@ mod menu_actions;
 mod menus;
 mod music_mode;
 mod placement;
+mod session_end;
 mod surfaces;
 mod visibility;
 use crate::repeating_timer::RepeatingTimer;
