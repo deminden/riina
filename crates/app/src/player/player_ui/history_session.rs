@@ -30,12 +30,25 @@ impl LoadedHistory {
         let entries = match playback_history_store::load(&path) {
             Ok(entries) => entries,
             Err(error) => {
-                crate::diagnostics::report(
-                    app,
-                    format!("Could not load playback history: {error}"),
-                );
-                write_path = None;
-                Vec::new()
+                crate::diagnostics::warn!("Could not load playback history: {error}");
+                if let Some((kept, entries)) = playback_history_store::set_aside(&path, &error) {
+                    let name = kept.file_name().unwrap_or_default().to_string_lossy();
+                    crate::diagnostics::report(
+                        app,
+                        format!(
+                            "Playback history was damaged and starts again. \
+                             The original file was kept as {name}."
+                        ),
+                    );
+                    entries
+                } else {
+                    crate::diagnostics::report(
+                        app,
+                        format!("Could not load playback history: {error}"),
+                    );
+                    write_path = None;
+                    Vec::new()
+                }
             }
         };
         Self {

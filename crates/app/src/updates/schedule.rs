@@ -128,7 +128,8 @@ impl Store {
 
     pub(super) fn read(&self) -> io::Result<State> {
         match fs::read(&self.0) {
-            Ok(data) => serde_json::from_slice(&data).map_err(io::Error::other),
+            Ok(data) => serde_json::from_slice(&data)
+                .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error)),
             Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(State::default()),
             Err(error) => Err(error),
         }
@@ -147,10 +148,20 @@ impl Store {
             .truncate(false)
             .open(self.0.with_extension("json.lock"))?;
         lock.lock()?;
-        let mut state = self.read()?;
-        let before = state;
+        let saved = match self.read() {
+            Ok(state) => Some(state),
+            // A damaged schedule must not stop update checks for good.
+            Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                crate::diagnostics::warn!(
+                    "The update schedule was damaged and starts again: {error}"
+                );
+                None
+            }
+            Err(error) => return Err(error),
+        };
+        let mut state = saved.unwrap_or_default();
         let result = edit(&mut state);
-        if before != state {
+        if saved != Some(state) {
             crate::platform::save_preferences(&self.0, &serde_json::to_string_pretty(&state)?)?;
         }
         Ok(result)
@@ -184,6 +195,18 @@ mod tests {
         assert_eq!(store.read()?.wait(41), Some(Duration::ZERO));
         store.change(|state| state.permission = Permission::Disabled)?;
         assert_eq!(restarted.read()?.wait(1_000_000), None);
+        Ok(())
+    }
+
+    #[test]
+    fn a_damaged_schedule_starts_again() -> io::Result<()> {
+        let directory = riina_test_support::TempDir::new("damaged-update-schedule")?;
+        let store = Store::for_preferences(&directory.path().join("preferences.json"));
+        for text in ["", "\0\0\0", "{\"permission\":\"ena"] {
+            fs::write(&store.0, text)?;
+            assert!(!store.change(State::should_ask)?);
+            assert!(store.change(State::should_ask)?);
+        }
         Ok(())
     }
 }
