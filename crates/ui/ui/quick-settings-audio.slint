@@ -103,7 +103,7 @@ export component AudioQuickSettingsPage inherits VerticalLayout {
             Text { text: @tr("Delay"); color: Theme.sidebar-heading-text(root.dark-theme);
                 font-size: 12px; font-weight: 700; vertical-alignment: center; }
             Rectangle { horizontal-stretch: 1; background: transparent; }
-            Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺"; hint: @tr("Reset audio delay");
+            Tool { returns-focus: false; accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺"; hint: @tr("Reset audio delay");
                 page-viewport-height: root.viewport-height;
                 focus-entered(top, height) => { root.focus-entered(top, height); }
                 visible: PlaybackAudioState.audio-delay != 0;

@@ -237,7 +237,7 @@ export component PlayerController inherits Rectangle {
                         icon: PlaybackAudioState.muted ? @image-url("../../../assets/icons/muted.svg") : @image-url("../../../assets/icons/volume.svg");
                         hint: PlaybackAudioState.muted ? @tr("Unmute") : @tr("Mute");
                         activated => { PlayerMenuActions.toggle-mute(); } }
-                    PlayerSlider { dark-theme: PlayerAppearance.dark-theme; width: 82px; height: root.layout.osc-row-height;
+                    PlayerSlider { returns-focus: true; dark-theme: PlayerAppearance.dark-theme; width: 82px; height: root.layout.osc-row-height;
                         minimum: 0; maximum: root.audio.volume-limit; value: PlaybackAudioState.volume; hint: @tr("Volume");
                         scroll-override-enabled: !root.audio.control-disable-volume-slider-scrolling;
                         scroll-disabled: root.audio.control-disable-volume-slider-scrolling;

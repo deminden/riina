@@ -19,7 +19,7 @@ export component PlaylistSidebarControls inherits HorizontalLayout {
         icon: @image-url("../../../assets/icons/shuffle.svg");
         hint: @tr("Shuffle playlist"); checkable: true;
         selected: PlayerCatalogState.playlist-shuffled; activated => { PlayerSidebarActions.toggle-playlist-shuffle(); } }
-    Tool {
+    Tool { returns-focus: false;
         show-tooltip: true;
         width: 30px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: @image-url("../../../assets/icons/sort.svg"); hint: @tr("Sort playlist");
@@ -38,7 +38,7 @@ export component PlaylistSidebarControls inherits HorizontalLayout {
         vertical-alignment: center;
         overflow: elide;
     }
-    Tool {
+    Tool { returns-focus: false;
         show-tooltip: true;
         width: 24px; dark-theme: PlayerAppearance.dark-theme; accent-color: PlayerAppearance.interactive-accent-color;
         icon: @image-url("../../../assets/icons/add.svg"); hint: @tr("Add to playlist");

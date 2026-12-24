@@ -46,6 +46,7 @@ export component MusicModeVolumeControl inherits Rectangle {
         }
     }
     slider := PlayerSlider {
+        returns-focus: true;
         visible: root.expanded; enabled: root.expanded;
         x: 45px; y: 8px; width: 100px; height: 20px;
         dark-theme: PlayerAppearance.dark-theme;

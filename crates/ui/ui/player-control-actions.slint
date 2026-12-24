@@ -6,6 +6,10 @@ export enum TimelineGesture { playhead, loop-point, finished }
 
 export global PlayerControlActions {
     in-out property <string> held-control-key;
+    // A pointer uses a control without taking the keys from the player, so
+    // Space still pauses after a click and the arrows seek after a drag.
+    in-out property <int> focus-returns;
+    public function return-focus() { root.focus-returns += 1; }
     callback open-application-menu();
     callback timeline-hovered(float);
     callback timeline-gesture(TimelineGesture);

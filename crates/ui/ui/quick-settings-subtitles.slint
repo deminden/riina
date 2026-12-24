@@ -140,7 +140,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                             background: Theme.sidebar-material-border(root.dark-theme);
                         }
                     }
-                    Tool {
+                    Tool { returns-focus: false;
                         page-viewport-height: root.viewport-height;
                         width: 25px; height: parent.height; icon-size: 13px;
                         icon: @image-url("../../../assets/icons/chevron-down.svg");
@@ -209,7 +209,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                 Text { text: @tr("Delay"); color: Theme.sidebar-detail-text(root.dark-theme);
                     font-size: 11px; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
-                Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺";
+                Tool { returns-focus: false; accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺";
                     page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     hint: root.secondary ? @tr("Reset secondary subtitle delay") : @tr("Reset subtitle delay");
@@ -288,7 +288,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                         scale-slider.reconcile-step-target(tick);
                         root.set-subtitle-scale-slider(tick);
                     } }
-                Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺"; hint: @tr("Reset subtitle text scale");
+                Tool { returns-focus: false; accent-color: root.interactive-accent-color; dark-theme: root.dark-theme; label: "↺"; hint: @tr("Reset subtitle text scale");
                     page-viewport-height: root.viewport-height;
                     focus-entered(top, height) => { root.focus-entered(top, height); }
                     enabled: root.loaded && PlaybackSubtitleState.subtitle-scale-known;
@@ -303,7 +303,7 @@ export component SubtitleQuickSettingsPage inherits VerticalLayout {
                 Text { text: @tr("Font"); color: Theme.sidebar-heading-text(root.dark-theme);
                     font-size: 12px; font-weight: 700; vertical-alignment: center; }
                 Rectangle { horizontal-stretch: 1; background: transparent; }
-                Tool { accent-color: root.interactive-accent-color; dark-theme: root.dark-theme;
+                Tool { returns-focus: false; accent-color: root.interactive-accent-color; dark-theme: root.dark-theme;
                     page-viewport-height: root.viewport-height;
                     width: clamp(parent.width - 110px, 0px, 140px);
                     label: PlaybackSubtitleState.subtitle-font; hint: @tr("Choose subtitle font");

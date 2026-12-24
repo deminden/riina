@@ -347,6 +347,8 @@ export component PlayerWindow inherits PlayerMenuWindow {
     callback begin-custom-crop();
     callback begin-delogo();
     callback crop-viewport-changed();
+    private property <int> focus-returns: PlayerControlActions.focus-returns;
+    changed focus-returns => { if !PlayerDialogState.dialog-open { keys.focus(); } }
     callback focus-player();
     focus-player => { keys.focus(); }
     in property <bool> paused: true;

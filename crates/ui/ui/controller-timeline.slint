@@ -53,6 +53,7 @@ export component ControllerTimeline inherits HorizontalLayout {
         font-size: root.clock-font-size;
     }
     slider := PlayerSlider {
+        returns-focus: true;
         dark-theme: PlayerAppearance.dark-theme;
         // Fill the padded row so the rail and playhead share the clocks' centerline.
         height: root.small ? 14px : root.height;

@@ -1,3 +1,4 @@
+import { PlayerControlActions } from "player-control-actions.slint";
 import { PlayerDialogState } from "player-dialog-state.slint";
 import { Theme } from "theme.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
@@ -80,6 +81,8 @@ export component PlayerSlider inherits Rectangle {
     in property <float> step-observation-tolerance: 0.00001;
     in property <float> drag-step: step;
     out property <bool> is-dragging: false;
+    // The player's own transport leaves the keys with the player after a drag.
+    in property <bool> returns-focus: false;
     out property <bool> keyboard-focused: focus.has-focus && !root.pointer-focused;
     out property <bool> previewing: drag-value-active;
     callback changed(float);
@@ -340,12 +343,13 @@ export component PlayerSlider inherits Rectangle {
                     root.begin-marker-drag(marker);
                     return;
                 }
-                root.pointer-focused = true;
+                root.pointer-focused = !root.returns-focus;
                 root.is-dragging = true;
                 root.set-gesture(true);
                 root.awaiting-native-commit = false;
                 steps.reset();
-                focus.focus();
+                if root.returns-focus { PlayerControlActions.return-focus(); }
+                else { focus.focus(); }
                 root.move-thumb(root.pointer-value);
             } else if event.button == PointerEventButton.left && event.kind == PointerEventKind.up && root.gesture-active {
                 root.grabbed-marker = LoopMarker.none;

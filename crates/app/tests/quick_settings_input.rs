@@ -6,7 +6,10 @@ use slint::{
     ComponentHandle, LogicalPosition, LogicalSize,
     platform::{Key, PointerEventButton, WindowEvent},
 };
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
 
 #[path = "quick_settings/navigation.rs"]
 mod navigation;
@@ -151,6 +154,40 @@ fn playback_feedback_fits_long_detail_without_shrinking_the_card() {
 
     feedback.set_video_osd_detail("Short detail".into());
     assert!(card.size().width < full_width);
+}
+
+#[test]
+fn a_clicked_transport_control_leaves_the_keys_with_the_player() {
+    let app = player(0);
+    app.controls_state().set_controls_visible(true);
+    app.playback_audio().set_has_active_audio_track(true);
+    let muted = Rc::new(Cell::new(0));
+    let toggles = muted.clone();
+    app.menu_actions()
+        .on_toggle_mute(move || toggles.set(toggles.get() + 1));
+    let keys = Rc::new(RefCell::new(Vec::new()));
+    let pressed = keys.clone();
+    app.control_actions()
+        .on_dispatch_key_binding(move |text, _, _, _, _, _| {
+            pressed.borrow_mut().push(text);
+            true
+        });
+    flush();
+    for label in ["Mute", "Volume"] {
+        ElementHandle::find_by_accessible_label(&app, label)
+            .next()
+            .unwrap()
+            .mock_single_click(PointerEventButton::Left);
+        flush();
+        key(&app, " ");
+        key(&app, Key::RightArrow);
+    }
+    assert_eq!(muted.get(), 1);
+    let right: slint::SharedString = Key::RightArrow.into();
+    assert_eq!(
+        *keys.borrow(),
+        [" ".into(), right.clone(), " ".into(), right]
+    );
 }
 
 #[test]
