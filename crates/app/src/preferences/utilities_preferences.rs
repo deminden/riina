@@ -220,8 +220,9 @@ fn display_size(directory: &Path) -> String {
 }
 
 pub(crate) fn thumbnail_cache_directory() -> Result<std::path::PathBuf, String> {
-    let cache = dirs::cache_dir().ok_or("The user cache directory is unavailable")?;
-    Ok(cache.join("riina").join("thumb_cache"))
+    let cache =
+        crate::platform::cache_directory().ok_or("The user cache directory is unavailable")?;
+    Ok(cache.join("thumb_cache"))
 }
 
 fn clear_watch_later(directory: &Path) -> io::Result<u64> {

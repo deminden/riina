@@ -8,7 +8,7 @@ use std::{
 };
 
 pub(crate) fn download_cache_root() -> Option<PathBuf> {
-    Some(dirs::cache_dir()?.join("riina").join("online-subtitles"))
+    Some(crate::platform::cache_directory()?.join("online-subtitles"))
 }
 
 pub(super) fn save_download(name: &str, bytes: &[u8]) -> Result<PathBuf, SubtitleProviderError> {

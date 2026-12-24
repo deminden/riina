@@ -307,6 +307,11 @@ pub fn preferences_path() -> std::io::Result<PathBuf> {
     Ok(directory.join("preferences.json"))
 }
 
+/// Follows the same variable as the preferences, so a redirected profile keeps its cache.
+pub fn cache_directory() -> Option<PathBuf> {
+    Some(PathBuf::from(std::env::var_os("LOCALAPPDATA")?).join("riina"))
+}
+
 pub fn save_preferences(path: &Path, contents: &str) -> std::io::Result<()> {
     super::super::settings_file::save(path, contents)
 }

@@ -291,6 +291,10 @@ pub fn preferences_path() -> std::io::Result<PathBuf> {
     Ok(directory.join("preferences.json"))
 }
 
+pub fn cache_directory() -> Option<PathBuf> {
+    Some(dirs::cache_dir()?.join("riina"))
+}
+
 pub fn save_preferences(path: &Path, contents: &str) -> std::io::Result<()> {
     super::super::settings_file::save(path, contents)
 }
