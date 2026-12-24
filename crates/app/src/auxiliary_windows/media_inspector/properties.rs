@@ -13,144 +13,82 @@ pub(super) struct Field {
     pub(super) property: &'static str,
 }
 
+const fn field(label: fn(&InspectorText<'_>) -> SharedString, property: &'static str) -> Field {
+    Field { label, property }
+}
+
 pub(super) const FILE: &[Field] = &[
-    Field {
-        label: |text| text.get_path_label(),
-        property: "path",
-    },
-    Field {
-        label: |text| text.get_size_label(),
-        property: "file-size",
-    },
-    Field {
-        label: |text| text.get_format_label(),
-        property: "file-format",
-    },
-    Field {
-        label: |text| text.get_chapters_label(),
-        property: "chapters",
-    },
-    Field {
-        label: |text| text.get_editions_label(),
-        property: "editions",
-    },
-    Field {
-        label: |text| text.get_title_label(),
-        property: "media-title",
-    },
-    Field {
-        label: |text| text.get_comment_label(),
-        property: "metadata/by-key/comment",
-    },
+    field(|text| text.get_path_label(), "path"),
+    field(|text| text.get_size_label(), "file-size"),
+    field(|text| text.get_format_label(), "file-format"),
+    field(|text| text.get_chapters_label(), "chapters"),
+    field(|text| text.get_editions_label(), "editions"),
+    field(|text| text.get_title_label(), "media-title"),
+    field(|text| text.get_comment_label(), "metadata/by-key/comment"),
 ];
 
 pub(super) const VIDEO: &[Field] = &[
-    Field {
-        label: |text| text.get_codec_label(),
-        property: "current-tracks/video/codec",
-    },
-    Field {
-        label: |text| text.get_codec_description_label(),
-        property: "current-tracks/video/codec-desc",
-    },
-    Field {
-        label: |text| text.get_decoder_label(),
-        property: "hwdec-current",
-    },
-    Field {
-        label: |text| text.get_pixel_format_label(),
-        property: "video-params/pixelformat",
-    },
-    Field {
-        label: |text| text.get_hardware_pixel_format_label(),
-        property: "video-params/hw-pixelformat",
-    },
-    Field {
-        label: |text| text.get_color_matrix_label(),
-        property: "video-params/colormatrix",
-    },
-    Field {
-        label: |text| text.get_primaries_label(),
-        property: "video-params/primaries",
-    },
-    Field {
-        label: |text| text.get_transfer_function_label(),
-        property: "video-params/gamma",
-    },
-    Field {
-        label: |text| text.get_signal_peak_label(),
-        property: "video-params/sig-peak",
-    },
-    Field {
-        label: |text| text.get_output_label(),
-        property: "current-vo",
-    },
-    Field {
-        label: |text| text.get_frame_rate_label(),
-        property: "container-fps",
-    },
-    Field {
-        label: |text| text.get_bit_rate_label(),
-        property: "video-bitrate",
-    },
+    field(|text| text.get_codec_label(), "current-tracks/video/codec"),
+    field(
+        |text| text.get_codec_description_label(),
+        "current-tracks/video/codec-desc",
+    ),
+    field(|text| text.get_decoder_label(), "hwdec-current"),
+    field(
+        |text| text.get_pixel_format_label(),
+        "video-params/pixelformat",
+    ),
+    field(
+        |text| text.get_hardware_pixel_format_label(),
+        "video-params/hw-pixelformat",
+    ),
+    field(
+        |text| text.get_color_matrix_label(),
+        "video-params/colormatrix",
+    ),
+    field(|text| text.get_primaries_label(), "video-params/primaries"),
+    field(
+        |text| text.get_transfer_function_label(),
+        "video-params/gamma",
+    ),
+    field(|text| text.get_signal_peak_label(), "video-params/sig-peak"),
+    field(|text| text.get_output_label(), "current-vo"),
+    field(|text| text.get_frame_rate_label(), "container-fps"),
+    field(|text| text.get_bit_rate_label(), "video-bitrate"),
 ];
 
 pub(super) const AUDIO: &[Field] = &[
-    Field {
-        label: |text| text.get_codec_label(),
-        property: "current-tracks/audio/codec-desc",
-    },
-    Field {
-        label: |text| text.get_format_label(),
-        property: "audio-params/format",
-    },
-    Field {
-        label: |text| text.get_output_label(),
-        property: "current-ao",
-    },
-    Field {
-        label: |text| text.get_channels_label(),
-        property: "audio-params/channels",
-    },
-    Field {
-        label: |text| text.get_sample_rate_label(),
-        property: "audio-params/samplerate",
-    },
-    Field {
-        label: |text| text.get_bit_rate_label(),
-        property: "audio-bitrate",
-    },
+    field(
+        |text| text.get_codec_label(),
+        "current-tracks/audio/codec-desc",
+    ),
+    field(|text| text.get_format_label(), "audio-params/format"),
+    field(|text| text.get_output_label(), "current-ao"),
+    field(|text| text.get_channels_label(), "audio-params/channels"),
+    field(
+        |text| text.get_sample_rate_label(),
+        "audio-params/samplerate",
+    ),
+    field(|text| text.get_bit_rate_label(), "audio-bitrate"),
 ];
 
 pub(super) const STATUS: &[Field] = &[
-    Field {
-        label: |text| text.get_av_sync_label(),
-        property: "avsync",
-    },
-    Field {
-        label: |text| text.get_av_correction_label(),
-        property: "total-avsync-change",
-    },
-    Field {
-        label: |text| text.get_dropped_frames_label(),
-        property: "frame-drop-count",
-    },
-    Field {
-        label: |text| text.get_mistimed_frames_label(),
-        property: "mistimed-frame-count",
-    },
-    Field {
-        label: |text| text.get_display_refresh_label(),
-        property: "display-fps",
-    },
-    Field {
-        label: |text| text.get_estimated_video_rate_label(),
-        property: "estimated-vf-fps",
-    },
-    Field {
-        label: |text| text.get_estimated_display_rate_label(),
-        property: "estimated-display-fps",
-    },
+    field(|text| text.get_av_sync_label(), "avsync"),
+    field(|text| text.get_av_correction_label(), "total-avsync-change"),
+    field(|text| text.get_dropped_frames_label(), "frame-drop-count"),
+    field(
+        |text| text.get_mistimed_frames_label(),
+        "mistimed-frame-count",
+    ),
+    field(|text| text.get_display_refresh_label(), "display-fps"),
+    field(
+        |text| text.get_estimated_video_rate_label(),
+        "estimated-vf-fps",
+    ),
+    field(
+        |text| text.get_estimated_display_rate_label(),
+        "estimated-display-fps",
+    ),
 ];
 
 pub(super) type Values = BTreeMap<String, Option<String>>;

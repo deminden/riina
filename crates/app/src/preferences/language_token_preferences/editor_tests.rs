@@ -1,4 +1,4 @@
-use super::{apply_audio, apply_subtitle, connect};
+use super::{Languages, connect};
 use crate::PreferencesWindow;
 use i_slint_backend_testing::ElementHandle;
 use slint::{
@@ -37,8 +37,8 @@ fn audio_and_subtitle_suggestions_keep_focus_and_commit_to_their_own_preferences
     let viewport = LogicalSize::new(650.0, 480.0);
     settings.window().set_size(viewport);
     settings.show()?;
-    apply_audio(&settings, "eng,deu".into());
-    apply_subtitle(&settings, "eng".into());
+    Languages::Audio.commit(&settings, Some("eng,deu".into()));
+    Languages::Subtitle.commit(&settings, Some("eng".into()));
     settings.set_selected_pane(3);
     settings.invoke_reveal_audio_section(2);
 

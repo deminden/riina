@@ -51,72 +51,61 @@
                     default: return hydrateMembers(value);
                 }
             };
-            const request = (method, url, options = {}) => new Promise((resolve, reject) => {
+            // Resolves when the native worker started by `start(id)` delivers its result.
+            const track = start => new Promise((resolve, reject) => {
                 nextId = (nextId + 1) >>> 0;
                 const id = nextId;
                 pending.set(id, { resolve, reject });
                 try {
-                    nativeRequest(id, method, String(url), JSON.stringify(options));
+                    start(id);
                 } catch (error) {
                     pending.delete(id);
                     reject(error);
                 }
             });
+            const take = id => {
+                const callbacks = pending.get(id);
+                pending.delete(id);
+                return callbacks;
+            };
+            const request = (method, url, options = {}) => track(
+                id => nativeRequest(id, method, String(url), JSON.stringify(options))
+            );
             iina.http = {
                 get: (url, options) => request('GET', url, options),
                 post: (url, options) => request('POST', url, options),
                 put: (url, options) => request('PUT', url, options),
                 patch: (url, options) => request('PATCH', url, options),
                 delete: (url, options) => request('DELETE', url, options),
-                download: (url, destination, options = {}) => new Promise((resolve, reject) => {
-                    nextId = (nextId + 1) >>> 0;
-                    const id = nextId;
-                    pending.set(id, { resolve, reject });
-                    try {
-                        nativeDownload(id, String(url), String(destination), JSON.stringify(options));
-                    } catch (error) {
-                        pending.delete(id);
-                        reject(error);
-                    }
-                }),
+                download: (url, destination, options = {}) => track(
+                    id => nativeDownload(id, String(url), String(destination), JSON.stringify(options))
+                ),
                 xmlrpc: location => {
                     const endpoint = String(location);
                     if (!xmlrpcAllowed(endpoint)) throw new Error(`URL ${endpoint} is not allowed.`);
                     return {
-                        call: (method, args = []) => new Promise((resolve, reject) => {
-                            nextId = (nextId + 1) >>> 0;
-                            const id = nextId;
-                            pending.set(id, { resolve, reject });
-                            try {
-                                const json = encodeXmlrpcArgs(args);
-                                nativeXmlrpc(id, endpoint, String(method), json);
-                            } catch (error) {
-                                pending.delete(id);
-                                reject(error);
-                            }
-                        })
+                        call: (method, args = []) => track(
+                            id => nativeXmlrpc(id, endpoint, String(method), encodeXmlrpcArgs(args))
+                        )
                     };
                 }
             };
             globalThis.__riinaDeliverHttp = (id, response, error) => {
-                const callbacks = pending.get(id);
+                const callbacks = take(id);
                 if (!callbacks) return;
-                pending.delete(id);
                 if (error !== null) callbacks.reject(new Error(error));
                 else if (response.statusCode < 400 || response.statusCode >= 600) callbacks.resolve(response);
                 else callbacks.reject(response);
             };
             globalThis.__riinaDeliverDownload = (id, error) => {
-                const callbacks = pending.get(id);
+                const callbacks = take(id);
                 if (!callbacks) return;
-                pending.delete(id);
                 if (error !== null) callbacks.reject(new Error(error));
                 else callbacks.resolve();
             };
             globalThis.__riinaDeliverXmlrpc = (id, json) => {
-                const callbacks = pending.get(id);
+                const callbacks = take(id);
                 if (!callbacks) return;
-                pending.delete(id);
                 try {
                     const reply = JSON.parse(json);
                     switch (reply.state) {

@@ -57,114 +57,98 @@ fn remove(value: &str, index: i32) -> Option<String> {
     Some(tokens.join(","))
 }
 
-fn apply_subtitle(window: &PreferencesWindow, value: String) {
-    window
-        .subtitle_settings()
-        .set_subtitle_preferred_languages_text(value.clone().into());
-    window
-        .subtitle_settings()
-        .set_subtitle_language_tokens(model(&value));
+/// The ordered language list that one of the two token fields edits.
+#[derive(Clone, Copy)]
+enum Languages {
+    Audio,
+    Subtitle,
 }
 
-fn apply_audio(window: &PreferencesWindow, value: String) {
-    let audio = window.audio_settings();
-    audio.set_audio_preferred_languages(value.clone().into());
-    audio.set_audio_language_tokens(model(&value));
+impl Languages {
+    fn text(self, window: &PreferencesWindow) -> SharedString {
+        match self {
+            Self::Audio => window.audio_settings().get_audio_preferred_languages(),
+            Self::Subtitle => window
+                .subtitle_settings()
+                .get_subtitle_preferred_languages_text(),
+        }
+    }
+
+    fn show_tokens(self, window: &PreferencesWindow, value: &str) {
+        match self {
+            Self::Audio => window
+                .audio_settings()
+                .set_audio_language_tokens(model(value)),
+            Self::Subtitle => window
+                .subtitle_settings()
+                .set_subtitle_language_tokens(model(value)),
+        }
+    }
+
+    /// Store an edited list; `None` means that the edit changed nothing.
+    fn commit(self, window: &PreferencesWindow, edited: Option<String>) {
+        let Some(value) = edited else { return };
+        self.show_tokens(window, &value);
+        match self {
+            Self::Audio => window
+                .audio_settings()
+                .set_audio_preferred_languages(value.into()),
+            Self::Subtitle => window
+                .subtitle_settings()
+                .set_subtitle_preferred_languages_text(value.into()),
+        }
+        window.invoke_settings_changed();
+    }
+
+    fn add(self, window: &PreferencesWindow, entry: &str) {
+        self.commit(window, add(&self.text(window), entry));
+    }
+
+    fn remove(self, window: &PreferencesWindow, index: i32) {
+        self.commit(window, remove(&self.text(window), index));
+    }
 }
 
 pub(crate) fn connect(window: &PreferencesWindow) {
     window
         .global::<PreferredLanguageSuggestions>()
         .on_matches(completion::suggestions);
-
     bind!(
         window(window),
         window,
         on_add_subtitle_language_token,
         [],
-        |window, entry| {
-            let Some(value) = add(
-                window
-                    .subtitle_settings()
-                    .get_subtitle_preferred_languages_text()
-                    .as_str(),
-                entry.as_str(),
-            ) else {
-                return;
-            };
-            apply_subtitle(&window, value);
-            window.invoke_settings_changed();
-        }
+        |window, entry| Languages::Subtitle.add(&window, &entry)
     );
     bind!(
         window(window),
         window,
         on_remove_subtitle_language_token,
         [],
-        |window, index| {
-            let Some(value) = remove(
-                window
-                    .subtitle_settings()
-                    .get_subtitle_preferred_languages_text()
-                    .as_str(),
-                index,
-            ) else {
-                return;
-            };
-            apply_subtitle(&window, value);
-            window.invoke_settings_changed();
-        }
+        |window, index| Languages::Subtitle.remove(&window, index)
     );
     bind!(
         window(window),
         window,
         on_add_audio_language_token,
         [],
-        |window, entry| {
-            let Some(value) = add(
-                window
-                    .audio_settings()
-                    .get_audio_preferred_languages()
-                    .as_str(),
-                entry.as_str(),
-            ) else {
-                return;
-            };
-            apply_audio(&window, value);
-            window.invoke_settings_changed();
-        }
+        |window, entry| Languages::Audio.add(&window, &entry)
     );
     bind!(
         window(window),
         window,
         on_remove_audio_language_token,
         [],
-        |window, index| {
-            let Some(value) = remove(
-                window
-                    .audio_settings()
-                    .get_audio_preferred_languages()
-                    .as_str(),
-                index,
-            ) else {
-                return;
-            };
-            apply_audio(&window, value);
-            window.invoke_settings_changed();
-        }
+        |window, index| Languages::Audio.remove(&window, index)
     );
 }
 
 pub(crate) fn install_subtitle(window: &PreferencesWindow, value: &str) {
-    window
-        .subtitle_settings()
-        .set_subtitle_language_tokens(model(value));
+    Languages::Subtitle.show_tokens(window, value);
 }
 
 pub(crate) fn install_audio(window: &PreferencesWindow, value: &str) {
-    window
-        .audio_settings()
-        .set_audio_language_tokens(model(value));
+    Languages::Audio.show_tokens(window, value);
 }
 
 #[cfg(test)]

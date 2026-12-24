@@ -15,6 +15,7 @@ use std::sync::{
 const MAX_ACTIVE_NETWORK_REQUESTS: usize = 8;
 const MAX_NETWORK_REQUEST_BYTES: usize = 1024 * 1024;
 
+#[derive(Clone)]
 pub(super) struct NetworkWorkerContext {
     pub(super) commands: SyncSender<RuntimeCommand>,
     pub(super) allowed_domains: Vec<String>,
@@ -40,49 +41,69 @@ pub(super) fn install<'js>(
     Ok(())
 }
 
+impl NetworkWorkerContext {
+    fn check_url(&self, url: &str) -> rquickjs::Result<()> {
+        if network_url_allowed(url, &self.allowed_domains) {
+            Ok(())
+        } else {
+            Err(JsContext::Http.error("Plugin is not allowed to access this URL"))
+        }
+    }
+
+    /// Run `work` with the allowed domains on its own thread and deliver its
+    /// result. `what` names the work in the exception for a thread that could
+    /// not start.
+    fn start(
+        &self,
+        thread: &str,
+        what: &str,
+        work: impl FnOnce(&[String]) -> RuntimeCommand + Send + 'static,
+    ) -> rquickjs::Result<()> {
+        let slot = NetworkRequestSlot::acquire(self.active.clone()).ok_or_else(|| {
+            JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
+        })?;
+        let sender = self.commands.clone();
+        let domains = self.allowed_domains.clone();
+        crate::background::spawn_named(thread, move || slot.deliver(&sender, work(&domains)))
+            .map_err(|error| JsContext::Http.error(format!("Could not start {what}: {error}")))?;
+        Ok(())
+    }
+}
+
+/// Parse the request options and check the URL and size they arrive with.
+fn checked_options(
+    network: &NetworkWorkerContext,
+    url: &str,
+    options: &str,
+) -> rquickjs::Result<serde_json::Value> {
+    let options: serde_json::Value =
+        serde_json::from_str(options).map_err(|error| JsContext::Http.error(error.to_string()))?;
+    network.check_url(url)?;
+    if options.to_string().len() > MAX_NETWORK_REQUEST_BYTES {
+        return Err(JsContext::Http.error("HTTP request options exceed the 1 MiB limit"));
+    }
+    Ok(options)
+}
+
 fn register_http_requests(
     http: &Object<'_>,
     network: &NetworkWorkerContext,
 ) -> rquickjs::Result<()> {
-    let network_sender = network.commands.clone();
-    let active_requests = network.active.clone();
     let domains = network.allowed_domains.clone();
-    let xmlrpc_check_domains = domains.clone();
     http.set(
         "__xmlrpcAllowed",
-        Func::from(move |location: String| network_url_allowed(&location, &xmlrpc_check_domains)),
+        Func::from(move |location: String| network_url_allowed(&location, &domains)),
     )?;
+    let network = network.clone();
     http.set(
         "__request",
         Func::from(
             move |id: u32, method: String, url: String, options: String| -> rquickjs::Result<()> {
-                let options: serde_json::Value = serde_json::from_str(&options)
-                    .map_err(|error| JsContext::Http.error(error.to_string()))?;
-                if !network_url_allowed(&url, &domains) {
-                    return Err(JsContext::Http.error("Plugin is not allowed to access this URL"));
-                }
-                if options.to_string().len() > MAX_NETWORK_REQUEST_BYTES {
-                    return Err(
-                        JsContext::Http.error("HTTP request options exceed the 1 MiB limit")
-                    );
-                }
-                let Some(slot) = NetworkRequestSlot::acquire(active_requests.clone()) else {
-                    return Err(
-                        JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
-                    );
-                };
-                let sender = network_sender.clone();
-                let domains = domains.clone();
-                let worker = crate::background::spawn_named("plugin-http", move || {
-                    let result = perform_http_request(&method, &url, &options, &domains);
-                    slot.deliver(&sender, RuntimeCommand::DeliverNetworkResult(id, result));
-                });
-                if let Err(error) = worker {
-                    return Err(
-                        JsContext::Http.error(format!("Could not start HTTP request: {error}"))
-                    );
-                }
-                Ok(())
+                let options = checked_options(&network, &url, &options)?;
+                network.start("plugin-http", "HTTP request", move |domains| {
+                    let result = perform_http_request(&method, &url, &options, domains);
+                    RuntimeCommand::DeliverNetworkResult(id, result)
+                })
             },
         ),
     )?;
@@ -92,12 +113,10 @@ fn register_http_requests(
 fn register_http_downloads(
     http: &Object<'_>,
     network: &NetworkWorkerContext,
-    download_files: PluginFiles,
-    download_filesystem_granted: bool,
+    files: PluginFiles,
+    filesystem_granted: bool,
 ) -> rquickjs::Result<()> {
-    let download_sender = network.commands.clone();
-    let download_active = network.active.clone();
-    let download_domains = network.allowed_domains.clone();
+    let network = network.clone();
     http.set(
         "__download",
         Func::from(
@@ -106,44 +125,21 @@ fn register_http_downloads(
                   destination: String,
                   options: String|
                   -> rquickjs::Result<()> {
-                let options: serde_json::Value = serde_json::from_str(&options)
-                    .map_err(|error| JsContext::Http.error(error.to_string()))?;
-                if !network_url_allowed(&url, &download_domains) {
-                    return Err(JsContext::Http.error("Plugin is not allowed to access this URL"));
-                }
-                if options.to_string().len() > MAX_NETWORK_REQUEST_BYTES {
-                    return Err(
-                        JsContext::Http.error("HTTP request options exceed the 1 MiB limit")
-                    );
-                }
+                let options = checked_options(&network, &url, &options)?;
                 if destination.len() > 16 * 1024 || destination.contains('\0') {
                     return Err(JsContext::Http.error("Download destination is invalid"));
                 }
-                let Some(slot) = NetworkRequestSlot::acquire(download_active.clone()) else {
-                    return Err(
-                        JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
-                    );
-                };
-                let sender = download_sender.clone();
-                let domains = download_domains.clone();
-                let files = download_files.clone();
-                let filesystem_granted = download_filesystem_granted;
-                let worker = crate::background::spawn_named("plugin-http-download", move || {
-                    let result = perform_http_download(&url, &options, &domains)
+                let files = files.clone();
+                network.start("plugin-http-download", "HTTP download", move |domains| {
+                    let result = perform_http_download(&url, &options, domains)
                         .map_err(super::PluginRuntimeError::from)
                         .and_then(|content| {
                             files
                                 .write_download(&destination, &content, filesystem_granted)
                                 .map_err(super::PluginRuntimeError::from)
                         });
-                    slot.deliver(&sender, RuntimeCommand::DeliverNetworkDownload(id, result));
-                });
-                if let Err(error) = worker {
-                    return Err(
-                        JsContext::Http.error(format!("Could not start HTTP download: {error}"))
-                    );
-                }
-                Ok(())
+                    RuntimeCommand::DeliverNetworkDownload(id, result)
+                })
             },
         ),
     )?;
@@ -154,9 +150,7 @@ fn register_xmlrpc_calls(
     http: &Object<'_>,
     network: &NetworkWorkerContext,
 ) -> rquickjs::Result<()> {
-    let xmlrpc_sender = network.commands.clone();
-    let xmlrpc_active = network.active.clone();
-    let xmlrpc_domains = network.allowed_domains.clone();
+    let network = network.clone();
     http.set(
         "__xmlrpc",
         Func::from(
@@ -165,9 +159,7 @@ fn register_xmlrpc_calls(
                   method: String,
                   args: String|
                   -> rquickjs::Result<()> {
-                if !network_url_allowed(&location, &xmlrpc_domains) {
-                    return Err(JsContext::Http.error("Plugin is not allowed to access this URL"));
-                }
+                network.check_url(&location)?;
                 if method.is_empty() || method.len() > 1024 || method.chars().any(char::is_control)
                 {
                     return Err(JsContext::Http.error("XML-RPC method name is invalid"));
@@ -178,23 +170,10 @@ fn register_xmlrpc_calls(
                 }
                 let args: Vec<serde_json::Value> = serde_json::from_str(&args)
                     .map_err(|error| JsContext::Http.error(error.to_string()))?;
-                let Some(slot) = NetworkRequestSlot::acquire(xmlrpc_active.clone()) else {
-                    return Err(
-                        JsContext::Http.error("Plugin has reached the 8 active HTTP request limit")
-                    );
-                };
-                let sender = xmlrpc_sender.clone();
-                let domains = xmlrpc_domains.clone();
-                let worker = crate::background::spawn_named("plugin-xmlrpc", move || {
-                    let result = perform_xmlrpc_call(&location, &method, &args, &domains);
-                    slot.deliver(&sender, RuntimeCommand::DeliverXmlRpcResult(id, result));
-                });
-                if let Err(error) = worker {
-                    return Err(
-                        JsContext::Http.error(format!("Could not start XML-RPC call: {error}"))
-                    );
-                }
-                Ok(())
+                network.start("plugin-xmlrpc", "XML-RPC call", move |domains| {
+                    let result = perform_xmlrpc_call(&location, &method, &args, domains);
+                    RuntimeCommand::DeliverXmlRpcResult(id, result)
+                })
             },
         ),
     )?;
