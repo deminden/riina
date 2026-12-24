@@ -1,7 +1,7 @@
 //! Independent, paused libmpv decoder used for timeline thumbnails.
 //! It never seeks or changes state on the player's audible playback instance.
 
-use crate::{EngineError, Player};
+use crate::{CommandSender, EngineError, Player};
 use riina_core::{CapturedFrame, Command, FileFeedback, FrameError, Phase, Playback, TrackKind};
 use std::{
     path::Path,
@@ -190,6 +190,10 @@ fn extract(
             // Frames return to memory for scaling. mpv decodes in software when
             // the hardware does not support the video.
             ("hwdec".into(), "auto-copy-safe".into()),
+            // Samples between keyframes ask for an exact seek themselves.
+            ("hr-seek".into(), "no".into()),
+            // mpv would start one thread per processor core for each captured picture.
+            ("zimg-threads".into(), "1".into()),
             // One picture at a time leaves nothing for more decoder threads to do.
             ("hwdec-threads".into(), "1".into()),
             // Each sample starts at a new position, so reading ahead is wasted.
@@ -229,41 +233,41 @@ fn extract(
         return Err(EngineError::ThumbnailNoVideo);
     }
 
-    let mut previous_seek = state.completed_seeks;
-    let first_timestamp = single_frame_time
-        .unwrap_or(0.0)
-        .min((duration - 0.001).max(0.0));
+    let mut decoder = Decoder {
+        commands,
+        states: state_receiver,
+        cancel,
+        state,
+        maximum_width,
+    };
+    let last_position = (duration - 0.001).max(0.0);
+    let mut last_keyframe = None;
     for index in 0..=sample_intervals {
-        if cancel.load(Ordering::Acquire) {
-            return Err(EngineError::ThumbnailCancelled);
-        }
         let timestamp = if index == 0 {
-            first_timestamp
+            single_frame_time.unwrap_or(0.0).min(last_position)
         } else {
-            (duration * f64::from(index) / f64::from(sample_intervals))
-                .min((duration - 0.001).max(0.0))
+            (duration * f64::from(index) / f64::from(sample_intervals)).min(last_position)
         };
-        if timestamp > 0.0 {
-            commands.send(Command::Seek {
-                seconds: timestamp,
-                absolute: true,
-            })?;
-            state = wait_for(&state_receiver, cancel, |state| {
-                state.completed_seeks > previous_seek && !state.seeking && state.paused
-            })?;
-            previous_seek = state.completed_seeks;
-        }
-        let captures = state.captured_frame.revision;
-        commands.send(Command::CaptureThumbnailFrame)?;
-        state = wait_for(&state_receiver, cancel, |state| {
-            state.captured_frame.revision > captures
-        })?;
-        let frame = state
-            .captured_frame
-            .frame
-            .as_ref()
-            .ok_or(EngineError::ThumbnailNoPixels)?;
-        let frame = Arc::new(resize_frame(frame, maximum_width).map_err(EngineError::Frame)?);
+        let frame = if index == 0 {
+            if timestamp > 0.0 {
+                decoder.seek_exactly(timestamp)?;
+            }
+            let first = decoder.capture()?;
+            last_keyframe = Some(first.clone());
+            first
+        } else {
+            // The keyframe before a sample decodes far sooner than the sample itself.
+            // The exact picture is only needed when no keyframe lies between two samples.
+            decoder.seek_to_keyframe(timestamp, duration)?;
+            let keyframe = decoder.capture()?;
+            if last_keyframe.as_ref() == Some(&keyframe) {
+                decoder.seek_exactly(timestamp)?;
+                decoder.capture()?
+            } else {
+                last_keyframe = Some(keyframe.clone());
+                keyframe
+            }
+        };
         if !send_event(
             events,
             Event::Sample(Sample {
@@ -277,6 +281,60 @@ fn extract(
         }
     }
     Ok(())
+}
+
+/// The paused player that supplies the pictures of one media item.
+struct Decoder<'a> {
+    commands: CommandSender,
+    states: Receiver<Arc<Playback>>,
+    cancel: &'a AtomicBool,
+    state: Arc<Playback>,
+    maximum_width: u32,
+}
+
+impl Decoder<'_> {
+    fn seek_to_keyframe(&mut self, seconds: f64, duration: f64) -> Result<(), EngineError> {
+        if !self.state.timeline_seekable() {
+            return self.seek_exactly(seconds);
+        }
+        self.seek(Command::SeekTimeline {
+            fraction: seconds / duration,
+            exact: false,
+        })
+    }
+
+    fn seek_exactly(&mut self, seconds: f64) -> Result<(), EngineError> {
+        self.seek(Command::Seek {
+            seconds,
+            absolute: true,
+        })
+    }
+
+    fn seek(&mut self, command: Command) -> Result<(), EngineError> {
+        let previous = self.state.completed_seeks;
+        self.commands.send(command)?;
+        self.state = wait_for(&self.states, self.cancel, |state| {
+            state.completed_seeks > previous && !state.seeking && state.paused
+        })?;
+        Ok(())
+    }
+
+    fn capture(&mut self) -> Result<Arc<CapturedFrame>, EngineError> {
+        let previous = self.state.captured_frame.revision;
+        self.commands.send(Command::CaptureThumbnailFrame)?;
+        self.state = wait_for(&self.states, self.cancel, |state| {
+            state.captured_frame.revision > previous
+        })?;
+        let frame = self
+            .state
+            .captured_frame
+            .frame
+            .as_ref()
+            .ok_or(EngineError::ThumbnailNoPixels)?;
+        resize_frame(frame, self.maximum_width)
+            .map(Arc::new)
+            .map_err(EngineError::Frame)
+    }
 }
 
 fn ready_for_thumbnail_capture(state: &Playback) -> bool {
@@ -354,29 +412,67 @@ fn resize_frame(frame: &CapturedFrame, maximum_width: u32) -> Result<CapturedFra
         return Ok(frame.clone());
     }
 
-    let mut pixels = vec![0u8; width as usize * height as usize * 4];
-    for y in 0..height {
-        let source_y = (f64::from(y) + 0.5) * f64::from(frame.height) / f64::from(height) - 0.5;
-        let y0 = source_y.floor().max(0.0) as u32;
-        let y1 = (y0 + 1).min(frame.height - 1);
-        let fy = (source_y - f64::from(y0)).clamp(0.0, 1.0);
-        for x in 0..width {
-            let source_x = (f64::from(x) + 0.5) * f64::from(frame.width) / f64::from(width) - 0.5;
-            let x0 = source_x.floor().max(0.0) as u32;
-            let x1 = (x0 + 1).min(frame.width - 1);
-            let fx = (source_x - f64::from(x0)).clamp(0.0, 1.0);
-            let destination = ((y * width + x) * 4) as usize;
-            for channel in 0..4 {
-                let at = |sx: u32, sy: u32| {
-                    frame.rgba[((sy * frame.width + sx) * 4) as usize + channel] as f64
-                };
-                let top = at(x0, y0) * (1.0 - fx) + at(x1, y0) * fx;
-                let bottom = at(x0, y1) * (1.0 - fx) + at(x1, y1) * fx;
-                pixels[destination + channel] = (top * (1.0 - fy) + bottom * fy).round() as u8;
+    // Every source pixel contributes, so fine detail does not turn into speckles.
+    let columns = coverage(frame.width, width);
+    let rows = coverage(frame.height, height);
+    let source_stride = frame.width as usize * 4;
+    let stride = width as usize * 4;
+    let mut narrow = Vec::with_capacity(stride * frame.height as usize);
+    for row in frame.rgba.chunks_exact(source_stride) {
+        let row = row.as_chunks::<4>().0;
+        for column in &columns {
+            let mut sum = [0.0f32; 4];
+            for (pixel, weight) in row[column.start..].iter().zip(&column.weights) {
+                for (sum, value) in sum.iter_mut().zip(pixel) {
+                    *sum += f32::from(*value) * weight;
+                }
             }
+            narrow.extend(sum);
         }
     }
-    CapturedFrame::new(width, height, width as usize * 4, &pixels)
+    let mut pixels = Vec::with_capacity(stride * height as usize);
+    let mut sums = vec![0.0f32; stride];
+    for covered in &rows {
+        sums.fill(0.0);
+        for (row, weight) in narrow
+            .chunks_exact(stride)
+            .skip(covered.start)
+            .zip(&covered.weights)
+        {
+            for (sum, value) in sums.iter_mut().zip(row) {
+                *sum += value * weight;
+            }
+        }
+        pixels.extend(sums.iter().map(|sum| sum.round() as u8));
+    }
+    CapturedFrame::new(width, height, stride, &pixels)
+}
+
+/// The source pixels under one target pixel, and the share each one covers.
+struct Coverage {
+    start: usize,
+    weights: Vec<f32>,
+}
+
+fn coverage(source: u32, target: u32) -> Vec<Coverage> {
+    let scale = f64::from(source) / f64::from(target);
+    (0..target)
+        .map(|index| {
+            let start = f64::from(index) * scale;
+            let end = (start + scale).min(f64::from(source));
+            let first = start.floor() as u32;
+            let last = (end.ceil() as u32).clamp(first + 1, source);
+            Coverage {
+                start: first as usize,
+                weights: (first..last)
+                    .map(|pixel| {
+                        let covered = end.min(f64::from(pixel + 1)) - start.max(f64::from(pixel));
+                        (covered.max(0.0) / (end - start)) as f32
+                    })
+                    .collect(),
+            }
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -402,6 +498,26 @@ mod tests {
         let scaled = resize_frame(&frame, 2).unwrap();
         assert_eq!((scaled.width, scaled.height), (2, 1));
         assert_eq!(scaled.rgba.len(), 8);
+    }
+
+    #[test]
+    fn downscaling_averages_every_covered_pixel() {
+        // A 1:3 reduction of alternating black and white columns must stay grey.
+        let row = (0..9).flat_map(|x| [if x % 2 == 0 { 255 } else { 0 }, 90, 30, 255]);
+        let frame = CapturedFrame::new(9, 3, 36, &row.collect::<Vec<u8>>().repeat(3)).unwrap();
+        let scaled = resize_frame(&frame, 3).unwrap();
+        assert_eq!((scaled.width, scaled.height), (3, 1));
+        assert_eq!(
+            scaled.rgba.as_ref(),
+            [170, 90, 30, 255, 85, 90, 30, 255, 170, 90, 30, 255]
+        );
+        for target in 1..=9 {
+            for covered in coverage(9, target) {
+                let total: f32 = covered.weights.iter().sum();
+                assert!((total - 1.0).abs() < 1e-5);
+                assert!(covered.start + covered.weights.len() <= 9);
+            }
+        }
     }
 
     #[test]
