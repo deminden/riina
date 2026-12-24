@@ -1,5 +1,7 @@
 //! Win32 window placement, work areas and the embedded video surface.
-use crate::platform::windows::{bring_to_front, window_geometry, window_position};
+use crate::platform::windows::{
+    bring_to_front, curtain::Curtain, window_geometry, window_position,
+};
 use slint::winit_030::WinitWindowAccessor;
 
 /// Windows needs no bookkeeping after a window is shown.
@@ -8,6 +10,13 @@ pub(super) fn track_shown_window(_window: &(impl slint::ComponentHandle + 'stati
 pub(crate) fn hide_application() -> Result<(), String> {
     // Minimizing the taskbar owners also hides their video and controls.
     bring_to_front::minimize_all_riina_windows().map_err(String::from)
+}
+
+/// Keep a window that is about to be created out of sight until this is dropped.
+pub(crate) fn conceal_until_placed<W: slint::ComponentHandle + 'static>(
+    window: &W,
+) -> impl Sized + use<W> {
+    Curtain::close(window)
 }
 
 /// Give newly created auxiliary windows a predictable first position on Windows.

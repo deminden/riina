@@ -6,7 +6,8 @@ use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 #[cfg_attr(target_os = "linux", path = "window_placement/linux.rs")]
 mod native;
 pub(crate) use native::{
-    center_auxiliary_window, hide_application, native_video_surface_signature, window_work_area,
+    center_auxiliary_window, conceal_until_placed, hide_application,
+    native_video_surface_signature, window_work_area,
 };
 #[cfg(target_os = "windows")]
 pub(crate) use native::{player_window_center, settings_has_native_keyboard_focus};

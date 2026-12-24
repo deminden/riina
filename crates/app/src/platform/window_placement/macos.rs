@@ -11,6 +11,9 @@ pub(crate) fn hide_application() -> Result<(), String> {
     Ok(())
 }
 
+/// The window system places new windows here before it shows them.
+pub(crate) fn conceal_until_placed<W: slint::ComponentHandle>(_window: &W) -> impl Sized + use<W> {}
+
 /// Auxiliary windows keep the position the window system gives them here.
 pub(crate) fn center_auxiliary_window(
     _window: &(impl slint::ComponentHandle + 'static),

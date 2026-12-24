@@ -35,10 +35,12 @@ pub(super) fn place_then<W: ComponentHandle + 'static>(
     restore: Restore,
     placed: impl FnOnce(&W) + 'static,
 ) {
+    let concealed = crate::platform::conceal_until_placed(window);
     let window = window.as_weak();
     let owner = owner.map(ComponentHandle::as_weak);
     // Fails only after the event loop has closed, when no window is left to update.
     let _ = slint::spawn_local(async move {
+        let _concealed = concealed;
         let Some(window) = window.upgrade() else {
             return;
         };

@@ -1,5 +1,6 @@
 //! Position Windows surfaces without changing focus.
 
+use super::curtain::Curtain;
 use slint::{
     ComponentHandle,
     winit_030::{WinitWindowAccessor, winit},
@@ -198,19 +199,28 @@ fn preferred_work_area(
     owner.or(primary)
 }
 
-/// Center a first-show child over its owner while keeping its frame on the
-/// owner's work area. Retry until Slint has a realized HWND and Windows accepts
-/// the placement; the component adapter can exist before either is ready.
+/// Center a child over its owner while keeping its frame on the owner's work
+/// area. A child that Slint has not created yet appears once it is in place.
 pub(crate) fn center_auxiliary_window<W, O>(window: &W, owner: &O)
 where
     W: ComponentHandle + 'static,
     O: ComponentHandle + 'static,
 {
-    let child = window.as_weak();
-    let owner = owner.as_weak();
-    if !try_center_auxiliary(&child, &owner) {
-        schedule_auxiliary_center(child, owner, 24);
+    if try_center_auxiliary(window, owner) {
+        return;
     }
+    let curtain = Curtain::close(window);
+    let child = window.clone_strong();
+    let owner = owner.as_weak();
+    // Fails only after the event loop has closed, when no window is left to place.
+    let _ = slint::spawn_local(async move {
+        let _curtain = curtain;
+        if child.window().winit_window().await.is_ok()
+            && let Some(owner) = owner.upgrade()
+        {
+            try_center_auxiliary(&child, &owner);
+        }
+    });
 }
 
 pub(crate) fn center_auxiliary_native(
@@ -231,16 +241,9 @@ where
     }
 }
 
-fn try_center_auxiliary<W, O>(child: &slint::Weak<W>, owner: &slint::Weak<O>) -> bool
-where
-    W: ComponentHandle + 'static,
-    O: ComponentHandle + 'static,
-{
-    let (Some(child_component), Some(owner_component)) = (child.upgrade(), owner.upgrade()) else {
-        return false;
-    };
-    let owner_hwnd = owner_component.window().with_winit_window(hwnd).flatten();
-    child_component
+fn try_center_auxiliary(child: &impl ComponentHandle, owner: &impl ComponentHandle) -> bool {
+    let owner_hwnd = owner.window().with_winit_window(hwnd).flatten();
+    child
         .window()
         .with_winit_window(|child| place_child(child, owner_hwnd, FrameSizing::Interface))
         .unwrap_or(false)
@@ -257,18 +260,6 @@ where
         .window()
         .with_winit_window(|child| place_child(child, None, FrameSizing::Video))
         .unwrap_or(false)
-}
-
-fn schedule_auxiliary_center<W, O>(child: slint::Weak<W>, owner: slint::Weak<O>, attempts: u8)
-where
-    W: ComponentHandle + 'static,
-    O: ComponentHandle + 'static,
-{
-    slint::Timer::single_shot(Duration::from_millis(80), move || {
-        if !try_center_auxiliary(&child, &owner) && attempts > 1 {
-            schedule_auxiliary_center(child, owner, attempts - 1);
-        }
-    });
 }
 
 fn schedule_player_center<W>(child: slint::Weak<W>, attempts: u8)

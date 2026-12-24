@@ -1,20 +1,15 @@
 //! Keep a new player off the screen until it has its opening size.
 //!
-//! Windows chooses where a window first appears. The frame, its controls and
-//! the opening video then each move or resize it. A cloaked window behaves like
-//! a visible one everywhere else, so all of that can happen out of sight.
+//! The frame, its controls and the opening video each move or resize a new
+//! player. All of that happens behind the curtain.
+use super::super::curtain::set_cloaked;
 use crate::{NativeVideoHost, PlayerWindow, repeating_timer::RepeatingTimer};
-use slint::{ComponentHandle, TimerMode, winit_030::WinitWindowAccessor};
+use slint::{ComponentHandle, TimerMode};
 use std::{
     cell::Cell,
     rc::Rc,
     time::{Duration, Instant},
 };
-use windows::Win32::{
-    Foundation::HWND,
-    Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute},
-};
-use windows::core::BOOL;
 
 const CHECK: Duration = Duration::from_millis(8);
 /// Show a slow opening with its progress rather than nothing at all.
@@ -66,30 +61,5 @@ impl Concealment {
                 Self(state).reveal(&host, &app);
             }
         });
-    }
-}
-
-fn set_cloaked(window: &slint::Window, cloaked: bool) {
-    let Some(hwnd) = window
-        .with_winit_window(super::super::window_position::hwnd)
-        .flatten()
-    else {
-        return;
-    };
-    if let Err(error) = cloak(hwnd, cloaked) {
-        crate::diagnostics::warn!("Could not change whether the new player is shown: {error}");
-    }
-}
-
-fn cloak(hwnd: HWND, cloaked: bool) -> windows::core::Result<()> {
-    let value = BOOL::from(cloaked);
-    // SAFETY: the caller supplies this thread's live window, and DWM copies the BOOL.
-    unsafe {
-        DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_CLOAK,
-            (&raw const value).cast(),
-            size_of::<BOOL>() as u32,
-        )
     }
 }
