@@ -1,7 +1,10 @@
 //! Save the viewer's log records at the point the destination is confirmed.
 use super::{LogViewerWindow, View};
-use crate::{platform, ui_dialogs::SaveFile};
-use riina_ui::LogExportScope;
+use crate::{
+    platform,
+    ui_dialogs::{SaveFile, dialog_text},
+};
+use riina_ui::{FilePurpose, LogExportScope};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{cell::RefCell, path::Path, rc::Rc};
 
@@ -19,14 +22,15 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
         else {
             return;
         };
-        let (title, filename, saved) = match scope {
+        let (purpose, filename, saved) = match scope {
             LogExportScope::Filtered => (
-                "Save Filtered Logs",
+                FilePurpose::SaveFilteredLogs,
                 "riina-filtered.log",
                 "Filtered logs saved",
             ),
-            LogExportScope::Complete => ("Save Logs", "riina-export.log", "Logs saved"),
+            LogExportScope::Complete => (FilePurpose::SaveLogs, "riina-export.log", "Logs saved"),
         };
+        let (title, filter) = dialog_text(&window, purpose);
         let weak = window.as_weak();
         let sources = sources.clone();
         let view = state.clone();
@@ -45,7 +49,7 @@ pub(super) fn bind(window: &LogViewerWindow, view: &Rc<RefCell<View>>, preferenc
                     SaveFile {
                         title,
                         name: filename.into(),
-                        filter: "Log file",
+                        filter,
                         extension: "log".into(),
                         alternate_extensions: &["txt"],
                     },

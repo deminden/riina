@@ -34,10 +34,7 @@ pub(crate) fn save_downloaded_subtitle(
 ) {
     let playback = lock(latest_playback);
     let Some(path) = downloaded_subtitle_path(&playback) else {
-        crate::diagnostics::notice(
-            app,
-            "Select a subtitle downloaded by Riina before saving it",
-        );
+        crate::diagnostics::tell(app, riina_ui::PlayerNotice::NoDownloadedSubtitle);
         return;
     };
     let generation = playback.generation;
@@ -49,13 +46,14 @@ pub(crate) fn save_downloaded_subtitle(
         .and_then(std::ffi::OsStr::to_str)
         .unwrap_or("srt")
         .to_owned();
+    let (title, filter) = crate::ui_dialogs::dialog_text(app, riina_ui::FilePurpose::SaveSubtitle);
     platform::save_file_dialog(
         app,
         host,
         SaveFile {
-            title: "Save Downloaded Subtitle",
+            title,
             name,
-            filter: "Subtitle",
+            filter,
             extension,
             alternate_extensions: &[],
         },
@@ -99,7 +97,6 @@ fn export(
         _ = background::to_ui(weak, move |app| match result {
             Ok(()) => {
                 if lock(&playback).generation == generation {
-                    crate::diagnostics::notice(&app, "Subtitle saved");
                     crate::player_ui::show_subtitle_saved(&app);
                 }
             }

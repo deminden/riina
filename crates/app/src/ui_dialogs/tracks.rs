@@ -1,8 +1,9 @@
 //! External track pickers own one media generation and its starting folder.
-use super::{OpenFiles, Purpose, SelectionMode};
+use super::{Purpose, SelectionMode};
 use crate::{PlaybackStore, PlayerWindow, file_actions::local_media_path};
 use riina_core::{Command, Playback, file_selection, sync::lock};
 use riina_mpv::CommandSender;
+use riina_ui::FilePurpose;
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
@@ -23,13 +24,6 @@ impl TrackFile {
                 playback: playback.clone(),
             })
         })
-    }
-
-    pub(crate) fn filter_name(self) -> &'static str {
-        match self {
-            Self::Audio => "Audio and video files",
-            Self::Subtitle => "Subtitle and video files",
-        }
     }
 
     pub(crate) fn extensions(self) -> impl Iterator<Item = &'static str> {
@@ -71,16 +65,17 @@ pub(crate) struct TrackRequest {
 }
 
 impl TrackRequest {
-    pub(super) fn picker(&self) -> OpenFiles {
-        OpenFiles {
-            title: match self.kind {
-                TrackFile::Audio => "Load External Audio",
-                TrackFile::Subtitle => "Load External Subtitle",
-            },
-            mode: SelectionMode::Track {
-                kind: self.kind,
-                directory: self.directory.clone(),
-            },
+    pub(super) fn purpose(&self) -> FilePurpose {
+        match self.kind {
+            TrackFile::Audio => FilePurpose::ExternalAudio,
+            TrackFile::Subtitle => FilePurpose::ExternalSubtitle,
+        }
+    }
+
+    pub(super) fn selection(&self) -> SelectionMode {
+        SelectionMode::Track {
+            kind: self.kind,
+            directory: self.directory.clone(),
         }
     }
 
@@ -170,7 +165,7 @@ mod tests {
         };
 
         let audio = open(TrackFile::Audio)?;
-        let SelectionMode::Track { kind, directory } = audio.picker().mode else {
+        let SelectionMode::Track { kind, directory } = audio.picker(&app).mode else {
             return Err("Expected a single external track picker".into());
         };
         assert_eq!(directory.as_deref(), Some(folder.as_path()));
@@ -202,7 +197,7 @@ mod tests {
         dispatch(superseded_media, "subtitle.srt")?;
         assert_eq!(engine.commands.try_recv(), Err(TryRecvError::Empty));
         assert!(matches!(
-            open(TrackFile::Subtitle)?.picker().mode,
+            open(TrackFile::Subtitle)?.picker(&app).mode,
             SelectionMode::Track {
                 directory: None,
                 ..

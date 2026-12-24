@@ -95,7 +95,10 @@ pub(in crate::player) fn exercise_playlist_edit_order(
             .to_vec(),
     ));
     menu.invoke_select_item(CatalogSelection::Playlist, "44".into());
-    assert_eq!(app.get_status(), "The playlist item is no longer available");
+    assert_eq!(
+        app.get_status(),
+        "The playlist item is no longer available."
+    );
     menu.invoke_playlist_action(12, "42".into());
     menu.invoke_select_item(CatalogSelection::Playlist, "43".into());
     sidebar.invoke_sort_playlist(0);

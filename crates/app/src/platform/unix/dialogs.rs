@@ -18,11 +18,12 @@ pub(crate) fn select_files(
         move |owner| async move {
             #[cfg(target_os = "macos")]
             if matches!(picker.mode, SelectionMode::Media) {
-                return crate::platform::choose_application_media(picker.title, Some(&owner)).await;
+                return crate::platform::choose_application_media(&picker.title, Some(&owner))
+                    .await;
             }
             let mut dialog = rfd::AsyncFileDialog::new()
                 .set_parent(owner.as_ref())
-                .set_title(picker.title);
+                .set_title(picker.title.as_str());
             if let Some(filter) = picker.filter() {
                 dialog = dialog.add_filter(filter.label, &filter.extensions);
                 if let Some(directory) = filter.directory {

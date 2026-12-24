@@ -1,9 +1,10 @@
 use super::Assignments;
 use crate::{
     CatalogRow, NativeVideoHost, PlaybackStore, PlayerWindow, diagnostics, file_actions, platform,
-    ui_dialogs::{OpenFiles, SelectionMode},
+    ui_dialogs::{OpenFiles, SelectionMode, dialog_text},
 };
 use riina_core::{Playback, file_selection, sync::lock};
+use riina_ui::FilePurpose;
 use std::path::Path;
 
 pub(super) fn open(
@@ -18,25 +19,33 @@ pub(super) fn open(
     };
     let filename = row.path.to_string();
     let epoch = lock(&assignments.0).epoch;
-    platform::select_files(app, host, None, picker(&filename), move |app, result| {
-        let result = result.and_then(|paths| {
-            let Some(paths) = paths else { return Ok(()) };
-            let state = lock(&playback).clone();
-            assign_selection(&assignments, &state, id, &filename, epoch, paths)
-        });
-        if let Err(error) = result {
-            diagnostics::report(app, error);
-        }
-    });
+    platform::select_files(
+        app,
+        host,
+        None,
+        picker(app, &filename),
+        move |app, result| {
+            let result = result.and_then(|paths| {
+                let Some(paths) = paths else { return Ok(()) };
+                let state = lock(&playback).clone();
+                assign_selection(&assignments, &state, id, &filename, epoch, paths)
+            });
+            if let Err(error) = result {
+                diagnostics::report(app, error);
+            }
+        },
+    );
 }
 
-fn picker(filename: &str) -> OpenFiles {
+fn picker(app: &PlayerWindow, filename: &str) -> OpenFiles {
     let directory = file_actions::local_media_path(filename)
         .filter(|path| path != Path::new("-"))
         .and_then(|path| std::path::absolute(path).ok())
         .and_then(|path| path.parent().map(Path::to_owned));
+    let (title, filter) = dialog_text(app, FilePurpose::PlaylistSubtitle);
     OpenFiles {
-        title: "Add Subtitle",
+        title,
+        filter,
         mode: SelectionMode::PlaylistSubtitles { directory },
     }
 }
@@ -76,7 +85,9 @@ mod tests {
     fn playlist_picker_accepts_multiple_subtitles_from_the_selected_media_folder() {
         let directory = std::env::temp_dir().join("riina-subtitle-picker");
         let media = directory.join("film.mp4");
-        let picker = picker(media.to_str().unwrap());
+        i_slint_backend_testing::init_no_event_loop();
+        let app = PlayerWindow::new().unwrap();
+        let picker = picker(&app, media.to_str().unwrap());
         let filter = picker.filter().unwrap();
         assert!(picker.allows_multiple());
         assert_eq!(filter.directory, Some(directory.as_path()));

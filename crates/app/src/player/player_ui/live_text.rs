@@ -82,7 +82,7 @@ pub(super) fn install_actions(app: &PlayerWindow, prefs_path: &Path) {
             return;
         };
         if !app.get_live_text_available() {
-            crate::diagnostics::notice(&app, "Live Text is unavailable on this system");
+            crate::diagnostics::tell(&app, riina_ui::PlayerNotice::LiveTextUnavailable);
             return;
         }
         let enabled = !app.get_live_text_enabled();

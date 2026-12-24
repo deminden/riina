@@ -12,7 +12,7 @@ use super::{
 use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::StagedPackage};
 use error::InstallError;
 use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageButtons, MessageDialogResult};
-use riina_ui::{PluginReviewText, PluginStatus, PluginStoreState};
+use riina_ui::{FilePurpose, PluginReviewText, PluginStatus, PluginStoreState};
 use slint::{ComponentHandle, SharedString, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
@@ -242,9 +242,8 @@ impl Request {
                     return Ok(None);
                 };
                 let owner = window.window().winit_window().await?;
-                let text = window.global::<PluginReviewText>();
-                let title = text.get_choose_package();
-                let filter = text.get_package_files();
+                let (title, filter) =
+                    crate::ui_dialogs::dialog_text(&window, FilePurpose::PluginPackage);
                 drop(window);
                 let file = AsyncFileDialog::new()
                     .set_title(title)

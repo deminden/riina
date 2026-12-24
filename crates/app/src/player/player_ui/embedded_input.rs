@@ -135,8 +135,9 @@ pub(super) fn install(app: &PlayerWindow, context: &PlayerContext) {
             return;
         }
         if !available {
-            open_context
-                .report("The loaded playback engine does not provide an mpv console".to_owned());
+            if let Some(app) = open_context.app() {
+                crate::diagnostics::tell(&app, riina_ui::PlayerNotice::ConsoleUnavailable);
+            }
             return;
         }
         match open_context

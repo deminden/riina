@@ -57,7 +57,7 @@ pub(super) fn install_audio_device(app: &PlayerWindow, context: &PlayerContext) 
                 .iter()
                 .any(|available| available.name == device.as_str());
             if !available {
-                crate::diagnostics::notice(&app, "That audio device is no longer available");
+                crate::diagnostics::tell(&app, riina_ui::PlayerNotice::AudioDeviceGone);
                 return;
             }
             ctx.activity();

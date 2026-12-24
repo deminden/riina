@@ -2,8 +2,9 @@
 use crate::{
     NativeVideoHost, PlayerWindow, WelcomeWindow, media_open, player::surface::PlayerDisplay,
 };
+use riina_ui::{FileDialogText, FilePurpose};
 use slint::{
-    ComponentHandle,
+    ComponentHandle, SharedString,
     winit_030::{WinitWindowAccessor, winit::window::Window},
 };
 use std::{
@@ -20,11 +21,21 @@ pub(crate) const SEPARATE_FOLDER_PICKER: bool =
     cfg!(any(target_os = "windows", target_os = "linux"));
 
 pub(crate) struct SaveFile {
-    pub(crate) title: &'static str,
+    pub(crate) title: SharedString,
     pub(crate) name: String,
-    pub(crate) filter: &'static str,
+    pub(crate) filter: SharedString,
     pub(crate) extension: String,
     pub(crate) alternate_extensions: &'static [&'static str],
+}
+
+/// The title and file type name of a dialog, in the language of `window`.
+pub(crate) fn dialog_text<T>(window: &T, purpose: FilePurpose) -> (SharedString, SharedString)
+where
+    T: ComponentHandle,
+    for<'a> FileDialogText<'a>: slint::Global<'a, T>,
+{
+    let text = window.global::<FileDialogText>();
+    (text.invoke_title(purpose), text.invoke_filter(purpose))
 }
 
 impl SaveFile {
@@ -40,7 +51,7 @@ pub(crate) fn open(
     sender: riina_mpv::CommandSender,
     welcome: Option<slint::Weak<WelcomeWindow>>,
 ) {
-    let picker = purpose.picker();
+    let picker = purpose.picker(app);
     let display = welcome.as_ref().map(|welcome| PlayerDisplay {
         welcome: Some(welcome.clone()),
         host: host.clone(),
@@ -119,21 +130,31 @@ pub(crate) enum MediaPicker {
 }
 
 impl Purpose {
-    pub(crate) fn picker(&self) -> OpenFiles {
+    pub(crate) fn picker(&self, app: &PlayerWindow) -> OpenFiles {
+        let open = |purpose, mode| {
+            let (title, filter) = dialog_text(app, purpose);
+            OpenFiles {
+                title,
+                filter,
+                mode,
+            }
+        };
+        let folders = SelectionMode::Folders { multiple: true };
         match self {
             Self::Media(MediaPicker::Files | MediaPicker::FilesAlternative) => {
-                OpenFiles::media("Open File")
+                open(FilePurpose::OpenFile, SelectionMode::Media)
             }
-            Self::Media(MediaPicker::Folders) => OpenFiles::folders("Open Folder", true),
-            Self::Playlist => OpenFiles::media("Add to Playlist"),
-            Self::PlaylistFolders => OpenFiles::folders("Add Folders to Playlist", true),
-            Self::ExternalTrack(track) => track.picker(),
+            Self::Media(MediaPicker::Folders) => open(FilePurpose::OpenFolder, folders),
+            Self::Playlist => open(FilePurpose::AddToPlaylist, SelectionMode::Media),
+            Self::PlaylistFolders => open(FilePurpose::AddFoldersToPlaylist, folders),
+            Self::ExternalTrack(track) => open(track.purpose(), track.selection()),
         }
     }
 }
 
 pub(crate) struct OpenFiles {
-    pub(crate) title: &'static str,
+    pub(crate) title: SharedString,
+    pub(crate) filter: SharedString,
     pub(crate) mode: SelectionMode,
 }
 
@@ -152,35 +173,21 @@ pub(crate) enum SelectionMode {
 }
 
 pub(crate) struct FileFilter<'a> {
-    pub(crate) label: &'static str,
+    pub(crate) label: &'a str,
     pub(crate) extensions: Vec<&'static str>,
     pub(crate) directory: Option<&'a Path>,
 }
 
 impl OpenFiles {
-    fn media(title: &'static str) -> Self {
-        Self {
-            title,
-            mode: SelectionMode::Media,
-        }
-    }
-
-    pub(crate) fn folders(title: &'static str, multiple: bool) -> Self {
-        Self {
-            title,
-            mode: SelectionMode::Folders { multiple },
-        }
-    }
-
     pub(crate) fn filter(&self) -> Option<FileFilter<'_>> {
         match &self.mode {
             SelectionMode::Track { kind, directory } => Some(FileFilter {
-                label: kind.filter_name(),
+                label: &self.filter,
                 extensions: kind.extensions().collect(),
                 directory: directory.as_deref(),
             }),
             SelectionMode::PlaylistSubtitles { directory } => Some(FileFilter {
-                label: "Subtitles",
+                label: &self.filter,
                 extensions: riina_core::file_selection::SUPPORTED_SUBTITLE_EXTENSIONS.to_vec(),
                 directory: directory.as_deref(),
             }),

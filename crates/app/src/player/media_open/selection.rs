@@ -110,7 +110,9 @@ fn report_selection_error(app: &PlayerWindow, error: SelectionFailure, file_dial
         SelectionFailure::Empty if file_dialog => {
             app.invoke_file_selection_failed(riina_ui::FileSelectionError::Empty, "".into());
         }
-        SelectionFailure::Empty => crate::diagnostics::notice(app, "No playable files were found"),
+        SelectionFailure::Empty => {
+            crate::diagnostics::tell(app, riina_ui::PlayerNotice::NoPlayableFiles)
+        }
         SelectionFailure::Other(detail) if file_dialog => {
             app.invoke_file_selection_failed(
                 riina_ui::FileSelectionError::Failed,

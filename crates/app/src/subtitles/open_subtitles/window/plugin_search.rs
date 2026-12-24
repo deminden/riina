@@ -86,14 +86,11 @@ impl Search {
             return;
         };
         let Some(label) = crate::online_subtitles_preferences::plugin_label(&app, key) else {
-            crate::diagnostics::notice(
-                &app,
-                "The selected subtitle provider is no longer available",
-            );
+            crate::diagnostics::tell(&app, riina_ui::PlayerNotice::SubtitleProviderGone);
             return;
         };
         let Some(media) = Media::capture(&app, &lock(&self.owner.playback)) else {
-            crate::diagnostics::notice(&app, "Open media before searching for subtitles");
+            crate::diagnostics::tell(&app, riina_ui::PlayerNotice::NoMediaForSubtitles);
             return;
         };
         let existing = self

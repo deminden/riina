@@ -357,7 +357,7 @@ impl Controller {
         if !app.get_fullscreen() {
             reapply_windowed_media_size(app);
         }
-        crate::diagnostics::notice(app, "The desktop did not complete the fullscreen change");
+        crate::diagnostics::tell(app, riina_ui::PlayerNotice::FullscreenFailed);
     }
 }
 

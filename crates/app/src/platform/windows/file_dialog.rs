@@ -2,6 +2,7 @@
 use super::shell_items::ItemIdList;
 use crate::platform::PlatformError;
 use crate::ui_dialogs::{FileFilter, OpenFiles, SaveFile, SelectionMode};
+use slint::SharedString;
 use slint::winit_030::winit::{
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::Window,
@@ -68,11 +69,14 @@ pub(in crate::platform) fn window_enabled(window: &Window) -> bool {
 
 pub fn pick_folder(
     owner: &DialogOwner,
-    title: &'static str,
+    title: SharedString,
 ) -> Result<Option<String>, PlatformError> {
-    Ok(open_selection(owner, &OpenFiles::folders(title, false))?
-        .into_iter()
-        .next())
+    let picker = OpenFiles {
+        title,
+        filter: SharedString::default(),
+        mode: SelectionMode::Folders { multiple: false },
+    };
+    Ok(open_selection(owner, &picker)?.into_iter().next())
 }
 
 pub(super) fn open_selection(
@@ -92,7 +96,7 @@ pub(super) fn open_selection(
             options |= FOS_PICKFOLDERS;
         }
         set_picker_options(&dialog, options).map_err(failed)?;
-        let title = wide_string(picker.title);
+        let title = wide_string(&picker.title);
         dialog.SetTitle(PCWSTR(title.as_ptr())).map_err(failed)?;
         if let Some(filter) = picker.filter() {
             configure_picker(&dialog, filter)?;
@@ -150,9 +154,9 @@ pub(crate) fn save_destination(
     file: &SaveFile,
 ) -> Result<Option<PathBuf>, PlatformError> {
     let _apartment = Apartment::enter()?;
-    let title = wide_string(file.title);
+    let title = wide_string(&file.title);
     let name = wide_string(&file.name);
-    let filter = wide_string(file.filter);
+    let filter = wide_string(&file.filter);
     let patterns = file
         .extensions()
         .map(|extension| format!("*.{extension}"))

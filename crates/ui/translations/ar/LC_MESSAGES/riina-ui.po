@@ -4269,3 +4269,96 @@ msgstr "تبديل إزالة التشابك"
 
 msgid "Remove filter {}"
 msgstr "إزالة المرشّح {}"
+
+msgid "Add to Playlist"
+msgstr "إضافة إلى قائمة التشغيل"
+
+msgid "Add Folders to Playlist"
+msgstr "إضافة مجلدات إلى قائمة التشغيل"
+
+msgid "Load External Audio"
+msgstr "تحميل صوت خارجي"
+
+msgid "Load External Subtitle"
+msgstr "تحميل ترجمة خارجية"
+
+msgid "Add Subtitle"
+msgstr "إضافة ترجمة"
+
+msgid "Save Logs"
+msgstr "حفظ السجلات"
+
+msgid "Save Filtered Logs"
+msgstr "حفظ السجلات المصفّاة"
+
+msgid "Import Key Bindings"
+msgstr "استيراد اختصارات المفاتيح"
+
+msgid "Choose a 3D LUT File"
+msgstr "اختيار ملف 3D LUT"
+
+msgid "Choose Screenshot Folder"
+msgstr "اختيار مجلد لقطات الشاشة"
+
+msgid "Choose mpv Config Folder"
+msgstr "اختيار مجلد إعدادات mpv"
+
+msgid "Audio and video files"
+msgstr "ملفات الصوت والفيديو"
+
+msgid "Subtitle and video files"
+msgstr "ملفات الترجمة والفيديو"
+
+msgid "M3U8 playlist"
+msgstr "قائمة تشغيل M3U8"
+
+msgid "Log file"
+msgstr "ملف السجل"
+
+msgid "mpv key bindings"
+msgstr "اختصارات مفاتيح mpv"
+
+msgid "This file is already open."
+msgstr "هذا الملف مفتوح بالفعل."
+
+msgid "No playable files were found."
+msgstr "لم يُعثر على ملفات قابلة للتشغيل."
+
+msgid "There is no playlist to save."
+msgstr "لا توجد قائمة تشغيل لحفظها."
+
+msgid "Playlist saved"
+msgstr "حُفظت قائمة التشغيل"
+
+msgid "There is no open file to show."
+msgstr "لا يوجد ملف مفتوح لإظهاره."
+
+msgid "Only files on this device can be shown."
+msgstr "يمكن إظهار الملفات الموجودة على هذا الجهاز فقط."
+
+msgid "Select a subtitle downloaded by Riina first."
+msgstr "اختر أولًا ترجمة نزّلها Riina."
+
+msgid "Open media before searching for subtitles."
+msgstr "افتح ملف وسائط قبل البحث عن ترجمات."
+
+msgid "The selected subtitle provider is no longer available."
+msgstr "لم يعد مزوّد الترجمة المحدد متوفرًا."
+
+msgid "The playlist item is no longer available."
+msgstr "لم يعد عنصر قائمة التشغيل متوفرًا."
+
+msgid "The audio device is no longer available."
+msgstr "لم يعد جهاز الصوت متوفرًا."
+
+msgid "HDR needs an HDR video and a display with HDR turned on."
+msgstr "يتطلب HDR فيديو HDR وشاشة مفعّل عليها HDR."
+
+msgid "Live Text is unavailable on this system."
+msgstr "النص المباشر غير متوفر على هذا النظام."
+
+msgid "The desktop did not complete the full-screen change."
+msgstr "لم يكتمل تغيير وضع ملء الشاشة."
+
+msgid "The playback engine does not provide an mpv console."
+msgstr "لا يوفر محرك التشغيل وحدة تحكم mpv."

@@ -37,14 +37,15 @@ fn save_current_playlist(
     };
     match playback.lock() {
         Ok(state) if !state.playlist.is_empty() => {}
-        Ok(_) => return crate::diagnostics::notice(app, "There is no playlist to save"),
+        Ok(_) => return crate::diagnostics::tell(app, riina_ui::PlayerNotice::NoPlaylist),
         Err(_) => return crate::diagnostics::notice(app, "Could not read the current playlist"),
     }
     let playback = playback.clone();
+    let (title, filter) = crate::ui_dialogs::dialog_text(app, riina_ui::FilePurpose::SavePlaylist);
     let file = SaveFile {
-        title: "Save to Playlist",
+        title,
         name: "playlist.m3u8".into(),
-        filter: "M3U8 playlist",
+        filter,
         extension: "m3u8".into(),
         alternate_extensions: &[],
     };
@@ -97,7 +98,7 @@ fn export(path: &Path, entries: &[PlaylistEntry]) -> std::io::Result<()> {
 
 fn report(app: &PlayerWindow, result: Result<(), impl std::fmt::Display>) {
     match result {
-        Ok(()) => crate::diagnostics::notice(app, "Playlist saved"),
+        Ok(()) => crate::diagnostics::tell(app, riina_ui::PlayerNotice::PlaylistSaved),
         Err(error) => crate::diagnostics::report(app, format!("Could not save playlist: {error}")),
     }
 }

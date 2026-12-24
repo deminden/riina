@@ -343,7 +343,7 @@ impl PlayerManager {
         let loaded = crate::preference_load::load(&preferences_path)?;
         if let Some(player) = self.existing_player(reference, &loaded.preferences) {
             show_and_focus(&player, owner);
-            crate::diagnostics::notice(owner, "The selected media is already open.");
+            crate::diagnostics::tell(owner, riina_ui::PlayerNotice::AlreadyOpen);
             return Ok(());
         }
         self.open_new_player(Some(owner), media, loaded)?;

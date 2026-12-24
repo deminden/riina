@@ -4230,3 +4230,96 @@ msgstr "Деинтерлейсинг"
 
 msgid "Remove filter {}"
 msgstr "Удалить фильтр {}"
+
+msgid "Add to Playlist"
+msgstr "Добавить в плейлист"
+
+msgid "Add Folders to Playlist"
+msgstr "Добавить папки в плейлист"
+
+msgid "Load External Audio"
+msgstr "Загрузить внешнюю аудиодорожку"
+
+msgid "Load External Subtitle"
+msgstr "Загрузить внешние субтитры"
+
+msgid "Add Subtitle"
+msgstr "Добавить субтитры"
+
+msgid "Save Logs"
+msgstr "Сохранить журнал"
+
+msgid "Save Filtered Logs"
+msgstr "Сохранить отфильтрованный журнал"
+
+msgid "Import Key Bindings"
+msgstr "Импорт сочетаний клавиш"
+
+msgid "Choose a 3D LUT File"
+msgstr "Выберите файл 3D LUT"
+
+msgid "Choose Screenshot Folder"
+msgstr "Выберите папку для снимков"
+
+msgid "Choose mpv Config Folder"
+msgstr "Выберите папку конфигурации mpv"
+
+msgid "Audio and video files"
+msgstr "Аудио- и видеофайлы"
+
+msgid "Subtitle and video files"
+msgstr "Субтитры и видеофайлы"
+
+msgid "M3U8 playlist"
+msgstr "Плейлист M3U8"
+
+msgid "Log file"
+msgstr "Файл журнала"
+
+msgid "mpv key bindings"
+msgstr "Сочетания клавиш mpv"
+
+msgid "This file is already open."
+msgstr "Этот файл уже открыт."
+
+msgid "No playable files were found."
+msgstr "Подходящих файлов не найдено."
+
+msgid "There is no playlist to save."
+msgstr "Нет плейлиста для сохранения."
+
+msgid "Playlist saved"
+msgstr "Плейлист сохранён"
+
+msgid "There is no open file to show."
+msgstr "Нет открытого файла."
+
+msgid "Only files on this device can be shown."
+msgstr "Показать можно только файлы на этом устройстве."
+
+msgid "Select a subtitle downloaded by Riina first."
+msgstr "Сначала выберите субтитры, загруженные в Riina."
+
+msgid "Open media before searching for subtitles."
+msgstr "Откройте медиафайл, чтобы искать субтитры."
+
+msgid "The selected subtitle provider is no longer available."
+msgstr "Выбранный источник субтитров больше недоступен."
+
+msgid "The playlist item is no longer available."
+msgstr "Этого элемента плейлиста больше нет."
+
+msgid "The audio device is no longer available."
+msgstr "Аудиоустройство больше недоступно."
+
+msgid "HDR needs an HDR video and a display with HDR turned on."
+msgstr "Для HDR нужны HDR-видео и экран с включённым HDR."
+
+msgid "Live Text is unavailable on this system."
+msgstr "Распознавание текста недоступно в этой системе."
+
+msgid "The desktop did not complete the full-screen change."
+msgstr "Не удалось переключить полноэкранный режим."
+
+msgid "The playback engine does not provide an mpv console."
+msgstr "В этой сборке mpv нет консоли."

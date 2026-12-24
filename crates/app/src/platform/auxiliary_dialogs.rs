@@ -7,7 +7,7 @@ const SERVICE: &str = "file dialog";
 
 pub(crate) fn pick_folder(
     owner: Arc<Window>,
-    title: &'static str,
+    title: slint::SharedString,
     complete: impl FnOnce(Result<Option<String>, String>) + Send + 'static,
 ) -> Result<(), PlatformError> {
     #[cfg(target_os = "windows")]
@@ -72,8 +72,8 @@ pub(super) async fn save_destination(owner: &Window, file: SaveFile) -> Option<P
     let extensions: Vec<_> = file.extensions().collect();
     rfd::AsyncFileDialog::new()
         .set_parent(owner)
-        .set_title(file.title)
-        .add_filter(file.filter, &extensions)
+        .set_title(file.title.as_str())
+        .add_filter(file.filter.as_str(), &extensions)
         .set_file_name(file.name)
         .save_file()
         .await

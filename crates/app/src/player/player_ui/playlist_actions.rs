@@ -31,7 +31,7 @@ pub(super) fn play_entry(app: &PlayerWindow, sender: &CommandSender, token: &str
     app.control_actions().invoke_activity();
     let rows = app.catalog_state().get_playlist();
     if !rows.iter().any(|row| row.token.as_str() == token) {
-        crate::diagnostics::notice(app, "The playlist item is no longer available");
+        crate::diagnostics::tell(app, riina_ui::PlayerNotice::PlaylistItemGone);
         return;
     }
     let result = token

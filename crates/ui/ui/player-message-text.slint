@@ -1,0 +1,66 @@
+// What a file dialog is opened for.
+export enum FilePurpose {
+    open-file, open-folder, add-to-playlist, add-folders-to-playlist, external-audio, external-subtitle, playlist-subtitle,
+    save-playlist, save-subtitle, save-logs, save-filtered-logs, plugin-package, key-bindings, lut,
+    screenshot-folder, mpv-config-folder,
+}
+
+export global FileDialogText {
+    public pure function title(purpose: FilePurpose) -> string {
+        if purpose == FilePurpose.open-file { return @tr("Open File"); }
+        if purpose == FilePurpose.open-folder { return @tr("Open Folder"); }
+        if purpose == FilePurpose.add-to-playlist { return @tr("Add to Playlist"); }
+        if purpose == FilePurpose.add-folders-to-playlist { return @tr("Add Folders to Playlist"); }
+        if purpose == FilePurpose.external-audio { return @tr("Load External Audio"); }
+        if purpose == FilePurpose.external-subtitle { return @tr("Load External Subtitle"); }
+        if purpose == FilePurpose.playlist-subtitle { return @tr("Add Subtitle"); }
+        if purpose == FilePurpose.save-playlist { return @tr("Save Playlist"); }
+        if purpose == FilePurpose.save-subtitle { return @tr("Save Downloaded Subtitle"); }
+        if purpose == FilePurpose.save-logs { return @tr("Save Logs"); }
+        if purpose == FilePurpose.save-filtered-logs { return @tr("Save Filtered Logs"); }
+        if purpose == FilePurpose.plugin-package { return @tr("Install local plugin package"); }
+        if purpose == FilePurpose.key-bindings { return @tr("Import Key Bindings"); }
+        if purpose == FilePurpose.lut { return @tr("Choose a 3D LUT File"); }
+        if purpose == FilePurpose.screenshot-folder { return @tr("Choose Screenshot Folder"); }
+        return @tr("Choose mpv Config Folder");
+    }
+    // The name of the offered file types; empty where every file is offered.
+    public pure function filter(purpose: FilePurpose) -> string {
+        if purpose == FilePurpose.external-audio { return @tr("Audio and video files"); }
+        if purpose == FilePurpose.external-subtitle { return @tr("Subtitle and video files"); }
+        if purpose == FilePurpose.playlist-subtitle { return @tr("Subtitles"); }
+        if purpose == FilePurpose.save-subtitle { return @tr("Subtitles"); }
+        if purpose == FilePurpose.save-playlist { return @tr("M3U8 playlist"); }
+        if purpose == FilePurpose.save-logs || purpose == FilePurpose.save-filtered-logs { return @tr("Log file"); }
+        if purpose == FilePurpose.plugin-package { return @tr("Riina plugin packages"); }
+        if purpose == FilePurpose.key-bindings { return @tr("mpv key bindings"); }
+        return "";
+    }
+}
+
+// Messages the player shows over the picture that are not playback feedback.
+export enum PlayerNotice {
+    already-open, no-playable-files, no-playlist, playlist-saved, nothing-to-reveal, only-local-files,
+    no-downloaded-subtitle, no-media-for-subtitles, subtitle-provider-gone, playlist-item-gone, audio-device-gone,
+    hdr-unavailable, live-text-unavailable, fullscreen-failed, console-unavailable,
+}
+
+export global PlayerNoticeText {
+    public pure function describe(notice: PlayerNotice) -> string {
+        if notice == PlayerNotice.already-open { return @tr("This file is already open."); }
+        if notice == PlayerNotice.no-playable-files { return @tr("No playable files were found."); }
+        if notice == PlayerNotice.no-playlist { return @tr("There is no playlist to save."); }
+        if notice == PlayerNotice.playlist-saved { return @tr("Playlist saved"); }
+        if notice == PlayerNotice.nothing-to-reveal { return @tr("There is no open file to show."); }
+        if notice == PlayerNotice.only-local-files { return @tr("Only files on this device can be shown."); }
+        if notice == PlayerNotice.no-downloaded-subtitle { return @tr("Select a subtitle downloaded by Riina first."); }
+        if notice == PlayerNotice.no-media-for-subtitles { return @tr("Open media before searching for subtitles."); }
+        if notice == PlayerNotice.subtitle-provider-gone { return @tr("The selected subtitle provider is no longer available."); }
+        if notice == PlayerNotice.playlist-item-gone { return @tr("The playlist item is no longer available."); }
+        if notice == PlayerNotice.audio-device-gone { return @tr("The audio device is no longer available."); }
+        if notice == PlayerNotice.hdr-unavailable { return @tr("HDR needs an HDR video and a display with HDR turned on."); }
+        if notice == PlayerNotice.live-text-unavailable { return @tr("Live Text is unavailable on this system."); }
+        if notice == PlayerNotice.fullscreen-failed { return @tr("The desktop did not complete the full-screen change."); }
+        return @tr("The playback engine does not provide an mpv console.");
+    }
+}

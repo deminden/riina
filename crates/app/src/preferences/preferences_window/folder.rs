@@ -1,13 +1,14 @@
 //! Run folder pickers under the actual Settings window's modality.
 use super::owner::Owner;
 use crate::PreferencesWindow;
+use riina_ui::FilePurpose;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 
 pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
     let screenshot = chooser(
         window,
         owner,
-        "Choose screenshot save path",
+        FilePurpose::ScreenshotFolder,
         |window, path| {
             window.general_settings().set_directory(path.into());
             window.set_custom_directory(true);
@@ -17,7 +18,7 @@ pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
     let config = chooser(
         window,
         owner,
-        "Choose mpv config directory",
+        FilePurpose::MpvConfigFolder,
         |window, path| {
             window
                 .advanced_settings()
@@ -30,7 +31,7 @@ pub(super) fn register(window: &PreferencesWindow, owner: &Owner) {
 fn chooser(
     window: &PreferencesWindow,
     owner: &Owner,
-    title: &'static str,
+    purpose: FilePurpose,
     select: fn(&PreferencesWindow, String),
 ) -> impl Fn() + 'static {
     let weak = window.as_weak();
@@ -40,6 +41,7 @@ fn chooser(
         let Some(dialog) = owner.begin_dialog(&window) else {
             return;
         };
+        let (title, _) = crate::ui_dialogs::dialog_text(&window, purpose);
         let weak = weak.clone();
         let report = owner.clone();
         let started = slint::spawn_local(async move {

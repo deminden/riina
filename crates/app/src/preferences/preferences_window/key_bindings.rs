@@ -211,9 +211,11 @@ async fn import_profile(window: &PreferencesWindow) -> Result<Option<String>, St
         .winit_window()
         .await
         .map_err(|error| error.to_string())?;
+    let (title, filter) =
+        crate::ui_dialogs::dialog_text(window, riina_ui::FilePurpose::KeyBindings);
     let file = rfd::AsyncFileDialog::new()
-        .set_title("Import key binding configuration")
-        .add_filter("mpv input.conf", &["conf"])
+        .set_title(title)
+        .add_filter(filter, &["conf"])
         .set_parent(owner.as_ref())
         .pick_file()
         .await;

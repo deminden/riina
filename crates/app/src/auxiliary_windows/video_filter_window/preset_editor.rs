@@ -141,8 +141,10 @@ fn install_lut_picker(window: &VideoFiltersWindow, draft: &Rc<RefCell<PresetDraf
                     .winit_window()
                     .await
                     .map_err(|error| error.to_string())?;
+                let (title, _) =
+                    crate::ui_dialogs::dialog_text(&window, riina_ui::FilePurpose::Lut);
                 let file = rfd::AsyncFileDialog::new()
-                    .set_title("Choose a 3D LUT file")
+                    .set_title(title)
                     .set_parent(owner.as_ref())
                     .pick_file()
                     .await;

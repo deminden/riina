@@ -27,10 +27,7 @@ pub(super) fn install(app: &PlayerWindow, send: impl Fn(Command) -> Result<(), S
         |app, enabled| {
             let video = app.playback_video();
             if !video.get_hdr_source_detected() || (enabled && !video.get_hdr_display_active()) {
-                crate::diagnostics::notice(
-                    &app,
-                    "HDR needs an HDR source and an HDR-enabled display",
-                );
+                crate::diagnostics::tell(&app, riina_ui::PlayerNotice::HdrUnavailable);
                 return;
             }
             if apply(&app, enabled, send.as_ref()) {

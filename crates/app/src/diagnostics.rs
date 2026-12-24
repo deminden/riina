@@ -97,6 +97,13 @@ pub(crate) fn notice(app: &crate::PlayerWindow, text: impl Into<slint::SharedStr
     }
 }
 
+/// Show one of the player's own translated messages.
+pub(crate) fn tell(app: &crate::PlayerWindow, message: riina_ui::PlayerNotice) {
+    use slint::ComponentHandle;
+    let text = app.global::<riina_ui::PlayerNoticeText>();
+    notice(app, text.invoke_describe(message));
+}
+
 /// Replace only the status line, which is visible while no file is open.
 pub(crate) fn progress(app: &crate::PlayerWindow, text: impl Into<slint::SharedString>) {
     app.set_status(text.into());

@@ -316,7 +316,7 @@ impl Application {
         let loaded = preference_load::load(&crate::platform::preferences_path()?)?;
         if let Some(player) = self.player_with(reference, &loaded.preferences) {
             player.bring_forward();
-            crate::diagnostics::notice(owner, "The selected media is already open.");
+            crate::diagnostics::tell(owner, riina_ui::PlayerNotice::AlreadyOpen);
             return Ok(());
         }
         self.launch(
