@@ -15,7 +15,7 @@ fn color_popup_focuses_the_first_channel_and_retains_live_edits_on_escape() {
     let well = field(&app, "Subtitle text color");
     well.invoke_accessible_default_action();
     flush();
-    field(&app, "Subtitle text color red");
+    field(&app, "Subtitle text color, Red");
     key(&app, Key::RightArrow);
     key(&app, Key::Tab);
     key(&app, Key::RightArrow);
@@ -30,7 +30,7 @@ fn color_popup_focuses_the_first_channel_and_retains_live_edits_on_escape() {
     });
     assert_eq!(colors.borrow().as_slice(), &expected);
     assert!(
-        ElementHandle::find_by_accessible_label(&app, "Subtitle text color red")
+        ElementHandle::find_by_accessible_label(&app, "Subtitle text color, Red")
             .next()
             .is_none()
     );
@@ -38,11 +38,11 @@ fn color_popup_focuses_the_first_channel_and_retains_live_edits_on_escape() {
     flush();
     assert_control_in_settings_viewport(&app, &well);
     key(&app, " ");
-    field(&app, "Subtitle text color red");
+    field(&app, "Subtitle text color, Red");
     subtitles.set_subtitle_text_color_known(false);
     flush();
     assert!(
-        ElementHandle::find_by_accessible_label(&app, "Subtitle text color red")
+        ElementHandle::find_by_accessible_label(&app, "Subtitle text color, Red")
             .next()
             .is_none()
     );
@@ -89,7 +89,7 @@ fn macos_subtitle_wells_request_the_shared_panel_with_the_observed_target_and_co
         ]
     );
     assert!(
-        ElementHandle::find_by_accessible_label(&app, "Subtitle text color red")
+        ElementHandle::find_by_accessible_label(&app, "Subtitle text color, Red")
             .next()
             .is_none()
     );

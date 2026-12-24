@@ -9,7 +9,7 @@ export struct ReleaseNoteRow {
 }
 
 export component ReleaseHighlightsWindow inherits Window {
-    title: "Release Highlights";
+    title: @tr("Release Highlights");
     icon: @image-url("../../../assets/branding/svg/riina-app-icon-dark.svg");
     preferred-width: 740px;
     preferred-height: 588px;
@@ -76,12 +76,12 @@ export component ReleaseHighlightsWindow inherits Window {
             HorizontalLayout {
                 spacing: 8px;
                 Button {
-                    text: "View Release Online";
+                    text: @tr("View Release Online");
                     clicked => { root.browse-release(); }
                 }
                 Rectangle { horizontal-stretch: 1; }
                 continue-button := Button {
-                    text: "Continue";
+                    text: @tr("Continue");
                     clicked => { root.dismiss(); }
                 }
             }

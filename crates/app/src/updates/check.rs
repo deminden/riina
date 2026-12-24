@@ -1,4 +1,5 @@
 //! Coalesce menu and scheduled checks and deliver their results on the UI thread.
+use super::show_detail;
 use super::{
     ApplicationUpdates,
     error::UpdateCheckError,
@@ -6,6 +7,7 @@ use super::{
     schedule::{self, Channel, Permission},
 };
 use crate::UpdateWindow;
+use riina_ui::{UpdateDetail, UpdateStage};
 use slint::ComponentHandle;
 use std::rc::Rc;
 use tokio::sync::oneshot;
@@ -27,11 +29,8 @@ impl Running {
 
 impl ApplicationUpdates {
     pub(super) fn request_manual(self: &Rc<Self>, window: &UpdateWindow) {
-        window.set_asking_permission(false);
-        window.set_checking(true);
-        window.set_release_available(false);
-        window.set_headline("Checking for updates…".into());
-        window.set_detail(format!("Installed version: {}", env!("CARGO_PKG_VERSION")).into());
+        window.set_stage(UpdateStage::Checking);
+        show_detail(window, UpdateDetail::InstalledVersion, "");
         if let Some(mut running) = self.running.get() {
             running.manual = true;
             self.running.set(Some(running));
@@ -145,7 +144,7 @@ mod tests {
         let window = updates.window()?;
         assert!(window.window().is_visible());
         assert!(window.get_dark_theme());
-        assert!(window.get_asking_permission());
+        assert_eq!(window.get_stage(), UpdateStage::AskingPermission);
         window.invoke_set_permission(false);
         assert_eq!(updates.state()?.permission, Permission::Disabled);
         assert!(!window.window().is_visible());
@@ -157,7 +156,7 @@ mod tests {
             .set(Some(Running::automatic(Channel::Stable)));
         updates.show_from_application()?;
         assert!(window.window().is_visible());
-        assert!(window.get_checking());
+        assert_eq!(window.get_stage(), UpdateStage::Checking);
         assert!(updates.running.get().is_some_and(|running| running.manual));
         let player = crate::PlayerWindow::new()?;
         updates.connect(&player, None, &path);
@@ -165,8 +164,7 @@ mod tests {
         updates.finish(Ok(releases::Outcome::Current(Version::parse(env!(
             "CARGO_PKG_VERSION"
         ))?)));
-        assert!(!window.get_checking());
-        assert!(!window.get_release_available());
+        assert_eq!(window.get_stage(), UpdateStage::Current);
         assert_eq!(updates.state()?.permission, Permission::Disabled);
         window.invoke_dismiss();
         assert!(!window.window().is_visible());
@@ -206,7 +204,7 @@ mod tests {
         })));
         let window = updates.window().unwrap();
         assert!(window.window().is_visible());
-        assert!(window.get_release_available());
+        assert_eq!(window.get_stage(), UpdateStage::Available);
         window.hide().unwrap();
 
         updates.running.set(Some(running));

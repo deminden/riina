@@ -140,9 +140,9 @@ export component PluginDeveloperTool inherits Window {
                 HorizontalLayout {
                     height: 28px;
                     spacing: 6px;
-                    Button { text: "Run"; enabled: editor.text != ""; clicked => { root.run(); } }
-                    Button { text: "Global Objects"; clicked => { root.show-globals(); } }
-                    Button { text: "Clear History"; enabled: root.lines.length > 0;
+                    Button { text: @tr("Run"); enabled: editor.text != ""; clicked => { root.run(); } }
+                    Button { text: @tr("Global Objects"); clicked => { root.show-globals(); } }
+                    Button { text: @tr("Clear History"); enabled: root.lines.length > 0;
                         clicked => { root.clear-history(); root.recall-index = 0; editor.focus(); } }
                     Rectangle { horizontal-stretch: 1; }
                     Text {

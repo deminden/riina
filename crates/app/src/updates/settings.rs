@@ -4,7 +4,7 @@ use super::{
     schedule::{Interval, Permission, State},
 };
 use crate::PreferencesWindow;
-use riina_ui::UpdatePreference;
+use riina_ui::{UpdatePreference, UpdateStage};
 use slint::{ComponentHandle, Weak};
 use std::{io, rc::Rc};
 
@@ -43,9 +43,9 @@ impl ApplicationUpdates {
             UpdatePreference::Automatic => {
                 self.set_permission(controls.get_automatic_update_checks())?;
                 if let Some(window) = self.window.borrow().as_ref()
-                    && window.get_asking_permission()
+                    && window.get_stage() == UpdateStage::AskingPermission
                 {
-                    window.set_asking_permission(false);
+                    window.set_stage(UpdateStage::Idle);
                     // A window that is already closing has nothing left to hide.
                     let _ = window.hide();
                 }

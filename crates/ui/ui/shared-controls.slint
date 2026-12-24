@@ -489,6 +489,19 @@ export component VerticalEqualizerSlider inherits Rectangle {
     }
 }
 
+component ColorChannelRow inherits HorizontalLayout {
+    in property <string> owner;
+    in property <string> label;
+    in property <float> value;
+    callback changed(float);
+    forward-focus: slider;
+    spacing: 8px;
+    Text { text: root.label; width: 88px; color: Theme.subtitle-color-popup-label; font-size: 11px;
+        vertical-alignment: center; overflow: elide; }
+    slider := PlayerSlider { minimum: 0; maximum: 255; step: 1; value: root.value; hint: root.owner + ", " + root.label;
+        changed(value) => { root.changed(round(value)); } }
+}
+
 export component SubtitleColorWell inherits Rectangle {
     callback focus-entered(length, length);
     in property <length> page-viewport-height;
@@ -566,27 +579,14 @@ export component SubtitleColorWell inherits Rectangle {
             }
             VerticalLayout { padding: 12px; spacing: 8px;
                 Text { text: root.hint; color: Theme.subtitle-color-popup-title; font-size: 12px; }
-                HorizontalLayout { spacing: 8px;
-                    Text { text: "Red"; width: 48px; color: Theme.subtitle-color-popup-label; font-size: 11px; vertical-alignment: center; }
-                    red-slider := PlayerSlider { minimum: 0; maximum: 255; step: 1; value: root.red-channel;
-                        hint: root.hint + " red";
-                        changed(value) => { root.red-channel = round(value); root.submit(); } }
-                }
-                HorizontalLayout { spacing: 8px;
-                    Text { text: "Green"; width: 48px; color: Theme.subtitle-color-popup-label; font-size: 11px; vertical-alignment: center; }
-                    PlayerSlider { minimum: 0; maximum: 255; step: 1; value: root.green-channel; hint: root.hint + " green";
-                        changed(value) => { root.green-channel = round(value); root.submit(); } }
-                }
-                HorizontalLayout { spacing: 8px;
-                    Text { text: "Blue"; width: 48px; color: Theme.subtitle-color-popup-label; font-size: 11px; vertical-alignment: center; }
-                    PlayerSlider { minimum: 0; maximum: 255; step: 1; value: root.blue-channel; hint: root.hint + " blue";
-                        changed(value) => { root.blue-channel = round(value); root.submit(); } }
-                }
-                HorizontalLayout { spacing: 8px;
-                    Text { text: "Opacity"; width: 48px; color: Theme.subtitle-color-popup-label; font-size: 11px; vertical-alignment: center; }
-                    PlayerSlider { minimum: 0; maximum: 255; step: 1; value: root.alpha-channel; hint: root.hint + " opacity";
-                        changed(value) => { root.alpha-channel = round(value); root.submit(); } }
-                }
+                red-slider := ColorChannelRow { label: @tr("Red"); owner: root.hint; value: root.red-channel;
+                    changed(value) => { root.red-channel = value; root.submit(); } }
+                ColorChannelRow { label: @tr("Green"); owner: root.hint; value: root.green-channel;
+                    changed(value) => { root.green-channel = value; root.submit(); } }
+                ColorChannelRow { label: @tr("Blue"); owner: root.hint; value: root.blue-channel;
+                    changed(value) => { root.blue-channel = value; root.submit(); } }
+                ColorChannelRow { label: @tr("Opacity"); owner: root.hint; value: root.alpha-channel;
+                    changed(value) => { root.alpha-channel = value; root.submit(); } }
             }
         }
     }

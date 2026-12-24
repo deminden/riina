@@ -16,7 +16,7 @@ export struct PlaylistPopupPanel {
 export global PlaylistPluginPopupState {
     in-out property <bool> shown;
     in-out property <bool> player-menu;
-    in-out property <string> accessible-menu-label: "Playlist menu";
+    in-out property <string> accessible-menu-label: @tr("Playlist menu");
     in-out property <int> player-menu-family: -1;
     in-out property <[PlaylistPopupPanel]> panels;
     callback input(PlaylistPopupInput, int, int, float);

@@ -95,7 +95,7 @@ export component CropEditor inherits Rectangle {
         }
         VerticalLayout { x:max(8px,(parent.width - self.width)/2); y:parent.height - self.height - 20px;
             width:min(560px,parent.width - 16px); height:46px; spacing:8px;
-            Text { text:PlayerCropState.crop-delogo && PlayerCropState.crop-box-width == 0 ? "Click and drag to select a logo" : PlayerCropState.crop-description;
+            Text { text:PlayerCropState.crop-delogo && PlayerCropState.crop-box-width == 0 ? @tr("Click and drag to select a logo") : PlayerCropState.crop-description;
                 font-size:11px; color:Theme.crop-instruction-text; horizontal-alignment:center; }
             HorizontalLayout { spacing:4px; height:24px;
                 if !PlayerCropState.crop-delogo : HorizontalLayout {
@@ -106,8 +106,8 @@ export component CropEditor inherits Rectangle {
                     }
                 }
                 Rectangle { width:8px; background:transparent; }
-                CropButton { label:"Cancel"; width:72px; chosen => { PlayerCropState.finish-custom-crop(false); } }
-                CropButton { label:PlayerCropState.crop-delogo ? "Apply" : "Done"; width:72px;
+                CropButton { label:@tr("Cancel"); width:72px; chosen => { PlayerCropState.finish-custom-crop(false); } }
+                CropButton { label:PlayerCropState.crop-delogo ? @tr("Apply") : @tr("Done"); width:72px;
                     enabled:PlayerCropState.crop-can-confirm;
                     chosen => { PlayerCropState.finish-custom-crop(true); } }
             }

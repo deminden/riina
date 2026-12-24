@@ -3753,3 +3753,174 @@ msgstr "إزاحة Y"
 
 msgid "Filter preset"
 msgstr "إعداد مسبق للمرشح"
+
+msgid "Plugins can provide content in this panel."
+msgstr "يمكن للإضافات عرض محتوى في هذه اللوحة."
+
+msgid "Enabled plugins with sidebar tabs appear here."
+msgstr "تظهر هنا الإضافات المفعّلة التي لها علامات تبويب في الشريط الجانبي."
+
+msgid "Click and drag to select a logo"
+msgstr "انقر واسحب لتحديد الشعار"
+
+msgid "View Release Online"
+msgstr "عرض الإصدار على الويب"
+
+msgid "Continue"
+msgstr "متابعة"
+
+msgid "Plugin Prompt"
+msgstr "طلب من إضافة"
+
+msgid "Plugin Confirmation"
+msgstr "تأكيد لإضافة"
+
+msgid "Response"
+msgstr "الرد"
+
+msgid "Software Update"
+msgstr "تحديث البرنامج"
+
+msgid "Check for updates automatically?"
+msgstr "هل تريد التحقق من التحديثات تلقائيًا؟"
+
+msgid "Checking for updates…"
+msgstr "جارٍ التحقق من التحديثات…"
+
+msgid "Riina {} is available"
+msgstr "يتوفر الإصدار {} من Riina"
+
+msgid "No newer Riina release was found"
+msgstr "لم يُعثر على إصدار أحدث من Riina"
+
+msgid "Could not check for updates"
+msgstr "تعذّر التحقق من التحديثات"
+
+msgid "Riina can check for new releases in the background."
+msgstr "يمكن لـ Riina التحقق من الإصدارات الجديدة في الخلفية."
+
+msgid "Installed version: {}"
+msgstr "الإصدار المثبّت: {}"
+
+msgid "Installed: {0}. Latest release: {1}."
+msgstr "المثبّت: {0}. أحدث إصدار: {1}."
+
+msgid "Could not save the update preference: {}"
+msgstr "تعذّر حفظ إعداد التحديث: {}"
+
+msgid "Could not open the release page: {}"
+msgstr "تعذّر فتح صفحة الإصدار: {}"
+
+msgid "Downloading and verifying the Windows installer…"
+msgstr "جارٍ تنزيل مثبّت Windows والتحقق منه…"
+
+msgid "Downloading the Windows installer… {}%"
+msgstr "جارٍ تنزيل مثبّت Windows… {}%"
+
+msgid "Cancelling the installer download…"
+msgstr "جارٍ إلغاء تنزيل المثبّت…"
+
+msgid "Download cancelled."
+msgstr "أُلغي التنزيل."
+
+msgid "Could not download the update. {}"
+msgstr "تعذّر تنزيل التحديث. {}"
+
+msgid "Installer verified. Open Windows Setup to install the update."
+msgstr "تم التحقق من المثبّت. افتح برنامج إعداد Windows لتثبيت التحديث."
+
+msgid "Verifying the installer before opening Windows Setup…"
+msgstr "جارٍ التحقق من المثبّت قبل فتح برنامج إعداد Windows…"
+
+msgid "Follow the prompts in Windows Setup."
+msgstr "اتبع التعليمات في برنامج إعداد Windows."
+
+msgid "Windows Setup completed."
+msgstr "اكتمل الإعداد."
+
+msgid "Windows Setup closed with exit code {}."
+msgstr "أُغلق برنامج إعداد Windows برمز الخروج {}."
+
+msgid "Could not open Windows Setup. {}"
+msgstr "تعذّر فتح برنامج إعداد Windows. {}"
+
+msgid "Check Again"
+msgstr "التحقق مرة أخرى"
+
+msgid "View Release"
+msgstr "عرض الإصدار"
+
+msgid "Download Update"
+msgstr "تنزيل التحديث"
+
+msgid "Cancel Download"
+msgstr "إلغاء التنزيل"
+
+msgid "Open Setup"
+msgstr "فتح المثبّت"
+
+msgid "Don’t Check"
+msgstr "عدم التحقق"
+
+msgid "Check Automatically"
+msgstr "التحقق تلقائيًا"
+
+msgid "Stop playback"
+msgstr "إيقاف التشغيل"
+
+msgid "Choose a Font"
+msgstr "اختيار خط"
+
+msgid "Choose a font:"
+msgstr "اختر خطًا:"
+
+msgid "Type to filter..."
+msgstr "اكتب للتصفية…"
+
+msgid "Filter font families"
+msgstr "تصفية عائلات الخطوط"
+
+msgid "Font preview text"
+msgstr "نص معاينة الخط"
+
+msgid "Or enter the font name:"
+msgstr "أو أدخل اسم الخط:"
+
+msgid "Custom font name"
+msgstr "اسم خط مخصص"
+
+msgid "Loading fonts…"
+msgstr "جارٍ تحميل الخطوط…"
+
+msgid "Shooter.cn receives the local video path and sample hash when you search. Matching subtitles load automatically."
+msgstr "عند البحث يتلقى Shooter.cn مسار الفيديو المحلي وبصمة عيّنات منه. تُحمّل الترجمات المطابقة تلقائيًا."
+
+msgid "Run"
+msgstr "تشغيل"
+
+msgid "Global Objects"
+msgstr "الكائنات العامة"
+
+msgid "Family"
+msgstr "العائلة"
+
+msgid "Typeface"
+msgstr "نمط الخط"
+
+msgid "Preview"
+msgstr "معاينة"
+
+msgid "Red"
+msgstr "أحمر"
+
+msgid "Green"
+msgstr "أخضر"
+
+msgid "Blue"
+msgstr "أزرق"
+
+msgid "Opacity"
+msgstr "العتامة"
+
+msgid "{0} subtitles"
+msgstr "ترجمات {0}"

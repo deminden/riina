@@ -308,7 +308,7 @@ export component SubtitleVisibilityRow inherits FocusScope {
     private property <bool> interactive: root.enabled && !PlayerDialogState.dialog-open;
     height: 16px;
     accessible-role: checkbox;
-    accessible-label: label + " subtitles";
+    accessible-label: @tr("{0} subtitles", root.label);
     accessible-enabled: root.interactive;
     accessible-checkable: true;
     accessible-checked: checked;

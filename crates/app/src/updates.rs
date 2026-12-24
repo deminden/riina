@@ -9,6 +9,7 @@ use crate::{
     NativeVideoHost, PlayerWindow, PreferencesWindow, UpdateWindow,
     platform::{NativePresentation, update_installer::InstallFlow},
 };
+use riina_ui::{UpdateDetail, UpdateStage};
 use schedule::{Permission, State, Store};
 use slint::{ComponentHandle, Timer, TimerMode, Weak, winit_030::WinitWindowAccessor};
 use std::{
@@ -101,7 +102,8 @@ impl ApplicationUpdates {
 
     fn show_manual(self: &Rc<Self>, owner: Option<&Owner>) -> Result<(), slint::PlatformError> {
         let window = self.window()?;
-        let start = !window.window().is_visible() || window.get_asking_permission();
+        let start =
+            !window.window().is_visible() || window.get_stage() == UpdateStage::AskingPermission;
         self.consent_due.set(false);
         if start && !self.install_in_progress() {
             self.request_manual(&window);
@@ -120,6 +122,7 @@ impl ApplicationUpdates {
             return Ok(window.clone_strong());
         }
         let window = UpdateWindow::new()?;
+        window.set_installed_version(env!("CARGO_PKG_VERSION").into());
         crate::appearance_preferences::install_system_typography(&window);
         let weak = window.as_weak();
         let updates = Rc::downgrade(self);
@@ -184,15 +187,15 @@ impl ApplicationUpdates {
 
     fn can_dismiss(self: &Rc<Self>, window: &UpdateWindow) -> bool {
         self.install.dismiss(window);
-        !window.get_asking_permission() || self.answer_consent(window, false)
+        window.get_stage() != UpdateStage::AskingPermission || self.answer_consent(window, false)
     }
 
     fn answer_consent(self: &Rc<Self>, window: &UpdateWindow, enabled: bool) -> bool {
         if let Err(error) = self.set_permission(enabled) {
-            window.set_detail(format!("Could not save the update preference: {error}").into());
+            show_detail(window, UpdateDetail::PreferenceError, error.to_string());
             return false;
         }
-        window.set_asking_permission(false);
+        window.set_stage(UpdateStage::Idle);
         true
     }
 
@@ -241,9 +244,8 @@ impl ApplicationUpdates {
 
     fn show_consent(self: &Rc<Self>) -> Result<(), slint::PlatformError> {
         let window = self.window()?;
-        window.set_asking_permission(true);
-        window.set_headline("Check for updates automatically?".into());
-        window.set_detail("Riina can check for new releases in the background.".into());
+        window.set_stage(UpdateStage::AskingPermission);
+        show_detail(&window, UpdateDetail::BackgroundChecks, "");
         self.reveal(&window, self.owner().as_ref())?;
         window.invoke_focus_dismiss();
         Ok(())
@@ -326,44 +328,46 @@ impl ApplicationUpdates {
     }
 }
 
+/// Replace the line below the headline.
+pub(crate) fn show_detail(
+    window: &UpdateWindow,
+    detail: UpdateDetail,
+    argument: impl Into<slint::SharedString>,
+) {
+    window.set_detail_argument(argument.into());
+    window.set_detail_kind(detail);
+}
+
 fn present(
     updates: &ApplicationUpdates,
     window: &UpdateWindow,
     result: Result<releases::Outcome, error::UpdateCheckError>,
 ) {
     updates.install.dismiss(window);
-    window.set_asking_permission(false);
-    window.set_checking(false);
-    window.set_release_available(false);
     match result {
         Ok(releases::Outcome::Available(release)) => {
             updates.install.offer(window, release.installer);
-            window.set_headline(format!("Riina {} is available", release.version).into());
-            window.set_detail(format!("Installed version: {}", env!("CARGO_PKG_VERSION")).into());
+            window.set_latest_version(release.version.to_string().into());
+            show_detail(window, UpdateDetail::InstalledVersion, "");
             let weak = window.as_weak();
             window.on_open_release(move || {
                 if let Some(window) = weak.upgrade()
-                    && window.get_release_available()
+                    && window.get_stage() == UpdateStage::Available
                     && let Err(error) = crate::platform::open_http_url_in_browser(&release.url)
                 {
-                    window.set_detail(format!("Could not open the release page: {error}").into());
+                    show_detail(&window, UpdateDetail::ReleasePageError, error.to_string());
                 }
             });
-            window.set_release_available(true);
+            window.set_stage(UpdateStage::Available);
         }
         Ok(releases::Outcome::Current(latest)) => {
-            window.set_headline("No newer Riina release was found".into());
-            window.set_detail(
-                format!(
-                    "Installed: {}. Latest release: {latest}.",
-                    env!("CARGO_PKG_VERSION")
-                )
-                .into(),
-            );
+            window.set_latest_version(latest.to_string().into());
+            show_detail(window, UpdateDetail::LatestVersion, "");
+            window.set_stage(UpdateStage::Current);
         }
         Err(error) => {
-            window.set_headline("Could not check for updates".into());
-            window.set_detail(error.to_string().into());
+            show_detail(window, UpdateDetail::CheckError, error.to_string());
+            window.set_stage(UpdateStage::Failed);
         }
     }
 }
@@ -391,7 +395,7 @@ mod tests {
                 installer: None,
             })),
         );
-        assert!(window.get_release_available());
+        assert_eq!(window.get_stage(), UpdateStage::Available);
         assert_eq!(window.get_headline(), "Riina 5.0.0 is available");
 
         present(
@@ -399,12 +403,12 @@ mod tests {
             &window,
             Ok(releases::Outcome::Current(Version::new(4, 2, 1))),
         );
-        assert!(!window.get_release_available());
+        assert_eq!(window.get_stage(), UpdateStage::Current);
         assert!(window.get_detail().contains("Latest release: 4.2.1"));
 
-        window.set_checking(true);
+        window.set_stage(UpdateStage::Checking);
         present(&updates, &window, Err("Test feed offline".into()));
-        assert!(!window.get_checking());
+        assert_eq!(window.get_stage(), UpdateStage::Failed);
         assert_eq!(window.get_detail(), "Test feed offline");
         window.window().dispatch_event(WindowEvent::KeyPressed {
             text: Key::Escape.into(),

@@ -2,10 +2,11 @@
 mod package;
 
 use super::update_setup::{self, Setup};
-use crate::UpdateWindow;
 use crate::platform::PlatformError;
+use crate::{UpdateWindow, updates::show_detail};
 use package::Downloaded;
 pub(crate) use package::{Asset, Package};
+use riina_ui::{UpdateDetail, UpdateInstallerAction};
 use slint::ComponentHandle;
 use std::{
     cell::RefCell,
@@ -95,21 +96,21 @@ impl InstallFlow {
 impl Installation {
     fn cancel(&self, window: &UpdateWindow, offer: Offer, cancelled: Arc<AtomicBool>) {
         cancelled.store(true, Ordering::Relaxed);
-        window.set_detail("Cancelling the installer download…".into());
+        show_detail(window, UpdateDetail::CancellingDownload, "");
         self.set(window, Stage::Downloading(offer, cancelled));
     }
 
     fn set(&self, window: &UpdateWindow, stage: Stage) {
-        let label = match &stage {
-            Stage::Offered(_) => "Download Update",
+        let choice = match &stage {
+            Stage::Offered(_) => UpdateInstallerAction::Download,
             Stage::Downloading(_, cancelled) if !cancelled.load(Ordering::Relaxed) => {
-                "Cancel Download"
+                UpdateInstallerAction::Cancel
             }
-            Stage::Ready(..) => "Open Setup",
-            Stage::Downloading(..) | Stage::None | Stage::Setup => "",
+            Stage::Ready(..) => UpdateInstallerAction::OpenSetup,
+            Stage::Downloading(..) | Stage::None | Stage::Setup => UpdateInstallerAction::None,
         };
         self.stage.replace(stage);
-        window.set_installer_action_label(label.into());
+        window.set_installer_choice(choice);
     }
 }
 
@@ -137,7 +138,7 @@ impl Installation {
         let flag = cancelled.clone();
         let package = offer.package.clone();
         self.set(window, Stage::Downloading(offer, cancelled.clone()));
-        window.set_detail("Downloading and verifying the Windows installer…".into());
+        show_detail(window, UpdateDetail::StartingDownload, "");
 
         let (send, response) = oneshot::channel();
         let progress_window = window.as_weak();
@@ -177,18 +178,16 @@ impl Installation {
             Stage::Downloading(offer, current)
                 if Arc::ptr_eq(token, &current) && current.load(Ordering::Relaxed) =>
             {
-                window.set_detail("Download cancelled.".into());
+                show_detail(window, UpdateDetail::DownloadCancelled, "");
                 Stage::Offered(offer)
             }
             Stage::Downloading(offer, current) if Arc::ptr_eq(token, &current) => match result {
                 Ok(installer) => {
-                    window.set_detail(
-                        "Installer verified. Open Windows Setup to install the update.".into(),
-                    );
+                    show_detail(window, UpdateDetail::InstallerReady, "");
                     Stage::Ready(offer, installer)
                 }
                 Err(error) => {
-                    window.set_detail(format!("Could not download the update. {error}").into());
+                    show_detail(window, UpdateDetail::DownloadError, error.to_string());
                     Stage::Offered(offer)
                 }
             },
@@ -199,7 +198,7 @@ impl Installation {
 
     fn open_setup(self: &Rc<Self>, window: &UpdateWindow, offer: Offer, installer: Downloaded) {
         self.set(window, Stage::Setup);
-        window.set_detail("Verifying the installer before opening Windows Setup…".into());
+        show_detail(window, UpdateDetail::VerifyingInstaller, "");
         let destination = offer.destination.clone();
         let (opened, opening) = oneshot::channel();
         let (exited, exit) = oneshot::channel();
@@ -221,20 +220,18 @@ impl Installation {
             if matches!(opening.await, Ok(true))
                 && let Some(window) = weak.upgrade()
             {
-                window.set_detail("Follow the prompts in Windows Setup.".into());
+                show_detail(&window, UpdateDetail::SetupRunning, "");
             }
             let result = exit.await;
             if let (Some(window), Some(installation)) = (weak.upgrade(), installation.upgrade()) {
                 match result {
                     Ok((_, Ok(0))) => {
                         installation.set(&window, Stage::None);
-                        window.set_detail("Windows Setup completed.".into());
+                        show_detail(&window, UpdateDetail::SetupCompleted, "");
                     }
                     Ok((installer, Ok(code))) => {
                         installation.set(&window, Stage::Ready(offer, installer));
-                        window.set_detail(
-                            format!("Windows Setup closed with exit code {code}.").into(),
-                        );
+                        show_detail(&window, UpdateDetail::SetupExitCode, code.to_string());
                     }
                     Ok((_, Err(error))) => installation.report_setup_error(&window, offer, error),
                     Err(error) => {
@@ -254,7 +251,7 @@ impl Installation {
         error: impl std::fmt::Display,
     ) {
         self.set(window, Stage::Offered(offer));
-        window.set_detail(format!("Could not open Windows Setup. {error}").into());
+        show_detail(window, UpdateDetail::SetupError, error.to_string());
     }
 }
 
@@ -263,7 +260,7 @@ fn show_progress(window: slint::Weak<UpdateWindow>, cancelled: Arc<AtomicBool>, 
     let _ = crate::background::to_ui(window, move |window| {
         // The final percentage arrives before the completion message replaces it.
         if !cancelled.load(Ordering::Relaxed) {
-            window.set_detail(format!("Downloading the Windows installer… {percent}%").into());
+            show_detail(&window, UpdateDetail::DownloadProgress, percent.to_string());
         }
     });
 }
@@ -304,11 +301,11 @@ mod tests {
             .installation
             .set(&window, Stage::Downloading(offer, token.clone()));
 
-        assert_eq!(window.get_installer_action_label(), "Cancel Download");
+        assert_eq!(window.get_installer_choice(), UpdateInstallerAction::Cancel);
         window.invoke_installer_action();
         assert!(token.load(Ordering::Relaxed));
         assert!(install.active());
-        assert!(window.get_installer_action_label().is_empty());
+        assert_eq!(window.get_installer_choice(), UpdateInstallerAction::None);
 
         let stale = Arc::new(AtomicBool::new(false));
         install.installation.finish_download(
@@ -321,7 +318,10 @@ mod tests {
             .installation
             .finish_download(&window, &token, Err(super::failed("Interrupted")));
         assert!(!install.active());
-        assert_eq!(window.get_installer_action_label(), "Download Update");
+        assert_eq!(
+            window.get_installer_choice(),
+            UpdateInstallerAction::Download
+        );
         assert_eq!(window.get_detail(), "Download cancelled.");
     }
 }

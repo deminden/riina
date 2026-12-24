@@ -165,7 +165,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 x: 14px; y: 136px; width: 176px; label: @tr("Get an Assrt API token");
                 activated => { PreferencesHelp.open(PreferencesHelpTopic.assrt); }
             }
-            if SubtitleSettingsState.open-subtitles-provider-index == 2 : Text { x: 14px; y: 48px; width: parent.width - 28px; height: 54px; text: "Shooter.cn receives the local video path and sample hash when you search. Matching subtitles load automatically."; font-size: 10px; color: SettingsTheme.section-heading; wrap: word-wrap; }
+            if SubtitleSettingsState.open-subtitles-provider-index == 2 : Text { x: 14px; y: 48px; width: parent.width - 28px; height: 54px; text: @tr("Shooter.cn receives the local video path and sample hash when you search. Matching subtitles load automatically."); font-size: 10px; color: SettingsTheme.section-heading; wrap: word-wrap; }
             PreferenceSwitch { x: 14px; y: SubtitleSettingsState.open-subtitles-provider-index == 1 ? 168px : SubtitleSettingsState.open-subtitles-provider-index == 2 ? 116px : SubtitleSettingsState.open-subtitles-provider-index > 2 ? 50px : 136px; width: parent.width - 28px;
                 label: @tr("Search online subtitles automatically"); search-key: "Automatic subtitle search"; checked <=> SubtitleSettingsState.open-subtitles-auto-search; toggled => { root.settings-changed(); }
             }

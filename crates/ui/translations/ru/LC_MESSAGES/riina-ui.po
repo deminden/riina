@@ -3714,3 +3714,174 @@ msgstr "Смещение по Y"
 
 msgid "Filter preset"
 msgstr "Шаблон фильтра"
+
+msgid "Plugins can provide content in this panel."
+msgstr "Плагины могут показывать содержимое на этой панели."
+
+msgid "Enabled plugins with sidebar tabs appear here."
+msgstr "Здесь появляются включённые плагины с вкладками боковой панели."
+
+msgid "Click and drag to select a logo"
+msgstr "Выделите логотип мышью"
+
+msgid "View Release Online"
+msgstr "Открыть выпуск в браузере"
+
+msgid "Continue"
+msgstr "Продолжить"
+
+msgid "Plugin Prompt"
+msgstr "Запрос плагина"
+
+msgid "Plugin Confirmation"
+msgstr "Подтверждение для плагина"
+
+msgid "Response"
+msgstr "Ответ"
+
+msgid "Software Update"
+msgstr "Обновление программы"
+
+msgid "Check for updates automatically?"
+msgstr "Проверять обновления автоматически?"
+
+msgid "Checking for updates…"
+msgstr "Проверка обновлений…"
+
+msgid "Riina {} is available"
+msgstr "Доступна версия Riina {}"
+
+msgid "No newer Riina release was found"
+msgstr "Более новая версия Riina не найдена"
+
+msgid "Could not check for updates"
+msgstr "Не удалось проверить обновления"
+
+msgid "Riina can check for new releases in the background."
+msgstr "Riina может проверять новые выпуски в фоне."
+
+msgid "Installed version: {}"
+msgstr "Установленная версия: {}"
+
+msgid "Installed: {0}. Latest release: {1}."
+msgstr "Установлена: {0}. Последний выпуск: {1}."
+
+msgid "Could not save the update preference: {}"
+msgstr "Не удалось сохранить настройку обновлений: {}"
+
+msgid "Could not open the release page: {}"
+msgstr "Не удалось открыть страницу выпуска: {}"
+
+msgid "Downloading and verifying the Windows installer…"
+msgstr "Загрузка и проверка установщика Windows…"
+
+msgid "Downloading the Windows installer… {}%"
+msgstr "Загрузка установщика Windows… {}%"
+
+msgid "Cancelling the installer download…"
+msgstr "Отмена загрузки установщика…"
+
+msgid "Download cancelled."
+msgstr "Загрузка отменена."
+
+msgid "Could not download the update. {}"
+msgstr "Не удалось загрузить обновление. {}"
+
+msgid "Installer verified. Open Windows Setup to install the update."
+msgstr "Установщик проверен. Откройте программу установки Windows, чтобы установить обновление."
+
+msgid "Verifying the installer before opening Windows Setup…"
+msgstr "Проверка установщика перед запуском программы установки Windows…"
+
+msgid "Follow the prompts in Windows Setup."
+msgstr "Следуйте указаниям программы установки Windows."
+
+msgid "Windows Setup completed."
+msgstr "Установка завершена."
+
+msgid "Windows Setup closed with exit code {}."
+msgstr "Программа установки Windows закрылась с кодом {}."
+
+msgid "Could not open Windows Setup. {}"
+msgstr "Не удалось открыть программу установки Windows. {}"
+
+msgid "Check Again"
+msgstr "Проверить ещё раз"
+
+msgid "View Release"
+msgstr "Открыть выпуск"
+
+msgid "Download Update"
+msgstr "Загрузить обновление"
+
+msgid "Cancel Download"
+msgstr "Отменить загрузку"
+
+msgid "Open Setup"
+msgstr "Открыть установщик"
+
+msgid "Don’t Check"
+msgstr "Не проверять"
+
+msgid "Check Automatically"
+msgstr "Проверять автоматически"
+
+msgid "Stop playback"
+msgstr "Остановить воспроизведение"
+
+msgid "Choose a Font"
+msgstr "Выбор шрифта"
+
+msgid "Choose a font:"
+msgstr "Выберите шрифт:"
+
+msgid "Type to filter..."
+msgstr "Введите для поиска…"
+
+msgid "Filter font families"
+msgstr "Поиск семейств шрифтов"
+
+msgid "Font preview text"
+msgstr "Текст для просмотра шрифта"
+
+msgid "Or enter the font name:"
+msgstr "Или введите название шрифта:"
+
+msgid "Custom font name"
+msgstr "Название шрифта"
+
+msgid "Loading fonts…"
+msgstr "Загрузка шрифтов…"
+
+msgid "Shooter.cn receives the local video path and sample hash when you search. Matching subtitles load automatically."
+msgstr "При поиске Shooter.cn получает путь к локальному видео и хеш его фрагментов. Найденные субтитры загружаются автоматически."
+
+msgid "Run"
+msgstr "Выполнить"
+
+msgid "Global Objects"
+msgstr "Глобальные объекты"
+
+msgid "Family"
+msgstr "Семейство"
+
+msgid "Typeface"
+msgstr "Начертание"
+
+msgid "Preview"
+msgstr "Просмотр"
+
+msgid "Red"
+msgstr "Красный"
+
+msgid "Green"
+msgstr "Зелёный"
+
+msgid "Blue"
+msgstr "Синий"
+
+msgid "Opacity"
+msgstr "Непрозрачность"
+
+msgid "{0} subtitles"
+msgstr "Субтитры: {0}"

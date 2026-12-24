@@ -1131,7 +1131,7 @@ fn first_pointer_press_opens_subtitle_color_and_changes_an_equalizer_band() {
     flush();
     focus(&app, &field(&app, "Subtitle text color"));
     assert!(
-        ElementHandle::find_by_accessible_label(&app, "Subtitle text color red")
+        ElementHandle::find_by_accessible_label(&app, "Subtitle text color, Red")
             .next()
             .is_some()
     );

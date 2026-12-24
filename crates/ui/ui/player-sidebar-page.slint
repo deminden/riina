@@ -58,11 +58,11 @@ export component PlayerSidebarPage inherits VerticalLayout {
     }
     if pane-kind == 7 && PlayerSidebarState.plugin-sidebar-selected-identifier == "" : VerticalLayout {
         spacing: 6px;
-        Text { text: "Plugins can provide content in this panel.";
+        Text { text: @tr("Plugins can provide content in this panel.");
             color: Theme.sidebar-heading-text(PlayerAppearance.dark-theme);
             font-size: 12px; wrap: word-wrap; }
         if PlayerSidebarState.plugin-sidebar-labels.length == 0 : Text {
-            text: "Enabled plugins with sidebar tabs appear here.";
+            text: @tr("Enabled plugins with sidebar tabs appear here.");
             color: Theme.sidebar-secondary-text(PlayerAppearance.dark-theme);
             font-size: 11px; wrap: word-wrap; }
     }

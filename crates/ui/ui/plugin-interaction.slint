@@ -4,7 +4,7 @@ import { NativeTypography } from "shared-controls.slint";
 import { JumpDialogButton } from "player-chrome-controls.slint";
 
 export component PluginInteractionWindow inherits Window {
-    title: asks-for-text ? "Plugin Prompt" : "Plugin Confirmation";
+    title: asks-for-text ? @tr("Plugin Prompt") : @tr("Plugin Confirmation");
     default-font-family: NativeTypography.system-font-family;
     preferred-width: 410px;
     min-width: 310px;
@@ -62,7 +62,7 @@ export component PluginInteractionWindow inherits Window {
                 x: 8px; y: 2px; width: parent.width - 16px; height: parent.height - 4px;
                 text <=> root.draft; single-line: true;
                 font-size: 13px; color: Theme.player-dialog-field-text(root.dark-theme);
-                accessible-label: "Response";
+                accessible-label: @tr("Response");
                 accepted => { root.response(true, root.draft); }
             }
         }
@@ -72,11 +72,11 @@ export component PluginInteractionWindow inherits Window {
             y: parent.height - 42px;
             width: 144px; height: 26px; spacing: 8px;
             JumpDialogButton {
-                label: "Cancel"; dark-theme: root.dark-theme;
+                label: @tr("Cancel"); dark-theme: root.dark-theme;
                 activated => { root.response(false, ""); }
             }
             confirm := JumpDialogButton {
-                label: "OK"; dark-theme: root.dark-theme;
+                label: @tr("OK"); dark-theme: root.dark-theme;
                 activated => { root.response(true, root.draft); }
             }
         }

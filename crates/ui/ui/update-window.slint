@@ -2,20 +2,59 @@ import { Button } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
 import { Theme } from "theme.slint";
 
+export enum UpdateStage { idle, asking-permission, checking, available, current, failed }
+
+// The line below the headline. `detail-argument` completes the messages that
+// need a version, a percentage, an exit code or an error.
+export enum UpdateDetail {
+    background-checks, installed-version, latest-version, check-error, preference-error, release-page-error,
+    starting-download, download-progress, cancelling-download, download-cancelled, download-error,
+    installer-ready, verifying-installer, setup-running, setup-completed, setup-exit-code, setup-error,
+}
+
+export enum UpdateInstallerAction { none, download, cancel, open-setup }
+
 export component UpdateWindow inherits Window {
-    title: "Software Update";
+    title: @tr("Software Update");
     default-font-family: NativeTypography.system-font-family;
     preferred-width: 420px;
     min-width: 360px;
     background: Theme.about-content-surface(root.dark-theme);
 
     in property <bool> dark-theme;
-    in property <bool> asking-permission;
-    in property <bool> checking;
-    in property <bool> release-available;
-    in property <string> installer-action-label;
-    in property <string> headline;
-    in property <string> detail;
+    in property <UpdateStage> stage;
+    in property <UpdateDetail> detail-kind;
+    in property <string> detail-argument;
+    in property <string> installed-version;
+    in property <string> latest-version;
+    in property <UpdateInstallerAction> installer-choice;
+    out property <string> headline: root.stage == UpdateStage.asking-permission ? @tr("Check for updates automatically?")
+        : root.stage == UpdateStage.checking ? @tr("Checking for updates…")
+        : root.stage == UpdateStage.available ? @tr("Riina {} is available", root.latest-version)
+        : root.stage == UpdateStage.current ? @tr("No newer Riina release was found")
+        : root.stage == UpdateStage.failed ? @tr("Could not check for updates") : "";
+    out property <string> detail: root.detail-text(root.detail-kind, root.detail-argument);
+    pure function detail-text(kind: UpdateDetail, argument: string) -> string {
+        if kind == UpdateDetail.background-checks { return @tr("Riina can check for new releases in the background."); }
+        if kind == UpdateDetail.installed-version { return @tr("Installed version: {}", root.installed-version); }
+        if kind == UpdateDetail.latest-version {
+            return @tr("Installed: {0}. Latest release: {1}.", root.installed-version, root.latest-version);
+        }
+        if kind == UpdateDetail.preference-error { return @tr("Could not save the update preference: {}", argument); }
+        if kind == UpdateDetail.release-page-error { return @tr("Could not open the release page: {}", argument); }
+        if kind == UpdateDetail.starting-download { return @tr("Downloading and verifying the Windows installer…"); }
+        if kind == UpdateDetail.download-progress { return @tr("Downloading the Windows installer… {}%", argument); }
+        if kind == UpdateDetail.cancelling-download { return @tr("Cancelling the installer download…"); }
+        if kind == UpdateDetail.download-cancelled { return @tr("Download cancelled."); }
+        if kind == UpdateDetail.download-error { return @tr("Could not download the update. {}", argument); }
+        if kind == UpdateDetail.installer-ready { return @tr("Installer verified. Open Windows Setup to install the update."); }
+        if kind == UpdateDetail.verifying-installer { return @tr("Verifying the installer before opening Windows Setup…"); }
+        if kind == UpdateDetail.setup-running { return @tr("Follow the prompts in Windows Setup."); }
+        if kind == UpdateDetail.setup-completed { return @tr("Windows Setup completed."); }
+        if kind == UpdateDetail.setup-exit-code { return @tr("Windows Setup closed with exit code {}.", argument); }
+        if kind == UpdateDetail.setup-error { return @tr("Could not open Windows Setup. {}", argument); }
+        return argument;
+    }
     callback retry();
     callback open-release();
     callback installer-action();
@@ -47,24 +86,25 @@ export component UpdateWindow inherits Window {
             HorizontalLayout {
                 spacing: 8px;
                 alignment: end;
-                if !root.asking-permission && !root.checking && !root.release-available : Button {
-                    text: "Check Again";
+                if root.stage == UpdateStage.current || root.stage == UpdateStage.failed : Button {
+                    text: @tr("Check Again");
                     clicked => { root.retry(); }
                 }
-                if !root.asking-permission && root.release-available : Button {
-                    text: "View Release";
+                if root.stage == UpdateStage.available : Button {
+                    text: @tr("View Release");
                     clicked => { root.open-release(); }
                 }
-                if !root.asking-permission && !root.installer-action-label.is-empty : Button {
-                    text: root.installer-action-label;
+                if root.installer-choice != UpdateInstallerAction.none : Button {
+                    text: root.installer-choice == UpdateInstallerAction.download ? @tr("Download Update")
+                        : root.installer-choice == UpdateInstallerAction.cancel ? @tr("Cancel Download") : @tr("Open Setup");
                     clicked => { root.installer-action(); }
                 }
                 close-button := Button {
-                    text: root.asking-permission ? "Don’t Check" : "Close";
+                    text: root.stage == UpdateStage.asking-permission ? @tr("Don’t Check") : @tr("Close");
                     clicked => { root.dismiss(); }
                 }
-                if root.asking-permission : Button {
-                    text: "Check Automatically";
+                if root.stage == UpdateStage.asking-permission : Button {
+                    text: @tr("Check Automatically");
                     clicked => { root.set-permission(true); }
                 }
             }
