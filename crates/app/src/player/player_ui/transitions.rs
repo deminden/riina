@@ -68,6 +68,8 @@ pub(super) struct TransitionTimer {
 
 impl TransitionTimer {
     pub(super) fn observe(&self, state: &Playback) {
+        // Leave as soon as the outgoing frame arrives. The timer only bounds the wait.
+        self.sampler.borrow().release_navigation(state);
         if !self.timer.running() && self.sampler.borrow().has_work(state, Instant::now()) {
             self.timer.restart();
         }
