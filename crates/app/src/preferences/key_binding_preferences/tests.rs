@@ -3,6 +3,7 @@ use super::bindings::Bindings;
 use super::builtins::BUILTIN_PROFILES;
 use super::*;
 use super::{
+    action_names::ActionNames,
     builtins::{SYSTEM_MEDIA_ROWS, builtin_mappings},
     dispatch::{RuntimeAction, install_dispatch, is_system_media_key, runtime_action},
     editor::{display_row, matches_query, visible_source_indices},
@@ -11,6 +12,18 @@ use super::{
 };
 use crate::platform::system_media_session::key_actions::preferred_system_skip_interval;
 use riina_core::key_bindings::{ActionKind, Mapping};
+
+struct EnglishNames;
+
+impl ActionNames for EnglishNames {
+    fn name(&self, action: riina_ui::KeyAction, _: &str) -> slint::SharedString {
+        match action {
+            riina_ui::KeyAction::VideoPanel => "Video panel".into(),
+            riina_ui::KeyAction::CycleAudioTrack => "Cycle audio track".into(),
+            other => format!("{other:?}").into(),
+        }
+    }
+}
 
 fn shortcut(mac: &str, windows: &str) -> String {
     if crate::platform::capabilities().primary_shortcut_is_meta {
@@ -154,6 +167,7 @@ fn iina_default_profile_includes_keyboard_and_media_mute_shortcuts() {
         }
     );
     let displayed = display_row(
+        &EnglishNames,
         mappings
             .iter()
             .find(|mapping| mapping.key == "Meta+/")
@@ -178,10 +192,10 @@ fn settings_shortcuts_show_platform_modifiers_and_preserve_raw_bindings() {
             comment: None,
         };
         assert_eq!(
-            display_row(&mapping, false).key.as_str(),
+            display_row(&EnglishNames, &mapping, false).key.as_str(),
             shortcut(mac, other)
         );
-        assert_eq!(display_row(&mapping, true).key.as_str(), key);
+        assert_eq!(display_row(&EnglishNames, &mapping, true).key.as_str(), key);
         assert_eq!(mapping.key, key);
     }
 }
@@ -191,7 +205,7 @@ fn settings_shortcuts_show_platform_modifiers_and_preserve_raw_bindings() {
 fn settings_shortcuts_use_the_menu_formatter_for_each_builtin_profile() {
     for profile in BUILTIN_PROFILES {
         for mapping in builtin_mappings(profile) {
-            let row = display_row(&mapping, false);
+            let row = display_row(&EnglishNames, &mapping, false);
             assert!(!row.key.is_empty(), "{profile}: {}", mapping.key);
             if let Some(keys) = shortcut_keys(&mapping.key) {
                 assert_eq!(
@@ -201,7 +215,10 @@ fn settings_shortcuts_use_the_menu_formatter_for_each_builtin_profile() {
                     mapping.key
                 );
             }
-            assert_eq!(display_row(&mapping, true).key.as_str(), mapping.key);
+            assert_eq!(
+                display_row(&EnglishNames, &mapping, true).key.as_str(),
+                mapping.key
+            );
         }
     }
 }
@@ -229,7 +246,7 @@ fn iina_default_profile_routes_online_subtitle_search() {
         }
     );
     assert_eq!(
-        display_row(mapping, false).key.as_str(),
+        display_row(&EnglishNames, mapping, false).key.as_str(),
         shortcut("⇧⌘D", "Ctrl+Shift+D")
     );
 }
@@ -318,9 +335,9 @@ fn every_iina_default_and_system_key_has_a_runtime_route() {
 #[test]
 fn key_binding_search_matches_visible_and_raw_values_case_insensitively() {
     let mapping = &builtin_mappings("IINA Default")[0];
-    assert!(matches_query(mapping, false, "video panel"));
-    assert!(matches_query(mapping, true, "meta+v"));
-    assert!(!matches_query(mapping, false, "subtitle"));
+    assert!(matches_query(&EnglishNames, mapping, false, "video panel"));
+    assert!(matches_query(&EnglishNames, mapping, true, "meta+v"));
+    assert!(!matches_query(&EnglishNames, mapping, false, "subtitle"));
 }
 
 #[test]
@@ -337,10 +354,16 @@ fn filtered_rows_keep_their_source_mapping_identity() {
         kind,
         comment: None,
     });
-    assert_eq!(visible_source_indices(&mappings, false, "cycle audio"), [2]);
-    assert_eq!(visible_source_indices(&mappings, true, "META+S"), [1, 3]);
     assert_eq!(
-        visible_source_indices(&mappings, false, "missing"),
+        visible_source_indices(&EnglishNames, &mappings, false, "cycle audio"),
+        [2]
+    );
+    assert_eq!(
+        visible_source_indices(&EnglishNames, &mappings, true, "META+S"),
+        [1, 3]
+    );
+    assert_eq!(
+        visible_source_indices(&EnglishNames, &mappings, false, "missing"),
         Vec::<usize>::new()
     );
 }

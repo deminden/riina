@@ -4044,3 +4044,186 @@ msgstr "Установка локального пакета плагина"
 
 msgid "Riina plugin packages"
 msgstr "Пакеты плагинов Riina"
+
+msgid "Play or pause"
+msgstr "Воспроизведение или пауза"
+
+msgid "Seek forward {} s"
+msgstr "Вперёд на {} с"
+
+msgid "Seek backward {} s"
+msgstr "Назад на {} с"
+
+msgid "Seek forward {} min"
+msgstr "Вперёд на {} мин"
+
+msgid "Seek backward {} min"
+msgstr "Назад на {} мин"
+
+msgid "Next frame"
+msgstr "Следующий кадр"
+
+msgid "Previous frame"
+msgstr "Предыдущий кадр"
+
+msgid "Seek to the next subtitle"
+msgstr "К следующему субтитру"
+
+msgid "Seek to the previous subtitle"
+msgstr "К предыдущему субтитру"
+
+msgid "Next chapter"
+msgstr "Следующая глава"
+
+msgid "Previous chapter"
+msgstr "Предыдущая глава"
+
+msgid "Next playlist item"
+msgstr "Следующий элемент плейлиста"
+
+msgid "Previous playlist item"
+msgstr "Предыдущий элемент плейлиста"
+
+msgid "Set or clear the A-B loop"
+msgstr "Задать или убрать повтор A–B"
+
+msgid "Toggle file loop"
+msgstr "Повтор файла"
+
+msgid "Cycle edition"
+msgstr "Следующая редакция"
+
+msgid "Show playback progress"
+msgstr "Показать ход воспроизведения"
+
+msgid "Increase volume by {}"
+msgstr "Громче на {}"
+
+msgid "Decrease volume by {}"
+msgstr "Тише на {}"
+
+msgid "Toggle mute"
+msgstr "Включить или выключить звук"
+
+msgid "Multiply playback speed by {}"
+msgstr "Умножить скорость на {}"
+
+msgid "Set playback speed to {}x"
+msgstr "Скорость {}x"
+
+msgid "Play audio {} s earlier"
+msgstr "Звук раньше на {} с"
+
+msgid "Play audio {} s later"
+msgstr "Звук позже на {} с"
+
+msgid "Cycle audio track"
+msgstr "Следующая аудиодорожка"
+
+msgid "Toggle subtitles"
+msgstr "Показать или скрыть субтитры"
+
+msgid "Toggle second subtitles"
+msgstr "Показать или скрыть вторые субтитры"
+
+msgid "Cycle subtitle track"
+msgstr "Следующая дорожка субтитров"
+
+msgid "Move subtitles up"
+msgstr "Сдвинуть субтитры вверх"
+
+msgid "Move subtitles down"
+msgstr "Сдвинуть субтитры вниз"
+
+msgid "Larger subtitles"
+msgstr "Крупнее субтитры"
+
+msgid "Smaller subtitles"
+msgstr "Мельче субтитры"
+
+msgid "Show subtitles {} s earlier"
+msgstr "Субтитры раньше на {} с"
+
+msgid "Show subtitles {} s later"
+msgstr "Субтитры позже на {} с"
+
+msgid "Find online subtitles"
+msgstr "Найти субтитры в сети"
+
+msgid "Save downloaded subtitle"
+msgstr "Сохранить загруженные субтитры"
+
+msgid "Toggle full screen"
+msgstr "Полноэкранный режим"
+
+msgid "Enter full screen"
+msgstr "Перейти в полноэкранный режим"
+
+msgid "Exit full screen"
+msgstr "Выйти из полноэкранного режима"
+
+msgid "Toggle float on top"
+msgstr "Поверх других окон"
+
+msgid "Resize window to {}x video size"
+msgstr "Окно в {}x размера видео"
+
+msgid "Larger window"
+msgstr "Увеличить окно"
+
+msgid "Smaller window"
+msgstr "Уменьшить окно"
+
+msgid "Fit window to screen"
+msgstr "Подогнать окно под экран"
+
+msgid "Toggle Music Mode"
+msgstr "Режим музыки"
+
+msgid "Cycle video track"
+msgstr "Следующая видеодорожка"
+
+msgid "Flip vertically"
+msgstr "Отразить по вертикали"
+
+msgid "Mirror horizontally"
+msgstr "Отразить по горизонтали"
+
+msgid "Toggle Live Text"
+msgstr "Распознавание текста"
+
+msgid "Take a screenshot"
+msgstr "Сделать снимок экрана"
+
+msgid "Video panel"
+msgstr "Панель видео"
+
+msgid "Audio panel"
+msgstr "Панель аудио"
+
+msgid "Subtitle panel"
+msgstr "Панель субтитров"
+
+msgid "Playlist panel"
+msgstr "Панель плейлиста"
+
+msgid "Chapter panel"
+msgstr "Панель глав"
+
+msgid "Save current playlist"
+msgstr "Сохранить плейлист"
+
+msgid "Show current file in file manager"
+msgstr "Показать файл в папке"
+
+msgid "Move current file to the Trash"
+msgstr "Переместить файл в корзину"
+
+msgid "Move current file to the Recycle Bin"
+msgstr "Переместить файл в корзину"
+
+msgid "Permanently delete current file"
+msgstr "Удалить файл безвозвратно"
+
+msgid "Toggle deinterlacing"
+msgstr "Деинтерлейсинг"

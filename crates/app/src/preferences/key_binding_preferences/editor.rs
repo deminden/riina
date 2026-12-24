@@ -1,4 +1,5 @@
 //! Preferences rows and edits use one loaded profile per operation.
+use super::action_names::ActionNames;
 use super::builtins::{BUILTIN_PROFILES, platform_equivalent, stored_mappings_for};
 use super::keys::shortcut_keys;
 use crate::preferences::model::SectionError;
@@ -6,7 +7,7 @@ use crate::{KeyBindingRow, PlayerWindow, PreferencesWindow, key_binding_profiles
 use riina_core::key_bindings::{ActionKind, Mapping, Settings};
 use slint::SharedString;
 
-pub(super) fn display_row(mapping: &Mapping, raw: bool) -> KeyBindingRow {
+pub(super) fn display_row(names: &impl ActionNames, mapping: &Mapping, raw: bool) -> KeyBindingRow {
     let key = if raw {
         mapping.key.clone()
     } else if crate::platform::capabilities().shortcut_glyphs {
@@ -33,61 +34,27 @@ pub(super) fn display_row(mapping: &Mapping, raw: bool) -> KeyBindingRow {
             .unwrap_or_else(|| mapping.key.clone())
     };
     let action = if raw {
-        mapping.action.clone()
+        mapping.action.as_str().into()
     } else {
-        match mapping.action.as_str() {
-            "cycle pause" => "Cycle Pause".into(),
-            "seek 5" => "Seek forward 5 seconds".into(),
-            "seek -5" => "Seek backward 5 seconds".into(),
-            "add volume 5" => "Increase volume".into(),
-            "add volume -5" => "Decrease volume".into(),
-            "cycle mute" => "Toggle mute".into(),
-            "cycle sub-visibility" => "Toggle subtitles".into(),
-            "cycle fullscreen" => "Toggle full screen".into(),
-            "video-panel" => "Video panel".into(),
-            "audio-panel" => "Audio panel".into(),
-            "sub-panel" => "Subtitle panel".into(),
-            "playlist-panel" => "Playlist panel".into(),
-            "chapter-panel" => "Chapter panel".into(),
-            "fit-to-screen" => "Fit window to video".into(),
-            "toggle-pip" => "Toggle Picture-in-Picture".into(),
-            "toggle-music-mode" => "Toggle Music Mode".into(),
-            "show-current-file-in-finder" => "Show current file in file manager".into(),
-            "open-file" => "Open file".into(),
-            "open-url" => "Open URL".into(),
-            "save-playlist" => "Save current playlist".into(),
-            "save-downloaded-sub" => "Save downloaded subtitle".into(),
-            "delete-current-file" => format!(
-                "Move current file to the {}",
-                crate::platform::system_trash_name()
-            ),
-            "delete-current-file-hard" => "Permanently delete current file".into(),
-            "toggle-flip" => "Flip vertically".into(),
-            "toggle-mirror" => "Mirror horizontally".into(),
-            "live-text" => "Toggle Live Text".into(),
-            "cycle video" => "Cycle Video track".into(),
-            "cycle sub" => "Cycle Subtitle track".into(),
-            "cycle audio" => "Cycle Audio track".into(),
-            "stop" => "Stop".into(),
-            "add sub-pos -1" => "Move subtitles up".into(),
-            "add sub-pos 1" => "Move subtitles down".into(),
-            "frame-step" => "Next frame".into(),
-            "frame-back-step" => "Previous frame".into(),
-            _ => mapping.action.clone(),
-        }
+        names.describe(&mapping.action)
     };
     KeyBindingRow {
         key: key.into(),
-        action: action.into(),
+        action,
         comment: mapping.comment.clone().unwrap_or_default().into(),
     }
 }
 
-pub(super) fn matches_query(mapping: &Mapping, raw: bool, query: &str) -> bool {
+pub(super) fn matches_query(
+    names: &impl ActionNames,
+    mapping: &Mapping,
+    raw: bool,
+    query: &str,
+) -> bool {
     if query.is_empty() {
         return true;
     }
-    let row = display_row(mapping, raw);
+    let row = display_row(names, mapping, raw);
     row_matches_query(mapping, &row, query)
 }
 
@@ -117,7 +84,7 @@ fn set_rows(
             mappings
                 .iter()
                 .filter_map(|mapping| {
-                    let mut row = display_row(mapping, raw);
+                    let mut row = display_row(window, mapping, raw);
                     if !raw
                         && let Some(chord) = platform_equivalent(profile, &mapping.key)
                         && let Some(keys) = shortcut_keys(chord)
@@ -130,12 +97,17 @@ fn set_rows(
         ));
 }
 
-pub(super) fn visible_source_indices(mappings: &[Mapping], raw: bool, query: &str) -> Vec<usize> {
+pub(super) fn visible_source_indices(
+    names: &impl ActionNames,
+    mappings: &[Mapping],
+    raw: bool,
+    query: &str,
+) -> Vec<usize> {
     let query = query.trim().to_lowercase();
     mappings
         .iter()
         .enumerate()
-        .filter_map(|(index, mapping)| matches_query(mapping, raw, &query).then_some(index))
+        .filter_map(|(index, mapping)| matches_query(names, mapping, raw, &query).then_some(index))
         .collect()
 }
 
@@ -149,6 +121,7 @@ fn selected_mapping_index(
     row: i32,
 ) -> Result<usize, SectionError> {
     let visible = visible_source_indices(
+        window,
         mappings,
         window
             .key_binding_settings()

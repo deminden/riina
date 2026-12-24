@@ -4083,3 +4083,186 @@ msgstr "تثبيت حزمة إضافة محلية"
 
 msgid "Riina plugin packages"
 msgstr "حزم إضافات Riina"
+
+msgid "Play or pause"
+msgstr "تشغيل أو إيقاف مؤقت"
+
+msgid "Seek forward {} s"
+msgstr "تقديم {} ث"
+
+msgid "Seek backward {} s"
+msgstr "ترجيع {} ث"
+
+msgid "Seek forward {} min"
+msgstr "تقديم {} د"
+
+msgid "Seek backward {} min"
+msgstr "ترجيع {} د"
+
+msgid "Next frame"
+msgstr "الإطار التالي"
+
+msgid "Previous frame"
+msgstr "الإطار السابق"
+
+msgid "Seek to the next subtitle"
+msgstr "الانتقال إلى الترجمة التالية"
+
+msgid "Seek to the previous subtitle"
+msgstr "الانتقال إلى الترجمة السابقة"
+
+msgid "Next chapter"
+msgstr "الفصل التالي"
+
+msgid "Previous chapter"
+msgstr "الفصل السابق"
+
+msgid "Next playlist item"
+msgstr "العنصر التالي في قائمة التشغيل"
+
+msgid "Previous playlist item"
+msgstr "العنصر السابق في قائمة التشغيل"
+
+msgid "Set or clear the A-B loop"
+msgstr "تعيين تكرار A-B أو إلغاؤه"
+
+msgid "Toggle file loop"
+msgstr "تبديل تكرار الملف"
+
+msgid "Cycle edition"
+msgstr "التبديل بين الإصدارات"
+
+msgid "Show playback progress"
+msgstr "إظهار تقدّم التشغيل"
+
+msgid "Increase volume by {}"
+msgstr "رفع الصوت بمقدار {}"
+
+msgid "Decrease volume by {}"
+msgstr "خفض الصوت بمقدار {}"
+
+msgid "Toggle mute"
+msgstr "كتم الصوت أو إلغاء كتمه"
+
+msgid "Multiply playback speed by {}"
+msgstr "ضرب سرعة التشغيل في {}"
+
+msgid "Set playback speed to {}x"
+msgstr "ضبط سرعة التشغيل على {}x"
+
+msgid "Play audio {} s earlier"
+msgstr "تقديم الصوت {} ث"
+
+msgid "Play audio {} s later"
+msgstr "تأخير الصوت {} ث"
+
+msgid "Cycle audio track"
+msgstr "التبديل بين المسارات الصوتية"
+
+msgid "Toggle subtitles"
+msgstr "إظهار الترجمة أو إخفاؤها"
+
+msgid "Toggle second subtitles"
+msgstr "إظهار الترجمة الثانية أو إخفاؤها"
+
+msgid "Cycle subtitle track"
+msgstr "التبديل بين مسارات الترجمة"
+
+msgid "Move subtitles up"
+msgstr "تحريك الترجمة إلى أعلى"
+
+msgid "Move subtitles down"
+msgstr "تحريك الترجمة إلى أسفل"
+
+msgid "Larger subtitles"
+msgstr "تكبير الترجمة"
+
+msgid "Smaller subtitles"
+msgstr "تصغير الترجمة"
+
+msgid "Show subtitles {} s earlier"
+msgstr "تقديم الترجمة {} ث"
+
+msgid "Show subtitles {} s later"
+msgstr "تأخير الترجمة {} ث"
+
+msgid "Find online subtitles"
+msgstr "البحث عن ترجمات عبر الإنترنت"
+
+msgid "Save downloaded subtitle"
+msgstr "حفظ الترجمة المنزّلة"
+
+msgid "Toggle full screen"
+msgstr "تبديل ملء الشاشة"
+
+msgid "Enter full screen"
+msgstr "دخول ملء الشاشة"
+
+msgid "Exit full screen"
+msgstr "الخروج من ملء الشاشة"
+
+msgid "Toggle float on top"
+msgstr "تبديل البقاء في المقدمة"
+
+msgid "Resize window to {}x video size"
+msgstr "تغيير حجم النافذة إلى {}x من حجم الفيديو"
+
+msgid "Larger window"
+msgstr "تكبير النافذة"
+
+msgid "Smaller window"
+msgstr "تصغير النافذة"
+
+msgid "Fit window to screen"
+msgstr "ملاءمة النافذة للشاشة"
+
+msgid "Toggle Music Mode"
+msgstr "تبديل وضع الموسيقى"
+
+msgid "Cycle video track"
+msgstr "التبديل بين مسارات الفيديو"
+
+msgid "Flip vertically"
+msgstr "قلب عمودي"
+
+msgid "Mirror horizontally"
+msgstr "عكس أفقي"
+
+msgid "Toggle Live Text"
+msgstr "تبديل النص المباشر"
+
+msgid "Take a screenshot"
+msgstr "التقاط لقطة شاشة"
+
+msgid "Video panel"
+msgstr "لوحة الفيديو"
+
+msgid "Audio panel"
+msgstr "لوحة الصوت"
+
+msgid "Subtitle panel"
+msgstr "لوحة الترجمة"
+
+msgid "Playlist panel"
+msgstr "لوحة قائمة التشغيل"
+
+msgid "Chapter panel"
+msgstr "لوحة الفصول"
+
+msgid "Save current playlist"
+msgstr "حفظ قائمة التشغيل الحالية"
+
+msgid "Show current file in file manager"
+msgstr "إظهار الملف الحالي في مدير الملفات"
+
+msgid "Move current file to the Trash"
+msgstr "نقل الملف الحالي إلى المهملات"
+
+msgid "Move current file to the Recycle Bin"
+msgstr "نقل الملف الحالي إلى سلة المحذوفات"
+
+msgid "Permanently delete current file"
+msgstr "حذف الملف الحالي نهائيًا"
+
+msgid "Toggle deinterlacing"
+msgstr "تبديل إزالة التشابك"

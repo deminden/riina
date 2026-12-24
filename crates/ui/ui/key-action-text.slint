@@ -1,0 +1,92 @@
+// Key binding actions Settings can put into words. Anything else is listed as
+// the command itself.
+export enum KeyAction {
+    play-pause, play, pause, stop, quit, seek-forward, seek-backward, seek-forward-minutes, seek-backward-minutes,
+    next-frame, previous-frame, next-subtitle-line, previous-subtitle-line,
+    next-chapter, previous-chapter, next-item, previous-item, shuffle-playlist, loop-range, loop-file, cycle-edition, show-progress,
+    volume-up, volume-down, toggle-mute, multiply-speed, set-speed,
+    audio-earlier, audio-later, reset-audio-delay, cycle-audio-track,
+    toggle-subtitles, toggle-second-subtitles, cycle-subtitle-track, subtitles-up, subtitles-down,
+    subtitles-larger, subtitles-smaller, subtitles-earlier, subtitles-later, reset-subtitle-delay,
+    find-online-subtitles, save-downloaded-subtitle,
+    toggle-full-screen, enter-full-screen, exit-full-screen, toggle-on-top, window-scale, larger-window, smaller-window,
+    fit-window, toggle-pip, toggle-music-mode, cycle-video-track, toggle-deinterlacing, flip, mirror, live-text, screenshot,
+    video-panel, audio-panel, subtitle-panel, playlist-panel, chapter-panel,
+    open-file, open-url, save-playlist, show-in-file-manager, move-to-trash, move-to-recycle-bin, delete-permanently,
+}
+
+export global KeyActionText {
+    public pure function describe(action: KeyAction, amount: string) -> string {
+        if action == KeyAction.play-pause { return @tr("Play or pause"); }
+        if action == KeyAction.play { return @tr("Play"); }
+        if action == KeyAction.pause { return @tr("Pause"); }
+        if action == KeyAction.stop { return @tr("Stop"); }
+        if action == KeyAction.quit { return @tr("Quit"); }
+        if action == KeyAction.seek-forward { return @tr("Seek forward {} s", amount); }
+        if action == KeyAction.seek-backward { return @tr("Seek backward {} s", amount); }
+        if action == KeyAction.seek-forward-minutes { return @tr("Seek forward {} min", amount); }
+        if action == KeyAction.seek-backward-minutes { return @tr("Seek backward {} min", amount); }
+        if action == KeyAction.next-frame { return @tr("Next frame"); }
+        if action == KeyAction.previous-frame { return @tr("Previous frame"); }
+        if action == KeyAction.next-subtitle-line { return @tr("Seek to the next subtitle"); }
+        if action == KeyAction.previous-subtitle-line { return @tr("Seek to the previous subtitle"); }
+        if action == KeyAction.next-chapter { return @tr("Next chapter"); }
+        if action == KeyAction.previous-chapter { return @tr("Previous chapter"); }
+        if action == KeyAction.next-item { return @tr("Next playlist item"); }
+        if action == KeyAction.previous-item { return @tr("Previous playlist item"); }
+        if action == KeyAction.shuffle-playlist { return @tr("Shuffle playlist"); }
+        if action == KeyAction.toggle-deinterlacing { return @tr("Toggle deinterlacing"); }
+        if action == KeyAction.loop-range { return @tr("Set or clear the A-B loop"); }
+        if action == KeyAction.loop-file { return @tr("Toggle file loop"); }
+        if action == KeyAction.cycle-edition { return @tr("Cycle edition"); }
+        if action == KeyAction.show-progress { return @tr("Show playback progress"); }
+        if action == KeyAction.volume-up { return @tr("Increase volume by {}", amount); }
+        if action == KeyAction.volume-down { return @tr("Decrease volume by {}", amount); }
+        if action == KeyAction.toggle-mute { return @tr("Toggle mute"); }
+        if action == KeyAction.multiply-speed { return @tr("Multiply playback speed by {}", amount); }
+        if action == KeyAction.set-speed { return @tr("Set playback speed to {}x", amount); }
+        if action == KeyAction.audio-earlier { return @tr("Play audio {} s earlier", amount); }
+        if action == KeyAction.audio-later { return @tr("Play audio {} s later", amount); }
+        if action == KeyAction.reset-audio-delay { return @tr("Reset audio delay"); }
+        if action == KeyAction.cycle-audio-track { return @tr("Cycle audio track"); }
+        if action == KeyAction.toggle-subtitles { return @tr("Toggle subtitles"); }
+        if action == KeyAction.toggle-second-subtitles { return @tr("Toggle second subtitles"); }
+        if action == KeyAction.cycle-subtitle-track { return @tr("Cycle subtitle track"); }
+        if action == KeyAction.subtitles-up { return @tr("Move subtitles up"); }
+        if action == KeyAction.subtitles-down { return @tr("Move subtitles down"); }
+        if action == KeyAction.subtitles-larger { return @tr("Larger subtitles"); }
+        if action == KeyAction.subtitles-smaller { return @tr("Smaller subtitles"); }
+        if action == KeyAction.subtitles-earlier { return @tr("Show subtitles {} s earlier", amount); }
+        if action == KeyAction.subtitles-later { return @tr("Show subtitles {} s later", amount); }
+        if action == KeyAction.reset-subtitle-delay { return @tr("Reset subtitle delay"); }
+        if action == KeyAction.find-online-subtitles { return @tr("Find online subtitles"); }
+        if action == KeyAction.save-downloaded-subtitle { return @tr("Save downloaded subtitle"); }
+        if action == KeyAction.toggle-full-screen { return @tr("Toggle full screen"); }
+        if action == KeyAction.enter-full-screen { return @tr("Enter full screen"); }
+        if action == KeyAction.exit-full-screen { return @tr("Exit full screen"); }
+        if action == KeyAction.toggle-on-top { return @tr("Toggle float on top"); }
+        if action == KeyAction.window-scale { return @tr("Resize window to {}x video size", amount); }
+        if action == KeyAction.larger-window { return @tr("Larger window"); }
+        if action == KeyAction.smaller-window { return @tr("Smaller window"); }
+        if action == KeyAction.fit-window { return @tr("Fit window to screen"); }
+        if action == KeyAction.toggle-pip { return @tr("Toggle Picture-in-Picture"); }
+        if action == KeyAction.toggle-music-mode { return @tr("Toggle Music Mode"); }
+        if action == KeyAction.cycle-video-track { return @tr("Cycle video track"); }
+        if action == KeyAction.flip { return @tr("Flip vertically"); }
+        if action == KeyAction.mirror { return @tr("Mirror horizontally"); }
+        if action == KeyAction.live-text { return @tr("Toggle Live Text"); }
+        if action == KeyAction.screenshot { return @tr("Take a screenshot"); }
+        if action == KeyAction.video-panel { return @tr("Video panel"); }
+        if action == KeyAction.audio-panel { return @tr("Audio panel"); }
+        if action == KeyAction.subtitle-panel { return @tr("Subtitle panel"); }
+        if action == KeyAction.playlist-panel { return @tr("Playlist panel"); }
+        if action == KeyAction.chapter-panel { return @tr("Chapter panel"); }
+        if action == KeyAction.open-file { return @tr("Open file"); }
+        if action == KeyAction.open-url { return @tr("Open URL"); }
+        if action == KeyAction.save-playlist { return @tr("Save current playlist"); }
+        if action == KeyAction.show-in-file-manager { return @tr("Show current file in file manager"); }
+        if action == KeyAction.move-to-trash { return @tr("Move current file to the Trash"); }
+        if action == KeyAction.move-to-recycle-bin { return @tr("Move current file to the Recycle Bin"); }
+        return @tr("Permanently delete current file");
+    }
+}

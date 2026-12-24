@@ -1,4 +1,5 @@
 //! Key profile boundaries shared by playback, menus and the Preferences editor.
+mod action_names;
 mod bindings;
 mod builtins;
 mod dispatch;
