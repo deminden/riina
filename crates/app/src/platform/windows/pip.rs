@@ -5,7 +5,7 @@ use crate::{NativeVideoHost, PictureInPictureWindow, PlayerWindow};
 use riina_core::{Command, pip_lifecycle, pip_preferences::WindowBehavior};
 use riina_mpv::CommandSender;
 use slint::winit_030::winit::{
-    dpi::{PhysicalPosition, PhysicalSize},
+    dpi::PhysicalPosition,
     raw_window_handle::{HasWindowHandle, RawWindowHandle},
     window::{Window, WindowLevel},
 };
@@ -22,6 +22,10 @@ use windows::{
             DWM_THUMBNAIL_PROPERTIES, DWM_TNP_RECTDESTINATION, DWM_TNP_SOURCECLIENTAREAONLY,
             DWM_TNP_VISIBLE, DwmQueryThumbnailSourceSize, DwmRegisterThumbnail,
             DwmUnregisterThumbnail, DwmUpdateThumbnailProperties,
+        },
+        UI::WindowsAndMessaging::{
+            GetWindowPlacement, GetWindowRect, IsIconic, SW_SHOWMAXIMIZED, SWP_NOACTIVATE,
+            SWP_NOOWNERZORDER, SWP_NOZORDER, SetWindowPlacement, SetWindowPos, WINDOWPLACEMENT,
         },
     },
     core::BOOL,
@@ -132,8 +136,9 @@ impl Drop for DwmThumbnail {
 
 #[derive(Clone, Copy)]
 struct Geometry {
-    position: PhysicalPosition<i32>,
-    size: PhysicalSize<u32>,
+    bounds: RECT,
+    /// Moving a maximized window ends that state, so it returns through this.
+    maximized: Option<WINDOWPLACEMENT>,
 }
 
 struct ActiveSession {
@@ -243,10 +248,6 @@ impl Controller {
             }
             slint::CloseRequestResponse::HideWindow
         });
-        crate::platform::apply_window_material(
-            &pip,
-            crate::platform::SurfaceRole::PictureInPicture,
-        );
         controller.borrow_mut().pip = Some(pip);
         Ok(())
     }
@@ -485,6 +486,10 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
             pip.set_media_title(player.get_media_title());
             pip.set_paused(player.get_paused());
             pip.show().map_err(failed)?;
+            crate::platform::apply_window_material(
+                &pip,
+                crate::platform::SurfaceRole::PictureInPicture,
+            );
             let destination = pip.window().winit_window().await.map_err(failed)?;
             if cancelled()
                 || !player.get_loaded()
@@ -649,10 +654,56 @@ fn exit(controller: Rc<RefCell<Controller>>) {
     }
 }
 
+/// Put a window back where it was, unless it never moved.
 fn restore_geometry(window: &Window, geometry: Geometry) {
-    // Native geometry notifications confirm the restored size.
-    let _ = window.request_inner_size(geometry.size);
-    window.set_outer_position(geometry.position);
+    let Ok(hwnd) = raw_hwnd(window) else { return };
+    let Geometry { bounds, maximized } = geometry;
+    // SAFETY: the query takes the handle of the live window borrowed above.
+    let minimized = unsafe { IsIconic(hwnd) }.as_bool();
+    // Windows itself returns a minimized window to its earlier place.
+    if minimized || same_rect(window_bounds(hwnd).ok(), Some(bounds)) {
+        return;
+    }
+    let restored = if let Some(placement) = maximized {
+        // SAFETY: Windows filled this placement for the same live window.
+        unsafe { SetWindowPlacement(hwnd, &placement) }
+    } else {
+        // Set the outer frame. A client size cannot be turned back into a frame
+        // without knowing how many rows the menu bar wraps to.
+        // SAFETY: the live window moves on its own thread and keeps its order and focus.
+        unsafe {
+            SetWindowPos(
+                hwnd,
+                None,
+                bounds.left,
+                bounds.top,
+                bounds.right - bounds.left,
+                bounds.bottom - bounds.top,
+                SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_NOZORDER,
+            )
+        }
+    };
+    if let Err(error) = restored {
+        crate::diagnostics::warn!(
+            "Could not restore the player window after Picture-in-Picture: {error}"
+        );
+    }
+}
+
+fn window_bounds(hwnd: HWND) -> windows::core::Result<RECT> {
+    let mut bounds = RECT::default();
+    // SAFETY: the caller supplies a live window and bounds is writable.
+    unsafe { GetWindowRect(hwnd, &mut bounds) }.map(|()| bounds)
+}
+
+fn maximized_placement(hwnd: HWND) -> Option<WINDOWPLACEMENT> {
+    let mut placement = WINDOWPLACEMENT {
+        length: std::mem::size_of::<WINDOWPLACEMENT>() as u32,
+        ..Default::default()
+    };
+    // SAFETY: the caller supplies a live window and placement has its required length.
+    unsafe { GetWindowPlacement(hwnd, &mut placement) }.ok()?;
+    (placement.showCmd == SW_SHOWMAXIMIZED.0 as u32).then_some(placement)
 }
 
 /// Where the native video host and its player window were before Picture-in-Picture.
@@ -669,9 +720,10 @@ fn capture_geometry(
     fn capture(window: &slint::Window) -> Result<Geometry, PlatformError> {
         window
             .with_winit_window(|window| {
+                let hwnd = raw_hwnd(window)?;
                 Ok(Geometry {
-                    position: window.outer_position().map_err(failed)?,
-                    size: window.inner_size(),
+                    bounds: window_bounds(hwnd).map_err(failed)?,
+                    maximized: maximized_placement(hwnd),
                 })
             })
             .ok_or_else(|| failed("A player window handle is unavailable"))?
