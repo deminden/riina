@@ -7,7 +7,7 @@ application ports are in development.
 
 | I want to... | Read |
 |---|---|
-| Install the current Windows release | [Riina 0.8.0](release-notes/0.8.0.md) |
+| Install the current Windows release | [Riina 0.9.0](release-notes/0.9.0.md) |
 | Build and run from source | [Development](development.md) |
 | See what Riina sends, or how releases are signed | [Privacy](privacy.md) · [Code signing](code-signing.md) |
 | Check platform support, verified workflows and open work | [Current status](status.md) |
@@ -46,7 +46,7 @@ See [Architecture](architecture.md) for subsystem ownership and
 - [Licensing](licensing.md) and [source access](SOURCE-ACCESS.md).
 - [Native distribution audit](native-distribution-audit.json) and
   [clipboard dependency audit](clipboard-dependencies.json).
-- [Current Windows release notes](release-notes/0.8.0.md).
+- [Current Windows release notes](release-notes/0.9.0.md).
 - [Brand guide](../assets/branding/BRAND_GUIDE.md),
   [asset provenance](../assets/provenance.json) and
   [third-party notices](../THIRD_PARTY_NOTICES.md).
