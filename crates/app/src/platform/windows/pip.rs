@@ -152,13 +152,14 @@ enum PendingEntry {
 pub(crate) struct Controller {
     player: slint::Weak<PlayerWindow>,
     host: slint::Weak<NativeVideoHost>,
-    pip: PictureInPictureWindow,
+    // A Slint window owns a native window and a graphics context from the
+    // moment it is created, so it exists only while Picture-in-Picture does.
+    pip: Option<PictureInPictureWindow>,
     source: HWND,
     commands: CommandSender,
     active: Rc<RefCell<Option<ActiveSession>>>,
     entering: Rc<Cell<Option<PendingEntry>>>,
     closed: Rc<Cell<bool>>,
-    acrylic_monitor_started: Rc<Cell<bool>>,
     playback_timer: RepeatingTimer,
 }
 
@@ -169,23 +170,20 @@ impl Controller {
         source: isize,
         commands: CommandSender,
     ) -> Result<Rc<RefCell<Self>>, PlatformError> {
-        let pip = PictureInPictureWindow::new().map_err(failed)?;
         let active = Rc::new(RefCell::new(None));
         let entering = Rc::new(Cell::new(None));
         let closed = Rc::new(Cell::new(false));
-        let acrylic_monitor_started = Rc::new(Cell::new(false));
         let player_weak = player.as_weak();
         let host_weak = host.as_weak();
         let controller = Rc::new(RefCell::new(Self {
             player: player_weak.clone(),
             host: host_weak.clone(),
-            pip,
+            pip: None,
             source: HWND(source as *mut _),
             commands: commands.clone(),
             active: active.clone(),
             entering: entering.clone(),
             closed: closed.clone(),
-            acrylic_monitor_started: acrylic_monitor_started.clone(),
             playback_timer: RepeatingTimer::default(),
         }));
 
@@ -200,71 +198,92 @@ impl Controller {
             }
         });
 
-        let weak_player = player_weak.clone();
-        let play_commands = controller.borrow().commands.clone();
-        controller.borrow().pip.on_play_pause(move || {
+        Self::install_playback_watch(&controller, player);
+        Ok(controller)
+    }
+
+    fn create_window(controller: &Rc<RefCell<Self>>) -> Result<(), PlatformError> {
+        let pip = PictureInPictureWindow::new().map_err(failed)?;
+        let (weak_player, commands) = {
+            let controller = controller.borrow();
+            (controller.player.clone(), controller.commands.clone())
+        };
+        let play_commands = commands.clone();
+        pip.on_play_pause(move || {
             if let Some(player) = weak_player.upgrade()
                 && let Err(error) = play_commands.send(Command::SetPaused(!player.get_paused()))
             {
                 crate::diagnostics::report(&player, error);
             }
         });
-        let stop_commands = controller.borrow().commands.clone();
-        controller.borrow().pip.on_stop(move || {
+        let stop_commands = commands.clone();
+        pip.on_stop(move || {
             if let Err(error) = stop_commands.send(Command::SetPaused(true)) {
                 crate::diagnostics::warn!("Could not pause Picture-in-Picture playback: {error}");
             }
         });
-        let skip_commands = controller.borrow().commands.clone();
-        controller.borrow().pip.on_skip(move |seconds| {
-            if let Err(error) = skip_commands.send(Command::Seek {
+        pip.on_skip(move |seconds| {
+            if let Err(error) = commands.send(Command::Seek {
                 seconds: f64::from(seconds),
                 absolute: false,
             }) {
                 crate::diagnostics::warn!("Could not seek in Picture-in-Picture: {error}");
             }
         });
-        let weak_controller = Rc::downgrade(&controller);
-        controller.borrow().pip.on_exit_picture_in_picture(move || {
+        let weak_controller = Rc::downgrade(controller);
+        pip.on_exit_picture_in_picture(move || {
             if let Some(controller) = weak_controller.upgrade() {
                 exit(controller);
             }
         });
-        let weak_controller = Rc::downgrade(&controller);
-        controller
-            .borrow()
-            .pip
-            .window()
-            .on_close_requested(move || {
-                if let Some(controller) = weak_controller.upgrade() {
-                    exit(controller);
-                }
-                slint::CloseRequestResponse::HideWindow
-            });
+        let weak_controller = Rc::downgrade(controller);
+        pip.window().on_close_requested(move || {
+            if let Some(controller) = weak_controller.upgrade() {
+                exit(controller);
+            }
+            slint::CloseRequestResponse::HideWindow
+        });
+        crate::platform::apply_window_material(
+            &pip,
+            crate::platform::SurfaceRole::PictureInPicture,
+        );
+        controller.borrow_mut().pip = Some(pip);
+        Ok(())
+    }
 
-        Self::install_playback_watch(&controller, player);
-        Ok(controller)
+    /// Hide the window now and release it after the current event, which can
+    /// come from one of its own buttons.
+    fn release_window(controller: &Rc<RefCell<Self>>) {
+        let Some(pip) = controller.borrow_mut().pip.take() else {
+            return;
+        };
+        // Continue releasing session resources if the window is closing.
+        let _ = pip.hide();
+        // The event loop has ended when this fails, and the window goes with it.
+        let _ = slint::spawn_local(async move { drop(pip) });
     }
 
     fn install_playback_watch(controller: &Rc<RefCell<Self>>, player: &PlayerWindow) {
         let weak_controller = Rc::downgrade(controller);
-        let weak_pip = controller.borrow().pip.as_weak();
         let playback_timer = RepeatingTimer::default();
         playback_timer.start(TimerMode::Repeated, Duration::from_millis(250), move || {
             let Some(controller) = weak_controller.upgrade() else {
                 return;
             };
-            let (player_weak, is_active) = {
+            let (player_weak, pip) = {
                 let controller = controller.borrow();
+                let active = controller.active.borrow().is_some();
                 (
                     controller.player.clone(),
-                    controller.active.borrow().is_some(),
+                    active
+                        .then(|| controller.pip.as_ref().map(ComponentHandle::clone_strong))
+                        .flatten(),
                 )
             };
             let Some(player) = player_weak.upgrade() else {
                 return;
             };
-            if is_active && let Some(pip) = weak_pip.upgrade() {
+            if let Some(pip) = pip {
                 pip.set_media_title(player.get_media_title());
                 pip.set_paused(player.get_paused());
                 let layout = pip
@@ -406,31 +425,29 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
         return;
     }
     controller.borrow().entering.set(Some(origin));
+    if let Err(error) = Controller::create_window(&controller) {
+        let controller = controller.borrow();
+        controller.entering.set(None);
+        if let Some(player) = controller.player.upgrade() {
+            crate::diagnostics::report(&player, error.to_string());
+        }
+        return;
+    }
 
-    let (
-        player_weak,
-        host_weak,
-        pip_weak,
-        source,
-        active,
-        entering,
-        closed,
-        acrylic_monitor_started,
-        commands,
-    ) = {
+    let (player_weak, host_weak, pip_weak, source, active, entering, closed, commands) = {
         let controller = controller.borrow();
         (
             controller.player.clone(),
             controller.host.clone(),
-            controller.pip.as_weak(),
+            controller.pip.as_ref().map(ComponentHandle::as_weak),
             controller.source,
             controller.active.clone(),
             controller.entering.clone(),
             controller.closed.clone(),
-            controller.acrylic_monitor_started.clone(),
             controller.commands.clone(),
         )
     };
+    let entered = controller.clone();
     let scheduled = slint::spawn_local(async move {
         let result = async {
             let cancelled = || closed.get() || entering.get() == Some(PendingEntry::Cancelled);
@@ -463,17 +480,11 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                 .then(|| capture_geometry(&host, &player))
                 .transpose()?;
             let pip = pip_weak
-                .upgrade()
+                .and_then(|pip| pip.upgrade())
                 .ok_or_else(|| failed("The PiP window has closed"))?;
             pip.set_media_title(player.get_media_title());
             pip.set_paused(player.get_paused());
             pip.show().map_err(failed)?;
-            if !acrylic_monitor_started.replace(true) {
-                crate::platform::apply_window_material(
-                    &pip,
-                    crate::platform::SurfaceRole::PictureInPicture,
-                );
-            }
             let destination = pip.window().winit_window().await.map_err(failed)?;
             if cancelled()
                 || !player.get_loaded()
@@ -523,15 +534,13 @@ fn enter(controller: Rc<RefCell<Controller>>, origin: PendingEntry) {
                 {
                     crate::diagnostics::report(&player, error.to_string());
                 }
-                if let Some(pip) = pip_weak.upgrade() {
-                    // Continue releasing session resources if the window is closing.
-                    let _ = pip.hide();
-                }
+                Controller::release_window(&entered);
             }
         }
     });
     if let Err(error) = scheduled {
         controller.borrow().entering.set(None);
+        Controller::release_window(&controller);
         crate::diagnostics::warn!("Could not schedule Picture-in-Picture entry: {error}");
     }
 }
@@ -586,10 +595,9 @@ fn apply_entry_policy(
 }
 
 fn exit(controller: Rc<RefCell<Controller>>) {
-    let (pip, player_weak, host_weak, active, closing) = {
+    let (player_weak, host_weak, active, closing) = {
         let controller = controller.borrow();
         (
-            controller.pip.as_weak(),
             controller.player.clone(),
             controller.host.clone(),
             controller.active.clone(),
@@ -605,10 +613,7 @@ fn exit(controller: Rc<RefCell<Controller>>) {
         policy,
     } = session;
     drop(thumbnail);
-    if let Some(pip) = pip.upgrade() {
-        // Continue releasing session resources if the window is closing.
-        let _ = pip.hide();
-    }
+    Controller::release_window(&controller);
     if let Some(host) = host_weak.upgrade() {
         host.set_picture_in_picture_active(false);
         if !closing && let Some(RestoreGeometry { host: geometry, .. }) = restore {
@@ -763,6 +768,7 @@ mod tests {
         toggle(controller.clone());
 
         assert!(controller.borrow().entering.get().is_none());
+        assert!(controller.borrow().pip.is_none());
         assert!(controller.borrow().active.borrow().is_none());
         assert!(!controller.borrow().has_presentation());
         controller
