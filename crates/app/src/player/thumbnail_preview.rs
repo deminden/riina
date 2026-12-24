@@ -9,14 +9,13 @@ use std::{
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Receiver, SyncSender, TrySendError},
+        mpsc::{self, Receiver, Sender},
     },
     thread::{self, JoinHandle},
     time::Duration,
 };
 
 const THUMBNAIL_COUNT: usize = riina_mpv::thumbnail_generator::SAMPLE_COUNT as usize + 1;
-const EVENT_CAPACITY: usize = 4;
 
 enum PreviewEvent {
     Frame {
@@ -27,7 +26,7 @@ enum PreviewEvent {
     Finished(Result<(), ThumbnailError>),
 }
 
-/// Owns a cache lookup/extraction worker; UI callbacks only drain bounded JPEG events.
+/// Owns a cache lookup/extraction worker that sends each JPEG frame once.
 struct PreviewTask {
     cancel: Arc<AtomicBool>,
     events: Option<Receiver<PreviewEvent>>,
@@ -43,7 +42,7 @@ impl PreviewTask {
     ) -> Result<Self, ThumbnailError> {
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
-        let (sender, events) = mpsc::sync_channel(EVENT_CAPACITY);
+        let (sender, events) = mpsc::channel();
         let thread = crate::background::spawn_named("riina-thumbnail-preview", move || {
             run_preview_task(
                 &library,
@@ -154,11 +153,11 @@ impl Controller {
             }
         }
 
-        let mut events = Vec::with_capacity(4);
+        let mut events = Vec::new();
         let mut worker_disconnected = false;
         if let Some(task) = self.task.as_ref() {
-            // Bounded batches prevent thumbnail delivery from monopolizing a UI tick.
-            for _ in 0..4 {
+            // Taking a frame only moves it. The one under the pointer is decoded later.
+            loop {
                 match task.try_recv() {
                     Ok(event) => {
                         let finished = matches!(event, PreviewEvent::Finished(_));
@@ -372,7 +371,7 @@ fn run_preview_task(
     source: &Path,
     settings: &Settings,
     cache_root: Option<&Path>,
-    events: &SyncSender<PreviewEvent>,
+    events: &Sender<PreviewEvent>,
     cancel: &AtomicBool,
 ) {
     let width = settings.width.saturating_mul(2);
@@ -492,23 +491,11 @@ fn run_preview_task(
 }
 
 fn send_preview_event(
-    events: &SyncSender<PreviewEvent>,
-    mut event: PreviewEvent,
+    events: &Sender<PreviewEvent>,
+    event: PreviewEvent,
     cancel: &AtomicBool,
 ) -> bool {
-    loop {
-        if cancel.load(Ordering::Acquire) {
-            return false;
-        }
-        match events.try_send(event) {
-            Ok(()) => return true,
-            Err(TrySendError::Disconnected(_)) => return false,
-            Err(TrySendError::Full(returned)) => {
-                event = returned;
-                thread::sleep(Duration::from_millis(10));
-            }
-        }
-    }
+    !cancel.load(Ordering::Acquire) && events.send(event).is_ok()
 }
 
 fn encode_jpeg(width: u32, height: u32, rgba: &[u8]) -> Result<Vec<u8>, ThumbnailError> {
@@ -539,8 +526,8 @@ fn decode_image(data: &[u8]) -> Result<Image, ThumbnailError> {
 #[cfg(test)]
 mod tests {
     use super::{
-        EVENT_CAPACITY, PreviewEvent, THUMBNAIL_COUNT, complete_frame_set, media_path,
-        nearest_sample_index, playback_selection_changed, run_preview_task, volume_is_allowed,
+        PreviewEvent, THUMBNAIL_COUNT, complete_frame_set, media_path, nearest_sample_index,
+        playback_selection_changed, run_preview_task, volume_is_allowed,
     };
     use riina_core::{Phase, Playback, thumbnail_preferences::Settings};
     use std::{
@@ -691,7 +678,7 @@ mod tests {
         let settings = Settings::default();
         let cancel = Arc::new(AtomicBool::new(false));
         let worker_cancel = cancel.clone();
-        let (sender, receiver) = mpsc::sync_channel(EVENT_CAPACITY);
+        let (sender, receiver) = mpsc::channel();
         let missing_library = temp.path().join("libmpv-must-not-open-on-cache-hit.dll");
         let worker_source = source.clone();
         let worker_cache = cache.clone();

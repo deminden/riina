@@ -429,7 +429,7 @@ Pause on minimize follows the owning window's minimize and restore events.
 | Fullscreen clock and battery | 60 s | Update local time and battery capacity | While fullscreen controls and the information card are visible |
 | Native HDR availability | 2 s | Refresh the display HDR state | While the Windows framed owner is visible and restored |
 | macOS picture-in-picture | 100 ms on-screen, 33 ms offscreen | Sync AVKit playback and supply offscreen frames | A presentation request wakes it. It stops when the transition, presentation and sample cleanup finish |
-| Timeline thumbnails | 80 ms | Drain bounded batches of thumbnail frames | One initial pass and a pass on media or settings changes. The timer repeats while extraction runs. Pointer callbacks update hover previews directly |
+| Timeline thumbnails | 80 ms | Take the thumbnail frames that have arrived | One initial pass and a pass on media or settings changes. The timer repeats while extraction runs. Pointer callbacks update hover previews directly |
 | Native video transition | 40 ms | Capture the outgoing frame and reveal the next video once its first picture is shown | While a playlist request waits for its frame, playback approaches a pending outgoing capture, or the outgoing frame still covers an opened file |
 | New Windows player | 8 ms | Show the player once the opening media has decided its size and mode | From the end of setup until then, for at most 0.8 s |
 | Windows startup material policy | 2 s | Reapply native backdrop settings | While the framed owner is visible and restored |
