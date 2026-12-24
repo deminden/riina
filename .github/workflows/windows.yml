@@ -51,6 +51,13 @@ jobs:
             python scripts/check-line-length.py
           }
           exit $LASTEXITCODE
+      - name: Platform boundary and repeated code
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          python scripts/check-platform-boundary.py
+          python scripts/check-duplication.py --max-share 0.10 --files 0
+          python -m unittest discover -s scripts/tests -p 'test_*.py'
       - name: Lint
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Supply software OpenGL to the test executables
