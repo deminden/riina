@@ -3,7 +3,7 @@
 use super::{PlayerPreferences, ProfilePlayback, ProfilePlaybackBinding};
 use crate::preferences::network_connection_preferences::ConnectionEdit;
 use riina_core::{Command, network_preferences::LiveConnection};
-use std::{path::Path, rc::Rc, time::Duration};
+use std::{path::Path, rc::Rc};
 
 impl ProfilePlaybackBinding {
     pub(crate) fn publish_connection(&self, edit: &ConnectionEdit) {
@@ -48,30 +48,12 @@ impl PlayerPreferences {
         if edit == LiveConnection::default() || self.context.app().is_none() {
             return;
         }
-        match self
-            .context
-            .commands()
-            .send(Command::NetworkConnection(edit))
-        {
-            Ok(()) => {
-                self.pending_connection.take();
-            }
-            Err(riina_mpv::EngineError::QueueFull) => {
-                let player = Rc::downgrade(self);
-                self.retry_connection.start(
-                    slint::TimerMode::SingleShot,
-                    Duration::from_millis(50),
-                    move || {
-                        if let Some(player) = player.upgrade() {
-                            player.apply_pending_connection();
-                        }
-                    },
-                );
-            }
-            Err(error) => {
-                self.context.report(error);
-                self.pending_connection.take();
-            }
+        if self.send_or_retry(
+            &self.retry_connection,
+            Command::NetworkConnection(edit),
+            Self::apply_pending_connection,
+        ) {
+            self.pending_connection.take();
         }
     }
 }

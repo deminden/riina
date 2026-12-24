@@ -64,8 +64,21 @@ impl PlayerPreferences {
         if self.context.app().is_none() {
             return;
         }
+        self.send_or_retry(timer, command, move |player| {
+            player.apply_subtitle(edit.clone());
+        });
+    }
+
+    /// Send `command`, or start `timer` to run `again` when the queue is full.
+    /// Returns false while the command still has to be sent.
+    fn send_or_retry(
+        self: &Rc<Self>,
+        timer: &slint::Timer,
+        command: Command,
+        again: impl Fn(&Rc<Self>) + 'static,
+    ) -> bool {
         match self.context.commands().send(command) {
-            Ok(()) => {}
+            Ok(()) => true,
             Err(riina_mpv::EngineError::QueueFull) => {
                 let player = Rc::downgrade(self);
                 timer.start(
@@ -73,12 +86,16 @@ impl PlayerPreferences {
                     Duration::from_millis(50),
                     move || {
                         if let Some(player) = player.upgrade() {
-                            player.apply_subtitle(edit.clone());
+                            again(&player);
                         }
                     },
                 );
+                false
             }
-            Err(error) => self.context.report(error),
+            Err(error) => {
+                self.context.report(error);
+                true
+            }
         }
     }
 }

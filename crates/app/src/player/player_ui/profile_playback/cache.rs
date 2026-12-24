@@ -5,7 +5,7 @@ use riina_core::{
     Command,
     network_preferences::{Cache, LiveCache},
 };
-use std::{path::Path, rc::Rc, time::Duration};
+use std::{path::Path, rc::Rc};
 
 impl ProfilePlaybackBinding {
     pub(crate) fn publish_cache(&self, edit: &CacheEdit) {
@@ -58,26 +58,12 @@ impl PlayerPreferences {
         if options == LiveCache::default() || self.context.app().is_none() {
             return;
         }
-        match self.context.commands().send(Command::NetworkCache(options)) {
-            Ok(()) => {
-                self.pending_cache.take();
-            }
-            Err(riina_mpv::EngineError::QueueFull) => {
-                let player = Rc::downgrade(self);
-                self.retry_cache.start(
-                    slint::TimerMode::SingleShot,
-                    Duration::from_millis(50),
-                    move || {
-                        if let Some(player) = player.upgrade() {
-                            player.apply_pending_cache();
-                        }
-                    },
-                );
-            }
-            Err(error) => {
-                self.context.report(error);
-                self.pending_cache.take();
-            }
+        if self.send_or_retry(
+            &self.retry_cache,
+            Command::NetworkCache(options),
+            Self::apply_pending_cache,
+        ) {
+            self.pending_cache.take();
         }
     }
 }

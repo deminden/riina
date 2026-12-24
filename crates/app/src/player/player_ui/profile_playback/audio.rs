@@ -5,8 +5,7 @@ use riina_core::{
     Command,
     audio_preferences::{LiveOption, OutputDevice},
 };
-use std::sync::Arc;
-use std::{path::Path, rc::Rc, time::Duration};
+use std::{path::Path, rc::Rc, sync::Arc};
 
 impl PlayerPreferences {
     fn remove_pending_audio(&self, edits: &[LiveOption]) {
@@ -29,28 +28,12 @@ impl PlayerPreferences {
         if edits.is_empty() || self.context.app().is_none() {
             return;
         }
-        match self
-            .context
-            .commands()
-            .send(Command::SetAudioOptions(edits))
-        {
-            Ok(()) => self.pending_audio.borrow_mut().clear(),
-            Err(riina_mpv::EngineError::QueueFull) => {
-                let player = Rc::downgrade(self);
-                self.retry_audio.start(
-                    slint::TimerMode::SingleShot,
-                    Duration::from_millis(50),
-                    move || {
-                        if let Some(player) = player.upgrade() {
-                            player.apply_pending_audio();
-                        }
-                    },
-                );
-            }
-            Err(error) => {
-                self.pending_audio.borrow_mut().clear();
-                self.context.report(error);
-            }
+        if self.send_or_retry(
+            &self.retry_audio,
+            Command::SetAudioOptions(edits),
+            Self::apply_pending_audio,
+        ) {
+            self.pending_audio.borrow_mut().clear();
         }
     }
 }
