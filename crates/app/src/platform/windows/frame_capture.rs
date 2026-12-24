@@ -414,21 +414,19 @@ fn start_session(
     frames: &Sender<Request>,
     device: &mut Option<CaptureDevice>,
 ) -> Result<ActiveCapture, PlatformError> {
+    // A window that is not ready says nothing about the device, which is slow to replace.
+    let (item, size) = capture_item(hwnd)?;
     if let Some(device) = device.as_ref()
-        && let Ok(capture) = start_capture(hwnd, frames, device)
+        && let Ok(capture) = start_capture(&item, size, frames, device)
     {
         return Ok(capture);
     }
     // A driver reset removes the device kept from an earlier session.
     let device = device.insert(create_capture_device()?);
-    start_capture(hwnd, frames, device)
+    start_capture(&item, size, frames, device)
 }
 
-fn start_capture(
-    hwnd: HWND,
-    frames: &Sender<Request>,
-    device: &CaptureDevice,
-) -> Result<ActiveCapture, PlatformError> {
+fn capture_item(hwnd: HWND) -> Result<(GraphicsCaptureItem, SizeInt32), PlatformError> {
     let interop: IGraphicsCaptureItemInterop =
         factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>().map_err(|error| {
             failed(format_args!(
@@ -447,6 +445,15 @@ fn start_capture(
         ))
     })?;
     validate_size(size)?;
+    Ok((item, size))
+}
+
+fn start_capture(
+    item: &GraphicsCaptureItem,
+    size: SizeInt32,
+    frames: &Sender<Request>,
+    device: &CaptureDevice,
+) -> Result<ActiveCapture, PlatformError> {
     let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
         &device.winrt_device,
         PIXEL_FORMAT,
@@ -458,7 +465,7 @@ fn start_capture(
             "Could not create a free-threaded video frame pool: {error}"
         ))
     })?;
-    let session = pool.CreateCaptureSession(&item).map_err(|error| {
+    let session = pool.CreateCaptureSession(item).map_err(|error| {
         failed(format_args!(
             "Could not create the native video capture session: {error}"
         ))
