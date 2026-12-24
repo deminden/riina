@@ -123,12 +123,14 @@ fn bind_shortcuts(app: &PlayerWindow, target: &Rc<Target>, profile: &Profile) {
                 } else {
                     0
                 });
+            let us_key = crate::keyboard_layout::shortcut_text(key.as_str());
             let matches = |settings: &profile::SharedSettings| {
                 lock(settings)
                     .saved
                     .iter()
                     .find(|saved| {
-                        saved.shortcut_key == key.as_str() && saved.shortcut_modifiers == modifiers
+                        [key.as_str(), &us_key].contains(&saved.shortcut_key.as_str())
+                            && saved.shortcut_modifiers == modifiers
                     })
                     .cloned()
             };

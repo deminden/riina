@@ -950,6 +950,40 @@ fn desktop_playlist_steps_intercept_only_custom_profile_actions() -> Result<(), 
 }
 
 #[test]
+fn shortcuts_work_while_the_layout_types_another_script() -> Result<(), slint::PlatformError> {
+    use crate::keyboard_layout::set_us_key;
+    use std::{cell::RefCell, rc::Rc};
+
+    i_slint_backend_testing::init_no_event_loop();
+    let app = PlayerWindow::new()?;
+    let calls = Rc::new(RefCell::new(Vec::new()));
+    let recorded = calls.clone();
+    let controls = app.control_actions();
+    controls.on_execute_mpv_input_action(move |action| recorded.borrow_mut().push(action));
+    let mappings = riina_core::key_bindings::parse("x seek 1 exact\n{ seek 2 exact\n").unwrap();
+    install_dispatch(
+        &app,
+        Rc::new(Bindings::new(mappings)),
+        crate::PlaybackStore::default(),
+    );
+    let press = |typed: &str, shift| {
+        controls.invoke_dispatch_key_binding(typed.into(), false, false, shift, false, false)
+    };
+    assert!(!press("ч", false));
+    set_us_key(Some('x'));
+    assert!(press("ч", false));
+    set_us_key(Some('{'));
+    assert!(press("Х", true));
+    assert_eq!(
+        slint_recorded_key("Х", Modifiers::NONE).as_deref(),
+        Some("{")
+    );
+    set_us_key(None);
+    assert_eq!(*calls.borrow(), ["seek 1 exact", "seek 2 exact"]);
+    Ok(())
+}
+
+#[test]
 fn duplicate_keys_keep_their_first_menu_position_and_last_action() {
     let mappings = [
         ("SPACE", "stop"),

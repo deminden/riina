@@ -117,7 +117,7 @@ pub(super) fn install_dispatch(
             let mapping = mappings.get(&key).or_else(|| {
                 // Shift can be needed to produce a punctuation symbol on the current layout.
                 // An explicit Shift binding still wins over a binding to the symbol alone.
-                let text = text.as_str();
+                let text = &*crate::keyboard_layout::shortcut_text(text.as_str());
                 if !shift || text.len() != 1 || !"!@#$%^&*()_+{}|:\"<>?~".contains(text) {
                     return None;
                 }

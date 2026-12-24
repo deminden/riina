@@ -12,6 +12,7 @@ mod file_types;
 mod font_catalog;
 mod hashing;
 mod http;
+mod keyboard_layout;
 mod localized_number;
 mod platform;
 mod playback_history;

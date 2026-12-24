@@ -142,7 +142,7 @@ impl CustomApplicationHandler for Handler {
                 .input_methods
                 .window_event(id, native, window, event);
         }
-        EventResult::Propagate
+        crate::keyboard_layout::window_event(id, window, event)
     }
 
     fn about_to_wait(&mut self, _: &ActiveEventLoop) -> EventResult {

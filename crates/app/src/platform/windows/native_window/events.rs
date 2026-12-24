@@ -39,6 +39,7 @@ pub(super) fn install_filter(host: &NativeVideoHost, inputs: FilterInputs) {
     let event_scroll_transition = Rc::new(Cell::new(0_u64));
     let host_input = super::super::host_input::HostInput::default();
     host.window().on_winit_window_event(move |host, event| {
+        crate::keyboard_layout::route_first(host, event);
         if let Some(app) = event_chrome.borrow().as_ref() {
             if matches!(event, winit::event::WindowEvent::Focused(true)) {
                 app.invoke_player_activated();
@@ -47,6 +48,9 @@ pub(super) fn install_filter(host: &NativeVideoHost, inputs: FilterInputs) {
             if host_input.handle(app, event) == EventResult::PreventDefault {
                 return EventResult::PreventDefault;
             }
+        }
+        if crate::keyboard_layout::deliver(host, event) == EventResult::PreventDefault {
+            return EventResult::PreventDefault;
         }
         if event_placement.media_loaded()
             && matches!(

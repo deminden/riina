@@ -1,4 +1,5 @@
 //! Convert platform key events and profile spellings to one shortcut identity.
+use crate::keyboard_layout::shortcut_text;
 use riina_core::key_bindings::{NamedKey, normalized_key_name};
 use slint::platform::Key;
 
@@ -139,7 +140,7 @@ pub(crate) fn recorded_key(text: &str, modifiers: Modifiers) -> Option<String> {
 }
 
 pub(crate) fn slint_recorded_key(text: &str, modifiers: Modifiers) -> Option<String> {
-    recorded_key(text, modifiers.slint())
+    recorded_key(&shortcut_text(text), modifiers.slint())
 }
 
 pub(crate) fn plugin_key_binding(key: &str) -> Option<String> {
@@ -148,6 +149,7 @@ pub(crate) fn plugin_key_binding(key: &str) -> Option<String> {
 }
 
 pub(crate) fn plugin_event_key(text: &str, modifiers: Modifiers) -> Option<String> {
+    let text = &shortcut_text(text);
     let mut key = slint_recorded_key(text, modifiers)?;
     // Caps Lock affects the emitted character even when Shift is absent.
     if !modifiers.shift && text.chars().count() == 1 && text.starts_with(char::is_uppercase) {

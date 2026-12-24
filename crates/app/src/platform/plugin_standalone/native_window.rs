@@ -43,13 +43,13 @@ impl CustomApplicationHandler for Events {
         _: &ActiveEventLoop,
         id: WindowId,
         _: Option<&Window>,
-        _: Option<&slint::Window>,
+        slint_window: Option<&slint::Window>,
         event: &WindowEvent,
     ) -> EventResult {
         #[cfg(target_os = "windows")]
         crate::platform::inactive_playback::window_event(id, event);
         if !matches!(event, WindowEvent::CloseRequested) {
-            return EventResult::Propagate;
+            return crate::keyboard_layout::window_event(id, slint_window, event);
         }
         let owner = WINDOWS.with_borrow(|windows| {
             let route = windows.get(&id)?;

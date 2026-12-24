@@ -94,6 +94,7 @@ fn install_window_events(
     let mut script_keys = embedded_input::WindowKeys::default();
     app.window().on_winit_window_event(move |window, event| {
         native_drop.attach(window);
+        crate::keyboard_layout::route_first(window, event);
         #[cfg(any(target_os = "linux", target_os = "macos", target_os = "windows"))]
         if crate::platform::playlist_drag_export::window_event(&event_app, window, event) {
             return EventResult::PreventDefault;
@@ -137,7 +138,7 @@ fn install_window_events(
                 app.invoke_player_activated();
             }
         }
-        EventResult::Propagate
+        crate::keyboard_layout::deliver(window, event)
     });
     (
         timer,
