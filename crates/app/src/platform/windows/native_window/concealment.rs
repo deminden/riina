@@ -40,20 +40,27 @@ impl Concealment {
         }
     }
 
-    /// Reveal the player once the opening media has decided its size.
+    /// Reveal the player once the opening media has decided its size and mode.
     pub(super) fn reveal_when_sized(&self, host: &NativeVideoHost, app: &PlayerWindow) {
         let concealment = Rc::downgrade(&self.0);
         let host = host.as_weak();
         let weak_app = app.as_weak();
         let adjusted = app.get_window_size_adjusted_event();
         let started = Instant::now();
+        let settled = Cell::new(false);
         self.0.timer.start(TimerMode::Repeated, CHECK, move || {
             let (Some(state), Some(host), Some(app)) =
                 (concealment.upgrade(), host.upgrade(), weak_app.upgrade())
             else {
                 return;
             };
-            if app.get_window_size_adjusted_event() != adjusted
+            let music = app.music_mode_state();
+            let changes_mode = music.get_music_mode_is_audio()
+                && music.get_auto_switch_to_music_mode()
+                && !music.get_music_mode();
+            let sized = app.get_window_size_adjusted_event() != adjusted && !changes_mode;
+            // The controls follow a frame change in the next event.
+            if sized && settled.replace(true)
                 || app.get_fullscreen()
                 || app.dialog_state().get_dialog_open()
                 || started.elapsed() >= LIMIT
