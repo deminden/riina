@@ -51,7 +51,8 @@ struct State {
 
 pub(super) struct Buttons {
     hwnd: HWND,
-    taskbar: ITaskbarList3,
+    /// Missing while Explorer is not running.
+    taskbar: RefCell<Option<ITaskbarList3>>,
     icons: Icons,
     added: Cell<bool>,
     // The subclass reads this until it is removed.
@@ -60,11 +61,6 @@ pub(super) struct Buttons {
 
 impl Buttons {
     pub(super) fn attach(hwnd: HWND) -> ::windows::core::Result<Self> {
-        // SAFETY: the session calls this on the window's own thread, where COM is initialized.
-        let taskbar: ITaskbarList3 =
-            unsafe { CoCreateInstance(&TaskbarList, None, CLSCTX_INPROC_SERVER) }?;
-        // SAFETY: the new object is used on this thread only.
-        unsafe { taskbar.HrInit() }?;
         let state = Box::new(State {
             press: RefCell::new(Box::new(|_| {})),
             shown: Cell::default(),
@@ -74,7 +70,7 @@ impl Buttons {
         });
         let buttons = Self {
             hwnd,
-            taskbar,
+            taskbar: RefCell::default(),
             icons: Icons::draw(hwnd)?,
             added: Cell::default(),
             state,
@@ -98,22 +94,29 @@ impl Buttons {
     ) -> ::windows::core::Result<()> {
         if self.state.recreated.take() {
             self.added.set(false);
-            self.state.shown.set(None);
-        }
-        if self.state.shown.get() == transport {
+            self.taskbar.take();
+        } else if self.state.shown.get() == transport {
             return Ok(());
         }
+        self.state.shown.set(transport);
+        let mut connection = self.taskbar.borrow_mut();
+        if connection.is_none() {
+            *connection = connect().ok();
+        }
+        let Some(taskbar) = connection.as_ref() else {
+            // Explorer announces itself once it runs again.
+            return Ok(());
+        };
         let buttons = self.describe(app, transport);
         // SAFETY: the window and the icons are alive, and the array is only read.
         unsafe {
             if self.added.get() {
-                self.taskbar.ThumbBarUpdateButtons(self.hwnd, &buttons)?;
+                taskbar.ThumbBarUpdateButtons(self.hwnd, &buttons)?;
             } else {
-                self.taskbar.ThumbBarAddButtons(self.hwnd, &buttons)?;
+                taskbar.ThumbBarAddButtons(self.hwnd, &buttons)?;
                 self.added.set(true);
             }
         }
-        self.state.shown.set(transport);
         Ok(())
     }
 
@@ -148,6 +151,16 @@ impl Buttons {
             }
             button
         })
+    }
+}
+
+fn connect() -> ::windows::core::Result<ITaskbarList3> {
+    // SAFETY: the session calls this on the window's own thread, where COM is
+    // initialized, and the new object stays there.
+    unsafe {
+        let taskbar: ITaskbarList3 = CoCreateInstance(&TaskbarList, None, CLSCTX_INPROC_SERVER)?;
+        taskbar.HrInit()?;
+        Ok(taskbar)
     }
 }
 

@@ -562,12 +562,6 @@ export global Theme {
 
     out property <color> welcome-version: #a6a6ad;
 
-    out property <color> welcome-url-field: #232329;
-
-    out property <color> welcome-url-text: #f0f0f3;
-
-    out property <color> welcome-url-placeholder: #85858d;
-
     out property <color> welcome-url-error: #ed9389;
 
     public pure function welcome-button-surface(enabled: bool, hovered: bool) -> color {
@@ -590,10 +584,6 @@ export global Theme {
     // the system Mica show through while preserving a dark Welcome.
     public pure function welcome-window-surface(mica: bool) -> color {
         return mica ? #3a3a3a4c : #17171b;
-    }
-
-    public pure function welcome-url-border(focused: bool) -> color {
-        return focused ? #6195d8 : #ffffff24;
     }
 
     public pure function about-content-surface(dark: bool) -> color {
