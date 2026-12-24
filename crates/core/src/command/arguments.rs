@@ -58,8 +58,7 @@ impl Command {
             | Self::RemovePlaylistEntry(_)
             | Self::MovePlaylistEntry { .. }
             | Self::ClearPlaylist => self.playlist_args()?,
-            Self::MultiplySubtitleScale(_)
-            | Self::SubtitleAssOverride { .. }
+            Self::SubtitleAssOverride { .. }
             | Self::AudioDelay(_)
             | Self::SubtitleDelay(_)
             | Self::ToggleSubtitleVisibility
@@ -142,6 +141,7 @@ impl Command {
                 | Self::InsertPlaylistFilesBefore { .. }
                 | Self::SubtitleLetterboxMargins(_)
                 | Self::SubtitleEncoding(_)
+                | Self::StepSubtitleScale(_)
                 | Self::CycleLoop
                 | Self::ToggleLoopMode(_)
                 | Self::SetLoopMode(_)

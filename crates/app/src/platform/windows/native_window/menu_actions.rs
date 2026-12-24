@@ -220,8 +220,8 @@ fn install_subtitle_actions(host: &NativeVideoHost, app: &PlayerWindow) {
     forward!(host, app, on_set_subtitle_encoding, |encoding| {
         app.menu_actions().invoke_set_subtitle_encoding(encoding);
     });
-    forward!(host, app, on_multiply_subtitle_scale, |factor| {
-        app.menu_actions().invoke_multiply_subtitle_scale(factor);
+    forward!(host, app, on_step_subtitle_scale, |larger| {
+        app.menu_actions().invoke_step_subtitle_scale(larger);
     });
     forward!(host, app, on_reset_subtitle_scale, || {
         app.menu_actions().invoke_set_subtitle_scale_slider(0.0);

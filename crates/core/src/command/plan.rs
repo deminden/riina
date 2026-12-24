@@ -2,7 +2,7 @@ use super::{
     Command, CommandError, CommandPlan, audio, filters, flag, network, playback, playlist,
     screenshot_plan, seek, set, subtitles, video,
 };
-use crate::{Phase, Playback, TrackKind, key_bindings, video_viewport};
+use crate::{Phase, Playback, TrackKind, key_bindings, subtitle_controls, video_viewport};
 
 impl Command {
     pub fn plan(&self, state: &Playback) -> Result<CommandPlan, CommandError> {
@@ -37,6 +37,11 @@ impl Command {
                 ]
             }
             Self::SubtitleEncoding(encoding) => subtitles::encoding(encoding)?,
+            Self::StepSubtitleScale(larger) => {
+                let scale =
+                    subtitle_controls::stepped_scale(state.subtitle_scale.unwrap_or(1.0), *larger);
+                vec![Self::SubtitleScale(scale).mpv_args()?]
+            }
             Self::SelectTrack {
                 kind: TrackKind::Sub,
                 ..

@@ -275,7 +275,8 @@ pub enum Command {
     SecondarySubtitlePosition(f64),
     SubtitlePosition(f64),
     SubtitleScale(f64),
-    MultiplySubtitleScale(f64),
+    /// The menu's Scale Up (`true`) and Scale Down.
+    StepSubtitleScale(bool),
     SubtitleFontSize(f64),
     SubtitleFont(String),
     SubtitleOutlineSize(f64),

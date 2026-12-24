@@ -175,7 +175,7 @@ command_samples! {
     SecondarySubtitlePosition[80.0];
     SubtitlePosition[95.0];
     SubtitleScale[1.25];
-    MultiplySubtitleScale[1.125];
+    StepSubtitleScale[true];
     SubtitleFontSize[48.0];
     SubtitleFont["Sans Serif".into()];
     SubtitleOutlineSize[2.5];

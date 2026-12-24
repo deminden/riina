@@ -687,9 +687,9 @@ export component PlayerMenuWindow inherits Window {
             }
             MenuSeparator {}
             MenuItem { title: @tr("Scale Up"); enabled: root.menu-value-loaded && PlaybackSubtitleState.subtitle-scale-known && !root.menu-value-crop-editing;
-                activated => { PlayerMenuActions.multiply-subtitle-scale(1.1); } }
+                activated => { PlayerMenuActions.step-subtitle-scale(true); } }
             MenuItem { title: @tr("Scale Down"); enabled: root.menu-value-loaded && PlaybackSubtitleState.subtitle-scale-known && !root.menu-value-crop-editing;
-                activated => { PlayerMenuActions.multiply-subtitle-scale(0.9); } }
+                activated => { PlayerMenuActions.step-subtitle-scale(false); } }
             MenuItem { title: @tr("Reset Subtitle Scale"); enabled: root.menu-value-loaded && PlaybackSubtitleState.subtitle-scale-known && !root.menu-value-crop-editing;
                 activated => { PlayerMenuActions.set-subtitle-scale-slider(0); } }
             MenuSeparator {}

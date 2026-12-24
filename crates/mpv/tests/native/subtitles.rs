@@ -1060,13 +1060,13 @@ fn scale_position_and_style_adjustments_accumulate(harness: &Harness) -> TestRes
     });
     // Drain neither observations nor UI updates during the bursts: native
     // relative commands must accumulate against the actual option values.
-    for factor in [1.1, 0.9, 1.1] {
-        harness.send(Command::MultiplySubtitleScale(factor))?;
+    for delta in [0.1, -0.1, 0.1] {
+        harness.send(Command::AdjustSubtitleScale(delta))?;
     }
     harness.wait(|state| {
         state
             .subtitle_scale
-            .is_some_and(|scale| (scale - 1.089).abs() < 0.001)
+            .is_some_and(|scale| (scale - 1.1).abs() < 0.001)
     });
     harness.send(Command::SubtitleScale(1.0))?;
     harness.wait(|state| {

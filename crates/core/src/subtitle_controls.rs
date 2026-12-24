@@ -450,9 +450,40 @@ impl SubtitleLane {
     }
 }
 
+/// The next scale of IINA's Scale Up and Scale Down menu items.
+///
+/// They move by 0.1 on a mirrored axis where -1.1 stands for a scale of 1/1.1.
+pub(crate) fn stepped_scale(scale: f64, larger: bool) -> f64 {
+    let hundredths = |value: f64| (value * 100.0).round() / 100.0;
+    let step = if larger { 0.1 } else { -0.1 };
+    let position = hundredths(if scale >= 1.0 { scale } else { -scale.recip() });
+    let mut next = hundredths(position + step);
+    if next.abs() < 1.0 {
+        // The axis has no values between -1 and 1. Both ends mean a scale of 1.
+        next = hundredths(step - position);
+    }
+    if next > 0.0 { next } else { -next.recip() }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn menu_scale_steps_mirror_iina_and_return_to_one() {
+        let steps = |start: f64, larger, count: usize| {
+            std::iter::successors(Some(start), |scale| Some(stepped_scale(*scale, larger)))
+                .nth(count)
+                .unwrap()
+        };
+        let near = |value: f64, expected: f64| assert!((value - expected).abs() < 1e-9, "{value}");
+        near(steps(1.0, true, 1), 1.1);
+        near(steps(1.1, false, 1), 1.0);
+        near(steps(1.0, false, 1), 1.0 / 1.1);
+        near(steps(1.0, false, 3), 1.0 / 1.3);
+        near(steps(1.0 / 1.1, true, 1), 1.0);
+        near(steps(1.0 / 1.3, true, 5), 1.2);
+    }
 
     #[test]
     fn custom_font_names_preserve_unicode_and_remain_one_native_argument() {

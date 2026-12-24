@@ -169,7 +169,7 @@ export component NativeVideoHost inherits Window {
     callback find-online-subtitles-with-provider(int);
     callback find-online-subtitles-with-plugin(string);
     callback set-subtitle-encoding(string);
-    callback multiply-subtitle-scale(float);
+    callback step-subtitle-scale(bool);
     callback reset-subtitle-scale();
     callback adjust-subtitle-delay(float);
     callback reset-subtitle-delay();
@@ -677,9 +677,9 @@ export component NativeVideoHost inherits Window {
             }
             MenuSeparator {}
             MenuItem { title: @tr("Scale Up"); enabled: root.playback-loaded && root.subtitle-scale-known;
-                activated => { root.multiply-subtitle-scale(1.1); } }
+                activated => { root.step-subtitle-scale(true); } }
             MenuItem { title: @tr("Scale Down"); enabled: root.playback-loaded && root.subtitle-scale-known;
-                activated => { root.multiply-subtitle-scale(0.9); } }
+                activated => { root.step-subtitle-scale(false); } }
             MenuItem { title: @tr("Reset Subtitle Scale"); enabled: root.playback-loaded && root.subtitle-scale-known;
                 activated => { root.reset-subtitle-scale(); } }
             MenuSeparator {}

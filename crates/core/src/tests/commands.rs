@@ -763,13 +763,7 @@ fn live_audio_driver_plan_changes_the_backend_and_preserves_a_paused_position() 
 }
 
 #[test]
-fn subtitle_menu_scale_factors_remain_distinct_from_additive_bindings() {
-    for (factor, value) in [(1.1, "1.1"), (0.9, "0.9")] {
-        assert_eq!(
-            Command::MultiplySubtitleScale(factor).mpv_args().unwrap(),
-            ["multiply", "sub-scale", value],
-        );
-    }
+fn subtitle_scale_bindings_accumulate_natively() {
     assert_eq!(
         Command::AdjustSubtitleScale(0.1).mpv_args().unwrap(),
         ["add", "sub-scale", "0.1"]
@@ -791,7 +785,6 @@ fn reject_non_finite_commands() {
     assert!(Command::SubtitleFontSize(-1.0).mpv_args().is_err());
     for factor in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         assert!(Command::MultiplySpeed(factor).mpv_args().is_err());
-        assert!(Command::MultiplySubtitleScale(factor).mpv_args().is_err());
     }
     assert!(
         Command::AdjustVolume {

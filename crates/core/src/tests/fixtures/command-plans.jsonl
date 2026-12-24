@@ -123,7 +123,7 @@
 {"command":"SecondarySubtitlePosition","mpv":[["set","secondary-sub-pos","80"]],"resume_on_load":false}
 {"command":"SubtitlePosition","mpv":[["set","sub-pos","95"]],"resume_on_load":false}
 {"command":"SubtitleScale","mpv":[["set","sub-scale","1.25"]],"resume_on_load":false}
-{"command":"MultiplySubtitleScale","mpv":[["multiply","sub-scale","1.125"]],"resume_on_load":false}
+{"command":"StepSubtitleScale","mpv":[["set","sub-scale","1.1"]],"resume_on_load":false}
 {"command":"SubtitleFontSize","mpv":[["set","sub-font-size","48"]],"resume_on_load":false}
 {"command":"SubtitleFont","mpv":[["set","sub-font","Sans Serif"]],"resume_on_load":false}
 {"command":"SubtitleOutlineSize","mpv":[["set","sub-outline-size","2.5"]],"resume_on_load":false}

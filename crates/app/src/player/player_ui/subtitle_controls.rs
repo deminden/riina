@@ -41,14 +41,13 @@ pub(super) fn install(app: &PlayerWindow, player: &CommandSender) {
                 crate::diagnostics::report(&app, error);
             }
         });
-    let multiply_scale_player = player.clone();
+    let step_scale_player = player.clone();
     let weak = app.as_weak();
-    menu.on_multiply_subtitle_scale(move |factor| {
+    menu.on_step_subtitle_scale(move |larger| {
         if let Some(app) = weak.upgrade() {
             app.control_actions().invoke_activity();
         }
-        if let Err(error) =
-            multiply_scale_player.send(Command::MultiplySubtitleScale(factor as f64))
+        if let Err(error) = step_scale_player.send(Command::StepSubtitleScale(larger))
             && let Some(app) = weak.upgrade()
         {
             crate::diagnostics::report(&app, error);

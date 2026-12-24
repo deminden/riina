@@ -8,9 +8,6 @@ use crate::{
 impl Command {
     pub(super) fn subtitles_args(&self) -> Result<Vec<String>, CommandError> {
         let args = match self {
-            Self::MultiplySubtitleScale(factor) if factor.is_finite() && *factor > 0.0 => {
-                vec!["multiply".into(), "sub-scale".into(), factor.to_string()]
-            }
             Self::SubtitleAssOverride { lane, level } => set(
                 match lane {
                     subtitle_controls::SubtitleLane::Primary => "sub-ass-override",
