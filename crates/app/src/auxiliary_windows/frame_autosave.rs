@@ -27,9 +27,10 @@ pub(crate) fn show_welcome(
         .ok()
         .map(|path| path.with_file_name("welcome-frame.json"));
     let frame = path.map(Placement::shared).and_then(|state| state.latest());
-    crate::platform::show_window(window)?;
+    // Slint has usually created this window already, so it can only stay out of
+    // sight until it is in place when that starts before it is shown.
     auxiliary_frame::place_then(window, frame, Some(owner), Restore::Position, |_| ());
-    Ok(())
+    crate::platform::show_window(window)
 }
 
 pub(crate) fn welcome_observer(
