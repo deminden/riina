@@ -305,6 +305,11 @@ impl NativePlayer {
         if let Some(startup) = self.startup_task.borrow_mut().take() {
             startup.abort();
         }
+        // Saving and joining the decoder can take a while on a busy disk.
+        if let Some(app) = self.chrome.borrow().as_ref() {
+            super::curtain::set_cloaked(app.window(), true);
+        }
+        super::curtain::set_cloaked(self.host.window(), true);
         drop(self.smoke.borrow_mut().take());
         drop(self.visibility_monitor.borrow_mut().take());
         self.surface_alignment_timer.stop();
