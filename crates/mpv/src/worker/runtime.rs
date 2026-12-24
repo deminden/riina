@@ -205,6 +205,9 @@ fn configure(
         ("vo", if headless { "null" } else { "libmpv" }),
         ("volume-max", "100"),
         ("terminal", "no"),
+        // The app registers the player with the Windows media controls itself.
+        #[cfg(windows)]
+        ("media-controls", "no"),
         ("hwdec", "auto-safe"),
         ("keep-open", "yes"),
         // IINA's secondary override defaults to scale, whereas
