@@ -1703,6 +1703,10 @@ the model's committed settings. Its resume write checks the profile's current
 resume revision under the preference lock. Clearing history advances the
 revision so a player that was already open cannot restore the cleared entry
 at shutdown.
+Windows can end the process as soon as every window has answered
+`WM_ENDSESSION`. A hidden top-level window closes the players and finishes
+pending writes before it answers, so signing out, restarting and an installer
+that closes Riina keep playback positions and settings.
 
 `RecentActivity` projects Open Recent and Welcome resume state at application
 scope. Player menus, Welcome and plugin snapshots use the same document list.

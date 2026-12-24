@@ -57,6 +57,12 @@ for the ownership and composition invariants.
   These facts come from `Preference.swift`, `PlayerWindowController.mouseUp`
   and `MainWindowController.performMouseAction` in the pinned reference;
   source inspection is distinct from live macOS verification.
+- Windows shows a window where the system first puts it. New players stay
+  cloaked until the opening media has decided their size and mode, for at most
+  0.8 seconds. Settings and tool windows stay cloaked until they are in place.
+- A click on the transport, the title row or their sliders leaves the keys with
+  the player, as in AppKit. Tab still reaches those controls. Sidebar controls
+  take the keys when they are clicked.
 - Native window frames, file pickers and menus adapt Cocoa-owned surfaces. Popup
   menu appearance can follow the Windows system theme even when the player has
   an explicit theme; exact native menu pixels are not claimed.
