@@ -25,7 +25,7 @@ fn pending_feedback_uses_the_receiving_windows_language() -> Result<(), Box<dyn 
     i_slint_backend_testing::init_no_event_loop();
     let app = crate::PlayerWindow::new()?;
     app.set_loaded(true);
-    let chapter = action_message(ActionFeedback::Chapter("Opening {1}".into()));
+    let chapter = action_message(ActionFeedback::Chapter("Opening {1}".into(), 0));
     let previous = loaded();
     let mut state = previous.clone();
     state.subtitle_delay = -1.25;
@@ -113,7 +113,7 @@ fn narrow_playback_feedback_keeps_the_delay_value_above_the_progress_bar()
         }
     }
 
-    action_message(ActionFeedback::Chapter("Camera notes".into())).present(&app);
+    action_message(ActionFeedback::Chapter("Camera notes".into(), 0)).present(&app);
     assert!(!osd.get_video_osd_wrap_text());
     slint::select_bundled_translation("en")?;
     app.hide()?;
@@ -150,7 +150,7 @@ fn accepted_action_feedback_uses_reference_stop_chapter_and_playlist_messages() 
     for (action, kind, text) in [
         (ActionFeedback::Stop, Kind::Stop, "Stop".to_owned()),
         (
-            ActionFeedback::Chapter("Opening".into()),
+            ActionFeedback::Chapter("Opening".into(), 0),
             Kind::Chapter,
             "Chapter: Opening".to_owned(),
         ),
@@ -179,6 +179,7 @@ fn chapter_feedback_is_consumed_once_and_scoped_to_active_media() {
     assert_eq!(feedback.observe(&state), None);
     state.chapter_feedback = Some(riina_core::ChapterFeedback {
         sequence: 1,
+        index: 0,
         title: "Opening".into(),
     });
     assert_eq!(

@@ -1,5 +1,6 @@
 //! Native-value feedback and reference-defined requested aspect feedback.
 mod caption;
+pub(crate) use caption::chapter_title;
 mod observations;
 
 use crate::platform::language::TrackLabels;
@@ -138,7 +139,8 @@ fn precise_time_label(seconds: f64) -> String {
 
 pub(crate) enum ActionFeedback {
     Stop,
-    Chapter(String),
+    /// The title, or nothing for a chapter known only by its index.
+    Chapter(String, usize),
     PlaylistAdded(usize),
     PlaylistCleared,
 }
@@ -146,7 +148,7 @@ pub(crate) enum ActionFeedback {
 pub(crate) fn action_message(action: ActionFeedback) -> Message {
     let (kind, caption) = match action {
         ActionFeedback::Stop => (Kind::Stop, Caption::Stop),
-        ActionFeedback::Chapter(title) => (Kind::Chapter, Caption::Chapter(title)),
+        ActionFeedback::Chapter(title, index) => (Kind::Chapter, Caption::Chapter(title, index)),
         ActionFeedback::PlaylistAdded(count) => (Kind::PlaylistAdd, Caption::PlaylistAdded(count)),
         ActionFeedback::PlaylistCleared => (Kind::PlaylistClear, Caption::PlaylistCleared),
     };
@@ -269,6 +271,7 @@ impl VideoOsd {
         {
             messages.push(action_message(ActionFeedback::Chapter(
                 feedback.title.to_string(),
+                feedback.index,
             )));
         }
         if let Some(previous) = &self.previous

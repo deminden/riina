@@ -1,0 +1,65 @@
+// What the Plugins settings page can say about a plugin operation. The argument
+// is a plugin name, a version or an error, depending on the message.
+export enum PluginStatus {
+    checking, check-not-started, nothing-to-check, up-to-date, checks-failed, updates-available, updates-available-some-failed,
+    version-available, this-one-up-to-date,
+    downloading-update, update-not-downloaded, updating, update-not-started, updated, update-cancelled,
+    update-incomplete, wrong-package, update-unsupported,
+    reading, downloading, installing, import-not-started, install-cancelled, busy,
+    installed, reinstalled, installed-disabled,
+    uninstalling, uninstall-not-started, uninstalled, not-uninstalled,
+    enabled, disabled, state-not-changed, review-cancelled, host-unavailable,
+    order-saved, order-not-saved, folder-opened, settings-not-opened, settings-not-saved,
+}
+
+export global PluginStatusText {
+    public pure function describe(status: PluginStatus, argument: string) -> string {
+        if status == PluginStatus.checking { return @tr("Checking for plugin updates…"); }
+        if status == PluginStatus.check-not-started { return @tr("Could not start the update check: {}", argument); }
+        if status == PluginStatus.nothing-to-check { return @tr("No GitHub plugins to check."); }
+        if status == PluginStatus.up-to-date { return @tr("All GitHub plugins are up to date."); }
+        if status == PluginStatus.checks-failed { return @tr("Could not check for updates to: {}", argument); }
+        if status == PluginStatus.updates-available { return @tr("Updates available: {}", argument); }
+        if status == PluginStatus.updates-available-some-failed {
+            return @tr("Updates available: {}. Some plugins could not be checked.", argument);
+        }
+        if status == PluginStatus.version-available { return @tr("Version {} is available.", argument); }
+        if status == PluginStatus.this-one-up-to-date { return @tr("This plugin is up to date."); }
+        if status == PluginStatus.downloading-update { return @tr("Downloading the update for {}…", argument); }
+        if status == PluginStatus.update-not-downloaded { return @tr("Could not download the plugin update: {}", argument); }
+        if status == PluginStatus.updating { return @tr("Updating {}…", argument); }
+        if status == PluginStatus.update-not-started { return @tr("Could not start the plugin update: {}", argument); }
+        if status == PluginStatus.updated { return @tr("{} was updated.", argument); }
+        if status == PluginStatus.update-cancelled { return @tr("Plugin update cancelled."); }
+        if status == PluginStatus.update-incomplete { return @tr("The plugin update ended unexpectedly."); }
+        if status == PluginStatus.wrong-package { return @tr("The downloaded package belongs to a different plugin."); }
+        if status == PluginStatus.update-unsupported {
+            return @tr("The update needs features this build does not have. The installed version stays active.");
+        }
+        if status == PluginStatus.reading { return @tr("Reading the plugin package…"); }
+        if status == PluginStatus.downloading { return @tr("Downloading {}…", argument); }
+        if status == PluginStatus.installing { return @tr("Installing {}…", argument); }
+        if status == PluginStatus.import-not-started { return @tr("Could not start the plugin installation: {}", argument); }
+        if status == PluginStatus.install-cancelled { return @tr("Plugin installation cancelled."); }
+        if status == PluginStatus.busy { return @tr("Finish the current plugin operation before opening another package."); }
+        if status == PluginStatus.installed { return @tr("{} was installed and enabled.", argument); }
+        if status == PluginStatus.reinstalled { return @tr("{} was reinstalled and enabled.", argument); }
+        if status == PluginStatus.installed-disabled {
+            return @tr("{} was installed. It stays disabled because its runtime is unavailable.", argument);
+        }
+        if status == PluginStatus.uninstalling { return @tr("Uninstalling {}…", argument); }
+        if status == PluginStatus.uninstall-not-started { return @tr("Could not start uninstalling: {}", argument); }
+        if status == PluginStatus.uninstalled { return @tr("{} was uninstalled.", argument); }
+        if status == PluginStatus.not-uninstalled { return @tr("Could not uninstall {}", argument); }
+        if status == PluginStatus.enabled { return @tr("{} is enabled.", argument); }
+        if status == PluginStatus.disabled { return @tr("{} is disabled.", argument); }
+        if status == PluginStatus.state-not-changed { return @tr("Could not turn the plugin on or off: {}", argument); }
+        if status == PluginStatus.review-cancelled { return @tr("Plugin permission review cancelled."); }
+        if status == PluginStatus.host-unavailable { return @tr("Plugins cannot run in this session."); }
+        if status == PluginStatus.order-saved { return @tr("Plugin order saved."); }
+        if status == PluginStatus.order-not-saved { return @tr("Could not save the plugin order: {}", argument); }
+        if status == PluginStatus.folder-opened { return @tr("Opened the package folder for {}.", argument); }
+        if status == PluginStatus.settings-not-opened { return @tr("Could not open the plugin's settings: {}", argument); }
+        return @tr("Could not save the plugin's settings: {}", argument);
+    }
+}

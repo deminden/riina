@@ -7,12 +7,13 @@ use super::{
     Playback, PluginSettings, current_runtime_supports,
     inventory::{load_enabled, refresh},
     permissions::describe_permissions,
+    status,
 };
 use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::StagedPackage};
 use error::InstallError;
 use rfd::{AsyncFileDialog, AsyncMessageDialog, MessageButtons, MessageDialogResult};
-use riina_ui::PluginStoreState;
-use slint::{ComponentHandle, Weak, winit_030::WinitWindowAccessor};
+use riina_ui::{PluginReviewText, PluginStatus, PluginStoreState};
+use slint::{ComponentHandle, SharedString, Weak, winit_030::WinitWindowAccessor};
 use std::{
     cell::{Cell, RefCell},
     path::PathBuf,
@@ -128,10 +129,7 @@ impl Installer {
             return;
         };
         if self.active.borrow().is_some() || window.get_plugin_github_installing() {
-            set_status(
-                &window,
-                "Finish the current plugin operation before opening another package.".into(),
-            );
+            report(&window, PluginStatus::Busy, "");
             return;
         }
         let close_store_on_success = matches!(
@@ -158,12 +156,12 @@ impl Installer {
                             window.set_plugin_github_sheet_open(false);
                         }
                     }
-                    Ok(None) => set_status(&window, "Plugin installation cancelled.".into()),
-                    Err(error) => set_status(&window, error.to_string()),
+                    Ok(None) => report(&window, PluginStatus::InstallCancelled, ""),
+                    Err(error) => set_status(&window, error.to_string().into()),
                 }
             }
         }) {
-            set_status(&window, format!("Could not start plugin import: {error}"));
+            report(&window, PluginStatus::ImportNotStarted, error);
         }
     }
 
@@ -177,7 +175,7 @@ impl Installer {
             self.finish_request();
             if let Some(window) = self.window.upgrade() {
                 window.set_plugin_github_sheet_open(false);
-                set_status(&window, "Plugin installation cancelled.".into());
+                report(&window, PluginStatus::InstallCancelled, "");
             }
         }
     }
@@ -202,19 +200,12 @@ impl Installer {
             &settings.enabled.borrow(),
             settings.runtime_available,
         );
-        let action = if installed.replaced {
-            "Reinstalled"
-        } else {
-            "Installed"
+        let outcome = match (installed.enabled, installed.replaced) {
+            (true, false) => PluginStatus::Installed,
+            (true, true) => PluginStatus::Reinstalled,
+            (false, _) => PluginStatus::InstalledDisabled,
         };
-        let name = &installed.manifest.name;
-        let status = if installed.enabled {
-            format!("{action} and enabled {name}.")
-        } else {
-            format!(
-                "{action} {name}. The plugin remains disabled because its runtime is unavailable."
-            )
-        };
+        let status = status::describe(window, outcome, &installed.manifest.name);
         self.store.refresh_installed(window);
         set_status(window, status.clone());
         if let Some(playback) = &self.playback {
@@ -222,7 +213,10 @@ impl Installer {
                 playback.ytdl_changed(installed.enabled);
             }
             if let Some(player) = playback.window.upgrade() {
-                crate::diagnostics::report(&player, crate::diagnostics::UserMessage::info(status));
+                crate::diagnostics::report(
+                    &player,
+                    crate::diagnostics::UserMessage::info(status.into()),
+                );
             }
         }
     }
@@ -248,11 +242,14 @@ impl Request {
                     return Ok(None);
                 };
                 let owner = window.window().winit_window().await?;
+                let text = window.global::<PluginReviewText>();
+                let title = text.get_choose_package();
+                let filter = text.get_package_files();
                 drop(window);
                 let file = AsyncFileDialog::new()
-                    .set_title("Install local plugin package")
+                    .set_title(title)
                     .set_parent(owner.as_ref())
-                    .add_filter("Riina plugin packages", &["iinaplgz"])
+                    .add_filter(filter, &["iinaplgz"])
                     .pick_file()
                     .await;
                 let Some(file) = file else { return Ok(None) };
@@ -265,9 +262,9 @@ impl Request {
         };
         match &source {
             Source::Repository { source, .. } => {
-                set_status(&window, format!("Downloading {source}…"));
+                report(&window, PluginStatus::Downloading, source);
             }
-            _ => set_status(&window, "Reading plugin package…".into()),
+            _ => report(&window, PluginStatus::Reading, ""),
         }
         drop(window);
         let profile = self.installer.profile.clone();
@@ -282,7 +279,7 @@ impl Request {
             return Ok(None);
         };
         self.phase.set(Phase::Installing);
-        set_status(&window, format!("Installing {}…", review.manifest().name));
+        report(&window, PluginStatus::Installing, &review.manifest().name);
         drop(window);
         let profile = self.installer.profile.clone();
         run_worker("plugin-import-commit", move || Ok(profile.install(review)?))
@@ -296,7 +293,7 @@ impl Request {
         };
         let owner = window.window().winit_window().await?;
         let manifest = review.manifest();
-        let text = window.global::<riina_ui::PluginReviewText>();
+        let text = window.global::<PluginReviewText>();
         let title = text.invoke_install_title(manifest.name.as_str().into(), review.replaces());
         let can_enable =
             self.installer.settings.runtime_available && current_runtime_supports(manifest);
@@ -323,8 +320,11 @@ impl Request {
     }
 }
 
-fn set_status(window: &PreferencesWindow, status: String) {
-    let status = slint::SharedString::from(status);
+fn report(window: &PreferencesWindow, status: PluginStatus, argument: impl ToString) {
+    set_status(window, status::describe(window, status, argument));
+}
+
+fn set_status(window: &PreferencesWindow, status: SharedString) {
     window.set_plugin_update_status(status.clone());
     if window.get_plugin_github_sheet_open() {
         window.global::<PluginStoreState>().set_status(status);

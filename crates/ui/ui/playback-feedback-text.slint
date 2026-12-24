@@ -63,6 +63,10 @@ export global PlaybackFeedbackText {
         return @tr("{}: {}", label, value);
     }
     public pure function chapter(title: string) -> string { return @tr("Chapter: {}", title); }
+    public pure function untitled-chapter(index: string) -> string { return @tr("Chapter {}", index); }
+    public pure function chapter-span(start: string, end: string) -> string {
+        return @tr("{} → {}", start, end == "" ? @tr("End") : end);
+    }
     public pure function playlist-added(count: string) -> string {
         return @tr("Added {} Files to Playlist", count);
     }

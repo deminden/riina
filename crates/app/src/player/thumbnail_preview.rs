@@ -3,7 +3,7 @@ mod error;
 use crate::PlayerWindow;
 pub(crate) use error::ThumbnailError;
 use riina_core::{Phase, Playback, music_mode::AudioStatus, thumbnail_preferences::Settings};
-use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
+use slint::{ComponentHandle, Image, Rgba8Pixel, SharedPixelBuffer};
 use std::{
     path::{Path, PathBuf},
     sync::{
@@ -257,10 +257,13 @@ impl Controller {
         let caption = seconds.map(|seconds| riina_core::time_label(Some(seconds)));
         let chapter = seconds
             .and_then(|seconds| state.chapter_at(seconds))
-            .map(|(index, chapter)| chapter.display_title(index))
+            .map(|(index, chapter)| {
+                let text = app.global::<riina_ui::PlaybackFeedbackText>();
+                crate::video_osd::chapter_title(&text, chapter.title(), index)
+            })
             .unwrap_or_default();
         timeline.set_timeline_preview_label(caption.unwrap_or_default().into());
-        timeline.set_timeline_preview_chapter(chapter.as_ref().into());
+        timeline.set_timeline_preview_chapter(chapter);
         let sample = seconds.and_then(|seconds| self.sample_near(Some(state), seconds));
         let index = sample.map(|(index, _)| index);
         if index == self.displayed_index {

@@ -7,8 +7,10 @@ use super::{
     Playback, PluginSettings,
     inventory::{load_enabled, refresh, save_plugin_order, set_enabled},
     permissions::{confirm_permissions, read_plugin_grants, save_granted_permissions},
+    status,
 };
 use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugins::plugin_state::load_order};
+use riina_ui::PluginStatus;
 use slint::ComponentHandle;
 
 pub(super) fn register_settings_page(
@@ -27,9 +29,7 @@ pub(super) fn register_settings_page(
             return;
         };
         if let Err(error) = show.open(&window, &plugin.directory, &plugin.manifest) {
-            window.set_plugin_update_status(
-                format!("Could not open plugin settings: {error}").into(),
-            );
+            status::show(&window, PluginStatus::SettingsNotOpened, error);
         }
     });
     let weak = window.as_weak();
@@ -38,9 +38,7 @@ pub(super) fn register_settings_page(
         if let Err(error) = close.close()
             && let Some(window) = weak.upgrade()
         {
-            window.set_plugin_update_status(
-                format!("Could not save plugin settings: {error}").into(),
-            );
+            status::show(&window, PluginStatus::SettingsNotSaved, error);
         }
     });
     let weak = window.as_weak();
@@ -77,7 +75,7 @@ pub(super) fn register_reorder(window: &PreferencesWindow, settings: &PluginSett
             return;
         }
         if let Err(error) = save_plugin_order(&order_file, &order) {
-            window.set_plugin_update_status(format!("Could not save plugin order: {error}").into());
+            status::show(&window, PluginStatus::OrderNotSaved, error);
             return;
         }
         refresh(
@@ -88,7 +86,7 @@ pub(super) fn register_reorder(window: &PreferencesWindow, settings: &PluginSett
             runtime_available,
         );
         crate::player_ui::reorder_all_open_plugin_menus(&order);
-        window.set_plugin_update_status("Plugin order saved.".into());
+        status::show(&window, PluginStatus::OrderSaved, "");
     });
 }
 
@@ -132,7 +130,7 @@ pub(super) fn register_enabled(
                 &enabled_plugins.borrow(),
                 false,
             );
-            window.set_plugin_update_status("Plugin host is unavailable.".into());
+            status::show(&window, PluginStatus::HostUnavailable, "");
             return;
         };
         let manifest = &plugin.manifest;
@@ -177,22 +175,20 @@ pub(super) fn register_enabled(
             runtime_available,
         );
         match result {
-            Ok(true) => window.set_plugin_update_status(
-                format!(
-                    "{} is {}.",
-                    manifest.name,
-                    if should_enable { "enabled" } else { "disabled" }
-                )
-                .into(),
-            ),
+            Ok(true) => {
+                let status = if should_enable {
+                    PluginStatus::Enabled
+                } else {
+                    PluginStatus::Disabled
+                };
+                status::show(&window, status, &manifest.name);
+            }
             Ok(false) => {
-                window.set_plugin_update_status("Plugin permission review cancelled.".into());
+                status::show(&window, PluginStatus::ReviewCancelled, "");
                 return;
             }
             Err(error) => {
-                window.set_plugin_update_status(
-                    format!("Could not change plugin state: {error}").into(),
-                );
+                status::show(&window, PluginStatus::StateNotChanged, error);
                 return;
             }
         }
@@ -217,9 +213,7 @@ pub(super) fn register_open_folder(window: &PreferencesWindow, settings: &Plugin
         match crate::platform::open_directory(&plugin.directory) {
             Ok(()) => {
                 if let Some(window) = weak.upgrade() {
-                    window.set_plugin_update_status(
-                        format!("Opened the package folder for {}.", plugin.manifest.name).into(),
-                    );
+                    status::show(&window, PluginStatus::FolderOpened, &plugin.manifest.name);
                 }
             }
             Err(error) => {

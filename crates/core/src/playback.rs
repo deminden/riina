@@ -85,6 +85,8 @@ pub struct PlaylistFeedback {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChapterFeedback {
     pub sequence: u64,
+    pub index: usize,
+    /// Empty for an untitled chapter.
     pub title: Arc<str>,
 }
 

@@ -28,6 +28,14 @@ export global PluginReviewText {
     public pure function enable-details(permissions: string) -> string {
         return @tr("Review these permissions before enabling:\n\n{0}\n\nNetwork requests are limited to the domains declared by the plugin. The file-system permission can read or change paths outside the plugin's private storage.", permissions);
     }
+    public pure function uninstall-title(name: string) -> string { return @tr("Uninstall {0}?", name); }
+    out property <string> uninstall-details: @tr("The plugin's settings and saved data will be kept.");
+    public pure function new-version-title(name: string) -> string { return @tr("Update {0}?", name); }
+    public pure function new-version-details(latest: string, installed: string) -> string {
+        return @tr("Version {0} is available. The installed version is {1}.", latest, installed);
+    }
+    out property <string> choose-package: @tr("Install local plugin package");
+    out property <string> package-files: @tr("Riina plugin packages");
     public pure function update-title(name: string) -> string {
         return @tr("Additional permissions requested by {0}", name);
     }

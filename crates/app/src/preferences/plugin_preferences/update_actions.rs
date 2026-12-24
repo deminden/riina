@@ -2,10 +2,12 @@
 use super::{
     InstalledPlugin, PluginSettings, current_runtime_supports,
     inventory::refresh,
-    updates::{apply_plugin_update, check_update_status, confirm_update_permissions},
+    status,
+    updates::{apply_plugin_update, check_updates, confirm_update_permissions},
 };
 use crate::{PreferencesWindow, plugin_host::GlobalHandle, plugin_packages::StagedPackage};
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
+use riina_ui::{PluginReviewText, PluginStatus};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     collections::BTreeMap,
@@ -16,7 +18,8 @@ use std::{
 };
 
 type StagedUpdate = Result<(StagedPackage, InstalledPlugin), String>;
-type CompletedUpdate = Result<(), String>;
+/// The updated plugin's name, or why the update failed.
+type CompletedUpdate = Result<String, String>;
 
 pub(super) struct Requests {
     pub(super) available: Arc<Mutex<BTreeMap<String, String>>>,
@@ -62,27 +65,25 @@ pub(super) fn register_refresh(
             let plugins_to_check = entries.borrow().clone();
             let generation = generations.fetch_add(1, Ordering::Relaxed).wrapping_add(1);
             riina_core::sync::lock(&available_updates_for_refresh).clear();
-            window.set_plugin_update_status("Checking for plugin updates…".into());
+            status::show(&window, PluginStatus::Checking, "");
             let weak_result = weak.clone();
             let generations_result = generations.clone();
             let available_updates_result = available_updates_for_refresh.clone();
             let started = crate::background::spawn_named("plugin-update-check", move || {
-                let (status, versions) = check_update_status(&plugins_to_check);
+                let check = check_updates(&plugins_to_check);
                 if generations_result.load(Ordering::Relaxed) != generation {
                     return;
                 }
-                *riina_core::sync::lock(&available_updates_result) = versions;
+                *riina_core::sync::lock(&available_updates_result) = check.versions;
                 // The result has no recipient once its window or event loop closes.
                 let _ = crate::background::to_ui(weak_result, move |window| {
                     if generations_result.load(Ordering::Relaxed) == generation {
-                        window.set_plugin_update_status(status.into());
+                        status::show(&window, check.status, check.names);
                     }
                 });
             });
             if let Err(error) = started {
-                window.set_plugin_update_status(
-                    format!("Could not start update check: {error}").into(),
-                );
+                status::show(&window, PluginStatus::CheckNotStarted, error);
             }
         }
     });
@@ -107,24 +108,22 @@ pub(super) fn register_staged(
         window.set_plugin_github_installing(false);
         let staged = riina_core::sync::lock(&staged_updates_for_stage).remove(&id);
         let Some(staged) = staged else {
-            window.set_plugin_update_status("Plugin update completed without a staged package.".into());
+            status::show(&window, PluginStatus::UpdateIncomplete, "");
             return;
         };
         let (staged, previous) = match staged {
             Ok(staged) => staged,
             Err(error) => {
-                window.set_plugin_update_status(format!("Could not download plugin update: {error}").into());
+                status::show(&window, PluginStatus::UpdateNotDownloaded, error);
                 return;
             }
         };
         if staged.manifest.identifier != previous.manifest.identifier {
-            window.set_plugin_update_status(
-                "The downloaded package identifier does not match the installed plugin.".into(),
-            );
+            status::show(&window, PluginStatus::WrongPackage, "");
             return;
         }
         if !confirm_update_permissions(&window, &staged.manifest, &previous.manifest) {
-            window.set_plugin_update_status("Plugin update cancelled.".into());
+            status::show(&window, PluginStatus::UpdateCancelled, "");
             return;
         }
         let should_activate = enabled_for_stage
@@ -132,9 +131,7 @@ pub(super) fn register_staged(
             .contains(&previous.manifest.identifier)
             && plugin_host_for_stage.is_some();
         if should_activate && !current_runtime_supports(&staged.manifest) {
-            window.set_plugin_update_status(
-                "The update requests capabilities unavailable in this build; the installed version remains active.".into(),
-            );
+            status::show(&window, PluginStatus::UpdateUnsupported, "");
             return;
         }
         let plugins = plugins_for_stage.clone();
@@ -146,25 +143,26 @@ pub(super) fn register_staged(
         let plugin_name = previous.manifest.name.clone();
         window.set_plugin_github_installing(true);
         let started = crate::background::spawn_named("plugin-update-apply", move || {
-                let result = apply_plugin_update(
-                    staged,
-                    previous.clone(),
-                    &plugins,
-                    &preferences,
-                    host.as_ref(),
-                    should_activate,
-                );
-                riina_core::sync::lock(&results).insert(id_for_result, result);
-                // The result has no recipient once its window or event loop closes.
-                let _ = crate::background::to_ui(weak_result, move |window| {
-                    window.invoke_plugin_update_completed(id_for_result as i32);
-                });
+            let result = apply_plugin_update(
+                staged,
+                previous.clone(),
+                &plugins,
+                &preferences,
+                host.as_ref(),
+                should_activate,
+            )
+            .map(|()| previous.manifest.name);
+            riina_core::sync::lock(&results).insert(id_for_result, result);
+            // The result has no recipient once its window or event loop closes.
+            let _ = crate::background::to_ui(weak_result, move |window| {
+                window.invoke_plugin_update_completed(id_for_result as i32);
             });
+        });
         if let Err(error) = started {
             window.set_plugin_github_installing(false);
-            window.set_plugin_update_status(format!("Could not start plugin update: {error}").into());
+            status::show(&window, PluginStatus::UpdateNotStarted, error);
         } else {
-            window.set_plugin_update_status(format!("Updating {plugin_name}…").into());
+            status::show(&window, PluginStatus::Updating, plugin_name);
         }
     });
 }
@@ -187,7 +185,7 @@ pub(super) fn register_completion(
         let Ok(id) = u64::try_from(id) else { return };
         let result = riina_core::sync::lock(&update_results).remove(&id);
         match result {
-            Some(Ok(())) => {
+            Some(Ok(name)) => {
                 riina_core::sync::lock(&available_updates_for_completion).clear();
                 refresh(
                     &window,
@@ -196,12 +194,10 @@ pub(super) fn register_completion(
                     &enabled_plugins.borrow(),
                     runtime_available,
                 );
-                window.set_plugin_update_status("Plugin updated successfully.".into());
+                status::show(&window, PluginStatus::Updated, name);
             }
             Some(Err(error)) => window.set_plugin_update_status(error.into()),
-            None => {
-                window.set_plugin_update_status("Plugin update finished without a result.".into())
-            }
+            None => status::show(&window, PluginStatus::UpdateIncomplete, ""),
         }
     });
 }
@@ -237,12 +233,13 @@ pub(super) fn register_information_update(
             check_selected_update(&window, updates.clone(), plugin.manifest.identifier, repository, installed_version);
             return;
         };
+        let text = window.global::<PluginReviewText>();
         let response = window.window().with_winit_window(|owner| {
             MessageDialog::new()
-                .set_title(format!("Update {}?", plugin.manifest.name))
-                .set_description(format!(
-                    "Version {latest} is available. The installed version is {}.",
-                    plugin.manifest.version,
+                .set_title(text.invoke_new_version_title((&plugin.manifest.name).into()))
+                .set_description(text.invoke_new_version_details(
+                    (&latest).into(),
+                    (&plugin.manifest.version).into(),
                 ))
                 .set_buttons(MessageButtons::YesNo)
                 .set_parent(owner)
@@ -259,7 +256,7 @@ pub(super) fn register_information_update(
         window.set_plugin_information_open(false);
         window.invoke_close_plugin_settings();
         window.set_plugin_github_installing(true);
-        window.set_plugin_update_status(format!("Downloading update for {}…", plugin.manifest.name).into());
+        status::show(&window, PluginStatus::DownloadingUpdate, &plugin.manifest.name);
         if let Err(error) = crate::background::spawn_named("plugin-update-download", move || {
             let result = crate::plugin_github::stage_repository(&repository, &plugins)
                 .map_err(String::from)
@@ -276,7 +273,7 @@ pub(super) fn register_information_update(
             });
         }) {
             window.set_plugin_github_installing(false);
-            window.set_plugin_update_status(format!("Could not start plugin update: {error}").into());
+            status::show(&window, PluginStatus::UpdateNotStarted, error);
         }
     });
 }
@@ -289,7 +286,7 @@ fn check_selected_update(
     installed_version: u64,
 ) {
     window.set_plugin_information_checking(true);
-    window.set_plugin_information_status("Checking for updates…".into());
+    window.set_plugin_information_status(status::describe(window, PluginStatus::Checking, ""));
     let owner = window.as_weak();
     if let Err(error) = crate::background::spawn_named("plugin-update-check-run", move || {
         let version = crate::plugin_github::check_new_version(&repository, installed_version);
@@ -307,16 +304,19 @@ fn check_selected_update(
                     riina_core::sync::lock(&updates).insert(identifier, version.clone());
                     information.update_available = version.as_str().into();
                     window.set_plugin_information(information);
-                    format!("Version {version} is available.")
+                    status::describe(&window, PluginStatus::VersionAvailable, version)
                 }
-                Ok(None) => "This plugin is up to date.".into(),
-                Err(error) => error.into(),
+                Ok(None) => status::describe(&window, PluginStatus::ThisOneUpToDate, ""),
+                Err(error) => error.to_string().into(),
             };
-            window.set_plugin_information_status(message.into());
+            window.set_plugin_information_status(message);
         });
     }) {
         window.set_plugin_information_checking(false);
-        window
-            .set_plugin_information_status(format!("Could not start update check: {error}").into());
+        window.set_plugin_information_status(status::describe(
+            window,
+            PluginStatus::CheckNotStarted,
+            error,
+        ));
     }
 }

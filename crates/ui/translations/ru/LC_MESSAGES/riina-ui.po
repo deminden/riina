@@ -3894,3 +3894,153 @@ msgstr "пт"
 
 msgid "MB"
 msgstr "МБ"
+
+msgid "Checking for plugin updates…"
+msgstr "Проверка обновлений плагинов…"
+
+msgid "Could not start the update check: {}"
+msgstr "Не удалось начать проверку обновлений: {}"
+
+msgid "No GitHub plugins to check."
+msgstr "Нет плагинов с GitHub для проверки."
+
+msgid "All GitHub plugins are up to date."
+msgstr "Все плагины с GitHub обновлены."
+
+msgid "Could not check for updates to: {}"
+msgstr "Не удалось проверить обновления для: {}"
+
+msgid "Updates available: {}"
+msgstr "Доступны обновления: {}"
+
+msgid "Updates available: {}. Some plugins could not be checked."
+msgstr "Доступны обновления: {}. Некоторые плагины проверить не удалось."
+
+msgid "Version {} is available."
+msgstr "Доступна версия {}."
+
+msgid "This plugin is up to date."
+msgstr "Плагин обновлён до последней версии."
+
+msgid "Downloading the update for {}…"
+msgstr "Загрузка обновления для {}…"
+
+msgid "Could not download the plugin update: {}"
+msgstr "Не удалось загрузить обновление плагина: {}"
+
+msgid "Updating {}…"
+msgstr "Обновление {}…"
+
+msgid "Could not start the plugin update: {}"
+msgstr "Не удалось начать обновление плагина: {}"
+
+msgid "{} was updated."
+msgstr "Плагин {} обновлён."
+
+msgid "Plugin update cancelled."
+msgstr "Обновление плагина отменено."
+
+msgid "The plugin update ended unexpectedly."
+msgstr "Обновление плагина неожиданно прервалось."
+
+msgid "The downloaded package belongs to a different plugin."
+msgstr "Загруженный пакет относится к другому плагину."
+
+msgid "The update needs features this build does not have. The installed version stays active."
+msgstr "Обновлению нужны функции, которых нет в этой сборке. Установленная версия продолжает работать."
+
+msgid "Reading the plugin package…"
+msgstr "Чтение пакета плагина…"
+
+msgid "Downloading {}…"
+msgstr "Загрузка {}…"
+
+msgid "Installing {}…"
+msgstr "Установка {}…"
+
+msgid "Could not start the plugin installation: {}"
+msgstr "Не удалось начать установку плагина: {}"
+
+msgid "Plugin installation cancelled."
+msgstr "Установка плагина отменена."
+
+msgid "Finish the current plugin operation before opening another package."
+msgstr "Завершите текущую операцию с плагином, прежде чем открывать другой пакет."
+
+msgid "{} was installed and enabled."
+msgstr "Плагин {} установлен и включён."
+
+msgid "{} was reinstalled and enabled."
+msgstr "Плагин {} переустановлен и включён."
+
+msgid "{} was installed. It stays disabled because its runtime is unavailable."
+msgstr "Плагин {} установлен, но остаётся выключенным: среда выполнения недоступна."
+
+msgid "Uninstalling {}…"
+msgstr "Удаление {}…"
+
+msgid "Could not start uninstalling: {}"
+msgstr "Не удалось начать удаление: {}"
+
+msgid "{} was uninstalled."
+msgstr "Плагин {} удалён."
+
+msgid "Could not uninstall {}"
+msgstr "Не удалось удалить {}"
+
+msgid "{} is enabled."
+msgstr "Плагин {} включён."
+
+msgid "{} is disabled."
+msgstr "Плагин {} выключен."
+
+msgid "Could not turn the plugin on or off: {}"
+msgstr "Не удалось включить или выключить плагин: {}"
+
+msgid "Plugin permission review cancelled."
+msgstr "Проверка разрешений плагина отменена."
+
+msgid "Plugins cannot run in this session."
+msgstr "В этом сеансе плагины работать не могут."
+
+msgid "Plugin order saved."
+msgstr "Порядок плагинов сохранён."
+
+msgid "Could not save the plugin order: {}"
+msgstr "Не удалось сохранить порядок плагинов: {}"
+
+msgid "Opened the package folder for {}."
+msgstr "Открыта папка плагина {}."
+
+msgid "Could not open the plugin's settings: {}"
+msgstr "Не удалось открыть настройки плагина: {}"
+
+msgid "Could not save the plugin's settings: {}"
+msgstr "Не удалось сохранить настройки плагина: {}"
+
+msgid "Chapter {}"
+msgstr "Глава {}"
+
+msgid "{} → {}"
+msgstr "{} → {}"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "Uninstall {0}?"
+msgstr "Удалить {0}?"
+
+msgid "The plugin's settings and saved data will be kept."
+msgstr "Настройки и сохранённые данные плагина останутся."
+
+msgid "Update {0}?"
+msgstr "Обновить {0}?"
+
+msgid "Version {0} is available. The installed version is {1}."
+msgstr "Доступна версия {0}. Установлена версия {1}."
+
+msgid "Install local plugin package"
+msgstr "Установка локального пакета плагина"
+
+msgid "Riina plugin packages"
+msgstr "Пакеты плагинов Riina"

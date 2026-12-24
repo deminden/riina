@@ -30,7 +30,7 @@ pub(super) enum Caption {
     Subtitles(SubtitleLane, bool),
     Track(String, String),
     Stop,
-    Chapter(String),
+    Chapter(String, usize),
     PlaylistAdded(usize),
     PlaylistCleared,
     FilterAdded(String),
@@ -40,7 +40,7 @@ pub(super) enum Caption {
 impl Caption {
     pub(super) fn layout(&self) -> CaptionLayout {
         match self {
-            Self::Verbatim(_) | Self::Chapter(_) | Self::Track(..) | Self::FilterAdded(_) => {
+            Self::Verbatim(_) | Self::Chapter(..) | Self::Track(..) | Self::FilterAdded(_) => {
                 CaptionLayout::Ellipsis
             }
             _ => CaptionLayout::Wrap,
@@ -97,12 +97,25 @@ impl Caption {
                 text.invoke_labeled_value(label.as_str().into(), title.as_str().into())
             }
             Self::Stop => text.get_stop(),
-            Self::Chapter(title) => text.invoke_chapter(title.as_str().into()),
+            Self::Chapter(title, index) => text.invoke_chapter(chapter_title(&text, title, *index)),
             Self::PlaylistAdded(count) => text.invoke_playlist_added(count.to_string().into()),
             Self::PlaylistCleared => text.get_playlist_cleared(),
             Self::FilterAdded(name) => text.invoke_filter_added(name.as_str().into()),
             Self::FilterRemoved => text.get_filter_removed(),
         }
+    }
+}
+
+/// Untitled chapters are named after their index.
+pub(crate) fn chapter_title(
+    text: &PlaybackFeedbackText<'_>,
+    title: &str,
+    index: usize,
+) -> SharedString {
+    if title.is_empty() {
+        text.invoke_untitled_chapter(index.to_string().into())
+    } else {
+        title.into()
     }
 }
 

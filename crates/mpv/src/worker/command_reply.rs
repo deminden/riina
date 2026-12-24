@@ -175,10 +175,8 @@ impl WorkerState {
         {
             self.playback.chapter_feedback = Some(riina_core::ChapterFeedback {
                 sequence,
-                title: chapter.title.as_deref().map_or_else(
-                    || Arc::from(chapter.display_title(index).as_ref()),
-                    Arc::from,
-                ),
+                index,
+                title: Arc::from(chapter.title()),
             });
             self.mark_changed();
         }

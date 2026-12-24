@@ -3,56 +3,57 @@ use super::{InstalledPlugin, permissions::*};
 use crate::PreferencesWindow;
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
 use riina_core::plugin::Manifest;
+use riina_ui::PluginStatus;
 use slint::ComponentHandle;
 use std::{
     collections::{BTreeMap, BTreeSet},
     path::Path,
 };
 
-pub(super) fn check_update_status(
-    plugins: &[InstalledPlugin],
-) -> (String, BTreeMap<String, String>) {
+pub(super) struct UpdateCheck {
+    pub(super) status: PluginStatus,
+    /// The plugins the status is about.
+    pub(super) names: String,
+    /// New versions by plugin identifier.
+    pub(super) versions: BTreeMap<String, String>,
+}
+
+pub(super) fn check_updates(plugins: &[InstalledPlugin]) -> UpdateCheck {
     let mut updates = Vec::new();
-    let mut available = BTreeMap::new();
-    let mut failures = 0;
+    let mut versions = BTreeMap::new();
+    let mut failures = Vec::new();
     let mut checked = 0;
-    for plugin in plugins {
-        if !plugin.can_update() {
-            continue;
-        }
-        let Some(repository) = plugin.manifest.github_repo.as_deref() else {
-            continue;
-        };
-        let Some(version) = plugin.manifest.github_version else {
+    for plugin in plugins.iter().filter(|plugin| plugin.can_update()) {
+        let manifest = &plugin.manifest;
+        let (Some(repository), Some(version)) = (&manifest.github_repo, manifest.github_version)
+        else {
             continue;
         };
         checked += 1;
         match crate::plugin_github::check_new_version(repository, version) {
             Ok(Some(current)) => {
-                updates.push(format!("{} {current}", plugin.manifest.name));
-                available.insert(plugin.manifest.identifier.clone(), current);
+                updates.push(format!("{} {current}", manifest.name));
+                versions.insert(manifest.identifier.clone(), current);
             }
             Ok(None) => {}
-            Err(_) => failures += 1,
+            Err(error) => {
+                crate::diagnostics::warn!("Could not check {} for updates: {error}", manifest.name);
+                failures.push(manifest.name.clone());
+            }
         }
     }
-    if checked == 0 {
-        return ("No GitHub-managed plugins to check.".to_owned(), available);
-    }
-    let status = match (updates.len(), failures) {
-        (0, 0) => "All GitHub plugins are up to date.".to_owned(),
-        (0, count) => format!("Could not check updates for {count} GitHub plugin(s)."),
-        (1, 0) => format!("Update available: {}.", updates[0]),
-        (count, 0) => format!(
-            "Updates available for {count} plugins: {}.",
-            updates.join(", ")
-        ),
-        (count, failures) => format!(
-            "Updates available for {count} plugins: {}; {failures} update check(s) failed.",
-            updates.join(", ")
-        ),
+    let (status, names) = match (updates.is_empty(), failures.is_empty()) {
+        _ if checked == 0 => (PluginStatus::NothingToCheck, Vec::new()),
+        (true, true) => (PluginStatus::UpToDate, Vec::new()),
+        (true, false) => (PluginStatus::ChecksFailed, failures),
+        (false, true) => (PluginStatus::UpdatesAvailable, updates),
+        (false, false) => (PluginStatus::UpdatesAvailableSomeFailed, updates),
     };
-    (status, available)
+    UpdateCheck {
+        status,
+        names: names.join(", "),
+        versions,
+    }
 }
 
 pub(super) fn confirm_update_permissions(

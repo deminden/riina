@@ -3,7 +3,7 @@ use super::PlayerContext;
 use crate::{CatalogRow, MenuCatalogRow, PlayerWindow};
 use riina_core::{Chapter, Command, Playback, osc_preferences::ControllerOptions, sync::lock};
 use riina_ui::PlayerCatalogState;
-use slint::{Model, ModelRc, SharedString};
+use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use std::sync::Arc;
 
 #[cfg(test)]
@@ -136,6 +136,7 @@ fn update_sidebar_marker(rows: &ModelRc<CatalogRow>, index: Option<usize>, selec
 
 fn replace_rows(app: &PlayerWindow, catalog: &PlayerCatalogState<'_>, state: &Playback) {
     let clock = ControllerOptions::default();
+    let text = app.global::<riina_ui::PlaybackFeedbackText>();
     let active = state.current_chapter_index();
     let menu_index = state.chapter_menu_index();
     let starts: Vec<_> = state
@@ -152,9 +153,9 @@ fn replace_rows(app: &PlayerWindow, catalog: &PlayerCatalogState<'_>, state: &Pl
             state.generation,
             chapter.time.to_bits()
         ));
-        let title = chapter.display_title(index);
+        let title = crate::video_osd::chapter_title(&text, chapter.title(), index);
         let start = &starts[index];
-        let end = starts.get(index + 1).map_or("End", String::as_str);
+        let end = starts.get(index + 1).map_or("", String::as_str);
         // Use the final timestamp's leading zero and colon pattern to line up shorter entries.
         let padding: String = template
             .chars()
@@ -163,17 +164,13 @@ fn replace_rows(app: &PlayerWindow, catalog: &PlayerCatalogState<'_>, state: &Pl
             .collect();
         menu.push(MenuCatalogRow {
             token: token.clone(),
-            label: format!(
-                "{padding}{start} – {}",
-                chapter.title.as_deref().unwrap_or(title.as_ref())
-            )
-            .into(),
+            label: format!("{padding}{start} – {title}").into(),
             selected: menu_index == Some(index),
         });
         rows.push(CatalogRow {
             token,
-            label: title.as_ref().into(),
-            detail: format!("{start} → {end}").into(),
+            label: title,
+            detail: text.invoke_chapter_span(start.into(), end.into()),
             selected: active == Some(index),
             ..CatalogRow::default()
         });

@@ -3933,3 +3933,153 @@ msgstr "نقطة"
 
 msgid "MB"
 msgstr "م.ب"
+
+msgid "Checking for plugin updates…"
+msgstr "جارٍ التحقق من تحديثات الإضافات…"
+
+msgid "Could not start the update check: {}"
+msgstr "تعذّر بدء التحقق من التحديثات: {}"
+
+msgid "No GitHub plugins to check."
+msgstr "لا توجد إضافات من GitHub للتحقق منها."
+
+msgid "All GitHub plugins are up to date."
+msgstr "جميع إضافات GitHub محدّثة."
+
+msgid "Could not check for updates to: {}"
+msgstr "تعذّر التحقق من تحديثات: {}"
+
+msgid "Updates available: {}"
+msgstr "تحديثات متوفرة: {}"
+
+msgid "Updates available: {}. Some plugins could not be checked."
+msgstr "تحديثات متوفرة: {}. تعذّر التحقق من بعض الإضافات."
+
+msgid "Version {} is available."
+msgstr "الإصدار {} متوفر."
+
+msgid "This plugin is up to date."
+msgstr "هذه الإضافة محدّثة."
+
+msgid "Downloading the update for {}…"
+msgstr "جارٍ تنزيل تحديث {}…"
+
+msgid "Could not download the plugin update: {}"
+msgstr "تعذّر تنزيل تحديث الإضافة: {}"
+
+msgid "Updating {}…"
+msgstr "جارٍ تحديث {}…"
+
+msgid "Could not start the plugin update: {}"
+msgstr "تعذّر بدء تحديث الإضافة: {}"
+
+msgid "{} was updated."
+msgstr "تم تحديث {}."
+
+msgid "Plugin update cancelled."
+msgstr "أُلغي تحديث الإضافة."
+
+msgid "The plugin update ended unexpectedly."
+msgstr "انتهى تحديث الإضافة بشكل غير متوقع."
+
+msgid "The downloaded package belongs to a different plugin."
+msgstr "الحزمة التي نُزّلت تخص إضافة أخرى."
+
+msgid "The update needs features this build does not have. The installed version stays active."
+msgstr "يحتاج التحديث إلى ميزات غير متوفرة في هذا الإصدار. تبقى النسخة المثبّتة نشطة."
+
+msgid "Reading the plugin package…"
+msgstr "جارٍ قراءة حزمة الإضافة…"
+
+msgid "Downloading {}…"
+msgstr "جارٍ تنزيل {}…"
+
+msgid "Installing {}…"
+msgstr "جارٍ تثبيت {}…"
+
+msgid "Could not start the plugin installation: {}"
+msgstr "تعذّر بدء تثبيت الإضافة: {}"
+
+msgid "Plugin installation cancelled."
+msgstr "أُلغي تثبيت الإضافة."
+
+msgid "Finish the current plugin operation before opening another package."
+msgstr "أكمل عملية الإضافة الحالية قبل فتح حزمة أخرى."
+
+msgid "{} was installed and enabled."
+msgstr "تم تثبيت {} وتفعيلها."
+
+msgid "{} was reinstalled and enabled."
+msgstr "أُعيد تثبيت {} وتفعيلها."
+
+msgid "{} was installed. It stays disabled because its runtime is unavailable."
+msgstr "تم تثبيت {}، لكنها تبقى معطّلة لأن بيئة تشغيلها غير متوفرة."
+
+msgid "Uninstalling {}…"
+msgstr "جارٍ إزالة {}…"
+
+msgid "Could not start uninstalling: {}"
+msgstr "تعذّر بدء الإزالة: {}"
+
+msgid "{} was uninstalled."
+msgstr "تمت إزالة {}."
+
+msgid "Could not uninstall {}"
+msgstr "تعذّرت إزالة {}"
+
+msgid "{} is enabled."
+msgstr "{} مفعّلة."
+
+msgid "{} is disabled."
+msgstr "{} معطّلة."
+
+msgid "Could not turn the plugin on or off: {}"
+msgstr "تعذّر تفعيل الإضافة أو تعطيلها: {}"
+
+msgid "Plugin permission review cancelled."
+msgstr "أُلغيت مراجعة أذونات الإضافة."
+
+msgid "Plugins cannot run in this session."
+msgstr "لا يمكن تشغيل الإضافات في هذه الجلسة."
+
+msgid "Plugin order saved."
+msgstr "حُفظ ترتيب الإضافات."
+
+msgid "Could not save the plugin order: {}"
+msgstr "تعذّر حفظ ترتيب الإضافات: {}"
+
+msgid "Opened the package folder for {}."
+msgstr "فُتح مجلد حزمة {}."
+
+msgid "Could not open the plugin's settings: {}"
+msgstr "تعذّر فتح إعدادات الإضافة: {}"
+
+msgid "Could not save the plugin's settings: {}"
+msgstr "تعذّر حفظ إعدادات الإضافة: {}"
+
+msgid "Chapter {}"
+msgstr "الفصل {}"
+
+msgid "{} → {}"
+msgstr "{} ← {}"
+
+msgid "End"
+msgstr "النهاية"
+
+msgid "Uninstall {0}?"
+msgstr "إزالة {0}؟"
+
+msgid "The plugin's settings and saved data will be kept."
+msgstr "سيُحتفظ بإعدادات الإضافة وبياناتها المحفوظة."
+
+msgid "Update {0}?"
+msgstr "تحديث {0}؟"
+
+msgid "Version {0} is available. The installed version is {1}."
+msgstr "الإصدار {0} متوفر. الإصدار المثبّت هو {1}."
+
+msgid "Install local plugin package"
+msgstr "تثبيت حزمة إضافة محلية"
+
+msgid "Riina plugin packages"
+msgstr "حزم إضافات Riina"

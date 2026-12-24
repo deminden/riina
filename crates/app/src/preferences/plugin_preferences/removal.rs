@@ -3,6 +3,7 @@ use super::{
     InstalledPlugin, Playback, PluginSettings,
     inventory::{load_enabled, refresh, set_enabled},
     permissions::{read_plugin_grants, restore_plugin_grants},
+    status,
     updates::append_recovery,
 };
 use crate::{
@@ -10,6 +11,7 @@ use crate::{
     plugins::plugin_state::read_enabled,
 };
 use rfd::{MessageButtons, MessageDialog, MessageDialogResult};
+use riina_ui::{PluginReviewText, PluginStatus};
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
     path::Path,
@@ -46,10 +48,11 @@ pub(super) fn register(
             return;
         }
         let name = &plugin.manifest.name;
+        let text = window.global::<PluginReviewText>();
         let confirm = window.window().with_winit_window(|owner| {
             MessageDialog::new()
-                .set_title(format!("Uninstall {name}?"))
-                .set_description("The plugin's settings and saved data will be kept.")
+                .set_title(text.invoke_uninstall_title(name.into()))
+                .set_description(text.get_uninstall_details())
                 .set_parent(owner)
                 .set_buttons(MessageButtons::YesNo)
                 .show()
@@ -59,7 +62,7 @@ pub(super) fn register(
         }
         window.invoke_close_plugin_settings();
         window.set_plugin_github_installing(true);
-        window.set_plugin_update_status(format!("Uninstalling {name}…").into());
+        status::show(&window, PluginStatus::Uninstalling, name);
         let owner = weak.clone();
         let plugins = plugins.clone();
         let preferences = preferences.clone();
@@ -78,7 +81,7 @@ pub(super) fn register(
             });
         }) {
             window.set_plugin_github_installing(false);
-            window.set_plugin_update_status(format!("Could not start uninstall: {error}").into());
+            status::show(&window, PluginStatus::UninstallNotStarted, error);
         }
     });
 
@@ -112,14 +115,15 @@ pub(super) fn register(
                     playback.ytdl_changed(false);
                 }
                 let name = completion.name;
-                cleanup.map_or_else(
-                    || format!("Uninstalled {name}."),
-                    |error| format!("Uninstalled {name}. {error}"),
-                )
+                let done = status::describe(&window, PluginStatus::Uninstalled, name);
+                cleanup.map_or(done.clone(), |error| format!("{done} {error}").into())
             }
-            Err(error) => format!("Could not uninstall {}: {error}", completion.name),
+            Err(error) => {
+                let failure = format!("{}: {error}", completion.name);
+                status::describe(&window, PluginStatus::NotUninstalled, failure)
+            }
         };
-        window.set_plugin_update_status(status.into());
+        window.set_plugin_update_status(status);
     });
 }
 

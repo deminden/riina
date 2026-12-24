@@ -5,6 +5,7 @@ mod inventory;
 mod permissions;
 mod removal;
 mod row_actions;
+mod status;
 mod update_actions;
 mod updates;
 
