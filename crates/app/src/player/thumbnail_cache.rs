@@ -85,16 +85,11 @@ pub(crate) fn load(
     root: &Path,
     source: &Path,
     pixel_width: u32,
-    maximum_cache_size_mb: u64,
 ) -> io::Result<Option<CachedFrames>> {
-    if maximum_cache_size_mb == 0 {
-        return Ok(None);
-    }
     if let Ok(metadata) = fs::symlink_metadata(root) {
         if metadata.file_type().is_symlink() || !metadata.is_dir() {
             return Ok(None);
         }
-        evict(root, maximum_cache_size_mb.saturating_mul(1024 * 1024))?;
     } else {
         return Ok(None);
     }
@@ -207,7 +202,8 @@ fn evict(root: &Path, limit: u64) -> io::Result<()> {
     for entry in fs::read_dir(root)? {
         let entry = entry?;
         let path = entry.path();
-        let metadata = fs::symlink_metadata(&path)?;
+        // The listing already holds this. Opening every file would take far longer.
+        let metadata = entry.metadata()?;
         if !metadata.is_dir() || metadata.file_type().is_symlink() {
             continue;
         }
@@ -218,17 +214,20 @@ fn evict(root: &Path, limit: u64) -> io::Result<()> {
             continue;
         }
         let mut size = 0_u64;
+        let mut last_used = UNIX_EPOCH;
         for child in fs::read_dir(&path)? {
             let child = child?;
-            let child_meta = fs::symlink_metadata(child.path())?;
+            let child_meta = child.metadata()?;
             if child_meta.is_file() && !child_meta.file_type().is_symlink() {
                 size = size.saturating_add(child_meta.len());
+                // Loading an entry refreshes its manifest.
+                last_used = last_used.max(child_meta.modified().unwrap_or(UNIX_EPOCH));
             }
         }
         total = total.saturating_add(size);
-        entries.push((metadata.modified().unwrap_or(UNIX_EPOCH), path, size));
+        entries.push((last_used, path, size));
     }
-    entries.sort_by_key(|(modified, _, _)| *modified);
+    entries.sort_by_key(|(last_used, _, _)| *last_used);
     for (_, path, size) in entries {
         if total <= limit {
             break;
@@ -280,17 +279,10 @@ mod tests {
             .unwrap()
             .set_modified(old_age)
             .unwrap();
-        assert_eq!(load(&root, &source, 240, 500).unwrap(), Some(frames));
+        assert_eq!(load(&root, &source, 240).unwrap(), Some(frames));
         assert_eq!(fs::read(&manifest_path).unwrap(), manifest);
         assert!(fs::metadata(&manifest_path).unwrap().modified().unwrap() > old_age);
-        assert_eq!(
-            load(&temp.path().join("cache"), &source, 320, 500).unwrap(),
-            None
-        );
-        assert_eq!(
-            load(&temp.path().join("cache"), &source, 240, 0).unwrap(),
-            None
-        );
+        assert_eq!(load(&root, &source, 320).unwrap(), None);
     }
 
     #[test]
@@ -305,7 +297,7 @@ mod tests {
         store(&root, &source, 240, 500, &frames).unwrap();
         let entry = fs::read_dir(&root).unwrap().next().unwrap().unwrap().path();
         fs::remove_file(entry.join("050.jpg")).unwrap();
-        assert_eq!(load(&root, &source, 240, 500).unwrap(), None);
+        assert_eq!(load(&root, &source, 240).unwrap(), None);
     }
 
     #[test]
@@ -319,5 +311,34 @@ mod tests {
             .collect::<Vec<_>>();
         store(&root, &source, 240, 1, &frames).unwrap();
         assert_eq!(fs::read_dir(root).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn cache_budget_evicts_the_least_recently_loaded_entry() {
+        let temp = TempDir::new("thumbnail-cache").unwrap();
+        let root = temp.path().join("cache");
+        let frames = (0..=100)
+            .map(|index| (f64::from(index), vec![index as u8; 4 * 1024]))
+            .collect::<Vec<_>>();
+        let [first, second, third] = ["first", "second", "third"].map(|name| {
+            let source = temp.path().join(name);
+            fs::write(&source, name).unwrap();
+            source
+        });
+        for source in [&first, &second] {
+            store(&root, source, 240, 1, &frames).unwrap();
+        }
+        let an_hour_ago = SystemTime::now() - Duration::from_secs(3600);
+        for entry in fs::read_dir(&root).unwrap() {
+            for file in fs::read_dir(entry.unwrap().path()).unwrap() {
+                let file = fs::File::options().write(true).open(file.unwrap().path());
+                file.unwrap().set_modified(an_hour_ago).unwrap();
+            }
+        }
+        assert!(load(&root, &first, 240).unwrap().is_some());
+        store(&root, &third, 240, 1, &frames).unwrap();
+        assert!(load(&root, &first, 240).unwrap().is_some());
+        assert!(load(&root, &second, 240).unwrap().is_none());
+        assert!(load(&root, &third, 240).unwrap().is_some());
     }
 }

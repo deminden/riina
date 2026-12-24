@@ -385,8 +385,7 @@ fn run_preview_task(
     }
     if let Some(root) = cache_root
         && settings.maximum_cache_size_mb > 0
-        && let Ok(Some(frames)) =
-            crate::thumbnail_cache::load(root, source, width, settings.maximum_cache_size_mb)
+        && let Ok(Some(frames)) = crate::thumbnail_cache::load(root, source, width)
     {
         for (index, (timestamp, jpeg)) in frames.into_iter().enumerate() {
             if !send_preview_event(

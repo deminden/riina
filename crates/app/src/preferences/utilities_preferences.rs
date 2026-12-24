@@ -18,7 +18,7 @@ pub(crate) fn connect(
     let progress_directory = watch_later.clone();
     window.on_utilities_refresh_sizes(move || {
         if let Some(window) = weak.upgrade() {
-            refresh_sizes(&window, &progress_directory);
+            refresh_sizes(&window, progress_directory.clone());
         }
     });
     install_default_app_actions(window);
@@ -84,12 +84,49 @@ fn browser_extension_guide(filename: &str) -> io::Result<PathBuf> {
     }
 }
 
-fn refresh_sizes(window: &PreferencesWindow, watch_later: &Path) {
-    let settings = window.global::<UtilitySettingsState>();
-    settings.set_utilities_progress_size(display_size(watch_later).into());
-    let thumbnails = thumbnail_cache_directory()
-        .map_or_else(|_| "—".into(), |directory| display_size(&directory));
-    settings.set_utilities_thumbnail_size(thumbnails.into());
+/// Measure away from the UI: a full cache holds tens of thousands of files.
+fn refresh_sizes(window: &PreferencesWindow, watch_later: PathBuf) {
+    in_background(window, "riina-cache-sizes", move || {
+        let progress = display_size(&watch_later);
+        let thumbnails = thumbnail_cache_size();
+        move |settings| {
+            settings.set_utilities_progress_size(progress.into());
+            settings.set_utilities_thumbnail_size(thumbnails.into());
+        }
+    });
+}
+
+fn clear_thumbnails(window: &PreferencesWindow) {
+    in_background(window, "riina-clear-thumbnails", || {
+        let cleared = thumbnail_cache_directory().and_then(|directory| {
+            clear_thumbnail_cache(&directory).map_err(|error| error.to_string())
+        });
+        let remaining = thumbnail_cache_size();
+        move |settings| {
+            settings.set_utilities_thumbnail_size(remaining.into());
+            settings.set_utilities_status(match cleared {
+                Ok(bytes) => settings.invoke_thumbnails_cleared(format_size(bytes).into()),
+                Err(error) => format!("Could not clear thumbnail cache: {error}").into(),
+            });
+        }
+    });
+}
+
+fn in_background<Show: FnOnce(UtilitySettingsState<'_>) + Send + 'static>(
+    window: &PreferencesWindow,
+    name: &str,
+    work: impl FnOnce() -> Show + Send + 'static,
+) {
+    let window = window.as_weak();
+    if let Err(error) = crate::background::spawn_named(name, move || {
+        let show = work();
+        // The window may have closed; the result then has no recipient.
+        let _ = crate::background::to_ui(window, move |window| {
+            show(window.global::<UtilitySettingsState>());
+        });
+    }) {
+        crate::diagnostics::warn!("Could not read the cache directories: {error}");
+    }
 }
 
 fn install_default_app_actions(window: &PreferencesWindow) {
@@ -165,24 +202,15 @@ fn install_cache_and_history_actions(
                 Err(error) => error.to_string().into(),
             },
             UtilityAction::ClearThumbnails => {
-                let directory = match thumbnail_cache_directory() {
-                    Ok(directory) => directory,
-                    Err(error) => return error.into(),
-                };
-                let cleared = clear_thumbnail_cache(&directory);
-                settings.set_utilities_thumbnail_size(display_size(&directory).into());
-                match cleared {
-                    Ok(bytes) => {
-                        settings.set_utilities_status(
-                            settings.invoke_thumbnails_cleared(format_size(bytes).into()),
-                        );
-                        slint::SharedString::default()
-                    }
-                    Err(error) => format!("Could not clear thumbnail cache: {error}").into(),
-                }
+                clear_thumbnails(&window);
+                slint::SharedString::default()
             }
         }
     });
+}
+
+fn thumbnail_cache_size() -> String {
+    thumbnail_cache_directory().map_or_else(|_| "—".into(), |directory| display_size(&directory))
 }
 
 fn display_size(directory: &Path) -> String {
@@ -210,23 +238,27 @@ fn clear_watch_later(directory: &Path) -> io::Result<u64> {
         return Ok(0);
     }
 
-    let mut removed_bytes = 0;
+    clear_entries(directory)
+}
+
+/// Delete what a cache directory holds and return its size. Links stay, so
+/// clearing can never reach outside the directory that the app owns.
+fn clear_entries(directory: &Path) -> io::Result<u64> {
+    let mut removed = 0u64;
     for entry in fs::read_dir(directory)? {
         let entry = entry?;
-        let metadata = fs::symlink_metadata(entry.path())?;
+        let metadata = entry.metadata()?;
         if metadata.file_type().is_symlink() {
-            // Watch-later must never turn a cache clear into deletion outside
-            // the app-owned progress directory.
             continue;
         } else if metadata.is_dir() {
-            removed_bytes += directory_size(&entry.path())?;
+            removed = removed.saturating_add(directory_size(&entry.path())?);
             fs::remove_dir_all(entry.path())?;
         } else {
-            removed_bytes += metadata.len();
+            removed = removed.saturating_add(metadata.len());
             fs::remove_file(entry.path())?;
         }
     }
-    Ok(removed_bytes)
+    Ok(removed)
 }
 
 /// Create a missing cache directory, or confirm that an existing one is a
@@ -267,21 +299,7 @@ fn clear_thumbnail_cache(directory: &Path) -> io::Result<u64> {
         return Ok(0);
     }
 
-    let mut removed_bytes = 0u64;
-    for entry in fs::read_dir(directory)? {
-        let entry = entry?;
-        let metadata = fs::symlink_metadata(entry.path())?;
-        if metadata.file_type().is_symlink() {
-            continue;
-        } else if metadata.is_dir() {
-            removed_bytes = removed_bytes.saturating_add(directory_size(&entry.path())?);
-            fs::remove_dir_all(entry.path())?;
-        } else {
-            removed_bytes = removed_bytes.saturating_add(metadata.len());
-            fs::remove_file(entry.path())?;
-        }
-    }
-    Ok(removed_bytes)
+    clear_entries(directory)
 }
 
 fn directory_size(directory: &Path) -> io::Result<u64> {
@@ -293,7 +311,8 @@ fn directory_size(directory: &Path) -> io::Result<u64> {
     };
     for entry in entries {
         let entry = entry?;
-        let metadata = fs::symlink_metadata(entry.path())?;
+        // The listing already holds this. Opening every file would take far longer.
+        let metadata = entry.metadata()?;
         if metadata.file_type().is_symlink() {
             continue;
         }
