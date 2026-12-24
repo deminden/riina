@@ -104,7 +104,13 @@ fn resolve() {
 }
 
 fn resolved_file(path: &Path) -> Option<PathBuf> {
-    path.canonicalize().ok().filter(|path| path.is_file())
+    // Windows spells canonical paths differently from the paths under which
+    // Riina and mpv remember a file's playback position.
+    #[cfg(target_os = "windows")]
+    let resolved = std::path::absolute(path);
+    #[cfg(not(target_os = "windows"))]
+    let resolved = path.canonicalize();
+    resolved.ok().filter(|path| path.is_file())
 }
 
 fn start_writer(pending: &mut Pending) -> io::Result<()> {
@@ -186,6 +192,9 @@ mod tests {
         assert!(resolved_file(directory.path()).is_none());
         assert!(resolved_file(&file).is_none());
         std::fs::write(&file, b"fixture")?;
+        #[cfg(target_os = "windows")]
+        assert_eq!(resolved_file(&file), Some(file));
+        #[cfg(not(target_os = "windows"))]
         assert_eq!(resolved_file(&file), Some(file.canonicalize()?));
         Ok(())
     }

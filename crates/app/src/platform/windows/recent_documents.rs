@@ -49,7 +49,7 @@ pub fn register(files: &[PathBuf]) -> io::Result<()> {
     let mut first_error = None;
     for path in files {
         let destination = destination_link(PCWSTR(executable.as_ptr()), &title_key, path)
-            .and_then(|link| add_destination(&link, PCWSTR(app_id.as_ptr())));
+            .map(|link| add_destination(&link, PCWSTR(app_id.as_ptr())));
         if let Err(error) = destination {
             first_error.get_or_insert(error);
         }
@@ -112,13 +112,16 @@ fn destination_link(
     }
 }
 
-fn add_destination(link: &IShellLinkW, app_id: PCWSTR) -> io::Result<()> {
-    let shell_link: IShellLinkA = link.cast().map_err(io::Error::other)?;
+fn add_destination(link: &IShellLinkW, app_id: PCWSTR) {
+    // SAFETY: Windows reads this member through the Unicode interface, although its
+    // declaration names the ANSI one. Only the Shell calls it, and the caller keeps
+    // the link alive, so the borrowed pointer is never released here.
+    let shell_link = unsafe { IShellLinkA::from_raw(link.as_raw()) };
     let destination = SHARDAPPIDINFOLINK {
         psl: ManuallyDrop::new(Some(shell_link)),
         pszAppID: app_id,
     };
-    // SAFETY: the structure owns a live link and the caller retains the
+    // SAFETY: the structure borrows a live link and the caller retains the
     // terminated app ID for the synchronous Shell call.
     unsafe {
         SHAddToRecentDocs(
@@ -126,8 +129,6 @@ fn add_destination(link: &IShellLinkW, app_id: PCWSTR) -> io::Result<()> {
             Some((&raw const destination).cast()),
         );
     }
-    drop(ManuallyDrop::into_inner(destination.psl));
-    Ok(())
 }
 
 fn terminated(value: &OsStr) -> io::Result<Vec<u16>> {
@@ -188,7 +189,12 @@ pub fn clear() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::System::Com::StructuredStorage::PropVariantToString;
+    use windows::Win32::{
+        System::Com::StructuredStorage::PropVariantToString,
+        UI::Shell::{
+            ADLT_RECENT, ApplicationDocumentLists, Common::IObjectArray, IApplicationDocumentLists,
+        },
+    };
 
     #[test]
     fn recent_destination_targets_riina_with_one_unicode_file_argument() {
@@ -224,6 +230,55 @@ mod tests {
             format!("\"{}\"", file.to_str().unwrap())
         );
         assert_eq!(string(&title), filename);
+    }
+
+    #[test]
+    #[ignore = "adds one entry to a Windows recent list of its own, then removes it"]
+    fn windows_lists_a_recent_file_with_the_program_that_opens_it() {
+        let _apartment = Apartment::initialize().unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let file = directory.path().join("Épisode 界.mkv");
+        std::fs::write(&file, []).unwrap();
+        let executable_path = std::env::current_exe().unwrap();
+        let executable = terminated(executable_path.as_os_str()).unwrap();
+        let app_id = wide(&format!("org.riina.test.{}", std::process::id()));
+        let app_id = PCWSTR(app_id.as_ptr());
+        let key = title_property_key().unwrap();
+        let link = destination_link(PCWSTR(executable.as_ptr()), &key, &file).unwrap();
+        add_destination(&link, app_id);
+
+        // SAFETY: COM is initialized on this thread, the app ID stays alive and
+        // the returned links write to live buffers.
+        let listed = unsafe {
+            let lists: IApplicationDocumentLists =
+                CoCreateInstance(&ApplicationDocumentLists, None, CLSCTX_INPROC_SERVER).unwrap();
+            lists.SetAppID(app_id).unwrap();
+            let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+            let recent: IObjectArray = loop {
+                let recent: IObjectArray = lists.GetList(ADLT_RECENT, 0).unwrap();
+                if recent.GetCount().unwrap() > 0 || std::time::Instant::now() > deadline {
+                    break recent;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            };
+            let listed = recent.GetAt::<IShellLinkW>(0).map(|link| {
+                let mut target = [0; 1024];
+                let mut arguments = [0; 1024];
+                link.GetPath(&mut target, std::ptr::null_mut(), 0).unwrap();
+                link.GetArguments(&mut arguments).unwrap();
+                (string(&target), string(&arguments))
+            });
+            let destinations: IApplicationDestinations =
+                CoCreateInstance(&ApplicationDestinations, None, CLSCTX_INPROC_SERVER).unwrap();
+            destinations.SetAppID(app_id).unwrap();
+            destinations.RemoveAllDestinations().unwrap();
+            listed.unwrap()
+        };
+        assert_eq!(
+            PathBuf::from(listed.0).canonicalize().unwrap(),
+            executable_path.canonicalize().unwrap()
+        );
+        assert_eq!(listed.1, format!("\"{}\"", file.to_str().unwrap()));
     }
 
     fn string(buffer: &[u16]) -> String {
