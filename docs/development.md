@@ -420,7 +420,7 @@ Pause on minimize follows the owning window's minimize and restore events.
 | Playback History window | 500 ms | Refresh visible history and grouping | Starts after show, stops on close or when a tick finds the window hidden |
 | Log Viewer | 500 ms | Read and append new log records | Starts after show, stops on close or when a tick finds the window hidden |
 | Font Picker | 250 ms | Follow the owner's appearance | While Font Picker is visible. Font discovery delivers results when ready |
-| About window | 250 ms | Follow the owner's theme and read pending libmpv and FFmpeg versions | Starts after show, stops on close or when a tick finds the window hidden. Version reads stop when both labels are available |
+| About window | 250 ms | Read pending libmpv and FFmpeg versions | Starts after show, stops on close or when a tick finds the window hidden. Version reads stop when both labels are available |
 | Online subtitles | 500 ms | Check the automatic subtitle search trigger | While automatic lookup is enabled and media is loaded. Each tick checks media eligibility |
 | Player appearance | 500 ms | Apply palette changes and refresh the system reduced-motion policy | While a player window is owned. Explicit themes still follow the system motion policy |
 | Settings motion | 500 ms | Refresh the reduced-motion flag | Starts after show, stops on close or when a tick finds Settings hidden |

@@ -86,10 +86,19 @@ pub(crate) fn report(app: &crate::PlayerWindow, message: impl Into<UserMessage>)
     notice(app, message.text);
 }
 
-/// Show a player status line without logging it: progress, confirmations and
-/// messages whose cause the caller has already logged. Every status line goes
-/// through here or through `report`.
+/// Tell the user something without logging it: confirmations and messages whose
+/// cause the caller has already logged. The message appears over an open file,
+/// and otherwise in the status line.
 pub(crate) fn notice(app: &crate::PlayerWindow, text: impl Into<slint::SharedString>) {
+    let text = text.into();
+    progress(app, text.clone());
+    if !text.is_empty() {
+        crate::player_ui::show_notice(app, text);
+    }
+}
+
+/// Replace only the status line, which is visible while no file is open.
+pub(crate) fn progress(app: &crate::PlayerWindow, text: impl Into<slint::SharedString>) {
     app.set_status(text.into());
 }
 

@@ -220,7 +220,6 @@ fn show_osd(
     let osd = app.osd_state();
     if !(state.phase == Phase::Loading || state.phase.has_loaded_file())
         || state.engine_shutdown
-        || state.error().is_some()
         || media_generation.is_some_and(|generation| generation != state.generation)
         || crate::player::surface::is_parked(app)
         || !playback_osd_allowed(app)

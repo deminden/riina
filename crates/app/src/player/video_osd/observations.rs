@@ -21,7 +21,7 @@ pub(super) fn changed_all(
         messages.push(message);
     }
     if same_playback(previous, state)
-        && state.error().is_none()
+        && state.new_error(Some(previous)).is_none()
         && let Some(filter) = observed_lut(state)
         && observed_lut(previous) != Some(filter)
     {
@@ -109,7 +109,7 @@ pub(super) fn changed_one(
         return None;
     }
     let immediate = immediate_feedback(previous, state);
-    if immediate.is_some() || state.error().is_some() {
+    if immediate.is_some() || state.new_error(Some(previous)).is_some() {
         return immediate;
     }
 

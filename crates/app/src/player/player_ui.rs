@@ -165,14 +165,22 @@ pub(crate) fn show_osd_message(
 }
 
 pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
+    show_notice(
+        app,
+        app.global::<riina_ui::PlaybackFeedbackText>()
+            .get_subtitle_saved(),
+    );
+}
+
+/// Show a message over the open file even when playback feedback is turned off.
+pub(crate) fn show_notice(app: &PlayerWindow, text: impl Into<slint::SharedString>) {
     if app.get_loaded()
         && !app.music_mode_state().get_music_mode()
         && !app.crop_state().get_crop_editing()
     {
         crate::video_osd::present(
             app,
-            app.global::<riina_ui::PlaybackFeedbackText>()
-                .get_subtitle_saved(),
+            text,
             "",
             None,
             crate::video_osd::Visibility::Required,
@@ -252,7 +260,7 @@ impl UiSession {
         } else {
             media_open::invalidate(app);
             player.send(Command::OpenMediaLink(playback))?;
-            crate::diagnostics::notice(app, "Opening…");
+            crate::diagnostics::progress(app, "Opening…");
         }
         if append {
             if let Some(presentation) = presentation {
@@ -623,7 +631,7 @@ impl ApplicationServices {
                 .upgrade()
                 .filter(PlayerWindow::get_player_manager_ready)
             {
-                crate::diagnostics::notice(&app, "");
+                crate::diagnostics::progress(&app, "");
                 let dark = app.appearance().get_dark_theme();
                 match kind {
                     riina_ui::FileSelectionError::Empty => open_errors.nothing_to_open(dark),

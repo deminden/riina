@@ -948,9 +948,11 @@ becomes unavailable, the preview closes and can reopen when permission returns.
 A drag sequence identifies its preview through exit, cancellation and release.
 [AppKit drag destinations](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/DragandDrop/Concepts/dragdestination.html)
 
-Each player retains its latest 16 engine notices. The status line and the
-plugin snapshot expose the active notice. Clearing it leaves prior notices in
-the history, and the engine logs each new notice when it occurs.
+Each player retains its latest 16 engine notices. A new notice appears once
+over the open file, for as long as its text takes to read, and later playback
+feedback replaces it. With no open file the status line shows it. The plugin
+snapshot exposes the active notice. Clearing it leaves prior notices in the
+history, and the engine logs each new notice when it occurs.
 
 The app's named background tasks register until their work returns. Their
 owners retain join handles where teardown depends on the work completing.

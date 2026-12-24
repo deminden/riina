@@ -17,6 +17,18 @@ fn configured_osd_timeout(app: &PlayerWindow) -> Duration {
         .unwrap_or_default()
 }
 
+/// A notice stays long enough to read, whatever the length of playback feedback.
+fn video_osd_timeout(app: &PlayerWindow) -> Duration {
+    let osd = app.osd_state();
+    let configured = configured_osd_timeout(app);
+    if !osd.get_video_osd_required() {
+        return configured;
+    }
+    let characters = osd.get_video_osd_text().chars().count();
+    let reading = Duration::from_millis(60) * u32::try_from(characters).unwrap_or(u32::MAX);
+    configured.max(reading.min(Duration::from_secs(8)))
+}
+
 #[derive(Default, Clone, Copy)]
 struct ControlHide {
     enabled: bool,
@@ -369,7 +381,7 @@ fn install_video_osd(
         let pending_video_osd = pending_video_osd.clone();
         video_timer.start(
             slint::TimerMode::SingleShot,
-            configured_osd_timeout(&app),
+            video_osd_timeout(&app),
             move || {
                 let Some(app) = weak.upgrade() else { return };
                 let osd = app.osd_state();
@@ -468,6 +480,16 @@ mod tests {
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1100));
         assert!(!osd.get_video_osd_visible());
         assert!(!osd.get_video_osd_required());
+
+        crate::diagnostics::notice(&app, "The playlist could not be written to this folder");
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(2500));
+        assert!(
+            osd.get_video_osd_visible(),
+            "a long message needs longer to read"
+        );
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1000));
+        assert!(!osd.get_video_osd_visible());
+
         super::super::show_subtitle_saved(&app);
         crate::player::presentation::set_music_mode(&app, true);
         assert!(!osd.get_video_osd_visible());

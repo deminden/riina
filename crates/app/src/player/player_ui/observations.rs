@@ -110,8 +110,8 @@ pub(super) fn update_ui(
     update_music_metadata(app, state);
     super::profile_playback::update_labels(app, state);
     // Playback state belongs to controls and transient OSD, not permanent text
-    // over the video. Keep failures visible while ordinary clock ticks stay quiet.
-    crate::diagnostics::notice(app, state.error().unwrap_or_default());
+    // over the video. The status line keeps a failure while no file is open.
+    crate::diagnostics::progress(app, state.error().unwrap_or_default());
     resize_for_media
 }
 
@@ -272,7 +272,6 @@ fn update_feedback(
     if (!keep_external && (external || generation_changed || state.phase == Phase::Loading))
         || state.phase == Phase::Failed
         || (state.phase == Phase::Stopped && !keep_stopped_feedback)
-        || (state.error().is_some() && !keep_stopped_feedback)
     {
         osd.set_video_osd_visible(false);
         osd.set_video_osd_required(false);
@@ -303,6 +302,12 @@ fn update_feedback(
     };
     if let Some(message) = video_message {
         message.present(app);
+    }
+    // A rejected aspect ratio already shows what was entered.
+    if let Some(error) = state.new_error(displayed)
+        && !app.get_video_osd_request_feedback()
+    {
+        super::show_notice(app, error);
     }
     if osd.get_screenshot_preview_visible()
         && (crate::screenshot_osd::should_clear(state, displayed)

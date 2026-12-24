@@ -347,6 +347,13 @@ impl Playback {
         }
     }
 
+    /// The failure this state reports for the first time since `previous`.
+    pub fn new_error(&self, previous: Option<&Self>) -> Option<&str> {
+        let notice = self.notices.current()?;
+        let seen = previous.and_then(|previous| previous.notices.all().last());
+        (seen.map(|seen| seen.sequence) != Some(notice.sequence)).then_some(notice.message.as_str())
+    }
+
     pub fn error(&self) -> Option<&str> {
         self.notices.current().map(|notice| notice.message.as_str())
     }

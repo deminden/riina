@@ -26,7 +26,6 @@ impl SeekOsd {
         let key = (state.generation, state.completed_navigation_seeks);
         if self.consumed.is_none_or(|old| old.0 != key.0)
             || matches!(state.phase, Phase::Stopped | Phase::Loading | Phase::Failed)
-            || state.error().is_some()
         {
             self.consumed = Some(key);
             return Change::Hide;
@@ -124,7 +123,7 @@ mod tests {
     }
 
     #[test]
-    fn replacement_and_failure_discard_previous_notifications() {
+    fn replacement_discards_a_notification_and_a_failure_does_not() {
         let mut osd = SeekOsd::default();
         let mut state = loaded();
         osd.observe(&state);
@@ -140,8 +139,7 @@ mod tests {
         state
             .notices
             .push(riina_core::NoticeSeverity::Error, "seek failed".into());
-        assert_eq!(osd.observe(&state), Change::Hide);
-        state.notices.clear_current();
+        assert_eq!(osd.observe(&state), Change::Show);
         assert_eq!(osd.observe(&state), Change::Keep);
         state.phase = Phase::Stopped;
         assert_eq!(osd.observe(&state), Change::Hide);

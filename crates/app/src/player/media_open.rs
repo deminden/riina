@@ -114,7 +114,7 @@ fn open_player(
     if !app.get_player_manager_ready() {
         return Err("The player window is unavailable".into());
     }
-    crate::diagnostics::notice(app, "Opening in a new player…");
+    crate::diagnostics::progress(app, "Opening in a new player…");
     app.invoke_open_player_requested(
         riina_ui::row_model(
             paths
@@ -223,7 +223,7 @@ impl WelcomeDrop {
     }
 
     pub(crate) fn open(self, app: &PlayerWindow, sender: &CommandSender) {
-        crate::diagnostics::notice(app, "Opening…");
+        crate::diagnostics::progress(app, "Opening…");
         let result = (|| {
             open_prepared_command(
                 app,
@@ -268,7 +268,7 @@ pub(super) fn startup_at(
 
 pub(crate) fn startup_stdin(app: &PlayerWindow, sender: &CommandSender) {
     invalidate(app);
-    crate::diagnostics::notice(app, "Opening…");
+    crate::diagnostics::progress(app, "Opening…");
     if let Err(error) = sender.send(Command::Load("-".into())) {
         crate::diagnostics::report(app, error);
     }
@@ -284,7 +284,7 @@ pub fn resume(app: &PlayerWindow, media: riina_core::RecentMedia, sender: Comman
         }
     }
     invalidate(app);
-    crate::diagnostics::notice(app, "Resuming…");
+    crate::diagnostics::progress(app, "Resuming…");
     if let Err(error) = sender.send(Command::LoadAtPosition {
         path: media.path,
         position: media.position,

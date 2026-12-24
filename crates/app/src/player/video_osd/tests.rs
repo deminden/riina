@@ -352,7 +352,17 @@ fn feedback_requires_confirmed_changes_in_the_same_media_generation() {
     state
         .notices
         .push(riina_core::NoticeSeverity::Error, "Rejected command".into());
+    assert_eq!(state.new_error(Some(&old)), Some("Rejected command"));
     assert_eq!(changed(Some(&old), &state), None);
+
+    // The failure stays current until another file opens. It must not mute later changes.
+    let failed = state.clone();
+    state.speed = 2.0;
+    assert_eq!(state.new_error(Some(&failed)), None);
+    assert_eq!(
+        changed(Some(&failed), &state).map(|message| message.caption),
+        Some(Caption::Speed(2.0))
+    );
 }
 
 #[test]

@@ -84,7 +84,8 @@ export component PlayerFeedbackLayer inherits Rectangle {
         material: root.osd-material;
         reduce-motion: PlayerAppearance.animations-disabled;
     }
-    if status != "" || startup-status != "" : Text { x: 16px; y: parent.height - 27px; width: parent.width - 32px;
+    // Over an open file, messages take the readable on-screen card instead.
+    if (status != "" && (!loaded || PlayerMusicModeState.music-mode)) || startup-status != "" : Text { x: 16px; y: parent.height - 27px; width: parent.width - 32px;
         text: startup-status == "" ? status : startup-status;
         color: Theme.player-status-text(PlayerAppearance.dark-theme); font-size: 11px; overflow: elide; }
     @children
