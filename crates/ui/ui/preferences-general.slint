@@ -128,7 +128,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             + GeneralSettingsState.pause-options-height;
         border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
         launch-label := Text { x: 38px; y: 0; width: 120px; height: 40px; text: @tr("At launch");
-            font-size: 13px; color: SettingsTheme.page-heading; vertical-alignment: center; }
+            font-size: 12px; color: SettingsTheme.page-heading; vertical-alignment: center; }
         ComboBox { x: 180px; y: 7px; width: parent.width - 192px; height: 26px;
             accessible-label: launch-label.text;
             model: GeneralSettingsState.launch-choices;
@@ -289,7 +289,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         }
         interval-label := Text {
             x: 38px; y: 43px; width: 120px; height: 37px; text: @tr("Check every");
-            font-size: 13px; vertical-alignment: center;
+            font-size: 12px; vertical-alignment: center;
             color: SettingsTheme.page-heading;
         }
         interval-picker := ComboBox {

@@ -1876,7 +1876,7 @@ msgid "Transport RTSP stream through"
 msgstr "Транспорт для потока RTSP"
 
 msgid "The Online Media plugin is recommended"
-msgstr "Рекомендуется дополнение «Онлайн-медиа»"
+msgstr "Рекомендуется плагин «Онлайн-медиа»"
 
 msgid "Custom youtube-dl path"
 msgstr "Задать путь к youtube-dl"
@@ -1990,10 +1990,10 @@ msgid "Remove ASS tags and styling from the subtitle."
 msgstr "Убирать теги ASS и оформление субтитров."
 
 msgid "The plugin adds quality selection and video downloads. mpv's built-in extractor is disabled while the plugin is enabled."
-msgstr "Дополнение позволяет выбирать качество и скачивать видео. Пока оно включено, загрузчик mpv отключён."
+msgstr "Плагин позволяет выбирать качество и скачивать видео. Пока он включён, загрузчик mpv отключён."
 
 msgid "The plugin can switch video quality and download videos. Riina uses it when installed and enabled. The options below apply to mpv's built-in extractor."
-msgstr "Дополнение позволяет выбирать качество и скачивать видео. Riina использует его, если оно установлено и включено. Параметры ниже относятся к встроенному загрузчику mpv."
+msgstr "Плагин позволяет выбирать качество и скачивать видео. Riina использует его, если он установлен и включён. Параметры ниже относятся к встроенному загрузчику mpv."
 
 msgid "Enable mpv's youtube-dl script"
 msgstr "Включить скрипт youtube-dl для mpv"
@@ -2107,7 +2107,7 @@ msgid "Check for Updates"
 msgstr "Проверить обновления"
 
 msgid "Check for plugin updates"
-msgstr "Проверить обновления дополнения"
+msgstr "Проверить обновления плагинов"
 
 msgid "Choose the media types you want Riina to open. Your system controls the final default selection."
 msgstr "Выберите типы файлов, которые должен открывать Riina. Окончательный выбор приложения выполняется в настройках системы."
@@ -2200,10 +2200,10 @@ msgid "Get Browser Extensions for Riina"
 msgstr "Расширения Riina для браузеров"
 
 msgid "Get Plugins"
-msgstr "Скачать дополнения"
+msgstr "Скачать плагины"
 
 msgid "Get Plugins…"
-msgstr "Дополнения…"
+msgstr "Плагины…"
 
 msgid "GitHub URL"
 msgstr "URL на GitHub"
@@ -2251,7 +2251,7 @@ msgid "Note"
 msgstr "Заметка"
 
 msgid "Official Plugins"
-msgstr "Официальные дополнения"
+msgstr "Официальные плагины"
 
 msgid "Open Log Directory"
 msgstr "Папка журналов"
@@ -2272,13 +2272,13 @@ msgid "Playlists"
 msgstr "Плейлисты"
 
 msgid "Plugin actions for {0}"
-msgstr "Действия дополнения {0}"
+msgstr "Действия плагина {0}"
 
 msgid "Plugin enabled"
-msgstr "Дополнение включено"
+msgstr "Плагин включён"
 
 msgid "Plugin information"
-msgstr "Сведения о дополнении"
+msgstr "Сведения о плагине"
 
 msgid "Press a key to record its shortcut"
 msgstr "Нажмите клавишу для записи сочетания"
@@ -2323,7 +2323,7 @@ msgid "Set Riina as the Default Application"
 msgstr "Сделать Riina приложением по умолчанию"
 
 msgid "Settings for {0}"
-msgstr "Настройки дополнения {0}"
+msgstr "Настройки плагина {0}"
 
 msgid "Show in Folder"
 msgstr "Показать в папке"
@@ -2377,7 +2377,7 @@ msgid "{} value"
 msgstr "Значение {}"
 
 msgid "You can install a new plugin from GitHub or a local .iinaplgz package. Plugins installed from GitHub can be updated automatically."
-msgstr "Дополнения можно устанавливать с GitHub или из файла .iinaplgz. Установленные с GitHub дополнения могут обновляться автоматически."
+msgstr "Плагины можно устанавливать с GitHub или из файла .iinaplgz. Установленные с GitHub плагины могут обновляться автоматически."
 
 msgid "mpv Settings"
 msgstr "Настройки mpv"
@@ -2407,7 +2407,7 @@ msgid "Thumbnail cache cleared ({0} removed)."
 msgstr "Кэш эскизов очищен. Удалено {0}."
 
 msgid "{0} enabled"
-msgstr "Дополнение {0} включено"
+msgstr "Плагин {0} включён"
 
 msgid "Network requests to allowed domains (sensitive)"
 msgstr "Сетевые запросы к разрешённым доменам (конфиденциальный доступ)"
@@ -2434,7 +2434,7 @@ msgid "Open links and folders in other applications (sensitive)"
 msgstr "Открывать ссылки и папки в других приложениях (конфиденциальный доступ)"
 
 msgid "No permissions requested"
-msgstr "Дополнение не запрашивает разрешений"
+msgstr "Плагин не запрашивает разрешений"
 
 msgid "No description"
 msgstr "Описание отсутствует"
@@ -2446,13 +2446,13 @@ msgid "Local package"
 msgstr "Локальный пакет"
 
 msgid "Riina will enable this plugin after installation."
-msgstr "Riina включит дополнение после установки."
+msgstr "Riina включит плагин после установки."
 
 msgid "This plugin will remain disabled because its runtime is unavailable."
-msgstr "Дополнение отключено, так как среда выполнения недоступна."
+msgstr "Плагин отключён, так как среда выполнения недоступна."
 
 msgid "This plugin requests no additional permissions."
-msgstr "Дополнение не запрашивает дополнительных разрешений."
+msgstr "Плагин не запрашивает дополнительных разрешений."
 
 msgid "Unknown permission: {0} (not granted)"
 msgstr "Неизвестное разрешение: {0} (не предоставлено)"
@@ -2467,7 +2467,7 @@ msgid "Permissions requested by {0}"
 msgstr "Разрешения для {0}"
 
 msgid "Review these permissions before enabling:\n\n{0}\n\nNetwork requests are limited to the domains declared by the plugin. The file-system permission can read or change paths outside the plugin's private storage."
-msgstr "Проверьте разрешения перед включением дополнения:\n\n{0}\n\nСетевые запросы ограничены доменами, указанными дополнением. Доступ к файловой системе позволяет читать и изменять файлы за пределами хранилища дополнения."
+msgstr "Проверьте разрешения перед включением плагина:\n\n{0}\n\nСетевые запросы ограничены доменами, указанными плагином. Доступ к файловой системе позволяет читать и изменять файлы за пределами хранилища плагина."
 
 msgid "Additional permissions requested by {0}"
 msgstr "Дополнительные разрешения для {0}"
