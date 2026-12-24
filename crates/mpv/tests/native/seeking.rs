@@ -40,26 +40,14 @@ fn create_long_seek_fixture(path: &std::path::Path) {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies navigation feedback provenance"]
 fn navigation_completions_follow_explicit_seek_and_same_position_reseek() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let loaded = harness.wait(|state| state.phase == Phase::Playing);
     assert_eq!(loaded.completed_navigation_seeks, 0);
     harness.send(Command::TogglePause).unwrap();
     let mut previous = harness.wait(|state| state.paused);
     for position in [2.0, 2.0, 0.5] {
-        harness
-            .send(Command::Seek {
-                seconds: position,
-                absolute: true,
-            })
-            .unwrap();
+        harness.send(seek_to(position)).unwrap();
         let completed = harness.wait(|state| {
             state.completed_navigation_seeks > previous.completed_navigation_seeks
                 && !state.seeking
@@ -112,12 +100,10 @@ fn navigation_completions_follow_explicit_seek_and_same_position_reseek() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies scrub and desktop seeks stay on the original media"]
 fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     let commands = harness.player.command_sender();
-    let load = |fixture| Command::Load(root.join(fixture).to_string_lossy().into_owned());
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
-    harness.send(load("tests/fixtures/catalog.mkv")).unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let original = harness
         .wait(|state| state.phase == Phase::Paused && state.seekable && state.duration.is_some());
     let target = original.duration.unwrap() * 0.5;
@@ -142,13 +128,7 @@ fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
 
     let desktop_position = target * 0.6;
     commands
-        .send_for_media(
-            original.generation,
-            Command::Seek {
-                seconds: desktop_position,
-                absolute: true,
-            },
-        )
+        .send_for_media(original.generation, seek_to(desktop_position))
         .unwrap();
     let desktop_seeked = harness.wait(|state| {
         !state.seeking
@@ -159,7 +139,7 @@ fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
     assert!(desktop_seeked.paused);
 
     harness
-        .send(load("tests/fixtures/moving-square.avi"))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let replacement = harness.wait(|state| {
         state.generation != original.generation
@@ -178,10 +158,7 @@ fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
         )
         .unwrap();
     for command in [
-        Command::Seek {
-            seconds: 1.0,
-            absolute: true,
-        },
+        seek_to(1.0),
         Command::SeekWithType {
             seconds: 1.0,
             seek_type: riina_core::control_preferences::SeekType::Exact,
@@ -218,11 +195,10 @@ fn media_scoped_scrub_seeks_and_cannot_resume_replacement_media() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies ten-minute relative seeks away from endpoints"]
 fn long_relative_seeks_preserve_pause_and_volume() {
-    let root = fixture_root();
     let directory = riina_test_support::TempDir::new("long-seek").unwrap();
     let silence = directory.path().join("silence.wav");
     create_long_seek_fixture(&silence);
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness
         .send(Command::Load(silence.to_string_lossy().into_owned()))
         .unwrap();
@@ -236,12 +212,7 @@ fn long_relative_seeks_preserve_pause_and_volume() {
     harness.wait(|state| state.paused);
     harness.send(Command::Volume(37.0)).unwrap();
     harness.wait(|state| (state.volume - 37.0).abs() < 0.01);
-    harness
-        .send(Command::Seek {
-            seconds: 100.0,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(100.0)).unwrap();
     harness.wait(|state| {
         state
             .position
@@ -271,15 +242,8 @@ fn long_relative_seeks_preserve_pause_and_volume() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies A–B point cycling and actual loop playback"]
 fn ab_repeat_observes_points_and_wraps_playback() {
-    let root = fixture_root();
-    let Harness { player, receiver } = Harness::start(&root).unwrap();
-    player
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let Harness { player, receiver } = Harness::start().unwrap();
+    player.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     wait_for(&receiver, |state| {
         state.phase == Phase::Playing && state.position.is_some_and(|p| p > 0.1)
     });
@@ -300,12 +264,7 @@ fn ab_repeat_observes_points_and_wraps_playback() {
             && state.ab_loop_b.is_some_and(|b| (b - 0.6).abs() < 0.001)
     });
     eprintln!("ab-repeat: loop points set");
-    player
-        .send(Command::Seek {
-            seconds: 0.25,
-            absolute: true,
-        })
-        .unwrap();
+    player.send(seek_to(0.25)).unwrap();
     let start = wait_for(&receiver, |state| {
         state.paused && !state.seeking && state.position.is_some_and(|p| (p - 0.25).abs() < 0.01)
     });
@@ -332,12 +291,7 @@ fn ab_repeat_observes_points_and_wraps_playback() {
         state.ab_loop_a.is_some() && state.ab_loop_b.is_none()
     });
     eprintln!("ab-repeat: A set");
-    player
-        .send(Command::Seek {
-            seconds: 0.4,
-            absolute: true,
-        })
-        .unwrap();
+    player.send(seek_to(0.4)).unwrap();
     let sought = wait_for(&receiver, |state| {
         !state.seeking
             && state.completed_seeks > a_set.completed_seeks
@@ -365,24 +319,12 @@ fn ab_repeat_observes_points_and_wraps_playback() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies observed forward/backward frame navigation"]
 fn frame_navigation_moves_one_frame_and_retains_pause() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.position.is_some_and(|p| p > 0.1));
     harness.send(Command::TogglePause).unwrap();
     let paused = harness.wait(|state| state.paused);
-    harness
-        .send(Command::Seek {
-            seconds: 2.0,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(2.0)).unwrap();
     let mut previous = harness.wait(|state| {
         state.paused
             && !state.seeking
@@ -416,16 +358,8 @@ fn frame_navigation_moves_one_frame_and_retains_pause() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies file-local A–B loop ownership"]
 fn ab_repeat_resets_on_replacement_and_stop() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let load = |name: &str| {
-        Command::Load(
-            root.join("tests/fixtures")
-                .join(name)
-                .to_string_lossy()
-                .into_owned(),
-        )
-    };
+    let harness = Harness::start().unwrap();
+    let load = |name: &str| Command::Load(fixture(name));
     harness.send(load("catalog.mkv")).unwrap();
     let first = harness
         .wait(|state| state.phase == Phase::Playing && state.position.is_some_and(|p| p > 0.1));
@@ -472,11 +406,7 @@ fn ab_repeat_resets_on_replacement_and_stop() {
         .unwrap();
     harness.wait(|state| state.ab_loop_a.is_some() && state.ab_loop_b.is_some());
     harness
-        .send(Command::AppendFiles(vec![
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ]))
+        .send(Command::AppendFiles(vec![fixture("moving-square.avi")]))
         .unwrap();
     harness.wait(|state| state.playlist.len() == 2);
     harness.send(Command::PlaylistNext).unwrap();

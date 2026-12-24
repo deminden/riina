@@ -3,11 +3,9 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; checks startup playlist order"]
 fn shuffled_open_starts_at_the_first_shuffled_entry_and_keeps_pause() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     let fixture = |name| {
-        root.join("tests/fixtures")
-            .join(name)
+        fixture_path(name)
             .to_str()
             .unwrap()
             .trim_start_matches(r"\\?\")
@@ -43,21 +41,16 @@ fn shuffled_playlist_file_restores_order_without_shuffling_a_later_open()
     use riina_mpv::MpvPropertyFormat;
     use riina_test_support::TempDir;
 
-    let root = fixture_root();
     let directory = TempDir::new("shuffled-playlist-file").unwrap();
     let names = ["B café.mkv", "A.mov", "C.mkv", "B café.mkv"];
     for name in &names[..3] {
-        std::fs::copy(
-            root.join("tests/fixtures/catalog.mkv"),
-            directory.path().join(name),
-        )
-        .unwrap();
+        std::fs::copy(fixture_path("catalog.mkv"), directory.path().join(name)).unwrap();
     }
     let manifest = directory.path().join("Ordre.m3u8");
     std::fs::write(&manifest, format!("#EXTM3U\n{}\n", names.join("\n"))).unwrap();
     let manifest = manifest.to_str().unwrap().to_owned();
 
-    let harness = Harness::start(&root)?;
+    let harness = Harness::start()?;
     let commands = harness.player.command_sender();
     let (send, receive) = mpsc::channel();
     let timeout = Duration::from_secs(5);
@@ -118,14 +111,7 @@ fn shuffled_playlist_file_restores_order_without_shuffling_a_later_open()
 #[test]
 #[ignore = "requires provisioned libmpv; verifies shuffle across native queue edits"]
 fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
+    let harness = Harness::start().unwrap();
     let current = fixture("catalog.mkv");
     let sibling = fixture("track-languages.mkv");
     let wait_for_shuffle = || {
@@ -230,20 +216,14 @@ fn shuffle_follows_successful_queue_edits_and_survives_navigation() {
 #[test]
 #[ignore = "requires provisioned libmpv; undoes shuffles before libmpv reports them"]
 fn undoing_a_shuffle_at_once_restores_the_displayed_order() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     let paths = [
         "catalog.mkv",
         "moving-square.avi",
         "external-tone.wav",
         "track-languages.mkv",
     ]
-    .map(|name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    });
+    .map(fixture);
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenFiles(paths.to_vec())).unwrap();
     let opened =

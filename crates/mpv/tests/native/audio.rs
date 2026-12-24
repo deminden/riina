@@ -3,8 +3,7 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; observes device discovery without starting a player"]
 fn idle_audio_catalog_publishes_native_devices_and_stops_when_cancelled() {
-    let root = fixture_root();
-    let library = test_library(&root);
+    let library = test_library();
     let (publish, devices) = std::sync::mpsc::sync_channel(1);
     let (stop, cancelled) = std::sync::mpsc::channel();
     let worker = std::thread::spawn(move || {
@@ -34,8 +33,7 @@ fn idle_audio_catalog_publishes_native_devices_and_stops_when_cancelled() {
 fn native_audio_driver_changes_reset_to_automatic_without_a_media_load() {
     use riina_core::audio_preferences::{Driver, LiveOption, Settings};
 
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     let commands = harness.player.command_sender();
     let read = || {
         commands
@@ -66,10 +64,9 @@ fn native_audio_driver_changes_reset_to_automatic_without_a_media_load() {
 #[test]
 #[ignore = "requires provisioned libmpv; observes audio chapter metadata through native playback"]
 fn chapter_metadata_follows_the_playhead_and_clears_on_replacement() {
-    let root = fixture_root();
     let fixture = riina_test_support::TempDir::new("audio-chapters").unwrap();
     let wave = fixture.path().join("session.wav");
-    std::fs::copy(root.join("tests/fixtures/external-tone.wav"), &wave).unwrap();
+    std::fs::copy(fixture_path("external-tone.wav"), &wave).unwrap();
     let cue = fixture.path().join("session.cue");
     std::fs::write(
         &cue,
@@ -86,7 +83,7 @@ FILE "session.wav" WAVE
 "#,
     )
     .unwrap();
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness
         .send(Command::Load(cue.to_str().unwrap().into()))
@@ -118,23 +115,15 @@ FILE "session.wav" WAVE
 #[test]
 #[ignore = "requires provisioned libmpv; verifies disconnected preferred audio device at startup"]
 fn missing_preferred_device_keeps_automatic_audio_before_first_playback() {
-    let root = fixture_root();
-    let harness = Harness::with_options(
-        &root,
-        riina_mpv::StartupOptions {
-            mpv: vec![("ao".into(), "null".into())],
-            preferred_audio_device: Some("unavailable/riina-test-endpoint".into()),
-            ..Default::default()
-        },
-    )
+    let harness = Harness::with_options(riina_mpv::StartupOptions {
+        mpv: vec![("ao".into(), "null".into())],
+        preferred_audio_device: Some("unavailable/riina-test-endpoint".into()),
+        ..Default::default()
+    })
     .unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let loaded = harness.wait(|state| {
         state.phase == Phase::Failed
@@ -163,15 +152,10 @@ fn audio_options_change_without_reloading_paused_playback() {
         Gapless, LiveOption, ReplayGain, ReplayGainOptions, SpdifCodec,
     };
 
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let loaded = harness.wait(|state| {
         state.paused
@@ -267,8 +251,7 @@ fn audio_options_change_without_reloading_paused_playback() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies audio-device selection through observed property state"]
 fn audio_device_selection_updates_the_live_engine() {
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     let initial = harness.wait(|state| state.audio_device.is_some());
     assert_eq!(initial.error(), None);
     eprintln!(
@@ -307,14 +290,11 @@ fn audio_device_selection_updates_the_live_engine() {
     }
     drop(harness);
     if let Some(alternative) = alternative {
-        let preferred = Harness::with_options(
-            &root,
-            riina_mpv::StartupOptions {
-                mpv: vec![("ao".into(), "null".into())],
-                preferred_audio_device: Some(alternative.name.clone()),
-                ..Default::default()
-            },
-        )
+        let preferred = Harness::with_options(riina_mpv::StartupOptions {
+            mpv: vec![("ao".into(), "null".into())],
+            preferred_audio_device: Some(alternative.name.clone()),
+            ..Default::default()
+        })
         .unwrap();
         let observed = preferred.wait(|state| state.audio_device.is_some());
         assert_eq!(
@@ -328,14 +308,9 @@ fn audio_device_selection_updates_the_live_engine() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies live equalizer filter replacement and observation"]
 fn audio_equalizer_applies_updates_and_returns_to_flat() {
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/external-tone.wav")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("external-tone.wav")))
         .unwrap();
     let loaded = harness.wait(|state| {
         state.error().is_some()
@@ -413,8 +388,7 @@ fn audio_equalizer_applies_updates_and_returns_to_flat() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies remembered user volume and temporary restoration"]
 fn remembered_volume_tracks_native_user_adjustments() {
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     harness.send(Command::RestoreVolume(41.0)).unwrap();
     let restored = harness.wait(|state| state.volume == 41.0);
     assert_eq!(restored.remembered_volume, None);

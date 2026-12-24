@@ -9,27 +9,51 @@ fn subtitle_border_style(state: &Playback) -> Option<&str> {
         .and_then(serde_json::Value::as_str)
 }
 
+/// Resume inside an A-B loop: the automatic jump back must not count as navigation.
+#[track_caller]
+fn automatic_loop_is_not_navigation(harness: &Harness, baseline: &Playback) -> TestResult {
+    harness.send(Command::TogglePause)?;
+    let looped =
+        harness.wait(|state| state.completed_seeks > baseline.completed_seeks && !state.seeking);
+    assert_eq!(
+        looped.completed_navigation_seeks,
+        baseline.completed_navigation_seeks
+    );
+    assert_eq!(looped.volume, 37.0);
+    assert!(looped.error().is_none(), "{:?}", looped.error());
+    Ok(())
+}
+
+/// Add two subtitle files and show them as the primary and secondary tracks.
+/// Returns both IDs.
+#[track_caller]
+fn pair_subtitles(
+    harness: &Harness,
+    primary: String,
+    secondary: String,
+) -> Result<(i64, i64), Box<dyn std::error::Error>> {
+    harness.send(Command::AddSubtitle(primary))?;
+    let first = harness.wait(|state| selected_track(state, TrackKind::Sub).is_some());
+    let primary_id = selected_track(&first, TrackKind::Sub).ok_or("No subtitle was selected")?;
+    harness.send(Command::AddSubtitle(secondary))?;
+    let second = harness
+        .wait(|state| selected_track(state, TrackKind::Sub).is_some_and(|id| id != primary_id));
+    let secondary_id = selected_track(&second, TrackKind::Sub).ok_or("No subtitle was selected")?;
+    harness.send(Command::SelectTrack {
+        kind: TrackKind::Sub,
+        id: Some(primary_id),
+    })?;
+    harness.send(Command::SelectSecondarySubtitle(Some(secondary_id)))?;
+    Ok((primary_id, secondary_id))
+}
+
 #[test]
 #[ignore = "requires provisioned libmpv; verifies selected last-cue navigation before an automatic loop"]
 fn last_cue_navigation_does_not_label_a_later_automatic_loop() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
+    harness.play_paused("catalog.mkv");
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::TogglePause).unwrap();
-    harness.wait(|state| state.paused);
-    harness
-        .send(Command::AddSubtitle(
-            root.join("tests/fixtures/manual-captions.srt")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::AddSubtitle(fixture("manual-captions.srt")))
         .unwrap();
     harness.wait(|state| {
         state
@@ -37,12 +61,7 @@ fn last_cue_navigation_does_not_label_a_later_automatic_loop() {
             .iter()
             .any(|track| track.kind == TrackKind::Sub && track.is_primary_selected())
     });
-    harness
-        .send(Command::Seek {
-            seconds: 3.0,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(3.0)).unwrap();
     harness.wait(|state| {
         !state.seeking
             && state
@@ -67,38 +86,15 @@ fn last_cue_navigation_does_not_label_a_later_automatic_loop() {
         baseline.completed_navigation_seeks, before.completed_navigation_seeks,
         "Past-last-cue request unexpectedly moved playback"
     );
-    harness.send(Command::TogglePause).unwrap();
-    let looped =
-        harness.wait(|state| state.completed_seeks > baseline.completed_seeks && !state.seeking);
-    assert_eq!(
-        looped.completed_navigation_seeks,
-        baseline.completed_navigation_seeks
-    );
-    assert_eq!(looped.volume, 37.0);
-    assert!(looped.error().is_none(), "{:?}", looped.error());
+    automatic_loop_is_not_navigation(&harness, &baseline).unwrap();
 }
 
 #[test]
 #[ignore = "requires provisioned libmpv; verifies no-cue navigation does not label an automatic loop"]
 fn no_cue_navigation_does_not_arm_automatic_loop_feedback() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::TogglePause).unwrap();
-    harness.wait(|state| state.paused);
-    harness
-        .send(Command::Seek {
-            seconds: 0.3,
-            absolute: true,
-        })
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.play_paused("catalog.mkv");
+    harness.send(seek_to(0.3)).unwrap();
     harness.wait(|state| state.completed_navigation_seeks > 0 && !state.seeking);
     harness
         .send(Command::SetAbLoop {
@@ -110,15 +106,7 @@ fn no_cue_navigation_does_not_arm_automatic_loop_feedback() {
     harness.send(Command::SubtitleSeek(1)).unwrap();
     harness.send(Command::Volume(37.0)).unwrap();
     let baseline = harness.wait(|state| state.volume == 37.0);
-    harness.send(Command::TogglePause).unwrap();
-    let looped =
-        harness.wait(|state| state.completed_seeks > baseline.completed_seeks && !state.seeking);
-    assert_eq!(
-        looped.completed_navigation_seeks,
-        baseline.completed_navigation_seeks
-    );
-    assert_eq!(looped.volume, 37.0);
-    assert!(looped.error().is_none(), "{:?}", looped.error());
+    automatic_loop_is_not_navigation(&harness, &baseline).unwrap();
 }
 
 #[test]
@@ -126,8 +114,7 @@ fn no_cue_navigation_does_not_arm_automatic_loop_feedback() {
 fn subtitle_colors_preserve_alpha_and_other_style_options() {
     use riina_core::subtitle_color::SubtitleColor;
     use riina_core::subtitle_controls::BorderStyle;
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness
         .send(Command::ObserveMpvProperty(SUBTITLE_BORDER_STYLE.into()))
         .unwrap();
@@ -145,31 +132,13 @@ fn subtitle_colors_preserve_alpha_and_other_style_options() {
             && state.subtitle_shadow_offset == Some(0.0)
     });
     assert_eq!(defaults.error(), None);
+    harness.play_paused("catalog.mkv");
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::TogglePause).unwrap();
-    harness.wait(|state| state.paused);
-    harness
-        .send(Command::AddSubtitle(
-            root.join("tests/fixtures/manual-captions.srt")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::AddSubtitle(fixture("manual-captions.srt")))
         .unwrap();
     let selected = harness.wait(|state| selected_track(state, TrackKind::Sub).is_some());
     let subtitle_id = selected_track(&selected, TrackKind::Sub);
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     harness.wait(|state| {
         state
             .subtitle_text
@@ -275,34 +244,15 @@ fn subtitle_colors_preserve_alpha_and_other_style_options() {
 #[ignore = "requires provisioned libmpv; verifies configured subtitle font names and independent style state"]
 fn subtitle_font_selection_preserves_other_style_options() {
     use riina_core::subtitle_controls::{DEFAULT_SUBTITLE_FONT, font_from_text};
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness.wait(|state| state.subtitle_font.as_deref() == Some(DEFAULT_SUBTITLE_FONT));
+    harness.play_paused("catalog.mkv");
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::TogglePause).unwrap();
-    harness.wait(|state| state.paused);
-    harness
-        .send(Command::AddSubtitle(
-            root.join("tests/fixtures/manual-captions.srt")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::AddSubtitle(fixture("manual-captions.srt")))
         .unwrap();
     let selected = harness.wait(|state| selected_track(state, TrackKind::Sub).is_some());
     let subtitle_id = selected_track(&selected, TrackKind::Sub);
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let before = harness.wait(|state| {
         state
             .subtitle_text
@@ -334,9 +284,8 @@ fn subtitle_font_selection_preserves_other_style_options() {
 #[test]
 #[ignore = "requires provisioned libmpv; reloads a subtitle file while subtitles are off"]
 fn a_reloaded_subtitle_file_can_be_switched_off_again() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let media = root.join("tests/fixtures/catalog.mkv");
+    let harness = Harness::start().unwrap();
+    let media = fixture_path("catalog.mkv");
     let scratch = riina_test_support::TempDir::new("subtitle-reload-off").unwrap();
     let file = scratch.path().join("cue.srt");
     std::fs::write(&file, "1\n00:00:00,000 --> 00:00:04,000\nCue\n").unwrap();
@@ -364,18 +313,8 @@ fn a_reloaded_subtitle_file_can_be_switched_off_again() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies encoding reload restores both subtitle lanes"]
 fn encoding_reload_preserves_both_selected_subtitle_files() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::SetPaused(true)).unwrap();
-    harness.wait(|state| state.paused);
+    let harness = Harness::start().unwrap();
+    harness.play_paused("catalog.mkv");
 
     let scratch = riina_test_support::TempDir::new("subtitle-encoding").unwrap();
     let primary = scratch.path().join("primary.srt");
@@ -383,37 +322,15 @@ fn encoding_reload_preserves_both_selected_subtitle_files() {
     let write = |file: &std::path::Path, text: &str| {
         std::fs::write(file, format!("1\n00:00:00,000 --> 00:00:04,000\n{text}\n")).unwrap();
     };
-    let add = |file: &std::path::Path| {
-        harness
-            .send(Command::AddSubtitle(file.to_string_lossy().into_owned()))
-            .unwrap();
-    };
     write(&primary, "First primary cue");
-    add(&primary);
-    let first = harness.wait(|state| selected_track(state, TrackKind::Sub).is_some());
-    let primary_id = selected_track(&first, TrackKind::Sub).unwrap();
     write(&secondary, "First secondary cue");
-    add(&secondary);
-    let second = harness
-        .wait(|state| selected_track(state, TrackKind::Sub).is_some_and(|id| id != primary_id));
-    let secondary_id = selected_track(&second, TrackKind::Sub).unwrap();
-    harness
-        .send(Command::SelectTrack {
-            kind: TrackKind::Sub,
-            id: Some(primary_id),
-        })
-        .unwrap();
-    harness
-        .send(Command::SelectSecondarySubtitle(Some(secondary_id)))
-        .unwrap();
-    let seek = |seconds| {
-        harness
-            .send(Command::Seek {
-                seconds,
-                absolute: true,
-            })
-            .unwrap();
-    };
+    pair_subtitles(
+        &harness,
+        primary.to_string_lossy().into_owned(),
+        secondary.to_string_lossy().into_owned(),
+    )
+    .unwrap();
+    let seek = |seconds| harness.send(seek_to(seconds)).unwrap();
     let cues = |state: &Playback, primary, secondary| {
         state.subtitle_text.as_deref() == Some(primary)
             && state.secondary_subtitle_text.as_deref() == Some(secondary)
@@ -480,9 +397,8 @@ fn encoding_reload_preserves_both_selected_subtitle_files() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies profile cycle direction during encoding reload"]
 fn encoding_reload_preserves_reverse_cycles_in_both_subtitle_lanes() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let media = root.join("tests/fixtures/catalog.mkv");
+    let harness = Harness::start().unwrap();
+    let media = fixture_path("catalog.mkv");
     harness
         .send(Command::Load(media.to_string_lossy().into_owned()))
         .unwrap();
@@ -544,10 +460,7 @@ fn encoding_reload_preserves_reverse_cycles_in_both_subtitle_lanes() {
             Command::SubtitleEncoding("auto".into()),
             Command::SubtitleEncoding("UTF-8".into()),
             Command::MpvInputAction(action.into()),
-            Command::Seek {
-                seconds: time,
-                absolute: true,
-            },
+            seek_to(time),
         ] {
             harness.send(command).unwrap();
         }
@@ -614,30 +527,15 @@ fn encoding_reload_preserves_reverse_cycles_in_both_subtitle_lanes() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies selected ASS warning across subtitle lanes"]
 fn subtitle_style_warning_follows_selected_ass_lanes() {
-    let root = fixture_root();
-    let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
-    let harness = Harness::start(&root).unwrap();
-    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::TogglePause).unwrap();
-    harness.wait(|state| state.paused);
+    let harness = Harness::start().unwrap();
+    harness.play_paused("catalog.mkv");
     harness
         .send(Command::AddSubtitle(fixture("styled-captions.ass")))
         .unwrap();
     let styled = harness.wait(|state| state.subtitle_style_availability().ass_warning);
     let ass_id = selected_track(&styled, TrackKind::Sub).unwrap();
     assert!(styled.subtitle_style_availability().text_controls);
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let decoded = harness.wait(|state| {
         state
             .subtitle_text
@@ -681,44 +579,15 @@ fn subtitle_style_warning_follows_selected_ass_lanes() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies independent primary and secondary subtitle lanes"]
 fn secondary_subtitles_keep_selection_and_visibility_independent() {
-    let root = fixture_root();
-    let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
-    let harness = Harness::start(&root).unwrap();
-    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
-    harness.wait(|state| state.phase == Phase::Playing);
-    harness.send(Command::TogglePause).unwrap();
-    harness.wait(|state| state.paused);
-    harness
-        .send(Command::AddSubtitle(fixture("manual-captions.srt")))
-        .unwrap();
-    let first = harness.wait(|state| selected_track(state, TrackKind::Sub).is_some());
-    let primary_id = selected_track(&first, TrackKind::Sub).unwrap();
-    harness
-        .send(Command::AddSubtitle(fixture("secondary-captions.srt")))
-        .unwrap();
-    let second = harness
-        .wait(|state| selected_track(state, TrackKind::Sub).is_some_and(|id| id != primary_id));
-    let secondary_id = selected_track(&second, TrackKind::Sub).unwrap();
-    harness
-        .send(Command::SelectTrack {
-            kind: TrackKind::Sub,
-            id: Some(primary_id),
-        })
-        .unwrap();
-    harness
-        .send(Command::SelectSecondarySubtitle(Some(secondary_id)))
-        .unwrap();
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.play_paused("catalog.mkv");
+    let (primary_id, secondary_id) = pair_subtitles(
+        &harness,
+        fixture("manual-captions.srt"),
+        fixture("secondary-captions.srt"),
+    )
+    .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let both = harness.wait(|state| {
         state.paused
             && !state.seeking
@@ -742,12 +611,7 @@ fn secondary_subtitles_keep_selection_and_visibility_independent() {
     assert_eq!(both.secondary_subtitle_visible, Some(true));
     harness.send(Command::SecondarySubtitleDelay(1.0)).unwrap();
     harness.wait(|state| state.secondary_subtitle_delay == Some(1.0));
-    harness
-        .send(Command::Seek {
-            seconds: 2.3,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(2.3)).unwrap();
     let shifted = harness.wait(|state| {
         state.paused
             && !state.seeking
@@ -771,12 +635,7 @@ fn secondary_subtitles_keep_selection_and_visibility_independent() {
         .unwrap();
     let before_seek = harness.wait(|state| state.subtitle_delay == both.subtitle_delay);
     harness.send(Command::SecondarySubtitleDelay(0.0)).unwrap();
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     harness.wait(|state| {
         // The requested position can already equal the previous clock. Wait
         // for this seek's completion before treating cached cue text as current;
@@ -837,24 +696,13 @@ fn secondary_subtitles_keep_selection_and_visibility_independent() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies subtitle cue navigation with observed clock and text"]
 fn subtitle_navigation_seeks_cues_without_changing_delay() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.position.is_some_and(|p| p > 0.1));
     harness.send(Command::TogglePause).unwrap();
     let paused = harness.wait(|state| state.paused);
     harness
-        .send(Command::AddSubtitle(
-            root.join("tests/fixtures/manual-captions.srt")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::AddSubtitle(fixture("manual-captions.srt")))
         .unwrap();
     harness.wait(|state| {
         state
@@ -862,12 +710,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
             .iter()
             .any(|t| t.kind == TrackKind::Sub && t.external && t.selected)
     });
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let first = harness.wait(|state| {
         state.paused
             && !state.seeking
@@ -910,12 +753,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
     assert_eq!(returned.error(), None);
     harness.send(Command::SubtitleDelay(0.25)).unwrap();
     harness.wait(|state| (state.subtitle_delay - 0.25).abs() < 0.001);
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let delayed_first = harness.wait(|state| {
         state.paused
             && !state.seeking
@@ -938,12 +776,7 @@ fn subtitle_navigation_seeks_cues_without_changing_delay() {
                 .is_some_and(|text| text.contains("Chapter two"))
     });
     assert!((delayed_second.subtitle_delay - 0.25).abs() < 0.001);
-    harness
-        .send(Command::Seek {
-            seconds: 2.8,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(2.8)).unwrap();
     let inside = harness.wait(|state| {
         state.paused
             && !state.seeking

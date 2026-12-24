@@ -3,16 +3,9 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; verifies Play restarts media after EOF"]
 fn play_restarts_media_after_end_of_file() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
 
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let ended = harness.wait(|state| state.phase == Phase::Ended);
     assert!(!ended.ended_idle());
     assert!(
@@ -34,14 +27,8 @@ fn play_restarts_media_after_end_of_file() {
 #[test]
 #[ignore = "requires provisioned libmpv; observes the last playlist item becoming idle"]
 fn playlist_end_finalization_ignores_an_older_file_and_clears_the_exhausted_queue() {
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("speed".into(), "4".into())]).unwrap();
-    let clip = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
+    let harness = Harness::with_options(vec![("speed".into(), "4".into())]).unwrap();
+    let clip = |name: &str| fixture(name);
     harness
         .send(Command::SetPlaybackEndPolicy {
             keep_open_on_file_end: false,
@@ -77,14 +64,8 @@ fn playlist_end_finalization_ignores_an_older_file_and_clears_the_exhausted_queu
 fn manual_playlist_steps_follow_first_and_last_entry_rules() {
     use riina_core::LoopMode;
 
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let paths = ["catalog.mkv", "moving-square.avi"].map(|name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    });
+    let harness = Harness::start().unwrap();
+    let paths = ["catalog.mkv", "moving-square.avi"].map(fixture);
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenPlaylist(paths.into())).unwrap();
     let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 2);
@@ -95,12 +76,7 @@ fn manual_playlist_steps_follow_first_and_last_entry_rules() {
         .send(Command::SetLoopMode(LoopMode::Playlist))
         .unwrap();
     harness.wait(|state| state.loop_mode() == LoopMode::Playlist);
-    harness
-        .send(Command::Seek {
-            seconds: 1.0,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(1.0)).unwrap();
     let offset = harness.wait(|state| {
         state.completed_seeks > opened.completed_seeks
             && state
@@ -156,14 +132,8 @@ fn manual_playlist_steps_follow_first_and_last_entry_rules() {
 fn desktop_playlist_steps_preserve_pause_and_follow_repeat() {
     use riina_core::{FileFeedback, LoopMode, playlist::Direction};
 
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let paths = ["catalog.mkv", "moving-square.avi"].map(|name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    });
+    let harness = Harness::start().unwrap();
+    let paths = ["catalog.mkv", "moving-square.avi"].map(fixture);
     let send = |command| harness.send(command).unwrap();
     let step = |direction| send(Command::StepPlaylistPreservingPause(direction));
     send(Command::SetPauseWhenOpen(true));
@@ -211,14 +181,7 @@ fn desktop_playlist_steps_preserve_pause_and_follow_repeat() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies playlist continuation and a failed final open"]
 fn failed_playlist_opens_skip_to_playable_media_and_finalize_only_when_idle() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
+    let harness = Harness::start().unwrap();
     let missing = fixture("unavailable-file.mkv");
     harness
         .send(Command::OpenPlaylist(vec![
@@ -263,14 +226,8 @@ fn failed_playlist_opens_skip_to_playable_media_and_finalize_only_when_idle() {
 #[test]
 #[ignore = "requires provisioned libmpv; checks native Stop and the queue retention flag"]
 fn native_stop_closes_only_the_current_idle_media_and_respects_the_retained_queue() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let clip = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
+    let harness = Harness::start().unwrap();
+    let clip = |name: &str| fixture(name);
     let first = clip("catalog.mkv");
     let second = clip("moving-square.avi");
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
@@ -321,15 +278,8 @@ fn native_stop_closes_only_the_current_idle_media_and_respects_the_retained_queu
 #[test]
 #[ignore = "requires provisioned libmpv; verifies file repeat playback and independent playlist repeat"]
 fn file_repeat_wraps_and_preserves_playlist_repeat() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.position.is_some_and(|p| p > 0.1));
     harness.send(Command::TogglePause).unwrap();
     let paused = harness.wait(|state| state.paused);
@@ -346,12 +296,7 @@ fn file_repeat_wraps_and_preserves_playlist_repeat() {
     });
     assert!(both.paused);
     assert_eq!(both.loop_mode(), riina_core::LoopMode::File);
-    harness
-        .send(Command::Seek {
-            seconds: 4.8,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(4.8)).unwrap();
     let near_end = harness.wait(|state| {
         state.paused
             && !state.seeking

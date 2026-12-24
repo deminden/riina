@@ -37,16 +37,10 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 #[test]
 #[ignore = "requires provisioned libmpv; exercises real native playback"]
 fn playback_pause_seek_stop_failure_and_shutdown() {
-    let root = fixture_root();
-    let Harness { player, receiver } = Harness::start(&root)
+    let Harness { player, receiver } = Harness::start()
     .expect("Prerequisite failure: provision libmpv and select its absolute path with RIINA_TEST_MPV_LIBRARY");
     player
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_str()
-                .unwrap()
-                .into(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let loaded = wait_for(&receiver, |state| {
         state.phase == Phase::Playing && state.position.is_some_and(|p| p > 0.2)
@@ -92,12 +86,7 @@ fn playback_pause_seek_stop_failure_and_shutdown() {
     });
     player.send(Command::SetPaused(true)).unwrap();
     wait_for(&receiver, |state| state.paused);
-    player
-        .send(Command::Seek {
-            seconds: 2.0,
-            absolute: true,
-        })
-        .unwrap();
+    player.send(seek_to(2.0)).unwrap();
     let seeked = wait_for(&receiver, |state| {
         state.paused
             && state.position.is_some_and(|p| (p - 2.0).abs() < 0.15)
@@ -127,12 +116,7 @@ fn playback_pause_seek_stop_failure_and_shutdown() {
         state.loop_mode() == riina_core::LoopMode::Off
     });
     player.send(Command::TogglePause).unwrap();
-    player
-        .send(Command::Seek {
-            seconds: 4.8,
-            absolute: true,
-        })
-        .unwrap();
+    player.send(seek_to(4.8)).unwrap();
     let ended = wait_for(&receiver, |state| state.phase == Phase::Ended);
     assert_eq!(ended.stopped_by, None);
     player.send(Command::Stop(Some(24))).unwrap();
@@ -140,24 +124,14 @@ fn playback_pause_seek_stop_failure_and_shutdown() {
     player.send(Command::Stop(Some(25))).unwrap();
     wait_for(&receiver, |state| state.confirmed_stop(25));
     player
-        .send(Command::Load(
-            root.join("tests/fixtures/does-not-exist.mkv")
-                .to_str()
-                .unwrap()
-                .into(),
-        ))
+        .send(Command::Load(fixture("does-not-exist.mkv")))
         .unwrap();
     let failed = wait_for(&receiver, |state| {
         state.phase == Phase::Failed && state.error().is_some()
     });
     assert_eq!(failed.stopped_by, None);
     player
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_str()
-                .unwrap()
-                .into(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let reloaded = wait_for(&receiver, |state| {
         state.generation > loaded.generation

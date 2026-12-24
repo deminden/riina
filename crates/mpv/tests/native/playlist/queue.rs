@@ -3,12 +3,8 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; verifies stable external queue editing"]
 fn confirmed_playlist_insertion_selects_the_new_native_entry() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let path = root
-        .join("tests/fixtures/catalog.mkv")
-        .to_string_lossy()
-        .into_owned();
+    let harness = Harness::start().unwrap();
+    let path = fixture("catalog.mkv");
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness
         .send(Command::OpenPlaylist(vec![path.clone()]))
@@ -62,15 +58,14 @@ fn confirmed_playlist_insertion_selects_the_new_native_entry() {
 fn playlist_sort_compares_unicode_keys_without_changing_native_filenames() {
     use riina_core::playlist::PlaylistSort;
 
-    let root = fixture_root();
     let directory = riina_test_support::TempDir::new("native-playlist-unicode-sort").unwrap();
-    let fixture = root.join("tests/fixtures/moving-square.avi");
+    let fixture = fixture_path("moving-square.avi");
     let path = |name| directory.path().join(name);
     let current = path("Cafeteria.avi");
     std::fs::copy(fixture, &current).unwrap();
     let paths = [current, path("Cafe\u{301}.avi"), path("Café.avi")]
         .map(|path| path.into_os_string().into_string().unwrap());
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenPlaylist(paths.to_vec())).unwrap();
     let opened = harness.wait(|state| state.phase == Phase::Paused && state.playlist.len() == 3);
@@ -106,11 +101,10 @@ fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
     use riina_core::playlist::PlaylistSort;
     use std::num::NonZeroUsize;
 
-    let root = fixture_root();
     let directory = riina_test_support::TempDir::new("native-playlist-sort-remove").unwrap();
     let count = 1105;
     let first = directory.path().join("clip-0000.wav");
-    std::fs::copy(root.join("tests/fixtures/long-silence.wav"), &first).unwrap();
+    std::fs::copy(fixture_path("long-silence.wav"), &first).unwrap();
     // Exceed the plugin reply limit without increasing the native command count.
     let parameter = "a".repeat(1_024);
     let mut paths = vec![first.into_os_string().into_string().unwrap()];
@@ -118,8 +112,7 @@ fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
         (1..count).map(|index| format!("https://example.test/clip-{index:04}.wav?k={parameter}")),
     );
     // Keep the 1 kHz fixture's null-audio clock running during the long edit.
-    let harness =
-        Harness::with_options(&root, vec![("ao-null-outburst".into(), "128".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao-null-outburst".into(), "128".into())]).unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenPlaylist(paths)).unwrap();
     let added = PlaylistChange::Added(NonZeroUsize::new(count).unwrap());
@@ -191,14 +184,8 @@ fn large_playlist_open_sort_and_queued_remove_preserve_playback_and_identity() {
 fn stable_playlist_move_resolves_both_rows_after_an_insertion() {
     use riina_core::PlaylistChange;
     use std::num::NonZeroUsize;
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let path = |name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
+    let harness = Harness::start().unwrap();
+    let path = |name| fixture(name);
     harness
         .send(Command::Load(path("moving-square.avi")))
         .unwrap();
@@ -315,16 +302,14 @@ fn stable_playlist_move_resolves_both_rows_after_an_insertion() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies ordered multi-file replacement and resume"]
 fn multi_file_open_replaces_old_playlist_and_resumes() {
-    let root = fixture_root();
     let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
+        fixture_path(name)
             .to_str()
             .unwrap()
             .trim_start_matches(r"\\?\")
             .to_owned()
     };
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.position.is_some_and(|p| p > 0.1));
     harness.send(Command::TogglePause).unwrap();
@@ -376,11 +361,10 @@ fn multi_file_open_replaces_old_playlist_and_resumes() {
 #[test]
 #[ignore = "requires provisioned libmpv; reopens an exported playlist in another directory"]
 fn exported_playlist_reopens_relative_media_from_another_directory() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     let directory = riina_test_support::TempDir::new("playlist-export-import").unwrap();
     let cwd = std::env::current_dir().unwrap();
-    let relative = root
+    let relative = fixture_root()
         .strip_prefix(&cwd)
         .map_or_else(
             |_| {

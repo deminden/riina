@@ -6,21 +6,14 @@ use super::*;
 fn native_scripts_claim_keys_and_release_them_on_escape() {
     use riina_core::key_bindings::MpvInputOwner;
 
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     let send_keys = |owner, keys| {
         harness
             .send(Command::MpvScriptKeys { owner, keys })
             .unwrap()
     };
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.mpv_console_available && state.paused && state.seekable);
     harness
         .send(Command::MpvInputAction(
@@ -62,14 +55,9 @@ use riina_mpv::{CommandSender, EngineError, MpvPropertyFormat};
 #[test]
 #[ignore = "requires provisioned libmpv; verifies startup and live window pin observations"]
 fn window_pin_follows_startup_and_live_property_writes() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("ontop".into(), "yes".into())])?;
+    let harness = Harness::with_options(vec![("ontop".into(), "yes".into())])?;
     harness.send(Command::SetPauseWhenOpen(true))?;
-    harness.send(Command::Load(
-        root.join("tests/fixtures/moving-square.avi")
-            .to_string_lossy()
-            .into_owned(),
-    ))?;
+    harness.send(Command::Load(fixture("moving-square.avi")))?;
     let initial =
         harness.wait(|state| state.phase == Phase::Paused && state.window_on_top == Some(true));
 
@@ -89,8 +77,7 @@ fn window_pin_follows_startup_and_live_property_writes() -> Result<(), EngineErr
 #[test]
 #[ignore = "requires provisioned libmpv; verifies fullscreen flag writes settle in order"]
 fn window_fullscreen_reconciles_desktop_writes_with_native_flags() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let harness = Harness::with_options(&root, vec![("fullscreen".into(), "yes".into())])?;
+    let harness = Harness::with_options(vec![("fullscreen".into(), "yes".into())])?;
     harness.wait(|state| state.window_fullscreen == Some(true));
     for (enabled, revision) in [(false, 1), (true, 2), (false, 3)] {
         harness.send(Command::SetWindowFullscreen { enabled, revision })?;
@@ -115,13 +102,8 @@ fn window_fullscreen_reconciles_desktop_writes_with_native_flags() -> Result<(),
 #[test]
 #[ignore = "requires provisioned libmpv and compares its playback clocks"]
 fn remaining_clocks_follow_speed_while_paused_and_clear_on_stop() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let harness = Harness::start(&root)?;
-    harness.send(Command::Load(
-        root.join("tests/fixtures/moving-square.avi")
-            .to_string_lossy()
-            .into_owned(),
-    ))?;
+    let harness = Harness::start()?;
+    harness.send(Command::Load(fixture("moving-square.avi")))?;
     harness.wait(|state| state.phase == Phase::Playing && state.remaining_time.is_some());
     harness.send(Command::SetPaused(true))?;
     harness.wait(|state| state.paused && state.remaining_time.is_some_and(|seconds| seconds > 2.0));
@@ -147,25 +129,25 @@ fn remaining_clocks_follow_speed_while_paused_and_clear_on_stop() -> Result<(), 
     Ok(())
 }
 
+fn reports_engine_versions(state: &Playback) -> bool {
+    [&state.mpv_version, &state.ffmpeg_version]
+        .into_iter()
+        .all(|version| {
+            version
+                .as_deref()
+                .is_some_and(|text| !text.trim().is_empty())
+        })
+}
+
 #[test]
 #[ignore = "requires provisioned libmpv; exercises generic property observation"]
 fn dynamic_mpv_property_observation_publishes_generic_node_values() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let quiet_client_versions = riina_mpv::read_engine_versions(&test_library(&root))?;
-    let harness = Harness::start(&root).unwrap();
+    let quiet_client_versions = riina_mpv::read_engine_versions(&test_library())?;
+    let harness = Harness::start().unwrap();
     let commands = harness.player.command_sender();
     assert!(read(&commands, "mpv-version", MpvPropertyFormat::Text)?.is_string());
-    let startup_versions = harness.wait(|state| {
-        state.phase == Phase::Stopped
-            && state
-                .mpv_version
-                .as_deref()
-                .is_some_and(|version| !version.trim().is_empty())
-            && state
-                .ffmpeg_version
-                .as_deref()
-                .is_some_and(|version| !version.trim().is_empty())
-    });
+    let startup_versions =
+        harness.wait(|state| state.phase == Phase::Stopped && reports_engine_versions(state));
     assert_eq!(
         startup_versions.error(),
         None,
@@ -181,25 +163,12 @@ fn dynamic_mpv_property_observation_publishes_generic_node_values() -> Result<()
         Some(quiet_client_versions.ffmpeg.as_str())
     );
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     harness.wait(|state| {
         state.phase == Phase::Playing && state.position.is_some_and(|position| position > 0.2)
     });
-    let versions = harness.wait(|state| {
-        state
-            .mpv_version
-            .as_deref()
-            .is_some_and(|version| !version.trim().is_empty())
-            && state
-                .ffmpeg_version
-                .as_deref()
-                .is_some_and(|version| !version.trim().is_empty())
-    });
+    let versions = harness.wait(reports_engine_versions);
     assert_eq!(
         versions.error(),
         None,
@@ -354,14 +323,9 @@ fn verify_property_requests(commands: &CommandSender) -> Result<(), EngineError>
 #[test]
 #[ignore = "requires provisioned libmpv; verifies native event names reach playback snapshots"]
 fn generic_mpv_events_are_retained_for_plugin_listeners() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let playback = harness.wait(|state| {
         state
@@ -381,8 +345,7 @@ fn generic_mpv_events_are_retained_for_plugin_listeners() {
 #[test]
 #[ignore = "requires provisioned libmpv; exercises hook ordering and unload recovery"]
 fn hooks_release_loading_in_priority_and_registration_order() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let harness = Harness::start(&root)?;
+    let harness = Harness::start()?;
     let commands = harness.player.command_sender();
     let (send, receive) = mpsc::channel();
     let register = |label, priority| {
@@ -399,7 +362,7 @@ fn hooks_release_loading_in_priority_and_registration_order() -> Result<(), Engi
     let _later = register("later", 0)?;
     let cancelled = register("cancelled", -10)?;
     let _peer = register("peer", -10)?;
-    let source = root.join("tests/fixtures/moving-square.avi");
+    let source = fixture_path("moving-square.avi");
     harness.send(Command::Load(source.to_string_lossy().into_owned()))?;
 
     let take_hook = |expected| {
@@ -440,15 +403,11 @@ fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
         load_icc_profile,
         ..ColorOutput::default()
     };
-    let root = fixture_root();
-    let harness = Harness::with_options(
-        &root,
-        riina_mpv::StartupOptions {
-            mpv: vec![("ao".into(), "null".into())],
-            color_output: icc(false),
-            ..Default::default()
-        },
-    )
+    let harness = Harness::with_options(riina_mpv::StartupOptions {
+        mpv: vec![("ao".into(), "null".into())],
+        color_output: icc(false),
+        ..Default::default()
+    })
     .unwrap();
     let commands = harness.player.command_sender();
     harness.send(Command::SetPauseWhenOpen(true))?;
@@ -456,7 +415,7 @@ fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
         if load_icc_profile {
             harness.send(Command::SetColorOutput(icc(true)))?;
         }
-        let path = root.join("tests/fixtures").join(name);
+        let path = fixture_path(name);
         harness.send(Command::Load(path.to_string_lossy().into_owned()))?;
         harness.wait(|state| state.phase == Phase::Paused && state.title == name);
         assert_eq!(
@@ -470,18 +429,14 @@ fn opening_media_keeps_the_display_profile_choice() -> Result<(), EngineError> {
 #[test]
 #[ignore = "requires provisioned libmpv; follows the colors of each playlist entry"]
 fn a_native_surface_takes_its_target_from_each_source() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let harness = Harness::with_options(
-        &root,
-        riina_mpv::StartupOptions {
-            mpv: vec![("ao".into(), "null".into())],
-            color_output: ColorOutput {
-                surface: Surface::Native(DisplayColor::Managed),
-                ..ColorOutput::default()
-            },
-            ..Default::default()
+    let harness = Harness::with_options(riina_mpv::StartupOptions {
+        mpv: vec![("ao".into(), "null".into())],
+        color_output: ColorOutput {
+            surface: Surface::Native(DisplayColor::Managed),
+            ..ColorOutput::default()
         },
-    )
+        ..Default::default()
+    })
     .unwrap();
     let commands = harness.player.command_sender();
     harness.send(Command::SetPauseWhenOpen(true))?;
@@ -492,7 +447,7 @@ fn a_native_surface_takes_its_target_from_each_source() -> Result<(), EngineErro
         ("hdr-hlg.mkv", "scrgb"),
     ];
     let paths = sources.map(|(name, _)| {
-        let path = root.join("tests/fixtures").join(name);
+        let path = fixture_path(name);
         path.to_string_lossy().into_owned()
     });
     harness.send(Command::OpenFiles(paths.into()))?;

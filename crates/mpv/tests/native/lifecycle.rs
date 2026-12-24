@@ -4,7 +4,6 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; exercises native IPC shutdown and retained ownership"]
 fn native_quit_reports_shutdown_before_the_final_owner_releases_the_core() {
-    let root = fixture_root();
     let scratch = riina_test_support::TempDir::new("native-quit").unwrap();
     #[cfg(windows)]
     let endpoint = format!(
@@ -18,14 +17,10 @@ fn native_quit_reports_shutdown_before_the_final_owner_releases_the_core() {
         .to_string_lossy()
         .into_owned();
     let harness =
-        Harness::with_options(&root, vec![("input-ipc-server".into(), endpoint.clone())]).unwrap();
+        Harness::with_options(vec![("input-ipc-server".into(), endpoint.clone())]).unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     harness.wait(|state| state.phase == Phase::Paused && state.position.is_some());
     let retained = harness.player.clone();
@@ -84,10 +79,9 @@ fn send_native_quit(endpoint: &str) -> std::io::Result<()> {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies worker panic reporting and final-owner teardown"]
 fn a_panicking_observer_reports_failure_then_joins_on_final_owner_drop() {
-    let root = fixture_root();
     let (sender, receiver) = mpsc::channel();
     let did_panic = std::sync::atomic::AtomicBool::new(false);
-    let player = start_test_player(&test_library(&root), true, move |state| {
+    let player = start_test_player(&test_library(), true, move |state| {
         if state.phase == Phase::Playing
             && !did_panic.swap(true, std::sync::atomic::Ordering::Relaxed)
         {
@@ -99,11 +93,7 @@ fn a_panicking_observer_reports_failure_then_joins_on_final_owner_drop() {
     let peer = player.clone();
     let commands = player.command_sender();
     player
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let failed = wait_for(&receiver, |state| state.phase == Phase::Failed);
     assert_eq!(
@@ -128,9 +118,8 @@ fn a_panicking_observer_reports_failure_then_joins_on_final_owner_drop() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies close with queued paused-frame work"]
 fn closing_with_queued_frame_work_terminates_and_reopens() {
-    let root = fixture_root();
-    let library = test_library(&root);
-    let media = root.join("tests/fixtures/interlaced-tff.mkv");
+    let library = test_library();
+    let media = fixture_path("interlaced-tff.mkv");
     for _ in 0..3 {
         let Harness { player, receiver } = Harness::at(&library, Vec::new()).unwrap();
         player.send(Command::SetPauseWhenOpen(true)).unwrap();
@@ -156,9 +145,8 @@ fn closing_with_queued_frame_work_terminates_and_reopens() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies independent cores and reopening"]
 fn independent_players_survive_peer_shutdown_and_reopen() {
-    let root = fixture_root();
-    let library = test_library(&root);
-    let media = root.join("tests/fixtures/moving-square.avi");
+    let library = test_library();
+    let media = fixture_path("moving-square.avi");
     let open = || {
         let Harness { player, receiver } = Harness::at(&library, Vec::new()).unwrap();
         player
@@ -180,12 +168,7 @@ fn independent_players_survive_peer_shutdown_and_reopen() {
     drop(first);
     // Closing one window must destroy its core without invalidating another
     // window's native bindings or changing that window's paused playback.
-    second
-        .send(Command::Seek {
-            seconds: 2.0,
-            absolute: true,
-        })
-        .unwrap();
+    second.send(seek_to(2.0)).unwrap();
     let sought = wait_for(&receiver, |state| {
         state.error().is_some() || state.position.is_some_and(|position| position >= 1.9)
     });
@@ -206,8 +189,7 @@ fn independent_players_survive_peer_shutdown_and_reopen() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies shutdown is exclusive to the final owner"]
 fn public_shutdown_cannot_invalidate_a_retained_player() {
-    let root = fixture_root();
-    let Harness { player, receiver } = Harness::start(&root).unwrap();
+    let Harness { player, receiver } = Harness::start().unwrap();
     let retained = player.clone();
     let commands = player.command_sender();
     assert!(player.send(Command::Shutdown).is_err());
@@ -216,12 +198,7 @@ fn public_shutdown_cannot_invalidate_a_retained_player() {
 
     commands.send(Command::SetPauseWhenOpen(true)).unwrap();
     commands
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_str()
-                .unwrap()
-                .into(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let loaded = wait_for(&receiver, |state| {
         state.error().is_some() || (state.phase == Phase::Paused && state.position.is_some())

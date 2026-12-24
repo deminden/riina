@@ -12,27 +12,16 @@ fn wait(harness: &Harness, predicate: impl Fn(&Playback) -> bool) -> Playback {
 #[test]
 #[ignore = "requires provisioned libmpv; compares lavf container field metadata"]
 fn lavf_woven_field_captures() {
-    let root = fixture_root();
     let output_dir = CaptureOutput::new("interlaced-lavf-test").unwrap();
     let output = output_dir.path();
     let mut captures = Vec::new();
     for name in ["interlaced-tff.mkv", "interlaced-bff.mkv"] {
-        let player = Harness::with_options(
-            &root,
-            vec![
-                ("demuxer".into(), "lavf".into()),
-                ("hwdec".into(), "no".into()),
-            ],
-        )
+        let player = Harness::with_options(vec![
+            ("demuxer".into(), "lavf".into()),
+            ("hwdec".into(), "no".into()),
+        ])
         .unwrap();
-        player
-            .send(Command::Load(
-                root.join("tests/fixtures")
-                    .join(name)
-                    .to_string_lossy()
-                    .into_owned(),
-            ))
-            .unwrap();
+        player.send(Command::Load(fixture(name))).unwrap();
         wait(&player, |state| {
             state.phase == Phase::Playing && state.position.is_some()
         });
@@ -90,26 +79,18 @@ fn lavf_woven_field_captures() {
 #[test]
 #[ignore = "requires provisioned libmpv; checks screenshot template result"]
 fn screenshot_template_returns_saved_path() {
-    let root = fixture_root();
     let output_dir = CaptureOutput::new("screenshot-template-log").unwrap();
     let output = output_dir.path();
-    let player = Harness::with_options(
-        &root,
-        vec![
-            (
-                "log-file".into(),
-                output.join("native.log").to_string_lossy().into_owned(),
-            ),
-            ("msg-level".into(), "all=v".into()),
-        ],
-    )
+    let player = Harness::with_options(vec![
+        (
+            "log-file".into(),
+            output.join("native.log").to_string_lossy().into_owned(),
+        ),
+        ("msg-level".into(), "all=v".into()),
+    ])
     .unwrap();
     player
-        .send(Command::Load(
-            root.join("tests/fixtures/interlaced-mpeg2-tff.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("interlaced-mpeg2-tff.mkv")))
         .unwrap();
     wait(&player, |state| {
         state.phase == Phase::Playing && state.position.is_some()

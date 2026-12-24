@@ -12,15 +12,7 @@ fn entry_ids(state: &Playback) -> impl DoubleEndedIterator<Item = i64> + '_ {
 #[test]
 #[ignore = "requires provisioned libmpv; exercises real catalog workflows"]
 fn chapters_external_tracks_and_playlist_editing() {
-    let root = fixture_root();
-    let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_str()
-            .unwrap()
-            .to_owned()
-    };
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let loaded = harness.wait(|state| state.phase == Phase::Playing && state.chapters.len() == 2);
     assert_eq!(loaded.chapters[0].title.as_deref(), Some("Opening"));
@@ -71,12 +63,7 @@ fn chapters_external_tracks_and_playlist_editing() {
             && state.completed_seeks > next_chapter.completed_seeks
             && state.position.is_some_and(|p| p < 0.1)
     });
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let inside_first = harness.wait(|state| {
         state.paused
             && !state.seeking
@@ -216,10 +203,7 @@ fn external_subtitles_reload_from_disk(
         .iter()
         .filter(|track| track.kind == TrackKind::Sub)
         .count();
-    harness.send(Command::Seek {
-        seconds: 0.5,
-        absolute: true,
-    })?;
+    harness.send(seek_to(0.5))?;
     harness.wait(|state| {
         state
             .subtitle_text
@@ -233,10 +217,7 @@ fn external_subtitles_reload_from_disk(
     harness.send(Command::AddSubtitle(subtitle_path.into()))?;
     // Re-enter the cue to distinguish a reload from the old displayed text.
     harness.send(Command::SubtitleDelay(0.25))?;
-    harness.send(Command::Seek {
-        seconds: 0.65,
-        absolute: true,
-    })?;
+    harness.send(seek_to(0.65))?;
     let reloaded_subs = harness.wait(|state| {
         (state.subtitle_delay - 0.25).abs() < 0.001
             && state.paused

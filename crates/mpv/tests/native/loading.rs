@@ -4,8 +4,7 @@ use riina_mpv::{EngineError, MpvPropertyFormat};
 #[test]
 #[ignore = "requires provisioned libmpv; holds media opens at the native on_load hook"]
 fn manual_opens_wait_for_initial_output_and_honor_explicit_pause() -> Result<(), EngineError> {
-    let root = fixture_root();
-    let harness = Harness::start(&root)?;
+    let harness = Harness::start()?;
     let commands = harness.player.command_sender();
     let (send, receive) = mpsc::channel();
     let timeout = Duration::from_secs(4);
@@ -13,12 +12,7 @@ fn manual_opens_wait_for_initial_output_and_honor_explicit_pause() -> Result<(),
         commands.register_mpv_hook("on_load", 0, Instant::now() + timeout, move |next| {
             _ = send.send(next);
         })?;
-    let path = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
+    let path = fixture;
     let video = path("catalog.mkv");
     let audio = path("external-tone.wav");
     let link = |pause| {
@@ -68,13 +62,9 @@ fn manual_opens_wait_for_initial_output_and_honor_explicit_pause() -> Result<(),
 #[test]
 #[ignore = "requires provisioned libmpv; verifies live pause-on-open policy without pausing current media"]
 fn pause_when_open_applies_to_replacement_and_batch_without_changing_current_playback() {
-    let root = fixture_root();
-    let media = root
-        .join("tests/fixtures/catalog.mkv")
-        .to_string_lossy()
-        .into_owned();
-    let audio = root.join("tests/fixtures/external-tone.wav");
-    let harness = Harness::start(&root).unwrap();
+    let media = fixture("catalog.mkv");
+    let audio = fixture_path("external-tone.wav");
+    let harness = Harness::start().unwrap();
     harness.send(Command::Load(media.clone())).unwrap();
     let playing = harness.wait(|state| state.phase == Phase::Playing && state.position.is_some());
     assert!(!playing.paused);
@@ -98,12 +88,7 @@ fn pause_when_open_applies_to_replacement_and_batch_without_changing_current_pla
             && state.playlist.len() == 2
     });
     let active = batch.active_playlist_item().unwrap().id;
-    harness
-        .send(Command::Seek {
-            seconds: 1.8,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(1.8)).unwrap();
     harness.wait(|state| !state.seeking && state.position.is_some_and(|position| position > 1.5));
     harness.send(Command::SelectPlaylistId(active)).unwrap();
     let restarted = harness.wait(|state| {
@@ -122,11 +107,7 @@ fn pause_when_open_applies_to_replacement_and_batch_without_changing_current_pla
     );
     harness
         .send(Command::InsertPlaylistFilesAroundCurrent {
-            before: vec![
-                root.join("tests/fixtures/moving-square.avi")
-                    .to_string_lossy()
-                    .into_owned(),
-            ],
+            before: vec![fixture("moving-square.avi")],
             after: Vec::new(),
         })
         .unwrap();
@@ -198,24 +179,15 @@ fn pause_when_open_applies_to_replacement_and_batch_without_changing_current_pla
 #[test]
 #[ignore = "requires provisioned libmpv; checks pause policy across automatic playlist transitions"]
 fn pause_when_open_also_applies_to_automatic_advancement() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let paths = ["moving-square.avi", "external-tone.wav", "catalog.mkv"].map(|name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    });
+    let harness = Harness::start().unwrap();
+    let paths = ["moving-square.avi", "external-tone.wav", "catalog.mkv"].map(fixture);
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(Command::OpenPlaylist(paths.into())).unwrap();
     let first = harness
         .wait(|state| state.phase == Phase::Paused && state.seekable && state.duration.is_some());
     let advance = |current: &Playback| {
         harness
-            .send(Command::Seek {
-                seconds: current.duration.unwrap() - 0.25,
-                absolute: true,
-            })
+            .send(seek_to(current.duration.unwrap() - 0.25))
             .unwrap();
         harness.wait(|state| state.completed_seeks > current.completed_seeks && !state.seeking);
         harness.send(Command::SetPaused(false)).unwrap();
@@ -253,16 +225,9 @@ fn pause_when_open_also_applies_to_automatic_advancement() {
 #[test]
 #[ignore = "requires provisioned libmpv; checks folder discovery ownership and playlist edits"]
 fn folder_discovery_only_edits_the_entry_created_by_a_single_file_open() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     let commands = harness.player.command_sender();
-    let path = |name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_str()
-            .unwrap()
-            .to_owned()
-    };
+    let path = |name| fixture(name);
     let current = path("catalog.mkv");
     let before = path("moving-square.avi");
     let audio = path("external-tone.wav");
@@ -333,11 +298,7 @@ fn folder_discovery_only_edits_the_entry_created_by_a_single_file_open() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies native watch-later save and restore policy"]
 fn resume_last_position_saves_on_stop_and_restores_only_when_enabled() {
-    let root = fixture_root();
-    let media = root
-        .join("tests/fixtures/catalog.mkv")
-        .to_string_lossy()
-        .into_owned();
+    let media = fixture("catalog.mkv");
     let scratch = riina_test_support::TempDir::new("resume-native").unwrap();
     let moved_directory = scratch.path().join("moved");
     std::fs::create_dir(&moved_directory).unwrap();
@@ -369,7 +330,7 @@ fn resume_last_position_saves_on_stop_and_restores_only_when_enabled() {
     };
 
     let Harness { player, receiver } =
-        Harness::with_options(&root, options(&enabled_watch_later, true)).unwrap();
+        Harness::with_options(options(&enabled_watch_later, true)).unwrap();
     player.send(Command::Load(media.clone())).unwrap();
     wait_for(&receiver, |state| {
         state.phase == Phase::Playing && state.position.is_some_and(|position| position >= 2.0)
@@ -414,7 +375,7 @@ fn resume_last_position_saves_on_stop_and_restores_only_when_enabled() {
     drop(player);
 
     let Harness { player, receiver } =
-        Harness::with_options(&root, options(&enabled_watch_later, true)).unwrap();
+        Harness::with_options(options(&enabled_watch_later, true)).unwrap();
     player
         .send(Command::Load(moved_media.to_str().unwrap().into()))
         .unwrap();
@@ -440,7 +401,7 @@ fn resume_last_position_saves_on_stop_and_restores_only_when_enabled() {
     );
 
     let Harness { player, receiver } =
-        Harness::with_options(&root, options(&disabled_watch_later, false)).unwrap();
+        Harness::with_options(options(&disabled_watch_later, false)).unwrap();
     player.send(Command::Load(media.clone())).unwrap();
     wait_for(&receiver, |state| {
         state.phase == Phase::Playing && state.position.is_some_and(|position| position >= 1.0)
@@ -459,7 +420,7 @@ fn resume_last_position_saves_on_stop_and_restores_only_when_enabled() {
     drop(player);
 
     let Harness { player, receiver } =
-        Harness::with_options(&root, options(&disabled_watch_later, false)).unwrap();
+        Harness::with_options(options(&disabled_watch_later, false)).unwrap();
     player.send(Command::Load(media)).unwrap();
     let from_start = wait_for(&receiver, |state| {
         state.phase == Phase::Playing && state.position.is_some()
@@ -481,10 +442,9 @@ fn resume_last_position_saves_on_stop_and_restores_only_when_enabled() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies subtitle-only drops stay with their media"]
 fn a_subtitle_drop_attaches_to_its_loaded_media_and_never_to_a_replacement() {
-    let root = fixture_root();
-    let media = root.join("tests/fixtures/catalog.mkv");
-    let subtitle = root.join("tests/fixtures/manual-captions.srt");
-    let harness = Harness::start(&root).unwrap();
+    let media = fixture_path("catalog.mkv");
+    let subtitle = fixture_path("manual-captions.srt");
+    let harness = Harness::start().unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness
         .send(Command::Load(media.to_string_lossy().into_owned()))
@@ -519,7 +479,7 @@ fn a_subtitle_drop_attaches_to_its_loaded_media_and_never_to_a_replacement() {
                 .is_some_and(|filename| filename.ends_with("manual-captions.srt"))
     }));
 
-    let replacement = root.join("tests/fixtures/moving-square.avi");
+    let replacement = fixture_path("moving-square.avi");
     harness
         .send(Command::Load(replacement.to_string_lossy().into_owned()))
         .unwrap();
@@ -547,15 +507,10 @@ fn a_subtitle_drop_attaches_to_its_loaded_media_and_never_to_a_replacement() {
 #[test]
 #[ignore = "requires provisioned libmpv; exercises the UI's multi-file open command"]
 fn ui_open_files_command_starts_real_media() {
-    let root = fixture_root();
-    let harness = Harness::start(&root)
+    let harness = Harness::start()
         .expect("Provision libmpv and set RIINA_TEST_MPV_LIBRARY to its absolute path");
     harness
-        .send(Command::OpenFiles(vec![
-            root.join("tests/fixtures/moving-square.avi")
-                .to_string_lossy()
-                .into_owned(),
-        ]))
+        .send(Command::OpenFiles(vec![fixture("moving-square.avi")]))
         .unwrap();
 
     let playing = harness.wait(|state| {
@@ -605,9 +560,8 @@ fn ui_open_files_command_starts_real_media() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies an invalid optional setting does not block playback"]
 fn invalid_optional_startup_option_keeps_media_playable() {
-    let root = fixture_root();
     let Harness { player, receiver } =
-        Harness::with_options(&root, vec![("riina-invalid-option".into(), "value".into())])
+        Harness::with_options(vec![("riina-invalid-option".into(), "value".into())])
             .expect("invalid user options must not fail player initialization");
     let warning = wait_for(&receiver, |state| {
         state
@@ -615,12 +569,7 @@ fn invalid_optional_startup_option_keeps_media_playable() {
             .is_some_and(|error| error.contains("riina-invalid-option"))
     });
     player
-        .send(Command::Load(
-            root.join("tests/fixtures/moving-square.avi")
-                .to_str()
-                .unwrap()
-                .into(),
-        ))
+        .send(Command::Load(fixture("moving-square.avi")))
         .unwrap();
     let playing = wait_for(&receiver, |state| {
         state.phase == Phase::Playing && state.position.is_some_and(|position| position > 0.2)
@@ -633,11 +582,10 @@ fn invalid_optional_startup_option_keeps_media_playable() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies that a playlist without entries reports a failure"]
 fn an_empty_playlist_fails_to_open_and_the_next_file_plays() {
-    let root = fixture_root();
     let scratch = riina_test_support::TempDir::new("empty-playlist").unwrap();
     let list = scratch.path().join("empty.m3u8");
     std::fs::write(&list, "#EXTM3U\n").unwrap();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness
         .send(Command::Load(list.to_string_lossy().into_owned()))
         .unwrap();
@@ -649,7 +597,7 @@ fn an_empty_playlist_fails_to_open_and_the_next_file_plays() {
         riina_core::FileFeedback::OpenFailed { .. }
     ));
 
-    let media = root.join("tests/fixtures/moving-square.avi");
+    let media = fixture_path("moving-square.avi");
     harness
         .send(Command::Load(media.to_string_lossy().into_owned()))
         .unwrap();

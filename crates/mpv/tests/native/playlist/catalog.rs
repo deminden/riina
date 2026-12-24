@@ -3,10 +3,9 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; verifies media-scoped chapter actions"]
 fn chapter_actions_resume_and_only_menu_selection_confirms() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
-    let fixture = root.join("tests/fixtures/catalog.mkv");
+    let fixture = fixture_path("catalog.mkv");
     harness
         .send(Command::Load(fixture.to_string_lossy().into_owned()))
         .unwrap();
@@ -56,22 +55,13 @@ fn chapter_actions_resume_and_only_menu_selection_confirms() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies relative chapter navigation"]
 fn relative_chapter_steps_keep_pause_and_leave_boundaries_to_mpv() {
-    let root = fixture_root();
-    let harness = Harness::with_options(
-        &root,
-        vec![
-            ("keep-open".into(), "no".into()),
-            ("chapter-seek-threshold".into(), "0.4".into()),
-        ],
-    )
+    let harness = Harness::with_options(vec![
+        ("keep-open".into(), "no".into()),
+        ("chapter-seek-threshold".into(), "0.4".into()),
+    ])
     .unwrap();
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
-    let paths = ["catalog.mkv", "moving-square.avi"].map(|name| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    });
+    let paths = ["catalog.mkv", "moving-square.avi"].map(fixture);
     harness.send(Command::OpenPlaylist(paths.into())).unwrap();
     let opened = harness.wait(|state| state.phase == Phase::Paused && state.chapters.len() == 2);
     let commands = harness.player.command_sender();
@@ -85,12 +75,7 @@ fn relative_chapter_steps_keep_pause_and_leave_boundaries_to_mpv() {
     let second = harness.wait(|state| state.paused && state.current_chapter_index() == Some(1));
     assert!(second.chapter_feedback.is_none());
     let second_start = opened.chapters[1].time;
-    harness
-        .send(Command::Seek {
-            seconds: second_start + 0.8,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(second_start + 0.8)).unwrap();
     harness.wait(|state| state.position.is_some_and(|time| time > second_start + 0.6));
     step(-1);
     let restarted = harness.wait(|state| {
@@ -134,9 +119,8 @@ fn relative_chapter_steps_keep_pause_and_leave_boundaries_to_mpv() {
 #[test]
 #[ignore = "requires provisioned libmpv; checks silent playlist container probing"]
 fn playlist_media_probe_reads_duration_and_tags_from_video_and_audio() {
-    let root = fixture_root();
-    let library = test_library(&root);
-    let fixtures = root.join("tests/fixtures");
+    let library = test_library();
+    let fixtures = fixture_path("");
     let temp = riina_test_support::TempDir::new("playlist-probe").unwrap();
     let write_tagged_fixture = |filename| {
         let path = temp.path().join(filename);

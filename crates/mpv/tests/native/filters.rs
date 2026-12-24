@@ -101,14 +101,9 @@ fn indexed_edits_keep_the_selected_occurrence_and_reject_a_changed_chain() -> Re
 }
 
 fn paused_filter_fixture() -> Result<Harness, EngineError> {
-    let root = fixture_root();
-    let harness = Harness::start(&root)?;
+    let harness = Harness::start()?;
     harness.send(Command::SetPauseWhenOpen(true))?;
-    harness.send(Command::Load(
-        root.join("tests/fixtures/catalog.mkv")
-            .to_string_lossy()
-            .into_owned(),
-    ))?;
+    harness.send(Command::Load(fixture("catalog.mkv")))?;
     Ok(harness)
 }
 
@@ -117,16 +112,8 @@ fn paused_filter_fixture() -> Result<Harness, EngineError> {
 fn user_filter_feedback_requires_native_success_for_the_current_media() {
     use riina_core::FilterChange;
 
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let media = |name: &str| {
-        Command::Load(
-            root.join("tests/fixtures")
-                .join(name)
-                .to_string_lossy()
-                .into_owned(),
-        )
-    };
+    let harness = Harness::start().unwrap();
+    let media = |name: &str| Command::Load(fixture(name));
     harness.send(Command::SetPauseWhenOpen(true)).unwrap();
     harness.send(media("catalog.mkv")).unwrap();
     let initial = harness.wait(|state| {
@@ -222,10 +209,9 @@ fn user_filter_feedback_requires_native_success_for_the_current_media() {
 fn dropped_luts_with_delimiters_replace_only_the_labelled_filter() {
     use riina_core::video_filters::{QUICK_LUT_LABEL, format_filter, quick_lut_filter};
 
-    let root = fixture_root();
     let directory = riina_test_support::TempDir::new("native-quick-lut").unwrap();
-    let harness = Harness::start(&root).unwrap();
-    let video = root.join("tests/fixtures/moving-square.avi");
+    let harness = Harness::start().unwrap();
+    let video = fixture_path("moving-square.avi");
     harness
         .send(Command::Load(video.to_str().unwrap().into()))
         .unwrap();
@@ -263,7 +249,6 @@ fn dropped_luts_with_delimiters_replace_only_the_labelled_filter() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies original woven fields and 25-to-50 Hz cadence"]
 fn interlaced_fields_decode_and_deinterlace_at_field_cadence() {
-    let root = fixture_root();
     let verify_fields =
         std::env::var_os("RIINA_REQUIRE_FIELD_ORDER").is_some_and(|value| value == "1");
     let output_dir = CaptureOutput::new("interlaced-native-test").unwrap();
@@ -275,20 +260,13 @@ fn interlaced_fields_decode_and_deinterlace_at_field_cadence() {
         "interlaced-mpeg2-tff.mkv",
         "interlaced-mpeg2-bff.mkv",
     ] {
-        let Harness { player, receiver } = Harness::start(&root).unwrap();
+        let Harness { player, receiver } = Harness::start().unwrap();
         player
             .send(Command::HardwareDecoding(
                 riina_core::video_controls::HardwareDecoder::Disabled,
             ))
             .unwrap();
-        player
-            .send(Command::Load(
-                root.join("tests/fixtures")
-                    .join(name)
-                    .to_string_lossy()
-                    .into_owned(),
-            ))
-            .unwrap();
+        player.send(Command::Load(fixture(name))).unwrap();
         wait_for(&receiver, |state| {
             state.phase == Phase::Playing && state.position.is_some()
         });
@@ -431,12 +409,8 @@ fn verify_woven_pixels(
 #[ignore = "requires provisioned libmpv; verifies deinterlace state and automatic filter coexistence"]
 fn deinterlace_preserves_filters_playback_and_two_state_toggles() {
     use riina_core::{crop::Preset, video_reflection::Axis};
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let fixture = root
-        .join("tests/fixtures/catalog.mkv")
-        .to_string_lossy()
-        .into_owned();
+    let harness = Harness::start().unwrap();
+    let fixture = fixture("catalog.mkv");
     harness.send(Command::Load(fixture.clone())).unwrap();
     let initial = harness.wait(|state| {
         state.phase == Phase::Playing
@@ -525,15 +499,8 @@ fn deinterlace_preserves_filters_playback_and_two_state_toggles() {
 #[ignore = "requires provisioned libmpv; verifies independent video equalizer channels and resets"]
 fn video_equalizer_preserves_other_channels_and_playback_options() {
     use riina_core::video_controls::Equalizer;
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.video_equalizer == [Some(0); 5]);
     harness.send(Command::TogglePause).unwrap();
     harness.wait(|state| state.paused);

@@ -4,34 +4,18 @@ use super::*;
 #[ignore = "requires provisioned libmpv; verifies active subtitle composition in saved frames"]
 fn screenshot_content_respects_active_subtitle_visibility() {
     use riina_core::screenshot::{Binding, Content, Encoding};
-    let root = fixture_root();
     let output_dir = CaptureOutput::new("screenshot-subtitles").unwrap();
     let output = output_dir.path().to_path_buf();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.position.is_some());
     harness.send(Command::TogglePause).unwrap();
     harness.wait(|state| state.paused);
     harness
-        .send(Command::AddSubtitle(
-            root.join("tests/fixtures/styled-captions.ass")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::AddSubtitle(fixture("styled-captions.ass")))
         .unwrap();
     harness.wait(|state| selected_track(state, TrackKind::Sub).is_some());
-    harness
-        .send(Command::Seek {
-            seconds: 0.5,
-            absolute: true,
-        })
-        .unwrap();
+    harness.send(seek_to(0.5)).unwrap();
     let paused = harness.wait(|state| {
         state.paused
             && state
@@ -88,10 +72,9 @@ fn screenshot_content_respects_active_subtitle_visibility() {
 #[test]
 #[ignore = "requires provisioned libmpv; writes native PNG captures to ignored tools"]
 fn screenshots_complete_only_after_native_success() {
-    let root = fixture_root();
     let output_dir = CaptureOutput::new("screenshot-test").unwrap();
     let output = output_dir.path().to_path_buf();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     // Failure before any frame exists cannot advertise a saved image.
     harness
         .send(Command::ScreenshotToFile {
@@ -103,11 +86,7 @@ fn screenshots_complete_only_after_native_success() {
     assert_eq!(failed.completed_screenshots, 0);
     assert_eq!(failed.latest_screenshot, None);
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/interlaced-tff.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("interlaced-tff.mkv")))
         .unwrap();
     // The clock can become available before mpv has presented its first frame.
     harness.wait(|state| {
@@ -179,11 +158,7 @@ fn screenshots_complete_only_after_native_success() {
     assert!(converted.paused);
     assert_eq!(converted.position, paused.position);
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/interlaced-mpeg2-tff.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("interlaced-mpeg2-tff.mkv")))
         .unwrap();
     harness.wait(|state| {
         state.generation > paused.generation
@@ -224,7 +199,7 @@ fn screenshots_complete_only_after_native_success() {
         assert!(saved.paused);
         assert_eq!(saved.position, format_paused.position);
         println!("{format:?}: {}", path.display());
-        formats.push(decode_saved_format(&root, &output, format, &path, &format_paused).unwrap());
+        formats.push(decode_saved_format(&output, format, &path, &format_paused).unwrap());
     }
     let manifest = output.join("formats.json");
     std::fs::write(&manifest, serde_json::to_vec_pretty(&formats).unwrap()).unwrap();
@@ -233,7 +208,6 @@ fn screenshots_complete_only_after_native_success() {
 
 /// Decode a saved screenshot in a second player and capture it again as PNG.
 fn decode_saved_format(
-    root: &std::path::Path,
     output: &std::path::Path,
     format: riina_core::screenshot::Format,
     path: &std::path::Path,
@@ -243,7 +217,7 @@ fn decode_saved_format(
         format,
         riina_core::screenshot::Format::Jxl | riina_core::screenshot::Format::Avif
     ) {
-        let preview = riina_mpv::decode_screenshot(&test_library(root), path)
+        let preview = riina_mpv::decode_screenshot(&test_library(), path)
             .ok_or_else(|| format!("Screenshot preview could not decode {format:?}"))?;
         assert_eq!((preview.width, preview.height), (96, 64));
         assert_eq!(preview.rgba.len(), 96 * 64 * 4);
@@ -254,7 +228,7 @@ fn decode_saved_format(
         assert!(pixels.iter().any(|pixel| pixel[0] < 70));
     }
     let (decode_sender, decode_receiver) = mpsc::channel();
-    let decoder = start_test_player(&test_library(root), true, move |state| {
+    let decoder = start_test_player(&test_library(), true, move |state| {
         let _ = decode_sender.send(state);
     })?;
     decoder.send(Command::Load(path.to_string_lossy().into_owned()))?;

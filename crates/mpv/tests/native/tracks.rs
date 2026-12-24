@@ -3,9 +3,8 @@ use super::*;
 #[test]
 #[ignore = "requires provisioned libmpv; verifies external attachment replies"]
 fn failed_manual_tracks_report_their_kind_without_replacing_media() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let media = root.join("tests/fixtures/moving-square.avi");
+    let harness = Harness::start().unwrap();
+    let media = fixture_path("moving-square.avi");
     let command = Command::Load(media.to_string_lossy().into_owned());
     harness.send(command.clone()).unwrap();
     harness.wait(|state| state.phase == Phase::Playing);
@@ -56,10 +55,9 @@ fn failed_manual_tracks_report_their_kind_without_replacing_media() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies discovery priority and explicit subtitle choice"]
 fn matched_subtitle_order_preserves_an_explicit_track_selection() {
-    let root = fixture_root();
     let scratch = riina_test_support::TempDir::new("subtitle-priority").unwrap();
-    let harness = Harness::with_options(&root, vec![("sub-auto".into(), "no".into())]).unwrap();
-    let media = root.join("tests/fixtures/moving-square.avi");
+    let harness = Harness::with_options(vec![("sub-auto".into(), "no".into())]).unwrap();
+    let media = fixture_path("moving-square.avi");
     harness
         .send(Command::Load(media.to_string_lossy().into_owned()))
         .unwrap();
@@ -172,14 +170,9 @@ fn matched_subtitle_order_preserves_an_explicit_track_selection() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies real ISO and BCP 47 track metadata"]
 fn multilingual_tracks_preserve_language_metadata_across_subtitle_lanes() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness
-        .send(Command::Load(
-            root.join("tests/fixtures/track-languages.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
+        .send(Command::Load(fixture("track-languages.mkv")))
         .unwrap();
     let loaded = harness.wait(|state| {
         state.phase == Phase::Playing
@@ -253,14 +246,7 @@ fn multilingual_tracks_preserve_language_metadata_across_subtitle_lanes() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies native cycling of video audio and external subtitle tracks"]
 fn track_cycling_includes_disabled_and_external_tracks() {
-    let root = fixture_root();
-    let fixture = |name: &str| {
-        root.join("tests/fixtures")
-            .join(name)
-            .to_string_lossy()
-            .into_owned()
-    };
-    let harness = Harness::start(&root).unwrap();
+    let harness = Harness::start().unwrap();
     harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let loaded = harness.wait(|state| {
         state.phase == Phase::Playing
@@ -327,9 +313,8 @@ fn track_cycling_includes_disabled_and_external_tracks() {
 #[test]
 #[ignore = "requires provisioned libmpv; turns off both tracks and opens the next file"]
 fn a_file_opens_after_every_track_was_switched_off() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let media = root.join("tests/fixtures/catalog.mkv");
+    let harness = Harness::start().unwrap();
+    let media = fixture_path("catalog.mkv");
     let open = Command::Load(media.to_string_lossy().into_owned());
     harness.send(open.clone()).unwrap();
     let first = harness.wait(|state| state.phase == Phase::Playing);
@@ -356,9 +341,8 @@ fn a_file_opens_after_every_track_was_switched_off() {
 #[test]
 #[ignore = "requires provisioned libmpv; cycles both tracks off and opens the next file"]
 fn a_file_opens_after_cycling_every_track_off() {
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    let media = root.join("tests/fixtures/moving-square.avi");
+    let harness = Harness::start().unwrap();
+    let media = fixture_path("moving-square.avi");
     let open = Command::Load(media.to_string_lossy().into_owned());
     harness.send(open.clone()).unwrap();
     let first = harness.wait(|state| state.phase == Phase::Playing);

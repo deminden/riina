@@ -15,8 +15,7 @@ fn idle_engine_accepts_cache_limits_and_live_updates() {
         buffer_size_kib: MAX_CACHE_BUFFER_KIB,
         ..Cache::default()
     };
-    let harness =
-        Harness::with_options(&fixture_root(), maximum.engine_options().unwrap()).unwrap();
+    let harness = Harness::with_options(maximum.engine_options().unwrap()).unwrap();
     let sender = harness.player.command_sender();
     let verify = |cache: &Cache| {
         for (name, expected) in [
@@ -72,7 +71,7 @@ fn idle_engine_accepts_cache_limits_and_live_updates() {
 fn cancelled_stream_before_native_load_retires_the_empty_player() {
     use riina_mpv::{StreamAttempt, StreamSource, StreamStatus};
 
-    let harness = Harness::with_options(&fixture_root(), vec![]).unwrap();
+    let harness = Harness::with_options(vec![]).unwrap();
     let sender = harness.player.command_sender();
     let attempt = StreamAttempt::default();
     sender.cancel_stream(&attempt);
@@ -107,8 +106,7 @@ fn http_url_opens_and_plays_a_local_media_fixture() {
 
     let target = "/S%C3%A9ance%20%E7%89%87%20%7B50%25%7D.avi?sig=A%2fb+Z";
     let user_agent = "Riina loopback fixture";
-    let root = fixture_root();
-    let fixture = std::fs::read(root.join("tests/fixtures/moving-square.avi")).unwrap();
+    let fixture = std::fs::read(fixture_path("moving-square.avi")).unwrap();
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
@@ -117,7 +115,7 @@ fn http_url_opens_and_plays_a_local_media_fixture() {
     let server =
         std::thread::spawn(move || serve_http_fixture(listener, fixture, stopping, Some(request)));
 
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     harness
         .send(Command::NetworkConnection(LiveConnection {
             user_agent: Some(user_agent.into()),
@@ -176,14 +174,13 @@ fn http_url_opens_and_plays_a_local_media_fixture() {
 #[ignore = "requires provisioned libmpv; exercises tracked HTTP loads against a local server"]
 fn stream_open_tracks_authentication_failure_and_cancellation() {
     use riina_mpv::{MpvPropertyFormat, StreamAttempt, StreamSource, StreamStatus};
-    let root = fixture_root();
-    let fixture = std::fs::read(root.join("tests/fixtures/moving-square.avi")).unwrap();
+    let fixture = std::fs::read(fixture_path("moving-square.avi")).unwrap();
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
     let (stop, stopping) = mpsc::channel();
     let server = std::thread::spawn(move || serve_http_fixture(listener, fixture, stopping, None));
-    let harness = Harness::with_options(&root, vec![("ao".into(), "null".into())]).unwrap();
+    let harness = Harness::with_options(vec![("ao".into(), "null".into())]).unwrap();
     let sender = harness.player.command_sender();
     let open = |path: &str, authenticate: bool| {
         let attempt = StreamAttempt::default();
@@ -276,7 +273,7 @@ fn stream_open_tracks_authentication_failure_and_cancellation() {
     let grouped = StreamAttempt::default();
     let lead = format!("http://{address}/opening.avi");
     let remote_following = format!("http://{address}/closing.avi");
-    let local_following = root.join("tests/fixtures/moving-square.avi");
+    let local_following = fixture_path("moving-square.avi");
     let local_following = local_following.to_str().unwrap();
     let following = [local_following.to_owned(), remote_following.clone()];
     sender.send(Command::SetPauseWhenOpen(true)).unwrap();

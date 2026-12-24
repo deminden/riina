@@ -39,15 +39,12 @@ pub(super) struct Harness {
 }
 
 impl Harness {
-    pub(super) fn start(root: &std::path::Path) -> Result<Self, EngineError> {
-        Self::with_options(root, Vec::new())
+    pub(super) fn start() -> Result<Self, EngineError> {
+        Self::with_options(Vec::new())
     }
 
-    pub(super) fn with_options(
-        root: &std::path::Path,
-        options: impl Into<StartupOptions>,
-    ) -> Result<Self, EngineError> {
-        Self::at(&test_library(root), options)
+    pub(super) fn with_options(options: impl Into<StartupOptions>) -> Result<Self, EngineError> {
+        Self::at(&test_library(), options)
     }
 
     pub(super) fn at(
@@ -68,6 +65,35 @@ impl Harness {
 
     pub(super) fn send(&self, command: Command) -> Result<(), EngineError> {
         self.player.send(command)
+    }
+
+    /// Load a fixture and pause it once it plays.
+    #[track_caller]
+    #[expect(
+        clippy::unwrap_used,
+        reason = "A stopped engine must fail the native test"
+    )]
+    pub(super) fn play_paused(&self, name: &str) -> Playback {
+        self.send(Command::Load(fixture(name))).unwrap();
+        self.wait(|state| state.phase == Phase::Playing);
+        self.send(Command::SetPaused(true)).unwrap();
+        self.wait(|state| state.paused)
+    }
+}
+
+/// The path of a file in the fixture directory, as commands take it.
+pub(super) fn fixture(name: &str) -> String {
+    fixture_path(name).to_string_lossy().into_owned()
+}
+
+pub(super) fn fixture_path(name: &str) -> PathBuf {
+    fixture_root().join("tests/fixtures").join(name)
+}
+
+pub(super) fn seek_to(seconds: f64) -> Command {
+    Command::Seek {
+        seconds,
+        absolute: true,
     }
 }
 
@@ -91,7 +117,7 @@ pub(super) fn fixture_root() -> PathBuf {
         reason = "Other targets require an explicit library for native tests"
     )
 )]
-pub(super) fn test_library(root: &std::path::Path) -> PathBuf {
+pub(super) fn test_library() -> PathBuf {
     if let Some(path) = std::env::var_os("RIINA_TEST_MPV_LIBRARY") {
         let path = PathBuf::from(path);
         assert!(
@@ -103,10 +129,9 @@ pub(super) fn test_library(root: &std::path::Path) -> PathBuf {
             .expect("The selected test library must exist");
     }
     #[cfg(target_os = "windows")]
-    return root.join("tools/mpv/libmpv-2.dll");
+    return fixture_root().join("tools/mpv/libmpv-2.dll");
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = root;
         panic!("Set RIINA_TEST_MPV_LIBRARY to the absolute path of a provisioned libmpv library");
     }
 }

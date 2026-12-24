@@ -4,15 +4,8 @@ use super::*;
 #[ignore = "requires provisioned libmpv; verifies zero-size crop behavior with explicit offsets"]
 fn zero_size_crop_offsets_preserve_requested_parameters() {
     use riina_core::crop::{FILTER_LABEL, Rectangle};
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.video_output.is_some());
     harness.send(Command::TogglePause).unwrap();
     harness.wait(|state| state.paused);
@@ -71,15 +64,8 @@ fn zero_size_crop_offsets_preserve_requested_parameters() {
 #[ignore = "requires provisioned libmpv; verifies explicit zero-size crop native semantics"]
 fn zero_size_crop_uses_native_full_source_dimensions() {
     use riina_core::crop::{FILTER_LABEL, Rectangle};
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.video_output.is_some());
     harness.send(Command::TogglePause).unwrap();
     harness.wait(|state| state.paused);
@@ -113,9 +99,8 @@ fn zero_size_crop_uses_native_full_source_dimensions() {
 #[test]
 #[ignore = "requires provisioned libmpv; verifies managed crop replacement and source geometry"]
 fn crop_presets_replace_the_managed_crop_and_restore_source_output() -> TestResult {
-    let root = fixture_root();
-    let harness = Harness::start(&root)?;
-    start_paused_catalog(&harness, &root)?;
+    let harness = Harness::start()?;
+    start_paused_catalog(&harness)?;
     menu_presets_replace_the_managed_crop(&harness)?;
     clearing_the_crop_restores_source_output(&harness)?;
     rotated_display_keeps_source_crop_coordinates(&harness)?;
@@ -123,12 +108,8 @@ fn crop_presets_replace_the_managed_crop_and_restore_source_output() -> TestResu
 }
 
 /// Load the catalogue fixture, pause it and set a recognisable volume.
-fn start_paused_catalog(harness: &Harness, root: &std::path::Path) -> TestResult {
-    harness.send(Command::Load(
-        root.join("tests/fixtures/catalog.mkv")
-            .to_string_lossy()
-            .into_owned(),
-    ))?;
+fn start_paused_catalog(harness: &Harness) -> TestResult {
+    harness.send(Command::Load(fixture("catalog.mkv")))?;
     harness.wait(|state| {
         state.phase == Phase::Playing
             && state.video_filters.is_some()
@@ -200,20 +181,22 @@ fn menu_presets_replace_the_managed_crop(harness: &Harness) -> TestResult {
     Ok(())
 }
 
+/// The whole 320x180 picture is shown and the managed crop filter is gone.
+fn is_uncropped(state: &Playback) -> bool {
+    state
+        .video_output
+        .as_ref()
+        .is_some_and(|video| video.w == 320 && video.h == 180)
+        && state.video_filters.as_ref().is_some_and(|filters| {
+            !filters
+                .iter()
+                .any(|filter| filter.label.as_deref() == Some(riina_core::crop::FILTER_LABEL))
+        })
+}
+
 fn clearing_the_crop_restores_source_output(harness: &Harness) -> TestResult {
-    use riina_core::crop::FILTER_LABEL;
     harness.send(Command::VideoCrop(None))?;
-    let reset = harness.wait(|state| {
-        state
-            .video_output
-            .as_ref()
-            .is_some_and(|video| video.w == 320 && video.h == 180)
-            && state.video_filters.as_ref().is_some_and(|filters| {
-                !filters
-                    .iter()
-                    .any(|filter| filter.label.as_deref() == Some(FILTER_LABEL))
-            })
-    });
+    let reset = harness.wait(is_uncropped);
     assert!(reset.paused);
     assert_eq!(reset.volume, 37.0);
     assert_eq!(reset.error(), None);
@@ -305,17 +288,7 @@ fn custom_rectangles_crop_and_full_frame_clears(harness: &Harness) -> TestResult
         width: 320,
         height: 180,
     }))?;
-    harness.wait(|state| {
-        state
-            .video_output
-            .as_ref()
-            .is_some_and(|video| video.w == 320 && video.h == 180)
-            && state.video_filters.as_ref().is_some_and(|filters| {
-                !filters
-                    .iter()
-                    .any(|filter| filter.label.as_deref() == Some(FILTER_LABEL))
-            })
-    });
+    harness.wait(is_uncropped);
     harness.send(Command::VideoCrop(None))?;
     harness.send(Command::Volume(38.0))?;
     assert_eq!(harness.wait(|state| state.volume == 38.0).error(), None);
@@ -329,15 +302,8 @@ fn interactive_crop_session_restores_pause_on_done_and_cancel() {
         crop::{FILTER_LABEL, Preset, Rectangle},
         crop_session::Session,
     };
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let mut state = harness.wait(|state| {
         state.phase == Phase::Playing && state.video.is_some() && state.video_filters.is_some()
     });
@@ -404,13 +370,7 @@ fn interactive_crop_session_restores_pause_on_done_and_cancel() {
     }
     let stale = Session::begin(&state).unwrap();
     let previous_generation = state.generation;
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     let replacement = harness.wait(|state| {
         state.generation > previous_generation
             && state.phase == Phase::Playing
@@ -444,15 +404,8 @@ fn crop_projection_preserves_source_selection_under_native_display_overrides() {
         crop_geometry::{DisplayRect, Point, Projection},
         video_controls::{AspectRatio, Rotation},
     };
-    let root = fixture_root();
-    let harness = Harness::start(&root).unwrap();
-    harness
-        .send(Command::Load(
-            root.join("tests/fixtures/catalog.mkv")
-                .to_string_lossy()
-                .into_owned(),
-        ))
-        .unwrap();
+    let harness = Harness::start().unwrap();
+    harness.send(Command::Load(fixture("catalog.mkv"))).unwrap();
     harness.wait(|state| state.phase == Phase::Playing && state.video.is_some());
     harness.send(Command::TogglePause).unwrap();
     harness.wait(|state| state.paused);
