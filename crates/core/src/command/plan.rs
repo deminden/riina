@@ -47,10 +47,10 @@ impl Command {
                 ..
             } => subtitles::select(state, 0, self.tracks_args()?),
             Self::SelectTrack { kind, id: None } if is_last_output(state, *kind) => {
-                // mpv keeps this choice for later files, and none of them could open
-                // without picture and sound. Limit it to the current file.
-                let property = format!("file-local-options/{}", kind.property());
-                vec![set(&property, "no")]
+                vec![off_for_this_file(*kind)]
+            }
+            Self::CycleTrack(kind) if is_last_output(state, *kind) && next_is_off(state, *kind) => {
+                vec![off_for_this_file(*kind)]
             }
             Self::SelectSecondarySubtitle(_) => subtitles::select(state, 1, self.tracks_args()?),
             Self::TogglePause | Self::SetPaused(false) if state.phase == Phase::Ended => {
@@ -177,4 +177,17 @@ fn is_last_output(state: &Playback, kind: TrackKind) -> bool {
         .filter(|track| track.selected && track.kind != TrackKind::Sub)
         .peekable();
     outputs.peek().is_some() && outputs.all(|track| track.kind == kind)
+}
+
+/// Whether native cycling, which follows the track list, turns this kind off next.
+fn next_is_off(state: &Playback, kind: TrackKind) -> bool {
+    (state.tracks.iter())
+        .rfind(|track| track.kind == kind)
+        .is_some_and(|track| track.selected)
+}
+
+/// mpv keeps a choice of track for later files, and none of them could open without
+/// picture and sound. Limit the choice to the current file.
+fn off_for_this_file(kind: TrackKind) -> Vec<String> {
+    set(&format!("file-local-options/{}", kind.property()), "no")
 }

@@ -1119,6 +1119,47 @@ fn matched_subtitles_only_load_into_the_active_generation() {
 }
 
 #[test]
+fn switching_off_the_only_output_does_not_outlast_the_file() {
+    let track = |id: i64, kind: &str, selected: bool| -> Track {
+        serde_json::from_value(serde_json::json!({
+            "id": id, "type": kind, "selected": selected,
+        }))
+        .unwrap()
+    };
+    let commands = |command: Command, tracks: Vec<Track>| {
+        let state = Playback {
+            tracks: std::sync::Arc::new(tracks),
+            ..Playback::default()
+        };
+        command.plan(&state).unwrap().commands
+    };
+    let audio_off = || Command::SelectTrack {
+        kind: TrackKind::Audio,
+        id: None,
+    };
+    let cycle = || Command::CycleTrack(TrackKind::Audio);
+    let local = [["set", "file-local-options/aid", "no"]];
+    let native = [["cycle", "aid"]];
+
+    let both = || vec![track(1, "video", true), track(1, "audio", true)];
+    assert_eq!(commands(audio_off(), both()), [["set", "aid", "no"]]);
+    assert_eq!(commands(cycle(), both()), native);
+
+    let sound = |first, second| {
+        vec![
+            track(1, "video", false),
+            track(1, "audio", first),
+            track(2, "audio", second),
+            track(1, "sub", true),
+        ]
+    };
+    assert_eq!(commands(audio_off(), sound(true, false)), local);
+    assert_eq!(commands(cycle(), sound(true, false)), native);
+    assert_eq!(commands(cycle(), sound(false, true)), local);
+    assert_eq!(commands(cycle(), sound(false, false)), native);
+}
+
+#[test]
 fn selecting_a_subtitle_first_empties_an_occupied_lane() {
     let lane = |lane| {
         serde_json::from_value(serde_json::json!({

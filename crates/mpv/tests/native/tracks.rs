@@ -352,3 +352,26 @@ fn a_file_opens_after_every_track_was_switched_off() {
     assert!(!selected(&next, TrackKind::Video));
     assert!(selected(&next, TrackKind::Audio));
 }
+
+#[test]
+#[ignore = "requires provisioned libmpv; cycles both tracks off and opens the next file"]
+fn a_file_opens_after_cycling_every_track_off() {
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let media = root.join("tests/fixtures/moving-square.avi");
+    let open = Command::Load(media.to_string_lossy().into_owned());
+    harness.send(open.clone()).unwrap();
+    let first = harness.wait(|state| state.phase == Phase::Playing);
+    let selected = |state: &Playback, kind| {
+        (state.tracks.iter()).any(|track| track.kind == kind && track.selected)
+    };
+    harness.wait(|state| selected(state, TrackKind::Audio) && selected(state, TrackKind::Video));
+    harness.send(Command::CycleTrack(TrackKind::Video)).unwrap();
+    harness.wait(|state| !selected(state, TrackKind::Video));
+    harness.send(Command::CycleTrack(TrackKind::Audio)).unwrap();
+    harness.wait(|state| state.idle_for_finalization() || state.phase == Phase::Ended);
+    harness.send(open).unwrap();
+    let next =
+        harness.wait(|state| state.phase == Phase::Playing && state.generation > first.generation);
+    assert!(selected(&next, TrackKind::Audio));
+}
