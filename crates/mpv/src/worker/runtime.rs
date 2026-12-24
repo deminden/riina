@@ -251,6 +251,9 @@ fn configure(
                 source: Box::new(source),
             })?;
     }
+    // Converting one captured picture gains nothing from a thread per processor core.
+    // Engines without this converter also lack its option.
+    let _ = handle.set_option(c"zimg-threads", c"4");
     if headless {
         handle.omit_viewer_features();
     }
