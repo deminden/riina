@@ -1,10 +1,11 @@
 use super::shell_items::Apartment;
 use std::{
-    ffi::OsStr,
+    ffi::{OsStr, OsString},
     io,
     mem::ManuallyDrop,
-    os::windows::ffi::OsStrExt,
+    os::windows::ffi::{OsStrExt, OsStringExt},
     path::{Path, PathBuf},
+    sync::Once,
 };
 use windows::{
     Win32::{
@@ -20,7 +21,9 @@ use windows::{
             Variant::VT_LPWSTR,
         },
         UI::Shell::{
-            ApplicationDestinations, IApplicationDestinations, IShellLinkA, IShellLinkW,
+            ADLT_RECENT, ApplicationDestinations, ApplicationDocumentLists,
+            Common::IObjectArray,
+            IApplicationDestinations, IApplicationDocumentLists, IShellLinkA, IShellLinkW,
             PropertiesSystem::{IPropertyStore, PSGetPropertyKeyFromName},
             SHARD_APPIDINFOLINK, SHARDAPPIDINFOLINK, SHAddToRecentDocs, SHStrDupW,
             SetCurrentProcessExplicitAppUserModelID, ShellLink,
@@ -45,6 +48,12 @@ pub fn register(files: &[PathBuf]) -> io::Result<()> {
     let _apartment = Apartment::initialize()?;
     let executable = terminated(std::env::current_exe()?.as_os_str())?;
     let app_id = wide(APP_USER_MODEL_ID);
+    static CHECKED: Once = Once::new();
+    CHECKED.call_once(|| {
+        if let Err(error) = remove_unusable(PCWSTR(app_id.as_ptr())) {
+            crate::diagnostics::warn!("Could not check the taskbar's recent files: {error}");
+        }
+    });
     let title_key = title_property_key()?;
     let mut first_error = None;
     for path in files {
@@ -131,6 +140,37 @@ fn add_destination(link: &IShellLinkW, app_id: PCWSTR) {
     }
 }
 
+/// Remove files that Windows can no longer open because their program has moved.
+/// Riina 0.7.2 and earlier also stored a path that names no program.
+fn remove_unusable(app_id: PCWSTR) -> io::Result<()> {
+    // SAFETY: COM is initialized on this thread, the caller retains the app ID
+    // and each link writes its path to a live buffer.
+    unsafe {
+        let lists: IApplicationDocumentLists =
+            CoCreateInstance(&ApplicationDocumentLists, None, CLSCTX_INPROC_SERVER)
+                .map_err(io::Error::other)?;
+        let destinations: IApplicationDestinations =
+            CoCreateInstance(&ApplicationDestinations, None, CLSCTX_INPROC_SERVER)
+                .map_err(io::Error::other)?;
+        lists.SetAppID(app_id).map_err(io::Error::other)?;
+        destinations.SetAppID(app_id).map_err(io::Error::other)?;
+        let recent: IObjectArray = lists.GetList(ADLT_RECENT, 0).map_err(io::Error::other)?;
+        for index in 0..recent.GetCount().map_err(io::Error::other)? {
+            let link: IShellLinkW = recent.GetAt(index).map_err(io::Error::other)?;
+            let mut program = [0; 1024];
+            link.GetPath(&mut program, std::ptr::null_mut(), 0)
+                .map_err(io::Error::other)?;
+            let length = program.iter().position(|unit| *unit == 0).unwrap_or(0);
+            if !Path::new(&OsString::from_wide(&program[..length])).is_file() {
+                destinations
+                    .RemoveDestination(&link)
+                    .map_err(io::Error::other)?;
+            }
+        }
+    }
+    Ok(())
+}
+
 fn terminated(value: &OsStr) -> io::Result<Vec<u16>> {
     let mut text: Vec<_> = value.encode_wide().collect();
     if text.contains(&0) {
@@ -189,12 +229,7 @@ pub fn clear() -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::{
-        System::Com::StructuredStorage::PropVariantToString,
-        UI::Shell::{
-            ADLT_RECENT, ApplicationDocumentLists, Common::IObjectArray, IApplicationDocumentLists,
-        },
-    };
+    use windows::Win32::System::Com::StructuredStorage::PropVariantToString;
 
     #[test]
     fn recent_destination_targets_riina_with_one_unicode_file_argument() {
@@ -233,7 +268,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "adds one entry to a Windows recent list of its own, then removes it"]
+    #[ignore = "uses a Windows recent list of its own, then removes it"]
     fn windows_lists_a_recent_file_with_the_program_that_opens_it() {
         let _apartment = Apartment::initialize().unwrap();
         let directory = tempfile::tempdir().unwrap();
@@ -245,7 +280,15 @@ mod tests {
         let app_id = PCWSTR(app_id.as_ptr());
         let key = title_property_key().unwrap();
         let link = destination_link(PCWSTR(executable.as_ptr()), &key, &file).unwrap();
+        let missing = terminated(directory.path().join("moved.exe").as_os_str()).unwrap();
+        let other = directory.path().join("other.mkv");
+        std::fs::write(&other, []).unwrap();
+        let stale = destination_link(PCWSTR(missing.as_ptr()), &key, &other).unwrap();
+        add_destination(&stale, app_id);
         add_destination(&link, app_id);
+        // Windows records an entry shortly after the request.
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        remove_unusable(app_id).unwrap();
 
         // SAFETY: COM is initialized on this thread, the app ID stays alive and
         // the returned links write to live buffers.
@@ -261,6 +304,7 @@ mod tests {
                 }
                 std::thread::sleep(std::time::Duration::from_millis(50));
             };
+            let count = recent.GetCount();
             let listed = recent.GetAt::<IShellLinkW>(0).map(|link| {
                 let mut target = [0; 1024];
                 let mut arguments = [0; 1024];
@@ -272,6 +316,7 @@ mod tests {
                 CoCreateInstance(&ApplicationDestinations, None, CLSCTX_INPROC_SERVER).unwrap();
             destinations.SetAppID(app_id).unwrap();
             destinations.RemoveAllDestinations().unwrap();
+            assert_eq!(count.unwrap(), 1);
             listed.unwrap()
         };
         assert_eq!(
