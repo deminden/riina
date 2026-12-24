@@ -190,6 +190,8 @@ fn extract(
             // Frames return to memory for scaling. mpv decodes in software when
             // the hardware does not support the video.
             ("hwdec".into(), "auto-copy-safe".into()),
+            // One picture at a time leaves nothing for more decoder threads to do.
+            ("hwdec-threads".into(), "1".into()),
             // Each sample starts at a new position, so reading ahead is wasted.
             ("cache".into(), "no".into()),
             ("demuxer-readahead-secs".into(), "0".into()),

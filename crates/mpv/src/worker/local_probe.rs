@@ -35,8 +35,7 @@ impl LocalProbe {
         {
             handle.set_option(key, value).ok()?;
         }
-        // Some builds omit the optional ytdl hook and its configuration option.
-        let _ = handle.set_option(c"ytdl", c"no");
+        handle.omit_viewer_features();
         handle.initialize().ok()?;
         handle
             .command(1, &[c"loadfile".into(), CString::new(file.to_str()?).ok()?])

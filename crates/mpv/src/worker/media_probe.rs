@@ -33,7 +33,12 @@ pub fn read_local_media_info(
     if cancelled() {
         return None;
     }
-    let mut decoder = LocalProbe::open(library, file, &[])?;
+    let mut decoder = LocalProbe::open(
+        library,
+        file,
+        // mpv opens the video decoder as well, but only the length and tags matter here.
+        &[(c"vd-lavc-threads", c"1")],
+    )?;
     let probe = &mut decoder.handle;
     let mut information = LocalMediaInfo::default();
     let mut remaining = 0;

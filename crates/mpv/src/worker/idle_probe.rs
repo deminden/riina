@@ -23,6 +23,7 @@ impl IdleProbe {
         ] {
             handle.set_option(name, value)?;
         }
+        handle.omit_viewer_features();
         handle.initialize()?;
         Ok(Self {
             handle,

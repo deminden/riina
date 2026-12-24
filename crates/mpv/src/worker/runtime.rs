@@ -251,6 +251,9 @@ fn configure(
                 source: Box::new(source),
             })?;
     }
+    if headless {
+        handle.omit_viewer_features();
+    }
     let mut ignored = Vec::new();
     let explicit_device = options.mpv.iter().any(|(key, _)| key == "audio-device");
     for (key, value) in options.mpv {

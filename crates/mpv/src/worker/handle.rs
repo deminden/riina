@@ -44,6 +44,27 @@ impl Handle {
         })
     }
 
+    /// Leave out the parts of mpv that only serve a viewer. A helper that reads one
+    /// file would otherwise start a thread for each built-in script and for media keys.
+    pub(super) fn omit_viewer_features(&self) {
+        for name in [
+            c"load-auto-profiles",
+            c"load-commands",
+            c"load-console",
+            c"load-context-menu",
+            c"load-positioning",
+            c"load-select",
+            c"load-stats-overlay",
+            c"osc",
+            c"ytdl",
+            c"media-controls",
+            c"drag-and-drop",
+        ] {
+            // Builds without the feature also lack its option.
+            let _ = self.set_option(name, c"no");
+        }
+    }
+
     pub(super) fn initialize(&self) -> Result<(), EngineError> {
         // SAFETY: the worker calls this once after configuration and before using the client.
         self.api.check("mpv_initialize", unsafe {
