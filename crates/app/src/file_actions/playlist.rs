@@ -160,8 +160,8 @@ impl RemovalOutcome {
     fn finish(self, app: &PlayerWindow, player: &CommandSender, removal: FileRemoval) {
         let success = match removal {
             FileRemoval::Trash => format!(
-                "Moved {} files to the {}",
-                self.removed,
+                "Moved {} to the {}",
+                count(self.removed),
                 platform::system_trash_name()
             ),
             FileRemoval::Permanent => "Permanently deleted the current file".to_owned(),
@@ -178,9 +178,9 @@ impl RemovalOutcome {
         }
         if let Some(error) = self.first_error {
             let failure = format!(
-                "Could not {} {} files. {error}",
+                "Could not {} {}. {error}",
                 removal.label(),
-                self.failed
+                count(self.failed)
             );
             let message = if self.removed == 0 {
                 failure
@@ -191,6 +191,13 @@ impl RemovalOutcome {
         } else if self.removed > 0 {
             diagnostics::report(app, diagnostics::UserMessage::info(success));
         }
+    }
+}
+
+fn count(files: usize) -> String {
+    match files {
+        1 => "1 file".into(),
+        files => format!("{files} files"),
     }
 }
 
