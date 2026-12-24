@@ -42,3 +42,8 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 opt-level = 1
 debug = false
+
+# Half of the program is generated interface code that spends its time waiting.
+# Optimizing it for size makes riina.exe 13% smaller and no slower to open.
+[profile.release.package.riina-ui]
+opt-level = "s"
