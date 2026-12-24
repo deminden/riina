@@ -1,6 +1,7 @@
 //! Ordered language tokens keep the settings editor and mpv CSV preferences in sync.
 
 mod completion;
+pub(crate) use completion::two_letter_code;
 #[cfg(test)]
 mod editor_tests;
 

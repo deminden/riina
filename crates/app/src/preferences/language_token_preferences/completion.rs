@@ -37,6 +37,17 @@ fn catalog() -> &'static [Language] {
     })
 }
 
+/// The ISO 639-1 form of a saved two- or three-letter code, for services that need it.
+pub(crate) fn two_letter_code(code: &str) -> Option<&'static str> {
+    let language = catalog().iter().find(|language| {
+        language
+            .codes
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(code))
+    })?;
+    language.codes.iter().copied().find(|code| code.len() == 2)
+}
+
 pub(super) fn suggestions(
     query: SharedString,
     saved: ModelRc<SharedString>,

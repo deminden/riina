@@ -4,8 +4,9 @@ use crate::http::{self, format_api_error};
 use crate::online_subtitles_preferences::{provider as provider_from_index, provider_index};
 use crate::subtitles::SubtitleProviderError;
 use riina_core::online_subtitles::Provider;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::{
+    collections::BTreeSet,
     io::{Read, Seek, SeekFrom},
     path::Path,
     time::Duration,
@@ -71,6 +72,15 @@ impl ChoiceProvider {
     }
 }
 
+/// The service sends null for some values that it does not know.
+fn or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Option::deserialize(deserializer).map(Option::unwrap_or_default)
+}
+
 #[derive(Serialize)]
 struct DownloadRequest {
     file_id: u64,
@@ -78,25 +88,25 @@ struct DownloadRequest {
 
 #[derive(Deserialize)]
 struct SearchResponse {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     data: Vec<SearchEntry>,
 }
 
 #[derive(Deserialize)]
 struct SearchEntry {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     attributes: SearchAttributes,
 }
 
 #[derive(Default, Deserialize)]
 struct SearchAttributes {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     download_count: u64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     feature_details: FeatureDetails,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     files: Vec<SubtitleFile>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     language: String,
     #[serde(default)]
     ratings: Option<f32>,
@@ -106,7 +116,7 @@ struct SearchAttributes {
 
 #[derive(Default, Deserialize)]
 struct FeatureDetails {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     title: String,
     #[serde(default)]
     year: Option<u16>,
@@ -115,13 +125,14 @@ struct FeatureDetails {
 #[derive(Deserialize)]
 struct SubtitleFile {
     file_id: u64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     file_name: String,
 }
 
 #[derive(Deserialize)]
 struct DownloadResponse {
     link: String,
+    #[serde(default, deserialize_with = "or_default")]
     file_name: String,
 }
 
@@ -170,28 +181,40 @@ fn search_url(
     if title.is_empty() {
         return Err("Enter a title to search for subtitles.".into());
     }
-    let languages = languages
-        .split(',')
-        .map(str::trim)
-        .filter(|language| !language.is_empty())
-        .collect::<Vec<_>>();
+    let languages = service_languages(languages);
     let mut url = Url::parse(&format!("{API_ROOT}subtitles")).map_err(
         SubtitleProviderError::failed("Could not prepare subtitle search"),
     )?;
     {
+        // The service redirects requests whose parameters are not in alphabetical order.
         let mut query = url.query_pairs_mut();
-        query.append_pair("query", title);
         if !languages.is_empty() {
+            let languages = languages.into_iter().collect::<Vec<_>>();
             query.append_pair("languages", &languages.join(","));
         }
         if let Some(path) = media_path
             && let Some((hash, size)) = movie_hash(path)?
         {
-            query.append_pair("moviehash", &hash);
             query.append_pair("moviebytesize", &size.to_string());
+            query.append_pair("moviehash", &hash);
         }
+        query.append_pair("query", title);
     }
     Ok(url)
+}
+
+/// Preferences hold three-letter codes, while the service knows two-letter ones and
+/// separate codes for the variants of Portuguese and Chinese.
+fn service_languages(preferred: &str) -> BTreeSet<&'static str> {
+    preferred
+        .split(',')
+        .filter_map(|code| crate::language_token_preferences::two_letter_code(code.trim()))
+        .flat_map(|code| match code {
+            "pt" => vec!["pt-br", "pt-pt"],
+            "zh" => vec!["zh-cn", "zh-tw"],
+            code => vec![code],
+        })
+        .collect()
 }
 
 fn search_provider(
@@ -394,18 +417,18 @@ fn movie_hash(path: &Path) -> Result<Option<(String, u64)>, SubtitleProviderErro
 #[cfg(test)]
 mod provider_tests {
     use super::{
-        Provider, checked_api_key, provider_from_index, provider_index, provider_name,
-        safe_file_name, search_url,
+        Provider, SearchResponse, checked_api_key, provider_from_index, provider_index,
+        provider_name, safe_file_name, search_url, service_languages,
     };
 
     #[test]
     fn stream_search_sends_text_and_languages_while_local_search_adds_the_movie_hash() {
-        let stream = search_url(None, "Episode One", " eng, ,spa ").unwrap();
+        let stream = search_url(None, "Episode One", " spa, ,eng ").unwrap();
         assert_eq!(
             stream.query_pairs().into_owned().collect::<Vec<_>>(),
             [
+                ("languages".into(), "en,es".into()),
                 ("query".into(), "Episode One".into()),
-                ("languages".into(), "eng,spa".into()),
             ]
         );
 
@@ -419,11 +442,40 @@ mod provider_tests {
         assert_eq!(
             local.query_pairs().into_owned().collect::<Vec<_>>(),
             [
-                ("query".into(), "Episode One".into()),
-                ("moviehash".into(), "0000000000020000".into()),
                 ("moviebytesize".into(), "131072".into()),
+                ("moviehash".into(), "0000000000020000".into()),
+                ("query".into(), "Episode One".into()),
             ]
         );
+    }
+
+    #[test]
+    fn preferred_languages_use_the_codes_of_the_service() {
+        let codes = |preferred| service_languages(preferred).into_iter().collect::<Vec<_>>();
+        assert_eq!(codes("rus,eng,ger,deu,en"), ["de", "en", "ru"]);
+        assert_eq!(codes("por,chi"), ["pt-br", "pt-pt", "zh-cn", "zh-tw"]);
+        assert!(codes("ace,unknown,").is_empty());
+    }
+
+    #[test]
+    fn unknown_values_do_not_discard_the_other_results() {
+        let response: SearchResponse = serde_json::from_str(
+            r#"{"data": [
+                {"attributes": {"language": null, "download_count": null, "ratings": null,
+                    "release": null, "feature_details": null,
+                    "files": [{"file_id": 7, "file_name": null}]}},
+                {"attributes": {"files": null}},
+                {"attributes": {"language": "en", "feature_details": {"title": null},
+                    "files": [{"file_id": 8, "file_name": "a.srt"}]}}
+            ]}"#,
+        )
+        .unwrap();
+        let files = response
+            .data
+            .iter()
+            .flat_map(|entry| &entry.attributes.files)
+            .map(|file| (file.file_id, file.file_name.as_str()));
+        assert!(files.eq([(7, ""), (8, "a.srt")]));
     }
 
     #[test]
