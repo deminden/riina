@@ -402,6 +402,8 @@ Windows and Linux share background preparation for local attached covers and
 the matching timeline thumbnail fallback. Each player owns the result and
 cancels work for superseded media. The independent libmpv thumbnail decoder
 decodes in hardware where the video allows it and copies frames back to memory.
+Like IINA, it takes the keyframe before each sample. It decodes the exact frame
+only when no keyframe lies between two samples.
 It waits for the first native playback restart before capturing. Its geometry
 observations can arrive after the frame is available.
 The desktop adapters try album-art tracks in catalog order until an

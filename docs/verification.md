@@ -347,6 +347,9 @@ the matching file from its ordinary absolute path. The current Jump List
 adapter uses links that target Riina directly. A native probe registered a
 file with spaces, Unicode, `#` and `%` under an isolated app ID. The Shell's
 Recent list returned the exact file argument, and clearing removed the item.
+An opt-in test in `recent_documents.rs` reads the program and file back from
+the Shell. The link must reach `SHAddToRecentDocs` through its Unicode
+interface; the ANSI one that the binding declares stores an unusable program.
 The next installed-package check must verify the shortcut's app ID and launch
 the media from the taskbar Jump List.
 [Shell registration API](https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/ns-shlobj_core-shardappidinfolink)

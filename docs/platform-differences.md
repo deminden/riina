@@ -95,8 +95,11 @@ for the ownership and composition invariants.
   horizontally when its ten bands no longer fit.
 - Primary shortcuts use Command on macOS and Control on Windows/Linux.
   Command+Control track cycling maps to Control+Alt on Windows/Linux so the
-  modifiers stay distinct. AltGr, alternate layouts and physical system-key
-  routing require platform testing.
+  modifiers stay distinct. AltGr and physical system-key routing require
+  platform testing.
+- A layout that types another script keeps its shortcuts. Like IINA, Riina then
+  reads the physical key as its US character. Text fields and mpv scripts
+  receive the letter that was typed.
 - Hide Riina uses native application hiding on macOS. Windows minimizes the
   visible root windows belonging to the same executable, including independent
   player sessions, and their owned video and control surfaces follow them.
