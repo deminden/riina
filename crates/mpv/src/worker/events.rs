@@ -383,10 +383,11 @@ impl WorkerState {
             self.playback.playlist_shuffled = false;
         }
         let cancelled = stream.as_ref().filter(|load| load.cancelled());
-        if end.reason == end_reason::ERROR
-            && self.playback.phase == Phase::Loading
-            && cancelled.is_none()
-        {
+        // mpv reports a playlist without entries as opened, although nothing can play.
+        let empty_playlist =
+            end.reason == end_reason::REDIRECT && end.playlist_insert_num_entries == 0;
+        let failed = end.reason == end_reason::ERROR || empty_playlist;
+        if failed && self.playback.phase == Phase::Loading && cancelled.is_none() {
             self.playback.file_feedback = riina_core::FileFeedback::OpenFailed {
                 stream_attempt: stream.as_ref().map(stream::StreamLoad::attempt_id),
             };
@@ -411,7 +412,7 @@ impl WorkerState {
         } else {
             self.playback.phase = match end.reason {
                 end_reason::EOF => Phase::Ended,
-                end_reason::ERROR => Phase::Failed,
+                _ if failed => Phase::Failed,
                 _ => Phase::Stopped,
             };
         }
@@ -423,6 +424,12 @@ impl WorkerState {
             && let Some(message) = event.end_error(end)
         {
             record_notice(&mut self.playback, NoticeSeverity::Error, message);
+        } else if cancelled.is_none() && empty_playlist {
+            record_notice(
+                &mut self.playback,
+                NoticeSeverity::Error,
+                "The playlist is empty.".into(),
+            );
         }
         // A manual open may skip an unreadable entry or redirect to a playlist.
         // Its temporary pause still belongs to the first playable successor.

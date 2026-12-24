@@ -629,3 +629,29 @@ fn invalid_optional_startup_option_keeps_media_playable() {
     assert!(playing.error().is_none());
     assert!(warning.error().unwrap().contains("riina-invalid-option"));
 }
+
+#[test]
+#[ignore = "requires provisioned libmpv; verifies that a playlist without entries reports a failure"]
+fn an_empty_playlist_fails_to_open_and_the_next_file_plays() {
+    let root = fixture_root();
+    let scratch = riina_test_support::TempDir::new("empty-playlist").unwrap();
+    let list = scratch.path().join("empty.m3u8");
+    std::fs::write(&list, "#EXTM3U\n").unwrap();
+    let harness = Harness::start(&root).unwrap();
+    harness
+        .send(Command::Load(list.to_string_lossy().into_owned()))
+        .unwrap();
+    let failed = harness.wait(|state| state.idle_for_finalization() && state.error().is_some());
+    assert_eq!(failed.phase, Phase::Failed);
+    assert_eq!(failed.error(), Some("The playlist is empty."));
+    assert!(matches!(
+        failed.file_feedback,
+        riina_core::FileFeedback::OpenFailed { .. }
+    ));
+
+    let media = root.join("tests/fixtures/moving-square.avi");
+    harness
+        .send(Command::Load(media.to_string_lossy().into_owned()))
+        .unwrap();
+    harness.wait(|state| state.phase == Phase::Playing && state.error().is_none());
+}
