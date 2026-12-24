@@ -1,10 +1,9 @@
 use super::{Result, Server};
-use crate::platform::x11_property;
+use crate::platform::x11_selection;
 use x11rb::{
     NONE,
     protocol::xproto::{
-        Atom, AtomEnum, ConnectionExt as _, EventMask, PropMode, SELECTION_NOTIFY_EVENT,
-        SelectionNotifyEvent, SelectionRequestEvent, Window,
+        Atom, AtomEnum, ConnectionExt as _, PropMode, SelectionRequestEvent, Window,
     },
     wrapper::ConnectionExt as _,
 };
@@ -84,24 +83,7 @@ pub(super) fn reply(
     } else {
         NONE
     };
-    server
-        .conn
-        .send_event(
-            false,
-            request.requestor,
-            EventMask::NO_EVENT,
-            SelectionNotifyEvent {
-                response_type: SELECTION_NOTIFY_EVENT,
-                sequence: 0,
-                time: request.time,
-                requestor: request.requestor,
-                selection: request.selection,
-                target: request.target,
-                property,
-            },
-        )?
-        .check()?;
-    Ok(())
+    x11_selection::answer(&server.conn, &request, property)
 }
 
 struct Transfer<'a> {
@@ -162,7 +144,7 @@ impl Transfer<'_> {
             } else {
                 return Ok(false);
             };
-            x11_property::write_bytes(&self.server.conn, self.requestor, property, kind, bytes)?;
+            x11_selection::write_bytes(&self.server.conn, self.requestor, property, kind, bytes)?;
         }
         Ok(true)
     }

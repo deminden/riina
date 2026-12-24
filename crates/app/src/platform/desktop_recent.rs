@@ -39,13 +39,19 @@ enum Edit {
     Clear,
 }
 
-pub(super) fn remember(paths: impl Iterator<Item = PathBuf>) -> io::Result<()> {
+/// Add opened media to the platform's recent documents.
+pub(crate) fn remember_recent_documents<'a>(
+    references: impl IntoIterator<Item = &'a str>,
+) -> io::Result<()> {
     #[cfg(target_os = "linux")]
     if !native::observe_gtk_recording_policy() {
         return Ok(());
     }
 
-    let paths = paths.collect::<Vec<_>>();
+    let paths = references
+        .into_iter()
+        .filter_map(crate::file_actions::local_media_path)
+        .collect::<Vec<_>>();
     if paths.is_empty() {
         return Ok(());
     }
@@ -62,13 +68,14 @@ pub(super) fn remember(paths: impl Iterator<Item = PathBuf>) -> io::Result<()> {
     Ok(())
 }
 
-pub(super) fn clear() -> io::Result<()> {
+/// Clear this application's native recent-document list where the OS supports it.
+pub(crate) fn clear_recent_documents() -> io::Result<()> {
     let mut pending = lock(&PENDING);
     pending.request_clear();
     start_writer(&mut pending)
 }
 
-pub(super) fn finish_clears() {
+pub(crate) fn finish_recent_document_clears() {
     let pending = lock(&PENDING);
     let (pending, expired) = CLEAR_FINISHED
         .wait_timeout_while(pending, Duration::from_secs(2), |pending| {

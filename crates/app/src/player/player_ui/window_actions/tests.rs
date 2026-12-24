@@ -4,9 +4,14 @@ use crate::{NativeVideoHost, player_ui::fullscreen};
 use slint::ComponentHandle;
 use std::{cell::RefCell, rc::Rc};
 
-#[test]
-fn engine_fullscreen_requests_follow_loading_and_do_not_echo() {
-    use riina_core::{Phase, Playback};
+/// A windowed player whose host accepts full screen and whose engine commands
+/// are recorded.
+fn player_with_engine() -> (
+    PlayerWindow,
+    NativeVideoHost,
+    Rc<fullscreen::Controller>,
+    riina_mpv::RecordingEngine,
+) {
     i_slint_backend_testing::init_no_event_loop();
     let app = player(false);
     let host = NativeVideoHost::new().unwrap();
@@ -15,6 +20,13 @@ fn engine_fullscreen_requests_follow_loading_and_do_not_echo() {
     let controller = fullscreen::install(&app, Some(host.as_weak()), &music);
     let (sender, engine) = riina_mpv::CommandSender::recording(4);
     controller.bind_engine(sender);
+    (app, host, controller, engine)
+}
+
+#[test]
+fn engine_fullscreen_requests_follow_loading_and_do_not_echo() {
+    use riina_core::{Phase, Playback};
+    let (app, host, controller, engine) = player_with_engine();
 
     let loading = Playback {
         phase: Phase::Loading,
@@ -74,14 +86,7 @@ fn engine_fullscreen_requests_follow_loading_and_do_not_echo() {
 #[test]
 fn fullscreen_writes_follow_confirmed_states_and_old_echoes_cannot_reverse_them() {
     use riina_core::{Command, Phase, Playback};
-    i_slint_backend_testing::init_no_event_loop();
-    let app = player(false);
-    let host = NativeVideoHost::new().unwrap();
-    host.on_set_fullscreen_window(|_| true);
-    let music = automatic_music_mode::Controller::install(&app, true);
-    let controller = fullscreen::install(&app, Some(host.as_weak()), &music);
-    let (sender, engine) = riina_mpv::CommandSender::recording(4);
-    controller.bind_engine(sender);
+    let (app, _host, controller, engine) = player_with_engine();
 
     let menu = app.menu_actions();
     app.invoke_native_fullscreen_observed(true, false);

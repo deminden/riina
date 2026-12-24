@@ -1,18 +1,6 @@
+use super::tests::wait_for_logs;
 use super::*;
 use std::time::Instant;
-
-fn wait_for_log(session: &PluginRuntimeSession, expected: &str) {
-    let deadline = Instant::now() + Duration::from_secs(3);
-    let mut received = Vec::new();
-    while Instant::now() < deadline {
-        received.extend(session.drain_events().unwrap());
-        if received.contains(&HostEvent::Ui(UiEffect::Log(expected.into()))) {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    panic!("Missing {expected:?}; received {received:?}");
-}
 
 #[test]
 fn startup_promises_finish_without_an_external_event() {
@@ -23,7 +11,7 @@ fn startup_promises_finish_without_an_external_event() {
         &[],
     )
     .unwrap();
-    wait_for_log(&session, "startup promise");
+    wait_for_logs(&session, &["startup promise"]);
 }
 
 #[test]
@@ -35,7 +23,7 @@ fn long_promise_chains_continue_after_the_job_batch_limit() {
         &[],
     )
     .unwrap();
-    wait_for_log(&session, "chain finished");
+    wait_for_logs(&session, &["chain finished"]);
 }
 
 #[test]
@@ -102,12 +90,12 @@ fn timers_and_player_and_menu_callbacks_run_their_promise_continuations() {
         .deliver_player_event("iina.file-loaded".into(), serde_json::Value::Null)
         .unwrap();
     session.flush_events(Duration::from_secs(3)).unwrap();
-    wait_for_log(&session, "event promise");
+    wait_for_logs(&session, &["event promise"]);
     session
         .deliver_plugin_menu_action(item_id.unwrap())
         .unwrap();
     session.flush_events(Duration::from_secs(3)).unwrap();
-    wait_for_log(&session, "menu promise");
+    wait_for_logs(&session, &["menu promise"]);
 }
 
 #[test]
@@ -122,7 +110,7 @@ fn shutdown_interrupts_the_active_callback_and_discards_queued_callbacks() {
     session
         .deliver_player_event("iina.file-loaded".into(), serde_json::Value::Null)
         .unwrap();
-    wait_for_log(&session, "started");
+    wait_for_logs(&session, &["started"]);
     for _ in 0..32 {
         session
             .deliver_player_event("iina.file-loaded".into(), serde_json::Value::Null)
@@ -215,7 +203,7 @@ fn expired_timers_run_while_player_events_are_queued() {
             .unwrap();
     }
     drop(events);
-    wait_for_log(&session, "timer after 1");
+    wait_for_logs(&session, &["timer after 1"]);
 }
 
 #[test]
@@ -240,5 +228,5 @@ fn repeating_zero_delay_timers_leave_room_for_player_events() {
             .unwrap();
     }
     drop(events);
-    wait_for_log(&session, "event 2");
+    wait_for_logs(&session, &["event 2"]);
 }

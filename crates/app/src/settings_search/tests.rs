@@ -20,6 +20,24 @@ fn press(window: &PreferencesWindow, text: SharedString) {
     update_timers_and_animations();
 }
 
+/// Search for `query`, open its first result on `page` and show that page.
+fn open_result(
+    window: &PreferencesWindow,
+    query: &str,
+    page: i32,
+) -> Result<PreferencesSearchResult, Box<dyn std::error::Error>> {
+    window.invoke_search_query_changed(query.into());
+    let row = window
+        .get_search_results()
+        .iter()
+        .find(|row| !row.is_header && row.page_index == page)
+        .ok_or("Missing localized Settings result")?;
+    window.invoke_search_result_activated(row.target);
+    slint::platform::update_timers_and_animations();
+    assert_eq!(window.get_selected_pane(), page);
+    Ok(row)
+}
+
 #[test]
 fn subtitle_search_exposes_only_the_active_provider_credential() {
     let index = build_index(&SearchLabels::new(), &[]);
@@ -297,15 +315,8 @@ fn localized_media_results_open_live_sections() -> Result<(), Box<dyn std::error
         window.set_osd_suppression_expanded(false);
 
         for (query, page) in [(suppression, 1), (peak, 2), (languages, 3)] {
-            window.invoke_search_query_changed(query.into());
-            let row = window
-                .get_search_results()
-                .iter()
-                .find(|row| !row.is_header && row.page_index == page)
-                .ok_or("Missing localized Settings result")?;
-            window.invoke_search_result_activated(row.target);
-            slint::platform::update_timers_and_animations();
-            assert_eq!(window.get_selected_pane(), page);
+            open_result(&window, query, page)?;
+            let row = open_result(&window, query, page)?;
             match page {
                 1 => {
                     assert!(!row.parent_name.is_empty());
@@ -398,15 +409,7 @@ fn localized_subtitle_network_and_control_results_reveal_settings()
         subtitles.set_subtitle_auto_load_advanced_expanded(false);
 
         for (query, page) in [(paths, 4), (seeking, 5), (mouse, 6)] {
-            window.invoke_search_query_changed(query.into());
-            let row = window
-                .get_search_results()
-                .iter()
-                .find(|row| !row.is_header && row.page_index == page)
-                .ok_or("Missing localized Settings result")?;
-            window.invoke_search_result_activated(row.target);
-            slint::platform::update_timers_and_animations();
-            assert_eq!(window.get_selected_pane(), page);
+            open_result(&window, query, page)?;
             match page {
                 4 => {
                     assert!(subtitles.get_subtitle_auto_load_advanced_expanded());
@@ -475,15 +478,7 @@ fn localized_key_binding_advanced_plugin_and_utility_search_reveals_controls()
             (thumbnails, 10, -220.0),
         ];
         for (query, page, expected) in targets {
-            window.invoke_search_query_changed(query.into());
-            let row = window
-                .get_search_results()
-                .iter()
-                .find(|row| !row.is_header && row.page_index == page)
-                .ok_or("Missing localized Settings result")?;
-            window.invoke_search_result_activated(row.target);
-            slint::platform::update_timers_and_animations();
-            assert_eq!(window.get_selected_pane(), page);
+            open_result(&window, query, page)?;
             let scroll = match page {
                 7 => window.get_key_binding_scroll_position(),
                 8 => window.get_advanced_scroll_position(),

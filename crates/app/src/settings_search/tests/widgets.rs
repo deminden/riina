@@ -1,8 +1,7 @@
 use super::*;
 
-#[test]
-fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
--> Result<(), Box<dyn std::error::Error>> {
+/// A short Settings window showing the controls of every platform.
+fn short_window_with_every_setting() -> Result<PreferencesWindow, slint::PlatformError> {
     i_slint_backend_testing::init_no_event_loop();
     let window = PreferencesWindow::new()?;
     window.window().set_size(LogicalSize::new(600.0, 480.0));
@@ -11,8 +10,16 @@ fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
         .set_kind(riina_ui::PlatformKind::Macos);
     window.set_live_text_available(true);
     window.set_force_dedicated_gpu_available(true);
-    window.general_settings().set_inactive_pause_available(true);
-    window.general_settings().set_suspend_pause_available(true);
+    let general = window.general_settings();
+    general.set_inactive_pause_available(true);
+    general.set_suspend_pause_available(true);
+    Ok(window)
+}
+
+#[test]
+fn indexed_controls_have_one_visible_outline_in_a_short_settings_window()
+-> Result<(), Box<dyn std::error::Error>> {
+    let window = short_window_with_every_setting()?;
     window
         .key_binding_settings()
         .set_key_binding_rows(riina_ui::row_model(vec![
@@ -467,17 +474,7 @@ fn search_finds_settings_by_visible_localized_help() -> Result<(), Box<dyn std::
 #[test]
 fn catalogue_titles_and_pages_exist_in_the_settings_markup()
 -> Result<(), Box<dyn std::error::Error>> {
-    i_slint_backend_testing::init_no_event_loop();
-    let window = PreferencesWindow::new()?;
-    window.window().set_size(LogicalSize::new(600.0, 480.0));
-    window
-        .global::<riina_ui::Platform>()
-        .set_kind(riina_ui::PlatformKind::Macos);
-    window.set_live_text_available(true);
-    window.set_force_dedicated_gpu_available(true);
-    let general = window.general_settings();
-    general.set_inactive_pause_available(true);
-    general.set_suspend_pause_available(true);
+    let window = short_window_with_every_setting()?;
     let subtitles = window.subtitle_settings();
     window.show()?;
     connect(&window);

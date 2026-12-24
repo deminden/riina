@@ -5,6 +5,7 @@ use super::{
     negotiation::{Negotiation, Readiness},
     offer::Offer,
 };
+use crate::platform::x11_selection;
 use std::{
     sync::atomic::{AtomicBool, Ordering},
     time::{Duration, Instant},
@@ -13,10 +14,7 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        xproto::{
-            ChangeWindowAttributesAux, ConnectionExt as _, CreateWindowAux, EventMask, KeyButMask,
-            Window, WindowClass,
-        },
+        xproto::{ChangeWindowAttributesAux, ConnectionExt as _, EventMask, KeyButMask, Window},
     },
     rust_connection::RustConnection,
 };
@@ -48,21 +46,7 @@ impl Session {
             return Ok(None);
         }
         let atoms = Atoms::new(&conn)?.reply()?;
-        let owner = conn.generate_id()?;
-        conn.create_window(
-            0,
-            owner,
-            root,
-            0,
-            0,
-            1,
-            1,
-            0,
-            WindowClass::INPUT_ONLY,
-            0,
-            &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
-        )?
-        .check()?;
+        let owner = x11_selection::hidden_window(&conn, root, EventMask::PROPERTY_CHANGE)?;
         conn.change_window_attributes(
             origin,
             &ChangeWindowAttributesAux::new().event_mask(EventMask::STRUCTURE_NOTIFY),

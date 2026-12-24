@@ -31,7 +31,7 @@ mod gui_smoke;
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 mod inactive_playback;
 #[cfg(target_os = "linux")]
-mod x11_property;
+mod x11_selection;
 #[cfg(target_os = "linux")]
 pub(crate) use unix::visibility::is_wayland_window;
 pub(crate) mod key_presets;

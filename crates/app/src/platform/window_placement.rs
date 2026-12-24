@@ -5,6 +5,8 @@ use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
 #[cfg_attr(target_os = "macos", path = "window_placement/macos.rs")]
 #[cfg_attr(target_os = "linux", path = "window_placement/linux.rs")]
 mod native;
+#[cfg(not(target_os = "windows"))]
+mod system_placed;
 pub(crate) use native::{
     center_auxiliary_window, conceal_until_placed, conceal_until_sized, hide_application,
     native_video_surface_signature, window_work_area,

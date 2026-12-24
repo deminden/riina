@@ -4,27 +4,12 @@ use futures_util::StreamExt;
 use zbus::{Connection, Proxy};
 
 pub(super) fn start(deliver: impl Fn() + Send + 'static) -> std::io::Result<CancellableTask> {
-    CancellableTask::spawn("riina-logind", move |stop| {
-        let result = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|error| error.to_string())
-            .and_then(|runtime| {
-                runtime.block_on(async {
-                    tokio::select! {
-                        biased;
-                        _ = stop => Ok(()),
-                        result = observe(deliver) => result.map_err(|error| error.to_string()),
-                    }
-                })
-            });
-        if let Err(error) = result {
-            crate::diagnostics::log_args(
-                crate::diagnostics::Level::Debug,
-                "playback-power",
-                format_args!("Could not observe Linux sleep notifications: {error}"),
-            );
-        }
+    super::watch_bus("riina-logind", observe(deliver), |error| {
+        crate::diagnostics::log_args(
+            crate::diagnostics::Level::Debug,
+            "playback-power",
+            format_args!("Could not observe Linux sleep notifications: {error}"),
+        );
     })
 }
 

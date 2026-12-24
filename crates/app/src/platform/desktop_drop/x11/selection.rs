@@ -1,5 +1,6 @@
 //! Read a bounded selection using one requestor window for each offer.
 use super::{Result, protocol::Atoms};
+use crate::platform::x11_selection;
 use std::{
     ffi::OsString,
     sync::Arc,
@@ -7,12 +8,10 @@ use std::{
 };
 use x11rb::{
     NONE,
-    connection::Connection,
     protocol::{
         Event,
         xproto::{
-            Atom, AtomEnum, ConnectionExt as _, CreateWindowAux, EventMask, GetPropertyReply,
-            Property, Window, WindowClass,
+            Atom, AtomEnum, ConnectionExt as _, EventMask, GetPropertyReply, Property, Window,
         },
     },
     rust_connection::RustConnection,
@@ -67,21 +66,7 @@ impl Transfer {
         mime: Mime,
         timestamp: u32,
     ) -> Result<Self> {
-        let window = conn.generate_id()?;
-        conn.create_window(
-            0,
-            window,
-            root,
-            0,
-            0,
-            1,
-            1,
-            0,
-            WindowClass::INPUT_ONLY,
-            0,
-            &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
-        )?
-        .check()?;
+        let window = x11_selection::hidden_window(&*conn, root, EventMask::PROPERTY_CHANGE)?;
         let result = Self {
             conn,
             window,

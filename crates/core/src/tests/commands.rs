@@ -168,21 +168,7 @@ fn thumbnail_capture_can_read_the_frame_retained_at_paused_eof() {
 fn transition_frame_capture_requires_an_active_video() {
     let state = Playback {
         phase: Phase::Playing,
-        video: Some(VideoParameters {
-            pixelformat: None,
-            w: 640,
-            h: 360,
-            dw: None,
-            dh: None,
-            rotate: None,
-            colormatrix: None,
-            colorlevels: None,
-            primaries: None,
-            gamma: None,
-            max_luma: None,
-            min_luma: None,
-            signal_peak: None,
-        }),
+        video: Some(VideoParameters::with_size(640, 360)),
         ..Default::default()
     };
     assert_eq!(
@@ -496,19 +482,11 @@ fn discovered_subtitles_use_auto_selection_and_skip_existing_files() {
 #[test]
 fn hdr_output_intent_requires_recognized_hdr_metadata() {
     let source = VideoParameters {
-        pixelformat: None,
         w: 1920,
         h: 1080,
-        dw: None,
-        dh: None,
-        rotate: None,
-        colormatrix: None,
-        colorlevels: None,
         primaries: Some("bt.2020".into()),
         gamma: Some("hlg".into()),
-        max_luma: None,
-        min_luma: None,
-        signal_peak: None,
+        ..Default::default()
     };
     let state = Playback {
         phase: Phase::Playing,

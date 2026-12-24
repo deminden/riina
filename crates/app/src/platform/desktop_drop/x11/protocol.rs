@@ -1,5 +1,6 @@
 //! Negotiate copy drops on the X server without blocking the player event loop.
 use super::{Notice, Point, Release, Result, Ui, selection};
+use crate::platform::x11_selection;
 use std::{
     ffi::OsString,
     os::fd::AsRawFd,
@@ -16,8 +17,7 @@ use x11rb::{
     protocol::{
         Event,
         xproto::{
-            Atom, AtomEnum, ClientMessageEvent, ConnectionExt as _, CreateWindowAux, EventMask,
-            PropMode, Window, WindowClass,
+            Atom, AtomEnum, ClientMessageEvent, ConnectionExt as _, EventMask, PropMode, Window,
         },
     },
     rust_connection::RustConnection,
@@ -72,21 +72,7 @@ impl Proxy {
         if existing.type_ != NONE {
             return Err("The window already has an Xdnd proxy".into());
         }
-        let proxy = conn.generate_id()?;
-        conn.create_window(
-            0,
-            proxy,
-            root,
-            0,
-            0,
-            1,
-            1,
-            0,
-            WindowClass::INPUT_ONLY,
-            0,
-            &CreateWindowAux::new().event_mask(EventMask::STRUCTURE_NOTIFY),
-        )?
-        .check()?;
+        let proxy = x11_selection::hidden_window(&conn, root, EventMask::STRUCTURE_NOTIFY)?;
         conn.change_property32(
             PropMode::REPLACE,
             proxy,

@@ -29,6 +29,30 @@ thread_local! {
     static APPLICATION: RefCell<RcWeak<Application>> = const { RefCell::new(RcWeak::new()) };
 }
 
+/// Run a D-Bus watcher until it ends or the task is dropped, and hand a
+/// failure to `report`.
+fn watch_bus(
+    name: &str,
+    watcher: impl Future<Output = zbus::Result<()>> + Send + 'static,
+    report: impl FnOnce(zbus::Error) + Send + 'static,
+) -> std::io::Result<CancellableTask> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    CancellableTask::spawn(name, move |stop| {
+        let result = runtime.block_on(async {
+            tokio::select! {
+                biased;
+                _ = stop => Ok(()),
+                result = watcher => result,
+            }
+        });
+        if let Err(error) = result {
+            report(error);
+        }
+    })
+}
+
 struct Route {
     id: u64,
     app: Weak<PlayerWindow>,

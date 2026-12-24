@@ -34,6 +34,28 @@ pub(super) fn manifest(entry: PathBuf) -> Manifest {
     }
 }
 
+/// Collect plugin events until every expected log line has arrived.
+#[track_caller]
+pub(super) fn wait_for_logs(session: &PluginRuntimeSession, expected: &[&str]) {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let mut received = Vec::new();
+    loop {
+        received.extend(session.drain_events().unwrap());
+        let missing = expected
+            .iter()
+            .filter(|line| !received.contains(&HostEvent::Ui(UiEffect::Log((**line).into()))))
+            .collect::<Vec<_>>();
+        if missing.is_empty() {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "Missing {missing:?}; received {received:?}"
+        );
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
 #[test]
 fn exposes_only_the_host_apis_requested_and_granted_by_the_plugin() {
     let requested = vec!["show-osd".to_owned(), "show-alert".to_owned()];
@@ -168,14 +190,9 @@ fn refuses_ungranted_or_unsupported_capabilities_before_execution() {
 #[test]
 fn permitted_overlay_calls_become_validated_platform_effects() {
     use riina_core::plugin::OverlayEffect;
-    let permissions = vec!["video-overlay".to_owned()];
-    let events = execute_entry(
+    let events = overlay_events(
         "iina.overlay.show(); iina.overlay.loadFile('ui/overlay.html'); iina.overlay.setClickable(true); iina.overlay.show(); iina.overlay.setOpacity(2); iina.overlay.postMessage('ready', {version: 2});",
-        "org.example.player-tools",
-        &permissions,
-        &permissions,
-    )
-    .unwrap();
+    );
 
     assert_eq!(
         events,
@@ -194,8 +211,8 @@ fn permitted_overlay_calls_become_validated_platform_effects() {
         execute_entry(
             "iina.overlay.loadFile('../outside.html')",
             "org.example.player-tools",
-            &permissions,
-            &permissions,
+            &["video-overlay".to_owned()],
+            &["video-overlay".to_owned()],
         )
         .is_err()
     );
@@ -638,24 +655,8 @@ fn core_status_chapter_recent_document_and_version_reads_follow_playback_context
             throw new Error('version snapshot mismatch');
         }
     "#;
-    let session = PluginRuntimeSession::start_entry_with_context(
-        script,
-        identifier,
-        &[],
-        &[],
-        None,
-        None,
-        PluginStorageContext {
-            ui: Default::default(),
-            plugin_name: "Test".into(),
-            file_system: files,
-            player_mpv: None,
-            allowed_domains: Vec::new(),
-            preferences: PluginPreferences::temporary(),
-        },
-    )
-    .unwrap();
-    assert!(session.drain_events().unwrap().is_empty());
+    let events = execute_with_files(script, identifier, &[], files).unwrap();
+    assert!(events.is_empty());
 }
 
 #[test]
@@ -817,17 +818,23 @@ fn permission_gated_http_transport_returns_json_from_an_allowed_host() {
     assert_eq!(result["text"], r#"{"ready":true}"#);
 }
 
-#[test]
-fn simple_mode_style_and_content_are_forwarded_after_activation() {
-    use riina_core::plugin::OverlayEffect;
-    let permissions = vec!["video-overlay".to_owned()];
-    let events = execute_entry(
-        "iina.overlay.setStyle('ignored before mode'); iina.overlay.simpleMode(); iina.overlay.setStyle('body { color: white; }'); iina.overlay.setContent('<b>Ready</b>');",
+fn overlay_events(source: &str) -> Vec<HostEvent> {
+    let permissions = ["video-overlay".to_owned()];
+    execute_entry(
+        source,
         "org.example.player-tools",
         &permissions,
         &permissions,
     )
-    .unwrap();
+    .unwrap()
+}
+
+#[test]
+fn simple_mode_style_and_content_are_forwarded_after_activation() {
+    use riina_core::plugin::OverlayEffect;
+    let events = overlay_events(
+        "iina.overlay.setStyle('ignored before mode'); iina.overlay.simpleMode(); iina.overlay.setStyle('body { color: white; }'); iina.overlay.setContent('<b>Ready</b>');",
+    );
 
     assert_eq!(
         events,
@@ -842,14 +849,8 @@ fn simple_mode_style_and_content_are_forwarded_after_activation() {
 #[test]
 fn overlay_listener_registration_keeps_the_source_api_shape() {
     use riina_core::plugin::OverlayEffect;
-    let permissions = vec!["video-overlay".to_owned()];
-    let events = execute_entry(
-        "iina.overlay.simpleMode(); iina.overlay.onMessage('reply', () => {});",
-        "org.example.player-tools",
-        &permissions,
-        &permissions,
-    )
-    .unwrap();
+    let events =
+        overlay_events("iina.overlay.simpleMode(); iina.overlay.onMessage('reply', () => {});");
     assert_eq!(
         events,
         [
@@ -879,20 +880,7 @@ fn persistent_session_delivers_overlay_messages_to_registered_callbacks() {
         .deliver_overlay_message("reply".into(), serde_json::json!({"answer": "received"}))
         .unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(1);
-    loop {
-        let events = session.drain_events().unwrap();
-        if events.iter().any(
-            |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "received"),
-        ) {
-            break;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "plugin callback was not delivered"
-        );
-        std::thread::yield_now();
-    }
+    wait_for_logs(&session, &["received"]);
 }
 
 #[test]
@@ -946,20 +934,7 @@ fn persistent_sidebar_session_delivers_only_registered_messages() {
         .deliver_sidebar_message("ready".into(), serde_json::json!({"answer": "received"}))
         .unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(1);
-    loop {
-        let events = session.drain_events().unwrap();
-        if events.iter().any(
-            |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "received"),
-        ) {
-            break;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "sidebar callback was not delivered"
-        );
-        std::thread::yield_now();
-    }
+    wait_for_logs(&session, &["received"]);
 }
 
 #[test]
@@ -1092,51 +1067,19 @@ fn persistent_session_delivers_player_events_and_unregisters_listeners() {
         .deliver_player_event("mpv.pause.changed".into(), serde_json::json!(true))
         .unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(1);
-    let mut seen = Vec::new();
-    loop {
-        seen.extend(session.drain_events().unwrap());
-        let file_loaded = seen.iter().any(|event| {
-            matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "file:///media/example.mkv")
-        });
-        let file_started = seen.iter().any(
-            |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "started"),
-        );
-        let paused = seen.iter().any(
-            |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "true"),
-        );
-        let window_loaded = seen
-            .iter()
-            .any(|event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "window-loaded"));
-        let window_resized = seen.iter().any(
-            |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "800"),
-        );
-        let pip_changed = seen.iter().any(
-            |event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "pip:true"),
-        );
-        let music_mode_changed = seen
-            .iter()
-            .any(|event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "music:true"));
-        let main_window_changed = seen
-            .iter()
-            .any(|event| matches!(event, HostEvent::Ui(UiEffect::Log(message)) if message == "main:true"));
-        if file_started
-            && file_loaded
-            && paused
-            && window_loaded
-            && window_resized
-            && pip_changed
-            && music_mode_changed
-            && main_window_changed
-        {
-            break;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "player event callback was not delivered: {seen:?}"
-        );
-        std::thread::yield_now();
-    }
+    wait_for_logs(
+        &session,
+        &[
+            "started",
+            "file:///media/example.mkv",
+            "true",
+            "window-loaded",
+            "800",
+            "pip:true",
+            "music:true",
+            "main:true",
+        ],
+    );
 
     let removed = PluginRuntimeSession::start_entry(
         "const listener = iina.event.on('iina.file-loaded', url => iina.log(url)); iina.event.off('iina.file-loaded', listener);",
@@ -1170,14 +1113,9 @@ fn player_event_listener_rejects_invalid_names() {
 
 #[test]
 fn overlay_host_output_is_bounded_across_repeated_large_calls() {
-    let permissions = vec!["video-overlay".to_owned()];
-    let events = execute_entry(
+    let events = overlay_events(
         "iina.overlay.simpleMode(); const payload = 'x'.repeat(1048576); for (let i = 0; i < 8; i++) iina.overlay.setContent(payload);",
-        "org.example.player-tools",
-        &permissions,
-        &permissions,
-    )
-    .unwrap();
+    );
     let output_bytes = events
         .iter()
         .filter_map(|event| match event {

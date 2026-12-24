@@ -189,19 +189,9 @@ mod tests {
 
     fn video() -> VideoParameters {
         VideoParameters {
-            pixelformat: None,
             w: 640,
             h: 360,
-            dw: None,
-            dh: None,
-            rotate: None,
-            colormatrix: None,
-            colorlevels: None,
-            primaries: None,
-            gamma: None,
-            max_luma: None,
-            min_luma: None,
-            signal_peak: None,
+            ..Default::default()
         }
     }
 

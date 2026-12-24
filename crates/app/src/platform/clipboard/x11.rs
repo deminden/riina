@@ -3,6 +3,7 @@ mod selection;
 
 use self::selection::{Atoms, Contents};
 use super::uri_list;
+use crate::platform::x11_selection;
 use std::{
     cell::RefCell,
     sync::{Arc, mpsc},
@@ -13,7 +14,7 @@ use x11rb::{
     connection::Connection,
     protocol::{
         Event,
-        xproto::{self, ConnectionExt as _, CreateWindowAux, Window, WindowClass},
+        xproto::{self, ConnectionExt as _, Window},
     },
     rust_connection::RustConnection,
     wrapper::ConnectionExt as _,
@@ -62,23 +63,11 @@ impl Owner {
             .get(screen)
             .ok_or("Invalid X11 screen")?
             .root;
-        let window = conn.generate_id()?;
-        conn.create_window(
-            0,
-            window,
+        let window = x11_selection::hidden_window(
+            &conn,
             root,
-            0,
-            0,
-            1,
-            1,
-            0,
-            WindowClass::INPUT_ONLY,
-            0,
-            &CreateWindowAux::new().event_mask(
-                xproto::EventMask::PROPERTY_CHANGE | xproto::EventMask::STRUCTURE_NOTIFY,
-            ),
-        )?
-        .check()?;
+            xproto::EventMask::PROPERTY_CHANGE | xproto::EventMask::STRUCTURE_NOTIFY,
+        )?;
         let atoms = Atoms::new(&conn)?.reply()?;
         let server = Arc::new(Server {
             conn,

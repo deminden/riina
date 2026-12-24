@@ -242,53 +242,28 @@ fn plugins_enabled_after_window_and_mpv_initialization_receive_events_once() {
     handle.notify_plugin_overlay_loaded().unwrap();
     handle.notify_thumbnails_ready().unwrap();
 
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let late_entries = [
+        "late-window-loaded",
+        "late-mpv-initialized",
+        "mpv-start-file",
+    ];
     let mut messages = Vec::new();
-    let received = |messages: &[PluginHostMessage], needle: &str| {
-        messages
-            .iter()
-            .any(|message| matches!(message, PluginHostMessage::Log(text) if text.contains(needle)))
-    };
-    while Instant::now() < deadline
-        && (!received(&messages, "late-window-loaded")
-            || !received(&messages, "late-mpv-initialized")
-            || !received(&messages, "mpv-start-file"))
-    {
-        messages.extend(handle.drain_messages().unwrap());
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    collect_messages(&handle, &mut messages, |messages| {
+        late_entries.iter().all(|entry| logged(messages, entry) > 0)
+    });
     handle.notify_window_will_close(Vec::new()).unwrap();
     drop(host);
     messages.extend(handle.drain_messages().unwrap());
-    assert!(received(&messages, "late-window-loaded"));
-    assert!(received(&messages, "late-mpv-initialized"));
-    assert!(received(&messages, "mpv-start-file"));
-    assert!(received(&messages, "plugin-overlay-loaded"));
-    assert!(received(&messages, "thumbnails-ready"));
-    assert!(messages.iter().any(|message| {
-        matches!(message, PluginHostMessage::Log(text) if text.contains("window-will-close"))
-    }));
-    assert_eq!(
-        messages
-            .iter()
-            .filter(|message| matches!(message, PluginHostMessage::Log(text) if text.contains("late-window-loaded")))
-            .count(),
-        1
-    );
-    assert_eq!(
-        messages
-            .iter()
-            .filter(|message| matches!(message, PluginHostMessage::Log(text) if text.contains("late-mpv-initialized")))
-            .count(),
-        1
-    );
-    assert_eq!(
-        messages
-            .iter()
-            .filter(|message| matches!(message, PluginHostMessage::Log(text) if text.contains("mpv-start-file")))
-            .count(),
-        1
-    );
+    for entry in late_entries {
+        assert_eq!(logged(&messages, entry), 1, "{entry}");
+    }
+    for event in [
+        "plugin-overlay-loaded",
+        "thumbnails-ready",
+        "window-will-close",
+    ] {
+        assert!(logged(&messages, event) > 0, "{event}");
+    }
     assert_eq!(
         messages
             .iter()
@@ -337,58 +312,26 @@ fn reload_all_restarts_only_enabled_plugin_entries() {
     let preferences_path = root.join("preferences.json");
     let host = PluginHost::start(&preferences_path, &[], &[]).unwrap();
     let handle = host.handle();
-    let deadline = Instant::now() + Duration::from_secs(3);
     let mut messages = Vec::new();
-    while Instant::now() < deadline
-        && messages
-            .iter()
-            .filter(|message| {
-                matches!(message, PluginHostMessage::Log(text) if text.contains("entry-started"))
-            })
-            .count()
-            < 1
-    {
-        messages.extend(handle.drain_messages().unwrap());
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    assert!(messages.iter().any(
-        |message| matches!(message, PluginHostMessage::Log(text) if text.contains("entry-started"))
-    ));
+    collect_messages(&handle, &mut messages, |messages| {
+        logged(messages, "entry-started") > 0
+    });
+    assert!(logged(&messages, "entry-started") > 0);
 
     handle.reload_all().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(3);
-    while Instant::now() < deadline
-        && (messages
-            .iter()
-            .filter(|message| {
-                matches!(message, PluginHostMessage::Log(text) if text.contains("entry-started"))
-            })
-            .count()
-            < 2
-            || !messages.iter().any(|message| {
-                matches!(message, PluginHostMessage::Status(text) if text.contains("Reloaded 1 enabled plugin"))
-            }))
-    {
-        messages.extend(handle.drain_messages().unwrap());
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    let reloaded = |messages: &[PluginHostMessage]| {
+        messages.iter().any(|message| {
+            matches!(message, PluginHostMessage::Status(text) if text.contains("Reloaded 1 enabled plugin"))
+        })
+    };
+    collect_messages(&handle, &mut messages, |messages| {
+        logged(messages, "entry-started") >= 2 && reloaded(messages)
+    });
     drop(host);
     messages.extend(handle.drain_messages().unwrap());
-    assert_eq!(
-        messages
-            .iter()
-            .filter(|message| {
-                matches!(message, PluginHostMessage::Log(text) if text.contains("entry-started"))
-            })
-            .count(),
-        2
-    );
-    assert!(messages.iter().any(|message| {
-        matches!(message, PluginHostMessage::Status(text) if text.contains("Reloaded 1 enabled plugin"))
-    }));
-    assert!(!messages.iter().any(|message| {
-        matches!(message, PluginHostMessage::Log(text) if text.contains("disabled-entry-started"))
-    }));
+    assert_eq!(logged(&messages, "entry-started"), 2);
+    assert!(reloaded(&messages));
+    assert_eq!(logged(&messages, "disabled-entry-started"), 0);
 }
 
 #[test]
@@ -444,48 +387,27 @@ fn plugin_menu_actions_from_both_runtime_scopes_reach_their_owner() {
             .unwrap();
     host.start_player(None);
     let handle = host.handle();
-    let deadline = Instant::now() + Duration::from_secs(3);
+    let menu_item = |messages: &[PluginHostMessage], from_global: bool, title: &str| {
+        messages.iter().find_map(|message| match message {
+            PluginHostMessage::PluginMenuUpdated {
+                plugin_identifier,
+                global,
+                items,
+                ..
+            } if plugin_identifier == "org.example.menu" && *global == from_global => items
+                .iter()
+                .find(|item| item.title == title)
+                .map(|item| item.id.clone()),
+            _ => None,
+        })
+    };
     let mut messages = Vec::new();
-    while Instant::now() < deadline
-        && !(messages.iter().any(|message| {
-            matches!(message,
-            PluginHostMessage::PluginMenuUpdated { plugin_identifier, global: false, items, .. }
-                if plugin_identifier == "org.example.menu"
-                    && items.iter().any(|item| item.title == "Run action"))
-        }) && messages.iter().any(|message| {
-            matches!(message,
-                PluginHostMessage::PluginMenuUpdated { plugin_identifier, global: true, items, .. }
-                    if plugin_identifier == "org.example.menu"
-                        && items.iter().any(|item| item.title == "Global action"))
-        }))
-    {
-        messages.extend(handle.drain_messages().unwrap());
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    let player_menu_id = messages.iter().find_map(|message| match message {
-        PluginHostMessage::PluginMenuUpdated {
-            plugin_identifier,
-            global: false,
-            items,
-            ..
-        } if plugin_identifier == "org.example.menu" => items
-            .iter()
-            .find(|item| item.title == "Run action")
-            .map(|item| item.id.clone()),
-        _ => None,
+    collect_messages(&handle, &mut messages, |messages| {
+        menu_item(messages, false, "Run action").is_some()
+            && menu_item(messages, true, "Global action").is_some()
     });
-    let global_menu_id = messages.iter().find_map(|message| match message {
-        PluginHostMessage::PluginMenuUpdated {
-            plugin_identifier,
-            global: true,
-            items,
-            ..
-        } if plugin_identifier == "org.example.menu" => items
-            .iter()
-            .find(|item| item.title == "Global action")
-            .map(|item| item.id.clone()),
-        _ => None,
-    });
+    let player_menu_id = menu_item(&messages, false, "Run action");
+    let global_menu_id = menu_item(&messages, true, "Global action");
     let (Some(player_menu_id), Some(global_menu_id)) = (player_menu_id, global_menu_id) else {
         panic!(
             "Both player and global plugin menu snapshots should be available; messages: {messages:#?}"
@@ -499,34 +421,20 @@ fn plugin_menu_actions_from_both_runtime_scopes_reach_their_owner() {
         .activate_plugin_menu_item("org.example.menu".into(), true, global_menu_id)
         .unwrap();
     handle.notify_menu_update().unwrap();
-    let deadline = Instant::now() + Duration::from_secs(3);
-    while Instant::now() < deadline
-        && !(messages.iter().any(|message| {
-            matches!(message,
-            PluginHostMessage::Log(text) if text.contains("menu-action-ran"))
-        }) && messages.iter().any(|message| {
-            matches!(message,
-                PluginHostMessage::Log(text) if text.contains("plugin-menu-opened"))
-        }) && messages.iter().any(|message| {
-            matches!(message,
-                PluginHostMessage::Log(text) if text.contains("global-menu-action-ran"))
-        }))
-    {
-        messages.extend(handle.drain_messages().unwrap());
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    let ran = |messages: &[PluginHostMessage]| {
+        [
+            "menu-action-ran",
+            "plugin-menu-opened",
+            "global-menu-action-ran",
+        ]
+        .iter()
+        .all(|entry| logged(messages, entry) > 0)
+    };
+    collect_messages(&handle, &mut messages, ran);
     verify_playlist_menu_actions(&handle);
     drop(host);
     messages.extend(handle.drain_messages().unwrap());
-    assert!(messages.iter().any(|message| matches!(message,
-        PluginHostMessage::Log(text) if text.contains("menu-action-ran")
-    )));
-    assert!(messages.iter().any(|message| matches!(message,
-        PluginHostMessage::Log(text) if text.contains("plugin-menu-opened")
-    )));
-    assert!(messages.iter().any(|message| matches!(message,
-        PluginHostMessage::Log(text) if text.contains("global-menu-action-ran")
-    )));
+    assert!(ran(&messages));
     let playlist_actions = messages
         .iter()
         .filter_map(|message| match message {
@@ -877,6 +785,27 @@ fn wait_for_global_item(handle: &PluginHostHandle, title: &str) -> String {
     })
 }
 
+/// Add messages until `done` accepts them or three seconds pass.
+fn collect_messages(
+    handle: &PluginHostHandle,
+    messages: &mut Vec<PluginHostMessage>,
+    done: impl Fn(&[PluginHostMessage]) -> bool,
+) {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    while Instant::now() < deadline && !done(messages) {
+        messages.extend(handle.drain_messages().unwrap());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// How many log lines contain `entry`.
+fn logged(messages: &[PluginHostMessage], entry: &str) -> usize {
+    messages
+        .iter()
+        .filter(|message| matches!(message, PluginHostMessage::Log(text) if text.contains(entry)))
+        .count()
+}
+
 fn wait_for_log(handle: &PluginHostHandle, expected: &str) {
     wait_for_host_message(handle, |message| {
         matches!(message, PluginHostMessage::Log(text) if text.ends_with(expected)).then_some(())
@@ -1073,6 +1002,24 @@ fn plugin_osd_keeps_the_package_display_name() -> Result<(), Box<dyn std::error:
     Ok(())
 }
 
+fn reload_plugin(handle: &PluginHostHandle, identifier: &str, package: PathBuf) {
+    handle.global.suspend_for_update(identifier.into()).unwrap();
+    handle
+        .global
+        .activate_after_update(Manifest::load_from_directory(&package).unwrap(), package)
+        .unwrap();
+}
+
+fn assert_new_reply_without_the_late_one(handle: &PluginHostHandle) {
+    wait_for_host_message(handle, |message| match message {
+        PluginHostMessage::Log(text) => {
+            assert!(!text.ends_with("late reply"));
+            text.ends_with("new reply").then_some(())
+        }
+        _ => None,
+    });
+}
+
 #[test]
 fn an_old_overlay_cannot_deliver_messages_to_a_reloaded_plugin() {
     let scratch = TempDir::new("overlay-realm-routing").unwrap();
@@ -1117,11 +1064,7 @@ fn an_old_overlay_cannot_deliver_messages_to_a_reloaded_plugin() {
         )
         .unwrap();
     wait_for_log(&handle, "first reply");
-    handle.global.suspend_for_update(identifier.into()).unwrap();
-    handle
-        .global
-        .activate_after_update(Manifest::load_from_directory(&package).unwrap(), package)
-        .unwrap();
+    reload_plugin(&handle, identifier, package);
     let updated = wait_for_route();
     assert_ne!(old.realm, updated.realm);
     handle
@@ -1130,13 +1073,7 @@ fn an_old_overlay_cannot_deliver_messages_to_a_reloaded_plugin() {
     handle
         .deliver_overlay_message(updated, "reply".into(), serde_json::json!("new reply"))
         .unwrap();
-    wait_for_host_message(&handle, |message| match message {
-        PluginHostMessage::Log(text) => {
-            assert!(!text.ends_with("late reply"));
-            text.ends_with("new reply").then_some(())
-        }
-        _ => None,
-    });
+    assert_new_reply_without_the_late_one(&handle);
 }
 
 #[test]
@@ -1187,20 +1124,10 @@ fn an_old_sidebar_cannot_deliver_messages_to_a_reloaded_plugin() {
     let old = wait_for_route();
     send_reply(old.clone(), "first reply");
     wait_for_log(&handle, "first reply");
-    handle.global.suspend_for_update(identifier.into()).unwrap();
-    handle
-        .global
-        .activate_after_update(Manifest::load_from_directory(&package).unwrap(), package)
-        .unwrap();
+    reload_plugin(&handle, identifier, package);
     let updated = wait_for_route();
     assert_ne!(old.realm, updated.realm);
     send_reply(old, "late reply");
     send_reply(updated, "new reply");
-    wait_for_host_message(&handle, |message| match message {
-        PluginHostMessage::Log(text) => {
-            assert!(!text.ends_with("late reply"));
-            text.ends_with("new reply").then_some(())
-        }
-        _ => None,
-    });
+    assert_new_reply_without_the_late_one(&handle);
 }

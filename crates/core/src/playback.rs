@@ -678,7 +678,7 @@ pub struct VideoFrameInfo {
 
 /// Effective source parameters, not the renderer's output/display color space.
 /// mpv can publish only container dimensions before a decoded frame exists.
-#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 pub struct VideoParameters {
     pub pixelformat: Option<String>,
     pub w: u32,
@@ -728,19 +728,9 @@ impl VideoParameters {
     #[cfg(test)]
     pub(crate) fn with_size(w: u32, h: u32) -> Self {
         Self {
-            pixelformat: None,
             w,
             h,
-            dw: None,
-            dh: None,
-            rotate: None,
-            colormatrix: None,
-            colorlevels: None,
-            primaries: None,
-            gamma: None,
-            max_luma: None,
-            min_luma: None,
-            signal_peak: None,
+            ..Default::default()
         }
     }
 }

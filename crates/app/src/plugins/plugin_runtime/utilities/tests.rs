@@ -2,6 +2,24 @@ use super::*;
 use crate::plugin_runtime::{HostEvent, PluginRuntimeSession, UiEffect};
 use std::sync::atomic::AtomicBool;
 
+fn start_with_dialogs(
+    package: &std::path::Path,
+    manifest: &riina_core::plugin::Manifest,
+    dialogs: PluginDialogs,
+) -> Result<PluginRuntimeSession, super::super::PluginRuntimeError> {
+    PluginRuntimeSession::start_package_entry_with_player_context(
+        package,
+        manifest,
+        &[],
+        Default::default(),
+        None,
+        super::super::PluginUi {
+            dialogs,
+            ..Default::default()
+        },
+    )
+}
+
 #[test]
 fn utility_capabilities_require_their_own_review_and_keep_private_paths_confined() {
     let perms = ["file-system".to_owned()];
@@ -128,18 +146,7 @@ fn chooser_delivers_selection_and_cancellation_to_the_requesting_entry() {
         };
         requests.try_send(request).map_err(|_| "Picker busy".into())
     });
-    let session = PluginRuntimeSession::start_package_entry_with_player_context(
-        root.path(),
-        &manifest,
-        &[],
-        Default::default(),
-        None,
-        super::super::PluginUi {
-            dialogs,
-            ..Default::default()
-        },
-    )
-    .unwrap();
+    let session = start_with_dialogs(root.path(), &manifest, dialogs).unwrap();
     let selected = pending.recv_timeout(Duration::from_secs(2)).unwrap();
     assert_eq!(selected.title, "Choose a subtitle");
     assert_eq!(selected.extensions, ["srt"]);
@@ -217,18 +224,7 @@ fn startup_dialogs_return_synchronous_answers_and_preserve_the_realm_budget() {
         requests.try_send(request).map_err(|_| "Prompt busy".into())
     });
     let starter = std::thread::spawn(move || {
-        PluginRuntimeSession::start_package_entry_with_player_context(
-            root.path(),
-            &manifest,
-            &[],
-            Default::default(),
-            None,
-            super::super::PluginUi {
-                dialogs,
-                ..Default::default()
-            },
-        )
-        .map(|session| (session, root))
+        start_with_dialogs(root.path(), &manifest, dialogs).map(|session| (session, root))
     });
     let first = pending.recv_timeout(Duration::from_secs(2)).unwrap();
     assert_eq!(first.title, "Accept");

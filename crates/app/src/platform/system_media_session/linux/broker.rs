@@ -22,24 +22,11 @@ pub(super) fn start(
     mut snapshots: watch::Receiver<Snapshot>,
     deliver: impl Fn(Request) + Send + 'static,
 ) -> std::io::Result<CancellableTask> {
-    CancellableTask::spawn("riina-mpris", move |stop| {
-        let result = tokio::runtime::Builder::new_current_thread()
-            .enable_all()
-            .build()
-            .map_err(|error| error.to_string())
-            .and_then(|runtime| {
-                runtime.block_on(async {
-                    tokio::select! {
-                        biased;
-                        _ = stop => Ok(()),
-                        result = serve(id, &mut snapshots, deliver) => result.map_err(|error| error.to_string()),
-                    }
-                })
-            });
-        if let Err(error) = result {
-            crate::diagnostics::warn!("Could not publish Linux system media controls: {error}");
-        }
-    })
+    super::watch_bus(
+        "riina-mpris",
+        async move { serve(id, &mut snapshots, deliver).await },
+        |error| crate::diagnostics::warn!("Could not publish Linux system media controls: {error}"),
+    )
 }
 
 async fn serve(

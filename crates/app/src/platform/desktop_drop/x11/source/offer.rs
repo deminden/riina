@@ -1,15 +1,12 @@
 //! Own the URI selection for one Xdnd transfer and serve it to its requestors.
 use super::{Atoms, Result};
-use crate::platform::x11_property;
+use crate::platform::x11_selection;
 use x11rb::{
     CURRENT_TIME, NONE,
     connection::Connection,
     protocol::{
         Event,
-        xproto::{
-            AtomEnum, ConnectionExt as _, EventMask, PropMode, SELECTION_NOTIFY_EVENT,
-            SelectionNotifyEvent, SelectionRequestEvent, Window,
-        },
+        xproto::{AtomEnum, ConnectionExt as _, PropMode, SelectionRequestEvent, Window},
     },
     wrapper::ConnectionExt as _,
 };
@@ -83,22 +80,7 @@ impl Offer {
         } else {
             false
         };
-        conn.send_event(
-            false,
-            request.requestor,
-            EventMask::NO_EVENT,
-            SelectionNotifyEvent {
-                response_type: SELECTION_NOTIFY_EVENT,
-                sequence: 0,
-                time: request.time,
-                requestor: request.requestor,
-                selection: request.selection,
-                target: request.target,
-                property: if written { property } else { NONE },
-            },
-        )?
-        .check()?;
-        Ok(())
+        x11_selection::answer(conn, &request, if written { property } else { NONE })
     }
 
     fn write(
@@ -122,7 +104,7 @@ impl Offer {
         if request.target != atoms.URI_LIST {
             return Ok(false);
         }
-        x11_property::write_bytes(
+        x11_selection::write_bytes(
             conn,
             request.requestor,
             property,
