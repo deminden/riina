@@ -293,14 +293,15 @@ pub struct StartupOptions {
     pub preferred_audio_device: Option<String>,
     /// The color conversion that sources open with.
     pub color_output: ColorOutput,
+    /// A helper that nobody watches or controls runs without mpv's scripts and media keys.
+    pub reads_one_file: bool,
 }
 
 impl From<Vec<(String, String)>> for StartupOptions {
     fn from(mpv: Vec<(String, String)>) -> Self {
         Self {
             mpv,
-            preferred_audio_device: None,
-            color_output: ColorOutput::default(),
+            ..Self::default()
         }
     }
 }

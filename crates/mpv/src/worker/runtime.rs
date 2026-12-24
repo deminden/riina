@@ -254,7 +254,7 @@ fn configure(
     // Converting one captured picture gains nothing from a thread per processor core.
     // Engines without this converter also lack its option.
     let _ = handle.set_option(c"zimg-threads", c"4");
-    if headless {
+    if options.reads_one_file {
         handle.omit_viewer_features();
     }
     let mut ignored = Vec::new();

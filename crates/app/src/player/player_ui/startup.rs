@@ -119,6 +119,7 @@ pub(super) fn options_for_session(
         mpv,
         preferred_audio_device,
         color_output,
+        reads_one_file: false,
     })
 }
 

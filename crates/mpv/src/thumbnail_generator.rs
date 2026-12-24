@@ -1,7 +1,7 @@
 //! Independent, paused libmpv decoder used for timeline thumbnails.
 //! It never seeks or changes state on the player's audible playback instance.
 
-use crate::{CommandSender, EngineError, Player};
+use crate::{CommandSender, EngineError, Player, StartupOptions};
 use riina_core::{CapturedFrame, Command, FileFeedback, FrameError, Phase, Playback, TrackKind};
 use std::{
     path::Path,
@@ -185,21 +185,25 @@ fn extract(
     let player = Player::start_with_options(
         library,
         true,
-        vec![
-            ("audio".into(), "no".into()),
-            // Frames return to memory for scaling. mpv decodes in software when
-            // the hardware does not support the video.
-            ("hwdec".into(), "auto-copy-safe".into()),
-            // Samples between keyframes ask for an exact seek themselves.
-            ("hr-seek".into(), "no".into()),
-            // mpv would start one thread per processor core for each captured picture.
-            ("zimg-threads".into(), "1".into()),
-            // One picture at a time leaves nothing for more decoder threads to do.
-            ("hwdec-threads".into(), "1".into()),
-            // Each sample starts at a new position, so reading ahead is wasted.
-            ("cache".into(), "no".into()),
-            ("demuxer-readahead-secs".into(), "0".into()),
-        ],
+        StartupOptions {
+            mpv: vec![
+                ("audio".into(), "no".into()),
+                // Frames return to memory for scaling. mpv decodes in software when
+                // the hardware does not support the video.
+                ("hwdec".into(), "auto-copy-safe".into()),
+                // Samples between keyframes ask for an exact seek themselves.
+                ("hr-seek".into(), "no".into()),
+                // mpv would start one thread per processor core for each captured picture.
+                ("zimg-threads".into(), "1".into()),
+                // One picture at a time leaves nothing for more decoder threads to do.
+                ("hwdec-threads".into(), "1".into()),
+                // Each sample starts at a new position, so reading ahead is wasted.
+                ("cache".into(), "no".into()),
+                ("demuxer-readahead-secs".into(), "0".into()),
+            ],
+            reads_one_file: true,
+            ..StartupOptions::default()
+        },
         move |state| {
             // The requester may have stopped waiting; the reply then has no recipient.
             let _ = state_sender.send(state);
