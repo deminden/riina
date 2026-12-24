@@ -120,15 +120,20 @@ pub(super) fn safe_file_name(name: &str) -> String {
             }
         })
         .collect::<String>();
-    if Path::new(&clean).extension().is_some_and(|extension| {
-        matches!(
-            extension.to_string_lossy().to_ascii_lowercase().as_str(),
-            "srt" | "ass" | "ssa" | "vtt" | "sub" | "sup" | "idx"
-        )
-    }) {
-        clean
-    } else {
-        "subtitle.srt".into()
+    // File systems allow 255 bytes or characters, and the cache adds a unique prefix.
+    const MAX_STEM_BYTES: usize = 180;
+    match clean.rsplit_once('.') {
+        Some((stem, extension))
+            if !stem.is_empty()
+                && matches!(
+                    extension.to_ascii_lowercase().as_str(),
+                    "srt" | "ass" | "ssa" | "vtt" | "sub" | "sup" | "idx"
+                ) =>
+        {
+            let stem = &stem[..stem.floor_char_boundary(MAX_STEM_BYTES)];
+            format!("{stem}.{extension}")
+        }
+        _ => "subtitle.srt".into(),
     }
 }
 

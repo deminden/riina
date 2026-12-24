@@ -496,6 +496,9 @@ mod provider_tests {
         assert_eq!(safe_file_name("subtitles.sup"), "subtitles.sup");
         assert_eq!(safe_file_name("subtitles.idx"), "subtitles.idx");
         assert_eq!(safe_file_name("subtitles.zip"), "subtitle.srt");
+        assert_eq!(safe_file_name(".srt"), "subtitle.srt");
+        let long = safe_file_name(&format!("{}.srt", "Фильм ".repeat(60)));
+        assert!(long.starts_with("Фильм ") && long.ends_with(".srt") && long.len() <= 184);
     }
 
     #[test]
