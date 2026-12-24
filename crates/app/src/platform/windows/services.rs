@@ -14,7 +14,7 @@ use windows::{
                 RegDeleteValueW, RegSetValueExW,
             },
         },
-        UI::Shell::{IShellLinkW, ShellLink},
+        UI::Shell::{IShellLinkW, SHCNE_ASSOCCHANGED, SHCNF_IDLIST, SHChangeNotify, ShellLink},
     },
     core::{Interface, PCWSTR},
 };
@@ -181,6 +181,9 @@ pub fn register_default_file_types(
             prog_id,
         )?;
     }
+    // Explorer keeps its icons and Open With lists until it hears of a change.
+    // SAFETY: this event takes no items, so both item pointers are null.
+    unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
     Ok(capabilities.len())
 }
 
