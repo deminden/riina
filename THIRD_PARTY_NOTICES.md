@@ -54,30 +54,30 @@ The official Slint badge in the public repository README provides attribution
 under section 2(b). The README displays the badge hosted by the Slint project.
 OpenGL example source by SixtyFPS GmbH is MIT; inspected as interop guidance. Our
 renderer implementation is independently written with mpv ABI declarations.
-glow 0.18.0: MIT/Apache-2.0/Zlib; libloading 0.9.0: ISC;
+glow 0.18.0: MIT/Apache-2.0/Zlib; libloading 0.9.1: ISC;
 serde/serde_json: MIT/Apache-2.0; windows 0.62.2: MIT/Apache-2.0.
-The Windows resource build helper `winresource` 0.1.31 is MIT.
+The Windows resource build helper `winresource` 0.1.34 is MIT.
 Cargo.lock pins the complete dependency graph. Cargo retrieves locked crate
 sources from crates.io and verifies their checksums. The release package retains
 the collected original license files and this notice; it does not vendor the
 crate source trees.
 
-regex 1.13.1 (https://github.com/rust-lang/regex): selected MIT option from
+regex 1.13.2 (https://github.com/rust-lang/regex): selected MIT option from
 MIT OR Apache-2.0, Rust Project Developers. Already present in the dependency
 graph; now a direct core dependency for Unicode decimal-digit classification.
 The core requests only std and Unicode general-category support. Original
 ratio syntax/intent logic remains independently implemented; third-party
 license files are retained in the pinned development cache.
 
-ICU4X icu_experimental 0.6.0 / icu_experimental_data 0.6.0 and icu_locale
-2.3.1 / icu_locale_data 2.3.0: Unicode-3.0, Unicode, Inc. The complete notice is
+ICU4X icu_experimental 0.7.0 / icu_experimental_data 0.7.0 and icu_locale
+2.4.0 / icu_locale_data 2.4.0: Unicode-3.0, Unicode, Inc. The complete notice is
 retained in third-party-licenses/Unicode-3.0.txt. Compiled display-name data uses
 CLDR 48.2.1 and ICU release-78.1rc (the pinned data crate's README). The lockfile
 records additional ICU4X formatting/provider/data crates. These are Unicode
 locale data, not copied IINA strings or Apple assets. The experimental formatter
 is pinned; its locale patterns and macOS name equivalence remain unverified.
 
-ICU4X icu_datetime 2.3.0 and its locked ICU4X calendar, clock and locale data
+ICU4X icu_datetime 2.4.0 and its locked ICU4X calendar, clock and locale data
 format Playback History dates on Windows and Linux. The ICU4X packages are
 Unicode-3.0 and use the retained notice above. The dependency lock records
 their full source versions and checksums.
@@ -102,7 +102,7 @@ the font dependency graph; now used directly to read face-label metadata.
 The registry MIT grant is retained. Font data is inspected locally during
 discovery, not copied into riina's source or distribution.
 
-rfd 0.17.2 (https://github.com/PolyMeilex/rfd): MIT, copyright 2022
+rfd 0.18.0 (https://github.com/PolyMeilex/rfd): MIT, copyright 2022
 Bartłomiej Maryńczak. Its portal window-identifier module retains the MIT notice
 of Bilal Elmoussaoui (2020). Used only by macOS/Linux application backends;
 macOS uses native panels and Linux uses XDG Desktop Portal with Wayland support.
@@ -159,7 +159,7 @@ assets/provenance.json and checked by scripts/check-assets.py. They do not
 contain copied SF Symbols or other Apple artwork. Exact reference matching
 remains unverified.
 
-Screenshot clipboard integration uses arboard 3.6.1 (MIT OR Apache-2.0; MIT
+Screenshot clipboard integration uses arboard 3.7.0 (MIT OR Apache-2.0; MIT
 selected). The nine newly locked clipboard/Wayland dependency notices are retained
 under licenses/ and versions/features/hashes are recorded in
 docs/clipboard-dependencies.json. tree_magic_mini loads the desktop MIME database
