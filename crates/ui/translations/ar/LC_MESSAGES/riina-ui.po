@@ -3924,3 +3924,12 @@ msgstr "العتامة"
 
 msgid "{0} subtitles"
 msgstr "ترجمات {0}"
+
+msgid "s"
+msgstr "ث"
+
+msgid "pt"
+msgstr "نقطة"
+
+msgid "MB"
+msgstr "م.ب"

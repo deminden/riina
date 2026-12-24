@@ -178,9 +178,9 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
             border-width: 1px; border-color: SettingsTheme.card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
             preferred-language-label := Text { x: 14px; y: 12px; width: parent.width - 28px; height: 20px; text: @tr("Preferred languages"); font-size: 12px; color: SettingsTheme.control-label; }
             Text { x: 14px; y: 68px; width: parent.width - 28px; height: 34px; text: @tr("Comma-separated language codes, in preference order."); font-size: 10px; color: SettingsTheme.section-heading; wrap: word-wrap; }
-            default-encoding-label := Text { x: 14px; y: 116px; width: 120px; height: 26px; text: @tr("Default encoding"); font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; }
+            default-encoding-label := Text { x: 14px; y: 116px; width: 160px; height: 26px; text: @tr("Default encoding"); font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; }
             default-encoding-control := ComboBox {
-                x: 148px; y: 116px; width: parent.width - 162px; height: 26px;
+                x: 180px; y: 116px; width: parent.width - 194px; height: 26px;
                 accessible-label: @tr("Default encoding");
                 model: SubtitleSettingsState.subtitle-encoding-options;
                 current-index <=> SubtitleSettingsState.subtitle-encoding-index;

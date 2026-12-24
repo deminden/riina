@@ -10,25 +10,25 @@ export component VideoToneMappingSettings inherits VideoSettingsCard {
     callback settings-changed();
     private property <bool> mapping-enabled: VideoSettingsState.tone-mapping-enabled;
 
-    PreferenceSwitch {
+    mapping-switch := PreferenceSwitch {
         x: 14px; y: 5px; width: root.width - 28px; height: 30px;
         label: @tr("Enable tone mapping"); accessible-label: @tr("Tone Mapping"); search-key: "Tone Mapping";
-        label-right-padding: self.width - 132px; wrap-label: true;
+        label-right-padding: 84px; wrap-label: true;
         checked <=> VideoSettingsState.tone-mapping-enabled; toggled => { root.settings-changed(); }
     }
-    PreferenceHelpButton { x: min(root.width - 82px, 153px); y: 8px; topic: tone-mapping; subject: @tr("Tone Mapping"); }
+    PreferenceHelpButton { x: mapping-switch.x + mapping-switch.label-end + 8px; y: 8px; topic: tone-mapping; subject: @tr("Tone Mapping"); }
     VideoSettingsNote { x: 14px; y: 38px; width: root.width - 28px; height: 28px; text: SettingsHelpText.tone-mapping; }
     VideoSettingsDivider { x: 14px; y: 69px; width: root.width - 14px; }
 
-    PreferenceSwitch {
+    peak-switch := PreferenceSwitch {
         x: 24px; y: 75px; width: root.width - 38px; height: 34px;
         label: @tr("Target peak"); accessible-label: @tr("Override target peak"); search-key: "Override target peak";
-        wrap-label: true; label-right-padding: self.width - 78px;
+        wrap-label: true; label-right-padding: 160px;
         checked <=> VideoSettingsState.tone-mapping-target-peak-enabled;
         enabled: root.mapping-enabled;
         toggled => { root.settings-changed(); }
     }
-    PreferenceHelpButton { x: 106px; y: 80px; topic: target-peak; subject: @tr("Target peak (nits)"); }
+    PreferenceHelpButton { x: peak-switch.x + peak-switch.label-end + 6px; y: 80px; topic: target-peak; subject: @tr("Target peak (nits)"); }
     PreferenceTextInput {
         x: root.width - 160px; y: 80px; width: 63px; height: 24px;
         label: @tr("Target peak (nits)"); font-size: 12px;
@@ -52,14 +52,14 @@ export component VideoToneMappingSettings inherits VideoSettingsCard {
     SettingsSearchAnchor { target: "Tone mapping algorithm"; x: 18px; y: 163px; width: root.width - 26px; height: 67px; }
     VideoSettingsDivider { x: 24px; y: 232px; width: root.width - 24px; }
 
-    PreferenceSwitch {
+    parameter-switch := PreferenceSwitch {
         x: 34px; y: 238px; width: root.width - 48px; height: 34px;
         label: @tr("Tuning parameter"); accessible-label: @tr("Override tone-mapping parameter"); search-key: "Override tone-mapping parameter";
-        wrap-label: true; label-right-padding: self.width - 106px;
+        wrap-label: true; label-right-padding: 150px;
         checked <=> VideoSettingsState.tone-mapping-param-enabled;
         enabled: root.mapping-enabled; toggled => { root.settings-changed(); }
     }
-    PreferenceHelpButton { x: 146px; y: 243px; topic: tone-mapping-parameter; subject: @tr("Tone-mapping parameter"); }
+    PreferenceHelpButton { x: parameter-switch.x + parameter-switch.label-end + 6px; y: 243px; topic: tone-mapping-parameter; subject: @tr("Tone-mapping parameter"); }
     PreferenceTextInput {
         x: root.width - 128px; y: 243px; width: 70px; height: 24px;
         label: @tr("Tone-mapping parameter"); font-size: 12px;

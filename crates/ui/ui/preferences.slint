@@ -128,7 +128,7 @@ export component PreferencesWindow inherits Window {
     out property <length> interface-physical-resolution-y: interface-resize-y + 134px;
     out property <length> interface-float-y: interface-physical-resolution-y + 56px;
     out property <length> interface-osc-y: interface-float-y + 96px;
-    out property <length> interface-osc-card-height: 650px;
+    out property <length> interface-osc-card-height: 662px;
     out property <length> interface-osd-y: interface-osc-y + interface-osc-card-height + 16px;
     out property <length> osd-suppression-detail-height: osd-suppression-expanded ? 112px : 0px;
     private property <length> osd-settings-height: root.width < 820px ? 144px : 112px;
@@ -380,7 +380,7 @@ export component PreferencesWindow inherits Window {
     in property <bool> plugin-information-checking;
     callback plugin-information-action(PluginInformationAction);
     callback plugin-information-update();
-    in-out property <string> plugin-update-status: "All plugins are up to date.";
+    in-out property <string> plugin-update-status;
     in-out property <bool> plugin-github-sheet-open: false;
     in-out property <bool> plugin-github-installing: false;
     in-out property <bool> compact-ui: false;

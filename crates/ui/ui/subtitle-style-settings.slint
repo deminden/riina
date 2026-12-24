@@ -39,9 +39,10 @@ component SubtitleSettingsRow inherits Rectangle {
     in property <string> label;
     in property <string> search-key;
     in property <bool> separator: true;
+    in property <length> caption-width: SubtitleSettingsLayout.caption-width(root.width);
     height: SubtitleSettingsLayout.row-height;
     caption := SubtitleSettingCaption {
-        x: 14px; width: SubtitleSettingsLayout.caption-width(root.width); height: parent.height;
+        x: 14px; width: root.caption-width; height: parent.height;
         text: root.label;
     }
     HorizontalLayout {
@@ -178,11 +179,11 @@ export component SubtitlePositionSettings inherits VerticalLayout {
             SubtitleSettingsRow {
                 label: @tr("Align"); search-key: "Align";
                 SubtitleSettingCaption { text: "X"; font-size: 11px; }
-                ComboBox { width: 88px; height: 26px;
+                ComboBox { width: 104px; height: 26px;
                     accessible-label: @tr("Horizontal alignment"); model: SubtitleSettingsState.subtitle-horizontal-alignment-choices;
                     current-index <=> SubtitleSettingsState.subtitle-align-x-index; selected => { root.settings-changed(); } }
                 SubtitleSettingCaption { text: "Y"; font-size: 11px; }
-                ComboBox { width: 88px; height: 26px;
+                ComboBox { width: 104px; height: 26px;
                     accessible-label: @tr("Vertical alignment"); model: SubtitleSettingsState.subtitle-vertical-alignment-choices;
                     current-index <=> SubtitleSettingsState.subtitle-align-y-index; selected => { root.settings-changed(); } }
             }
@@ -197,6 +198,7 @@ export component SubtitlePositionSettings inherits VerticalLayout {
             }
             SubtitleSettingsRow {
                 label: @tr("Vertical position"); search-key: "Vertical position"; separator: false;
+                caption-width: self.width * 0.6;
                 PreferenceTextInput { width: 64px; height: 24px; label: @tr("Subtitle vertical position percent");
                     text <=> SubtitleSettingsState.subtitle-position-text; accepted => { root.settings-changed(); } }
                 PreferenceStepButtons {

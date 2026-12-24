@@ -1714,7 +1714,7 @@ msgid "Primary"
 msgstr "Основные"
 
 msgid "Secondary"
-msgstr "Вторые"
+msgstr "Дополнительные"
 
 msgid "Primary subtitles"
 msgstr "Основные субтитры"
@@ -3885,3 +3885,12 @@ msgstr "Непрозрачность"
 
 msgid "{0} subtitles"
 msgstr "Субтитры: {0}"
+
+msgid "s"
+msgstr "с"
+
+msgid "pt"
+msgstr "пт"
+
+msgid "MB"
+msgstr "МБ"
