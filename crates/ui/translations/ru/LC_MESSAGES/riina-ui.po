@@ -4326,3 +4326,6 @@ msgstr "В этой сборке mpv нет консоли."
 
 msgid "This did not work"
 msgstr "Не получилось"
+
+msgid "This value was not accepted, so the previous one is back."
+msgstr "Значение не принято, возвращено прежнее."

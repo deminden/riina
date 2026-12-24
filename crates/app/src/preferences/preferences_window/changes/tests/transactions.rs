@@ -1224,3 +1224,71 @@ fn session_save_captures_controls_edited_directly_in_the_player() {
     assert_eq!(saved.trailing_sidebar_width, 320);
     assert_eq!(saved.subtitle_font_size, 38.0);
 }
+
+/// Every numeric field of Settings, by its getter and setter.
+macro_rules! for_each_number {
+    ($window:expr, $check:expr; $($([$global:ident])? $get:ident, $set:ident;)*) => {$({
+        let read = || $window$(.global::<riina_ui::$global>())?.$get();
+        let write = |text: &str| $window$(.global::<riina_ui::$global>())?.$set(text.into());
+        $check(stringify!($get), &read, &write);
+    })*};
+}
+
+#[test]
+fn a_refused_number_is_explained_and_does_not_block_later_edits() {
+    let transaction = Transaction::new();
+    let window = &transaction.window;
+    window.invoke_settings_changed();
+    let refused = std::cell::Cell::new(0);
+    let check = |name: &str, read: &dyn Fn() -> slint::SharedString, write: &dyn Fn(&str)| {
+        let before = read();
+        write("abc");
+        window.invoke_settings_changed();
+        // A field whose feature is off keeps its draft without refusing the rest.
+        if window.get_profile_status().is_empty() {
+            write(&before);
+            return;
+        }
+        refused.set(refused.get() + 1);
+        assert_eq!(read(), before, "{name} keeps text that cannot be saved");
+        let disabled = !window.get_disable_animations();
+        window.set_disable_animations(disabled);
+        window.invoke_settings_changed();
+        assert_eq!(window.get_profile_status(), "", "{name} blocks other edits");
+        assert_eq!(
+            transaction.profile.read().disable_animations,
+            disabled,
+            "{name}"
+        );
+    };
+    for_each_number!(window, check;
+        get_control_auto_hide_timeout_text, set_control_auto_hide_timeout_text;
+        get_osd_timeout_text, set_osd_timeout_text;
+        get_osd_text_size_text, set_osd_text_size_text;
+        get_thumbnail_cache_size_text, set_thumbnail_cache_size_text;
+        get_thumbnail_width_text, set_thumbnail_width_text;
+        [AudioSettingsState] get_audio_threads_text, set_audio_threads_text;
+        [AudioSettingsState] get_audio_initial_volume_text, set_audio_initial_volume_text;
+        [AudioSettingsState] get_audio_replay_gain_preamp_text, set_audio_replay_gain_preamp_text;
+        [AudioSettingsState] get_audio_replay_gain_fallback_text, set_audio_replay_gain_fallback_text;
+        [NetworkSettingsState] get_network_cache_pause_wait_text, set_network_cache_pause_wait_text;
+        [NetworkSettingsState] get_network_cache_prefetch_secs_text, set_network_cache_prefetch_secs_text;
+        [NetworkSettingsState] get_network_cache_size_kib_text, set_network_cache_size_kib_text;
+        [SubtitleSettingsState] get_subtitle_position_text, set_subtitle_position_text;
+        [SubtitleSettingsState] get_subtitle_margin_x_text, set_subtitle_margin_x_text;
+        [SubtitleSettingsState] get_subtitle_margin_y_text, set_subtitle_margin_y_text;
+        [SubtitleSettingsState] get_open_subtitles_threshold_text, set_open_subtitles_threshold_text;
+        [SubtitleSettingsState] get_subtitle_font_size_text, set_subtitle_font_size_text;
+        [SubtitleSettingsState] get_subtitle_outline_size_text, set_subtitle_outline_size_text;
+        [SubtitleSettingsState] get_subtitle_shadow_offset_text, set_subtitle_shadow_offset_text;
+        [SubtitleSettingsState] get_subtitle_blur_text, set_subtitle_blur_text;
+        [SubtitleSettingsState] get_subtitle_spacing_text, set_subtitle_spacing_text;
+        [VideoSettingsState] get_video_threads_text, set_video_threads_text;
+        [VideoSettingsState] get_tone_mapping_target_peak_text, set_tone_mapping_target_peak_text;
+        [VideoSettingsState] get_tone_mapping_param_text, set_tone_mapping_param_text;
+        [WindowSizingSettings] get_initial_window_size_value_text, set_initial_window_size_value_text;
+        [WindowSizingSettings] get_initial_window_x_offset_text, set_initial_window_x_offset_text;
+        [WindowSizingSettings] get_initial_window_y_offset_text, set_initial_window_y_offset_text;
+    );
+    assert!(refused.get() >= 20, "{} fields refuse text", refused.get());
+}

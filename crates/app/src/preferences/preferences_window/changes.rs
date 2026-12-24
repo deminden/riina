@@ -113,8 +113,10 @@ fn connect_with_credentials(
         if window.get_font_picker_open() {
             return;
         }
+        window.set_profile_status("".into());
         let saved = model.snapshot();
-        let Some(previous) = noticed(crate::screenshot_preferences::current(&app), &app) else {
+        let Some(previous) = noticed(crate::screenshot_preferences::current(&app), &app, &window)
+        else {
             return;
         };
         let Some(general) = general::Draft::read(&app, &window) else {
@@ -240,7 +242,7 @@ fn connect_with_credentials(
                 window
                     .subtitle_settings()
                     .set_subtitle_font(saved.subtitle_font.into());
-                crate::diagnostics::notice(&app, error);
+                report_rejected(&app, &window, &error);
             }
         }
     });
@@ -355,10 +357,26 @@ fn save_preferences(
     Ok(())
 }
 
-/// Report a failed read to the player and give up on the edit.
-fn noticed<T>(value: Result<T, impl std::fmt::Display>, app: &PlayerWindow) -> Option<T> {
+/// Say in Settings, where the edit was made, why the previous value is back.
+pub(super) fn report_rejected(
+    app: &PlayerWindow,
+    window: &PreferencesWindow,
+    error: &dyn std::fmt::Display,
+) {
+    let text = window.global::<riina_ui::PlayerNoticeText>();
+    let kept = text.invoke_describe(riina_ui::PlayerNotice::SettingKept);
+    window.set_profile_status(format!("{kept}\n{error}").into());
+    crate::diagnostics::progress(app, error.to_string());
+}
+
+/// Report a failed read and give up on the edit.
+fn noticed<T>(
+    value: Result<T, impl std::fmt::Display>,
+    app: &PlayerWindow,
+    window: &PreferencesWindow,
+) -> Option<T> {
     value
-        .inspect_err(|error| crate::diagnostics::notice(app, error.to_string()))
+        .inspect_err(|error| report_rejected(app, window, error))
         .ok()
 }
 
@@ -367,14 +385,11 @@ fn read_or_refresh<T>(
     app: &PlayerWindow,
     window: &PreferencesWindow,
 ) -> Option<T> {
-    match value {
-        Ok(value) => Some(value),
-        Err(error) => {
-            crate::diagnostics::notice(app, error.to_string());
-            refresh(window, app);
-            None
-        }
+    let value = noticed(value, app, window);
+    if value.is_none() {
+        refresh(window, app);
     }
+    value
 }
 
 #[cfg(test)]

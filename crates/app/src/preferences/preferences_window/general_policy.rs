@@ -87,7 +87,7 @@ impl Draft {
     pub(super) fn read(app: &PlayerWindow, window: &PreferencesWindow) -> Option<Self> {
         Self::parse(Policy::from_player(app), window)
             .inspect_err(|message| {
-                crate::diagnostics::notice(app, message.to_string());
+                super::changes::report_rejected(app, window, message);
                 refresh(window, app);
             })
             .ok()

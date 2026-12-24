@@ -4365,3 +4365,6 @@ msgstr "لا يوفر محرك التشغيل وحدة تحكم mpv."
 
 msgid "This did not work"
 msgstr "لم ينجح ذلك"
+
+msgid "This value was not accepted, so the previous one is back."
+msgstr "لم تُقبل هذه القيمة، لذا أُعيدت القيمة السابقة."

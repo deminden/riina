@@ -1,6 +1,6 @@
 //! Read, project and restore display settings during a preference edit.
 
-use super::{read_or_refresh, refresh};
+use super::{read_or_refresh, refresh, report_rejected};
 use crate::{
     PlayerWindow, PreferencesWindow,
     osd_preferences::Settings as Osd,
@@ -70,7 +70,7 @@ impl Draft {
             window,
         )?;
         let Some(theme) = ThemeMaterial::from_index(window.get_appearance_index()) else {
-            crate::diagnostics::notice(app, "Choose a valid appearance");
+            report_rejected(app, window, &"Choose a valid appearance");
             refresh(window, app);
             return None;
         };
