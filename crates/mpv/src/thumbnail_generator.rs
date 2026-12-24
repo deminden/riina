@@ -190,6 +190,9 @@ fn extract(
             // Frames return to memory for scaling. mpv decodes in software when
             // the hardware does not support the video.
             ("hwdec".into(), "auto-copy-safe".into()),
+            // Each sample starts at a new position, so reading ahead is wasted.
+            ("cache".into(), "no".into()),
+            ("demuxer-readahead-secs".into(), "0".into()),
         ],
         move |state| {
             // The requester may have stopped waiting; the reply then has no recipient.
