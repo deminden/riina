@@ -206,29 +206,32 @@ client size and display scale for a matched comparison.
 
 ## Current Windows release
 
-### 0.7.2 Windows release (2026-12-23)
+### 0.8.0 Windows release (2026-12-24)
 
 The published Windows installer and portable ZIP use source
-`0989a60713fb9b3d2f28af471137fdc08fbe17fc`. The release workflow passed readiness,
+`8a6340b43ff142736c4bf5bfb93e1efa707218b2`. The release workflow passed readiness,
 packaging and exact extracted package verification. It reused the mpv 0.42.0
 engine from [run 51094674548](https://github.com/deminden/riina/actions/runs/51094674548),
-built from the same `tools/mpv` tree. All 104 native playback and lifecycle
+built from the same `tools/mpv` tree. All 108 native playback and lifecycle
 tests passed with `RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's unit tests
 passed. The installer verification confirmed that the installed payload matches
 the portable payload. The hosted software-graphics smoke passed, along with
 same-version reinstall, profile preservation, shortcuts and uninstall.
-[Release workflow](https://github.com/deminden/riina/actions/runs/51436911920)
-[Package audit](https://github.com/deminden/riina/releases/download/v0.7.2/RELEASE-VERIFICATION.json)
-[Installer smoke](https://github.com/deminden/riina/releases/download/v0.7.2/INSTALLER-SMOKE.json)
+[Release workflow](https://github.com/deminden/riina/actions/runs/51597710621)
+[Package audit](https://github.com/deminden/riina/releases/download/v0.8.0/RELEASE-VERIFICATION.json)
+[Installer smoke](https://github.com/deminden/riina/releases/download/v0.8.0/INSTALLER-SMOKE.json)
 
 The published checksum file matches the asset digests reported by GitHub.
-[Published checksums](https://github.com/deminden/riina/releases/download/v0.7.2/SHA256SUMS.txt)
+[Published checksums](https://github.com/deminden/riina/releases/download/v0.8.0/SHA256SUMS.txt)
 
-- Installer SHA-256 `5f1e31891f696699a78261d656285924a8cfd16eaabc06c85aab03369f6a62a6`
-- Portable ZIP SHA-256 `cab244244dd5c0b12e4addb7247d653c36d9d32f5bcd9d860e84ac22c5af89fb`
+- Installer SHA-256 `d2e072f378e4316a84ab37bd16c14964c30050fe744e65afda155871a357ca39`
+- Portable ZIP SHA-256 `bfff8a702cfa3d03dabbf07bb84ece863ce715c4570bc74de5df9cac718bff11`
 - Packaged libmpv SHA-256 `65db7d9919fb9de2bc46d9b7fac9d0c0922de6a0065249956eceb669ffcaaa1a`
 
-The published portable application ran on a private Windows desktop. Frame
+The published portable application ran on a private Windows desktop. It played
+a fixture and ended within 0.2 seconds of closing the player.
+
+The 0.7.2 portable application also ran there. Frame
 styles were written to its controls window from outside, before and after two
 fullscreen changes. The window stayed frameless each time. The 0.7.1 code kept
 the frame in the same check. The visible result in fullscreen on a physical
