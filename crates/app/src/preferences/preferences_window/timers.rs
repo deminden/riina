@@ -12,7 +12,11 @@ pub(super) struct VisibleSettings {
 }
 
 impl VisibleSettings {
-    pub(super) fn install_close(&self, window: &PreferencesWindow) {
+    pub(super) fn install_close(
+        &self,
+        window: &PreferencesWindow,
+        closed: impl Fn(&PreferencesWindow) + 'static,
+    ) {
         let weak = window.as_weak();
         let motion = Rc::downgrade(&self.motion);
         let audio_devices = Rc::downgrade(&self.audio_devices);
@@ -33,6 +37,7 @@ impl VisibleSettings {
                 window.invoke_dismiss_native_subtitle_color();
                 // Continue releasing session resources if the window is closing.
                 let _ = window.hide();
+                closed(&window);
             }
             slint::CloseRequestResponse::KeepWindowShown
         });
@@ -88,7 +93,7 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let window = PreferencesWindow::new()?;
         let timers = VisibleSettings::default();
-        timers.install_close(&window);
+        timers.install_close(&window, |_| {});
         assert!(!timers.motion.running());
         assert!(!timers.audio_devices.running());
 

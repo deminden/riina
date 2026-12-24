@@ -115,6 +115,11 @@ impl ReleaseHighlights {
                     let _ = window.hide();
                     if let Some(owner) = owner.upgrade() {
                         owner.closed.notify();
+                        super::release_closed(
+                            &owner,
+                            |owner| &owner.window,
+                            ComponentHandle::window,
+                        );
                     }
                 }
             });
@@ -122,6 +127,7 @@ impl ReleaseHighlights {
             window.window().on_close_requested(move || {
                 if let Some(owner) = owner.upgrade() {
                     owner.closed.notify();
+                    super::release_closed(&owner, |owner| &owner.window, ComponentHandle::window);
                 }
                 CloseRequestResponse::HideWindow
             });

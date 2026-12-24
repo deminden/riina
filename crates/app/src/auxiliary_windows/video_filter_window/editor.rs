@@ -19,8 +19,10 @@ use std::{
     time::Duration,
 };
 
+type OpenEditor = (VideoFiltersWindow, Rc<Editor>);
+
 pub(super) struct Slot {
-    window: RefCell<Option<(VideoFiltersWindow, Rc<Editor>)>>,
+    window: Rc<RefCell<Option<OpenEditor>>>,
     refresh: Rc<RepeatingTimer>,
     closed: Weak<crate::auxiliary_windows::close_observer::CloseObserver>,
 }
@@ -30,7 +32,7 @@ impl Slot {
         closed: &Rc<crate::auxiliary_windows::close_observer::CloseObserver>,
     ) -> Self {
         Self {
-            window: RefCell::default(),
+            window: Rc::default(),
             refresh: Rc::new(RepeatingTimer::default()),
             closed: Rc::downgrade(closed),
         }
@@ -74,12 +76,20 @@ impl Slot {
                 editor.bind(&window);
                 let refresh = Rc::downgrade(&self.refresh);
                 let closed = self.closed.clone();
+                let slot_ref = Rc::downgrade(&self.window);
                 window.window().on_close_requested(move || {
                     if let Some(refresh) = refresh.upgrade() {
                         refresh.stop();
                     }
                     if let Some(closed) = closed.upgrade() {
                         closed.notify();
+                    }
+                    if let Some(slot) = slot_ref.upgrade() {
+                        crate::auxiliary_windows::release_closed(
+                            &slot,
+                            |slot| slot,
+                            |(window, _)| window.window(),
+                        );
                     }
                     CloseRequestResponse::HideWindow
                 });

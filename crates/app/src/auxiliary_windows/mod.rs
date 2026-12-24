@@ -15,5 +15,7 @@ pub(crate) mod video_filter_window;
 pub(crate) mod visible_refresh;
 mod window_error;
 
-pub(crate) use reuse::reuse_or_create;
+#[cfg(test)]
+pub(crate) use reuse::exercise_release;
+pub(crate) use reuse::{release_closed, reuse_or_create};
 pub(crate) use window_error::WindowError;

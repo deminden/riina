@@ -17,7 +17,11 @@ use crate::ui_binding::bind;
 use crate::{PlayerWindow, platform::application_settings};
 use refresh::refresh;
 use slint::{ComponentHandle, winit_030::WinitWindowAccessor};
-use std::{cell::RefCell, path::PathBuf, rc::Rc};
+use std::{
+    cell::{Cell, RefCell},
+    path::PathBuf,
+    rc::Rc,
+};
 
 pub(crate) struct Session {
     pub(crate) decoder_player: riina_mpv::CommandSender,
@@ -48,11 +52,11 @@ pub(crate) fn connect(
     + Clone
     + 'static,
 ) {
-    let baseline = model.snapshot();
     let current = Rc::new(RefCell::new(None::<crate::PreferencesWindow>));
     music_mode::connect(app, current.clone(), path.clone(), model.clone());
     application_settings.bind_plugin_archive(app, &current);
     let timers = timers::VisibleSettings::default();
+    let selected_pane = Rc::new(Cell::new(None));
     connect_controller_options(app, current.clone());
     connect_subtitle_catalog(app, current.clone());
     bind!(
@@ -75,6 +79,7 @@ pub(crate) fn connect(
                 }
                 window
             } else {
+                let baseline = model.snapshot();
                 let Some(window) = construction::create(
                     &app,
                     construction::Inputs {
@@ -99,7 +104,21 @@ pub(crate) fn connect(
                 };
                 updates.connect_settings(&window, report.clone());
                 power.connect_settings(&window, &path, &baseline, report);
-                timers.install_close(&window);
+                if let Some(pane) = selected_pane.get() {
+                    window.set_selected_pane(pane);
+                }
+                let closed = Rc::downgrade(&current);
+                let selected_pane = selected_pane.clone();
+                timers.install_close(&window, move |window| {
+                    selected_pane.set(Some(window.get_selected_pane()));
+                    if let Some(closed) = closed.upgrade() {
+                        crate::auxiliary_windows::release_closed(
+                            &closed,
+                            |closed| closed,
+                            ComponentHandle::window,
+                        );
+                    }
+                });
                 *current.borrow_mut() = Some(window.clone_strong());
                 window
             };

@@ -79,6 +79,7 @@ impl ApplicationAbout {
             if let Some(owner) = owner.upgrade() {
                 owner.stop_refresh();
                 owner.closed.notify();
+                super::release_closed(&owner, |owner| &owner.window, ComponentHandle::window);
             }
             CloseRequestResponse::HideWindow
         });

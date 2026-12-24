@@ -10,7 +10,7 @@ use crate::repeating_timer::RepeatingTimer;
 use crate::{PlaybackStore, PlayerWindow, platform, ui_models::set_rows_if_changed};
 use riina_core::{Phase, Playback, Track, sync::lock};
 use riina_mpv::CommandSender;
-use riina_ui::MediaInspectorWindow;
+use riina_ui::{InspectorTab, MediaInspectorWindow};
 use sample::{Request, Sampler, Subject};
 use slint::{CloseRequestResponse, ComponentHandle, winit_030::WinitWindowAccessor};
 use std::{
@@ -24,6 +24,7 @@ use std::{
 #[derive(Default)]
 pub(crate) struct ApplicationInspector {
     window: RefCell<Option<MediaInspectorWindow>>,
+    tab: Cell<InspectorTab>,
     layout: RefCell<Option<layout::Layout>>,
     players: RefCell<Vec<Weak<Target>>>,
     sampler: RefCell<Sampler>,
@@ -122,6 +123,7 @@ impl ApplicationInspector {
                 self.layout
                     .replace(Some(layout::Layout::load(preferences, &window)));
                 self.bind(&window, preferences);
+                window.set_selected_tab(self.tab.get());
                 self.window.borrow_mut().replace(window.clone_strong());
                 Ok(window)
             },
@@ -163,6 +165,7 @@ impl ApplicationInspector {
     fn prepare_to_hide(&self, window: &MediaInspectorWindow) {
         self.timer.stop();
         self.sampler.borrow_mut().select(None);
+        self.tab.set(window.get_selected_tab());
         if let Some(layout) = self.layout.borrow_mut().as_mut()
             && let Err(error) = layout.save(window)
         {
@@ -178,6 +181,7 @@ impl ApplicationInspector {
         window.window().on_close_requested(move || {
             if let (Some(owner), Some(window)) = (owner.upgrade(), weak_window.upgrade()) {
                 owner.prepare_to_hide(&window);
+                super::release_closed(&owner, |owner| &owner.window, ComponentHandle::window);
             }
             CloseRequestResponse::HideWindow
         });

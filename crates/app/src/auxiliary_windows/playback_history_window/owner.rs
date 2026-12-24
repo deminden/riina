@@ -463,6 +463,11 @@ impl ApplicationHistory {
             if slint::spawn_local(async move {
                 if let Some(owner) = weak.upgrade() {
                     owner.hide();
+                    crate::auxiliary_windows::release_closed(
+                        &owner,
+                        |owner| &owner.window,
+                        ComponentHandle::window,
+                    );
                     if let Some(closed) = owner.close.get() {
                         closed();
                     }

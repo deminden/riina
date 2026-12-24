@@ -172,6 +172,7 @@ fn player_glue_worker() -> Result<(), Box<dyn std::error::Error>> {
     playlist::exercise_playlist_footer_selection(&profile)?;
     drop(harness);
     timer_leaks::exercise_timer_leaks(&profile)?;
+    crate::auxiliary_windows::exercise_release(drain_observations)?;
 
     super::super::playlist_edits::tests::exercise_playlist_navigation_capture(&profile)
 }
