@@ -44,8 +44,7 @@ impl Command {
         if matches!(
             self,
             Self::CaptureTransitionFrame | Self::CaptureIncomingTransitionFrame
-        ) && (state.video.is_none()
-            || matches!(state.phase, Phase::Loading | Phase::Stopped | Phase::Failed))
+        ) && !state.has_picture()
         {
             return Err(CommandError::InvalidState {
                 reason: "A transition image requires an active video",

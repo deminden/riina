@@ -545,6 +545,12 @@ impl Playback {
         LoopMode::observed(self.loop_file.as_deref(), self.loop_playlist.as_deref())
     }
 
+    /// Whether the open video has a picture that can be captured.
+    pub fn has_picture(&self) -> bool {
+        self.video.is_some()
+            && !matches!(self.phase, Phase::Loading | Phase::Stopped | Phase::Failed)
+    }
+
     pub fn timeline_seekable(&self) -> bool {
         self.seekable && self.timeline_duration().is_some()
     }

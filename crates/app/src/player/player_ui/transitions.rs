@@ -26,6 +26,7 @@ struct NavigationRequest {
 pub(in crate::player) struct NavigationCapture {
     request: Rc<RefCell<Option<NavigationRequest>>>,
     timer: Weak<RepeatingTimer>,
+    playback: crate::PlaybackStore,
 }
 
 impl NavigationCapture {
@@ -34,7 +35,9 @@ impl NavigationCapture {
         sender: &CommandSender,
         release: impl FnOnce() + 'static,
     ) {
-        let Some(timer) = self.timer.upgrade() else {
+        // Audio and a file that is still opening leave no picture to retain.
+        let has_picture = lock(&self.playback).has_picture();
+        let Some(timer) = self.timer.upgrade().filter(|_| has_picture) else {
             release();
             return;
         };
@@ -86,6 +89,7 @@ pub(super) fn install(
     let navigation = NavigationCapture {
         request: Rc::default(),
         timer: Rc::downgrade(&timer),
+        playback: latest_playback.clone(),
     };
     let sampler = Rc::new(RefCell::new(Sampler {
         sender: command_sender.clone(),

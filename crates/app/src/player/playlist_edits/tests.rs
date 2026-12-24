@@ -183,6 +183,29 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     let edits = queue(app).unwrap();
     let menu = app.menu_actions();
     let sidebar = app.sidebar_actions();
+    let source = Playback {
+        generation: 1,
+        phase: riina_core::Phase::Paused,
+        paused: true,
+        seekable: true,
+        video: Some(serde_json::from_value(serde_json::json!({
+            "w": 320, "h": 180, "dw": 320, "dh": 180, "rotate": 0
+        }))?),
+        video_filters: Some(Vec::new()),
+        ..Default::default()
+    };
+
+    // Audio has no picture to wait for.
+    player.publish(Playback {
+        video: None,
+        ..source.clone()
+    })?;
+    player.engine.commands.try_iter().for_each(drop);
+    menu.invoke_playlist_next();
+    player.expect(Command::PlaylistNext);
+
+    player.publish(source.clone())?;
+    player.engine.commands.try_iter().for_each(drop);
     let folder = Command::AppendFiles(vec!["folder/clip.mkv".into()]);
     let pending = edits.borrow_mut().reserve(None)?;
     app.catalog_state()
@@ -213,10 +236,9 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
             captured_at: Some(Instant::now()),
             ..Default::default()
         },
-        ..Playback::default()
+        ..source.clone()
     };
     player.publish(outgoing_frame())?;
-    player.expect(Command::VideoViewport(None));
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
     assert_eq!(
         player.engine.commands.try_iter().collect::<Vec<_>>(),
@@ -245,17 +267,6 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     // Starting the editor while the navigation waits for its frame keeps the
     // edit on the current file. Additional relative requests stay with it.
     app.window().set_size(slint::LogicalSize::new(800.0, 520.0));
-    let source = Playback {
-        generation: 1,
-        phase: riina_core::Phase::Paused,
-        paused: true,
-        seekable: true,
-        video: Some(serde_json::from_value(serde_json::json!({
-            "w": 320, "h": 180, "dw": 320, "dh": 180, "rotate": 0
-        }))?),
-        video_filters: Some(Vec::new()),
-        ..Default::default()
-    };
     player.publish(source.clone())?;
     player.engine.commands.try_iter().for_each(drop);
     menu.invoke_playlist_next();
@@ -270,7 +281,7 @@ pub(in crate::player) fn exercise_playlist_navigation_capture(
     menu.invoke_playlist_previous();
     player.publish(Playback {
         transition_frame: outgoing_frame().transition_frame,
-        ..source
+        ..source.clone()
     })?;
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
     assert!(crop.get_crop_editing());
