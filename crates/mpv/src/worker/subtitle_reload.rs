@@ -341,29 +341,30 @@ impl WorkerState {
         &mut self,
         handle: &Handle,
         reload: &mut Reload,
-        mut observed: [Option<i64>; 2],
+        observed: [Option<i64>; 2],
         desired: [Option<i64>; 2],
     ) -> Result<(), String> {
-        // mpv refuses to put one track in both lanes during a swap.
-        if desired[0].is_some() && desired[0] == observed[1] && observed[1] != desired[1] {
+        let changed: Vec<_> = ["sid", "secondary-sid"]
+            .into_iter()
+            .zip(desired)
+            .zip(observed)
+            .filter(|((_, desired), observed)| desired != observed)
+            .map(|(change, _)| change)
+            .collect();
+        // sub-reload selects a track without updating these options, so mpv would
+        // ignore a write that repeats their value. No track has the ID 0: writing it
+        // always empties the lane. mpv also refuses to put one track in both lanes.
+        let clear = changed.iter().map(|(property, _)| (*property, 0));
+        let select = changed
+            .iter()
+            .filter_map(|(property, track)| Some((*property, (*track)?)));
+        for (property, id) in clear.chain(select) {
             self.issue(
                 handle,
-                &["set".into(), "secondary-sid".into(), "no".into()],
+                &["set".into(), property.into(), id.to_string()],
                 ReplyKind::Plain,
             )?;
             reload.pending.insert(self.next_id);
-            observed[1] = None;
-        }
-        for (lane, property) in ["sid", "secondary-sid"].into_iter().enumerate() {
-            if desired[lane] != observed[lane] {
-                let id = desired[lane].map_or_else(|| "no".into(), |id| id.to_string());
-                self.issue(
-                    handle,
-                    &["set".into(), property.into(), id],
-                    ReplyKind::Plain,
-                )?;
-                reload.pending.insert(self.next_id);
-            }
         }
         Ok(())
     }

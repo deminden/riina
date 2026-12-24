@@ -2,7 +2,7 @@ use super::{
     Command, CommandError, CommandPlan, audio, filters, flag, network, playback, playlist,
     screenshot_plan, seek, set, subtitles, video,
 };
-use crate::{Phase, Playback, key_bindings, video_viewport};
+use crate::{Phase, Playback, TrackKind, key_bindings, video_viewport};
 
 impl Command {
     pub fn plan(&self, state: &Playback) -> Result<CommandPlan, CommandError> {
@@ -37,6 +37,11 @@ impl Command {
                 ]
             }
             Self::SubtitleEncoding(encoding) => subtitles::encoding(encoding)?,
+            Self::SelectTrack {
+                kind: TrackKind::Sub,
+                ..
+            } => subtitles::select(state, 0, self.tracks_args()?),
+            Self::SelectSecondarySubtitle(_) => subtitles::select(state, 1, self.tracks_args()?),
             Self::TogglePause | Self::SetPaused(false) if state.phase == Phase::Ended => {
                 playback::replay_from_eof()
             }

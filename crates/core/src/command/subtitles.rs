@@ -186,6 +186,26 @@ pub(super) fn load(state: &Playback, intent: &Command) -> Result<Vec<Vec<String>
     }
 }
 
+/// Write a subtitle lane's track so that mpv always acts on it.
+///
+/// `sub-reload` selects a track without updating the lane's option, and mpv ignores
+/// a write that repeats an option's value. No track has the ID 0, so writing that
+/// empties an occupied lane in every case.
+pub(super) fn select(state: &Playback, lane: i64, write: Vec<String>) -> Vec<Vec<String>> {
+    let occupied = state.tracks.iter().any(|track| {
+        track.kind == TrackKind::Sub && track.selected && track.main_selection == Some(lane)
+    });
+    if !occupied {
+        return vec![write];
+    }
+    let clear = set(&write[1], "0");
+    if write[2] == "no" {
+        vec![clear]
+    } else {
+        vec![clear, write]
+    }
+}
+
 fn external_track<'a>(state: &'a Playback, path: &str) -> Option<&'a Track> {
     state.tracks.iter().find(|track| {
         track.kind == TrackKind::Sub

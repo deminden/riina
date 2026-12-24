@@ -332,6 +332,36 @@ fn subtitle_font_selection_preserves_other_style_options() {
 }
 
 #[test]
+#[ignore = "requires provisioned libmpv; reloads a subtitle file while subtitles are off"]
+fn a_reloaded_subtitle_file_can_be_switched_off_again() {
+    let root = fixture_root();
+    let harness = Harness::start(&root).unwrap();
+    let media = root.join("tests/fixtures/catalog.mkv");
+    let scratch = riina_test_support::TempDir::new("subtitle-reload-off").unwrap();
+    let file = scratch.path().join("cue.srt");
+    std::fs::write(&file, "1\n00:00:00,000 --> 00:00:04,000\nCue\n").unwrap();
+    let add = || Command::AddSubtitle(file.to_string_lossy().into_owned());
+    let switch_off = || Command::SelectTrack {
+        kind: TrackKind::Sub,
+        id: None,
+    };
+    let is_off = |state: &Playback| selected_track(state, TrackKind::Sub).is_none();
+    let is_on = |state: &Playback| !is_off(state);
+
+    harness
+        .send(Command::Load(media.to_string_lossy().into_owned()))
+        .unwrap();
+    harness.wait(|state| state.phase == Phase::Playing);
+    for _ in 0..2 {
+        // The second round loads a file that mpv already lists, which reloads it.
+        harness.send(add()).unwrap();
+        harness.wait(is_on);
+        harness.send(switch_off()).unwrap();
+        harness.wait(is_off);
+    }
+}
+
+#[test]
 #[ignore = "requires provisioned libmpv; verifies encoding reload restores both subtitle lanes"]
 fn encoding_reload_preserves_both_selected_subtitle_files() {
     let root = fixture_root();

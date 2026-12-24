@@ -1124,3 +1124,37 @@ fn matched_subtitles_only_load_into_the_active_generation() {
     playback.generation = 5;
     assert!(command.plan(&playback).unwrap().commands.is_empty());
 }
+
+#[test]
+fn selecting_a_subtitle_first_empties_an_occupied_lane() {
+    let lane = |lane| {
+        serde_json::from_value(serde_json::json!({
+            "id": 4, "type": "sub", "selected": true, "main-selection": lane,
+        }))
+        .unwrap()
+    };
+    let select = |id| Command::SelectTrack {
+        kind: TrackKind::Sub,
+        id,
+    };
+    let commands = |command: Command, tracks: Vec<Track>| {
+        let state = Playback {
+            tracks: std::sync::Arc::new(tracks),
+            ..Playback::default()
+        };
+        command.plan(&state).unwrap().commands
+    };
+    assert_eq!(
+        commands(select(None), vec![lane(1)]),
+        [["set", "sid", "no"]]
+    );
+    assert_eq!(commands(select(None), vec![lane(0)]), [["set", "sid", "0"]]);
+    assert_eq!(
+        commands(select(Some(2)), vec![lane(0)]),
+        [["set", "sid", "0"], ["set", "sid", "2"]]
+    );
+    assert_eq!(
+        commands(Command::SelectSecondarySubtitle(None), vec![lane(1)]),
+        [["set", "secondary-sid", "0"]]
+    );
+}
