@@ -230,7 +230,7 @@ fn thumbnail_generator_extracts_one_hundred_and_one_isolated_frames() {
         64,
     )
     .unwrap();
-    let mut samples = Vec::new();
+    let mut samples = std::collections::BTreeMap::new();
     let deadline = Instant::now() + Duration::from_secs(90);
     loop {
         assert!(Instant::now() < deadline, "thumbnail generation timed out");
@@ -245,12 +245,13 @@ fn thumbnail_generator_extracts_one_hundred_and_one_isolated_frames() {
         match event {
             riina_mpv::thumbnail_generator::Event::Sample(sample) => {
                 assert_eq!((sample.frame.width, sample.frame.height), (64, 36));
-                samples.push(sample);
+                samples.insert(sample.index, sample);
             }
             riina_mpv::thumbnail_generator::Event::Finished(Ok(())) => break,
             riina_mpv::thumbnail_generator::Event::Finished(Err(error)) => panic!("{error}"),
         }
     }
+    let samples = samples.into_values().collect::<Vec<_>>();
     assert_eq!(samples.len(), 101);
     assert_eq!(samples.first().unwrap().index, 0);
     assert_eq!(samples.last().unwrap().index, 100);

@@ -26,7 +26,7 @@ enum PreviewEvent {
     Finished(Result<(), ThumbnailError>),
 }
 
-/// Owns a cache lookup/extraction worker that sends each JPEG frame once.
+/// Owns a cache lookup/extraction worker that sends each JPEG frame, and again when it improves.
 struct PreviewTask {
     cancel: Arc<AtomicBool>,
     events: Option<Receiver<PreviewEvent>>,
@@ -187,6 +187,10 @@ impl Controller {
                 } => {
                     if let Some(slot) = self.frames.get_mut(index) {
                         *slot = Some((timestamp, jpeg));
+                        if self.displayed_index == Some(index) {
+                            // A more exact picture replaces the one under the pointer.
+                            self.displayed_index = None;
+                        }
                         self.sample_revision = self.sample_revision.wrapping_add(1);
                     }
                 }

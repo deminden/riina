@@ -11,13 +11,16 @@ use std::{
         mpsc::{self, Receiver, SyncSender, TryRecvError, TrySendError},
     },
     thread::{self, JoinHandle},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 pub const SAMPLE_COUNT: u32 = 100;
 const EVENT_QUEUE_CAPACITY: usize = 4;
+/// A short video with few keyframes could otherwise keep a processor core busy for minutes.
+const EXACT_PICTURE_TIME: Duration = Duration::from_secs(5);
 const MAX_THUMBNAIL_DIMENSION: u32 = 8192;
 
+/// A picture of the timeline. A later sample with the same index is more exact and replaces it.
 #[derive(Debug, Clone)]
 pub struct Sample {
     pub index: u32,
@@ -245,46 +248,63 @@ fn extract(
         maximum_width,
     };
     let last_position = (duration - 0.001).max(0.0);
-    let mut last_keyframe = None;
-    for index in 0..=sample_intervals {
-        let timestamp = if index == 0 {
+    let timestamp = |index: u32| {
+        if index == 0 {
             single_frame_time.unwrap_or(0.0).min(last_position)
         } else {
             (duration * f64::from(index) / f64::from(sample_intervals)).min(last_position)
+        }
+    };
+    let deliver = |index: u32, frame| {
+        let sample = Sample {
+            index,
+            timestamp: timestamp(index),
+            frame,
         };
-        let frame = if index == 0 {
-            if timestamp > 0.0 {
-                decoder.seek_exactly(timestamp)?;
-            }
-            let first = decoder.capture()?;
-            last_keyframe = Some(first.clone());
-            first
+        if send_event(events, Event::Sample(sample), cancel) {
+            Ok(())
         } else {
-            // The keyframe before a sample decodes far sooner than the sample itself.
-            // The exact picture is only needed when no keyframe lies between two samples.
-            decoder.seek_to_keyframe(timestamp, duration)?;
-            let keyframe = decoder.capture()?;
-            if last_keyframe.as_ref() == Some(&keyframe) {
-                decoder.seek_exactly(timestamp)?;
-                decoder.capture()?
-            } else {
-                last_keyframe = Some(keyframe.clone());
-                keyframe
-            }
-        };
-        if !send_event(
-            events,
-            Event::Sample(Sample {
-                index,
-                timestamp,
-                frame,
-            }),
-            cancel,
-        ) {
-            return Err(EngineError::ThumbnailCancelled);
+            Err(EngineError::ThumbnailCancelled)
+        }
+    };
+
+    if timestamp(0) > 0.0 {
+        decoder.seek_exactly(timestamp(0))?;
+    }
+    let mut last_keyframe = decoder.capture()?;
+    deliver(0, last_keyframe.clone())?;
+    // The keyframe before a sample decodes far sooner than the sample itself, so these
+    // pictures cover the whole timeline first.
+    let mut repeated = vec![false; sample_intervals as usize + 1];
+    for index in 1..=sample_intervals {
+        decoder.seek_to_keyframe(timestamp(index), duration)?;
+        let keyframe = decoder.capture()?;
+        repeated[index as usize] = keyframe == last_keyframe;
+        deliver(index, keyframe.clone())?;
+        last_keyframe = keyframe;
+    }
+    // Exact pictures then replace the repeated ones for as long as that stays cheap.
+    let started = Instant::now();
+    for index in coarse_to_fine(sample_intervals) {
+        if started.elapsed() >= EXACT_PICTURE_TIME {
+            break;
+        }
+        if repeated[index as usize] {
+            decoder.seek_exactly(timestamp(index))?;
+            let exact = decoder.capture()?;
+            deliver(index, exact)?;
         }
     }
     Ok(())
+}
+
+/// Every sample after the first, in an order that covers the timeline evenly at any point.
+fn coarse_to_fine(last: u32) -> impl Iterator<Item = u32> {
+    [8, 4, 2, 1].into_iter().flat_map(move |step| {
+        (step..=last)
+            .step_by(step as usize)
+            .filter(move |index| step == 8 || index % (step * 2) != 0)
+    })
 }
 
 /// The paused player that supplies the pictures of one media item.
@@ -532,6 +552,17 @@ mod tests {
         let tall = CapturedFrame::new(1, 16_000, 4, &vec![0; 64_000]).unwrap();
         let bounded = resize_frame(&tall, 2).unwrap();
         assert_eq!(bounded.height, MAX_THUMBNAIL_DIMENSION);
+    }
+
+    #[test]
+    fn exact_pictures_spread_over_the_timeline_and_reach_every_sample_once() {
+        let order = coarse_to_fine(SAMPLE_COUNT).collect::<Vec<_>>();
+        assert_eq!(order[..4], [8, 16, 24, 32]);
+        assert_eq!(order[12..16], [4, 12, 20, 28]);
+        let mut sorted = order;
+        sorted.sort_unstable();
+        assert!(sorted.into_iter().eq(1..=SAMPLE_COUNT));
+        assert_eq!(coarse_to_fine(0).count(), 0);
     }
 
     #[test]
