@@ -66,7 +66,6 @@ command_samples! {
     CaptureFrame;
     CaptureThumbnailFrame;
     CaptureTransitionFrame;
-    CaptureIncomingTransitionFrame;
     ObserveMpvProperty["time-pos".into()];
     Screenshot {
         directory: "screenshots".into(),

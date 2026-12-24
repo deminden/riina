@@ -38,7 +38,6 @@ impl Command {
             Self::CaptureFrame
             | Self::CaptureThumbnailFrame
             | Self::CaptureTransitionFrame
-            | Self::CaptureIncomingTransitionFrame
             | Self::ScreenshotToFile { .. } => self.capture_args()?,
             Self::SelectTrack { .. }
             | Self::CycleTrack(_)

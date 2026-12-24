@@ -183,6 +183,7 @@ pub(super) fn install(app: &PlayerWindow, inputs: Inputs<'_>) -> Installed {
     let thumbnail_preview = thumbnail_actions::install(app, playback, plugin_host.cloned());
     system_media.bind_timeline_samples(&thumbnail_preview.timeline_samples);
     let (transition_frame_timer, navigation_capture) = transitions::install(
+        app,
         capture_transition_first,
         native,
         commands,

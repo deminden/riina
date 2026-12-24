@@ -253,24 +253,13 @@ impl WorkerState {
 
     fn store_capture(&mut self, kind: CaptureReply, frame: CapturedFrame, generation: u64) {
         let state = &mut self.playback;
-        let slot = match kind {
-            CaptureReply::Snapshot => {
-                state.captured_frame.store(frame, None, None, None);
-                return;
-            }
+        match kind {
+            CaptureReply::Snapshot => state.captured_frame.store(frame, None, None),
             CaptureReply::OutgoingTransition => {
                 state
                     .transition_frame
-                    .store(frame, Some(generation), None, Some(Instant::now()));
-                return;
+                    .store(frame, Some(generation), Some(Instant::now()));
             }
-            CaptureReply::IncomingTransition => &mut state.incoming_transition_frame,
-        };
-        slot.store(
-            frame,
-            Some(state.generation),
-            state.position,
-            Some(Instant::now()),
-        );
+        }
     }
 }

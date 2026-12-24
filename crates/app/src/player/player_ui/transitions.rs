@@ -1,6 +1,6 @@
 //! Collect outgoing and incoming transition frames around playlist navigation.
 use crate::repeating_timer::RepeatingTimer;
-use crate::{NativeVideoHost, platform, transition_frame};
+use crate::{NativeVideoHost, PlayerWindow, platform, transition_frame};
 use riina_core::{Command, Playback, sync::lock};
 use riina_mpv::CommandSender;
 use slint::ComponentHandle;
@@ -14,7 +14,8 @@ use std::{
     time::{Duration, Instant},
 };
 
-const INCOMING_SURFACE_STABLE_FOR: Duration = Duration::from_millis(300);
+const SAMPLE_INTERVAL: Duration = Duration::from_millis(40);
+const INCOMING_SURFACE_STABLE_FOR: Duration = Duration::from_millis(100);
 const MANUAL_TRANSITION_CAPTURE_TIMEOUT: Duration = Duration::from_millis(500);
 
 struct NavigationRequest {
@@ -61,6 +62,22 @@ impl NavigationCapture {
     }
 }
 
+/// The media whose picture is on screen, as recorded by the sampler.
+pub(super) fn released(generation: &AtomicU64) -> Option<u64> {
+    match generation.load(Ordering::Acquire) {
+        u64::MAX => None,
+        generation => Some(generation),
+    }
+}
+
+pub(super) fn hide_cover(app: &PlayerWindow) {
+    let video = app.rendered_video();
+    // Keep the last opaque frame until the cover is disabled. Clearing it first
+    // can expose the cover's black backing for one render.
+    video.set_native_transition_frame(false);
+    video.set_video_frame(slint::Image::default());
+}
+
 pub(super) struct TransitionTimer {
     timer: Rc<RepeatingTimer>,
     sampler: Rc<RefCell<Sampler>>,
@@ -77,6 +94,7 @@ impl TransitionTimer {
 }
 
 pub(super) fn install(
+    app: &PlayerWindow,
     capture_transition_first: bool,
     native: Option<&platform::NativePresentation>,
     command_sender: &CommandSender,
@@ -97,29 +115,24 @@ pub(super) fn install(
         sender: command_sender.clone(),
         navigation: navigation.request.clone(),
         host: native.map(platform::NativePresentation::host),
+        app: app.as_weak(),
         released_generation: transition_release_generation.clone(),
         outgoing_generation: None,
         outgoing_attempt: None,
-        incoming_attempt: None,
-        incoming_frame: None,
         incoming_surface: None,
     }));
     let tick_sampler = sampler.clone();
     let weak_timer = navigation.timer.clone();
-    timer.start(
-        slint::TimerMode::Repeated,
-        Duration::from_millis(80),
-        move || {
-            let state = lock(&playback).clone();
-            let mut sampler = tick_sampler.borrow_mut();
-            sampler.sample(&state);
-            if !sampler.has_work(&state, Instant::now())
-                && let Some(timer) = weak_timer.upgrade()
-            {
-                timer.stop();
-            }
-        },
-    );
+    timer.start(slint::TimerMode::Repeated, SAMPLE_INTERVAL, move || {
+        let state = lock(&playback).clone();
+        let mut sampler = tick_sampler.borrow_mut();
+        sampler.sample(&state);
+        if !sampler.has_work(&state, Instant::now())
+            && let Some(timer) = weak_timer.upgrade()
+        {
+            timer.stop();
+        }
+    });
     timer.stop();
     (Some(TransitionTimer { timer, sampler }), Some(navigation))
 }
@@ -128,19 +141,11 @@ struct Sampler {
     sender: CommandSender,
     navigation: Rc<RefCell<Option<NavigationRequest>>>,
     host: Option<slint::Weak<NativeVideoHost>>,
+    app: slint::Weak<PlayerWindow>,
     released_generation: Arc<AtomicU64>,
     outgoing_generation: Option<u64>,
     outgoing_attempt: Option<(u64, Instant)>,
-    incoming_attempt: Option<(u64, Instant)>,
-    incoming_frame: Option<IncomingFrame>,
     incoming_surface: Option<IncomingSurface>,
-}
-
-struct IncomingFrame {
-    generation: u64,
-    revision: u64,
-    count: u8,
-    since: Instant,
 }
 
 struct IncomingSurface {
@@ -160,26 +165,17 @@ impl Sampler {
                     None,
                     now,
                 ))
-            || self.incoming_capture_due(state, now)
+            || self.awaits_release(state)
     }
 
-    fn incoming_capture_due(&self, state: &Playback, now: Instant) -> bool {
-        self.released_generation.load(Ordering::Acquire) != state.generation
-            && state
-                .transition_frame
-                .generation
-                .is_some_and(|generation| generation < state.generation)
-            && transition_frame::incoming_capture_window_active(state, now)
-            && transition_frame::incoming_capture_ready(state)
+    fn awaits_release(&self, state: &Playback) -> bool {
+        transition_frame::awaits_release(state, released(&self.released_generation))
     }
 
     fn sample(&mut self, state: &Playback) {
         self.release_navigation(state);
         self.capture_outgoing(state);
-        let now = Instant::now();
-        if self.incoming_capture_due(state, now) {
-            self.capture_incoming(state, now);
-        }
+        self.release_cover(state, Instant::now());
     }
 
     fn release_navigation(&self, state: &Playback) {
@@ -227,35 +223,21 @@ impl Sampler {
         }
     }
 
-    fn capture_incoming(&mut self, state: &Playback, now: Instant) {
-        // A decoded frame can arrive while the D3D11 child is hidden or resizing.
-        // Both the actual surface and the decoded pictures must settle before release.
-        let surface_stable = self.surface_is_stable(state.generation, now);
-        if let Some(frame) = self.stable_frame(state, now)
-            && transition_frame::incoming_cover_release_ready(
-                frame.count,
-                frame.since,
-                now,
-                surface_stable,
-            )
-        {
-            self.released_generation
-                .store(state.generation, Ordering::Release);
+    /// Reveal the native window once it has shown the new video at its final size.
+    fn release_cover(&mut self, state: &Playback, now: Instant) {
+        if !self.awaits_release(state) {
             return;
         }
-        let retry_wait_elapsed = self
-            .incoming_attempt
-            .is_none_or(|(generation, attempted_at)| {
-                generation != state.generation
-                    || now.duration_since(attempted_at) >= Duration::from_millis(240)
-            });
-        if !retry_wait_elapsed || !surface_stable {
+        let shown = self.surface_is_stable(state.generation, now)
+            && transition_frame::incoming_picture_settled(state, now);
+        if !shown && !transition_frame::cover_expired(state, now) {
             return;
         }
-        if let Err(error) = self.sender.send(Command::CaptureIncomingTransitionFrame) {
-            crate::diagnostics::warn!("Could not capture the incoming video frame: {error}");
-        } else {
-            self.incoming_attempt = Some((state.generation, now));
+        self.released_generation
+            .store(state.generation, Ordering::Release);
+        // A paused file may send no further report that would remove the cover.
+        if let Some(app) = self.app.upgrade() {
+            hide_cover(&app);
         }
     }
 
@@ -283,32 +265,6 @@ impl Sampler {
         });
         false
     }
-
-    fn stable_frame(&mut self, state: &Playback, now: Instant) -> Option<&IncomingFrame> {
-        let capture = &state.incoming_transition_frame;
-        if capture.generation != Some(state.generation)
-            || !transition_frame::incoming_frame_is_usable(state)
-        {
-            self.incoming_frame = None;
-            return None;
-        }
-        if let Some(frame) = &mut self.incoming_frame
-            && frame.generation == state.generation
-        {
-            if frame.revision != capture.revision {
-                frame.count = frame.count.saturating_add(1);
-                frame.revision = capture.revision;
-            }
-        } else {
-            self.incoming_frame = Some(IncomingFrame {
-                generation: state.generation,
-                revision: capture.revision,
-                count: 1,
-                since: now,
-            });
-        }
-        self.incoming_frame.as_ref()
-    }
 }
 
 #[cfg(test)]
@@ -322,7 +278,9 @@ mod tests {
         i_slint_backend_testing::init_no_event_loop();
         let playback = crate::PlaybackStore::default();
         let (commands, recording) = CommandSender::recording(4);
+        let app = PlayerWindow::new().unwrap();
         let (timer, _) = install(
+            &app,
             true,
             None,
             &commands,
@@ -345,7 +303,7 @@ mod tests {
         *lock(&playback) = Arc::new(state.clone());
         timer.observe(&state);
         assert!(timer.timer.running());
-        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(79));
+        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(39));
         assert_eq!(recording.commands.try_recv(), Err(TryRecvError::Empty));
         i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(1));
         assert_eq!(
@@ -359,7 +317,7 @@ mod tests {
         };
         *lock(&playback) = Arc::new(state.clone());
         timer.observe(&state);
-        i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(80));
+        i_slint_backend_testing::mock_elapsed_time(SAMPLE_INTERVAL);
         assert!(!timer.timer.running());
         assert_eq!(recording.commands.try_recv(), Err(TryRecvError::Empty));
     }

@@ -1,23 +1,14 @@
-use riina_core::{CapturedFrame, Phase, Playback, TrackKind};
+//! Decide how long the last picture of one video hides the start of the next.
+use riina_core::{Phase, Playback, TrackKind};
 use std::time::{Duration, Instant};
 
-const INCOMING_CAPTURE_FALLBACK_SECONDS: f64 = 3.0;
-const INCOMING_FRAME_STABILITY_SECONDS: f64 = 0.25;
-const INCOMING_CAPTURE_STABLE_FOR: Duration = Duration::from_millis(400);
+/// Give up on a picture that never arrives.
+const INCOMING_COVER_LIMIT: Duration = Duration::from_secs(3);
+/// Windows composes a presented picture a few refreshes later.
+const INCOMING_PICTURE_SETTLES_FOR: Duration = Duration::from_millis(50);
 const OUTGOING_CAPTURE_LEAD_SECONDS: f64 = 1.25;
 const OUTGOING_COVER_LEAD_SECONDS: f64 = 0.45;
 const OUTGOING_CAPTURE_RETRY: Duration = Duration::from_millis(240);
-
-pub fn incoming_cover_release_ready(
-    capture_count: u8,
-    captured_since: Instant,
-    now: Instant,
-    native_surface_stable: bool,
-) -> bool {
-    capture_count >= 3
-        && now.duration_since(captured_since) >= INCOMING_CAPTURE_STABLE_FOR
-        && native_surface_stable
-}
 
 pub fn outgoing_capture_due(
     playback: &Playback,
@@ -51,129 +42,62 @@ pub fn incoming_has_video(playback: &Playback) -> bool {
             .any(|track| track.kind == TrackKind::Video && !track.albumart)
 }
 
-pub fn incoming_capture_ready(playback: &Playback) -> bool {
-    if !matches!(
-        playback.phase,
-        Phase::Playing | Phase::Paused | Phase::Seeking
-    ) || !incoming_has_video(playback)
-    {
-        return false;
-    }
-    let Some(position) = playback.position else {
-        return false;
-    };
-    let wait = playback
-        .duration
-        .filter(|duration| duration.is_finite() && *duration > 0.0)
-        .map_or(INCOMING_FRAME_STABILITY_SECONDS, |duration| {
-            INCOMING_FRAME_STABILITY_SECONDS.min(duration * 0.25)
-        });
-    position >= wait
+/// Whether a newer file has opened beneath the retained picture.
+pub(crate) fn awaits_release(playback: &Playback, released_generation: Option<u64>) -> bool {
+    released_generation != Some(playback.generation)
+        && playback
+            .transition_frame
+            .generation
+            .is_some_and(|outgoing| outgoing < playback.generation)
+        && matches!(
+            playback.phase,
+            Phase::Playing | Phase::Paused | Phase::Seeking | Phase::Buffering
+        )
 }
 
-pub fn incoming_frame_is_usable(playback: &Playback) -> bool {
-    let Some(frame) = playback.incoming_transition_frame.frame.as_deref() else {
-        return false;
-    };
-    let row_stride = frame.width as usize * 4;
-    let step_x = (frame.width as usize).div_ceil(64).max(1);
-    let step_y = (frame.height as usize).div_ceil(36).max(1);
-    let mut sampled = 0_usize;
-    let mut visible = 0_usize;
-    let mut left_visible = 0_usize;
-    let mut right_visible = 0_usize;
-    for y in (0..frame.height as usize).step_by(step_y) {
-        for x in (0..frame.width as usize).step_by(step_x) {
-            let index = y * row_stride + x * 4;
-            if frame.rgba[index..index + 3]
-                .iter()
-                .copied()
-                .max()
-                .is_some_and(|channel| channel > 12)
-            {
-                visible += 1;
-                if x < frame.width as usize / 2 {
-                    left_visible += 1;
-                } else {
-                    right_visible += 1;
-                }
-            }
-            sampled += 1;
-        }
-    }
-    let half_sampled = sampled.div_ceil(2);
-    visible >= sampled.div_ceil(20).max(1)
-        && left_visible >= half_sampled.div_ceil(100).max(1)
-        && right_visible >= half_sampled.div_ceil(100).max(1)
+/// Nothing hides an opened file forever, but a slow stream can take its time.
+pub(crate) fn cover_expired(playback: &Playback, now: Instant) -> bool {
+    playback.phase != Phase::Buffering && !within_cover_limit(playback, now)
 }
 
-/// Keep displaying the complete outgoing frame while the native video child
-/// settles. Incoming raw captures only gate release; they can contain a partial
-/// frame while the decoder and D3D presentation surface are out of step.
-pub fn cover_frame(playback: &Playback) -> Option<&CapturedFrame> {
-    playback.transition_frame.frame.as_deref()
+/// mpv reports the first picture only after its output has shown it. A black
+/// opening shot therefore counts like any other.
+pub(crate) fn incoming_picture_settled(playback: &Playback, now: Instant) -> bool {
+    playback
+        .first_picture_at()
+        .is_some_and(|shown| now.saturating_duration_since(shown) >= INCOMING_PICTURE_SETTLES_FOR)
 }
 
-pub fn incoming_capture_window_active(playback: &Playback, now: Instant) -> bool {
-    incoming_capture_fallback_active(playback, now)
-}
-
-pub(crate) enum CoverRelease {
-    CapturedFrame,
-    NativeSurface { stable_generation: Option<u64> },
+fn within_cover_limit(playback: &Playback, now: Instant) -> bool {
+    playback.incoming_transition_started_at.map_or_else(
+        || {
+            playback
+                .position
+                .is_none_or(|position| position <= INCOMING_COVER_LIMIT.as_secs_f64())
+        },
+        |started_at| now.saturating_duration_since(started_at) <= INCOMING_COVER_LIMIT,
+    )
 }
 
 pub(crate) fn should_display(
     playback: &Playback,
     playlist_auto_play_next: bool,
-    release: CoverRelease,
+    released_generation: Option<u64>,
 ) -> bool {
-    let now = Instant::now();
-    if should_display_at(playback, playlist_auto_play_next, now) {
-        return true;
-    }
-    let CoverRelease::NativeSurface { stable_generation } = release else {
-        return false;
-    };
-    // The Slint cover paints an opaque black backing beneath the retained
-    // image. Never enable that surface unless the outgoing image exists: an
-    // incoming-frame timeout alone must not leave a black rectangle over live
-    // playback (or strand it at the overlay's previous screen position).
-    if playback.transition_frame.frame.is_none() {
-        return false;
-    }
-    let Some(outgoing_generation) = playback.transition_frame.generation else {
-        return false;
-    };
-    playback.generation > outgoing_generation
-        && matches!(
-            playback.phase,
-            Phase::Playing | Phase::Paused | Phase::Seeking
-        )
-        && incoming_has_video(playback)
-        && playback.incoming_transition_frame.generation == Some(playback.generation)
-        && incoming_frame_is_usable(playback)
-        && stable_generation != Some(playback.generation)
-        && incoming_capture_fallback_active(playback, now)
-}
-
-fn incoming_capture_fallback_active(playback: &Playback, now: Instant) -> bool {
-    playback.incoming_transition_started_at.map_or_else(
-        || {
-            playback
-                .position
-                .is_none_or(|position| position <= INCOMING_CAPTURE_FALLBACK_SECONDS)
-        },
-        |started_at| {
-            now.checked_duration_since(started_at)
-                .is_none_or(|elapsed| {
-                    elapsed <= Duration::from_secs_f64(INCOMING_CAPTURE_FALLBACK_SECONDS)
-                })
-        },
+    should_display_at(
+        playback,
+        playlist_auto_play_next,
+        released_generation,
+        Instant::now(),
     )
 }
 
-fn should_display_at(playback: &Playback, playlist_auto_play_next: bool, now: Instant) -> bool {
+fn should_display_at(
+    playback: &Playback,
+    playlist_auto_play_next: bool,
+    released_generation: Option<u64>,
+    now: Instant,
+) -> bool {
     let Some(outgoing_generation) = playback.transition_frame.generation else {
         return false;
     };
@@ -199,40 +123,30 @@ fn should_display_at(playback: &Playback, playlist_auto_play_next: bool, now: In
         && has_autoplay_successor
         && remaining
             .is_some_and(|remaining| (0.0..=OUTGOING_COVER_LEAD_SECONDS).contains(&remaining));
-    let incoming = if playback.generation > outgoing_generation {
+    let incoming = if playback.generation > outgoing_generation
+        && released_generation != Some(playback.generation)
+    {
         let incoming_has_video = incoming_has_video(playback);
         if playback.phase == Phase::Loading {
             true
         } else if playback.phase == Phase::Buffering {
             incoming_has_video
-                || (!playback.track_list_observed
-                    && incoming_capture_fallback_active(playback, now))
+                || (!playback.track_list_observed && within_cover_limit(playback, now))
         } else if matches!(playback.phase, Phase::Ended | Phase::Stopped) {
             // Some playlist engines report the next START_FILE before the
             // previous END_FILE. That late end notification can temporarily
             // overwrite the incoming phase even though its decoder is still
             // opening. Keep the handoff cover through that event-order gap.
-            incoming_capture_fallback_active(playback, now)
+            within_cover_limit(playback, now)
                 && (incoming_has_video || !playback.track_list_observed)
         } else if matches!(
             playback.phase,
             Phase::Playing | Phase::Paused | Phase::Seeking
         ) {
-            if !incoming_has_video {
-                !playback.track_list_observed && incoming_capture_fallback_active(playback, now)
-            } else if playback.incoming_transition_frame.generation == Some(playback.generation)
-                && incoming_frame_is_usable(playback)
-            {
-                // The native surface has produced a complete frame. Showing
-                // that snapshot over live playback creates two moving images;
-                // expose the live surface as soon as it passes validation.
-                false
-            } else {
-                // Metadata and time-pos can advance before the child surface
-                // presents a decoded frame. Hold the outgoing image until an
-                // mpv raw capture succeeds, with a timeout for capture errors.
-                incoming_capture_fallback_active(playback, now)
-            }
+            // Metadata and time-pos can advance before the new picture is on
+            // screen, so an ordinary playback report does not end the cover.
+            (incoming_has_video || !playback.track_list_observed)
+                && within_cover_limit(playback, now)
         } else {
             false
         }
@@ -259,22 +173,14 @@ mod tests {
 
     use riina_core::{CapturedFrame, Phase, Playback, PlaylistEntry, VideoParameters};
 
-    use super::{CoverRelease, outgoing_capture_due, should_display_at};
+    use super::{awaits_release, cover_expired, incoming_picture_settled, outgoing_capture_due};
 
     fn should_display(playback: &Playback, auto_play_next: bool) -> bool {
-        super::should_display(playback, auto_play_next, CoverRelease::CapturedFrame)
+        super::should_display(playback, auto_play_next, None)
     }
 
-    fn should_display_until_incoming_stable(
-        playback: &Playback,
-        auto_play_next: bool,
-        stable_generation: Option<u64>,
-    ) -> bool {
-        super::should_display(
-            playback,
-            auto_play_next,
-            CoverRelease::NativeSurface { stable_generation },
-        )
+    fn should_display_at(playback: &Playback, auto_play_next: bool, now: Instant) -> bool {
+        super::should_display_at(playback, auto_play_next, None, now)
     }
 
     fn frame() -> Arc<CapturedFrame> {
@@ -375,7 +281,7 @@ mod tests {
     }
 
     #[test]
-    fn outgoing_frame_waits_for_a_captured_incoming_frame() {
+    fn outgoing_frame_waits_for_the_incoming_picture() {
         let mut state = outgoing();
         state.generation = 5;
         state.position = Some(0.125);
@@ -387,133 +293,29 @@ mod tests {
     }
 
     #[test]
-    fn a_black_incoming_capture_keeps_the_outgoing_transition_cover() {
+    fn a_shown_picture_ends_the_cover_once_the_window_releases_it() {
+        let now = Instant::now();
         let mut state = outgoing();
         state.generation = 5;
-        state.phase = Phase::Playing;
-        state.position = Some(0.5);
-        let now = std::time::Instant::now();
+        state.position = Some(0.0);
         state.incoming_transition_started_at = Some(now);
-        state.incoming_transition_frame.frame = Some(Arc::new(
-            CapturedFrame::new(64, 36, 64 * 4, &vec![0; 64 * 36 * 4]).unwrap(),
-        ));
-        state.incoming_transition_frame.generation = Some(5);
-        state.incoming_transition_frame.captured_at = Some(std::time::Instant::now());
+        assert!(awaits_release(&state, Some(4)));
+        assert!(!cover_expired(&state, now));
+        assert!(!incoming_picture_settled(&state, now));
 
-        assert!(!super::incoming_frame_is_usable(&state));
-        assert!(should_display_at(&state, true, now));
-        assert!(!should_display_at(
+        state.file_feedback = riina_core::FileFeedback::Restarted(now);
+        assert!(!incoming_picture_settled(&state, now));
+        assert!(incoming_picture_settled(
             &state,
-            true,
-            now + Duration::from_secs(4)
+            now + Duration::from_millis(50)
         ));
-    }
-
-    #[test]
-    fn a_visible_incoming_capture_releases_the_transition_cover() {
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.position = Some(0.5);
-        let mut pixels = vec![0; 64 * 36 * 4];
-        for pixel in pixels.as_chunks_mut::<4>().0 {
-            pixel.copy_from_slice(&[40, 80, 120, 255]);
-        }
-        state.incoming_transition_frame.frame = Some(Arc::new(
-            CapturedFrame::new(64, 36, 64 * 4, &pixels).unwrap(),
-        ));
-        state.incoming_transition_frame.generation = Some(5);
-        state.incoming_transition_frame.captured_at = Some(std::time::Instant::now());
-
-        assert!(super::incoming_frame_is_usable(&state));
-        assert!(!should_display(&state, true));
-    }
-
-    #[test]
-    fn partial_incoming_capture_never_replaces_the_outgoing_cover() {
-        let mut state = outgoing();
-        state.generation = 5;
-        state.incoming_transition_frame.frame = Some(Arc::new(
-            CapturedFrame::new(64, 36, 64 * 4, &vec![0; 64 * 36 * 4]).unwrap(),
-        ));
-        state.incoming_transition_frame.generation = Some(5);
-        assert!(super::cover_frame(&state).is_some_and(|frame| frame.width == 2));
-    }
-
-    #[test]
-    fn visible_incoming_capture_keeps_cover_until_surface_stability_is_confirmed() {
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.position = Some(0.5);
-        state.incoming_transition_frame.frame = Some(frame());
-        state.incoming_transition_frame.generation = Some(5);
-        state.incoming_transition_started_at = Some(std::time::Instant::now());
-
-        assert!(should_display_until_incoming_stable(&state, true, None));
-        assert!(!should_display_until_incoming_stable(&state, true, Some(5)));
-    }
-
-    #[test]
-    fn incoming_cover_still_obeys_the_capture_timeout_without_a_stable_surface() {
-        let now = std::time::Instant::now();
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.position = Some(0.5);
-        state.incoming_transition_frame.frame = Some(frame());
-        state.incoming_transition_frame.generation = Some(5);
-        state.incoming_transition_started_at = Some(now - Duration::from_secs(4));
-
-        assert!(!should_display_until_incoming_stable(&state, true, None));
-    }
-
-    #[test]
-    fn a_narrow_stripe_does_not_count_as_a_presented_incoming_frame() {
-        let mut state = outgoing();
-        let width = 64;
-        let height = 36;
-        let mut pixels = vec![0; width * height * 4];
-        for y in 0..height {
-            for x in 56..width {
-                let index = (y * width + x) * 4;
-                pixels[index..index + 4].copy_from_slice(&[255, 255, 255, 255]);
-            }
-        }
-        state.incoming_transition_frame.frame = Some(Arc::new(
-            CapturedFrame::new(width as u32, height as u32, width * 4, &pixels).unwrap(),
-        ));
-
-        assert!(!super::incoming_frame_is_usable(&state));
-    }
-
-    #[test]
-    fn complete_incoming_frame_is_not_kept_over_live_playback() {
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.position = Some(0.4);
-        state.incoming_transition_frame.frame = Some(frame());
-        state.incoming_transition_frame.generation = Some(5);
-        state.incoming_transition_frame.position = Some(0.31);
-        assert!(!should_display(&state, true));
-    }
-
-    #[test]
-    fn complete_incoming_frame_releases_the_cover_at_high_playback_speed() {
-        let now = std::time::Instant::now();
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.speed = 8.0;
-        state.duration = Some(10.0);
-        state.position = Some(5.0);
-        state.incoming_transition_frame.frame = Some(frame());
-        state.incoming_transition_frame.generation = Some(5);
-        state.incoming_transition_frame.position = Some(0.3);
-        state.incoming_transition_frame.captured_at = Some(now - Duration::from_millis(90));
-
-        assert!(!should_display_at(&state, true, now));
+        // The sampler also waits for the native window before it releases.
+        assert!(super::should_display_at(&state, true, Some(4), now));
+        assert!(!super::should_display_at(&state, true, Some(5), now));
+        assert!(!awaits_release(&state, Some(5)));
+        assert!(cover_expired(&state, now + Duration::from_secs(4)));
+        state.phase = Phase::Buffering;
+        assert!(!cover_expired(&state, now + Duration::from_secs(4)));
     }
 
     #[test]
@@ -593,39 +395,6 @@ mod tests {
         assert!(should_display(&state, true));
         state.paused = true;
         assert!(should_display(&state, true));
-    }
-
-    #[test]
-    fn incoming_frame_capture_waits_for_the_new_video_surface_to_settle() {
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.position = Some(0.1);
-        assert!(!super::incoming_capture_ready(&state));
-        state.position = Some(0.25);
-        assert!(super::incoming_capture_ready(&state));
-    }
-
-    #[test]
-    fn incoming_cover_stays_until_native_surface_is_stable_too() {
-        let since = Instant::now();
-        let now = since + Duration::from_millis(450);
-
-        assert!(!super::incoming_cover_release_ready(3, since, now, false));
-        assert!(super::incoming_cover_release_ready(3, since, now, true));
-        assert!(!super::incoming_cover_release_ready(2, since, now, true));
-    }
-
-    #[test]
-    fn short_videos_use_a_proportionally_shorter_surface_stability_wait() {
-        let mut state = outgoing();
-        state.generation = 5;
-        state.phase = Phase::Playing;
-        state.duration = Some(0.4);
-        state.position = Some(0.09);
-        assert!(!super::incoming_capture_ready(&state));
-        state.position = Some(0.1);
-        assert!(super::incoming_capture_ready(&state));
     }
 
     #[test]

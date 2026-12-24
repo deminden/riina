@@ -78,7 +78,6 @@ pub(crate) mod update_installer;
 pub(crate) use shared_video::SharedVideoExtras;
 pub(crate) mod player_screen;
 pub(crate) mod system_media_session;
-pub(crate) mod transition_cover;
 pub(crate) mod window_document;
 pub(crate) mod window_level;
 mod window_materials;

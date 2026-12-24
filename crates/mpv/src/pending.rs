@@ -19,7 +19,6 @@ pub(super) enum WindowProperty {
 pub(super) enum CaptureReply {
     Snapshot,
     OutgoingTransition,
-    IncomingTransition,
 }
 
 impl CaptureReply {
@@ -27,7 +26,6 @@ impl CaptureReply {
         match command {
             Command::CaptureFrame | Command::CaptureThumbnailFrame => Some(Self::Snapshot),
             Command::CaptureTransitionFrame => Some(Self::OutgoingTransition),
-            Command::CaptureIncomingTransitionFrame => Some(Self::IncomingTransition),
             _ => None,
         }
     }
@@ -162,8 +160,6 @@ mod tests {
             changes_media: false,
             changes_watch_later: false,
         };
-        assert!(!reply.belongs_to(&state));
-        reply.kind = ReplyKind::Capture(CaptureReply::IncomingTransition);
         assert!(!reply.belongs_to(&state));
         reply.kind = ReplyKind::Capture(CaptureReply::OutgoingTransition);
         assert!(reply.belongs_to(&state));

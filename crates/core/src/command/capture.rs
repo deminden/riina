@@ -5,10 +5,9 @@ use crate::{Phase, Playback};
 impl Command {
     pub(super) fn capture_args(&self) -> Result<Vec<String>, CommandError> {
         let args = match self {
-            Self::CaptureFrame
-            | Self::CaptureThumbnailFrame
-            | Self::CaptureTransitionFrame
-            | Self::CaptureIncomingTransitionFrame => cmd(["screenshot-raw", "video", "rgba"]),
+            Self::CaptureFrame | Self::CaptureThumbnailFrame | Self::CaptureTransitionFrame => {
+                cmd(["screenshot-raw", "video", "rgba"])
+            }
             Self::ScreenshotToFile { path, content } if valid_path(path) => vec![
                 "screenshot-to-file".into(),
                 path.clone(),
@@ -41,11 +40,7 @@ impl Command {
                 reason: "Thumbnail extraction requires an active, paused decoder",
             });
         }
-        if matches!(
-            self,
-            Self::CaptureTransitionFrame | Self::CaptureIncomingTransitionFrame
-        ) && !state.has_picture()
-        {
+        if matches!(self, Self::CaptureTransitionFrame) && !state.has_picture() {
             return Err(CommandError::InvalidState {
                 reason: "A transition image requires an active video",
             });

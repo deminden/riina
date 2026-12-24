@@ -36,7 +36,6 @@
 {"command":"CaptureFrame","mpv":[["screenshot-raw","video","rgba"]],"resume_on_load":false}
 {"command":"CaptureThumbnailFrame","mpv":[["screenshot-raw","video","rgba"]],"resume_on_load":false}
 {"command":"CaptureTransitionFrame","mpv":[["screenshot-raw","video","rgba"]],"resume_on_load":false}
-{"command":"CaptureIncomingTransitionFrame","mpv":[["screenshot-raw","video","rgba"]],"resume_on_load":false}
 {"command":"ObserveMpvProperty","mpv":[],"resume_on_load":false}
 {"command":"Screenshot","mpv":[["set","screenshot-format","png"],["set","screenshot-template","%F-%n"],["set","screenshot-sw","no"],["set","screenshot-dir","screenshots<separator>"],["screenshot","subtitles"]],"resume_on_load":false}
 {"command":"ScreenshotBinding","mpv":[["set","screenshot-format","png"],["set","screenshot-template","%F-%n"],["set","screenshot-sw","no"],["set","screenshot-dir","screenshots<separator>"],["osd-auto","screenshot","window"]],"resume_on_load":false}

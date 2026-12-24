@@ -148,24 +148,12 @@ fn playlist_handoff_retains_only_the_current_file_snapshot() {
             revision: 4,
             ..Default::default()
         },
-        incoming_transition_frame: crate::FrameSlot {
-            frame: Some(frame.clone()),
-            generation: Some(0),
-            revision: 7,
-            position: Some(8.0),
-            captured_at: Some(std::time::Instant::now()),
-        },
         ..Default::default()
     };
     state.begin_load();
     assert_eq!(state.transition_frame.generation, Some(0));
     assert_eq!(state.transition_frame.frame, Some(frame));
     assert_eq!(state.transition_frame.revision, 4);
-    assert_eq!(state.incoming_transition_frame.revision, 7);
-    assert!(state.incoming_transition_frame.frame.is_none());
-    assert!(state.incoming_transition_frame.generation.is_none());
-    assert!(state.incoming_transition_frame.position.is_none());
-    assert!(state.incoming_transition_frame.captured_at.is_none());
 
     state.transition_frame.generation = Some(0);
     state.begin_load();

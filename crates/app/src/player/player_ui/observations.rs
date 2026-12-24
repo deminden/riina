@@ -129,29 +129,23 @@ fn update_transition_cover(
     resources: &UiUpdateResources<'_>,
 ) {
     if app.get_native_video() {
-        let show_transition = platform::transition_cover::should_display(
+        let show_transition = crate::transition_frame::should_display(
             state,
             app.player_preferences().get_playlist_auto_play_next(),
-            resources.transition_release_generation,
+            super::transitions::released(resources.transition_release_generation),
         );
         // The transition surface has an opaque black matte beneath its image.
         // Keep the surface disabled unless the retained frame is present, so
         // a missing capture can never become a black rectangle over playback.
-        let show_transition =
-            show_transition && crate::transition_frame::cover_frame(state).is_some();
+        let show_transition = show_transition && state.transition_frame.frame.is_some();
         let source_generation = state.transition_frame.generation.unwrap_or(u64::MAX);
-        let incoming_generation = state
-            .incoming_transition_frame
-            .generation
-            .unwrap_or(u64::MAX);
         let key = source_generation.rotate_left(13)
             ^ state.transition_frame.revision.rotate_left(29)
-            ^ incoming_generation.rotate_left(37)
-            ^ state.incoming_transition_frame.revision.rotate_left(7)
+            ^ state.generation.rotate_left(37)
             ^ u64::from(show_transition);
         if resources.transition_overlay.swap(key, Ordering::AcqRel) != key {
             let image = if show_transition {
-                crate::transition_frame::cover_frame(state).map(|frame| {
+                state.transition_frame.frame.as_deref().map(|frame| {
                     let mut rgba = frame.rgba.as_ref().to_vec();
                     for pixel in rgba.as_chunks_mut::<4>().0 {
                         // Video pixels are an opaque surface. mpv's raw RGBA
@@ -178,11 +172,7 @@ fn update_transition_cover(
                 app.rendered_video().set_video_frame(image);
                 app.rendered_video().set_native_transition_frame(true);
             } else {
-                // Keep the last opaque frame until the cover is disabled. Clearing
-                // it first can expose the cover's black backing for one render.
-                app.rendered_video().set_native_transition_frame(false);
-                app.rendered_video()
-                    .set_video_frame(slint::Image::default());
+                super::transitions::hide_cover(app);
             }
         }
     }

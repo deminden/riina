@@ -220,8 +220,6 @@ pub struct Playback {
     pub transition_frame: FrameSlot,
     /// Monotonic start time for the incoming side of a native video handoff.
     pub incoming_transition_started_at: Option<Instant>,
-    /// First decoded frame from the incoming video, used to bridge native-surface startup.
-    pub incoming_transition_frame: FrameSlot,
     /// Properties requested by active player-scoped plugin event listeners.
     pub observed_mpv_properties: Arc<BTreeMap<String, serde_json::Value>>,
     /// Ordered native signals and requested property values retained across UI
@@ -291,7 +289,6 @@ pub struct FrameSlot {
     pub generation: Option<u64>,
     /// Counts successful native replies, including black frames that require a retry.
     pub revision: u64,
-    pub position: Option<f64>,
     pub captured_at: Option<Instant>,
 }
 
@@ -300,14 +297,12 @@ impl FrameSlot {
         &mut self,
         frame: CapturedFrame,
         generation: Option<u64>,
-        position: Option<f64>,
         captured_at: Option<Instant>,
     ) {
         *self = Self {
             frame: Some(Arc::new(frame)),
             generation,
             revision: self.revision.wrapping_add(1),
-            position,
             captured_at,
         };
     }
@@ -545,6 +540,14 @@ impl Playback {
         LoopMode::observed(self.loop_file.as_deref(), self.loop_playlist.as_deref())
     }
 
+    /// When the current file's first picture reached the video output.
+    pub fn first_picture_at(&self) -> Option<Instant> {
+        match self.file_feedback {
+            FileFeedback::Restarted(at) => Some(at),
+            _ => None,
+        }
+    }
+
     /// Whether the open video has a picture that can be captured.
     pub fn has_picture(&self) -> bool {
         self.video.is_some()
@@ -643,7 +646,6 @@ impl Playback {
         if self.transition_frame.generation != Some(outgoing_generation) {
             self.transition_frame.clear();
         }
-        self.incoming_transition_frame.clear();
     }
 
     pub fn reconcile(&mut self) {
