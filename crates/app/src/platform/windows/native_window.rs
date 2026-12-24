@@ -1,5 +1,6 @@
 //! Native video owns a host HWND; the shared player UI owns its transparent popup.
 mod application;
+mod concealment;
 mod events;
 mod material_watch;
 mod menu_actions;
@@ -17,6 +18,7 @@ use crate::{
 };
 pub(crate) use application::gather_selection;
 use application::{Backend, WindowActions};
+use concealment::Concealment;
 use placement::{StartupCenter, center_host_in_work_area};
 use slint::{
     ComponentHandle,
@@ -54,6 +56,7 @@ struct NativePlayer {
     opening_before_chrome: Slot<String>,
     focus_on_realization: Rc<Cell<bool>>,
     placement: StartupCenter,
+    concealment: Concealment,
     menu_focus: Rc<Cell<bool>>,
     menu_lifecycle: Slot<super::menu_focus::MenuFocus>,
     resize_filter: Slot<crate::window_aspect::WindowEventFilter>,
@@ -92,6 +95,7 @@ impl NativePlayer {
             menu_lifecycle: Default::default(),
             menu_focus: Default::default(),
             placement: Default::default(),
+            concealment: Default::default(),
             startup_task: Default::default(),
             opening_before_chrome: Rc::new(RefCell::new(
                 media.opening_reference().map(str::to_owned),
@@ -143,7 +147,10 @@ impl NativePlayer {
         let startup_menu_lifecycle = self.menu_lifecycle.clone();
         let startup_menu_focus = self.menu_focus.clone();
         let placement = self.placement.clone();
+        let concealment = self.concealment.clone();
+        let opens_media = media.requests_playback();
         self.install_close_handler(actions.clone());
+        conceal_host(&self.host, &concealment)?;
         self.host.show()?;
         let startup = slint::spawn_local(async move {
             let Some(host) = weak_host.upgrade() else {
@@ -182,7 +189,7 @@ impl NativePlayer {
                 );
                 placement.watch_initial_media(&host, &app, startup_display);
                 music_mode::install(&host, &app, &startup_menu_lifecycle);
-                restore_recreated_chrome(&host, &app)?;
+                restore_recreated_chrome(&host, &app, &concealment)?;
                 let welcome = first.welcome.then(crate::WelcomeWindow::new).transpose()?;
                 if let Some(welcome) = &welcome {
                     actions.bind_welcome_close(&app, welcome);
@@ -246,6 +253,11 @@ impl NativePlayer {
                     *startup_smoke.borrow_mut() = super::package_smoke::start(&app, &host);
                 }
                 *startup_welcome.borrow_mut() = welcome;
+                if opens_media {
+                    concealment.reveal_when_sized(&host, &app);
+                } else {
+                    concealment.reveal(&host, &app);
+                }
                 app.window().request_redraw();
                 Ok::<(), Box<dyn std::error::Error>>(())
             }
@@ -388,15 +400,35 @@ fn focus_host(window: &winit::window::Window) {
     window.focus_window();
 }
 
+fn conceal_host(host: &NativeVideoHost, concealment: &Concealment) -> std::io::Result<()> {
+    let concealment = concealment.clone();
+    let weak = host.as_weak();
+    // Slint renders once between creating a window and showing it.
+    host.window()
+        .set_rendering_notifier(move |state, _| {
+            if matches!(state, slint::RenderingState::RenderingSetup)
+                && let Some(host) = weak.upgrade()
+            {
+                concealment.conceal(host.window());
+            }
+        })
+        .map_err(std::io::Error::other)
+}
+
 fn restore_recreated_chrome(
     host: &NativeVideoHost,
     app: &PlayerWindow,
+    concealment: &Concealment,
 ) -> Result<(), std::io::Error> {
+    let concealment = concealment.clone();
     let recreated_app = app.as_weak();
     let recreated_host = host.as_weak();
     app.window()
         .set_rendering_notifier(move |state, _| {
             if matches!(state, slint::RenderingState::RenderingSetup) {
+                if let Some(app) = recreated_app.upgrade() {
+                    concealment.conceal(app.window());
+                }
                 let weak_app = recreated_app.clone();
                 let weak_host = recreated_host.clone();
                 // Welcome/dialog recovery can destroy and recreate the

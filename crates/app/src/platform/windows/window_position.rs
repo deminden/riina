@@ -387,7 +387,7 @@ fn place_child(child: &winit::window::Window, owner: Option<HWND>, sizing: Frame
     .is_ok()
 }
 
-fn hwnd(window: &winit::window::Window) -> Option<HWND> {
+pub(super) fn hwnd(window: &winit::window::Window) -> Option<HWND> {
     let handle = window.window_handle().ok()?;
     match handle.as_raw() {
         RawWindowHandle::Win32(handle) => Some(HWND(handle.hwnd.get() as *mut _)),
