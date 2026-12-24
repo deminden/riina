@@ -8,17 +8,22 @@ use std::{cell::Cell, rc::Rc};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute};
 use windows::core::BOOL;
 
-/// Conceals the native window that a component is about to receive.
+/// Conceals the native window that a component is about to show.
 pub(crate) struct Curtain<W: ComponentHandle> {
     window: slint::Weak<W>,
     open: Rc<Cell<bool>>,
 }
 
 impl<W: ComponentHandle + 'static> Curtain<W> {
-    /// A window that already exists stays as it is.
+    /// A window that is already on the screen stays as it is.
     pub(crate) fn close(window: &W) -> Self {
         let open = Rc::new(Cell::new(false));
-        if window.window().with_winit_window(|_| ()).is_none() {
+        let shown = window
+            .window()
+            .with_winit_window(|native| native.is_visible() != Some(false));
+        if shown == Some(false) {
+            set_cloaked(window.window(), true);
+        } else if shown.is_none() {
             let weak = window.as_weak();
             let state = open.clone();
             // Slint draws once between creating a window and showing it. A

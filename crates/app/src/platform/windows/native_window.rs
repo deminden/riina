@@ -20,6 +20,7 @@ use crate::{
 pub(crate) use application::gather_selection;
 use application::{Backend, WindowActions};
 use concealment::Concealment;
+pub(crate) use concealment::conceal_until_sized;
 use placement::{StartupCenter, center_host_in_work_area};
 use slint::{
     ComponentHandle,

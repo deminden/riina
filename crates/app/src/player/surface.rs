@@ -62,6 +62,9 @@ fn show_frame(
     app: &PlayerWindow,
     host: Option<&slint::Weak<NativeVideoHost>>,
 ) -> Result<(), slint::PlatformError> {
+    if let Some(host) = host.and_then(slint::Weak::upgrade) {
+        crate::platform::conceal_until_sized(&host, app);
+    }
     crate::platform::set_native_video_host_visible(host, true);
     if let Err(error) = crate::platform::show_window(app) {
         crate::platform::set_native_video_host_visible(host, false);

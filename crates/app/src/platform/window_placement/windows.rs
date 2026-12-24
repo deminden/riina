@@ -1,6 +1,6 @@
 //! Win32 window placement, work areas and the embedded video surface.
 use crate::platform::windows::{
-    bring_to_front, curtain::Curtain, window_geometry, window_position,
+    bring_to_front, curtain::Curtain, native_window, window_geometry, window_position,
 };
 use slint::winit_030::WinitWindowAccessor;
 
@@ -17,6 +17,11 @@ pub(crate) fn conceal_until_placed<W: slint::ComponentHandle + 'static>(
     window: &W,
 ) -> impl Sized + use<W> {
     Curtain::close(window)
+}
+
+/// Keep an idle player that starts to open media out of sight until it has its size.
+pub(crate) fn conceal_until_sized(host: &crate::NativeVideoHost, app: &crate::PlayerWindow) {
+    native_window::conceal_until_sized(host, app);
 }
 
 /// Give newly created auxiliary windows a predictable first position on Windows.

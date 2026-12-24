@@ -118,9 +118,9 @@ pub(crate) use shell_open::{
 pub(crate) use system_media_session::SystemMediaSession;
 pub(crate) use window_placement::{
     center_auxiliary_window, center_player_window, center_player_window_for_owner,
-    conceal_until_placed, hide_application, minimize_window, native_video_surface_signature,
-    set_native_video_host_visible, show_window, toggle_zoom_window, track_plugin_pointer,
-    window_work_area,
+    conceal_until_placed, conceal_until_sized, hide_application, minimize_window,
+    native_video_surface_signature, set_native_video_host_visible, show_window, toggle_zoom_window,
+    track_plugin_pointer, window_work_area,
 };
 #[cfg(target_os = "windows")]
 pub(crate) use window_placement::{player_window_center, settings_has_native_keyboard_focus};

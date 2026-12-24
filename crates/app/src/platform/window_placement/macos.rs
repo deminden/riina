@@ -14,6 +14,9 @@ pub(crate) fn hide_application() -> Result<(), String> {
 /// The window system places new windows here before it shows them.
 pub(crate) fn conceal_until_placed<W: slint::ComponentHandle>(_window: &W) -> impl Sized + use<W> {}
 
+/// Only Windows presents a player in a separate native host.
+pub(crate) fn conceal_until_sized(_host: &crate::NativeVideoHost, _app: &crate::PlayerWindow) {}
+
 /// Auxiliary windows keep the position the window system gives them here.
 pub(crate) fn center_auxiliary_window(
     _window: &(impl slint::ComponentHandle + 'static),
