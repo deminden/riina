@@ -642,6 +642,9 @@ pub(super) fn prepare(
         .bind_history(&startup.application.history, &history.state);
     let mut engine_options =
         options_for_session(app, &prefs, &prefs_path, startup.launch_options.to_vec())?;
+    if native.is_some() {
+        super::renderer_cache::keep(&mut engine_options.mpv, &prefs_path);
+    }
     if native.is_some() && prefs.force_dedicated_gpu {
         platform::video_adapter::prefer_high_performance(&mut engine_options);
     }

@@ -43,6 +43,7 @@ mod recent_activity;
 mod type_selection;
 #[cfg(target_os = "macos")]
 pub(crate) use recent_activity::distinct_documents;
+mod renderer_cache;
 mod rendering;
 mod startup;
 mod thumbnail_actions;
