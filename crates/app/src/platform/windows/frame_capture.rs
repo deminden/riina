@@ -63,8 +63,8 @@ const MATERIAL_SAMPLE_SIZE: (u32, u32) = (320, 180);
 // The worker holds one frame until its sample is due, and two more can arrive.
 const POOL_FRAMES: i32 = 3;
 // A window can refuse capture while Windows is still placing it.
-const START_RETRY: Duration = Duration::from_secs(1);
-const MAX_STARTS_PER_REVEAL: u32 = 3;
+const START_RETRY: Duration = Duration::from_millis(250);
+const MAX_STARTS_PER_REVEAL: u32 = 8;
 // Starting a session takes a few frames. Keep one through brief gaps between
 // controller reveals, then stop copying composed frames that nothing displays.
 const SESSION_LINGER: Duration = Duration::from_secs(2);
@@ -269,10 +269,10 @@ fn run_sessions(
                 }
             }
             Err(error) => {
-                if failed_starts == 0 {
+                failed_starts += 1;
+                if failed_starts == MAX_STARTS_PER_REVEAL {
                     report_unavailable(&error);
                 }
-                failed_starts += 1;
             }
         }
     }
