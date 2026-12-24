@@ -185,7 +185,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         font-size: 13px; font-weight: 600; color: SettingsTheme.general-section-heading; }
     Rectangle { x: 20px; y: root.interface-window-y; width: parent.width - 40px; height: root.interface-window-card-height;
         border-width: 1px; border-color: SettingsTheme.option-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
-        PreferenceToggle { x: 24px; y: 4px; width: parent.width - 48px;
+        PreferenceToggle { x: 24px; y: 4px; width: parent.width - 48px; height: 32px;
             label: @tr("Initial window size"); search-key: "Initial window size"; checked <=> root.initial-window-size-enabled;
             toggled => { root.settings-changed(); }
         }
@@ -210,7 +210,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             }
         }
         PreferenceToggle { x: 24px; y: 44px + root.initial-window-size-detail-height;
-            width: parent.width - 48px; label: @tr("Initial window position"); search-key: "Initial window position";
+            width: parent.width - 48px; height: 32px; label: @tr("Initial window position"); search-key: "Initial window position";
             checked <=> root.initial-window-position-enabled;
             toggled => { root.settings-changed(); }
         }

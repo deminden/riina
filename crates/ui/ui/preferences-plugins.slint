@@ -1,4 +1,5 @@
 import { SettingsTheme } from "settings-theme.slint";
+import { SettingsPressArea } from "settings-press-area.slint";
 import { MotionSettings } from "preferences-controls.slint";
 
 export struct PluginPreferencesRow {
@@ -12,16 +13,19 @@ export struct PluginPreferencesRow {
     runtime-ready: bool,
 }
 
-component PluginEnabledSwitch inherits FocusScope {
+component PluginEnabledSwitch inherits Rectangle {
     in-out property <bool> checked: false;
     in property <bool> switch-enabled: true;
     in property <string> label: @tr("Plugin enabled");
     callback toggled(bool);
+    forward-focus: press;
     width: 36px;
     height: 18px;
     accessible-role: switch;
     accessible-label: root.label;
-    accessible-value: root.checked ? "On" : "Off";
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-enabled: root.switch-enabled;
     accessible-action-default => { if root.switch-enabled { root.checked = !root.checked; root.toggled(root.checked); } }
     Rectangle {
         x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
@@ -35,30 +39,17 @@ component PluginEnabledSwitch inherits FocusScope {
         drop-shadow-color: SettingsTheme.plugin-toggle-shadow; drop-shadow-blur: 2px; drop-shadow-offset-y: 1px;
         animate x { duration: MotionSettings.animations-disabled ? 0ms : 120ms; }
     }
-    touch := TouchArea {
-        enabled: root.switch-enabled;
-        clicked => { focus.focus(); root.checked = !root.checked; root.toggled(root.checked); }
-    }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if root.switch-enabled && (event.text == Key.Space || event.text == Key.Return) {
-                root.checked = !root.checked; root.toggled(root.checked); return accept;
-            }
-            return reject;
-        }
-    }
-    if focus.has-focus : Rectangle {
-        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
-        border-width: 1px; border-color: SettingsTheme.plugin-toggle-focus; border-radius: 11px; background: transparent;
+    press := SettingsPressArea {
+        enabled: root.switch-enabled; focus-radius: 11px;
+        activated => { root.checked = !root.checked; root.toggled(root.checked); }
     }
 }
 
-export component PluginPageIconButton inherits FocusScope {
+export component PluginPageIconButton inherits Rectangle {
     in property <int> icon-kind: 0;
     in property <string> label;
     callback activated();
+    forward-focus: press;
     width: 24px;
     height: 24px;
     accessible-role: button;
@@ -67,7 +58,7 @@ export component PluginPageIconButton inherits FocusScope {
     Rectangle {
         x: 1px; y: 1px; width: parent.width - 2px; height: parent.height - 2px;
         border-radius: 6px;
-        background: touch.has-hover ? SettingsTheme.plugin-action-hover : transparent;
+        background: press.has-hover ? SettingsTheme.plugin-action-hover : transparent;
     }
     if root.icon-kind == 0 : Rectangle {
         x: 6px; y: 11px; width: 2px; height: 2px; border-radius: 1px; background: SettingsTheme.section-heading;
@@ -85,43 +76,31 @@ export component PluginPageIconButton inherits FocusScope {
         source: @image-url("../../../assets/icons/resume-history.svg");
         colorize: SettingsTheme.plugin-action-glyph; image-fit: contain;
     }
-    if root.has-focus : Rectangle {
-        border-width: 1px; border-color: SettingsTheme.plugin-action-focus; border-radius: 7px; background: transparent;
-    }
-    touch := TouchArea { clicked => { root.focus(); root.activated(); } }
-    key-pressed(event) => {
-        if event.text == Key.Return || event.text == Key.Space { root.activated(); return accept; }
-        return reject;
-    }
+    press := SettingsPressArea { focus-radius: 7px; activated => { root.activated(); } }
 }
 
-export component PluginPageActionButton inherits FocusScope {
+export component PluginPageActionButton inherits Rectangle {
     in property <string> label;
+    in property <bool> enabled: true;
     callback activated();
+    forward-focus: press;
     accessible-role: button;
     accessible-label: root.label;
-    accessible-action-default => { root.activated(); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.enabled { root.activated(); } }
     width: 120px;
     height: 27px;
     Rectangle {
         width: parent.width; height: parent.height; border-radius: 6px;
         border-width: 1px; border-color: SettingsTheme.card-border;
-        background: SettingsTheme.plugin-button-fill(touch.has-hover || root.has-focus);
+        background: SettingsTheme.plugin-button-fill(press.has-hover || press.keyboard-focused);
     }
     Text {
         width: parent.width; height: parent.height; text: root.label;
         font-size: 11px; color: SettingsTheme.control-label; horizontal-alignment: center;
         vertical-alignment: center;
     }
-    touch := TouchArea { clicked => { root.focus(); root.activated(); } }
-    key-pressed(event) => {
-        if event.text == Key.Return || event.text == Key.Space { root.activated(); return accept; }
-        return reject;
-    }
-    if root.has-focus : Rectangle {
-        x: -2px; y: -2px; width: parent.width + 4px; height: parent.height + 4px;
-        border-width: 1px; border-color: SettingsTheme.plugin-action-focus; border-radius: 8px; background: transparent;
-    }
+    press := SettingsPressArea { enabled: root.enabled; focus-radius: 8px; activated => { root.activated(); } }
 }
 
 export component PluginPreferencesRowView inherits Rectangle {

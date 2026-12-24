@@ -5,6 +5,8 @@ mod folder;
 pub(crate) mod general_policy;
 mod help;
 mod key_bindings;
+#[cfg(test)]
+mod keyboard_tests;
 mod live;
 mod music_mode;
 mod owner;

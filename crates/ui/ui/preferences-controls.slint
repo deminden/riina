@@ -2,6 +2,7 @@ import { SettingsTheme } from "settings-theme.slint";
 import { ComboBox } from "std-widgets.slint";
 import { PlayerSlider } from "shared-controls.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
+import { SettingsPressArea } from "settings-press-area.slint";
 
 export global MotionSettings {
     in-out property <bool> animations-disabled: false;
@@ -12,27 +13,21 @@ export struct AdvancedMpvOptionRow {
     value: string,
 }
 
-export component FolderChooser inherits FocusScope {
+export component FolderChooser inherits Rectangle {
+    in property <bool> enabled: true;
     callback activated();
     accessible-role: button;
     accessible-label: @tr("Choose screenshot save path");
+    accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.activated(); } }
-    key-pressed(event) => {
-        if root.enabled && (event.text == Key.Return || event.text == " ") {
-            root.activated(); return accept;
-        }
-        return reject;
-    }
-    Rectangle { width: parent.width; height: parent.height;
-        border-radius: 4px;
-        background: SettingsTheme.folder-button-surface(root.enabled, touch.pressed);
-        border-width: root.has-focus ? 2px : 1px;
-        border-color: root.has-focus ? SettingsTheme.accent : SettingsTheme.action-border;
-        Text { text: "…"; font-size: 13px; color: SettingsTheme.folder-button-text(root.enabled);
-            horizontal-alignment: center; vertical-alignment: center; }
-        touch := TouchArea { enabled: root.enabled;
-            clicked => { root.focus(); root.activated(); } }
-    }
+    forward-focus: press;
+    border-radius: 4px;
+    background: SettingsTheme.folder-button-surface(root.enabled, press.pressed);
+    border-width: press.keyboard-focused ? 2px : 1px;
+    border-color: press.keyboard-focused ? SettingsTheme.accent : SettingsTheme.action-border;
+    Text { text: "…"; font-size: 13px; color: SettingsTheme.folder-button-text(root.enabled);
+        horizontal-alignment: center; vertical-alignment: center; }
+    press := SettingsPressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceSwitch inherits Rectangle {
@@ -45,6 +40,7 @@ export component PreferenceSwitch inherits Rectangle {
     in property <length> label-right-padding: 52px;
     callback toggled();
     height: 28px;
+    forward-focus: press;
     accessible-role: checkbox;
     accessible-label: label;
     accessible-checkable: true;
@@ -63,18 +59,7 @@ export component PreferenceSwitch inherits Rectangle {
             animate x { duration: MotionSettings.animations-disabled ? 0ms : 120ms; }
         }
     }
-    touch := TouchArea { enabled: root.enabled; clicked => { focus.focus(); root.checked = !root.checked; root.toggled(); } }
-    // The TouchArea activates the control and assigns keyboard focus.
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == " ") {
-                root.checked = !root.checked; root.toggled(); return accept;
-            }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { enabled: root.enabled; activated => { root.checked = !root.checked; root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
@@ -84,6 +69,7 @@ export component OverrideLaneButton inherits Rectangle {
     callback activated();
     width: 150px;
     height: 21px;
+    forward-focus: press;
     accessible-role: button;
     accessible-label: label;
     accessible-checkable: true;
@@ -91,36 +77,28 @@ export component OverrideLaneButton inherits Rectangle {
     accessible-action-default => { root.activated(); }
     Rectangle {
         border-radius: 4px;
-        background: root.selected ? SettingsTheme.lane-selection : touch.has-hover ? SettingsTheme.nav-hover : transparent;
-        border-width: focus.has-focus ? 1px : 0px;
+        background: root.selected ? SettingsTheme.lane-selection : press.has-hover ? SettingsTheme.nav-hover : transparent;
+        border-width: press.keyboard-focused ? 1px : 0px;
         border-color: SettingsTheme.accent;
         Text { text: root.label; font-size: 11px; color: SettingsTheme.primary-label;
             horizontal-alignment: center; vertical-alignment: center; }
-        touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
     }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceActionButton inherits Rectangle {
     in property <string> label;
     in property <bool> enabled: true;
     in property <bool> interactive: true;
-    out property <bool> has-focus: focus.has-focus;
+    out property <bool> has-focus: press.has-focus;
     callback activated();
-    forward-focus: focus;
+    forward-focus: press;
     width: 78px;
     height: 24px;
     border-radius: 4px;
-    border-width: focus.has-focus ? 2px : 1px;
-    border-color: focus.has-focus ? SettingsTheme.accent : SettingsTheme.action-border;
-    background: SettingsTheme.action-surface(root.enabled, touch.pressed);
+    border-width: press.keyboard-focused ? 2px : 1px;
+    border-color: press.keyboard-focused ? SettingsTheme.accent : SettingsTheme.action-border;
+    background: SettingsTheme.action-surface(root.enabled, press.pressed);
     accessible-role: button;
     accessible-label: label;
     accessible-enabled: root.enabled && root.interactive;
@@ -129,18 +107,7 @@ export component PreferenceActionButton inherits Rectangle {
     }
     Text { text: root.label; font-size: 11px; color: SettingsTheme.action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
-    touch := TouchArea {
-        enabled: root.enabled && root.interactive;
-        clicked => { focus.focus(); root.activated(); }
-    }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height; enabled: root.enabled && root.interactive;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { enabled: root.enabled && root.interactive; show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceStepButtons inherits VerticalLayout {
@@ -164,23 +131,16 @@ component ToolbarOrderButton inherits Rectangle {
     width: 26px; height: 22px;
     border-radius: 4px;
     border-width: 1px;
-    border-color: focus.has-focus ? SettingsTheme.accent : SettingsTheme.action-border;
-    background: SettingsTheme.action-surface(root.enabled, touch.pressed);
+    border-color: press.keyboard-focused ? SettingsTheme.accent : SettingsTheme.action-border;
+    background: SettingsTheme.action-surface(root.enabled, press.pressed);
+    forward-focus: press;
     accessible-role: button;
     accessible-label: root.label == "↑" ? @tr("Move toolbar action up") : @tr("Move toolbar action down");
     accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.activated(); } }
     Text { text: root.label; font-size: 12px; color: SettingsTheme.toolbar-action-text(root.enabled);
         horizontal-alignment: center; vertical-alignment: center; }
-    touch := TouchArea { enabled: root.enabled; clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height; enabled: root.enabled;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { if root.enabled { root.activated(); } return accept; }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
 }
 
 export component ToolbarPreferenceRow inherits HorizontalLayout {
@@ -298,6 +258,7 @@ export component PreferenceRadioRow inherits Rectangle {
     in property <bool> checked: false;
     callback activated();
     height: 22px;
+    forward-focus: press;
     accessible-role: radio-button;
     accessible-label: label;
     accessible-checkable: true;
@@ -312,62 +273,17 @@ export component PreferenceRadioRow inherits Rectangle {
     Text { x: 20px; y: 0; width: parent.width - 20px; height: parent.height;
         text: root.label; font-size: 11px; color: SettingsTheme.control-label;
         vertical-alignment: center; overflow: elide; }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { activated => { root.activated(); } }
 }
 
-export component PreferenceToggle inherits FocusScope {
-    in property <string> search-key: "";
-    in property <string> label;
-    in-out property <bool> checked: false;
-    callback toggled();
-    height: 32px;
-    accessible-role: switch;
-    accessible-label: label;
-    accessible-checkable: true;
-    accessible-checked: checked;
-    accessible-action-default => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
-    Text { x: 8px; y: 0; width: parent.width - 60px; height: parent.height;
-        text: root.label; font-size: 12px; color: root.enabled ? SettingsTheme.control-label : SettingsTheme.disabled-toggle-label;
-        vertical-alignment: center; overflow: elide; }
-    Rectangle { x: parent.width - 46px; y: 8px; width: 36px; height: 18px;
-        border-radius: 9px; background: SettingsTheme.toggle-track(root.enabled, root.checked);
-        Rectangle { x: root.checked ? 19px : 2px; y: 2px; width: 14px; height: 14px;
-            border-radius: 7px; background: SettingsTheme.toggle-thumb; }
-    }
-    if root.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 4px;
-        background: transparent;
-    }
-    touch := TouchArea { enabled: root.enabled;
-        clicked => { focus.focus(); root.checked = !root.checked; root.toggled(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height; enabled: root.enabled;
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == " ") {
-                root.checked = !root.checked; root.toggled(); return accept;
-            }
-            return reject;
-        }
-    }
-    SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
-}
-
-export component GeneralDisclosureRow inherits FocusScope {
+export component GeneralDisclosureRow inherits Rectangle {
     in property <string> search-key: root.label;
     in property <string> label;
     in property <bool> expanded: false;
     in property <bool> show-indicator: true;
     callback activated();
     height: 40px;
+    forward-focus: press;
     accessible-role: button;
     accessible-label: label;
     accessible-checkable: true;
@@ -378,30 +294,23 @@ export component GeneralDisclosureRow inherits FocusScope {
     if root.show-indicator : Text { x: parent.width - 31px; y: 0; width: 16px; height: parent.height;
         text: root.expanded ? "⌄" : "›"; font-size: 18px; color: SettingsTheme.disclosure-indicator;
         horizontal-alignment: center; vertical-alignment: center; }
-    if root.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 4px; background: transparent; }
-    touch := TouchArea { clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { activated => { root.activated(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
-export component GeneralSettingToggle inherits FocusScope {
+export component PreferenceToggle inherits Rectangle {
+    in property <bool> enabled: true;
     in property <string> search-key: root.label;
     in property <string> label;
     in-out property <bool> checked: false;
     callback toggled();
     height: 36px;
+    forward-focus: press;
     accessible-role: switch;
     accessible-label: label;
     accessible-checkable: true;
     accessible-checked: checked;
+    accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.checked = !root.checked; root.toggled(); } }
     Text { x: 8px; y: 0; width: parent.width - 58px; height: parent.height;
         text: root.label; font-size: 12px; color: root.enabled ? SettingsTheme.control-label : SettingsTheme.disabled-toggle-label;
@@ -412,38 +321,28 @@ export component GeneralSettingToggle inherits FocusScope {
         Rectangle { x: root.checked ? 19px : 2px; y: 2px; width: 14px; height: 14px;
             border-radius: 7px; background: SettingsTheme.toggle-thumb; }
     }
-    if root.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 4px; background: transparent; }
-    touch := TouchArea { enabled: root.enabled;
-        clicked => { focus.focus(); root.checked = !root.checked; root.toggled(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height; enabled: root.enabled;
-        key-pressed(event) => {
-            if root.enabled && (event.text == Key.Return || event.text == " ") {
-                root.checked = !root.checked; root.toggled(); return accept;
-            }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { enabled: root.enabled; activated => { root.checked = !root.checked; root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
-export component PreferenceOptionCard inherits FocusScope {
+export component PreferenceOptionCard inherits Rectangle {
+    in property <bool> enabled: true;
     in property <string> title;
     in property <string> description;
     in property <bool> selected: false;
     callback activated();
     height: 54px;
+    forward-focus: press;
     accessible-role: radio-button;
     accessible-label: title + ". " + description;
     accessible-checkable: true;
     accessible-checked: selected;
+    accessible-enabled: root.enabled;
     accessible-action-default => { if root.enabled { root.activated(); } }
     Rectangle {
         x: 0; y: 0; width: parent.width; height: parent.height;
-        border-width: root.selected || focus.has-focus ? 2px : 1px;
-        border-color: root.selected || focus.has-focus ? SettingsTheme.accent : SettingsTheme.option-border;
+        border-width: root.selected || press.keyboard-focused ? 2px : 1px;
+        border-color: root.selected || press.keyboard-focused ? SettingsTheme.accent : SettingsTheme.option-border;
         border-radius: 6px;
         background: SettingsTheme.option-surface(root.selected);
     }
@@ -452,15 +351,7 @@ export component PreferenceOptionCard inherits FocusScope {
     Text { x: 12px; y: 22px; width: parent.width - 24px; height: 26px;
         text: root.description; font-size: 9px; color: SettingsTheme.option-description;
         vertical-alignment: top; wrap: word-wrap; }
-    touch := TouchArea { enabled: root.enabled; clicked => { focus.focus(); root.activated(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height; enabled: root.enabled;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " { root.activated(); return accept; }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { enabled: root.enabled; show-focus: false; activated => { root.activated(); } }
 }
 
 export component PreferenceSensitivityRow inherits Rectangle {
@@ -489,13 +380,14 @@ export component PreferenceSensitivityRow inherits Rectangle {
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
-export component PreferenceDisclosure inherits FocusScope {
+export component PreferenceDisclosure inherits Rectangle {
     in property <string> search-key;
     in property <string> label;
     in property <bool> expanded: false;
     callback toggled();
     width: 480px;
     height: 21px;
+    forward-focus: press;
     accessible-role: button;
     accessible-label: label;
     accessible-checkable: true;
@@ -509,30 +401,17 @@ export component PreferenceDisclosure inherits FocusScope {
         text: root.label; font-size: 13px; color: SettingsTheme.page-heading;
         vertical-alignment: center;
     }
-    if focus.has-focus : Rectangle { border-width: 1px; border-color: SettingsTheme.accent;
-        border-radius: 3px; background: transparent;
-    }
-    touch := TouchArea { clicked => { focus.focus(); root.toggled(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.modifiers.alt || event.modifiers.control || event.modifiers.meta { return reject; }
-            if event.text == Key.Return || event.text == " " {
-                root.toggled(); return accept;
-            }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { focus-radius: 3px; activated => { root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }
 
-export component PreferenceDetailRow inherits FocusScope {
+export component PreferenceDetailRow inherits Rectangle {
     in property <string> search-key: "";
     in property <string> label;
     in property <bool> expanded: false;
     callback toggled();
     height: 32px;
+    forward-focus: press;
     accessible-role: button;
     accessible-label: label;
     accessible-action-default => { root.toggled(); }
@@ -544,20 +423,6 @@ export component PreferenceDetailRow inherits FocusScope {
         text: root.expanded ? "⌄" : "›"; font-size: 16px; color: SettingsTheme.disabled-description;
         horizontal-alignment: center; vertical-alignment: center;
     }
-    if focus.has-focus : Rectangle { width: parent.width; height: parent.height;
-        border-width: 1px; border-color: SettingsTheme.accent; border-radius: 3px;
-        background: transparent;
-    }
-    touch := TouchArea { clicked => { focus.focus(); root.toggled(); } }
-    focus := FocusScope {
-        focus-on-click: false;
-        width: parent.width; height: parent.height;
-        key-pressed(event) => {
-            if event.text == Key.Return || event.text == " " {
-                root.toggled(); return accept;
-            }
-            return reject;
-        }
-    }
+    press := SettingsPressArea { focus-radius: 3px; activated => { root.toggled(); } }
     SettingsSearchAnchor { target: root.search-key; width: root.width; height: root.height; }
 }

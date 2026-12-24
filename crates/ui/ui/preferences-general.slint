@@ -1,6 +1,6 @@
 import { Platform } from "platform.slint";
 import { SettingsTheme } from "settings-theme.slint";
-import { FolderChooser, GeneralDisclosureRow, GeneralSettingToggle } from "preferences-controls.slint";
+import { FolderChooser, GeneralDisclosureRow, PreferenceToggle } from "preferences-controls.slint";
 import { CheckBox, ComboBox } from "std-widgets.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 
@@ -142,27 +142,27 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             activated => { GeneralSettingsState.when-media-opened-expanded = !GeneralSettingsState.when-media-opened-expanded; } }
         Rectangle { x: 12px; y: 81px + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px);
             width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider; }
-        if GeneralSettingsState.when-media-opened-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.when-media-opened-expanded : PreferenceToggle {
             x: 12px; y: 82px; width: parent.width - 24px; height: 32px;
             label: @tr("Pause"); checked <=> GeneralSettingsState.pause-when-open;
             toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.when-media-opened-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.when-media-opened-expanded : PreferenceToggle {
             x: 12px; y: 114px; width: parent.width - 24px; height: 32px;
             label: @tr("Enter fullscreen"); checked <=> GeneralSettingsState.fullscreen-when-open;
             toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.when-media-opened-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.when-media-opened-expanded : PreferenceToggle {
             x: 12px; y: 146px; width: parent.width - 24px; height: 32px;
             label: @tr("Automatically switch to Music Mode");
             checked <=> GeneralSettingsState.auto-switch-to-music-mode; toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.when-media-opened-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.when-media-opened-expanded : PreferenceToggle {
             x: 12px; y: 178px; width: parent.width - 24px; height: 32px;
             label: @tr("Show playlist in Music Mode");
             checked <=> GeneralSettingsState.music-mode-show-playlist; toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.when-media-opened-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.when-media-opened-expanded : PreferenceToggle {
             x: 12px; y: 210px; width: parent.width - 24px; height: 32px;
             label: @tr("Show album artwork in Music Mode");
             checked <=> GeneralSettingsState.music-mode-show-album-art; toggled => { root.settings-changed(); }
@@ -173,28 +173,28 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             expanded: GeneralSettingsState.pause-resume-when-expanded;
             activated => { GeneralSettingsState.pause-resume-when-expanded = !GeneralSettingsState.pause-resume-when-expanded; }
         }
-        if GeneralSettingsState.pause-resume-when-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.pause-resume-when-expanded : PreferenceToggle {
             x: 12px; y: 122px + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px);
             width: parent.width - 24px; height: 32px;
             label: @tr("Play when entering fullscreen");
             checked <=> GeneralSettingsState.play-when-entering-fullscreen;
             toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.pause-resume-when-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.pause-resume-when-expanded : PreferenceToggle {
             x: 12px; y: 154px + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px);
             width: parent.width - 24px; height: 32px;
             label: @tr("Pause when leaving fullscreen");
             checked <=> GeneralSettingsState.pause-when-leaving-fullscreen;
             toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.pause-resume-when-expanded && GeneralSettingsState.inactive-pause-available : GeneralSettingToggle {
+        if GeneralSettingsState.pause-resume-when-expanded && GeneralSettingsState.inactive-pause-available : PreferenceToggle {
             x: 12px; y: 186px + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px);
             width: parent.width - 24px; height: 32px;
             label: @tr("Window becomes inactive/active");
             checked <=> GeneralSettingsState.pause-when-inactive;
             toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.pause-resume-when-expanded : GeneralSettingToggle {
+        if GeneralSettingsState.pause-resume-when-expanded : PreferenceToggle {
             x: 12px; y: (GeneralSettingsState.inactive-pause-available ? 218px : 186px)
                 + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px);
             width: parent.width - 24px; height: 32px;
@@ -202,7 +202,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             checked <=> GeneralSettingsState.pause-when-minimized;
             toggled => { root.settings-changed(); }
         }
-        if GeneralSettingsState.pause-resume-when-expanded && GeneralSettingsState.suspend-pause-available : GeneralSettingToggle {
+        if GeneralSettingsState.pause-resume-when-expanded && GeneralSettingsState.suspend-pause-available : PreferenceToggle {
             x: 12px; y: (GeneralSettingsState.inactive-pause-available ? 250px : 218px)
                 + (GeneralSettingsState.when-media-opened-expanded ? 166px : 0px);
             width: parent.width - 24px; height: 32px;
@@ -215,36 +215,36 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         x: 12px; y: root.general-window-y;
         width: parent.width - 24px; height: 250px + (root.platform-macos ? 38px : 0px);
         border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner; background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
-        GeneralSettingToggle { x: 12px; y: 8px; width: parent.width - 24px; height: 36px;
+        PreferenceToggle { x: 12px; y: 8px; width: parent.width - 24px; height: 36px;
             label: @tr("Always open media in new window");
             checked <=> GeneralSettingsState.allow-multiple-windows; toggled => { root.settings-changed(); } }
         Rectangle { x: 24px; y: 47px; width: parent.width - 36px; height: 1px; background: SettingsTheme.general-divider; }
-        GeneralSettingToggle { x: 32px; y: 48px; width: parent.width - 44px; height: 40px;
+        PreferenceToggle { x: 32px; y: 48px; width: parent.width - 44px; height: 40px;
             label: @tr("Group media in playlist when opening multiple files at once");
             checked <=> GeneralSettingsState.group-simultaneous-opens-in-playlist;
             enabled: GeneralSettingsState.allow-multiple-windows; toggled => { root.settings-changed(); } }
         Rectangle { x: 24px; y: 89px; width: parent.width - 36px; height: 1px; background: SettingsTheme.general-divider; }
-        GeneralSettingToggle { x: 32px; y: 90px; width: parent.width - 44px; height: 40px;
+        PreferenceToggle { x: 32px; y: 90px; width: parent.width - 44px; height: 40px;
             label: @tr("Allow opening the same file in multiple windows");
             checked <=> GeneralSettingsState.allow-duplicate-players;
             enabled: GeneralSettingsState.allow-multiple-windows; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 131px; width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider; }
-        GeneralSettingToggle { x: 12px; y: 132px; width: parent.width - 24px; height: 36px;
+        PreferenceToggle { x: 12px; y: 132px; width: parent.width - 24px; height: 36px;
             label: @tr("Quit after all windows are closed");
             checked <=> GeneralSettingsState.quit-when-no-opened-window; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 169px; width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider; }
-        GeneralSettingToggle { x: 12px; y: 170px; width: parent.width - 24px; height: 36px;
+        PreferenceToggle { x: 12px; y: 170px; width: parent.width - 24px; height: 36px;
             label: @tr("Keep window open after playback finishes");
             checked <=> GeneralSettingsState.keep-open-on-file-end; toggled => { root.settings-changed(); } }
         Rectangle { x: 12px; y: 207px; width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider; }
-        if root.platform-macos : GeneralSettingToggle { x: 12px; y: 208px; width: parent.width - 24px; height: 36px;
+        if root.platform-macos : PreferenceToggle { x: 12px; y: 208px; width: parent.width - 24px; height: 36px;
             label: @tr("Use legacy full screen");
             checked <=> GeneralSettingsState.use-legacy-fullscreen;
             toggled => { root.settings-changed(); } }
         if root.platform-macos : Rectangle {
             x: 12px; y: 245px; width: parent.width - 24px; height: 1px; background: SettingsTheme.general-divider;
         }
-        GeneralSettingToggle { x: 12px; y: 208px + (root.platform-macos ? 38px : 0px); width: parent.width - 24px; height: 36px;
+        PreferenceToggle { x: 12px; y: 208px + (root.platform-macos ? 38px : 0px); width: parent.width - 24px; height: 36px;
             label: @tr("Black out other monitors while in full screen");
             checked <=> GeneralSettingsState.black-out-other-monitors;
             enabled: GeneralSettingsState.monitor-blackout-available;
@@ -254,7 +254,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         x: 12px; y: root.general-power-y; width: parent.width - 24px; height: 82px;
         border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner;
         background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
-        GeneralSettingToggle {
+        PreferenceToggle {
             x: 12px; y: 4px; width: parent.width - 24px; height: 36px;
             label: @tr("Prevent screen saver");
             checked <=> GeneralSettingsState.prevent-screen-saver;
@@ -264,7 +264,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             x: 12px; y: 41px; width: parent.width - 24px; height: 1px;
             background: SettingsTheme.general-divider;
         }
-        GeneralSettingToggle {
+        PreferenceToggle {
             x: 32px; y: 43px; width: parent.width - 44px; height: 36px;
             label: @tr("Allow screen saver for audio playback");
             enabled: GeneralSettingsState.prevent-screen-saver;
@@ -276,7 +276,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         x: 12px; y: root.general-updates-y; width: parent.width - 24px; height: 124px;
         border-width: 1px; border-color: SettingsTheme.general-card-border; border-radius: SettingsTheme.card-corner;
         background: SettingsTheme.card-surface(root.mica-backdrop-enabled);
-        GeneralSettingToggle {
+        PreferenceToggle {
             x: 12px; y: 4px; width: parent.width - 24px; height: 36px;
             label: @tr("Check for updates automatically");
             checked <=> GeneralSettingsState.automatic-update-checks;
@@ -305,7 +305,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             x: 12px; y: 81px; width: parent.width - 24px; height: 1px;
             background: SettingsTheme.general-divider;
         }
-        GeneralSettingToggle {
+        PreferenceToggle {
             x: 12px; y: 83px; width: parent.width - 24px; height: 36px;
             label: @tr("Receive beta updates");
             checked <=> GeneralSettingsState.receive-prerelease-updates;
