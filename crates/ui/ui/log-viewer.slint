@@ -147,6 +147,7 @@ export component LogViewerWindow inherits Window {
             }
             ComboBox {
                 preferred-width: 112px; height: 28px;
+                accessible-label: @tr("Log level");
                 model: root.level-options;
                 current-index <=> root.level-index;
                 selected => { root.filters-changed(); }

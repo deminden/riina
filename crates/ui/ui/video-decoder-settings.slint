@@ -1,4 +1,4 @@
-import { PreferenceNumericInput, PreferenceOptionCard, PreferenceStepButtons, PreferenceSwitch } from "preferences-controls.slint";
+import { PreferenceTextInput, PreferenceOptionCard, PreferenceStepButtons, PreferenceSwitch } from "preferences-controls.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 import { VideoSettingsCard, VideoSettingsDivider, VideoSettingsLabel, VideoSettingsNote } from "video-settings-controls.slint";
@@ -10,7 +10,7 @@ export component VideoDecoderSettings inherits VideoSettingsCard {
     callback settings-changed();
 
     VideoSettingsLabel { x: 14px; y: 7px; width: root.width - 135px; height: 26px; text: @tr("Number of threads"); }
-    PreferenceNumericInput { x: root.width - 116px; y: 9px; width: 76px; height: 24px;
+    PreferenceTextInput { x: root.width - 116px; y: 9px; width: 76px; height: 24px;
         label: @tr("Video decoding threads"); font-size: 12px;
         text <=> VideoSettingsState.video-threads-text; accepted => { root.settings-changed(); } }
     PreferenceStepButtons { x: root.width - 34px; y: 8px;

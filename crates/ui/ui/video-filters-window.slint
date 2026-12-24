@@ -80,10 +80,10 @@ export component VideoFiltersWindow inherits Window {
         HorizontalLayout {
             x: 14px; y: 6px; width: parent.width - 28px; height: 34px; spacing: 7px;
             ComboBox {
-                width: 140px; model: root.presets; current-index: root.preset-index;
+                width: 140px; accessible-label: @tr("Filter preset"); model: root.presets; current-index: root.preset-index;
                 selected => { root.select-preset(self.current-index); }
             }
-            LineEdit { text <=> root.filter-string; placeholder-text: @tr("mpv filter string"); horizontal-stretch: 1;
+            LineEdit { text <=> root.filter-string; placeholder-text: @tr("mpv filter string"); accessible-label: @tr("mpv filter string"); horizontal-stretch: 1;
                 edited => { root.raw-filter-edited(); } }
             if root.live-filter-controls : Button {
                 text: root.is-audio ? @tr("Add Audio Filter") : @tr("Add Video Filter");
@@ -91,7 +91,7 @@ export component VideoFiltersWindow inherits Window {
                 clicked => { root.add-filter(root.filter-string); }
             }
             if !root.live-filter-controls : LineEdit {
-                width: 125px; text <=> root.filter-name; placeholder-text: @tr("Saved name");
+                width: 125px; text <=> root.filter-name; placeholder-text: @tr("Saved name"); accessible-label: @tr("Saved name");
             }
             if !root.live-filter-controls : Button {
                 text: @tr("Save Filter");
@@ -116,17 +116,17 @@ export component VideoFiltersWindow inherits Window {
                     font-size: 11px; color: Theme.filter-field-label(root.dark-theme);
                     vertical-alignment: center; overflow: elide; }
                 if parameter.kind == 0 && !parameter.path-input : LineEdit {
-                    horizontal-stretch: 1; height: 24px; text: parameter.value;
+                    horizontal-stretch: 1; height: 24px; accessible-label: parameter.label; text: parameter.value;
                     edited(text) => { root.update-preset-text(index, text); }
                 }
                 if parameter.kind == 0 && parameter.path-input : HorizontalLayout {
                     horizontal-stretch: 1; spacing: 6px;
-                    LineEdit { horizontal-stretch: 1; height: 24px; text: parameter.value;
+                    LineEdit { horizontal-stretch: 1; height: 24px; accessible-label: parameter.label; text: parameter.value;
                         edited(text) => { root.update-preset-text(index, text); } }
                     Button { text: @tr("Browse…"); clicked => { root.browse-filter-file(); } }
                 }
                 if parameter.kind == 1 || parameter.kind == 2 : PlayerSlider {
-                    dark-theme: root.dark-theme; horizontal-stretch: 1; height: 20px;
+                    dark-theme: root.dark-theme; horizontal-stretch: 1; height: 20px; hint: parameter.label;
                     minimum: parameter.minimum; maximum: parameter.maximum; step: parameter.step;
                     value: parameter.number-value;
                     changed(value) => { root.update-preset-number(index, value); }
@@ -136,7 +136,7 @@ export component VideoFiltersWindow inherits Window {
                     color: Theme.filter-field-label(root.dark-theme); vertical-alignment: center;
                 }
                 if parameter.kind == 3 : ComboBox {
-                    horizontal-stretch: 1; model: parameter.choices; current-index: parameter.choice-index;
+                    horizontal-stretch: 1; accessible-label: parameter.label; model: parameter.choices; current-index: parameter.choice-index;
                     selected => { root.update-preset-choice(index, self.current-index); }
                 }
             }
@@ -174,11 +174,11 @@ export component VideoFiltersWindow inherits Window {
                             text: row.detail; color: Theme.filter-row-detail(root.dark-theme); font-size: 10px; overflow: elide; }
                         if root.editing-current-index == index : LineEdit {
                             x: 12px; y: 27px; width: parent.width - 24px; height: 24px;
-                            text <=> root.editing-current-filter; placeholder-text: @tr("mpv filter string");
+                            text <=> root.editing-current-filter; placeholder-text: @tr("mpv filter string"); accessible-label: @tr("mpv filter string");
                             accepted => { root.apply-current-filter(index, self.text); }
                         }
                         HorizontalLayout { x: 10px; y: 58px; width: parent.width - 20px; height: 25px; spacing: 6px;
-                            LineEdit { text <=> root.filter-name; placeholder-text: @tr("Saved name"); horizontal-stretch: 1; }
+                            LineEdit { text <=> root.filter-name; placeholder-text: @tr("Saved name"); accessible-label: @tr("Saved name"); horizontal-stretch: 1; }
                             Button { text: @tr("Save"); clicked => { root.save-current-filter(row.filter, root.filter-name); } }
                             if root.editing-current-index != index : Button { text: @tr("Edit"); clicked => {
                                 root.editing-current-index = index; root.editing-current-filter = row.filter;
@@ -249,8 +249,8 @@ export component VideoFiltersWindow inherits Window {
                     }
                 }
             }
-            LineEdit { text <=> root.editing-saved-name; placeholder-text: @tr("Filter name"); }
-            LineEdit { text <=> root.editing-saved-filter; placeholder-text: @tr("mpv filter string"); }
+            LineEdit { text <=> root.editing-saved-name; placeholder-text: @tr("Filter name"); accessible-label: @tr("Filter name"); }
+            LineEdit { text <=> root.editing-saved-filter; placeholder-text: @tr("mpv filter string"); accessible-label: @tr("mpv filter string"); }
             HorizontalLayout {
                 height: 30px; spacing: 6px;
                 Button {

@@ -1,7 +1,7 @@
 import { SettingsTheme } from "settings-theme.slint";
 import { NetworkSettingsState } from "network-settings-state.slint";
 import { PreferenceHelpButton, PreferencesHelpTopic } from "preferences-help.slint";
-import { PreferenceNumericInput, PreferenceStepButtons, PreferenceSwitch } from "preferences-controls.slint";
+import { PreferenceTextInput, PreferenceStepButtons, PreferenceSwitch } from "preferences-controls.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 
@@ -38,7 +38,7 @@ component CacheNumberRow inherits Rectangle {
         x: root.width - 140px; y: 5px + root.extra-heading-height / 2;
         topic: root.topic; subject: root.label;
     }
-    PreferenceNumericInput {
+    PreferenceTextInput {
         x: root.width - 113px; y: 5px + root.extra-heading-height / 2;
         width: 75px; height: 24px;
         label: root.input-label; text <=> root.value;

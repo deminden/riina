@@ -1,4 +1,4 @@
-import { PreferenceNumericInput, PreferenceSwitch } from "preferences-controls.slint";
+import { PreferenceTextInput, PreferenceSwitch } from "preferences-controls.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
@@ -29,7 +29,7 @@ export component VideoToneMappingSettings inherits VideoSettingsCard {
         toggled => { root.settings-changed(); }
     }
     PreferenceHelpButton { x: 106px; y: 80px; topic: target-peak; subject: @tr("Target peak (nits)"); }
-    PreferenceNumericInput {
+    PreferenceTextInput {
         x: root.width - 160px; y: 80px; width: 63px; height: 24px;
         label: @tr("Target peak (nits)"); font-size: 12px;
         text <=> VideoSettingsState.tone-mapping-target-peak-text;
@@ -60,7 +60,7 @@ export component VideoToneMappingSettings inherits VideoSettingsCard {
         enabled: root.mapping-enabled; toggled => { root.settings-changed(); }
     }
     PreferenceHelpButton { x: 146px; y: 243px; topic: tone-mapping-parameter; subject: @tr("Tone-mapping parameter"); }
-    PreferenceNumericInput {
+    PreferenceTextInput {
         x: root.width - 128px; y: 243px; width: 70px; height: 24px;
         label: @tr("Tone-mapping parameter"); font-size: 12px;
         text <=> VideoSettingsState.tone-mapping-param-text;

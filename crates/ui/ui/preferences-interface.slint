@@ -1,6 +1,6 @@
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
 import { MediaSettingsText } from "media-settings-text.slint";
-import { PreferenceSwitch, PreferenceActionButton, ToolbarPreferenceRow, PreferenceNumericInput, PreferenceChoiceRow, PreferenceRadioRow, PreferenceToggle, PreferenceDisclosure, PreferenceDetailRow } from "preferences-controls.slint";
+import { PreferenceSwitch, PreferenceActionButton, ToolbarPreferenceRow, PreferenceTextInput, PreferenceChoiceRow, PreferenceRadioRow, PreferenceToggle, PreferenceDisclosure, PreferenceDetailRow } from "preferences-controls.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { CheckBox, ComboBox } from "std-widgets.slint";
@@ -148,6 +148,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         appearance-label := Text { x: 36px; y: 8px; text: @tr("Appearance");
             font-size: 12px; color: SettingsTheme.page-heading; vertical-alignment: center; }
         appearance-control := ComboBox { x: 160px; y: 4px; width: 190px; height: 24px;
+            accessible-label: appearance-label.text;
             model: InterfaceSettingsChoices.appearance;
             current-index <=> root.appearance-index;
             selected => { root.settings-changed(); }
@@ -193,18 +194,17 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             x: 32px; y: 42px; width: parent.width - 64px; height: 26px; background: transparent;
             ComboBox { x: 0; y: 1px; width: 92px; height: 23px;
                 model: InterfaceSettingsChoices.size-axis;
+                accessible-label: @tr("Window dimension");
                 current-index <=> root.initial-window-size-axis-index;
                 selected => { root.settings-changed(); }
             }
-            Rectangle { x: 100px; y: 1px; width: 82px; height: 23px;
-                border-width: 1px; border-color: SettingsTheme.field-border; border-radius: SettingsTheme.text-field-corner; background: SettingsTheme.field-surface;
-                TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
-                    text <=> root.initial-window-size-value-text; font-size: 11px; color: SettingsTheme.page-heading;
-                    accepted => { root.settings-changed(); }
-                }
+            PreferenceTextInput { x: 100px; y: 1px; width: 82px; height: 23px;
+                label: @tr("Window size"); text <=> root.initial-window-size-value-text;
+                accepted => { root.settings-changed(); }
             }
             ComboBox { x: 190px; y: 1px; width: 116px; height: 23px;
                 model: InterfaceSettingsChoices.geometry-unit;
+                accessible-label: @tr("Window size unit");
                 current-index <=> root.initial-window-size-unit-index;
                 selected => { root.settings-changed(); }
             }
@@ -219,15 +219,13 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             width: parent.width - 64px; height: 96px; background: transparent;
             Text { x: 0; y: 0; width: 60px; height: 23px; text: @tr("X Offset:");
                 font-size: 11px; color: SettingsTheme.control-label; vertical-alignment: center; }
-            Rectangle { x: 62px; y: 0; width: 56px; height: 23px;
-                border-width: 1px; border-color: SettingsTheme.field-border; border-radius: SettingsTheme.text-field-corner; background: SettingsTheme.field-surface;
-                TextInput { x: 4px; y: 1px; width: parent.width - 8px; height: parent.height - 2px;
-                    text <=> root.initial-window-x-offset-text; font-size: 11px; color: SettingsTheme.page-heading;
-                    accepted => { root.settings-changed(); }
-                }
+            PreferenceTextInput { x: 62px; y: 0; width: 56px; height: 23px;
+                label: @tr("X offset"); text <=> root.initial-window-x-offset-text;
+                accepted => { root.settings-changed(); }
             }
             ComboBox { x: 122px; y: 0; width: 94px; height: 23px;
                 model: InterfaceSettingsChoices.geometry-unit;
+                accessible-label: @tr("X offset unit");
                 current-index <=> root.initial-window-x-unit-index;
                 selected => { root.settings-changed(); }
             }
@@ -235,6 +233,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
                 font-size: 11px; color: SettingsTheme.control-label; vertical-alignment: center; }
             ComboBox { x: 52px; y: 24px; width: 84px; height: 23px;
                 model: InterfaceSettingsChoices.horizontal-anchor;
+                accessible-label: @tr("Horizontal screen edge");
                 current-index <=> root.initial-window-x-anchor-index;
                 selected => { root.settings-changed(); }
             }
@@ -242,15 +241,13 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
                 font-size: 11px; color: SettingsTheme.control-label; vertical-alignment: center; }
             Text { x: 0; y: 48px; width: 60px; height: 23px; text: @tr("Y Offset:");
                 font-size: 11px; color: SettingsTheme.control-label; vertical-alignment: center; }
-            Rectangle { x: 62px; y: 48px; width: 56px; height: 23px;
-                border-width: 1px; border-color: SettingsTheme.field-border; border-radius: SettingsTheme.text-field-corner; background: SettingsTheme.field-surface;
-                TextInput { x: 4px; y: 1px; width: parent.width - 8px; height: parent.height - 2px;
-                    text <=> root.initial-window-y-offset-text; font-size: 11px; color: SettingsTheme.page-heading;
-                    accepted => { root.settings-changed(); }
-                }
+            PreferenceTextInput { x: 62px; y: 48px; width: 56px; height: 23px;
+                label: @tr("Y offset"); text <=> root.initial-window-y-offset-text;
+                accepted => { root.settings-changed(); }
             }
             ComboBox { x: 122px; y: 48px; width: 94px; height: 23px;
                 model: InterfaceSettingsChoices.geometry-unit;
+                accessible-label: @tr("Y offset unit");
                 current-index <=> root.initial-window-y-unit-index;
                 selected => { root.settings-changed(); }
             }
@@ -258,6 +255,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
                 font-size: 11px; color: SettingsTheme.control-label; vertical-alignment: center; }
             ComboBox { x: 52px; y: 72px; width: 84px; height: 23px;
                 model: InterfaceSettingsChoices.vertical-anchor;
+                accessible-label: @tr("Vertical screen edge");
                 current-index <=> root.initial-window-y-anchor-index;
                 selected => { root.settings-changed(); }
             }
@@ -271,6 +269,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             font-size: 12px; color: SettingsTheme.page-heading; vertical-alignment: center; }
         ComboBox { x: 232px; y: 4px; width: parent.width - 252px; height: 24px;
             model: InterfaceSettingsChoices.resize-size;
+            accessible-label: resize-window-to-label.text;
             current-index <=> root.window-resize-option-index;
             selected => { root.settings-changed(); }
         }
@@ -314,6 +313,7 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         floating-top-bottom-label := Text { x: 0; y: 8px; text: @tr("On-Screen Controller:");
             font-weight: 600; font-size: 13px; color: SettingsTheme.page-heading; }
         floating-top-bottom-control := ComboBox { x: 160px; y: 4px; width: 150px; height: 24px;
+            accessible-label: floating-top-bottom-label.text;
             model: InterfaceSettingsChoices.controller-position;
             current-index <=> root.osc-position;
             selected => { root.settings-changed(); }
@@ -372,13 +372,10 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             checked <=> root.control-auto-hide-enabled;
             toggled => { root.settings-changed(); }
         }
-        controller-auto-hide-control := Rectangle { x: 170px; y: 268px; width: 70px; height: 24px;
-            border-width: 1px; border-color: SettingsTheme.field-border; border-radius: SettingsTheme.text-field-corner; background: SettingsTheme.field-surface;
-            TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
-                text <=> root.control-auto-hide-timeout-text; enabled: root.control-auto-hide-enabled;
-                font-size: 11px; color: SettingsTheme.page-heading;
-                accepted => { root.settings-changed(); }
-            }
+        controller-auto-hide-control := PreferenceTextInput { x: 170px; y: 268px; width: 70px; height: 24px;
+            label: controller-auto-hide-label.label; text <=> root.control-auto-hide-timeout-text;
+            enabled: root.control-auto-hide-enabled;
+            accepted => { root.settings-changed(); }
         }
         SettingsSearchAnchor { target: "Controller auto hide";
             x: min(controller-auto-hide-label.x, controller-auto-hide-control.x); y: min(controller-auto-hide-label.y, controller-auto-hide-control.y);
@@ -501,12 +498,9 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             font-size: 12px; color: SettingsTheme.page-heading; vertical-alignment: center; }
         osd-auto-hide-label := Text { x: 36px; y: 39px; width: 132px; height: 24px; text: @tr("Auto hide after:");
             font-size: 12px; color: SettingsTheme.page-heading; vertical-alignment: center; }
-        osd-auto-hide-control := Rectangle { x: 170px; y: 39px; width: 70px; height: 24px;
-            border-width: 1px; border-color: SettingsTheme.field-border; border-radius: SettingsTheme.text-field-corner; background: SettingsTheme.field-surface;
-            TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
-                text <=> root.osd-timeout-text; font-size: 11px; color: SettingsTheme.page-heading;
-                accepted => { root.settings-changed(); }
-            }
+        osd-auto-hide-control := PreferenceTextInput { x: 170px; y: 39px; width: 70px; height: 24px;
+            label: osd-auto-hide-label.text; text <=> root.osd-timeout-text;
+            accepted => { root.settings-changed(); }
         }
         SettingsSearchAnchor { target: "OSD auto hide";
             x: min(osd-auto-hide-label.x, osd-auto-hide-control.x); y: min(osd-auto-hide-label.y, osd-auto-hide-control.y);
@@ -516,12 +510,9 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
             font-size: 11px; color: SettingsTheme.interface-unit-text(true); vertical-alignment: center; }
         text-size-label := Text { x: 36px; y: 68px; width: 132px; height: 24px; text: @tr("Text size:");
             font-size: 12px; color: SettingsTheme.page-heading; vertical-alignment: center; }
-        text-size-control := Rectangle { x: 170px; y: 68px; width: 70px; height: 24px;
-            border-width: 1px; border-color: SettingsTheme.field-border; border-radius: SettingsTheme.text-field-corner; background: SettingsTheme.field-surface;
-            TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px;
-                text <=> root.osd-text-size-text; font-size: 11px; color: SettingsTheme.page-heading;
-                accepted => { root.settings-changed(); }
-            }
+        text-size-control := PreferenceTextInput { x: 170px; y: 68px; width: 70px; height: 24px;
+            label: text-size-label.text; text <=> root.osd-text-size-text;
+            accepted => { root.settings-changed(); }
         }
         SettingsSearchAnchor { target: "Text size";
             x: min(text-size-label.x, text-size-control.x); y: min(text-size-label.y, text-size-control.y);
@@ -579,7 +570,8 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         maximum-cache-size-label := Text { x: 16px; y: 76px; width: 210px; height: 24px;
             text: @tr("Maximum cache size"); font-size: 12px; color: SettingsTheme.control-label;
             vertical-alignment: center; }
-        maximum-cache-size-control := PreferenceNumericInput { x: parent.width - 91px; y: 76px; width: 57px; height: 24px;
+        maximum-cache-size-control := PreferenceTextInput { x: parent.width - 91px; y: 76px; width: 57px; height: 24px;
+            label: maximum-cache-size-label.text;
             text <=> root.thumbnail-cache-size-text;
             enabled: root.thumbnail-preview-enabled;
             accepted => { root.settings-changed(); }
@@ -599,7 +591,8 @@ export component InterfacePreferencesPage inherits SettingsSearchScrollView {
         thumbnail-width-label := Text { x: 16px; y: 150px; width: 210px; height: 24px;
             text: @tr("Thumbnail width"); font-size: 12px; color: SettingsTheme.control-label;
             vertical-alignment: center; }
-        thumbnail-width-control := PreferenceNumericInput { x: parent.width - 91px; y: 150px; width: 57px; height: 24px;
+        thumbnail-width-control := PreferenceTextInput { x: parent.width - 91px; y: 150px; width: 57px; height: 24px;
+            label: thumbnail-width-label.text;
             text <=> root.thumbnail-width-text;
             enabled: root.thumbnail-preview-enabled;
             accepted => { root.settings-changed(); }

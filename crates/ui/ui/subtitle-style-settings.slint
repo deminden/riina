@@ -1,5 +1,5 @@
 import { Platform } from "platform.slint";
-import { PreferenceActionButton, PreferenceNumericInput, PreferenceStepButtons, PreferenceSwitch, GeneralDisclosureRow } from "preferences-controls.slint";
+import { PreferenceActionButton, PreferenceTextInput, PreferenceStepButtons, PreferenceSwitch, GeneralDisclosureRow } from "preferences-controls.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 import { SubtitleColorTarget } from "subtitle-color-target.slint";
@@ -86,7 +86,7 @@ export component SubtitleTextSettings inherits SubtitleSettingsCard {
             PreferenceActionButton { width: max(56px, root.width - SubtitleSettingsLayout.caption-width(root.width) - 158px);
                 label: SubtitleSettingsState.subtitle-font; accessible-label: @tr("Choose subtitle font");
                 activated => { root.choose-font(); } }
-            PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle font size");
+            PreferenceTextInput { width: 48px; height: 24px; label: @tr("Subtitle font size");
                 text <=> SubtitleSettingsState.subtitle-font-size-text; accepted => { root.settings-changed(); } }
             SubtitleFontStyleButton { label: "B"; accessible-label: @tr("Bold");
                 checked <=> SubtitleSettingsState.subtitle-bold; toggled => { root.settings-changed(); } }
@@ -110,7 +110,7 @@ export component SubtitleTextSettings inherits SubtitleSettingsCard {
         SubtitleSettingsRow {
             label: @tr("Border"); search-key: "Border";
             SubtitleSettingCaption { text: @tr("Size"); font-size: 11px; }
-            PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle border size");
+            PreferenceTextInput { width: 48px; height: 24px; label: @tr("Subtitle border size");
                 text <=> SubtitleSettingsState.subtitle-outline-size-text; accepted => { root.settings-changed(); } }
             SubtitleSettingCaption { text: @tr("Color"); font-size: 11px; }
             SubtitleRowColorWell { observed-color: SubtitleSettingsState.subtitle-outline-color;
@@ -121,7 +121,7 @@ export component SubtitleTextSettings inherits SubtitleSettingsCard {
         SubtitleSettingsRow {
             label: @tr("Shadow"); search-key: "Shadow";
             SubtitleSettingCaption { text: @tr("Offset"); font-size: 11px; }
-            PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle shadow offset");
+            PreferenceTextInput { width: 48px; height: 24px; label: @tr("Subtitle shadow offset");
                 text <=> SubtitleSettingsState.subtitle-shadow-offset-text; accepted => { root.settings-changed(); } }
             SubtitleSettingCaption { text: @tr("Color"); font-size: 11px; }
             SubtitleRowColorWell { observed-color: SubtitleSettingsState.subtitle-shadow-color;
@@ -139,7 +139,7 @@ export component SubtitleTextSettings inherits SubtitleSettingsCard {
             Rectangle { horizontal-stretch: 1;
                 HorizontalLayout { y: (parent.height - self.height) / 2; height: 24px; spacing: 6px;
                     SubtitleSettingCaption { text: @tr("Blur"); horizontal-stretch: 1; }
-                    PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Subtitle blur");
+                    PreferenceTextInput { width: 48px; height: 24px; label: @tr("Subtitle blur");
                         text <=> SubtitleSettingsState.subtitle-blur-text; accepted => { root.settings-changed(); } }
                 }
                 SettingsSearchAnchor { target: "Blur"; width: parent.width; height: parent.height; }
@@ -147,7 +147,7 @@ export component SubtitleTextSettings inherits SubtitleSettingsCard {
             Rectangle { horizontal-stretch: 1;
                 HorizontalLayout { y: (parent.height - self.height) / 2; height: 24px; spacing: 6px;
                     SubtitleSettingCaption { text: @tr("Font spacing"); horizontal-stretch: 1; }
-                    PreferenceNumericInput { width: 54px; height: 24px; label: @tr("Subtitle font spacing");
+                    PreferenceTextInput { width: 54px; height: 24px; label: @tr("Subtitle font spacing");
                         text <=> SubtitleSettingsState.subtitle-spacing-text; accepted => { root.settings-changed(); } }
                 }
                 SettingsSearchAnchor { target: "Font spacing"; width: parent.width; height: parent.height; }
@@ -189,15 +189,15 @@ export component SubtitlePositionSettings inherits VerticalLayout {
             SubtitleSettingsRow {
                 label: @tr("Margin"); search-key: "Margin";
                 SubtitleSettingCaption { text: "X"; font-size: 11px; }
-                PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Horizontal subtitle margin");
+                PreferenceTextInput { width: 48px; height: 24px; label: @tr("Horizontal subtitle margin");
                     text <=> SubtitleSettingsState.subtitle-margin-x-text; accepted => { root.settings-changed(); } }
                 SubtitleSettingCaption { text: "Y"; font-size: 11px; }
-                PreferenceNumericInput { width: 48px; height: 24px; label: @tr("Vertical subtitle margin");
+                PreferenceTextInput { width: 48px; height: 24px; label: @tr("Vertical subtitle margin");
                     text <=> SubtitleSettingsState.subtitle-margin-y-text; accepted => { root.settings-changed(); } }
             }
             SubtitleSettingsRow {
                 label: @tr("Vertical position"); search-key: "Vertical position"; separator: false;
-                PreferenceNumericInput { width: 64px; height: 24px; label: @tr("Subtitle vertical position percent");
+                PreferenceTextInput { width: 64px; height: 24px; label: @tr("Subtitle vertical position percent");
                     text <=> SubtitleSettingsState.subtitle-position-text; accepted => { root.settings-changed(); } }
                 PreferenceStepButtons {
                     increase-label: @tr("Increase subtitle vertical position");

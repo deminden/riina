@@ -45,7 +45,7 @@ import { KeyBindingSettingsState } from "preferences-key-bindings.slint";
 export { KeyBindingRow, KeyBindingSettingsState } from "preferences-key-bindings.slint";
 import { PluginPreferencesRow } from "preferences-plugins.slint";
 export { PluginPreferencesRow } from "preferences-plugins.slint";
-import { MotionSettings, AdvancedMpvOptionRow } from "preferences-controls.slint";
+import { MotionSettings, AdvancedMpvOptionRow, PendingFieldEdit } from "preferences-controls.slint";
 export { AdvancedMpvOptionRow } from "preferences-controls.slint";
 import { Palette } from "std-widgets.slint";
 import { NativeTypography } from "shared-controls.slint";
@@ -460,7 +460,15 @@ export component PreferencesWindow inherits Window {
     callback close-plugin-settings();
     callback plugin-settings-pane-left();
 
+    // Store text that is still being edited in a field.
+    public function finish-field-edit() {
+        if PendingFieldEdit.waiting {
+            PendingFieldEdit.waiting = false;
+            root.settings-changed();
+        }
+    }
     changed selected-pane => {
+        root.finish-field-edit();
         if SettingsSearchHighlight.page != root.selected-pane {
             root.dismiss-search-results();
             SettingsSearchHighlight.target = "";

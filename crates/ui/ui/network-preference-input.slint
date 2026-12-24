@@ -1,3 +1,4 @@
+import { PreferenceTextInput } from "preferences-controls.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
 import { SettingsTheme } from "settings-theme.slint";
 
@@ -12,16 +13,13 @@ export component NetworkPreferenceInput inherits Rectangle {
 
     Text { x: 0px; y: 1px; width: root.width; height: 25px; text: root.label;
         vertical-alignment: center; font-size: 13px; color: root.enabled ? SettingsTheme.control-label : SettingsTheme.disabled-control-label; }
-    Rectangle {
-        x: 0px; y: 29px; width: root.width; height: 26px; clip: true;
-        border-radius: 4px; border-width: 1px; border-color: SettingsTheme.network-field-border;
-        background: root.enabled ? SettingsTheme.field-surface : SettingsTheme.disabled-field-surface;
-        TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-            accessible-label: root.label; accessible-description: root.help-text;
-            enabled: root.enabled;
-            text <=> root.value;
-            font-size: 12px; color: SettingsTheme.page-heading;
-            accepted => { root.accepted(); } }
+    PreferenceTextInput {
+        x: 0px; y: 29px; width: root.width; height: 26px;
+        border-radius: 4px; outline-color: SettingsTheme.network-field-border; inset: 5px;
+        label: root.label; description: root.help-text;
+        enabled: root.enabled; font-size: 12px;
+        text <=> root.value;
+        accepted => { root.accepted(); }
     }
     SettingsSearchAnchor { target: root.search-key; x: -5px; y: 0px; width: root.width + 10px; height: 61px; }
 }

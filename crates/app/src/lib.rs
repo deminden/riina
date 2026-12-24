@@ -1,5 +1,7 @@
 //! Application orchestration for the Riina executable.
 
+#[cfg(test)]
+mod accessibility_tests;
 mod background;
 mod browser_links;
 mod cli;

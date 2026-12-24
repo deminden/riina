@@ -202,29 +202,63 @@ export component ToolbarPreferenceRow inherits HorizontalLayout {
         activated => { root.move-requested(root.position, root.position + 1); } }
 }
 
-// AppKit draws number formatters as bounded editable cells; give shared values
-// the same visible affordance even when the Windows widget theme omits a bezel.
+// Text typed into a field but not yet handed to the settings. The fields write
+// to window state, so an edit outlives the page that showed its field.
+export global PendingFieldEdit {
+    in-out property <bool> waiting: false;
+}
 
-export component PreferenceNumericInput inherits Rectangle {
+// A bounded single-line field. Like an AppKit text field, it stores the edit on
+// Return and when editing ends; Escape restores the text it had before.
+export component PreferenceTextInput inherits Rectangle {
     in-out property <string> text: "";
     in property <length> font-size: 11px;
     in property <bool> enabled: true;
+    in property <bool> password: false;
     in property <string> label: "";
+    in property <string> description: "";
+    in property <length> inset: 3px;
+    in property <color> outline-color: SettingsTheme.field-border;
+    private property <string> original-text;
     callback accepted();
+    forward-focus: input;
     clip: true;
     border-radius: 2px;
     border-width: 1px;
-    border-color: root.enabled ? SettingsTheme.field-border : SettingsTheme.disabled-field-border;
+    border-color: input.has-focus ? SettingsTheme.accent
+        : root.enabled ? root.outline-color : SettingsTheme.disabled-field-border;
     background: root.enabled ? SettingsTheme.field-surface : SettingsTheme.disabled-field-surface;
-    TextInput {
-        x: 3px; y: 1px; width: parent.width - 6px; height: parent.height - 2px;
+
+    function submit() {
+        PendingFieldEdit.waiting = false;
+        root.accepted();
+        root.original-text = root.text;
+    }
+
+    input := TextInput {
+        x: root.inset; y: 1px; width: parent.width - 2 * root.inset; height: parent.height - 2px;
         text <=> root.text;
         accessible-label: root.label;
+        accessible-description: root.description;
         single-line: true;
+        input-type: root.password ? InputType.password : InputType.text;
         font-size: root.font-size;
         color: SettingsTheme.number-field-text(root.enabled);
         enabled: root.enabled;
-        accepted => { root.accepted(); }
+        edited => { PendingFieldEdit.waiting = true; }
+        accepted => { root.submit(); }
+        changed has-focus => {
+            if self.has-focus { root.original-text = root.text; }
+            else if PendingFieldEdit.waiting { root.submit(); }
+        }
+        key-pressed(event) => {
+            if event.text == Key.Escape && PendingFieldEdit.waiting {
+                PendingFieldEdit.waiting = false;
+                root.text = root.original-text;
+                return accept;
+            }
+            return reject;
+        }
     }
 }
 

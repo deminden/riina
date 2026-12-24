@@ -1,7 +1,7 @@
 import { Platform } from "platform.slint";
 import { AudioSettingsCard, AudioSettingsDivider, AudioSettingsLabel, AudioSettingsNote, AudioSettingsSpacing } from "audio-settings-controls.slint";
 import { AudioSettingsState } from "audio-settings-state.slint";
-import { GeneralDisclosureRow, PreferenceNumericInput, PreferenceSwitch } from "preferences-controls.slint";
+import { GeneralDisclosureRow, PreferenceTextInput, PreferenceSwitch } from "preferences-controls.slint";
 import { PreferenceHelpButton } from "preferences-help.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor } from "settings-search-highlight.slint";
@@ -29,7 +29,7 @@ export component AudioHardwareSettings inherits Rectangle {
         x: 0px; y: 0px; width: parent.width; height: AudioHardwareLayout.decoded-height;
         mica-backdrop-enabled: root.mica-backdrop-enabled;
         AudioSettingsLabel { x: 14px; y: 8px; width: parent.width - 112px; height: 26px; text: @tr("Number of threads"); }
-        PreferenceNumericInput { x: parent.width - 82px; y: 9px; width: 68px; height: 24px;
+        PreferenceTextInput { x: parent.width - 82px; y: 9px; width: 68px; height: 24px;
             label: @tr("Audio decoding threads"); font-size: 12px;
             text <=> AudioSettingsState.audio-threads-text; accepted => { root.settings-changed(); } }
         AudioSettingsNote { x: 14px; y: 37px; width: parent.width - 28px; height: 16px;

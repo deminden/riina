@@ -65,6 +65,7 @@ export component KeyBindingsPreferencesPage inherits SettingsSearchScrollView {
                 vertical-alignment: center; wrap: word-wrap; }
             key-binding-set-control := ComboBox {
                 x: 82px; y: 8px; width: parent.width - 182px; height: 28px;
+                accessible-label: key-binding-set-label.text;
                 model: KeyBindingSettingsState.key-binding-profiles;
                 current-index <=> KeyBindingSettingsState.key-binding-profile-index;
                 selected => {

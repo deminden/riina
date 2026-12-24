@@ -130,6 +130,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
         launch-label := Text { x: 38px; y: 0; width: 120px; height: 40px; text: @tr("At launch");
             font-size: 13px; color: SettingsTheme.page-heading; vertical-alignment: center; }
         ComboBox { x: 180px; y: 7px; width: parent.width - 192px; height: 26px;
+            accessible-label: launch-label.text;
             model: GeneralSettingsState.launch-choices;
             current-index <=> GeneralSettingsState.launch-action-index;
             selected => { root.settings-changed(); }
@@ -354,6 +355,7 @@ export component GeneralPreferencesPage inherits SettingsSearchScrollView {
             text: @tr("Loop when a file is opened manually");
             checked <=> GeneralSettingsState.auto-repeat; toggled => { root.settings-changed(); } }
         ComboBox { x: 36px; y: 158px; width: parent.width - 52px; height: 26px;
+            accessible-label: @tr("Loop when a file is opened manually");
             model: GeneralSettingsState.repeat-choices;
             current-index <=> GeneralSettingsState.default-repeat-mode-index;
             enabled: GeneralSettingsState.auto-repeat;

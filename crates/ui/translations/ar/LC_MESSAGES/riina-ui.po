@@ -1383,14 +1383,8 @@ msgstr "تعيين درجات اللون"
 msgid "Map high dynamic range video for the display."
 msgstr "ملاءمة درجات سطوع فيديو HDR للشاشة."
 
-msgid "Tone mapping options"
-msgstr "خيارات تعيين درجات اللون"
-
 msgid "Override target peak"
 msgstr "تعيين ذروة السطوع يدويًا"
-
-msgid "nits (10–10,000)"
-msgstr "شمعة/م² (⁦10–10,000⁩)"
 
 msgid "Algorithm"
 msgstr "الخوارزمية"
@@ -1421,9 +1415,6 @@ msgstr "مستوى الصوت الأولي"
 
 msgid "Initial audio volume"
 msgstr "مستوى الصوت عند البدء"
-
-msgid "Enable"
-msgstr "تفعيل"
 
 msgid "ReplayGain preamp (dB)"
 msgstr "التضخيم المسبق لـ ReplayGain (ديسيبل)"
@@ -1698,12 +1689,6 @@ msgstr "إلى إطار رئيسي"
 msgid "Exact seek"
 msgstr "التنقل الدقيق"
 
-msgid "Volume sensitivity"
-msgstr "حساسية مستوى الصوت"
-
-msgid "Seek sensitivity"
-msgstr "حساسية التنقل"
-
 msgid "Auto load"
 msgstr "التحميل التلقائي"
 
@@ -1755,9 +1740,6 @@ msgstr "الحجم"
 msgid "Color"
 msgstr "اللون"
 
-msgid "Background"
-msgstr "الخلفية"
-
 msgid "Border"
 msgstr "الحدود"
 
@@ -1778,9 +1760,6 @@ msgstr "الظل"
 
 msgid "Other styles"
 msgstr "أنماط أخرى"
-
-msgid "Shadow and other styles"
-msgstr "الظل وأنماط أخرى"
 
 msgid "Blur"
 msgstr "التمويه"
@@ -1809,12 +1788,6 @@ msgstr "زيادة الموضع الرأسي للترجمة"
 msgid "Decrease subtitle vertical position"
 msgstr "تقليل الموضع الرأسي للترجمة"
 
-msgid "Margin X"
-msgstr "هامش X"
-
-msgid "Margin Y"
-msgstr "هامش Y"
-
 msgid "Vertical position"
 msgstr "الموضع العمودي"
 
@@ -1836,9 +1809,6 @@ msgstr "يُحفظ في مخزن بيانات الاعتماد في النظام
 msgid "Get an Assrt API token"
 msgstr "الحصول على رمز API لـ Assrt"
 
-msgid "Shooter matches local videos using file samples and their path. Searching sends both to Shooter.cn; no account is needed."
-msgstr "يرسل البحث عينات من ملف الفيديو المحلي ومساره إلى Shooter.cn لمطابقته بالترجمة. لا يلزم حساب."
-
 msgid "Only search when media is longer than"
 msgstr "البحث فقط عندما تتجاوز مدة الوسائط"
 
@@ -1850,9 +1820,6 @@ msgstr "الترميز الافتراضي"
 
 msgid "Automatic subtitle search"
 msgstr "البحث التلقائي عن الترجمة"
-
-msgid "Languages and encoding"
-msgstr "اللغات والترميز"
 
 msgid "Prefetch and buffer network data"
 msgstr "التحميل المسبق للبيانات وتخزينها مؤقتًا"
@@ -1910,9 +1877,6 @@ msgstr "أعد تشغيل Riina لتطبيق تغييرات وكيل HTTP."
 
 msgid "Transport RTSP stream through"
 msgstr "بروتوكول نقل بث RTSP"
-
-msgid "The Online Media plugin is enabled"
-msgstr "إضافة الوسائط عبر الإنترنت مفعّلة"
 
 msgid "The Online Media plugin is recommended"
 msgstr "نوصي بإضافة الوسائط عبر الإنترنت"
@@ -2208,9 +2172,6 @@ msgstr "عرض القيم الأصلية"
 msgid "Done"
 msgstr "تمّ"
 
-msgid "Downloading and validating plugin…"
-msgstr "تنزيل الإضافة والتحقق منها…"
-
 msgid "Duplicate"
 msgstr "تكرار"
 
@@ -2261,9 +2222,6 @@ msgstr "تثبيت"
 
 msgid "Install Local Package…"
 msgstr "تثبيت حزمة محلية…"
-
-msgid "Install a plugin from GitHub by entering its repository. Official plugins are listed below."
-msgstr "أدخل عنوان مستودع الإضافة لتثبيتها من GitHub. تظهر الإضافات الرسمية أدناه."
 
 msgid "Key"
 msgstr "المفتاح"
@@ -2325,14 +2283,8 @@ msgstr "الإضافة مفعّلة"
 msgid "Plugin information"
 msgstr "معلومات الإضافة"
 
-msgid "Plugins remain disabled until you enable them."
-msgstr "تظل الإضافات معطّلة إلى أن تفعّلها."
-
 msgid "Press a key to record its shortcut"
 msgstr "اضغط على مفتاح لتسجيل الاختصار"
-
-msgid "Press a key, then choose what it should do."
-msgstr "اضغط على مفتاح ثم اختر الإجراء."
 
 msgid "Press a key…"
 msgstr "اضغط على مفتاح…"
@@ -2396,9 +2348,6 @@ msgstr "إزالة التثبيت…"
 
 msgid "Update…"
 msgstr "تحديث…"
-
-msgid "Use an mpv command unless this is a player action."
-msgstr "استخدم أمر mpv ما لم يكن الإجراء خاصًا بالمشغّل."
 
 msgid "Use config directory"
 msgstr "استخدام مجلد التكوين"
@@ -3774,3 +3723,33 @@ msgstr "اختر ملفًا أو مجلدًا محليًا متاحًا لنقل
 
 msgid "Select an available local file or folder to move to the Recycle Bin"
 msgstr "اختر ملفًا أو مجلدًا محليًا متاحًا لنقله إلى سلة المحذوفات"
+
+msgid "Window dimension"
+msgstr "بُعد النافذة"
+
+msgid "Window size unit"
+msgstr "وحدة حجم النافذة"
+
+msgid "X offset unit"
+msgstr "وحدة إزاحة X"
+
+msgid "Horizontal screen edge"
+msgstr "حافة الشاشة الأفقية"
+
+msgid "Y offset unit"
+msgstr "وحدة إزاحة Y"
+
+msgid "Vertical screen edge"
+msgstr "حافة الشاشة العمودية"
+
+msgid "Window size"
+msgstr "حجم النافذة"
+
+msgid "X offset"
+msgstr "إزاحة X"
+
+msgid "Y offset"
+msgstr "إزاحة Y"
+
+msgid "Filter preset"
+msgstr "إعداد مسبق للمرشح"

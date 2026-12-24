@@ -30,6 +30,7 @@ impl VisibleSettings {
                 if let Some(audio_devices) = audio_devices.upgrade() {
                     audio_devices.stop();
                 }
+                window.invoke_finish_field_edit();
                 window.invoke_close_plugin_settings();
                 window.invoke_close_profile_font_picker();
                 window.invoke_plugin_cancel_import();

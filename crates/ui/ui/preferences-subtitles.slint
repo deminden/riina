@@ -1,7 +1,7 @@
 import { Platform } from "platform.slint";
 import { SettingsHelpText } from "settings-help-text.slint";
 import { SettingsSearchAnchor, SettingsSearchScrollView } from "settings-search-highlight.slint";
-import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceNumericInput, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
+import { PreferenceSwitch, OverrideLaneButton, PreferenceActionButton, PreferenceTextInput, GeneralDisclosureRow, PreferenceOptionCard } from "preferences-controls.slint";
 import { LanguageTokenEditor } from "preferred-language-editor.slint";
 import { SettingsTheme } from "settings-theme.slint";
 import { PreferenceHelpButton, PreferencesHelp, PreferencesHelpTopic } from "preferences-help.slint";
@@ -66,11 +66,10 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
             }
             if SubtitleSettingsState.subtitle-auto-load-advanced-expanded : Rectangle { x: 14px; y: 82px; width: parent.width - 28px; height: 150px; background: transparent;
                 priority-keywords-label := Text { x: 0px; y: 8px; width: parent.width; height: 18px; text: @tr("Filename priority keywords"); font-size: 12px; color: SettingsTheme.control-label; }
-                priority-keywords-control := Rectangle { x: 0px; y: 30px; width: parent.width; height: 24px; border-width: 1px; border-color: SettingsTheme.field-border; border-radius: 3px; background: SettingsTheme.field-surface; clip: true;
-                    TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-                        accessible-label: @tr("Subtitle filename priority keywords"); text <=> SubtitleSettingsState.subtitle-auto-load-priority-text;
-                        accepted => { root.settings-changed(); }
-                    }
+                priority-keywords-control := PreferenceTextInput { x: 0px; y: 30px; width: parent.width; height: 24px;
+                    border-radius: 3px; inset: 5px; label: @tr("Subtitle filename priority keywords");
+                    text <=> SubtitleSettingsState.subtitle-auto-load-priority-text;
+                    accepted => { root.settings-changed(); }
                 }
                 SettingsSearchAnchor { target: "Priority keywords";
                     x: min(priority-keywords-label.x, priority-keywords-control.x); y: min(priority-keywords-label.y, priority-keywords-control.y);
@@ -78,11 +77,10 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                     height: max(priority-keywords-label.y + priority-keywords-label.height, priority-keywords-control.y + priority-keywords-control.height) - self.y; }
                 Text { x: 0px; y: 58px; width: parent.width; height: 20px; text: SettingsHelpText.subtitle-priority; font-size: 10px; color: SettingsTheme.section-heading; }
                 search-paths-label := Text { x: 0px; y: 84px; width: parent.width; height: 18px; text: @tr("Also search these directories"); font-size: 12px; color: SettingsTheme.control-label; }
-                search-paths-control := Rectangle { x: 0px; y: 106px; width: parent.width; height: 24px; border-width: 1px; border-color: SettingsTheme.field-border; border-radius: 3px; background: SettingsTheme.field-surface; clip: true;
-                    TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true;
-                        accessible-label: @tr("Subtitle search paths"); text <=> SubtitleSettingsState.subtitle-search-paths-text;
-                        accepted => { root.settings-changed(); }
-                    }
+                search-paths-control := PreferenceTextInput { x: 0px; y: 106px; width: parent.width; height: 24px;
+                    border-radius: 3px; inset: 5px; label: @tr("Subtitle search paths");
+                    text <=> SubtitleSettingsState.subtitle-search-paths-text;
+                    accepted => { root.settings-changed(); }
                 }
                 SettingsSearchAnchor { target: "Search paths";
                     x: min(search-paths-label.x, search-paths-control.x); y: min(search-paths-label.y, search-paths-control.y);
@@ -141,12 +139,16 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 x: parent.width - 38px; y: 13px; topic: open-subtitles; subject: @tr("OpenSubtitles API key"); }
             if SubtitleSettingsState.open-subtitles-provider-index < 2 : Rectangle { x: 14px; y: 48px; width: parent.width - 28px; height: 84px; background: transparent;
                 opensubtitles-api-key-label := Text { x: 0px; y: 0px; width: parent.width; height: 18px; text: SubtitleSettingsState.open-subtitles-provider-index == 1 ? @tr("Assrt.net token") : @tr("OpenSubtitles API key"); font-size: 12px; color: SettingsTheme.control-label; }
-                opensubtitles-api-key-control := Rectangle { x: 0px; y: 22px; width: parent.width; height: 24px; background: SettingsTheme.field-surface; border-width: 1px; border-color: SettingsTheme.field-border; border-radius: 3px; clip: true;
-                    TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true; input-type: password; visible: SubtitleSettingsState.open-subtitles-provider-index == 0;
-                        accessible-label: @tr("OpenSubtitles API key"); text <=> SubtitleSettingsState.open-subtitles-api-key; accepted => { root.settings-changed(); }
+                opensubtitles-api-key-control := Rectangle { x: 0px; y: 22px; width: parent.width; height: 24px;
+                    if SubtitleSettingsState.open-subtitles-provider-index == 0 : PreferenceTextInput {
+                        border-radius: 3px; inset: 5px; password: true; label: @tr("OpenSubtitles API key");
+                        text <=> SubtitleSettingsState.open-subtitles-api-key;
+                        accepted => { root.settings-changed(); }
                     }
-                    TextInput { x: 5px; y: 1px; width: parent.width - 10px; height: parent.height - 2px; single-line: true; input-type: password; visible: SubtitleSettingsState.open-subtitles-provider-index == 1;
-                        accessible-label: @tr("Assrt.net token"); text <=> SubtitleSettingsState.assrt-token; accepted => { root.settings-changed(); }
+                    if SubtitleSettingsState.open-subtitles-provider-index == 1 : PreferenceTextInput {
+                        border-radius: 3px; inset: 5px; password: true; label: @tr("Assrt.net token");
+                        text <=> SubtitleSettingsState.assrt-token;
+                        accepted => { root.settings-changed(); }
                     }
                 }
                 if SubtitleSettingsState.open-subtitles-provider-index == 1 : SettingsSearchAnchor { target: "Assrt.net token";
@@ -168,7 +170,7 @@ export component SubtitlesPreferencesPage inherits SettingsSearchScrollView {
                 label: @tr("Search online subtitles automatically"); search-key: "Automatic subtitle search"; checked <=> SubtitleSettingsState.open-subtitles-auto-search; toggled => { root.settings-changed(); }
             }
             Text { x: 14px; y: root.subtitle-online-height - 68px; width: parent.width - 28px; height: 20px; text: @tr("Only search when media is longer than"); font-size: 11px; color: SettingsTheme.control-label; }
-            PreferenceNumericInput { x: 14px; y: root.subtitle-online-height - 40px; width: 64px; height: 24px; label: @tr("Online subtitle search minimum minutes"); text <=> SubtitleSettingsState.open-subtitles-threshold-text; accepted => { root.settings-changed(); } }
+            PreferenceTextInput { x: 14px; y: root.subtitle-online-height - 40px; width: 64px; height: 24px; label: @tr("Online subtitle search minimum minutes"); text <=> SubtitleSettingsState.open-subtitles-threshold-text; accepted => { root.settings-changed(); } }
             Text { x: 88px; y: root.subtitle-online-height - 40px; width: 80px; height: 24px; text: @tr("minutes"); font-size: 12px; color: SettingsTheme.control-label; vertical-alignment: center; }
         }
         Text { x: 28px; y: root.subtitle-other-y; text: @tr("Other"); font-size: 13px; font-weight: 600; color: SettingsTheme.section-heading; }
