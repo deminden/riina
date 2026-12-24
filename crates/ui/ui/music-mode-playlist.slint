@@ -82,7 +82,7 @@ export component MusicModePlaylist inherits Rectangle {
                     accent: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                 }
                 if row-item.entry.playing : Image {
-                    x: 8px; y: 8px; width: 14px; height: 14px;
+                    x: 8px; y: (parent.height - self.height) / 2; width: 14px; height: 14px;
                     source: @image-url("../../../assets/icons/play.svg");
                     image-fit: contain; colorize: root.platform-windows ? root.windows-accent-color : Theme.playback-progress-accent;
                 }
