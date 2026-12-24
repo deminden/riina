@@ -402,8 +402,9 @@ Windows and Linux share background preparation for local attached covers and
 the matching timeline thumbnail fallback. Each player owns the result and
 cancels work for superseded media. The independent libmpv thumbnail decoder
 decodes in hardware where the video allows it and copies frames back to memory.
-Like IINA, it takes the keyframe before each sample. It decodes the exact frame
-only when no keyframe lies between two samples.
+Like IINA, it takes the keyframe before each sample, which covers the whole
+timeline first. Samples that repeat a keyframe are then replaced by exact frames
+in an evenly spread order for at most five seconds.
 It waits for the first native playback restart before capturing. Its geometry
 observations can arrive after the frame is available.
 The desktop adapters try album-art tracks in catalog order until an
@@ -992,6 +993,10 @@ Native failures write a small dump to `crashes` in the profile from a thread
 that waits for them. The profile keeps the five newest dumps and Riina never
 sends them. Rust panics are recorded in `riina.log`.
 
+A damaged preference or history file is kept under an `invalid` name while its
+usable values carry over. A damaged update schedule starts again. History from
+a newer schema stays in place and is not written.
+
 Software Update is an application service shared by its players. Either menu
 opens the same window and joins an in-flight scheduled check. On macOS the
 service starts with the application and the idle app menu can check on demand.
@@ -1371,7 +1376,8 @@ For a manual stream lookup, the chooser captures the observed playlist entry
 and media generation. It takes a title from mpv for OpenSubtitles or a decoded
 filename stem for Assrt.net. A transport-derived fallback title is filtered
 before it reaches the editable search field. OpenSubtitles stream requests
-carry a title and the selected languages. Local requests can also include the
+carry a title and the selected languages, converted from the saved ISO 639-2
+codes to the two-letter codes of the service. Local requests can also include the
 file hash and size. Shooter.cn and automatic built-in lookup require a local
 path.
 [Pinned OpenSubtitles stream query](https://github.com/iina/iina/blob/fbcff4df7183b335880396af0655f6bb89d46442/iina/OpenSubSubtitle.swift#L309-L325)
