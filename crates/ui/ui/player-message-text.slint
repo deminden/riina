@@ -42,7 +42,7 @@ export global FileDialogText {
 export enum PlayerNotice {
     already-open, no-playable-files, no-playlist, playlist-saved, nothing-to-reveal, only-local-files,
     no-downloaded-subtitle, no-media-for-subtitles, subtitle-provider-gone, playlist-item-gone, audio-device-gone,
-    hdr-unavailable, live-text-unavailable, fullscreen-failed, console-unavailable,
+    hdr-unavailable, live-text-unavailable, fullscreen-failed, console-unavailable, action-failed,
 }
 
 export global PlayerNoticeText {
@@ -61,6 +61,7 @@ export global PlayerNoticeText {
         if notice == PlayerNotice.hdr-unavailable { return @tr("HDR needs an HDR video and a display with HDR turned on."); }
         if notice == PlayerNotice.live-text-unavailable { return @tr("Live Text is unavailable on this system."); }
         if notice == PlayerNotice.fullscreen-failed { return @tr("The desktop did not complete the full-screen change."); }
+        if notice == PlayerNotice.action-failed { return @tr("This did not work"); }
         return @tr("The playback engine does not provide an mpv console.");
     }
 }

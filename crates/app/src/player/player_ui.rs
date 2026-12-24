@@ -169,11 +169,16 @@ pub(crate) fn show_subtitle_saved(app: &PlayerWindow) {
         app,
         app.global::<riina_ui::PlaybackFeedbackText>()
             .get_subtitle_saved(),
+        "",
     );
 }
 
 /// Show a message over the open file even when playback feedback is turned off.
-pub(crate) fn show_notice(app: &PlayerWindow, text: impl Into<slint::SharedString>) {
+pub(crate) fn show_notice(
+    app: &PlayerWindow,
+    text: impl Into<slint::SharedString>,
+    detail: impl Into<slint::SharedString>,
+) {
     if app.get_loaded()
         && !app.music_mode_state().get_music_mode()
         && !app.crop_state().get_crop_editing()
@@ -181,7 +186,7 @@ pub(crate) fn show_notice(app: &PlayerWindow, text: impl Into<slint::SharedStrin
         crate::video_osd::present(
             app,
             text,
-            "",
+            detail,
             None,
             crate::video_osd::Visibility::Required,
             crate::video_osd::CaptionLayout::Wrap,

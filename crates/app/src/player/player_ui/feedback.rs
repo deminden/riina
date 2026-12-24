@@ -24,7 +24,8 @@ fn video_osd_timeout(app: &PlayerWindow) -> Duration {
     if !osd.get_video_osd_required() {
         return configured;
     }
-    let characters = osd.get_video_osd_text().chars().count();
+    let characters =
+        osd.get_video_osd_text().chars().count() + osd.get_video_osd_detail().chars().count();
     let reading = Duration::from_millis(60) * u32::try_from(characters).unwrap_or(u32::MAX);
     configured.max(reading.min(Duration::from_secs(8)))
 }

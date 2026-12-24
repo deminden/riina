@@ -93,7 +93,7 @@ pub(crate) fn notice(app: &crate::PlayerWindow, text: impl Into<slint::SharedStr
     let text = text.into();
     progress(app, text.clone());
     if !text.is_empty() {
-        crate::player_ui::show_notice(app, text);
+        crate::player_ui::show_notice(app, text, "");
     }
 }
 

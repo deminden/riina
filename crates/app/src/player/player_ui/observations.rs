@@ -307,7 +307,10 @@ fn update_feedback(
     if let Some(error) = state.new_error(displayed)
         && !app.get_video_osd_request_feedback()
     {
-        super::show_notice(app, error);
+        let title = app
+            .global::<riina_ui::PlayerNoticeText>()
+            .invoke_describe(riina_ui::PlayerNotice::ActionFailed);
+        super::show_notice(app, title, error);
     }
     if osd.get_screenshot_preview_visible()
         && (crate::screenshot_osd::should_clear(state, displayed)

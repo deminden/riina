@@ -269,7 +269,7 @@ pub(super) fn exercise_chapter_metadata_and_hover(
 
     playback.generation += 1;
     std::sync::Arc::make_mut(&mut playback.chapters)[1].time = 3661.0;
-    harness.publish(playback)?;
+    harness.publish(playback.clone())?;
     harness.expect(Command::SetColorOutput(riina_core::ColorOutput::default()));
     assert_eq!(sidebar.get_chapter_cursor(), -1);
     assert_eq!(
@@ -279,5 +279,25 @@ pub(super) fn exercise_chapter_metadata_and_hover(
     menu_actions.invoke_select_chapter_menu(first.token);
     harness.expect_idle();
     music.set_music_mode(false);
+    failures_show_once(harness, playback)
+}
+
+fn failures_show_once(
+    harness: &Harness,
+    mut playback: Playback,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let osd = harness.app.osd_state();
+    playback
+        .notices
+        .push(riina_core::NoticeSeverity::Error, "mpv seek: failed".into());
+    harness.publish(playback.clone())?;
+    assert!(osd.get_video_osd_visible() && osd.get_video_osd_required());
+    assert_eq!(osd.get_video_osd_text(), "This did not work");
+    assert_eq!(osd.get_video_osd_detail(), "mpv seek: failed");
+
+    osd.set_video_osd_visible(false);
+    playback.position = Some(4.0);
+    harness.publish(playback)?;
+    assert!(!osd.get_video_osd_visible(), "a failure shows only once");
     Ok(())
 }

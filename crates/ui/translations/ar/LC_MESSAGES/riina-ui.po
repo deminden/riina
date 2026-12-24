@@ -4362,3 +4362,6 @@ msgstr "لم يكتمل تغيير وضع ملء الشاشة."
 
 msgid "The playback engine does not provide an mpv console."
 msgstr "لا يوفر محرك التشغيل وحدة تحكم mpv."
+
+msgid "This did not work"
+msgstr "لم ينجح ذلك"

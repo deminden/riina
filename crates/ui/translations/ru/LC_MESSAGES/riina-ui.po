@@ -4323,3 +4323,6 @@ msgstr "Не удалось переключить полноэкранный р
 
 msgid "The playback engine does not provide an mpv console."
 msgstr "В этой сборке mpv нет консоли."
+
+msgid "This did not work"
+msgstr "Не получилось"
