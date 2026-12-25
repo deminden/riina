@@ -12,7 +12,7 @@ reinstall, profile preservation and uninstall of the exact packages.
 
 [Release downloads](https://github.com/deminden/riina/releases/tag/v0.9.0) ·
 [Release notes](release-notes/0.9.0.md) ·
-[Engine and package evidence](verification.md#080-windows-release-2026-12-24)
+[Engine and package evidence](verification.md#090-windows-release-2026-12-25)
 
 ## Platforms
 

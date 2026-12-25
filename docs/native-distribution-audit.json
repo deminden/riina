@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-24",
-  "scope": "Current Windows distribution inputs and verification of the published 0.8.0 packages.",
+  "updated": "2026-12-25",
+  "scope": "Current Windows distribution inputs and verification of the published 0.9.0 packages.",
   "distribution_license": "GPL-3.0-only",
   "license_decision": {
     "status": "settled",
@@ -22,51 +22,51 @@
     "verification": "Check the exact portable archive, source access, and playback and lifecycle in both the extracted and installed applications."
   },
   "release_engine": {
-    "reusable_release_tag": "v0.8.0",
+    "reusable_release_tag": "v0.9.0",
     "libmpv_sha256": "65db7d9919fb9de2bc46d9b7fac9d0c0922de6a0065249956eceb669ffcaaa1a",
     "source_manifest_sha256": "f249d73afb976391a05063f4c144b114c1cd8ee56f835f1e2de9b6eedd02be2c",
     "native_source_files_indexed": 103344,
     "native_repositories_indexed": 88,
     "native_tests": {
       "passed": 108,
-      "scope": "Windows native suite on the same engine in the 0.8.0 release workflow, with Matroska field order required.",
-      "evidence": "docs/verification.md#080-windows-release-2026-12-24"
+      "scope": "Windows native suite on the same engine in the 0.9.0 release workflow, with Matroska field order required.",
+      "evidence": "docs/verification.md#090-windows-release-2026-12-25"
     }
   },
   "published_release": {
-    "tag": "v0.8.0",
-    "title": "Riina 0.8.0",
+    "tag": "v0.9.0",
+    "title": "Riina 0.9.0",
     "edition": "Windows 11 x64 installer and portable ZIP",
-    "url": "https://github.com/deminden/riina/releases/tag/v0.8.0",
-    "published_at": "2026-12-24T14:22:18Z",
-    "application_source_sha": "8a6340b43ff142736c4bf5bfb93e1efa707218b2",
-    "cargo_lock_sha256": "a59f97410bc041d6ab1c443c093b48aaa74c3dc517c78f3c727f8512cf229691",
-    "verification_workflow": "https://github.com/deminden/riina/actions/runs/51597710621",
+    "url": "https://github.com/deminden/riina/releases/tag/v0.9.0",
+    "published_at": "2026-12-25T12:49:19Z",
+    "application_source_sha": "30ef139f0e7f2148feae37dd42baee227994b15b",
+    "cargo_lock_sha256": "c78e8b3924db383ed2ac0ef17d21846d9a399d30382b4336ac8140036e888fab",
+    "verification_workflow": "https://github.com/deminden/riina/actions/runs/51784705159",
     "release_artifacts_verified": true,
     "assets": {
       "INSTALLER-SMOKE.json": {
         "size": 550,
-        "sha256": "2ecdc3389e350308e6c791a07b605d0e81c33b359918b0c4234c9f336d196701"
+        "sha256": "ff71193ff697533271e00bccb164d17316bf156f1a31267e9ddbded4b06c3a0b"
       },
       "INSTALLER-VERIFICATION.json": {
         "size": 221690,
-        "sha256": "a8e8567aba447dd80145544c14844cfd023d789a667d4dbd192c42512a50d04a"
+        "sha256": "bdc330157270cc9e0a0414ea677a85b0505236bb007d56eeea323be716ff2e4f"
       },
       "RELEASE-VERIFICATION.json": {
         "size": 581,
-        "sha256": "add734156b2b4605491ee4dd70fb1b32fbada2dbb7c0f5ead750923e1096eb71"
+        "sha256": "8ea68affdb12688044e576bf85c53632e4f022389b6d4e9a9778fedd7aeba608"
       },
-      "riina-0.8.0-windows-x86_64-setup.exe": {
-        "size": 56299334,
-        "sha256": "d2e072f378e4316a84ab37bd16c14964c30050fe744e65afda155871a357ca39"
+      "riina-0.9.0-windows-x86_64-setup.exe": {
+        "size": 56335389,
+        "sha256": "3c94b665623a39507f41efaa7d09a1edd0a4582fa3d16a603dc9bc724ba36407"
       },
-      "riina-0.8.0-windows-x86_64.zip": {
-        "size": 81284138,
-        "sha256": "bfff8a702cfa3d03dabbf07bb84ece863ce715c4570bc74de5df9cac718bff11"
+      "riina-0.9.0-windows-x86_64.zip": {
+        "size": 81340917,
+        "sha256": "fca64f6250104195256cf421b31924dfefe970405ea51f2243098f9f20843c73"
       },
       "SHA256SUMS.txt": {
         "size": 202,
-        "sha256": "e95bfb13666040e5fa2039b3414e16dce3a773ff3e05ab1de95436ef1204ebcd"
+        "sha256": "1eb06d5b85ee8d45448a8ba8061cda85ce9690735c68d85a4bc6de0227e7ed5e"
       }
     }
   }
