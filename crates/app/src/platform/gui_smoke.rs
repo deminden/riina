@@ -11,6 +11,10 @@ use std::{
 };
 
 const SERVICE: &str = "package smoke";
+/// The native menus follow playback after a short coalescing delay, and opening
+/// one refreshes it at once. The smoke reads them unopened, so a slow machine
+/// needs time to publish the loaded state.
+const MENU_REFRESH_LIMIT: Duration = Duration::from_secs(5);
 
 pub(super) fn failed(cause: impl std::fmt::Display) -> PlatformError {
     PlatformError::failed(SERVICE, cause)
@@ -61,6 +65,7 @@ struct Runner<P: Probe> {
     started: Instant,
     next: Instant,
     initial: Option<Surfaces<P>>,
+    menus_due: Option<Instant>,
     volume: f32,
     position: f32,
     progressed: bool,
@@ -77,6 +82,7 @@ impl<P: Probe> Runner<P> {
             started,
             next: started + Duration::from_secs(2),
             initial: None,
+            menus_due: None,
             volume: 0.0,
             position: 0.0,
             progressed: false,
@@ -225,8 +231,17 @@ impl<P: Probe> Runner<P> {
             self.checks.push("recovery_notice_during_playback");
             return Ok(true);
         }
+        if let Err(error) = self.probe.check_playing_menus() {
+            let due = *self
+                .menus_due
+                .get_or_insert_with(|| Instant::now() + MENU_REFRESH_LIMIT);
+            return if Instant::now() < due {
+                Ok(false)
+            } else {
+                Err(error)
+            };
+        }
         self.initial = Some(self.probe.surfaces(app)?);
-        self.probe.check_playing_menus()?;
         self.volume = app.playback_audio().get_volume();
         self.position = app.timeline_state().get_position();
         let path = crate::platform::preferences_path().map_err(failed)?;
