@@ -11,10 +11,10 @@ use std::{
 };
 
 const SERVICE: &str = "package smoke";
-/// The native menus follow playback after a short coalescing delay, and opening
-/// one refreshes it at once. The smoke reads them unopened, so a slow machine
-/// needs time to publish the loaded state.
-const MENU_REFRESH_LIMIT: Duration = Duration::from_secs(5);
+/// Longest wait for state that follows playback or input after a short delay.
+/// Native menus are refreshed at once when opened, but the smoke reads them
+/// unopened. The controller can hide again while a slow machine catches up.
+const SETTLE_LIMIT: Duration = Duration::from_secs(5);
 
 pub(super) fn failed(cause: impl std::fmt::Display) -> PlatformError {
     PlatformError::failed(SERVICE, cause)
@@ -65,7 +65,7 @@ struct Runner<P: Probe> {
     started: Instant,
     next: Instant,
     initial: Option<Surfaces<P>>,
-    menus_due: Option<Instant>,
+    settle_due: Option<Instant>,
     volume: f32,
     position: f32,
     progressed: bool,
@@ -82,7 +82,7 @@ impl<P: Probe> Runner<P> {
             started,
             next: started + Duration::from_secs(2),
             initial: None,
-            menus_due: None,
+            settle_due: None,
             volume: 0.0,
             position: 0.0,
             progressed: false,
@@ -143,8 +143,10 @@ impl<P: Probe> Runner<P> {
             }
             Stage::WaitForController => {
                 if !controls.get_controls_visible() || !controls.get_controls_rendered() {
-                    return Err(failed("Controller did not reveal"));
+                    self.stage = Stage::RevealController;
+                    return self.keep_waiting(failed("Controller did not reveal"));
                 }
+                self.settle_due = None;
                 self.probe.surfaces(app)?;
                 self.checks.push("controller_reveal_keeps_native_surface");
                 app.menu_actions().invoke_toggle_fullscreen();
@@ -232,15 +234,9 @@ impl<P: Probe> Runner<P> {
             return Ok(true);
         }
         if let Err(error) = self.probe.check_playing_menus() {
-            let due = *self
-                .menus_due
-                .get_or_insert_with(|| Instant::now() + MENU_REFRESH_LIMIT);
-            return if Instant::now() < due {
-                Ok(false)
-            } else {
-                Err(error)
-            };
+            return self.keep_waiting(error);
         }
+        self.settle_due = None;
         self.initial = Some(self.probe.surfaces(app)?);
         self.volume = app.playback_audio().get_volume();
         self.position = app.timeline_state().get_position();
@@ -265,6 +261,18 @@ impl<P: Probe> Runner<P> {
         self.checks.push("playing_native_video_and_audio_menu");
         self.wait_for(Stage::WaitForVolume);
         Ok(false)
+    }
+
+    /// Try again on a later tick, or report `error` once the limit has passed.
+    fn keep_waiting(&mut self, error: PlatformError) -> Result<bool, PlatformError> {
+        let due = *self
+            .settle_due
+            .get_or_insert_with(|| Instant::now() + SETTLE_LIMIT);
+        if Instant::now() < due {
+            Ok(false)
+        } else {
+            Err(error)
+        }
     }
 
     fn wait_for(&mut self, next: Stage) {
