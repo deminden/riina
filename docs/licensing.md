@@ -49,7 +49,7 @@ and GPLv3 application package terms.
 | Chrono 0.4.45 and battery 0.7.8 | MIT OR Apache-2.0; Rust dependency notices are generated from Cargo.lock |
 | `webpki-roots` 1.0.12 certificate data | CDLA-Permissive-2.0; retain its crate `LICENSE` and generated `CCADB-ATTRIBUTION.txt` with the Rust license inventory |
 | `trash` 5.4.2 | MIT; the system Trash/Recycle Bin adapter; generated dependency inventory preserves its crate notice |
-| `plist` 1.11.0 | MIT; reads IINA plugin preference files; generated dependency inventory preserves its crate notice |
+| `plist` 1.11.1 | MIT; reads IINA plugin preference files; generated dependency inventory preserves its crate notice |
 | Development libmpv DLL and native dependencies | Local development input; releases use a separately verified engine build |
 
 `webpki-roots` 1.0.12 is an exact, package-scoped data-license exception in the
