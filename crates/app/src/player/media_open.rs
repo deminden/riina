@@ -129,20 +129,6 @@ fn open_player(
     Ok(())
 }
 
-pub(crate) fn same_media(left: &str, right: &str) -> bool {
-    if left == right {
-        return true;
-    }
-    if left.contains("://") || right.contains("://") {
-        return false;
-    }
-    std::path::Path::new(left)
-        .canonicalize()
-        .ok()
-        .zip(std::path::Path::new(right).canonicalize().ok())
-        .is_some_and(|(left, right)| left == right)
-}
-
 pub(crate) fn current_media(app: &PlayerWindow) -> Option<String> {
     if !app.get_player_manager_ready() {
         return None;

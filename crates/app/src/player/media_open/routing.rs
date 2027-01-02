@@ -1,7 +1,17 @@
 //! Keep each selected reference intact until its destination window is chosen.
 use super::MediaOpenError;
-use super::same_media;
 use crate::file_selection;
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
+
+fn local_target(reference: &str) -> Option<PathBuf> {
+    if reference.contains("://") {
+        return None;
+    }
+    Path::new(reference).canonicalize().ok()
+}
 
 pub(crate) struct PlayerSelection {
     pub(crate) paths: Vec<String>,
@@ -26,26 +36,33 @@ pub(super) fn prepare_new_players(
             .collect());
     }
 
-    let mut players: Vec<PlayerSelection> = Vec::new();
-    for reference in file_selection::resolve_selection(references, &cancelled)? {
+    let references = file_selection::resolve_selection(references, &cancelled)?;
+    let deduplicate = !preferences.allow_duplicate_players && references.len() > 1;
+    let mut names = HashSet::new();
+    let mut targets = HashSet::new();
+    let mut players = Vec::new();
+    for reference in &references {
         if cancelled() {
             return Err(MediaOpenError::Cancelled);
         }
-        if !preferences.allow_duplicate_players
-            && players.iter().any(|player| {
-                player
-                    .duplicate_reference
-                    .as_deref()
-                    .is_some_and(|open| same_media(open, &reference))
-            })
-        {
+        if deduplicate && !names.insert(reference) {
+            continue;
+        }
+        let target = if deduplicate {
+            local_target(reference)
+        } else {
+            None
+        };
+        if target.as_ref().is_some_and(|path| targets.contains(path)) {
             continue;
         }
         let paths = file_selection::prepare_resolved(vec![reference.clone()], true, &cancelled)?;
         if !paths.is_empty() {
+            // A filtered name must not hide a playable link to the same file.
+            targets.extend(target);
             players.push(PlayerSelection {
                 paths,
-                duplicate_reference: Some(reference),
+                duplicate_reference: Some(reference.clone()),
                 explicit_playlist: false,
             });
         }
@@ -61,10 +78,19 @@ pub(crate) fn duplicate_player(
     if reference.is_empty() || allow_duplicate_players {
         return None;
     }
+    let mut target = None;
     current_media.enumerate().find_map(|(index, media)| {
-        media
-            .filter(|open| same_media(open, reference))
-            .map(|_| index)
+        let open = media?;
+        if open == reference {
+            return Some(index);
+        }
+        if open.contains("://") {
+            return None;
+        }
+        let requested = target
+            .get_or_insert_with(|| local_target(reference))
+            .as_ref()?;
+        (local_target(&open)? == *requested).then_some(index)
     })
 }
 
@@ -72,6 +98,54 @@ pub(crate) fn duplicate_player(
 mod tests {
     use super::*;
     use riina_core::Preferences;
+
+    #[test]
+    fn separate_opens_compare_existing_paths_and_keep_the_first_spelling() {
+        let scratch = riina_test_support::TempDir::new("open-path-identity").unwrap();
+        let path = |name: &str| {
+            scratch
+                .path()
+                .join(name)
+                .into_os_string()
+                .into_string()
+                .unwrap()
+        };
+        let clip = path("clip.mp4");
+        let second = path("./clip.mp4");
+        let missing = path("missing.mov");
+        let other = path("./missing.mov");
+        std::fs::write(&clip, []).unwrap();
+
+        let selected = vec![second.clone(), clip.clone(), missing.clone(), other.clone()];
+        let players = prepare_new_players(selected, &Preferences::default(), || false).unwrap();
+        let names: Vec<_> = players
+            .into_iter()
+            .map(|p| p.duplicate_reference.unwrap())
+            .collect();
+        assert_eq!(names, [second.clone(), missing, other]);
+        let open = [None, Some(path("other.mkv")), Some(second)];
+        assert_eq!(duplicate_player(&clip, false, open.into_iter()), Some(2));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_filtered_link_cannot_hide_a_playable_target() {
+        let scratch = riina_test_support::TempDir::new("open-link").unwrap();
+        let target = scratch.path().join("movie.mp4");
+        let link = scratch.path().join("captions.srt");
+        std::fs::write(&target, []).unwrap();
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let target = target.into_os_string().into_string().unwrap();
+        let link = link.into_os_string().into_string().unwrap();
+        let players = prepare_new_players(
+            vec![link, target.clone(), target.clone()],
+            &Preferences::default(),
+            || false,
+        )
+        .unwrap();
+        assert_eq!(players.len(), 1);
+        assert_eq!(players[0].paths, [target]);
+    }
 
     #[test]
     fn separate_opens_keep_each_folder_and_playlist_in_one_window() {
