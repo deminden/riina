@@ -6,12 +6,12 @@ and visual parity with IINA v1.5.0 remain active goals.
 
 ## Current Windows release
 
-**Riina 0.9.1** ships as an installer and portable ZIP with the same playback
+**Riina 0.9.2** ships as an installer and portable ZIP with the same playback
 engine as 0.7.0, built on mpv 0.42.0. Its release checks cover native playback, install,
 reinstall, profile preservation and uninstall of the exact packages.
 
-[Release downloads](https://github.com/deminden/riina/releases/tag/v0.9.1) ·
-[Release notes](release-notes/0.9.1.md) ·
+[Release downloads](https://github.com/deminden/riina/releases/tag/v0.9.2) ·
+[Release notes](release-notes/0.9.2.md) ·
 [Engine and package evidence](verification.md#091-windows-release-2026-12-27)
 
 ## Platforms
