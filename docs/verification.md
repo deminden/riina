@@ -214,10 +214,10 @@ client size and display scale for a matched comparison.
 
 ## Current Windows release
 
-### 0.9.1 Windows release (2026-12-27)
+### 0.9.2 Windows release (2027-01-02)
 
 The published Windows installer and portable ZIP use source
-`69cfba237241975d27c92ab07e2d57c6c3d463e6`. The release workflow passed readiness,
+`dca6e5275f55d4d7e0492d5426718351b48b9b55`. The release workflow passed readiness,
 packaging and exact extracted package verification. It reused the mpv 0.42.0
 engine from [run 51094674548](https://github.com/deminden/riina/actions/runs/51094674548),
 built from the same `tools/mpv` tree. All 108 native playback and lifecycle
@@ -225,15 +225,15 @@ tests passed with `RIINA_REQUIRE_FIELD_ORDER=1`, and the workspace's unit tests
 passed. The installer verification confirmed that the installed payload matches
 the portable payload. The hosted software-graphics smoke passed, along with
 same-version reinstall, profile preservation, shortcuts and uninstall.
-[Release workflow](https://github.com/deminden/riina/actions/runs/52145208681)
-[Package audit](https://github.com/deminden/riina/releases/download/v0.9.1/RELEASE-VERIFICATION.json)
-[Installer smoke](https://github.com/deminden/riina/releases/download/v0.9.1/INSTALLER-SMOKE.json)
+[Release workflow](https://github.com/deminden/riina/actions/runs/53231475659)
+[Package audit](https://github.com/deminden/riina/releases/download/v0.9.2/RELEASE-VERIFICATION.json)
+[Installer smoke](https://github.com/deminden/riina/releases/download/v0.9.2/INSTALLER-SMOKE.json)
 
 The published checksum file matches the asset digests reported by GitHub.
-[Published checksums](https://github.com/deminden/riina/releases/download/v0.9.1/SHA256SUMS.txt)
+[Published checksums](https://github.com/deminden/riina/releases/download/v0.9.2/SHA256SUMS.txt)
 
-- Installer SHA-256 `888afdc1501667e53ce4c2cad4b3bd33071408339c36889b8a0b1707d3e0b29b`
-- Portable ZIP SHA-256 `aaebc70def26267cd4d006180dedafa745348bf6fc45363f5eb05778f3a8a829`
+- Installer SHA-256 `d26f54d2c22a52cca06426962bd107aa8379220e5000acf157c1459fd0ee649f`
+- Portable ZIP SHA-256 `065c3b587e2ed663f576ea1d59d4823342ba4e3e773ae97de9525a289d389965`
 - Packaged libmpv SHA-256 `65db7d9919fb9de2bc46d9b7fac9d0c0922de6a0065249956eceb669ffcaaa1a`
 
 The published portable application ran on a private Windows desktop. It passed
