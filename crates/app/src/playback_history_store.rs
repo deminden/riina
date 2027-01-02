@@ -68,16 +68,10 @@ pub(super) fn progress_for_key(key: &WatchLaterKey, watch_later_directory: &Path
 }
 
 pub(super) fn watch_later_key(media_reference: &str, ignore_path: bool) -> Option<WatchLaterKey> {
-    let scheme = mpv_url_scheme(media_reference);
-    let identifier = if scheme.is_some_and(|scheme| scheme.eq_ignore_ascii_case("file")) {
-        // History archives can store local entries as file URLs. Decode them
-        // to the native path, including the Windows engine's backslashes.
-        let path = url::Url::parse(media_reference)
-            .ok()
-            .and_then(|url| url.to_file_path().ok())
-            .or_else(|| crate::file_actions::local_media_path(media_reference))?;
-        Cow::Owned(local_path_identifier(path.to_str()?, ignore_path)?.into_owned())
-    } else if scheme.is_some() {
+    let identifier = if riina_core::media_reference::is_file_url_candidate(media_reference) {
+        let path = crate::file_selection::local_url_path(media_reference)?;
+        Cow::Owned(local_path_identifier(&path, ignore_path)?.into_owned())
+    } else if mpv_url_scheme(media_reference).is_some() {
         Cow::Borrowed(media_reference)
     } else {
         local_path_identifier(media_reference, ignore_path)?

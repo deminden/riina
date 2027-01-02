@@ -56,6 +56,44 @@ pub(super) fn prepare(references: Vec<String>, cancelled: impl Fn() -> bool) -> 
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
+    #[test]
+    fn history_actions_keep_the_parent_of_a_linked_directory() -> std::io::Result<()> {
+        use std::{fs, os::unix::fs::symlink};
+
+        let tree = riina_test_support::TempDir::new("history-linked-parent")?;
+        let root = tree.path();
+        fs::create_dir_all(root.join("shows/season"))?;
+        symlink(root.join("shows/season"), root.join("current"))?;
+        let name = "Episode #2%20.mkv";
+        let played = root.join("current/..").join(name);
+        fs::write(root.join("shows").join(name), "played")?;
+        fs::write(root.join(name), "other")?;
+        let reference = url::Url::from_file_path(&played).unwrap().to_string();
+
+        // Reveal and Move to Trash use the same path as the Open action.
+        let target = path_from_reference(&reference).unwrap();
+        assert_eq!(fs::read_to_string(&target)?, "played");
+        let opened = prepare(vec![reference.clone()], || false).unwrap();
+        assert_eq!(opened.paths, [played.to_str().unwrap()]);
+
+        fs::rename(played, root.join("moved.mkv"))?;
+        let missing = prepare(vec![reference], || false).unwrap();
+        assert!(missing.missing_local_source);
+        assert!(missing.paths.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn history_actions_reject_invalid_local_urls() {
+        let path = std::env::temp_dir().join("clip.mkv");
+        let url = url::Url::from_file_path(path).unwrap();
+        for suffix in ["#part", "?query", "%zz", "%00"] {
+            let reference = format!("{url}{suffix}");
+            assert!(path_from_reference(&reference).is_none(), "{reference}");
+        }
+    }
+
     #[test]
     fn preparation_decodes_local_sources_and_skips_removed_rows_in_place() {
         let tree = riina_test_support::TempDir::new("history-open-request").unwrap();

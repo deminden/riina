@@ -249,8 +249,8 @@ fn describe(reference: &str) -> MediaDescription {
     MediaDescription {
         name: reference.to_owned(),
         location: String::new(),
-        local: Some(PathBuf::from(reference)),
-        invalid_file_url: false,
+        local: None,
+        invalid_file_url: true,
     }
 }
 
@@ -263,12 +263,11 @@ pub(super) fn path_from_reference(reference: &str) -> Option<PathBuf> {
     if is_windows_drive {
         return Some(PathBuf::from(reference));
     }
-    match url::Url::parse(reference) {
-        Ok(url) if url.scheme() == "file" => url
-            .to_file_path()
-            .ok()
-            .or_else(|| crate::file_actions::local_media_path(reference)),
-        Ok(_) => None,
-        Err(_) => Some(PathBuf::from(reference)),
+    // URL parsing folds `link/..` before the filesystem can follow the link.
+    if riina_core::media_reference::is_file_url_candidate(reference) {
+        return crate::file_selection::local_url_path(reference).map(PathBuf::from);
     }
+    url::Url::parse(reference)
+        .is_err()
+        .then(|| PathBuf::from(reference))
 }

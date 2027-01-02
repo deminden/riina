@@ -331,7 +331,12 @@ fn playback_history_title<'a>(playback: &'a Playback, reference: &str) -> Option
 }
 
 pub(crate) fn playback_media_url(value: &str) -> Option<String> {
-    let reference = riina_core::media_reference::absolute_playback_reference(value).ok()?;
+    let reference = if riina_core::media_reference::is_file_url_candidate(value) {
+        // Decode with the same path rules as Open and History actions.
+        std::borrow::Cow::Owned(crate::file_selection::local_url_path(value)?)
+    } else {
+        riina_core::media_reference::absolute_playback_reference(value).ok()?
+    };
     let path = Path::new(reference.as_ref());
     if path.is_absolute() {
         return url::Url::from_file_path(path)

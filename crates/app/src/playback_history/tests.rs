@@ -237,6 +237,23 @@ fn relative_and_absolute_playback_share_the_reopen_path_and_saved_position() {
     assert_eq!(history.entries()[0].watch_later_key.as_ref(), Some(&key));
 }
 
+#[cfg(unix)]
+#[test]
+fn a_file_url_keeps_the_played_path_and_its_resume_key_across_parent_components() {
+    let native = "/media/current/../Episode #2%20.mkv";
+    let reference = url::Url::from_file_path(native).unwrap().to_string();
+    for ignore_path in [false, true] {
+        let mut history = PlaybackHistoryState::default();
+        history.observe(1, &visit(native.into(), 1, ignore_path), true);
+        let key = history.entries()[0].watch_later_key.clone().unwrap();
+        history.observe(1, &visit(reference.clone(), 2, ignore_path), true);
+        assert_eq!(history.entries().len(), 1);
+        let entry = &history.entries()[0];
+        assert_eq!(entry.path, reference);
+        assert_eq!(entry.watch_later_key.as_ref(), Some(&key));
+    }
+}
+
 #[test]
 fn history_uses_the_native_key_to_match_moved_files_only_when_mpv_does() {
     let temp = TempDir::new("riina-history-native-key").unwrap();
