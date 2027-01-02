@@ -2,7 +2,12 @@
 mod order;
 
 use crate::media_reference::NetworkUrlError;
-use std::{cmp::Ordering, collections::HashSet, fs, path::Path};
+use std::{
+    cmp::Ordering,
+    collections::HashSet,
+    fs,
+    path::{Path, PathBuf},
+};
 
 // Utility.blacklistExt also excludes multi-file playlists from directory scans.
 const MULTI_FILE_PLAYLIST_EXTENSIONS: &[&str] = &["m3u", "m3u8", "pls"];
@@ -157,6 +162,10 @@ pub fn is_supported_subtitle(path: &str) -> bool {
 }
 
 pub fn is_supported_media(path: &str) -> bool {
+    has_media_extension(Path::new(path))
+}
+
+fn has_media_extension(path: &Path) -> bool {
     let extension = extension(path);
     SUPPORTED_VIDEO_EXTENSIONS.contains(&extension.as_str())
         || SUPPORTED_AUDIO_EXTENSIONS.contains(&extension.as_str())
@@ -198,8 +207,7 @@ fn scan_folder(
     cancelled: impl Fn() -> bool,
     mut accept: impl FnMut(String) -> bool,
 ) -> Result<bool, SelectionError> {
-    // Walk real directories only. Links stay eligible by their own filename,
-    // matching the reference's enumeration without visiting the linked tree.
+    // Walk real directories only. A link to a file keeps its visible name.
     let mut pending = vec![(root.to_path_buf(), true)];
     while let Some((folder, is_root)) = pending.pop() {
         if cancelled() {
@@ -220,22 +228,29 @@ fn scan_folder(
             let kind = entry.file_type().map_err(SelectionError::ReadEntry)?;
             if kind.is_dir() {
                 pending.push((path, false));
-            } else {
-                let path = path
-                    .into_os_string()
-                    .into_string()
-                    .map_err(|_| SelectionError::InvalidUnicode)?;
-                if is_supported_media(&path) && accept(path) {
-                    return Ok(true);
-                }
+            } else if let Some(media) = media_file(path, kind)?
+                && accept(media)
+            {
+                return Ok(true);
             }
         }
     }
     Ok(false)
 }
 
-fn extension(path: &str) -> String {
-    Path::new(path)
+fn media_file(path: PathBuf, kind: fs::FileType) -> Result<Option<String>, SelectionError> {
+    // Check the suffix before decoding the full path or following a link.
+    if !has_media_extension(&path) || !(kind.is_file() || kind.is_symlink() && path.is_file()) {
+        return Ok(None);
+    }
+    path.into_os_string()
+        .into_string()
+        .map(Some)
+        .map_err(|_| SelectionError::InvalidUnicode)
+}
+
+fn extension(path: impl AsRef<Path>) -> String {
+    path.as_ref()
         .extension()
         .unwrap_or_default()
         .to_string_lossy()
@@ -384,6 +399,43 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_to_folders_or_missing_files_cannot_make_a_folder_playable() {
+        use std::os::unix::fs::symlink;
+
+        let tree = TestTree::new();
+        tree.file("target/real.mkv");
+        let folder = tree.path("selection");
+        std::fs::create_dir(&folder).unwrap();
+        symlink(tree.path("target"), tree.path("selection/folder.mp4")).unwrap();
+        symlink(tree.path("missing"), tree.path("selection/gone.mp3")).unwrap();
+
+        assert!(!super::can_add_to_playlist(&folder, || false));
+        for open in [true, false] {
+            assert!(prepare(vec![folder.clone()], open).unwrap().is_empty());
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_media_paths_need_to_be_representable_as_text() {
+        use std::os::unix::ffi::OsStrExt;
+
+        let tree = TestTree::new();
+        tree.file("file");
+        let kind = std::fs::metadata(tree.path("file")).unwrap().file_type();
+        let media = |bytes: &[u8]| {
+            let path = tree.root.join(std::ffi::OsStr::from_bytes(bytes));
+            super::media_file(path, kind)
+        };
+        assert!(media(b"notes-\xff.txt").unwrap().is_none());
+        assert!(matches!(
+            media(b"track-\xff.flac"),
+            Err(super::SelectionError::InvalidUnicode)
+        ));
     }
 
     #[test]
